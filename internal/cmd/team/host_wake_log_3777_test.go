@@ -90,6 +90,18 @@ func TestAReconciledWakeNamesWhatWasAlreadyTyped3777(t *testing.T) {
 		"delivery-reconciled: Iris wake:tick=1,task=1,mention=0, already typed, ack unchanged: tick tk1 k=3, task ev1:2")
 }
 
+func TestAFailedAckOnAReconcileNamesWhatItTried3777(t *testing.T) {
+	now := time.Now().UTC()
+	page := logWakePage(now, "[]", logTickReason(now))
+	lines := wakeLogLines(t, map[string][]string{
+		"DueWakes":         {page, page},
+		"AcknowledgeWakes": {logAckFailed, logAckFailed},
+	})
+	wantLines(t, lines,
+		"delivery-delivered: Iris wake:tick=1,task=0,mention=0 in term_iris, ack failed: tick tk1 k=3",
+		"delivery-error: Iris wake:tick=1,task=0,mention=0, already typed, ack failed: tick tk1 k=3")
+}
+
 func TestAHeldAckNamesWhatItHolds3777(t *testing.T) {
 	now := time.Now().UTC()
 	page := logWakePage(now, `[{"channel":{"id":"ch1"}}]`, logTickReason(now))

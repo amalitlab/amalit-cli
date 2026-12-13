@@ -106,15 +106,15 @@ func wakeFrom(w *genWake) (delivery.Wake, error) {
 }
 
 // tickNumber is k of the tick at time at: tick k falls at the anchor plus k
-// cadences (cor:agt:080:06). 0 when the schedule does not give a whole k of
-// 1 or more, so a number is never guessed (cli#3777).
+// cadences (cor:agt:080:06). Under 1 when the schedule does not give a whole
+// k, so a number is never guessed (cli#3777).
 func tickNumber(anchorAt string, cadenceSeconds int, at time.Time) int {
 	anchor, err := time.Parse(time.RFC3339, anchorAt)
 	if err != nil || cadenceSeconds <= 0 {
 		return 0
 	}
 	since, step := at.Sub(anchor), time.Duration(cadenceSeconds)*time.Second
-	if since < step || since%step != 0 {
+	if since%step != 0 {
 		return 0
 	}
 	return int(since / step)
