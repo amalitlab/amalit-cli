@@ -113,6 +113,7 @@ func TestBelowBoxNoticeShapesAreClosed3769(t *testing.T) {
 		"bytes, not tokens":              {"  " + footer, "  new task? /clear to save 165.5k bytes"},
 		"another footer-row notice":      {beside(footer, "✔ Login expired · /login")},
 		"update words, more after":       {beside(footer, "✔ Update installed · /restart to apply now")},
+		"notice not at the row's end":    {beside(footer, "✔ Update installed · /restart to apply · PR #1")},
 		"notice alone, then two footers": {beside(footer, "✔ Update installed · /restart to apply"), "  " + footer},
 	} {
 		if read(below...) {
