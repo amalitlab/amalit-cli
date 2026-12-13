@@ -440,7 +440,7 @@ var (
 
 // codexAllowanceNotice is Codex's low-allowance warning, drawn on the line above
 // the `›` prompt once the weekly allowance runs low (cli#3767). One closed shape,
-// the only form observed (weekly, a percentage): other windows or wording stay
+// the only form observed (weekly, a percentage), and only as the row directly above the `›` prompt: other windows or wording stay
 // unrecognized and hold a send. Chrome only, never evidence, and Codex only.
 var codexAllowanceNotice = regexp.MustCompile(`^⚠ Heads up, you have less than \d{1,3}% of your weekly limit left\. Run /status for a breakdown\.$`)
 
@@ -583,7 +583,13 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 	}
 	if family == "codex" {
 		for k, l := range window {
-			skip[k] = skip[k] || codexAllowanceNotice.MatchString(l)
+			// The window ends at the prompt row, so the last line is the row directly
+			// above it. The same text anywhere else is output and is judged like any
+			// line, so a duplicate or an echo cannot be stripped to expose an older
+			// marker as idle proof (#3770).
+			if k == len(window)-1 && codexAllowanceNotice.MatchString(l) {
+				skip[k] = true
+			}
 		}
 	}
 	i := len(window) - 1
