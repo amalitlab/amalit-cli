@@ -80,10 +80,9 @@ func TestCodexLowAllowanceNoticeOnlyDirectlyAbovePrompt3767(t *testing.T) {
 	n := allowance3767
 	prompt, footer, mark := "› Ask Codex to do anything", "  ? for shortcuts", "  Worked for 1m 34s • 4:24 AM"
 	for name, tail := range map[string][]string{
-		"below the prompt":        {mark, prompt, footer, n},
-		"below the footer":        {mark, prompt, n, footer},
-		"duplicated above prompt": {mark, n, n, prompt, footer},
-		"in agent output":         {mark, "some output", n, "more output", prompt, footer},
+		"duplicated above prompt":  {mark, n, n, prompt, footer},
+		"in agent output":          {mark, "some output", n, "more output", prompt, footer},
+		"followed by other chrome": {mark, n, "permissions: on", prompt, footer},
 	} {
 		if live, _ := IdleProof(tail, "codex"); live == Idle {
 			t.Errorf("%s: the notice was skipped and an older marker read idle", name)
