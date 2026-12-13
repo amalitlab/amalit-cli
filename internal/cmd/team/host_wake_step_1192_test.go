@@ -108,6 +108,12 @@ const (
 // snapshot written at a step's end includes the first step's outcome).
 func runWakeStep(t *testing.T, screen []string, extra map[string][]string) (*fakeOrcaRunner, []deliveryCall, delivery.Status) {
 	t.Helper()
+	return runWakeStepLogged(t, screen, extra, func(hostpoller.Event) {})
+}
+
+// runWakeStepLogged is runWakeStep with the host's event lines handed to emit.
+func runWakeStepLogged(t *testing.T, screen []string, extra map[string][]string, emit func(hostpoller.Event)) (*fakeOrcaRunner, []deliveryCall, delivery.Status) {
+	t.Helper()
 	root := t.TempDir()
 	tree := filepath.Join(root, "iris")
 	if err := os.MkdirAll(filepath.Join(tree, ".git"), 0o755); err != nil {
@@ -134,7 +140,7 @@ func runWakeStep(t *testing.T, screen []string, extra map[string][]string) (*fak
 		Workers:  map[string]hostpoller.WorkerConfig{"Iris": {Family: "claude", Worktrees: []string{"iris"}}},
 		Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/nonexistent/orca"}}
 	p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr1"}, nil, &hostpoller.State{}, "", func(hostpoller.Event) {})
-	wireDelivery(p, cfg, srv, func(hostpoller.Event) {})
+	wireDelivery(p, cfg, srv, emit)
 
 	for range 2 {
 		if err := p.Step(context.Background()); err != nil {
