@@ -22,6 +22,18 @@ func withEventCode3255(payload string) string {
 	return strings.Replace(payload, `"memoryId":"mem1"`, `"eventCodeUrn":"`+eventCodeURN3255+`","memoryId":"mem1"`, 1)
 }
 
+// #3718 (v1.0.0): the old actionUrn key is gone; presence is checked, not the
+// value, so a null or empty one fails too.
+func assertEventCodeKeyOnly3718(t *testing.T, dto map[string]any) {
+	t.Helper()
+	if dto["eventCodeUrn"] != eventCodeURN3255 {
+		t.Errorf("eventCodeUrn=%v, want %s", dto["eventCodeUrn"], eventCodeURN3255)
+	}
+	if v, present := dto["actionUrn"]; present {
+		t.Errorf("actionUrn was removed (#3718), got %v", v)
+	}
+}
+
 func TestEventCodeURN3255SingleRead(t *testing.T) {
 	for _, jsonMode := range []bool{false, true} {
 		t.Run(map[bool]string{false: "text", true: "json"}[jsonMode], func(t *testing.T) {
@@ -53,10 +65,7 @@ func TestEventCodeURN3255SingleRead(t *testing.T) {
 				if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 					t.Fatal(err)
 				}
-				// Gate R1: both keys, the same (new) spelling, for one release.
-				if dto["eventCodeUrn"] != eventCodeURN3255 || dto["actionUrn"] != eventCodeURN3255 {
-					t.Errorf("eventCodeUrn=%v actionUrn=%v, want both %s", dto["eventCodeUrn"], dto["actionUrn"], eventCodeURN3255)
-				}
+				assertEventCodeKeyOnly3718(t, dto)
 				if dto["urn"] != testNodeURN {
 					t.Errorf("node address must survive: %v", dto["urn"])
 				}
@@ -152,9 +161,10 @@ func TestEventCodeURN3255BatchRead(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatal(err)
 	}
-	if len(dto.Nodes) != 1 || dto.Nodes[0]["eventCodeUrn"] != eventCodeURN3255 || dto.Nodes[0]["actionUrn"] != eventCodeURN3255 {
-		t.Errorf("missing event code address: %s", out.String())
+	if len(dto.Nodes) != 1 {
+		t.Fatalf("want one node: %s", out.String())
 	}
+	assertEventCodeKeyOnly3718(t, dto.Nodes[0])
 }
 
 func TestEventCodeURN3255BatchUnresolvedIsUnavailable(t *testing.T) {
@@ -301,7 +311,7 @@ func TestEventCodeURN3255IgnoresMemoryFlag(t *testing.T) {
 	}
 }
 
-// team register reads eventCodeUrn and emits both keys (gate R1).
+// team register reads eventCodeUrn and emits it under that key alone (#3718).
 func TestTeamRegister3255EventCodeKeys(t *testing.T) {
 	rows := `[{"code":"z.mapped","state":"MAPPED","eventCodeUrn":"hrn:eventcode:acme.com:team:z.mapped","entryUrn":"hrn:node:acme.com:team:register:z.mapped","definedBy":"hrn:agent:acme.com:team","taskLoc":"tasks:finish","taskUrn":"hrn:node:acme.com:coder:tasks:finish"}]`
 	_, out, err := runTeamTask(t, registerResponses1577(rows, 1, false), "team", "register", "--app", "capp100000000000000000000", "--json")
@@ -315,8 +325,12 @@ func TestTeamRegister3255EventCodeKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "hrn:eventcode:acme.com:team:z.mapped"
-	if len(page.Entries) != 1 || page.Entries[0]["eventCodeUrn"] != want || page.Entries[0]["actionUrn"] != want {
+	if len(page.Entries) != 1 || page.Entries[0]["eventCodeUrn"] != want {
 		t.Fatalf("entries %s", out)
+	}
+	// The key was never omitempty here, so a null must not survive either.
+	if v, present := page.Entries[0]["actionUrn"]; present {
+		t.Errorf("actionUrn was removed (#3718), got %v", v)
 	}
 	_, text, err := runTeamTask(t, registerResponses1577(rows, 1, false), "team", "register", "--app", "capp100000000000000000000")
 	if err != nil {
@@ -339,8 +353,8 @@ func TestTeamRegister3255HelpSaysEventCode(t *testing.T) {
 	}
 }
 
-// cli#3716 LOCAL F1: node next carries both keys with the same value (R1).
-func TestNodeNext3255EmitsBothEventCodeKeys(t *testing.T) {
+// cli#3716 LOCAL F1: node next carries the event code address too.
+func TestNodeNext3255EmitsEventCodeKey(t *testing.T) {
 	node := strings.Replace(nodeDetailJSON, `"id":"n1"`, `"id":"n1","eventCodeUrn":"`+eventCodeURN3255+`"`, 1)
 	out, _, code, _ := runNext1009(t, `{"data":{"nextNode":`+node+`}}`, "hrn:node:acme.com:kb:p", "--json")
 	if code != 0 {
@@ -350,9 +364,7 @@ func TestNodeNext3255EmitsBothEventCodeKeys(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil {
 		t.Fatal(err)
 	}
-	if dto["eventCodeUrn"] != eventCodeURN3255 || dto["actionUrn"] != eventCodeURN3255 {
-		t.Fatalf("eventCodeUrn=%v actionUrn=%v", dto["eventCodeUrn"], dto["actionUrn"])
-	}
+	assertEventCodeKeyOnly3718(t, dto)
 }
 
 // Peter's audit on #3716: every command this PR changes that takes a node ref

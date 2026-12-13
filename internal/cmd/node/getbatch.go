@@ -184,7 +184,6 @@ func batchDetailDTO(n *batchNode) nodeDetailDTO {
 			ID:           n.Id,
 			URN:          n.Urn,
 			EventCodeURN: strVal(n.EventCodeUrn),
-			ActionURN:    strVal(n.EventCodeUrn),
 			PortalURL:    strVal(n.PortalUrl),
 			MemoryID:     n.MemoryId,
 			Loc:          n.Loc,

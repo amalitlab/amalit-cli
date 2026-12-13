@@ -512,7 +512,6 @@ func detailDTO(n *gen.GetNodeNode) nodeDetailDTO {
 			// than emitting "".
 			URN:          n.Urn,
 			EventCodeURN: strVal(n.EventCodeUrn),
-			ActionURN:    strVal(n.EventCodeUrn),
 			PortalURL:    strVal(n.PortalUrl),
 			MemoryID:     n.MemoryId,
 			Loc:          n.Loc,
