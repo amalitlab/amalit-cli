@@ -10,7 +10,10 @@ package orcaterm
 
 import (
 	"regexp"
+	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // jsSpace is JavaScript's `\s` class: Go's `\s` is ASCII-only, and both
@@ -20,8 +23,14 @@ const jsSpace = `[\t\n\v\f\r \x{00a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x
 var (
 	jsSpaceRun = regexp.MustCompile(jsSpace + `+`)
 	// A column-0 rule: Claude Code's composer box is the region between the
-	// last two of these. A typed rule is indented, so it never matches.
-	ruleLine   = regexp.MustCompile(`^─{3,}` + jsSpace + `*$`)
+	// last two of these, or under a titled top (titledTop). A typed rule is
+	// indented, so it never matches.
+	ruleLine = regexp.MustCompile(`^─{3,}` + jsSpace + `*$`)
+	// titledRule is the composer's TOP border carrying the session title
+	// (cli#3762), in the two shapes captured: the title filling the line after
+	// one space, or the rule with the title at its right end. It is never a
+	// border on its own: see titledTop.
+	titledRule = regexp.MustCompile(`^(?:─{3,} | )[^\s─].* ─+` + jsSpace + `*$`)
 	bareClaude = regexp.MustCompile(`^❯` + jsSpace + `*$`)
 	leadSpace  = regexp.MustCompile(`^` + jsSpace + `*`)
 )
@@ -92,7 +101,8 @@ func clip(s string) string {
 // space or nothing. A line that only starts with `❯` is not it.
 var claudePrompt = regexp.MustCompile(`^❯(?:` + jsSpace + `|$)`)
 
-// claudeBox is Claude Code's composer box: the last two column-0 rules with
+// claudeBox is Claude Code's composer box: the last two rules (see
+// ruleIndexes) with
 // the `❯` prompt on the line right under the first. open and closing are the
 // rules' indexes; ok is false when the screen draws no such box. A transcript
 // that draws this whole shape at column 0 cannot be told from the composer on
@@ -109,6 +119,8 @@ func claudeBox(lines []string) (open, closing int, ok bool) {
 	return open, closing, true
 }
 
+// ruleIndexes is the lines that are box borders: every plain column-0 rule,
+// and the titled top of the last box when there is one.
 func ruleIndexes(lines []string) []int {
 	var out []int
 	for i, l := range lines {
@@ -116,7 +128,36 @@ func ruleIndexes(lines []string) []int {
 			out = append(out, i)
 		}
 	}
+	if top, ok := titledTop(lines, out); ok {
+		out = slices.Insert(out, len(out)-1, top)
+	}
 	return out
+}
+
+// titledTop finds a titled border that opens the box the last plain rule
+// closes: it sits after the previous plain rule, the `❯` prompt is the line
+// right under it, and it is exactly as wide as the closing rule. A titled line
+// anywhere else is transcript. The width is counted in runes, so a title with
+// double-width characters does not match and the screen stays held.
+func titledTop(lines []string, plain []int) (int, bool) {
+	if len(plain) == 0 {
+		return 0, false
+	}
+	closing, above := plain[len(plain)-1], -1
+	if len(plain) > 1 {
+		above = plain[len(plain)-2]
+	}
+	width := ruleWidth(lines[closing])
+	for i := closing - 2; i > above; i-- {
+		if claudePrompt.MatchString(lines[i+1]) && titledRule.MatchString(lines[i]) && ruleWidth(lines[i]) == width {
+			return i, true
+		}
+	}
+	return 0, false
+}
+
+func ruleWidth(l string) int {
+	return utf8.RuneCountInString(strings.TrimRightFunc(l, unicode.IsSpace))
 }
 
 // lastPromptLine is the index of the last column-0 `›` line, or -1.
@@ -131,7 +172,7 @@ func lastPromptLine(lines []string) int {
 
 // PromptLineIsEmpty is true only on positive proof the agent's prompt holds
 // no typed text (#5473: tui-idle reports idle while a human is typing).
-//   - claude: the box between the last two column-0 rules is a bare `❯` plus
+//   - claude: the box between the last two rules (ruleIndexes) is a bare `❯` plus
 //     blank lines, and the ONE nonblank line below it is the mode footer.
 //     Orca blanks a composer's text in the tail and reports it as the
 //     screen's draft, so the box alone is no proof: ReadComposer judges the
