@@ -119,7 +119,7 @@ func TestTitledBorderOnlyAsTheTopOfTheBox3762(t *testing.T) {
 		"no closing rule":               {done, fills, "❯", footer},
 		"titled closing rule":           {done, plain, "❯", right, footer},
 		"titled on both sides":          {done, right, "❯", right, footer},
-		"narrower than the closing":     {done, fills[1:], "❯", plain, footer},
+		"narrower than the closing":     {done, " " + strings.Repeat("a", width-4) + " ─", "❯", plain, footer},
 		"wider than the closing":        {done, "──" + right, "❯", plain, footer},
 		"no rule character at the end":  {done, strings.TrimSuffix(fills, "─") + "x", "❯", plain, footer},
 		"no space before the last rule": {done, strings.Replace(fills, " ─", "a─", 1), "❯", plain, footer},
@@ -131,10 +131,20 @@ func TestTitledBorderOnlyAsTheTopOfTheBox3762(t *testing.T) {
 			t.Errorf("%s: read empty", name)
 		}
 	}
-	// The same line anywhere else changes nothing: here it is transcript above
-	// a plain composer box.
-	tail := []string{done, fills, "❯", plain, done, plain, "❯", plain, footer}
-	if got, want := ruleIndexes(tail), []int{3, 5, 7}; !slices.Equal(got, want) {
-		t.Errorf("rules %v, want %v", got, want)
+	// The same line anywhere else is no border: transcript above a plain
+	// composer box, above the box's own previous rule, or not directly over
+	// the prompt.
+	for name, c := range map[string]struct {
+		tail []string
+		want []int
+	}{
+		"above a plain composer box":  {[]string{done, fills, "❯", plain, done, plain, "❯", plain, footer}, []int{3, 5, 7}},
+		"before the previous rule":    {[]string{done, fills, "❯", plain, "text", plain, footer}, []int{3, 5}},
+		"not directly over a prompt":  {[]string{done, fills, "text", "❯", plain, footer}, []int{4}},
+		"the box's top, as a control": {[]string{done, fills, "❯", plain, footer}, []int{1, 3}},
+	} {
+		if got := ruleIndexes(c.tail); !slices.Equal(got, c.want) {
+			t.Errorf("%s: rules %v, want %v", name, got, c.want)
+		}
 	}
 }
