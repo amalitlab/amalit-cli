@@ -298,6 +298,11 @@ func TestRelaunchPathWritesTheHookToo3524(t *testing.T) {
 
 func gitInit3524(t *testing.T, dir string) {
 	t.Helper()
+	// GIT_CONFIG_GLOBAL=/dev/null (git3524) does not disable git's default
+	// excludes file, $XDG_CONFIG_HOME/git/ignore, and the install's own git
+	// calls inherit this process's environment. An empty config home keeps the
+	// developer's global ignore out of the test repo (#3768).
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	git3524(t, dir, "init", "-q")
 	git3524(t, dir, "commit", "-q", "--allow-empty", "-m", "base")
 }
