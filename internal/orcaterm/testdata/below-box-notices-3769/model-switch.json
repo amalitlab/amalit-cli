@@ -1,0 +1,21 @@
+{
+ "id": "capture",
+ "ok": true,
+ "result": {
+  "terminal": {
+   "handle": "term_00000000-0000-0000-0000-000000000000",
+   "status": "running",
+   "tail": [
+    "● (transcript removed)",
+    "✻ Baked for 7m 3s · done 4:49 PM",
+    "                                                       new task? /clear to save 148.9k tokens · ✔ Update installed · Restart to update",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+    "❯",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+    "  ⚠ switched to Sonnet 5 after a flagged message · /model",
+    "  ⏵⏵ bypass permissions on (shift+tab to cycle)"
+   ],
+   "source": "screen"
+  }
+ }
+}

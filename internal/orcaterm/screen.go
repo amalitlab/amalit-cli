@@ -64,10 +64,25 @@ var claudeModeFooter = regexp.MustCompile(`^⏵⏵ [^·\s][^·]* on(?: \(shift\+
 
 // claudeBelowNotice is the transient one-line notices Claude Code draws under
 // an empty composer, next to or in place of the mode footer: the post-update
-// banner and the context-saving hint (cli#1856, seen live on alive agents).
-// They are exact closed shapes, so any other line below the box still fails
-// the composer read.
-var claudeBelowNotice = regexp.MustCompile(`^(?:✔ Update installed · Restart to update|new task\? /clear to save \d+k tokens)$`)
+// banner and the context-saving hint (cli#1856, seen live on alive agents),
+// and the model-switch line (cli#3769). They are closed shapes, so any other
+// line below the box still fails the composer read.
+var claudeBelowNotice = regexp.MustCompile(`^(?:✔ Update installed · (?:Restart to update|/restart to apply)` +
+	`|new task\? /clear to save \d+(?:\.\d)?[km] tokens` +
+	`|⚠ switched to (?:Fable|Opus|Sonnet|Haiku) \d+(?:\.\d+)? after a flagged message · /model)$`)
+
+// claudeFooterWithNotice is the one combined row captured (cli#3769): the mode
+// footer with the update banner right-aligned on the same row. It is judged on
+// the line as drawn, not squashed: the two columns are at least two spaces
+// apart, and only the captured modes and banner wording count.
+var claudeFooterWithNotice = regexp.MustCompile(`^` + jsSpace + `*⏵⏵ (?:bypass permissions|auto mode) on \(shift\+tab to cycle\)` +
+	jsSpace + `{2,}✔ Update installed · /restart to apply` + jsSpace + `*$`)
+
+// isClaudeFooterRow is the mode footer as it may sit UNDER the box, alone or
+// with the banner beside it. l is the line as drawn.
+func isClaudeFooterRow(l string) bool {
+	return claudeModeFooter.MatchString(squash(l)) || claudeFooterWithNotice.MatchString(l)
+}
 
 // UnmatchedLine names, for a LOCAL detail, the screen line that kept an empty
 // Claude composer from reading idle: the first line under the box that is
@@ -78,7 +93,7 @@ func UnmatchedLine(lines []string, family string) string {
 	if family == "claude" {
 		if rules := ruleIndexes(lines); len(rules) >= 2 {
 			for _, l := range lines[rules[len(rules)-1]+1:] {
-				if s := squash(l); s != "" && !claudeModeFooter.MatchString(s) && !claudeBelowNotice.MatchString(s) {
+				if s := squash(l); s != "" && !isClaudeFooterRow(l) && !claudeBelowNotice.MatchString(s) {
 					return clip(s)
 				}
 			}
@@ -208,7 +223,7 @@ func PromptLineIsEmpty(lines []string, family string) bool {
 				continue
 			}
 			switch {
-			case claudeModeFooter.MatchString(s):
+			case isClaudeFooterRow(l):
 				footers++
 			case !claudeBelowNotice.MatchString(s):
 				return false
