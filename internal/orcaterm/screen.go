@@ -583,11 +583,12 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 	}
 	if family == "codex" {
 		for k, l := range window {
-			// The window ends at the prompt row, so the last line is the row directly
-			// above it. The same text anywhere else is output and is judged like any
-			// line, so a duplicate or an echo cannot be stripped to expose an older
-			// marker as idle proof (#3770).
-			if k == len(window)-1 && codexAllowanceNotice.MatchString(l) {
+			// The window ends at the prompt row and drops blank rows, so adjacency is
+			// checked on the screen's own row above the prompt. The same text
+			// anywhere else is output and is judged like any line, so a duplicate,
+			// an echo or a blank-separated copy cannot be stripped to expose an
+			// older marker as idle proof (#3770).
+			if k == len(window)-1 && codexAllowanceNotice.MatchString(l) && at > 0 && codexAllowanceNotice.MatchString(squash(lines[at-1])) {
 				skip[k] = true
 			}
 		}
