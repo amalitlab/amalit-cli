@@ -42,7 +42,6 @@ var surveyAfterTurn3759 = []string{
 
 func TestSurveyAboveAnEmptyComposerReadsIdle3759(t *testing.T) {
 	for name, sc := range map[string]*Screen{
-		"real capture":      surveyCapture3759(t),
 		"after a turn":      fix(surveyAfterTurn3759),
 		"empty-box variant": fix([]string{"✻ Cooked for 2m 21s · done 7:02 PM", survey3759Question, survey3759Options, "", rule, "❯", rule, "", claudeHint}),
 	} {
@@ -55,6 +54,31 @@ func TestSurveyAboveAnEmptyComposerReadsIdle3759(t *testing.T) {
 				t.Fatalf("got %s/%s/%q, want idle/empty", got.Status, got.Prompt, got.Reason)
 			}
 		})
+	}
+}
+
+// The real capture is a fresh launch (the survey can be forced only there), and
+// its 40-row screen pads the logo out of the proof window, so it has no idle
+// evidence either way. What it pins is that the survey is skipped, not judged:
+// the verdict is the one the same screen gets without the two survey lines.
+func TestSurveyInTheRealCaptureIsSkippedChrome3759(t *testing.T) {
+	sc := surveyCapture3759(t)
+	var without []string
+	for _, l := range sc.Tail {
+		if squash(l) != squash(survey3759Question) && squash(l) != squash(survey3759Options) {
+			without = append(without, l)
+		}
+	}
+	if len(without) != len(sc.Tail)-2 {
+		t.Fatalf("capture lost %d lines, want the 2 survey lines", len(sc.Tail)-len(without))
+	}
+	liveWith, reasonWith := IdleProof(sc.Tail, "claude")
+	liveWithout, reasonWithout := IdleProof(without, "claude")
+	if liveWith != liveWithout || reasonWith != reasonWithout || reasonWith == "unrecognized-chrome" {
+		t.Fatalf("with the survey %s/%s, without it %s/%s", liveWith, reasonWith, liveWithout, reasonWithout)
+	}
+	if got := Classify(agent("claude"), sc, now); got.Prompt != ts.PromptEmpty {
+		t.Fatalf("prompt = %s, want empty", got.Prompt)
 	}
 }
 

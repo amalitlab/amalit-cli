@@ -386,12 +386,23 @@ var (
 	weakEffort = regexp.MustCompile(`^[◐◑◒◓○●] \w+ · /effort$`)
 )
 
+// claudeSurvey is Claude Code's optional session survey, drawn above an empty
+// composer after a turn: a question line and its answer row (cli#3759). Exact
+// closed shapes, weak chrome only: the survey is never proof of anything, and
+// the completed turn above it must still be the evidence. A lone digit sent
+// on its own answers it, but a wake written in one piece is submitted intact
+// (testdata/session-survey-3759/README.md), so it does not hold a send.
+var claudeSurvey = []*regexp.Regexp{
+	regexp.MustCompile(`^● How is Claude doing this session\? \(optional\)$`),
+	regexp.MustCompile(`^1: Bad 2: Fine 3: Good 0: Dismiss$`),
+}
+
 // isWeakChrome may surround a strong marker without explaining it away; it
 // never substitutes for one. #1983 adds the collapsed-output indicators.
 func isWeakChrome(s string) bool {
 	return weakEcho.MatchString(s) || weakBanner.MatchString(s) || weakPerms.MatchString(s) || weakCollapsed.MatchString(s) ||
 		(weakLogo.MatchString(s) && !matchesAny(idleMarkers, s)) || weakUpdate.MatchString(s) || weakEffort.MatchString(s) ||
-		claudeModeFooter.MatchString(s)
+		claudeModeFooter.MatchString(s) || matchesAny(claudeSurvey, s)
 }
 
 var (
