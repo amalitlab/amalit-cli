@@ -119,3 +119,35 @@ func TestSurveyDoesNotLiftMenusDraftsOrOtherShapes3759(t *testing.T) {
 		}
 	}
 }
+
+// Review fix (#3763): the survey is recognised only as the ordered question+answer
+// pair, and only for Claude. Each row alone, or the pair reversed, is not chrome,
+// and a Codex screen's reading never changes.
+func TestSurveyRowsAloneOrReversedAreNotSkipped3759(t *testing.T) {
+	for name, rows := range map[string][]string{
+		"question alone": {survey3759Question},
+		"options alone":  {survey3759Options},
+		"reversed":       {survey3759Options, survey3759Question},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tail := append([]string{"✻ Cooked for 2m 21s · done 7:02 PM"}, rows...)
+			tail = append(tail, rule, "❯ ", rule, claudeHint)
+			if live, _ := IdleProof(tail, "claude"); live == Idle {
+				t.Fatal("a lone or reversed survey row was skipped as chrome")
+			}
+		})
+	}
+}
+
+func TestSurveyDoesNotChangeCodexReads3759(t *testing.T) {
+	for _, rows := range [][]string{
+		{survey3759Question, survey3759Options},
+		{survey3759Question},
+		{survey3759Options},
+	} {
+		tail := append(append([]string{"Worked for 1s"}, rows...), "› Ask Codex to do anything")
+		if live, _ := IdleProof(tail, "codex"); live == Idle {
+			t.Fatalf("survey rows %q lifted a Codex screen to idle", rows)
+		}
+	}
+}
