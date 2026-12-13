@@ -386,6 +386,33 @@ var (
 	weakEffort = regexp.MustCompile(`^[◐◑◒◓○●] \w+ · /effort$`)
 )
 
+// claudeSurvey is Claude Code's optional session survey, drawn above an empty
+// composer after a turn: a question line and its answer row (cli#3759). Exact
+// closed shapes, weak chrome only: the survey is never proof of anything, and
+// the completed turn above it must still be the evidence. A lone digit sent
+// on its own answers it, but a wake written in one piece is submitted intact
+// (testdata/session-survey-3759/README.md), so it does not hold a send.
+var (
+	claudeSurveyQuestion = regexp.MustCompile(`^● How is Claude doing this session\? \(optional\)$`)
+	claudeSurveyOptions  = regexp.MustCompile(`^1: Bad 2: Fine 3: Good 0: Dismiss$`)
+)
+
+// claudeSurveySkip flags the survey's two rows, and only as the ordered pair
+// (question, then its answer row directly below) on a Claude screen: either row
+// alone, or the pair reversed, is not the survey and is judged like any line.
+func claudeSurveySkip(window []string, family string) []bool {
+	skip := make([]bool, len(window))
+	if family != "claude" {
+		return skip
+	}
+	for j := 0; j+1 < len(window); j++ {
+		if claudeSurveyQuestion.MatchString(window[j]) && claudeSurveyOptions.MatchString(window[j+1]) {
+			skip[j], skip[j+1] = true, true
+		}
+	}
+	return skip
+}
+
 // isWeakChrome may surround a strong marker without explaining it away; it
 // never substitutes for one. #1983 adds the collapsed-output indicators.
 func isWeakChrome(s string) bool {
@@ -504,6 +531,9 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 		}
 	}
 	skip := recapBlockSkip(raw)
+	for k, v := range claudeSurveySkip(window, family) {
+		skip[k] = skip[k] || v
+	}
 	i := len(window) - 1
 	for i >= 0 && (isWeakChrome(window[i]) || skip[i]) {
 		i--
