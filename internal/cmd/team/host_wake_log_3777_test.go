@@ -70,10 +70,11 @@ func TestAnAcknowledgedTickWakeLogsItsTickerAndTickNumber3777(t *testing.T) {
 
 func TestAnAcknowledgedWakeWithoutATickSaysSo3777(t *testing.T) {
 	lines := wakeLogLines(t, map[string][]string{
-		"DueWakes":         {logWakePage(time.Now().UTC(), "[]", logTaskOnly), stepNoWakes},
+		"DueWakes": {logWakePage(time.Now().UTC(), "[]", logTaskOnly,
+			`{"kind":"STOP","ticker":null,"task":null,"stop":{"eventId":"st1","signalId":"sig1","level":"PAUSE","notice":"STOP","interrupt":false}}`), stepNoWakes},
 		"AcknowledgeWakes": {stepAcked},
 	})
-	wantLines(t, lines, "delivery-delivered: Iris wake:tick=0,task=1,mention=0 in term_iris, ack acknowledged: no tick, task ev1:2")
+	wantLines(t, lines, "delivery-delivered: Iris wake:tick=0,task=1,mention=0,stop=1 in term_iris, ack acknowledged: no tick, task ev1:2, stop st1")
 }
 
 // The reported line: a wake typed before, acknowledged again without typing.

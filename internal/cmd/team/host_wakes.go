@@ -105,6 +105,21 @@ func wakeFrom(w *genWake) (delivery.Wake, error) {
 	return out, nil
 }
 
+// tickNumber is k of the tick at time at: tick k falls at the anchor plus k
+// cadences (cor:agt:080:06). 0 when the schedule does not give a whole k of
+// 1 or more, so a number is never guessed (cli#3777).
+func tickNumber(anchorAt string, cadenceSeconds int, at time.Time) int {
+	anchor, err := time.Parse(time.RFC3339, anchorAt)
+	if err != nil || cadenceSeconds <= 0 {
+		return 0
+	}
+	since, step := at.Sub(anchor), time.Duration(cadenceSeconds)*time.Second
+	if since < step || since%step != 0 {
+		return 0
+	}
+	return int(since / step)
+}
+
 // reasonFrom maps one reason as given. A reason missing what its kind needs
 // (a tick without its ticker or tick time) maps incomplete, and the
 // deliverer refuses that wake as malformed: logged, never typed, left due.
@@ -115,6 +130,7 @@ func reasonFrom(r *genWakeReason) delivery.WakeReason {
 		if t.LastTickAt != nil {
 			if at, err := time.Parse(time.RFC3339, *t.LastTickAt); err == nil {
 				out.LastTickAt = at
+				out.TickK = tickNumber(t.AnchorAt, t.CadenceSeconds, at)
 			}
 		}
 	}

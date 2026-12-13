@@ -129,6 +129,9 @@ type Event struct {
 	// Code: the server's error code behind a failed ack, a KnownCode or
 	// empty; never message text (cli#3300).
 	Code string
+	// Ack: what a wake's proof names and what became of its ack (cli#3777);
+	// nil on every other event.
+	Ack *WakeAck
 }
 
 // Deliverer delivers batches into Orca terminals.
