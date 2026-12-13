@@ -53,6 +53,9 @@ func TestBelowBoxNoticesStillHold3769(t *testing.T) {
 	for _, name := range noticeCaptures {
 		sc := noticeScreen(t, name)
 		at := slices.IndexFunc(sc.Tail, func(l string) bool { return strings.HasPrefix(l, "❯") })
+		if at < 2 {
+			t.Fatalf("%s: no prompt row under a border", name)
+		}
 		with := func(line int, text string) *Screen {
 			c := *sc
 			c.Tail = slices.Clone(sc.Tail)
@@ -70,6 +73,10 @@ func TestBelowBoxNoticesStillHold3769(t *testing.T) {
 		if got := Classify(agent("claude"), with(at, "❯ 1. Yes"), now); got.Status != ts.Locked || got.Prompt != ts.PromptMenu {
 			t.Errorf("%s menu: %s/%s/%q", name, got.Status, got.Prompt, got.Reason)
 		}
+		// The line above the box's top rule is what the idle proof judges.
+		if got := Classify(agent("claude"), with(at-2, "✢ Noodling…"), now); got.Status != ts.Busy {
+			t.Errorf("%s running turn: %s/%s/%q", name, got.Status, got.Prompt, got.Reason)
+		}
 		extra := *sc
 		extra.Tail = append(slices.Clone(sc.Tail), "  something else entirely")
 		if got := Classify(agent("claude"), &extra, now); got.Status != ts.Locked || got.Reason != ts.Unrecognized {
@@ -79,7 +86,8 @@ func TestBelowBoxNoticesStillHold3769(t *testing.T) {
 }
 
 // The shapes are closed: the captured words, a model named by one of Claude's
-// family words and a version, and a token count in k or m.
+// family words and a version, and a token count in k or m. Beside the footer
+// only the captured banner counts, after a captured mode and a column gap.
 func TestBelowBoxNoticeShapesAreClosed3769(t *testing.T) {
 	const footer = "⏵⏵ bypass permissions on (shift+tab to cycle)"
 	read := func(below ...string) bool {
@@ -88,17 +96,16 @@ func TestBelowBoxNoticeShapesAreClosed3769(t *testing.T) {
 	switched := func(model string) string { return "  ⚠ switched to " + model + " after a flagged message · /model" }
 	beside := func(f, notice string) string { return "  " + f + "                    " + notice }
 	for name, below := range map[string][]string{
-		"switch to Sonnet 5":            {switched("Sonnet 5"), "  " + footer},
-		"switch to Opus 4.8":            {switched("Opus 4.8"), "  " + footer},
-		"switch to Haiku 5.5":           {switched("Haiku 5.5"), "  " + footer},
-		"switch to Fable 5.2":           {switched("Fable 5.2"), "  " + footer},
-		"clear hint, whole thousands":   {"  " + footer, "  new task? /clear to save 128k tokens"},
-		"clear hint, decimal":           {"  " + footer, "  new task? /clear to save 165.5k tokens"},
-		"clear hint, millions":          {"  " + footer, "  new task? /clear to save 1.2m tokens"},
-		"restart to apply, own row":     {"  " + footer, "  ✔ Update installed · /restart to apply"},
-		"restart to apply, footer row":  {beside(footer, "✔ Update installed · /restart to apply")},
-		"restart to update, footer row": {beside(footer, "✔ Update installed · Restart to update")},
-		"footer without the hint":       {beside("⏵⏵ bypass permissions on", "✔ Update installed · /restart to apply")},
+		"switch to Sonnet 5":           {switched("Sonnet 5"), "  " + footer},
+		"switch to Opus 4.8":           {switched("Opus 4.8"), "  " + footer},
+		"switch to Haiku 5.5":          {switched("Haiku 5.5"), "  " + footer},
+		"switch to Fable 5.2":          {switched("Fable 5.2"), "  " + footer},
+		"clear hint, whole thousands":  {"  " + footer, "  new task? /clear to save 128k tokens"},
+		"clear hint, decimal":          {"  " + footer, "  new task? /clear to save 165.5k tokens"},
+		"clear hint, millions":         {"  " + footer, "  new task? /clear to save 1.2m tokens"},
+		"restart to apply, own row":    {"  " + footer, "  ✔ Update installed · /restart to apply"},
+		"restart to apply, footer row": {beside(footer, "✔ Update installed · /restart to apply")},
+		"auto mode, footer row":        {beside("⏵⏵ auto mode on (shift+tab to cycle)", "✔ Update installed · /restart to apply")},
 	} {
 		if !read(below...) {
 			t.Errorf("%s: not read empty", name)
@@ -114,6 +121,10 @@ func TestBelowBoxNoticeShapesAreClosed3769(t *testing.T) {
 		"another footer-row notice":      {beside(footer, "✔ Login expired · /login")},
 		"update words, more after":       {beside(footer, "✔ Update installed · /restart to apply now")},
 		"notice not at the row's end":    {beside(footer, "✔ Update installed · /restart to apply · PR #1")},
+		"one space before the notice":    {"  " + footer + " ✔ Update installed · /restart to apply"},
+		"uncaptured mode beside it":      {beside("⏵⏵ arbitrary mode on (shift+tab to cycle)", "✔ Update installed · /restart to apply")},
+		"footer without the hint":        {beside("⏵⏵ bypass permissions on", "✔ Update installed · /restart to apply")},
+		"uncaptured banner beside it":    {beside(footer, "✔ Update installed · Restart to update")},
 		"notice alone, then two footers": {beside(footer, "✔ Update installed · /restart to apply"), "  " + footer},
 	} {
 		if read(below...) {
