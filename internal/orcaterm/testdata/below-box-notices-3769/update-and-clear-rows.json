@@ -1,0 +1,20 @@
+{
+ "id": "capture",
+ "ok": true,
+ "result": {
+  "terminal": {
+   "handle": "term_00000000-0000-0000-0000-000000000000",
+   "status": "running",
+   "tail": [
+    "● (transcript removed)",
+    "✻ Worked for 1m 48s · done 12:50 PM",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+    "❯",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+    "  ⏵⏵ bypass permissions on (shift+tab to cycle)                                 ✔ Update installed · /restart to apply",
+    "                                                                                new task? /clear to save 165.5k tokens"
+   ],
+   "source": "screen"
+  }
+ }
+}
