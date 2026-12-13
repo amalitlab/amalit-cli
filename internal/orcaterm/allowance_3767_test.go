@@ -60,8 +60,8 @@ func TestCodexLowAllowanceNoticeStaysClosed3767(t *testing.T) {
 // holds, with the notice up.
 func TestCodexLowAllowanceNoticeKeepsOtherReads3767(t *testing.T) {
 	limited := append(allowanceScreen3767(allowance3767), "■ You've hit your usage limit. 429 Usage limit reached for 5 hour. Your limit will reset at 2099-01-01 00:00:00")
-	if got := Classify(agent("codex"), fix(limited), now); got.Status != ts.Locked {
-		t.Errorf("a reached-limit screen read %s/%s", got.Status, got.Reason)
+	if got := Classify(agent("codex"), fix(limited), now); got.Status != ts.Locked || got.Reason != ts.RateLimited {
+		t.Errorf("a reached-limit screen read %s/%s, want locked/rate_limited", got.Status, got.Reason)
 	}
 	draft := &Screen{Source: "screen", Tail: allowanceScreen3767(allowance3767), Draft: "half a thought"}
 	if got := Classify(agent("codex"), draft, now); got.Status == ts.Idle {
@@ -70,5 +70,41 @@ func TestCodexLowAllowanceNoticeKeepsOtherReads3767(t *testing.T) {
 	busy := append([]string{"  • Working (6s • esc to interrupt)"}, allowanceScreen3767(allowance3767)...)
 	if got := Classify(agent("codex"), fix(busy), now); got.Status != ts.Busy {
 		t.Errorf("a running turn under the notice read %s", got.Status)
+	}
+}
+
+// Review fix (#3770): the notice is chrome only as the row directly above the
+// Codex prompt. The same text anywhere else is judged like any line, so it
+// cannot be stripped to expose an older marker as idle proof.
+func TestCodexLowAllowanceNoticeOnlyDirectlyAbovePrompt3767(t *testing.T) {
+	n := allowance3767
+	prompt, footer, mark := "› Ask Codex to do anything", "  ? for shortcuts", "  Worked for 1m 34s • 4:24 AM"
+	for name, tail := range map[string][]string{
+		"below the prompt":        {mark, prompt, footer, n},
+		"below the footer":        {mark, prompt, n, footer},
+		"duplicated above prompt": {mark, n, n, prompt, footer},
+		"in agent output":         {mark, "some output", n, "more output", prompt, footer},
+	} {
+		if live, _ := IdleProof(tail, "codex"); live == Idle {
+			t.Errorf("%s: the notice was skipped and an older marker read idle", name)
+		}
+	}
+	if live, _ := IdleProof([]string{mark, n, prompt, footer}, "codex"); live != Idle {
+		t.Error("the documented position stopped reading idle")
+	}
+}
+
+// A Claude screen that proves idle on its own, with the Codex notice in its
+// window, must keep its reading: the family guard decides it.
+func TestCodexLowAllowanceNoticeLeavesAClaudeReadAlone3767(t *testing.T) {
+	base := []string{"✻ Cooked for 2m 21s · done 7:02 PM", rule, "❯ ", rule, claudeHint}
+	with := append([]string{base[0], allowance3767}, base[1:]...)
+	wantLive, wantReason := IdleProof(base, "claude")
+	if wantLive != Idle {
+		t.Fatalf("the Claude fixture reads %s/%s, want idle", wantLive, wantReason)
+	}
+	gotLive, gotReason := IdleProof(with, "claude")
+	if gotLive == Idle {
+		t.Errorf("the Codex notice was skipped on a Claude screen (%s/%s)", gotLive, gotReason)
 	}
 }
