@@ -302,6 +302,26 @@ func gitInit3524(t *testing.T, dir string) {
 	git3524(t, dir, "commit", "-q", "--allow-empty", "-m", "base")
 }
 
+// The install's own git calls read the developer's global ignore file, so a
+// test that depends on a rule being written must not inherit that file.
+func TestGitInitIgnoresTheDevelopersGlobalIgnore3768(t *testing.T) {
+	cfg := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(cfg, "git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cfg, "git", "ignore"), []byte("**/.claude/settings.local.json\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_CONFIG_HOME", cfg)
+	dir := t.TempDir()
+	gitInit3524(t, dir)
+	cmd := exec.Command("git", "-C", dir, "check-ignore", "-q", ".claude/settings.local.json")
+	cmd.Env = os.Environ()
+	if err := cmd.Run(); err == nil {
+		t.Fatal("the developer's global ignore still covers .claude/settings.local.json inside a test repo")
+	}
+}
+
 func git3524(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
