@@ -23,7 +23,8 @@ const jsSpace = `[\t\n\v\f\r \x{00a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x
 var (
 	jsSpaceRun = regexp.MustCompile(jsSpace + `+`)
 	// A column-0 rule: Claude Code's composer box is the region between the
-	// last two of these. A typed rule is indented, so it never matches.
+	// last two of these, or under a titled top (titledTop). A typed rule is
+	// indented, so it never matches.
 	ruleLine = regexp.MustCompile(`^─{3,}` + jsSpace + `*$`)
 	// titledRule is the composer's TOP border carrying the session title
 	// (cli#3762), in the two shapes captured: the title filling the line after
