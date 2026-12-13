@@ -17,12 +17,8 @@ import (
 type registerEntryDTO struct {
 	Code  string `json:"code"`
 	State string `json:"state"`
-	// EventCodeURN is the entry's hrn:eventcode address (#3669). ActionURN is
-	// the old key, kept with the same value for one release: the output
-	// contract forbids removing a --json key without a major bump (cli#3255
-	// gate R1). Only eventCodeUrn is selected on the wire.
+	// EventCodeURN is the entry's hrn:eventcode address (#3669).
 	EventCodeURN *string `json:"eventCodeUrn"`
-	ActionURN    *string `json:"actionUrn"`
 	EntryURN     *string `json:"entryUrn"`
 	DefinedBy    *string `json:"definedBy"`
 	TaskLoc      *string `json:"taskLoc"`
@@ -135,7 +131,7 @@ on or after 2026-11-03.`,
 			page := resp.ActionRegisterIndex
 			dto := registerPageDTO{Entries: []registerEntryDTO{}, Total: page.Total, HasMore: page.HasMore}
 			for _, e := range page.Entries {
-				dto.Entries = append(dto.Entries, registerEntryDTO{Code: e.Code, State: string(e.State), EventCodeURN: e.EventCodeUrn, ActionURN: e.EventCodeUrn, EntryURN: e.EntryUrn, DefinedBy: e.DefinedBy, TaskLoc: e.TaskLoc, TaskURN: e.TaskUrn})
+				dto.Entries = append(dto.Entries, registerEntryDTO{Code: e.Code, State: string(e.State), EventCodeURN: e.EventCodeUrn, EntryURN: e.EntryUrn, DefinedBy: e.DefinedBy, TaskLoc: e.TaskLoc, TaskURN: e.TaskUrn})
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "app: %s (%s)\n", output.SafeCell(describeApp(cmd.Context(), f, scope.Ref)), scope.Source); err != nil {

@@ -1550,9 +1550,8 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   #3669): a register entry has a second address,
   `hrn:eventcode:<root>:<agent-slug>:<code>`, and `node get hrn:eventcode:…`
   reads that entry's node (no `-m`; `-m` is ignored for it). `--json` (`node get`,
-  `node next`) carries `eventCodeUrn` and, with the same value, the old key
-  `actionUrn`, kept for one release under the output contract (text:
-  `event code urn:`); both are omitted when the server computes none. The node
+  `node next`) carries `eventCodeUrn` (text: `event code urn:`), omitted when
+  the server computes none. The node
   `urn` is unchanged. A foreign, missing or malformed event code URN is one
   answer, exit 4 and no output (the CLI adds no parse error of its own); the
   not-found hint names both URN forms. In a multi-ref read an event code URN is
@@ -7405,7 +7404,7 @@ new flags. **No CLI release before that compatible provider deployment.**
 
 `hadron team register [--agent <id-or-URN>] [--task-loc <loc>] [--code <code>] [--limit <n>] [--offset <n>] [--json]` reads one page of the event code register using `--app`, configured App or the worktree binding. It never writes or runs the mapped task. An unset `--agent` is omitted: the server uses the authenticated worker/run Agent, or refuses a person/App key with BAD_USER_INPUT (exit 2). A complete binding for the selected App on the same server supplies session attribution on the register data read; App aliases are checked through the existing App-identity read and the binding is rechecked after that lookup. A missing, other-App or other-server binding supplies none. An explicitly unusable Agent is AGENT_NOT_FOUND (exit 4); unreadable/unknown Apps are APP_NOT_FOUND (exit 4). No client pre-resolution or fallback. Requires server#3312 or later.
 
-JSON is `{entries:[{code,state,eventCodeUrn,actionUrn,entryUrn,definedBy,taskLoc,taskUrn}],total,hasMore}`; `eventCodeUrn` is the entry's `hrn:eventcode` URN and `actionUrn` the old key with the same value, kept for one release (#3255); the text column is EVENT CODE. Needs a server with hadron-server#3669 (hosted 0.89.0 carries it); nullable values stay null and an empty entries list is `[]`. Server order and text paging summary are retained. UNRESOLVED says no runnable task found at its loc; UNMAPPED says the entry is malformed, with the code visible. An empty page gives no cause. Unset paging flags use server defaults; `--limit 0` counts, values above 200 are sent unchanged and capped by the server. Safe human cells replace terminal controls and bound long values; JSON preserves originals.
+JSON is `{entries:[{code,state,eventCodeUrn,entryUrn,definedBy,taskLoc,taskUrn}],total,hasMore}`; `eventCodeUrn` is the entry's `hrn:eventcode` URN; the text column is EVENT CODE. Needs a server with hadron-server#3669 (hosted 0.89.0 carries it); nullable values stay null and an empty entries list is `[]`. Server order and text paging summary are retained. UNRESOLVED says no runnable task found at its loc; UNMAPPED says the entry is malformed, with the code visible. An empty page gives no cause. Unset paging flags use server defaults; `--limit 0` counts, values above 200 are sent unchanged and capped by the server. Safe human cells replace terminal controls and bound long values; JSON preserves originals.
 
 ### Task finding dispositions (server#3258; cli#1556)
 
