@@ -2,6 +2,7 @@ package hostpoller
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -298,32 +299,59 @@ func TestRelaunchPathWritesTheHookToo3524(t *testing.T) {
 
 func gitInit3524(t *testing.T, dir string) {
 	t.Helper()
-	// GIT_CONFIG_GLOBAL=/dev/null (git3524) does not disable git's default
-	// excludes file, $XDG_CONFIG_HOME/git/ignore, and the install's own git
-	// calls inherit this process's environment. An empty config home keeps the
-	// developer's global ignore out of the test repo (#3768).
+	// The install's own git calls inherit this process's environment, and
+	// GIT_CONFIG_GLOBAL on git3524 alone does not reach them. Cut off every
+	// source of a developer's global ignore: the global and system config
+	// (core.excludesFile) and git's default $XDG_CONFIG_HOME/git/ignore (#3768).
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	git3524(t, dir, "init", "-q")
 	git3524(t, dir, "commit", "-q", "--allow-empty", "-m", "base")
 }
 
 // The install's own git calls read the developer's global ignore file, so a
-// test that depends on a rule being written must not inherit that file.
+// test that depends on a rule being written must not inherit it, whichever way
+// it is configured: the default $XDG_CONFIG_HOME/git/ignore, or a
+// core.excludesFile in the global config.
 func TestGitInitIgnoresTheDevelopersGlobalIgnore3768(t *testing.T) {
-	cfg := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(cfg, "git"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(cfg, "git", "ignore"), []byte("**/.claude/settings.local.json\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("XDG_CONFIG_HOME", cfg)
-	dir := t.TempDir()
-	gitInit3524(t, dir)
-	cmd := exec.Command("git", "-C", dir, "check-ignore", "-q", ".claude/settings.local.json")
-	cmd.Env = os.Environ()
-	if err := cmd.Run(); err == nil {
-		t.Fatal("the developer's global ignore still covers .claude/settings.local.json inside a test repo")
+	const rule = "**/.claude/settings.local.json\n"
+	for name, plant := range map[string]func(t *testing.T){
+		"xdg default ignore": func(t *testing.T) {
+			cfg := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(cfg, "git"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(cfg, "git", "ignore"), []byte(rule), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("XDG_CONFIG_HOME", cfg)
+			t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+		},
+		"core.excludesFile in the global config": func(t *testing.T) {
+			home := t.TempDir()
+			ignore := filepath.Join(home, "ignore")
+			if err := os.WriteFile(ignore, []byte(rule), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			gc := filepath.Join(home, "gitconfig")
+			if err := os.WriteFile(gc, []byte("[core]\n\texcludesFile = "+ignore+"\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("GIT_CONFIG_GLOBAL", gc)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			plant(t)
+			dir := t.TempDir()
+			gitInit3524(t, dir)
+			cmd := exec.Command("git", "-C", dir, "check-ignore", "-q", ".claude/settings.local.json")
+			cmd.Env = os.Environ()
+			var exit *exec.ExitError
+			if err := cmd.Run(); !errors.As(err, &exit) || exit.ExitCode() != 1 {
+				t.Fatalf("want exit 1 (path not ignored), got %v: the developer's global ignore still applies inside a test repo", err)
+			}
+		})
 	}
 }
 
