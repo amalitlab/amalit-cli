@@ -453,6 +453,12 @@ var (
 	claudeSurveyOptions  = regexp.MustCompile(`^1: Bad 2: Fine 3: Good 0: Dismiss$`)
 )
 
+// codexAllowanceNotice is Codex's low-allowance warning, drawn on the line above
+// the `›` prompt once the weekly allowance runs low (cli#3767). One closed shape,
+// the only form observed (weekly, a percentage), and only as the row directly above the `›` prompt: other windows or wording stay
+// unrecognized and hold a send. Chrome only, never evidence, and Codex only.
+var codexAllowanceNotice = regexp.MustCompile(`^⚠ Heads up, you have less than \d{1,3}% of your weekly limit left\. Run /status for a breakdown\.$`)
+
 // claudeSurveySkip flags the survey's two rows, and only as the ordered pair
 // (question, then its answer row directly below) on a Claude screen: either row
 // alone, or the pair reversed, is not the survey and is judged like any line.
@@ -589,6 +595,18 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 	skip := recapBlockSkip(raw)
 	for k, v := range claudeSurveySkip(window, family) {
 		skip[k] = skip[k] || v
+	}
+	if family == "codex" {
+		for k, l := range window {
+			// The window ends at the prompt row and drops blank rows, so adjacency is
+			// checked on the screen's own row above the prompt. The same text
+			// anywhere else is output and is judged like any line, so a duplicate,
+			// an echo or a blank-separated copy cannot be stripped to expose an
+			// older marker as idle proof (#3770).
+			if k == len(window)-1 && codexAllowanceNotice.MatchString(l) && at > 0 && codexAllowanceNotice.MatchString(squash(lines[at-1])) {
+				skip[k] = true
+			}
+		}
 	}
 	i := len(window) - 1
 	for i >= 0 && (isWeakChrome(window[i]) || skip[i]) {
