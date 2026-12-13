@@ -64,8 +64,8 @@ func TestCodexLowAllowanceNoticeKeepsOtherReads3767(t *testing.T) {
 		t.Errorf("a reached-limit screen read %s/%s, want locked/rate_limited", got.Status, got.Reason)
 	}
 	draft := &Screen{Source: "screen", Tail: allowanceScreen3767(allowance3767), Draft: "half a thought"}
-	if got := Classify(agent("codex"), draft, now); got.Status == ts.Idle {
-		t.Errorf("a draft under the notice read idle")
+	if got := Classify(agent("codex"), draft, now); got.Status == ts.Idle || got.Prompt != ts.PromptNotEmpty {
+		t.Errorf("a draft under the notice read %s/%s, want a held not-empty prompt", got.Status, got.Prompt)
 	}
 	busy := append([]string{"  • Working (6s • esc to interrupt)"}, allowanceScreen3767(allowance3767)...)
 	if got := Classify(agent("codex"), fix(busy), now); got.Status != ts.Busy {
@@ -93,8 +93,9 @@ func TestCodexLowAllowanceNoticeOnlyDirectlyAbovePrompt3767(t *testing.T) {
 	}
 }
 
-// A Claude screen that proves idle on its own, with the Codex notice in its
-// window, must keep its reading: the family guard decides it.
+// A Claude screen that proves idle on its own stops reading idle when the Codex
+// notice is inserted: the line is ordinary, unrecognized content for Claude, so
+// the family guard is what keeps it from being skipped.
 func TestCodexLowAllowanceNoticeLeavesAClaudeReadAlone3767(t *testing.T) {
 	base := []string{"✻ Cooked for 2m 21s · done 7:02 PM", rule, "❯ ", rule, claudeHint}
 	with := append([]string{base[0], allowance3767}, base[1:]...)
@@ -103,7 +104,21 @@ func TestCodexLowAllowanceNoticeLeavesAClaudeReadAlone3767(t *testing.T) {
 		t.Fatalf("the Claude fixture reads %s/%s, want idle", wantLive, wantReason)
 	}
 	gotLive, gotReason := IdleProof(with, "claude")
-	if gotLive == Idle {
-		t.Errorf("the Codex notice was skipped on a Claude screen (%s/%s)", gotLive, gotReason)
+	if gotLive != Unknown || gotReason != "unrecognized-chrome" {
+		t.Errorf("the Codex notice on a Claude screen read %s/%s, want unknown/unrecognized-chrome", gotLive, gotReason)
+	}
+}
+
+// Review fix (#3770, LOCAL P2): adjacency is judged on the screen's own rows,
+// not on the window after blank rows are dropped. A blank row between the notice
+// and the prompt means the notice is not the row directly above it.
+func TestCodexLowAllowanceNoticeNeedsNoBlankGap3767(t *testing.T) {
+	n := allowance3767
+	gap := []string{"  Worked for 1m 34s • 4:24 AM", n, "", "› Ask Codex to do anything", "  ? for shortcuts"}
+	if live, _ := IdleProof(gap, "codex"); live == Idle {
+		t.Error("a notice separated from the prompt by a blank row was skipped")
+	}
+	if got := Classify(agent("codex"), fix(gap), now); got.Status == ts.Idle {
+		t.Errorf("Classify read a blank-gapped notice as %s/%s", got.Status, got.Prompt)
 	}
 }
