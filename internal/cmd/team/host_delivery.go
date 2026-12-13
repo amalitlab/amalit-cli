@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
@@ -275,7 +276,8 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 // withheld (Rodolfo's §10 P2 on #939: no upstream free text in a log).
 var (
 	safeTerminal = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
-	safeSpan     = regexp.MustCompile(`^[A-Za-z0-9_.:#,-]+$`)
+	safeSpan     = regexp.MustCompile(`^[A-Za-z0-9_.:#,=-]+$`)
+	safeID       = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 )
 
 func shaped(re *regexp.Regexp, s string) string {
@@ -283,6 +285,36 @@ func shaped(re *regexp.Regexp, s string) string {
 		return s
 	}
 	return "withheld"
+}
+
+// wakeAckText names what a wake's proof carries and what became of its ack
+// (cli#3777): ids and numbers, never the proof, a name or a title.
+func wakeAckText(a *delivery.WakeAck) string {
+	refs := []string{}
+	ticks := 0
+	for _, r := range a.Reasons {
+		switch {
+		case r.Kind == delivery.WakeTick:
+			ticks++
+			k := strconv.Itoa(r.TickK)
+			if r.TickK < 1 {
+				k = "unknown (tick at " + r.LastTickAt.UTC().Format(time.RFC3339Nano) + ")"
+			}
+			refs = append(refs, "tick "+shaped(safeID, r.TickerID)+" k="+k)
+		case r.Kind == delivery.WakeTask && r.Task != nil:
+			refs = append(refs, "task "+shaped(safeID, r.Task.EventID)+":"+strconv.Itoa(r.Task.ChainIndex))
+		case r.Kind == delivery.WakeStop && r.Stop != nil:
+			refs = append(refs, "stop "+shaped(safeID, r.Stop.EventID))
+		}
+	}
+	if ticks == 0 {
+		refs = append([]string{"no tick"}, refs...)
+	}
+	text := "ack " + string(a.Result) + ": " + strings.Join(refs, ", ")
+	if a.AlreadyTyped {
+		text = "already typed, " + text
+	}
+	return text
 }
 
 // deliveryEvent is one delivery outcome as a host event line: codes, ids
@@ -297,6 +329,9 @@ func deliveryEvent(e delivery.Event) hostpoller.Event {
 	}
 	if delivery.KnownCode(e.Code) {
 		detail += ", server code " + e.Code
+	}
+	if e.Ack != nil {
+		detail += ", " + wakeAckText(e.Ack)
 	}
 	return hostpoller.Event{Time: e.Time, Kind: "delivery-" + string(e.Kind), Outcome: e.Reason, Detail: detail}
 }

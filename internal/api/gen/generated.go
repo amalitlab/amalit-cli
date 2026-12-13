@@ -55459,7 +55459,9 @@ type DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 	// The moment of the current tick; null when none has fired or it cannot tick.
-	LastTickAt *string `json:"lastTickAt"`
+	LastTickAt     *string `json:"lastTickAt"`
+	AnchorAt       string  `json:"anchorAt"`
+	CadenceSeconds int     `json:"cadenceSeconds"`
 }
 
 // GetId returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker.Id, and is useful for accessing the field via an interface.
@@ -55473,6 +55475,16 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) GetName
 // GetLastTickAt returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker.LastTickAt, and is useful for accessing the field via an interface.
 func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) GetLastTickAt() *string {
 	return v.LastTickAt
+}
+
+// GetAnchorAt returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker.AnchorAt, and is useful for accessing the field via an interface.
+func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) GetAnchorAt() string {
+	return v.AnchorAt
+}
+
+// GetCadenceSeconds returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker.CadenceSeconds, and is useful for accessing the field via an interface.
+func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) GetCadenceSeconds() int {
+	return v.CadenceSeconds
 }
 
 // DueWakesDueWakesDueWakePageWakesDueWakeWorker includes the requested fields of the GraphQL type Worker.
@@ -179979,6 +179991,8 @@ query DueWakes ($appRef: String!, $first: Int!, $accepts: [WakeKind!]!, $after: 
 					id
 					name
 					lastTickAt
+					anchorAt
+					cadenceSeconds
 				}
 				task {
 					eventId
