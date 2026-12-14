@@ -34,7 +34,15 @@ func TestRunningHostPollersReadsOnlyPollers3783(t *testing.T) {
 	write(6, "", "")
 	write(os.Getpid(), "hadron\x00team\x00host\x00run\x00", "A=1\x00")
 
-	got := runningHostPollers(proc)
+	// 7 has no cmdline to read: that one entry is skipped, the scan still succeeds.
+	if err := os.MkdirAll(filepath.Join(proc, "7"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := runningHostPollers(proc)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(got) != 2 || got[0].PID != 2 || got[1].PID != 3 || got[1].Env != nil ||
 		!slices.Equal(got[0].Env, []string{"A=1", "XDG_RUNTIME_DIR=/r"}) {
 		t.Fatalf("pollers = %+v", got)
@@ -58,7 +66,11 @@ func TestRunningHostPollersMarksOneWithNoConfig3784(t *testing.T) {
 		}
 	}
 	got := map[int]bool{}
-	for _, p := range runningHostPollers(proc) {
+	found, err := runningHostPollers(proc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range found {
 		got[p.PID] = p.NoConfig
 	}
 	if want := map[int]bool{2: true, 3: false, 4: false}; !maps.Equal(got, want) {

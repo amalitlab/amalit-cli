@@ -107,7 +107,7 @@ func TestDoctorJudgesEveryPollersScope3783(t *testing.T) {
 	} {
 		for _, order := range [][]int{{1, 2}, {2, 1}} {
 			env := hostDoctorEnv{
-				Pollers: func() []hostPollerProcess {
+				Pollers: func() ([]hostPollerProcess, error) {
 					found := []hostPollerProcess{}
 					for _, pid := range order {
 						kind := "good"
@@ -120,7 +120,7 @@ func TestDoctorJudgesEveryPollersScope3783(t *testing.T) {
 						}
 						found = append(found, p)
 					}
-					return found
+					return found, nil
 				},
 				DaemonScopes: func(_ context.Context, env []string) ([]byte, error) {
 					_, kind, _ := strings.Cut(env[len(env)-1], "=")
@@ -141,7 +141,7 @@ func TestDoctorJudgesEveryPollersScope3783(t *testing.T) {
 // With no environment readable, the reason says so, not "no user bus".
 func TestDoctorSaysTheEnvironmentWasUnreadable3783(t *testing.T) {
 	_, scope := doctorRelaunchFacts(context.Background(), hostDoctorEnv{
-		Pollers: func() []hostPollerProcess { return []hostPollerProcess{{PID: 7}} },
+		Pollers: func() ([]hostPollerProcess, error) { return []hostPollerProcess{{PID: 7}}, nil },
 	})
 	if scope.Status != "UNKNOWN" || scope.Reason == nil || !strings.Contains(*scope.Reason, "environment of the running host poller (pid 7)") {
 		t.Fatalf("scope = %+v", scope)

@@ -27,12 +27,14 @@ type hostPollerProcess struct {
 	NoConfig bool
 }
 
-// runningHostPollers scans proc for this user's `hadron … team host run`.
-func runningHostPollers(proc string) []hostPollerProcess {
+// runningHostPollers scans proc for this user's `hadron … team host run`. An
+// error means no scan happened, which says nothing about whether a poller runs
+// (cli#3804). One entry that cannot be read is skipped.
+func runningHostPollers(proc string) ([]hostPollerProcess, error) {
 	found := []hostPollerProcess{}
 	entries, err := os.ReadDir(proc)
 	if err != nil {
-		return found
+		return nil, fmt.Errorf("the running host pollers could not be looked for: %w", err)
 	}
 	for _, entry := range entries {
 		pid, err := strconv.Atoi(entry.Name())
@@ -52,7 +54,7 @@ func runningHostPollers(proc string) []hostPollerProcess {
 		}
 		found = append(found, p)
 	}
-	return found
+	return found, nil
 }
 
 func isHostPollerCmdline(cmdline string) bool {
@@ -94,7 +96,13 @@ func doctorRelaunchFacts(ctx context.Context, env hostDoctorEnv) (bus, scope doc
 	bus = doctorFact{Fact: factUserBus, Status: "FOUND", Needed: true}
 	scope = doctorFact{Fact: factDaemonScope, Status: "UNKNOWN", Needed: true}
 
-	pollers := env.Pollers()
+	pollers, err := env.Pollers()
+	if err != nil {
+		// No poller was inspected, so this shell is not asked in its place.
+		bus.Status, bus.Reason = "UNKNOWN", doctorStr(err.Error())
+		scope.Reason = doctorStr(err.Error())
+		return bus, scope
+	}
 	type subject struct {
 		name string
 		env  []string

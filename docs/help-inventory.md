@@ -560,14 +560,14 @@ section between the markers.
 | `team host` |  |  | n | #1054 | b6ae99aa8056 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | deb2fe51383f |  | unread |  |
 | `team host availability` |  |  | y | #1054 | dc270fb6f283 |  | unread |  |
-| `team host doctor` |  |  | y | #1054 | 7b9bfc926e6a |  | unread |  |
+| `team host doctor` |  |  | y | #1054 | d089807e2f19 |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 75e3a60a14c9 |  | unread |  |
 | `team host import` |  |  | y | #1054 | dec913560d72 |  | unread |  |
 | `team host issue` |  |  | y | #1054 | 76d1ecad5fd3 |  | unread |  |
 | `team host join` |  |  | y | #1054 | b253640c56a5 |  | unread |  |
 | `team host leave` |  |  | y | #1054 | 8f496c36763a |  | unread |  |
 | `team host list` | ls |  | y | #1054 | b76b099a3746 |  | unread |  |
-| `team host move` |  |  | y | #1054 | 7f920676f84d |  | unread |  |
+| `team host move` |  |  | y | #1054 | eb1eb85434ae |  | unread |  |
 | `team host ops` |  |  | y | #1054 | a435002b8aa7 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 6525d7a84314 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 0c5db1f2f9f3 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |

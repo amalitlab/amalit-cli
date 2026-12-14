@@ -31,12 +31,13 @@ type hostDoctorEnv struct {
 	// environment; nil off Linux, where nothing relaunches. Pollers and
 	// ShellEnv are whose environment is asked (host_doctor_bus.go).
 	DaemonScopes func(ctx context.Context, env []string) ([]byte, error)
-	Pollers      func() []hostPollerProcess
+	Pollers      func() ([]hostPollerProcess, error)
 	ShellEnv     []string
 }
 
-// DoctorProcRoot is where doctor looks for running host pollers. Exported for
-// the command tests, which must not judge the pollers of their own machine.
+// DoctorProcRoot is where doctor and `host move` look for running host pollers.
+// Exported for the command tests, which must not judge the pollers of their own
+// machine.
 var DoctorProcRoot = "/proc"
 
 var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEnv {
@@ -54,7 +55,7 @@ var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEn
 	}
 	if runtime.GOOS == "linux" {
 		env.DaemonScopes, env.ShellEnv = listDaemonScopes, os.Environ()
-		env.Pollers = func() []hostPollerProcess { return runningHostPollers(DoctorProcRoot) }
+		env.Pollers = func() ([]hostPollerProcess, error) { return runningHostPollers(DoctorProcRoot) }
 	}
 	return env
 }
@@ -645,7 +646,8 @@ It reports:
   accounts file       optional, below.
   user bus            Linux, when Orca answers: whether ` + "`systemctl --user`" + ` can connect, asked with the bus variables of each running
                       ` + "`team host run`" + ` of this user; with none running, of this shell. A poller run as a system unit
-                      has no bus unless the unit sets XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS.
+                      has no bus unless the unit sets XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS. When the running
+                      processes cannot be listed, this line and the next read unknown.
   orca daemon scope   Linux: exactly one running orca-daemon-*.scope of this user. Without either of these two the
                       poller cannot relaunch an agent (RELAUNCH_UNPROVEN_USER_BUS, …_DAEMON_SCOPE).
 

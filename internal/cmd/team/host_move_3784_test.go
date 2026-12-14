@@ -308,7 +308,7 @@ func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
 		hostMovePlatformPollers = opp
 	})
 	hostMovePlatform, hostMovePoll = "linux", time.Millisecond
-	hostMovePlatformPollers = func() []int { return p.platformPollers }
+	hostMovePlatformPollers = func() ([]int, error) { return p.platformPollers, nil }
 	hostMoveCensus = func(context.Context, string) (int, error) { return p.agents, nil }
 	hostMoveCallerInside = func(string) (bool, error) { return false, nil }
 	hostMoveOwners = func(context.Context, string) ([]hostpoller.AgentTerminal, error) {
