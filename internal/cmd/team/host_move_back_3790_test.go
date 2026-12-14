@@ -379,8 +379,13 @@ func TestHostMoveBackReleasesItsHoldWhenNothingWasStopped3790(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.Conflict || len(w.procs.stopped) != 0 {
 		t.Fatalf("err %v stopped %v", err, w.procs.stopped)
 	}
-	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile SetWorkerLeaveAlone(false)"; got != want {
+	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want {
 		t.Fatalf("writes = %q, want %q", got, want)
+	}
+	// The target's assignment is undone before the hold goes, so neither host
+	// can relaunch beside the agent still running here.
+	if w.platform.assigned["m1"] || !w.platform.assigned["orca1"] {
+		t.Fatalf("assigned %v", w.platform.assigned)
 	}
 }
 
