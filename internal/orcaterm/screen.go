@@ -721,9 +721,11 @@ var (
 func matchesCodexCollapsedTurn(lines []string, at int) bool {
 	// `? for shortcuts` is the idle footer's; a running turn's says `esc to
 	// interrupt` there, and a capture cut off at the composer has neither.
+	// An interrupt offered anywhere below vetoes the hint beside it.
 	below := lines[at+1:]
 	idle := func(l string) bool { return strings.Contains(l, "? for shortcuts") }
-	if !codexFooterOnly(below) || !slices.ContainsFunc(below, idle) {
+	running := func(l string) bool { return strings.Contains(l, "to interrupt") }
+	if !codexFooterOnly(below) || !slices.ContainsFunc(below, idle) || slices.ContainsFunc(below, running) {
 		return false
 	}
 	end := at
