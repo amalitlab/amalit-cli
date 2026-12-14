@@ -43,8 +43,38 @@ type movePlatform struct {
 	reports  int
 	// failAssigns is how many assign writes the server refuses first.
 	failAssigns int
+	// loseAssigns is how many assign writes take effect but lose their reply.
+	loseAssigns int
 	// deafAfterUnassign: the source's reports stop once it is unassigned.
 	deafAfterUnassign bool
+
+	// joined: orca1 runs from the platform (cli#3790), so the only reports it
+	// sends for the worker are the ones the move itself sends.
+	joined     bool
+	held       bool   // the worker's leave-alone mark
+	heldReason string // and its reason
+	sent       int    // source reports stored
+	sentKeys   []string
+	// refuseCode refuses every source report with this code; crossed also
+	// removes the source assignment, as a takeover between read and write does.
+	refuseCode string
+	crossed    bool
+	// lostMarkReply stores the leave-alone mark and then fails the request.
+	lostMarkReply bool
+	// onTerminalRead runs, under mu, on each read of the source's report.
+	onTerminalRead func()
+	// ignoresHold keeps the desired state running a held worker.
+	ignoresHold bool
+	// unlisted leaves orca1 out of the registrations.
+	unlisted bool
+	// onReport runs, under mu, on each source report sent.
+	onReport func()
+	// refuseHostKey rejects the joined host's key.
+	refuseHostKey bool
+	// storedAt is when the last source report was stored.
+	storedAt time.Time
+	// hangReport never answers a source report.
+	hangReport bool
 }
 
 func (p *movePlatform) log() string {
@@ -59,7 +89,8 @@ func (p *movePlatform) writes() []string {
 	out := []string{}
 	for _, op := range p.ops {
 		switch op {
-		case "IssueHostOperation", "TeamHostUnassign", "TeamHostAssignWithProfile", "CreateResumeClaim":
+		case "IssueHostOperation", "TeamHostUnassign", "TeamHostAssignWithProfile", "CreateResumeClaim",
+			"SetWorkerLeaveAlone(true)", "SetWorkerLeaveAlone(false)":
 			out = append(out, op)
 		}
 	}
@@ -79,6 +110,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		defer p.mu.Unlock()
 		p.ops = append(p.ops, body.OperationName)
 		p.vars[body.OperationName] = body.Variables
+		if body.OperationName == "HealthSweepSetTerminals" {
+			p.sentKeys = append(p.sentKeys, r.Header.Get("Authorization"))
+			if p.onReport != nil {
+				p.onReport()
+			}
+		}
 		if h := r.Header.Get("X-Hadron-Session"); h != "" {
 			t.Errorf("%s carried a worker session", body.OperationName)
 		}
@@ -87,12 +124,26 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		switch body.OperationName {
 		case "GetWorkerTerminal":
 			p.reports++
+			if p.onTerminalRead != nil {
+				p.onTerminalRead()
+			}
 			host, status, reason := "orca1", "dark", `"bare_shell"`
 			switch p.terminal {
 			case "silent":
 				host = "m1"
 			case "idle":
 				status, reason = "idle", "null"
+			}
+			if p.joined {
+				// One stored report: the source run's last, else the target's own.
+				host, reason = "m1", `"no_terminal"`
+				at := "2026-01-01T00:00:00Z"
+				if p.sent > 0 {
+					host, reason = "orca1", `"no_agent"`
+					at = p.storedAt.Format(time.RFC3339Nano)
+				}
+				data = fmt.Sprintf(`{"worker":{"terminal":{"host":{"id":%q,"label":%q},"status":"dark","prompt":"unknown","reason":%s,"lastTurnAt":null,"checkedAt":%q,"reportedAt":%q}}}`, host, host, reason, at, at)
+				break
 			}
 			// Each read is a newer report, as a running sweep stores them.
 			at := time.Now().UTC().Add(time.Duration(p.reports) * time.Second).Format(time.RFC3339)
@@ -115,7 +166,50 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			data = fmt.Sprintf(`{"session":{"id":"s1","startedAt":"x","endedAt":null,"isLive":%t}}`, p.live)
 		case "HostRegistrationsPage":
 			trees, _ := json.Marshal(p.trees)
-			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[{"hostId":"m1","label":"m1","pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}],"total":1,"hasMore":false}}`, !p.offline, trees)
+			row := func(id string, trees []byte) string {
+				return fmt.Sprintf(`{"hostId":%q,"label":%q,"pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}`, id, id, !p.offline, trees)
+			}
+			items := []string{row("m1", trees)}
+			if p.joined && !p.unlisted {
+				items = append(items, row("orca1", []byte(`["repo/iris"]`)))
+			}
+			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[%s],"total":%d,"hasMore":false}}`, strings.Join(items, ","), len(items))
+		case "HealthSweepSetTerminals":
+			if p.hangReport {
+				p.mu.Unlock()
+				<-r.Context().Done()
+				p.mu.Lock()
+				return
+			}
+			if p.refuseCode != "" {
+				if p.crossed {
+					delete(p.assigned, "orca1")
+				}
+				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"` + p.refuseCode + `"}]}}`
+			} else if p.assigned["orca1"] {
+				p.sent++
+				p.storedAt = time.Now().UTC()
+				data = `{"setHostWorkerTerminals":{"stored":[{"id":"wkr1","urn":"` + moveWorkerURN + `"}],"refused":[]}}`
+			} else {
+				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"WORKER_NOT_FOUND"}]}}`
+			}
+		case "GetWorkerLeaveAlone":
+			reason := "null"
+			if p.held {
+				raw, _ := json.Marshal(p.heldReason)
+				reason = string(raw)
+			}
+			data = fmt.Sprintf(`{"worker":{"id":"wkr1","leaveAlone":%t,"leaveAloneReason":%s,"leaveAloneBy":null,"leaveAloneAt":null}}`, p.held, reason)
+		case "SetWorkerLeaveAlone":
+			in, _ := body.Variables["input"].(map[string]any)
+			p.held, _ = in["leaveAlone"].(bool)
+			p.heldReason, _ = in["reason"].(string)
+			p.ops[len(p.ops)-1] += fmt.Sprintf("(%t)", p.held)
+			if p.lostMarkReply && p.held {
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			}
+			data = fmt.Sprintf(`{"setWorkerLeaveAlone":{"workerId":"wkr1","leaveAlone":%t,"reason":null,"by":null,"at":null}}`, p.held)
 		case "IssueHostOperation":
 			data = `{"issueHostOperation":` + moveOp("ISSUED") + `}`
 		case "HostOperationsWithReason", "HostOperations":
@@ -138,11 +232,24 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				return
 			}
 			p.assigned[fmt.Sprint(in["hostId"])] = true
+			if p.loseAssigns > 0 {
+				p.loseAssigns--
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"the reply was lost"}]}`)
+				return
+			}
 			data = `{"assignHostWorker":{"id":"as","hostId":"m1","workerId":"wkr1","worker":{"name":"Iris"},"workdir":"repo/iris","family":"claude","model":"opus","effort":"high","accountProfile":"acct","createdAt":"x","updatedAt":"x"}}`
 		case "HostDesiredState":
+			if p.refuseHostKey && r.Header.Get("Authorization") == "Bearer hdr_app_joinedhostkey" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
 			rows := "[]"
 			if p.assigned[host] {
 				rows = `[{"workerId":"wkr1","name":"Iris","desired":"RUNNING","reason":"LONG_LIVED","worktrees":["repo/iris"]}]`
+				if p.held && !p.ignoresHold {
+					rows = `[{"workerId":"wkr1","name":"Iris","desired":null,"reason":"LEAVE_ALONE","worktrees":["repo/iris"]}]`
+				}
 			}
 			data = fmt.Sprintf(`{"hostDesiredState":{"hostId":%q,"sweepMode":"APPLY","workers":%s}}`, host, rows)
 		case "CreateResumeClaim":
@@ -573,5 +680,31 @@ func TestCallerRunsInSeesItsOwnWorkingDirectory3784(t *testing.T) {
 	}
 	if in, err := callerRunsIn(t.TempDir()); err != nil || in {
 		t.Fatalf("in = %v, %v", in, err)
+	}
+}
+
+// Moving back onto a host-file machine finds the binding the earlier move left.
+// The refusal names the file, and removing it is enough.
+func TestHostMoveBackOntoAHostFileHostNamesTheStaleBinding3790(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true}
+	srv := platform.serve(t)
+	target := newMoveMachine(t)
+	target.registered(t, "m1")
+	target.bind(t)
+	procs := seamMove(t, target.tree, stepIdle)
+	procs.agents = 0
+	procs.bindAs = func() { target.bind(t) }
+	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Add(-time.Minute).Format(time.RFC3339))
+
+	_, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes")
+	path := filepath.Join(target.tree, ".git", "hadron-team-session.json")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "remove "+cmdutil.ShellQuote(path)) || len(procs.launched) != 0 {
+		t.Fatalf("err %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes"); err != nil || len(procs.launched) != 1 {
+		t.Fatalf("after removing it: %v (%s)", err, platform.log())
 	}
 }

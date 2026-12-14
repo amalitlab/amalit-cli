@@ -1,0 +1,414 @@
+package team
+
+// `team host move` off a host that takes its workers from the platform
+// (hadron-cli#3790). That host has no host.yaml: its worktree comes from the
+// assignment and Orca's lists, and its reports are sent here, with the key
+// `team host join` stored, because the server refuses them once it is
+// unassigned and the platform poller sends none for an idle worker.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/Khan/genqlient/graphql"
+
+	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/hadron-memory/hadron-cli/internal/config"
+	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostcred"
+	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/hadron-memory/hadron-cli/internal/hostkey"
+	"github.com/hadron-memory/hadron-cli/internal/hostmove"
+	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/hadron-memory/hadron-cli/internal/output"
+)
+
+// Test seams: Orca's lists on a joined host, and the pause between its reports.
+var (
+	hostMoveFacts       = func() *hostfacts.Facts { return hostfacts.New(nil) }
+	hostMoveReportEvery = 10 * time.Second
+)
+
+// backHoldReason is the leave-alone reason this command writes. A mark is
+// cleared only when it reads exactly this, so a person's mark is never touched.
+func backHoldReason(from, sessionID string) string {
+	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
+}
+
+// joinedHostClient speaks as the host --from with its stored key. Holding that
+// credential is also what says this machine is the joined host.
+// It also returns the server stored with the credential.
+func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client, string, error) {
+	server, err := f.Server()
+	if err != nil {
+		return nil, "", err
+	}
+	entries, err := hostcred.Load()
+	if err != nil {
+		return nil, "", exitcode.New(exitcode.Error, err)
+	}
+	for _, e := range entries {
+		if e.HostID == hostID && e.AppID == appID && hostkey.SameEndpoint(e.Server, server) {
+			client, err := api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
+			return client, e.Server, err
+		}
+	}
+	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for --from in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml")
+}
+
+// joinedTree builds, from the source assignment and Orca's lists, the config a
+// platform poll would run this worker with, and returns its worktree.
+func (m *hostMover) joinedTree(ctx context.Context) (string, error) {
+	facts := hostMoveFacts()
+	bin, missing := facts.OrcaBin()
+	if missing != nil {
+		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+	}
+	if facts.Run == nil {
+		facts.Run = hostfacts.ProductionRunner(bin)
+	}
+	repos, missing := facts.Repos(ctx)
+	if missing != nil {
+		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+	}
+	trees, missing := facts.Worktrees(ctx)
+	if missing != nil {
+		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+	}
+	dir, err := config.HostStateDir(m.o.from)
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Error, "the host's state directory: %v", err)
+	}
+	a := m.assignment
+	m.cfg = hostpoller.BuildPlatformConfig(m.row.AppId, hostpoller.PlatformSettings{HostID: m.o.from},
+		[]hostpoller.Assignment{{WorkerID: m.row.Id, WorkerName: m.row.Name, Workdir: a.workdir, Family: a.family}},
+		hostpoller.PlatformFacts{Repos: repos, Worktrees: trees, OrcaBin: bin, HostDir: dir})
+	tree := m.cfg.WorktreePath(a.workdir)
+	if tree == "" {
+		return "", exitcode.Newf(exitcode.NotFound, "%s", output.SafeLine(m.cfg.WorkdirRefusal(a.workdir), 400))
+	}
+	return tree, nil
+}
+
+// sourceCanReport refuses, before any write, a source whose reports would not
+// be taken: the server must list the worker there, and accept the host's key.
+func (m *hostMover) sourceCanReport(ctx context.Context, hosts []hostRegistrationDTO) error {
+	listed := false
+	for _, h := range hosts {
+		if h.HostID != m.o.from {
+			continue
+		}
+		for _, w := range h.Workers {
+			listed = listed || w.WorkerID == m.row.Id
+		}
+	}
+	if !listed {
+		return exitcode.Newf(exitcode.Conflict, "the server does not list this worker in the source host's registration, so its report would be refused; nothing was changed: check that `team host run` runs here")
+	}
+	if _, err := gen.HostDesiredState(ctx, m.hostClient, m.appRef, m.o.from); err != nil {
+		return fmt.Errorf("the source host's stored key was not accepted, so it could not report; nothing was changed: %w", api.MapError(err))
+	}
+	return nil
+}
+
+func (m *hostMover) leaveAlone(ctx context.Context) (marked bool, reason string, err error) {
+	r, err := gen.GetWorkerLeaveAlone(ctx, m.client, m.row.Id, &m.appRef)
+	if err != nil {
+		return false, "", api.MapError(err)
+	}
+	if r == nil || r.Worker == nil || r.Worker.LeaveAlone == nil {
+		return false, "", exitcode.Newf(exitcode.Conflict, "the worker's leave-alone mark can not be read, so the source host can not be held; you must manage the App")
+	}
+	if r.Worker.LeaveAloneReason != nil {
+		reason = *r.Worker.LeaveAloneReason
+	}
+	return *r.Worker.LeaveAlone, reason, nil
+}
+
+func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason *string) error {
+	r, err := gen.SetWorkerLeaveAlone(ctx, m.client, &gen.SetWorkerLeaveAloneInput{Worker: m.row.Id, AppRef: &m.appRef, LeaveAlone: on, Reason: reason}, nil)
+	if err != nil {
+		return api.MapErrorKeepingCode(err)
+	}
+	if r == nil || r.SetWorkerLeaveAlone == nil || r.SetWorkerLeaveAlone.LeaveAlone != on {
+		return exitcode.Newf(exitcode.Error, "the server did not confirm the leave-alone change; check `team worker leave-alone`")
+	}
+	return nil
+}
+
+// hold marks the worker leave-alone for the move. A worker somebody else
+// marked is already held, and their mark is not replaced.
+func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Context) error, error) {
+	m.sessionID = sessionID
+	mine := backHoldReason(m.o.from, sessionID)
+	marked, reason, err := m.leaveAlone(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !marked {
+		if err := m.setLeaveAlone(ctx, true, &mine); err != nil {
+			// The write may have landed with its reply lost, or with this
+			// run interrupted: release clears only a mark that is ours.
+			if uerr := m.release(context.WithoutCancel(ctx), sessionID); uerr != nil {
+				m.held = true
+				return nil, errors.Join(err, uerr)
+			}
+			return nil, err
+		}
+	} else if reason != mine {
+		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker was already marked leave-alone; that mark is left as it is\n")
+	}
+	m.held = true
+	return func(ctx context.Context) error {
+		err := m.release(ctx, sessionID)
+		m.held = err != nil
+		return err
+	}, nil
+}
+
+// interruptible makes Ctrl-C end the run through its context, so it can say
+// what it left behind. It starts only once confirm has passed: the prompt does
+// not read the context, so an interrupt there must still kill the process.
+func interruptible(parent context.Context, confirm func(context.Context) error) (context.Context, func(context.Context) error, func()) {
+	ctx, cancel := context.WithCancel(parent)
+	signals := make(chan os.Signal, 1)
+	start := func(ctx context.Context) error {
+		if err := confirm(ctx); err != nil {
+			return err
+		}
+		signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+		go func() {
+			select {
+			case <-signals:
+				cancel()
+			case <-ctx.Done():
+			}
+		}()
+		return nil
+	}
+	return ctx, start, func() {
+		signal.Stop(signals)
+		cancel()
+	}
+}
+
+// endedEarly adds, to the error of a source run that stops with the worker still
+// held, the hold it left and how to continue or undo. The target's assignment
+// goes first: with the mark off and both hosts assigned, each could relaunch.
+func (m *hostMover) endedEarly(ctx context.Context, err error) error {
+	code := exitcode.FromError(err)
+	if ctx.Err() != nil {
+		code = exitcode.Cancelled
+	}
+	scope := m.scopeFlags()
+	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)
+}
+
+func (m *hostMover) unassignTarget(ctx context.Context) error {
+	if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.to, Worker: m.row.Id}); err != nil {
+		return api.MapErrorKeepingCode(err)
+	}
+	return nil
+}
+
+// release clears the leave-alone mark this command set, and no other. The
+// server has no conditional clear, so a mark somebody writes between the read
+// and the write here is cleared with it.
+func (m *hostMover) release(ctx context.Context, sessionID string) error {
+	marked, reason, err := m.leaveAlone(ctx)
+	if err != nil {
+		return err
+	}
+	if !marked || reason != backHoldReason(m.o.from, sessionID) {
+		return nil
+	}
+	return m.setLeaveAlone(ctx, false, nil)
+}
+
+// reportUntilTaken keeps telling the platform that no agent runs in the source
+// worktree, from a fresh census each time, until the target run has removed the
+// source assignment. The target accepts only a report stored after it began.
+func (m *hostMover) reportUntilTaken(ctx context.Context) error {
+	dir := m.cfg.WorktreePath(m.assignment.workdir)
+	// --report-for bounds the calls as well as the pauses between them.
+	bounded, cancel := context.WithTimeout(ctx, m.o.reportFor)
+	defer cancel()
+	_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "reporting that no agent runs here until the target run takes over (up to %s); keep this running\n", m.o.reportFor)
+	var last error
+	for {
+		taken, err := m.reportOnce(bounded, dir)
+		var refusal *hostmove.Error
+		switch {
+		case errors.As(err, &refusal):
+			return err
+		case taken:
+			m.unbindSource(ctx, dir)
+			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "✓ the target run has taken the worker over\n")
+			return nil
+		case err != nil && bounded.Err() == nil && (last == nil || last.Error() != err.Error()):
+			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the report did not go through, trying again: %s\n", output.SafeLine(err.Error(), 300))
+		}
+		last = err
+		select {
+		case <-bounded.Done():
+			if ctx.Err() != nil {
+				return exitcode.Newf(exitcode.Cancelled, "stopped reporting before a target run took over")
+			}
+			return exitcode.Newf(exitcode.Conflict, "no target run took the worker over within %s; the agent here stays stopped", m.o.reportFor)
+		case <-time.After(hostMoveReportEvery):
+		}
+	}
+}
+
+// unbindSource removes this host's binding once the worker has gone: left
+// there, a later move back would let this host's poller relaunch it as soon as
+// it is assigned again. A failure is said and does not fail the move.
+func (m *hostMover) unbindSource(ctx context.Context, dir string) {
+	n, err := hostMoveCensus(ctx, dir)
+	if err == nil && n == 0 {
+		err = delivery.RemoveBinding(dir, m.row.Id, m.sessionID)
+	}
+	if err != nil || n != 0 {
+		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the session binding in %s was left; end any agent there and remove it before moving this worker back\n", output.SafeLine(dir, 300))
+	}
+}
+
+// reportOnce sends one report, or says the source is already unassigned. A
+// *hostmove.Error ends the reporting; any other error is retried.
+func (m *hostMover) reportOnce(ctx context.Context, dir string) (taken bool, err error) {
+	_, a, err := m.assignments(ctx, m.o.from)
+	if err != nil {
+		return false, err
+	}
+	if a == nil {
+		return true, nil
+	}
+	n, err := hostMoveCensus(ctx, dir)
+	if err != nil {
+		return false, err
+	}
+	if n != 0 {
+		return false, &hostmove.Error{Kind: hostmove.Conflict, Msg: "an agent runs in the source worktree again, so this stopped reporting and the target will not resume"}
+	}
+	noAgent := gen.WorkerTerminalReasonNoAgent
+	input := &gen.WorkerTerminalReportInput{Worker: m.row.Id, Status: gen.WorkerTerminalStateDark, Prompt: gen.WorkerTerminalPromptUnknown, Reason: &noAgent, CheckedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	resp, err := gen.HealthSweepSetTerminals(ctx, m.hostClient, &gen.SetHostWorkerTerminalsInput{AppRef: m.appRef, Reports: []*gen.WorkerTerminalReportInput{input}})
+	if err != nil {
+		return false, api.MapError(err)
+	}
+	if resp == nil || resp.SetHostWorkerTerminals == nil {
+		return false, errors.New("the server did not confirm the report")
+	}
+	for _, r := range resp.SetHostWorkerTerminals.Refused {
+		if r == nil {
+			continue
+		}
+		// WORKER_NOT_FOUND is how a report that crossed with the target's
+		// unassign ends, so read the assignment again before calling it one.
+		if r.Code == "WORKER_NOT_FOUND" {
+			_, a, err := m.assignments(ctx, m.o.from)
+			if err != nil {
+				return false, err
+			}
+			if a == nil {
+				return true, nil
+			}
+		}
+		return false, &hostmove.Error{Kind: hostmove.Conflict, Msg: "the report was refused, so the target could not resume: " + output.SafeLine(r.Code, 64)}
+	}
+	return false, nil
+}
+
+// moveProof is what the target keeps once it has accepted a held source's
+// report, so a repeat run after the unassign does not need another.
+type moveProof struct {
+	Receipt hostmove.Receipt `json:"receipt"`
+}
+
+// takeOverDeps is what the target half needs for a source still assigned.
+func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
+	// Beside the poller's state file, which the moved agent does not write.
+	path := filepath.Join(filepath.Dir(m.cfg.StateFile), "hadron-host-move-"+m.row.Id+".json")
+	here := d.Here
+	d.Here = func(ctx context.Context) error {
+		if err := here(ctx); err != nil {
+			return err
+		}
+		source, _, err := m.assignments(ctx, m.o.from)
+		if err != nil {
+			return err
+		}
+		if source != string(gen.HostSetupSourceServer) {
+			return exitcode.Newf(exitcode.Conflict, "the App's staffing source is not SERVER, so removing the source assignment would not stop the source host running the worker; nothing was changed")
+		}
+		return nil
+	}
+	d.Held = func(ctx context.Context) (bool, error) {
+		marked, _, err := m.leaveAlone(ctx)
+		return marked, err
+	}
+	d.SaveProof = func(_ context.Context, r hostmove.Receipt) error {
+		data, err := json.Marshal(moveProof{Receipt: r})
+		if err == nil {
+			err = os.WriteFile(path, data, 0o600)
+		}
+		if err != nil {
+			return exitcode.Newf(exitcode.Error, "recording the accepted source report failed, so the source assignment was not removed: %v", err)
+		}
+		return nil
+	}
+	d.Proven = func(_ context.Context, r hostmove.Receipt) (bool, error) {
+		data, err := os.ReadFile(path) // #nosec G304 — beside the poller's state file
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+		if err != nil {
+			return false, exitcode.Newf(exitcode.Error, "reading the accepted source report: %v", err)
+		}
+		var p moveProof
+		return json.Unmarshal(data, &p) == nil && p.Receipt == r, nil
+	}
+	d.ForgetProof = func() { _ = os.Remove(path) }
+	d.Unassign = func(ctx context.Context) error {
+		if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.from, Worker: m.row.Id}); err != nil {
+			return api.MapErrorKeepingCode(err)
+		}
+		return nil
+	}
+	d.Release = m.release
+	d.Unbind = func(_ context.Context, dir, sessionID string) error {
+		if err := delivery.RemoveBinding(dir, m.row.Id, sessionID); err != nil {
+			return exitcode.Newf(exitcode.Error, "removing the binding an earlier move left in the target worktree: %v; run this again", err)
+		}
+		return nil
+	}
+}
+
+// scopeFlags name this run's App and server in a command it prints, which may
+// be run from a shell with no binding. Neither is the typed value: the App is
+// the worker's, and the server is the one stored with the host credential.
+func (m *hostMover) scopeFlags() string {
+	if m.hostClient == nil {
+		return ""
+	}
+	flags := " --app " + cmdutil.ShellQuote(output.SafeCell(m.row.AppId))
+	// Userinfo, a query or a fragment can carry a secret, and a URL with them
+	// cut off names another endpoint. Without --server the command would act on
+	// the default one, so it gets a placeholder that fails as it stands.
+	server := "<the-server-URL-this-run-used>"
+	if u, err := url.Parse(m.server); err == nil && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" {
+		server = output.SafeCell(m.server)
+	}
+	return flags + " --server " + cmdutil.ShellQuote(server)
+}

@@ -10,6 +10,12 @@
 // step 4 cannot run before step 3 (the source must stop before the target
 // resumes, or two agents drive one session).
 //
+// A source that takes its workers from the platform is refused its report once
+// it is unassigned (hadron-cli#3790). There the source half never unassigns: it
+// holds the worker so no host relaunches it, assigns the target, stops the agent
+// and keeps reporting, and the target half unassigns only after one of those
+// reports.
+//
 // It adds no host operation type and never calls worker.start or worker.end
 // (cor:agt:070:03, cor:agt:020:03).
 package hostmove
@@ -43,8 +49,13 @@ func (e *Error) Error() string { return e.Msg }
 
 func refuse(k Kind, msg string) error { return &Error{Kind: k, Msg: msg} }
 
-// ReceiptVersion is the shape of Receipt this CLI writes and accepts.
-const ReceiptVersion = 1
+// ReceiptVersion is the Receipt of a source that was unassigned by its own run;
+// ReceiptVersionHeld of one still assigned, which the target run unassigns
+// (hadron-cli#3790). A CLI that knows only the first refuses the second.
+const (
+	ReceiptVersion     = 1
+	ReceiptVersionHeld = 2
+)
 
 // Receipt is what the source run hands the target run: which session was left
 // agentless on which host. It carries ids and name tokens only.
@@ -56,6 +67,8 @@ type Receipt struct {
 	From      string `json:"from"`
 	To        string `json:"to"`
 	StoppedAt string `json:"stoppedAt"`
+	// SourceAssigned: the source is still assigned and reporting.
+	SourceAssigned bool `json:"sourceAssigned,omitempty"`
 }
 
 // Move names one move.
@@ -113,6 +126,16 @@ type SourceDeps struct {
 	// Rerun says how to finish a run that failed after the unassign, where the
 	// source worktree can no longer be read from the assignment.
 	Rerun func() string
+	// Hold is set for a source that must stay assigned (hadron-cli#3790). It
+	// keeps the platform from relaunching the worker on any host; release undoes
+	// only what this command set. With Hold, Unassign and SourceReports are not
+	// used.
+	Hold func(ctx context.Context, sessionID string) (release func(context.Context) error, err error)
+	// UnassignTarget undoes Assign when nothing was stopped, before release.
+	UnassignTarget func(context.Context) error
+	// TargetWasAssigned: the target had the worker before this run. Then
+	// there is nothing of this run's to undo, and the hold stays with it.
+	TargetWasAssigned func() bool
 }
 
 // Report is the worker's one stored terminal report: whichever host sent the
@@ -148,6 +171,26 @@ type TargetDeps struct {
 	Wait   func(context.Context) error
 	// AwaitBinding returns once dir is bound to the session, or errs.
 	AwaitBinding func(ctx context.Context, dir, sessionID string) error
+	// BindingAdvice says how to clear a binding an earlier move left in dir.
+	BindingAdvice func(dir string) string
+
+	// The rest is for a receipt with SourceAssigned (hadron-cli#3790).
+
+	// Held reports whether the worker is still held, so the source starts no
+	// agent for it.
+	Held func(context.Context) (bool, error)
+	// SaveProof records on this machine that the source's report was accepted,
+	// before the unassign that ends its reports; Proven reads it back.
+	SaveProof   func(context.Context, Receipt) error
+	Proven      func(context.Context, Receipt) (bool, error)
+	ForgetProof func()
+	// Unassign takes the worker off the source; Release then clears the hold
+	// the source run set, and no other.
+	Unassign func(context.Context) error
+	Release  func(ctx context.Context, sessionID string) error
+	// Unbind removes the binding an earlier move left in dir, if it still
+	// names this worker and session.
+	Unbind func(ctx context.Context, dir, sessionID string) error
 }
 
 // Result is what the target half did.
@@ -183,6 +226,10 @@ func sourceQuiet(ctx context.Context, m Move, r Receipt, d TargetDeps) error {
 		return err == nil && agentAbsent(rep) && !checked.Before(stopped)
 	})
 	if err != nil {
+		var none *Error
+		if r.SourceAssigned && errors.As(err, &none) {
+			return refuse(Conflict, "no report from the source host arrived in time, so nothing was changed: the source step reports until this run takes over, so check that it is still running, or run it again")
+		}
 		return err
 	}
 	if AgentPresent(got.Status) {
@@ -256,19 +303,68 @@ func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
 	if err := d.WaitIdle(ctx, b.Dir); err != nil {
 		return none, err
 	}
-	for _, step := range []func(context.Context) error{d.CreateWorktree, d.Assign, d.Unassign} {
+	writes := []func(context.Context) error{d.CreateWorktree}
+	if d.Hold == nil {
+		writes = append(writes, d.Assign, d.Unassign)
+	}
+	for _, step := range writes {
 		if err := step(ctx); err != nil {
 			return none, err
 		}
 	}
-	if err := stopSource(ctx, b.Dir, d); err != nil {
+	r := Receipt{Version: ReceiptVersion, AppID: m.AppID, WorkerID: m.WorkerID, SessionID: b.SessionID, From: m.From, To: m.To}
+	if d.Hold != nil {
+		if err := holdAndStop(ctx, b, d); err != nil {
+			return none, err
+		}
+		r.Version, r.SourceAssigned = ReceiptVersionHeld, true
+	} else if err := stopSource(ctx, b.Dir, d); err != nil {
 		if d.Rerun != nil {
 			err = fmt.Errorf("%w; %s", err, d.Rerun())
 		}
 		return none, err
 	}
-	return Receipt{Version: ReceiptVersion, AppID: m.AppID, WorkerID: m.WorkerID, SessionID: b.SessionID,
-		From: m.From, To: m.To, StoppedAt: d.Now()}, nil
+	r.StoppedAt = d.Now()
+	return r, nil
+}
+
+// holdAndStop holds the worker, assigns the target and stops the agent on a
+// source that stays assigned. The hold comes first: a target that kept a binding
+// from an earlier move would otherwise relaunch the worker as soon as it is
+// assigned, beside the agent still running here. A failure before the stop takes
+// the target's assignment off again and releases the hold: with the agent
+// untouched both would only strand the worker. In that order, for the reason the
+// hold came first. After the stop both stay.
+func holdAndStop(ctx context.Context, b Binding, d SourceDeps) error {
+	release, err := d.Hold(ctx, b.SessionID)
+	if err != nil {
+		return err
+	}
+	untouched := func() error {
+		if err := d.Assign(ctx); err != nil {
+			return err
+		}
+		runs, err := d.SourceStillRuns(ctx)
+		if err != nil {
+			return err
+		}
+		if runs {
+			return refuse(Conflict, "the platform still has the source host running this worker despite the hold, so its relaunch could bring the agent back; nothing was stopped")
+		}
+		return d.WaitIdle(ctx, b.Dir)
+	}
+	if err := untouched(); err != nil {
+		if d.TargetWasAssigned != nil && d.TargetWasAssigned() {
+			return errors.Join(err, refuse(Conflict, "the target had the worker before this run, so its assignment and the hold were left"))
+		}
+		// The run's own context may be what ended it.
+		undo := context.WithoutCancel(ctx)
+		if uerr := d.UnassignTarget(undo); uerr != nil {
+			return errors.Join(err, uerr, refuse(Conflict, "the target's assignment could not be removed, so the worker stays marked leave-alone and neither host relaunches it: run this again"))
+		}
+		return errors.Join(err, release(undo))
+	}
+	return stopAndCensus(ctx, b.Dir, d)
 }
 
 // stopSource stops the unassigned source agent and proves it gone.
@@ -288,6 +384,11 @@ func stopSource(ctx context.Context, dir string, d SourceDeps) error {
 	if err := d.WaitIdle(ctx, dir); err != nil {
 		return err
 	}
+	return stopAndCensus(ctx, dir, d)
+}
+
+// stopAndCensus stops the source agent, which the caller has just proven idle.
+func stopAndCensus(ctx context.Context, dir string, d SourceDeps) error {
 	stopErr := d.Stop(ctx, dir)
 	// The census decides, not the stop's own report.
 	n, err := d.Census(ctx, dir)
@@ -300,8 +401,9 @@ func stopSource(ctx context.Context, dir string, d SourceDeps) error {
 	return nil
 }
 
-// stillEmpty refuses a target worktree that gained a binding or an agent.
-func stillEmpty(ctx context.Context, d TargetDeps) error {
+// stillEmpty refuses a target worktree that gained a binding or an agent. stale
+// is the binding an earlier move left, already known to be there.
+func stillEmpty(ctx context.Context, d TargetDeps, stale *Binding) error {
 	dir, bound, err := d.Worktree(ctx)
 	if err != nil {
 		return err
@@ -310,7 +412,8 @@ func stillEmpty(ctx context.Context, d TargetDeps) error {
 	if err != nil {
 		return err
 	}
-	if bound != nil || n != 0 {
+	left := bound != nil && stale != nil && bound.WorkerID == stale.WorkerID && bound.SessionID == stale.SessionID
+	if (bound != nil && !left) || n != 0 {
 		return refuse(Conflict, "a binding or an agent appeared in the target worktree while this run waited, so nothing was launched: run this again")
 	}
 	return nil
@@ -319,7 +422,11 @@ func stillEmpty(ctx context.Context, d TargetDeps) error {
 // Target runs step 4 on the host the worker moves to.
 func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error) {
 	var none Result
-	if r.Version != ReceiptVersion || r.AppID != m.AppID || r.WorkerID != m.WorkerID || r.From != m.From || r.To != m.To || r.SessionID == "" || r.StoppedAt == "" {
+	version := ReceiptVersion
+	if r.SourceAssigned {
+		version = ReceiptVersionHeld
+	}
+	if r.Version != version || r.AppID != m.AppID || r.WorkerID != m.WorkerID || r.From != m.From || r.To != m.To || r.SessionID == "" || r.StoppedAt == "" {
 		return none, refuse(Usage, "the receipt is not the source run's receipt for this App, worker, --from and --to")
 	}
 	if err := d.Here(ctx); err != nil {
@@ -334,7 +441,7 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	if err != nil {
 		return none, err
 	}
-	if back {
+	if back && !r.SourceAssigned {
 		return none, refuse(Conflict, "the worker is still assigned to the source host (or was put back): run the source step again")
 	}
 	here, err := d.Assigned(ctx, m.To)
@@ -355,6 +462,9 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	if err != nil {
 		return none, err
 	}
+	// stale is a binding of this session with no agent behind it, which a
+	// move back onto a host the worker once left finds there.
+	var stale *Binding
 	if bound != nil {
 		if bound.WorkerID != m.WorkerID || bound.SessionID != r.SessionID {
 			return none, refuse(Conflict, "the target worktree is bound to another worker or session")
@@ -363,10 +473,32 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 		if err != nil {
 			return none, err
 		}
-		if n == 0 {
-			return none, refuse(Conflict, "the target worktree is bound to this session but no agent runs in it: start one there (`team host run` relaunches it in APPLY sweep mode)")
+		if n != 0 {
+			if r.SourceAssigned {
+				if back {
+					return none, refuse(Conflict, "an agent runs in the target worktree while the worker is still assigned to the source host: check both hosts before anything else")
+				}
+				if err := d.Release(ctx, r.SessionID); err != nil {
+					return none, err
+				}
+				d.ForgetProof()
+			}
+			return Result{SessionID: r.SessionID, Dir: dir}, nil
 		}
-		return Result{SessionID: r.SessionID, Dir: dir}, nil
+		replace := r.SourceAssigned && back
+		if r.SourceAssigned && !back {
+			if replace, err = d.Proven(ctx, r); err != nil {
+				return none, err
+			}
+		}
+		if !replace {
+			msg := "the target worktree is bound to this session but no agent runs in it: start one there (`team host run` relaunches it in APPLY sweep mode)"
+			if !r.SourceAssigned && d.BindingAdvice != nil {
+				msg += d.BindingAdvice(dir)
+			}
+			return none, refuse(Conflict, msg)
+		}
+		stale = bound
 	}
 	n, err := d.Census(ctx, dir)
 	if err != nil {
@@ -381,13 +513,42 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	if err := d.Confirm(ctx); err != nil {
 		return none, err
 	}
-	if err := sourceQuiet(ctx, m, r, d); err != nil {
-		return none, err
+	switch {
+	case !r.SourceAssigned:
+		if err := sourceQuiet(ctx, m, r, d); err != nil {
+			return none, err
+		}
+		// The wait above can take minutes, and the lock holds out only other
+		// move runs: something may have been started here by hand.
+		if err := stillEmpty(ctx, d, nil); err != nil {
+			return none, err
+		}
+	case back:
+		if err := takeOver(ctx, m, r, d, stale); err != nil {
+			return none, err
+		}
+	default:
+		// The source can report no more, so only a proof this machine
+		// accepted before the unassign will do.
+		proven, err := d.Proven(ctx, r)
+		if err != nil {
+			return none, err
+		}
+		if !proven {
+			return none, refuse(Conflict, "the source assignment is gone and this machine never accepted the source's report for this receipt, so it can not be shown that no agent runs there: assign the worker back to the source host and run the source step again")
+		}
 	}
-	// The wait above can take minutes, and the lock holds out only other move
-	// runs: something may have been started here by hand.
-	if err := stillEmpty(ctx, d); err != nil {
-		return none, err
+	if r.SourceAssigned {
+		// Before the release: once the worker is free, this host's poller
+		// relaunches a bound worktree on its own.
+		if stale != nil {
+			if err := d.Unbind(ctx, dir, r.SessionID); err != nil {
+				return none, err
+			}
+		}
+		if err := d.Release(ctx, r.SessionID); err != nil {
+			return none, err
+		}
 	}
 	// Read again: a claim is only needed, and only lasts long enough, for a
 	// session the server no longer counts as live.
@@ -405,7 +566,44 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	}
 	// The agent is launched from here on, so the result says so even when the
 	// wait for its binding fails.
-	return Result{SessionID: r.SessionID, Dir: dir, Launched: true}, d.AwaitBinding(ctx, dir, r.SessionID)
+	res := Result{SessionID: r.SessionID, Dir: dir, Launched: true}
+	err = d.AwaitBinding(ctx, dir, r.SessionID)
+	if err == nil && r.SourceAssigned {
+		d.ForgetProof()
+	}
+	return res, err
+}
+
+// takeOver unassigns a held source, but only after its own report, stored after
+// this run began, says no agent runs there.
+func takeOver(ctx context.Context, m Move, r Receipt, d TargetDeps, stale *Binding) error {
+	held := func() error {
+		ok, err := d.Held(ctx)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return refuse(Conflict, "the worker is no longer marked leave-alone, so the source host may relaunch it: run the source step again")
+		}
+		return nil
+	}
+	if err := held(); err != nil {
+		return err
+	}
+	if err := sourceQuiet(ctx, m, r, d); err != nil {
+		return err
+	}
+	if err := stillEmpty(ctx, d, stale); err != nil {
+		return err
+	}
+	// Read again: the wait can take minutes.
+	if err := held(); err != nil {
+		return err
+	}
+	if err := d.SaveProof(ctx, r); err != nil {
+		return err
+	}
+	return d.Unassign(ctx)
 }
 
 func openSession(ctx context.Context, read func(context.Context, string) (Session, error), m Move, id string) error {
