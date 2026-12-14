@@ -58,7 +58,8 @@ A report from a host the worker is no longer assigned to (the App's hostSetup
 assignments under SERVER, the host registration's worker list under HOST) also
 reads as a dash, and a stale report from a host that runs no sweep (no recorded
 sweep run, or the App's sweepMode is OFF) reads "no sweep", never stale. A
-fresh report is never hidden. Both rules are display only and are skipped, with
+fresh report is never hidden by "no sweep" (that label replaces stale only;
+a report from a host the worker left is a dash whatever its age). Both rules are display only and are skipped, with
 today's label kept, when the host reads they need fail or are withheld; neither
 changes the stored report, and --json carries it as sent.
 --json carries the whole object (host, status, prompt, reason, lastTurnAt,
@@ -211,9 +212,9 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 				for _, e := range dto.Workers {
 					refs = append(refs, terminalRef{WorkerID: e.Worker.ID, Terminal: e.Terminal})
 				}
-				hostCtx := loadTerminalHostContext(ctx, client, scope.Ref, refs, time.Now())
-				t := output.NewTable(w, "WORKER", "STATE", "CHECK", "TERMINAL", "ROLE", "FAMILY", "MODEL", "TIER", "GROUPS", "LIVE", "TASKS", "ALARMS", "REPORTS TO", "HELD BY", "SINCE")
 				now := time.Now()
+				hostCtx := loadTerminalHostContext(ctx, client, scope.Ref, refs, now)
+				t := output.NewTable(w, "WORKER", "STATE", "CHECK", "TERMINAL", "ROLE", "FAMILY", "MODEL", "TIER", "GROUPS", "LIVE", "TASKS", "ALARMS", "REPORTS TO", "HELD BY", "SINCE")
 				for _, e := range dto.Workers {
 					name := e.Worker.ID
 					if e.Worker.Name != nil {

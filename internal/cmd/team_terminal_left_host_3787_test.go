@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -30,7 +31,7 @@ func hostRegs3787(workers ...string) string {
 
 // rosterWith3787 runs `team roster` with the host reads staged on top of one
 // row per (name, terminal) pair.
-func rosterWith3787(t *testing.T, host map[string]string, rows [][2]string, args ...string) string {
+func rosterWith3787(t *testing.T, host map[string]string, rows [][2]string) string {
 	t.Helper()
 	rs := []string{}
 	for _, r := range rows {
@@ -40,11 +41,30 @@ func rosterWith3787(t *testing.T, host map[string]string, rows [][2]string, args
 	for k, v := range host {
 		resp[k] = v
 	}
-	_, out, err := runTeamTask(t, resp, append([]string{"team", "roster"}, args...)...)
+	_, out, err := runTeamTask(t, resp, "team", "roster")
 	if err != nil {
 		t.Fatalf("roster: %v\n%s", err, out)
 	}
 	return out
+}
+
+var hostOps3787 = []string{"TeamHostSetup", "HostRegistrations", "HostSweepRuns", "GetAppSweepMode"}
+
+func rosterCalls3787(t *testing.T, host map[string]string, rows [][2]string, args ...string) (*[]attnCall, string) {
+	t.Helper()
+	rs := []string{}
+	for _, r := range rows {
+		rs = append(rs, withTerminal(rosterRow993("Ann", "AVAILABLE", true, "null", "null"), r[1]))
+	}
+	resp := rosterResponses993(rs...)
+	for k, v := range host {
+		resp[k] = v
+	}
+	calls, out, err := runTeamTask(t, resp, append([]string{"team", "roster"}, args...)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return calls, out
 }
 
 func cell3787(t *testing.T, out, name string) string {
@@ -137,6 +157,13 @@ func TestRosterNoSweepBesideAFreshReportOfTheSameHost3787(t *testing.T) {
 	if a, b := cell3787(t, out, "Ann"), cell3787(t, out, "Bea"); a != "no sweep" || b != "idle (3m)" {
 		t.Errorf("Ann = %q, Bea = %q, want no sweep and idle (3m):\n%s", a, b, out)
 	}
+	// Same with a recorded run and sweepMode OFF: the OFF condition is loaded
+	// (a stale row asks for it) and still must not hide the fresh row.
+	out = rosterWith3787(t, map[string]string{"TeamHostSetup": both, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": `{"data":{"app":{"sweepMode":"OFF"}}}`},
+		[][2]string{{"Ann", staleIdle3787()}, {"Bea", freshIdle3787()}})
+	if a, b := cell3787(t, out, "Ann"), cell3787(t, out, "Bea"); a != "no sweep" || b != "idle (3m)" {
+		t.Errorf("OFF: Ann = %q, Bea = %q, want no sweep and idle (3m):\n%s", a, b, out)
+	}
 }
 
 // If a read fails, is refused or answers null, keep today's label rather than
@@ -161,6 +188,22 @@ func TestRosterKeepsTodaysLabelWhenAReadFails3787(t *testing.T) {
 			}
 		})
 	}
+	// assignments absent/null is unknown, not "nothing assigned": [] is the
+	// authoritative empty list (a worker left every host).
+	t.Run("assignments null keeps the report", func(t *testing.T) {
+		out := rosterWith3787(t, map[string]string{"TeamHostSetup": `{"data":{"hostSetup":{"source":"SERVER","assignments":null}}}`, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": sweepModeApply},
+			[][2]string{{"Ann", freshIdle3787()}})
+		if got := cell3787(t, out, "Ann"); got != "idle (3m)" {
+			t.Errorf("TERMINAL = %q, want idle (3m)", got)
+		}
+	})
+	t.Run("assignments [] is a real empty answer", func(t *testing.T) {
+		out := rosterWith3787(t, map[string]string{"TeamHostSetup": `{"data":{"hostSetup":{"source":"SERVER","assignments":[]}}}`, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": sweepModeApply},
+			[][2]string{{"Ann", freshIdle3787()}})
+		if got := cell3787(t, out, "Ann"); got != "—" {
+			t.Errorf("TERMINAL = %q, want —", got)
+		}
+	})
 	t.Run("HOST source with the registrations unreadable keeps a fresh report", func(t *testing.T) {
 		out := rosterWith3787(t, map[string]string{"TeamHostSetup": `{"data":{"hostSetup":{"source":"HOST","assignments":[]}}}`, "HostRegistrations": denied, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": sweepModeApply},
 			[][2]string{{"Ann", freshIdle3787()}})
@@ -168,6 +211,38 @@ func TestRosterKeepsTodaysLabelWhenAReadFails3787(t *testing.T) {
 			t.Errorf("TERMINAL = %q, want idle (3m)", got)
 		}
 	})
+}
+
+// Peter's ruling on LOCAL F1 (chat #179826): when ANY assignment or sweep read
+// failed or was refused, the label stays what it is today for the row, even if
+// another read succeeded and points at no sweep or a host the worker left. A
+// null sweepMode WITHOUT an error is withheld, not failed.
+func TestRosterAnyFailedReadKeepsTodaysLabel3787(t *testing.T) {
+	denied := gqlErrorJSON("PERMISSION_DENIED")
+	nullMode := `{"data":{"app":{"sweepMode":null}}}`
+	offMode := `{"data":{"app":{"sweepMode":"OFF"}}}`
+	cases := []struct {
+		name string
+		host map[string]string
+		term string
+		want string
+	}{
+		{"assignments failed, no runs on record", map[string]string{"TeamHostSetup": denied, "HostSweepRuns": sweepRunsNone, "GetAppSweepMode": sweepModeApply}, staleIdle3787(), "stale (8h)"},
+		{"worker left the host, runs read failed", map[string]string{"TeamHostSetup": leftHostAssignedH2, "HostSweepRuns": denied, "GetAppSweepMode": sweepModeApply}, freshIdle3787(), "idle (3m)"},
+		{"worker left the host, sweepMode read failed", map[string]string{"TeamHostSetup": leftHostAssignedH2, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": denied}, freshIdle3787(), "idle (3m)"},
+		{"runs failed with sweepMode OFF", map[string]string{"TeamHostSetup": leftHostAssignedH1, "HostSweepRuns": denied, "GetAppSweepMode": offMode}, staleIdle3787(), "stale (8h)"},
+		{"no runs on record but sweepMode read failed", map[string]string{"TeamHostSetup": leftHostAssignedH1, "HostSweepRuns": sweepRunsNone, "GetAppSweepMode": denied}, staleIdle3787(), "stale (8h)"},
+		{"sweepMode null with no error, empty runs: still no sweep", map[string]string{"TeamHostSetup": leftHostAssignedH1, "HostSweepRuns": sweepRunsNone, "GetAppSweepMode": nullMode}, staleIdle3787(), "no sweep"},
+		{"every read answers: the left host still reads as a dash", map[string]string{"TeamHostSetup": leftHostAssignedH2, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": sweepModeApply}, freshIdle3787(), "—"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			out := rosterWith3787(t, tc.host, [][2]string{{"Ann", tc.term}})
+			if got := cell3787(t, out, "Ann"); got != tc.want {
+				t.Errorf("TERMINAL = %q, want %q:\n%s", got, tc.want, out)
+			}
+		})
+	}
 }
 
 // Ignored reports (and no-sweep rows) stay out of the all-stale note's count.
@@ -208,26 +283,36 @@ func TestAllStaleNoteIgnoresLeftHostReports3787(t *testing.T) {
 // The raw report stays in --json exactly as the server sent it (cli#3784 reads
 // it after an unassign).
 func TestRosterJSONKeepsRawReportOfHostLeft3787(t *testing.T) {
-	out := rosterWith3787(t, map[string]string{"TeamHostSetup": leftHostAssignedH2, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": sweepModeApply},
-		[][2]string{{"Ann", staleIdle3787()}}, "--json")
+	term := staleIdle3787()
+	staged := map[string]string{"TeamHostSetup": leftHostAssignedH2, "HostSweepRuns": sweepRunsSome, "GetAppSweepMode": sweepModeApply}
+	calls, out := rosterCalls3787(t, staged, [][2]string{{"Ann", term}}, "--json")
+	// --json carries the report as the server sent it, whatever the host says,
+	// and reads no host context at all.
+	for _, c := range *calls {
+		for _, op := range hostOps3787 {
+			if c.Op == op {
+				t.Errorf("--json must not read host context, but sent %s", op)
+			}
+		}
+	}
 	var got struct {
 		Workers []struct {
-			Terminal *struct {
-				Host   struct{ ID, Label string }
-				Status string
-				Stale  bool
-			} `json:"terminal"`
+			Terminal json.RawMessage `json:"terminal"`
 		} `json:"workers"`
 	}
-	if err := json.Unmarshal([]byte(out), &got); err != nil {
-		t.Fatal(err)
+	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got.Workers) != 1 {
+		t.Fatalf("%v: %s", err, out)
 	}
-	if len(got.Workers) != 1 || got.Workers[0].Terminal == nil {
-		t.Fatalf("terminal must stay in --json: %s", out)
+	var have, want map[string]any
+	if err := json.Unmarshal(got.Workers[0].Terminal, &have); err != nil {
+		t.Fatalf("terminal must stay in --json: %v %s", err, out)
 	}
-	tm := got.Workers[0].Terminal
-	if tm.Host.ID != "h1" || tm.Status != "idle" || !tm.Stale {
-		t.Errorf("raw report changed: %+v", tm)
+	_ = json.Unmarshal([]byte(term), &want)
+	want["stale"] = true // the one field the CLI computes (cli#1856)
+	hb, _ := json.Marshal(have)
+	wb, _ := json.Marshal(want)
+	if string(hb) != string(wb) {
+		t.Errorf("terminal changed:\n have %s\n want %s", hb, wb)
 	}
 }
 
@@ -256,24 +341,50 @@ func TestWorkerGetTerminalLeftHostAndNoSweep3787(t *testing.T) {
 			}
 		})
 	}
-	t.Run("--json keeps the raw report", func(t *testing.T) {
-		out, err := terminalWorkerGetWith3787(t, map[string]string{"GetWorkerTerminal": term(staleIdle3787()), "TeamHostSetup": assigned("h2"), "HostSweepRuns": sweepRunsNone, "GetAppSweepMode": sweepModeApply}, "--json")
+	t.Run("--json keeps the raw report and reads no host context", func(t *testing.T) {
+		raw := staleIdle3787()
+		out, ops, err := terminalWorkerGetOps3787(t, map[string]string{"GetWorkerTerminal": term(raw), "TeamHostSetup": assigned("h2"), "HostSweepRuns": sweepRunsNone, "GetAppSweepMode": sweepModeApply}, "--json")
 		if err != nil {
 			t.Fatal(err)
 		}
-		var got struct {
-			Terminal *struct{ Status string } `json:"terminal"`
+		for _, op := range ops {
+			for _, h := range hostOps3787 {
+				if op == h {
+					t.Errorf("--json must not read host context, but sent %s", op)
+				}
+			}
 		}
-		if err := json.Unmarshal([]byte(out), &got); err != nil || got.Terminal == nil || got.Terminal.Status != "idle" {
-			t.Errorf("terminal must stay raw in --json: %v %s", err, out)
+		var got struct {
+			Terminal map[string]any `json:"terminal"`
+		}
+		var want map[string]any
+		if err := json.Unmarshal([]byte(out), &got); err != nil || got.Terminal == nil {
+			t.Fatalf("terminal must stay in --json: %v %s", err, out)
+		}
+		_ = json.Unmarshal([]byte(raw), &want)
+		want["stale"] = true
+		hb, _ := json.Marshal(got.Terminal)
+		wb, _ := json.Marshal(want)
+		if string(hb) != string(wb) {
+			t.Errorf("terminal changed:\n have %s\n want %s", hb, wb)
 		}
 	})
 }
 
 func terminalWorkerGetWith3787(t *testing.T, staged map[string]string, args ...string) (string, error) {
+	out, _, err := terminalWorkerGetOps3787(t, staged, args...)
+	return out, err
+}
+
+func terminalWorkerGetOps3787(t *testing.T, staged map[string]string, args ...string) (string, []string, error) {
 	t.Helper()
 	teamGitDir(t)
+	var mu sync.Mutex
+	var ops []string
 	gql, _ := captureGraphQLFunc(t, func(op string) string {
+		mu.Lock()
+		ops = append(ops, op)
+		mu.Unlock()
 		if r, ok := staged[op]; ok {
 			return r
 		}
@@ -291,5 +402,7 @@ func terminalWorkerGetWith3787(t *testing.T, staged map[string]string, args ...s
 	root := NewRootCmd(f)
 	root.SetArgs(append(append([]string{"team", "worker", "get", profileHexID}, args...), "--server", gql.URL))
 	err := root.Execute()
-	return out.String(), err
+	mu.Lock()
+	defer mu.Unlock()
+	return out.String(), append([]string(nil), ops...), err
 }

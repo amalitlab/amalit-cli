@@ -602,7 +602,7 @@ section between the markers.
 | `team role-lists` |  |  | n | #1054 | a4fd15d98f3a |  | unread |  |
 | `team role-lists get` |  |  | n | #1054 | b0cd1272978d |  | unread |  |
 | `team role-lists set` |  |  | y | #1054 | db861bc216ee |  | unread |  |
-| `team roster` |  |  | n | #1054 | f86bd49b9d2a |  | unread |  |
+| `team roster` |  |  | n | #1054 | 2853fa83f762 |  | unread |  |
 | `team router` |  |  | n | #1054 | 126f5e26e347 |  | unread |  |
 | `team router loop` |  |  | n | #1054 | eb7d402d5194 |  | unread |  |
 | `team router poll` |  |  | n | #1054 | f4dba7c31087 |  | unread |  |

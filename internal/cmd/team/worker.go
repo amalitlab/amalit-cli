@@ -1128,8 +1128,9 @@ and every worker's state in ` + "`team roster`" + `.`,
 				// reported, masked or an older server (cli#1375).
 				// cli#3787: the same left-host / no-sweep rule as the roster cell;
 				// --json carries the raw report.
-				hostCtx := loadTerminalHostContext(cmd.Context(), client, dto.AppID, []terminalRef{{WorkerID: dto.ID, Terminal: dto.Terminal}}, time.Now())
-				fmt.Fprintf(out, "  terminal: %s\n", hostCtx.detail(dto.ID, dto.Terminal, time.Now()))
+				termNow := time.Now()
+				hostCtx := loadTerminalHostContext(cmd.Context(), client, dto.AppID, []terminalRef{{WorkerID: dto.ID, Terminal: dto.Terminal}}, termNow)
+				fmt.Fprintf(out, "  terminal: %s\n", hostCtx.detail(dto.ID, dto.Terminal, termNow))
 				// Availability provenance (cli#1911): nothing for a null, which
 				// is withheld or no record — never "available", never filled
 				// from `team availability get`.

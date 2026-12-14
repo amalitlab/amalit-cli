@@ -52,6 +52,12 @@ type terminalHostContext struct {
 	// ran is host id -> whether the server recorded a sweep run for it; a host
 	// absent from the map is unknown.
 	ran map[string]bool
+	// degraded is true when any read this label depends on failed or was
+	// refused (Peter's ruling on cli#3796 LOCAL F1): the label then stays
+	// exactly what it is today for every report, even where another read
+	// succeeded and points to no sweep or to a host the worker left. A
+	// sweepMode that reads null WITHOUT an error is withheld, not failed.
+	degraded bool
 }
 
 // terminalRef names one report to judge: whose it is and which host sent it.
@@ -63,7 +69,7 @@ type terminalRef struct {
 // classify says what the context makes of a worker's report. A nil report, a
 // report with no host and an unknown answer are all shown as today.
 func (c *terminalHostContext) classify(workerID string, t *workerTerminalDTO, now time.Time) terminalKind {
-	if c == nil || t == nil || t.Host == nil {
+	if c == nil || c.degraded || t == nil || t.Host == nil {
 		return terminalShown
 	}
 	if c.listed != nil && !c.listed[t.Host.ID][workerID] {
@@ -122,21 +128,26 @@ func loadTerminalHostContext(ctx context.Context, client graphql.Client, appRef 
 
 	// Step 1: who each host runs.
 	c.listed = readListedWorkers(ctx, client, appRef)
-
-	// Step 2: the sweep facts, for the hosts that still need them.
-	staleHosts := map[string]bool{}
-	for _, r := range refs {
-		if r.Terminal == nil || r.Terminal.Host == nil || !terminalStale(r.Terminal.CheckedAt, now) {
-			continue
-		}
-		// Not listed (or who each host runs is unknown, so listed is nil): the
-		// host is not known to be the worker's, so no sweep claim is made.
-		if !c.listed[r.Terminal.Host.ID][r.WorkerID] {
-			continue
-		}
-		staleHosts[r.Terminal.Host.ID] = true
+	if c.listed == nil {
+		c.degraded = true
+		return c
 	}
-	if len(staleHosts) == 0 {
+
+	// Step 2: the sweep facts. A report needs them when it is stale on a host
+	// the worker is listed on (no sweep) or from a host the worker left (the
+	// left-host call is withheld if a sweep read fails); a fresh report from
+	// a listed host is never altered, so it asks for nothing.
+	needHosts := map[string]bool{}
+	for _, r := range refs {
+		if r.Terminal == nil || r.Terminal.Host == nil || c.listed == nil {
+			continue
+		}
+		listed := c.listed[r.Terminal.Host.ID][r.WorkerID]
+		if !listed || terminalStale(r.Terminal.CheckedAt, now) {
+			needHosts[r.Terminal.Host.ID] = true
+		}
+	}
+	if len(needHosts) == 0 {
 		return c
 	}
 	var (
@@ -147,20 +158,24 @@ func loadTerminalHostContext(ctx context.Context, client graphql.Client, appRef 
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		off := readSweepOff(ctx, client, appRef)
+		off, ok := readSweepOff(ctx, client, appRef)
 		mu.Lock()
 		c.sweepOff = off
+		c.degraded = c.degraded || !ok
 		mu.Unlock()
 	}()
-	for host := range staleHosts {
+	for host := range needHosts {
 		wg.Add(1)
 		go func(host string) {
 			defer wg.Done()
-			if ran, known := readHostRan(ctx, client, appRef, host); known {
-				mu.Lock()
+			ran, known := readHostRan(ctx, client, appRef, host)
+			mu.Lock()
+			if known {
 				c.ran[host] = ran
-				mu.Unlock()
+			} else {
+				c.degraded = true
 			}
+			mu.Unlock()
 		}(host)
 	}
 	wg.Wait()
@@ -183,6 +198,12 @@ func readListedWorkers(ctx context.Context, client graphql.Client, appRef string
 	}
 	switch setup.HostSetup.Source {
 	case gen.HostSetupSourceServer:
+		// The schema says assignments is non-null, but an absent list is
+		// unknown, never an authoritative empty one (nothing assigned would
+		// make every report "from a host the worker left").
+		if setup.HostSetup.Assignments == nil {
+			return nil
+		}
 		for _, a := range setup.HostSetup.Assignments {
 			if a != nil {
 				add(a.HostId, a.WorkerId)
@@ -212,11 +233,15 @@ func readListedWorkers(ctx context.Context, client graphql.Client, appRef string
 	return listed
 }
 
-// readSweepOff is true only when the App's sweepMode reads as OFF. A refusal
-// or a null (withheld from the viewer) is unknown, so false.
-func readSweepOff(ctx context.Context, client graphql.Client, appRef string) bool {
+// readSweepOff reads whether the App's sweepMode is OFF. ok is false when the
+// read failed or was refused; a null mode (withheld from the viewer) is a
+// successful read that is never OFF.
+func readSweepOff(ctx context.Context, client graphql.Client, appRef string) (off, ok bool) {
 	r, err := gen.GetAppSweepMode(ctx, client, appRef)
-	return err == nil && r != nil && r.App != nil && r.App.SweepMode != nil && *r.App.SweepMode == gen.SweepModeOff
+	if err != nil || r == nil || r.App == nil {
+		return false, false
+	}
+	return r.App.SweepMode != nil && *r.App.SweepMode == gen.SweepModeOff, true
 }
 
 // readHostRan says whether the server recorded a sweep run for the host.
