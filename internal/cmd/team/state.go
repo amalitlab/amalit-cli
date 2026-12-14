@@ -189,8 +189,8 @@ var beforeCacheChmod = func(string) {}
 // directory that already exists is left for secureCacheDir to judge. A mask
 // that strips the owner's own read or search bit leaves a directory this
 // process cannot open, and the bind is refused with that error.
-func mkdirCache(dir string) error {
-	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+func mkdirCache(cwdRoot *os.Root, name string) error {
+	if err := cwdRoot.Mkdir(name, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
 		return err
 	}
 	return nil
@@ -524,16 +524,33 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 	h := cacheHandle{loc: loc}
 	if loc.plain {
 		beforeCacheCreate(loc.dir)
-		// A symlinked cache is refused: MkdirAll accepts it, and the chmod
-		// below would change a shared target's mode (Jibril's BLIND P2 on
-		// #2229). The cache is always the directory itself.
-		if st, err := os.Lstat(loc.dir); err == nil && st.Mode()&os.ModeSymlink != 0 {
+		// The cache is created and secured through a handle on the working
+		// directory itself ("."), never through loc.dir's path: locateBinding
+		// checked that the path names the working directory, but a directory
+		// created at that path afterwards is another one, and it must not
+		// receive the cache (hadron-cli#3876). Whatever happens to the path,
+		// "." is the directory this process is in.
+		cwd, err := os.Open(".")
+		if err != nil {
+			return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+		}
+		defer func() { _ = cwd.Close() }()
+		cwdRoot, err := os.OpenRoot(".")
+		if err != nil {
+			return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+		}
+		defer func() { _ = cwdRoot.Close() }()
+		name := plainDirCacheName // loc.dir is <working directory>/plainDirCacheName (locateBinding)
+		// A symlinked cache is refused: the chmod below would change a
+		// shared target's mode (Jibril's BLIND P2 on #2229). The cache is
+		// always the directory itself.
+		if st, err := cwdRoot.Lstat(name); err == nil && st.Mode()&os.ModeSymlink != 0 {
 			return exitcode.Newf(exitcode.Usage, "the session binding cache %s is a symbolic link: it must be a real directory, so nothing is written through it (remove the link, then start again)", loc.dir)
 		}
-		if err := mkdirCache(loc.dir); err != nil {
+		if err := mkdirCache(cwdRoot, name); err != nil {
 			return fmt.Errorf("creating the session binding cache %s: %w", loc.dir, err)
 		}
-		// MkdirAll leaves an existing directory as it was, so a bind
+		// Mkdir leaves an existing directory as it was, so a bind
 		// tightens one an earlier version or a person made loose: the
 		// cache is owner-only after every bind (cli#1969 F8). The directory
 		// is then HELD (an os.Root on exactly the directory that was
@@ -542,7 +559,7 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 		// again, so nothing can be redirected by a swap (Jibril's BLIND
 		// delta on #2229).
 		beforeCacheChmod(loc.dir)
-		root, err := secureCacheDir(loc.dir)
+		root, err := secureCacheDir(cwd, cwdRoot, name, loc.dir)
 		if err != nil {
 			return fmt.Errorf("securing the session binding cache %s: %w", loc.dir, err)
 		}
