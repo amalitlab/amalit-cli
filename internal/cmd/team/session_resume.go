@@ -3,6 +3,7 @@ package team
 import (
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"strings"
 
@@ -471,9 +472,20 @@ func launchedWorkerFor(f *cmdutil.Factory) string {
 }
 
 // normalizedServer compares server URLs as the poller and the CLI spell them:
-// case-insensitive, without surrounding space or a trailing slash.
+// scheme and host case-insensitively, without surrounding space or a trailing
+// slash. The path, query and fragment keep their case: a server may route
+// /Prod and /prod to different deployments (cli#3793 LOCAL F1, BLIND P2). A
+// value that does not parse as an absolute URL is compared as written, which
+// can only fail to match, never match more.
 func normalizedServer(s string) string {
-	return strings.ToLower(strings.TrimRight(strings.TrimSpace(s), "/"))
+	s = strings.TrimSpace(s)
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return strings.TrimRight(s, "/")
+	}
+	u.Scheme, u.Host = strings.ToLower(u.Scheme), strings.ToLower(u.Host)
+	u.Path, u.RawPath = strings.TrimRight(u.Path, "/"), strings.TrimRight(u.RawPath, "/")
+	return u.String()
 }
 
 // launchedMismatchRefusal is resumeMismatchRefusal for an expected worker that
