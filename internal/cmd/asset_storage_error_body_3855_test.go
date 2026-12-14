@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -126,7 +127,7 @@ func TestAssetUploadStorageErrorBodyIsNotPrinted3855(t *testing.T) {
 // reason phrase is the storage's too: only the code and Go's standard text print.
 const storageHexSig3855 = "0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9"
 
-func storageFault3855(t *testing.T, mode string) (*httptest.Server, string) {
+func storageFault3855(t *testing.T, mode string, hits *atomic.Int32) (*httptest.Server, string) {
 	t.Helper()
 	body := `{"code":"INTERNAL_SERVER_ERROR"}`
 	switch mode {
@@ -136,6 +137,7 @@ func storageFault3855(t *testing.T, mode string) (*httptest.Server, string) {
 		body = `{"error":"server_error","request_id":"` + storageHexSig3855 + `"}`
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
 		switch mode {
 		case "header":
 			w.Header().Set("X-Request-Id", storageHexSig3855)
@@ -163,7 +165,8 @@ func TestAssetStorageFaultAndReasonPhraseCarryNoSignature3855(t *testing.T) {
 		for _, jsonFlag := range []bool{false, true} {
 			for _, cmdName := range []string{"get", "upload"} {
 				t.Run(mode+"/"+cmdName+map[bool]string{true: "/json", false: "/text"}[jsonFlag], func(t *testing.T) {
-					store, sig := storageFault3855(t, mode)
+					var hits atomic.Int32
+					store, sig := storageFault3855(t, mode, &hits)
 					put := store.URL + "/bucket/key?X-Amz-Signature=" + sig
 					var gql *httptest.Server
 					var args []string
@@ -187,6 +190,11 @@ func TestAssetStorageFaultAndReasonPhraseCarryNoSignature3855(t *testing.T) {
 					err := root.Execute()
 					if err == nil {
 						t.Fatal("a non-2xx from storage must fail")
+					}
+					// A failure before the storage request would pass the checks
+					// below without exercising them (cli#3870).
+					if hits.Load() == 0 {
+						t.Fatalf("storage was never reached; the failure came from elsewhere: %v", err)
 					}
 					streams := err.Error() + out.String() + f.IOStreams.ErrOut.(*strings.Builder).String()
 					if strings.Contains(streams, sig) {

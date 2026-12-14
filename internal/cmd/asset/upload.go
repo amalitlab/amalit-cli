@@ -212,7 +212,7 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		detail, fault := storageErrorDetail(resp.Header, resp.Body)
+		note, fault := storageErrorDetail(resp.Header, resp.Body)
 		if fault != nil {
 			return fault
 		}
@@ -220,7 +220,7 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 		if resp.StatusCode == http.StatusForbidden {
 			hint = fmt.Sprintf(" (the presigned upload expired at %s — re-run)", b.ExpiresAt)
 		}
-		return exitcode.Newf(exitcode.Error, "upload rejected by storage: %s%s%s", storageStatus(resp.StatusCode), hint, detail)
+		return exitcode.Newf(exitcode.Error, "%s", withStorageNote("upload rejected by storage: "+storageStatus(resp.StatusCode)+hint, note))
 	}
 	return nil
 }
