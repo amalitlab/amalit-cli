@@ -118,7 +118,9 @@ So the source host's health sweep must be running and its host.yaml must still
 list the worker; the first run checks a report arrives before it changes
 anything.
 
-A run that fails keeps what it already did and is safe to run again.
+A run that fails keeps what it already did and is safe to run again. A target
+run that launched the agent but saw no binding in time still prints its --json
+record ("launched": true) before it exits 5.
 
 Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
@@ -193,6 +195,12 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 			return exitcode.Newf(exitcode.Usage, "%s must be a positive duration", flag)
 		}
 	}
+	// `--workdir="$VAR"` with VAR unset must not mean "the default".
+	for _, flag := range []string{"workdir", "from-workdir", "repo", "branch", "base-branch", "receipt-out"} {
+		if v, err := cmd.Flags().GetString(flag); err == nil && cmd.Flags().Changed(flag) && strings.TrimSpace(v) == "" {
+			return exitcode.Newf(exitcode.Usage, "--%s was given empty (an unset variable?); leave it out for the default", flag)
+		}
+	}
 	var receipt *hostmove.Receipt
 	if cmd.Flags().Changed("receipt") {
 		r, err := readMoveReceipt(o.receipt)
@@ -224,12 +232,16 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 	}
 	m.ref, m.worker = ref, worker
 	move := hostmove.Move{AppID: row.AppId, WorkerID: row.Id, From: o.from, To: o.to}
-	half := "stop its agent on this host"
+	half := "create its worktree there, move its assignment and stop its agent on this host"
 	if receipt != nil {
 		half = "launch its agent on this host"
 	}
-	if err := cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.Name, 64), o.from, o.to, half)); err != nil {
-		return err
+	m.confirm = func(context.Context) error {
+		return cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.Name, 64), o.from, o.to, half))
+	}
+	// Nobody to ask: refuse now rather than after the checks and their waits.
+	if !o.yes && !f.IOStreams.IsInputTerminal() {
+		return m.confirm(ctx)
 	}
 	dto := hostMoveDTO{WorkerID: row.Id, From: o.from, To: o.to}
 	if receipt == nil {
@@ -255,10 +267,16 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		})
 	}
 	res, err := hostmove.Target(ctx, move, *receipt, m.targetDeps())
+	dto.Phase, dto.SessionID, dto.Worktree, dto.Launched = "target", res.SessionID, &res.Dir, res.Launched
 	if err != nil {
+		// The agent runs even though it never bound: a --json caller keeps the record.
+		if res.Launched && f.JSON {
+			if werr := output.Write(f.IOStreams, f.JSON, dto, nil); werr != nil {
+				return werr
+			}
+		}
 		return moveError(err)
 	}
-	dto.Phase, dto.SessionID, dto.Worktree, dto.Launched = "target", res.SessionID, &res.Dir, res.Launched
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 		verb := "launched and resumed"
 		if !res.Launched {
@@ -359,6 +377,7 @@ type hostMover struct {
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment
 	targetHasTree bool
+	confirm       func(context.Context) error
 }
 
 type moveAssignment struct {
@@ -433,6 +452,7 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 		Session:        m.session,
 		CallerInside:   func(_ context.Context, dir string) (bool, error) { return hostMoveCallerInside(dir) },
 		Preflight:      m.preflight,
+		Confirm:        m.confirm,
 		CreateWorktree: m.createWorktree,
 		Unassign: func(ctx context.Context) error {
 			if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.from, Worker: m.row.Id}); err != nil {
@@ -742,9 +762,10 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			}
 			return dir, &hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
 		},
-		Census: hostMoveCensus,
-		Report: m.terminalReport,
-		Wait:   func(ctx context.Context) error { return m.waitReport(ctx, reportDeadline()) },
+		Census:  hostMoveCensus,
+		Confirm: m.confirm,
+		Report:  m.terminalReport,
+		Wait:    func(ctx context.Context) error { return m.waitReport(ctx, reportDeadline()) },
 		ResumeClaim: func(ctx context.Context, id string) error {
 			if _, err := gen.CreateResumeClaim(ctx, m.client, id); err != nil {
 				return api.MapError(err)

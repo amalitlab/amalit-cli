@@ -59,6 +59,7 @@ func (w *world) source() SourceDeps {
 		Session:        func(context.Context, string) (Session, error) { return w.session, nil },
 		CallerInside:   func(context.Context, string) (bool, error) { return w.inside, nil },
 		Preflight:      func(context.Context) error { return w.step("preflight") },
+		Confirm:        func(context.Context) error { return w.step("confirm") },
 		CreateWorktree: func(context.Context) error { return w.step("worktree") },
 		Unassign:       func(context.Context) error { return w.step("unassign") },
 		Assign:         func(context.Context) error { return w.step("assign") },
@@ -84,6 +85,7 @@ func (w *world) target() TargetDeps {
 		Assigned:     func(_ context.Context, h string) (bool, error) { return w.assigned[h], nil },
 		Worktree:     func(context.Context) (string, *Binding, error) { return "/dst/wt", w.bound, nil },
 		Census:       func(context.Context, string) (int, error) { return w.agents, w.step("census") },
+		Confirm:      func(context.Context) error { return w.step("confirm") },
 		ResumeClaim:  func(context.Context, string) error { return w.step("claim") },
 		Launch:       func(context.Context, string) error { return w.step("launch") },
 		AwaitBinding: func(context.Context, string, string) error { return w.step("await") },
@@ -112,7 +114,7 @@ func TestSourceRunsInOrderAndIssuesAReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "preflight worktree unassign assign desired idle stop census"; joined(w) != want {
+	if want := "preflight confirm worktree unassign assign desired idle stop census"; joined(w) != want {
 		t.Fatalf("order = %q, want %q", joined(w), want)
 	}
 	want := Receipt{Version: ReceiptVersion, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
@@ -198,7 +200,7 @@ func TestTargetLaunchesAndAwaitsTheSameSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if joined(w) != "census launch await" || res != (Result{SessionID: "s1", Dir: "/dst/wt", Launched: true}) {
+	if joined(w) != "census confirm launch await" || res != (Result{SessionID: "s1", Dir: "/dst/wt", Launched: true}) {
 		t.Fatalf("%q %+v", joined(w), res)
 	}
 }
@@ -209,7 +211,7 @@ func TestTargetClaimsOnlyForASessionNoLongerLive(t *testing.T) {
 	if _, err := Target(context.Background(), move, receipt(), w.target()); err != nil {
 		t.Fatal(err)
 	}
-	if joined(w) != "census claim launch await" {
+	if joined(w) != "census confirm claim launch await" {
 		t.Fatalf("%q", joined(w))
 	}
 }
@@ -298,5 +300,33 @@ func TestTargetResumesOnlyOnAFreshNoAgentReportFromTheSource(t *testing.T) {
 		if strings.Contains(joined(w), "launch") || strings.Contains(joined(w), "claim") {
 			t.Fatalf("%s: %q", name, joined(w))
 		}
+	}
+}
+
+// The person is asked only after every check that can refuse, and a "no"
+// writes, stops and launches nothing.
+func TestTheMoveAsksAfterItsChecksAndBeforeItActs(t *testing.T) {
+	w := newWorld()
+	w.fail = "preflight"
+	if _, err := Source(context.Background(), move, w.source()); err == nil || strings.Contains(joined(w), "confirm") {
+		t.Fatalf("asked about a move already refused: %q %v", joined(w), err)
+	}
+	w = newWorld()
+	w.fail = "confirm"
+	if _, err := Source(context.Background(), move, w.source()); err == nil || joined(w) != "preflight confirm" {
+		t.Fatalf("source after no: %q %v", joined(w), err)
+	}
+	r := Receipt{Version: ReceiptVersion, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
+	w = newWorld()
+	w.agents, w.fail, w.session.Live = 0, "confirm", false
+	if _, err := Target(context.Background(), move, r, w.target()); err == nil || joined(w) != "census confirm" {
+		t.Fatalf("target after no: %q %v", joined(w), err)
+	}
+	// A launch that never binds still says it launched.
+	w = newWorld()
+	w.agents, w.fail = 0, "await"
+	res, err := Target(context.Background(), move, r, w.target())
+	if err == nil || !res.Launched || res.SessionID != "s1" || res.Dir != "/dst/wt" {
+		t.Fatalf("%+v %v", res, err)
 	}
 }

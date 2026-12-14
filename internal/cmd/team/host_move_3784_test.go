@@ -5,6 +5,7 @@ package team
 // these pin what each step sends and reads.
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -214,6 +215,11 @@ func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
 func runMove(t *testing.T, srv string, args ...string) (string, error) {
 	t.Helper()
 	streams, out, _ := output.Test()
+	return runMoveWith(t, streams, out, srv, args...)
+}
+
+func runMoveWith(t *testing.T, streams *output.IOStreams, out *bytes.Buffer, srv string, args ...string) (string, error) {
+	t.Helper()
 	f := &cmdutil.Factory{IOStreams: streams, ServerFlag: srv, AppFlag: "hrn:app:example.com:team", JSON: true}
 	t.Setenv("HADRON_TOKEN", "tok")
 	t.Setenv("HADRON_CONFIG_DIR", t.TempDir())
@@ -439,6 +445,53 @@ func TestHostMoveNeverStopsAProcessOutsideTheIdleTerminals3784(t *testing.T) {
 		if exitcode.FromError(err) != exitcode.Conflict || len(procs.stopped) != 0 {
 			t.Fatalf("%s: err %v stopped %v", name, err, procs.stopped)
 		}
+	}
+}
+
+// `--workdir="$VAR"` with VAR unset is not the same as leaving --workdir out.
+func TestHostMoveRefusesAnEmptyFlag3784(t *testing.T) {
+	for _, flag := range []string{"--workdir", "--from-workdir", "--repo", "--branch", "--base-branch", "--receipt-out"} {
+		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}}
+		srv := platform.serve(t)
+		source := newMoveMachine(t)
+		source.bind(t)
+		procs := seamMove(t, source.tree, stepIdle)
+		_, err := runMove(t, srv.URL, "--config", source.config, flag+"= ", "--yes")
+		if exitcode.FromError(err) != exitcode.Usage || !strings.Contains(err.Error(), flag+" was given empty") || platform.log() != "" || len(procs.stopped) != 0 {
+			t.Fatalf("%s: err %v log %q", flag, err, platform.log())
+		}
+	}
+}
+
+// A launched agent that never binds is still on record for a --json caller.
+func TestHostMovePrintsTheLaunchBeforeABindTimeout3784(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true}
+	srv := platform.serve(t)
+	target := newMoveMachine(t)
+	procs := seamMove(t, target.tree, stepIdle)
+	procs.agents = 0
+	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Format(time.RFC3339))
+	out, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--bind-timeout", "20ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(out, `"launched": true`) || !strings.Contains(out, `"sessionId": "s1"`) {
+		t.Fatalf("err %v out %s", err, out)
+	}
+}
+
+// A person who answers no leaves the platform and the agent as they were, and
+// is asked only about a move that passed its checks.
+func TestHostMoveAnsweredNoChangesNothing3784(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}}
+	srv := platform.serve(t)
+	source := newMoveMachine(t)
+	source.bind(t)
+	procs := seamMove(t, source.tree, stepIdle)
+	streams, out, errOut := output.TestTTY("n\n")
+	_, err := runMoveWith(t, streams, out, srv.URL, "--config", source.config)
+	if exitcode.FromError(err) != exitcode.Cancelled || len(platform.writes()) != 0 || len(procs.stopped) != 0 {
+		t.Fatalf("err %v writes %v stopped %v", err, platform.writes(), procs.stopped)
+	}
+	if !strings.Contains(errOut.String(), "move its assignment and stop its agent") || !strings.Contains(platform.log(), "HostRegistrationsPage") {
+		t.Fatalf("prompt %q log %q", errOut.String(), platform.log())
 	}
 }
 

@@ -87,7 +87,9 @@ type SourceDeps struct {
 	// CallerInside reports whether this very command runs under an agent in dir.
 	CallerInside func(ctx context.Context, dir string) (bool, error)
 	// Preflight refuses, before any write, a move that could not finish.
-	Preflight      func(context.Context) error
+	Preflight func(context.Context) error
+	// Confirm asks the person, once nothing is known that would refuse.
+	Confirm        func(context.Context) error
 	CreateWorktree func(context.Context) error
 	Unassign       func(context.Context) error
 	Assign         func(context.Context) error
@@ -119,6 +121,7 @@ type TargetDeps struct {
 	Worktree func(context.Context) (dir string, bound *Binding, err error)
 	Census   func(ctx context.Context, dir string) (int, error)
 	// ResumeClaim writes a resume claim for a session no longer live.
+	Confirm     func(context.Context) error
 	ResumeClaim func(ctx context.Context, sessionID string) error
 	Launch      func(ctx context.Context, dir string) error
 	// Report reads the worker's stored terminal report, nil for none; Wait
@@ -225,7 +228,7 @@ func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
 	if inside {
 		return none, refuse(Usage, "this command runs inside the agent it would stop; run it from a shell outside that worktree")
 	}
-	for _, step := range []func(context.Context) error{d.Preflight, d.CreateWorktree, d.Unassign, d.Assign} {
+	for _, step := range []func(context.Context) error{d.Preflight, d.Confirm, d.CreateWorktree, d.Unassign, d.Assign} {
 		if err := step(ctx); err != nil {
 			return none, err
 		}
@@ -297,6 +300,9 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	if n != 0 {
 		return none, refuse(Conflict, "an agent already runs in the target worktree and has not bound the session")
 	}
+	if err := d.Confirm(ctx); err != nil {
+		return none, err
+	}
 	if err := sourceQuiet(ctx, m, r, d); err != nil {
 		return none, err
 	}
@@ -314,10 +320,9 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	if err := d.Launch(ctx, dir); err != nil {
 		return none, err
 	}
-	if err := d.AwaitBinding(ctx, dir, r.SessionID); err != nil {
-		return none, err
-	}
-	return Result{SessionID: r.SessionID, Dir: dir, Launched: true}, nil
+	// The agent is launched from here on, so the result says so even when the
+	// wait for its binding fails.
+	return Result{SessionID: r.SessionID, Dir: dir, Launched: true}, d.AwaitBinding(ctx, dir, r.SessionID)
 }
 
 func openSession(ctx context.Context, read func(context.Context, string) (Session, error), m Move, id string) error {
