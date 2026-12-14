@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -63,7 +64,9 @@ func TestMoveLockHeldRefusesALinkedBindingDir3827(t *testing.T) {
 		t.Fatalf("the link target alone must probe cleanly: %v", err)
 	}
 	if err := os.Symlink(real, filepath.Join(tree, ".git")); err != nil {
-		if runtime.GOOS == "windows" {
+		// ERROR_PRIVILEGE_NOT_HELD: Windows without Developer Mode or the
+		// symlink privilege. Any other setup failure is a broken fixture.
+		if runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(1314)) {
 			t.Skipf("creating a symlink needs a privilege here: %v", err)
 		}
 		t.Fatal(err)

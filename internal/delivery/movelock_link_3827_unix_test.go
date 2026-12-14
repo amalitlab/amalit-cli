@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"golang.org/x/sys/unix"
@@ -37,7 +38,17 @@ func TestMoveLockHeldRefusesALinkAtTheLockPath3827(t *testing.T) {
 	if err == nil {
 		t.Fatal("a symlink at the lock path must be an error, so the start fails closed")
 	}
-	if !errors.Is(err, unix.ELOOP) {
-		t.Errorf("the refusal must come from the lock path's no-follow open (ELOOP), got: %v", err)
+	if want := noFollowErrno(); !errors.Is(err, want) {
+		t.Errorf("the refusal must come from the lock path's no-follow open (%v), got: %v", want, err)
 	}
+}
+
+// noFollowErrno is what open(2) with O_NOFOLLOW returns for a symlink: ELOOP
+// per POSIX (Linux, macOS, OpenBSD), EMLINK on FreeBSD, NetBSD and DragonFly.
+func noFollowErrno() error {
+	switch runtime.GOOS {
+	case "freebsd", "netbsd", "dragonfly":
+		return unix.EMLINK
+	}
+	return unix.ELOOP
 }
