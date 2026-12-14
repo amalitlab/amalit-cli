@@ -237,8 +237,8 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	// worktree (cli#1969 F3, QA on #2229). GitDirEnv names a directory
 	// outright and needs no cwd.
 	if os.Getenv(GitDirEnv) == "" {
-		if _, werr := os.Getwd(); werr != nil {
-			return bindingLoc{}, exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", werr)
+		if _, werr := workingDir(); werr != nil {
+			return bindingLoc{}, werr
 		}
 	}
 	dir, plain, err := gitDirOrPlain(ctx)
@@ -248,11 +248,14 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	if !plain {
 		return bindingLoc{}, err
 	}
-	cwd, werr := os.Getwd()
+	// Git detection runs a process, and the directory can be moved, or
+	// replaced at its path, meanwhile. So the path is checked again here,
+	// after git, and the cache goes only under a path that names the
+	// directory the process is in now, never a replacement at the old path
+	// (hadron-cli#3860, Jane's BLIND F1).
+	cwd, werr := workingDir()
 	if werr != nil {
-		// A deleted or unreadable working directory is not "no worktree":
-		// say what is wrong (cli#1969 F3).
-		return bindingLoc{}, exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", werr)
+		return bindingLoc{}, werr
 	}
 	loc := bindingLoc{dir: filepath.Join(cwd, plainDirCacheName), plain: true}
 	if writable {
@@ -262,6 +265,41 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 		return bindingLoc{}, err // no cache here: the reader's errNoWorktree, unchanged
 	}
 	return loc, nil
+}
+
+// getwd is os.Getwd. Tests replace it to model macOS, where it does not fail
+// for a deleted working directory (hadron-cli#3860).
+var getwd = os.Getwd
+
+// workingDir returns the working directory's path, or the
+// cli#1969 F3 refusal when there is none. A failing getcwd is not the only
+// sign: on Linux getcwd fails with ENOENT for a deleted directory, but on
+// macOS os.Getwd returns the directory's old path (hadron-cli#3860). So the
+// path must still name the directory the process is in: it may no longer
+// exist, or a directory created at the same path since is a different one,
+// which only a comparison of the two (os.SameFile) can tell.
+func workingDir() (string, error) {
+	cwd, err := getwd()
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	here, err := os.Stat(".")
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	there, err := os.Stat(cwd)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %s no longer exists (deleted or moved): %w", cwd, err)
+	}
+	if err != nil {
+		// Permission, I/O and the like: say what happened, not "deleted"
+		// (Jane's BLIND F2).
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	if !os.SameFile(here, there) {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %s now names a different directory (the working directory was deleted or moved)", cwd)
+	}
+	return cwd, nil
 }
 
 // errNoWorktree marks "there is no git worktree here" as a DISTINCT condition
