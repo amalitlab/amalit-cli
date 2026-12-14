@@ -236,9 +236,11 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	// not "not a git repository" and would otherwise surface as a missing
 	// worktree (cli#1969 F3, QA on #2229). GitDirEnv names a directory
 	// outright and needs no cwd.
+	var cwd string
 	if os.Getenv(GitDirEnv) == "" {
-		if _, werr := os.Getwd(); werr != nil {
-			return bindingLoc{}, exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", werr)
+		var werr error
+		if cwd, werr = workingDir(); werr != nil {
+			return bindingLoc{}, werr
 		}
 	}
 	dir, plain, err := gitDirOrPlain(ctx)
@@ -248,12 +250,8 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	if !plain {
 		return bindingLoc{}, err
 	}
-	cwd, werr := os.Getwd()
-	if werr != nil {
-		// A deleted or unreadable working directory is not "no worktree":
-		// say what is wrong (cli#1969 F3).
-		return bindingLoc{}, exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", werr)
-	}
+	// plain is only ever true when GitDirEnv is unset, so cwd is the checked
+	// working directory: the cache goes in it, never under a stale path.
 	loc := bindingLoc{dir: filepath.Join(cwd, plainDirCacheName), plain: true}
 	if writable {
 		return loc, nil
@@ -262,6 +260,36 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 		return bindingLoc{}, err // no cache here: the reader's errNoWorktree, unchanged
 	}
 	return loc, nil
+}
+
+// getwd is os.Getwd. Tests replace it to model macOS, where it does not fail
+// for a deleted working directory (hadron-cli#3860).
+var getwd = os.Getwd
+
+// workingDir returns the working directory's path, or the cli#1969 F3 refusal
+// when there is none. A failing getcwd is not the only sign: on Linux getcwd
+// fails with ENOENT for a deleted directory, but on macOS os.Getwd returns
+// the directory's old path (hadron-cli#3860). So the path must still name the
+// directory the process is in: it may no longer exist, or a directory created
+// again at the same path is a different one, which only a comparison of the
+// two (os.SameFile) can tell.
+func workingDir() (string, error) {
+	cwd, err := getwd()
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	here, err := os.Stat(".")
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	there, err := os.Stat(cwd)
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: it was deleted (%w)", err)
+	}
+	if !os.SameFile(here, there) {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: it was deleted, and %s now names a different directory", cwd)
+	}
+	return cwd, nil
 }
 
 // errNoWorktree marks "there is no git worktree here" as a DISTINCT condition

@@ -130,3 +130,45 @@ func sameDir3860(t *testing.T, a, b string) bool {
 	}
 	return os.SameFile(sa, sb)
 }
+
+// macOSGetwd3860 makes getwd behave as it does on macOS for a deleted working
+// directory: it returns the old path instead of failing. On Linux this is the
+// only way CI exercises the path and identity check; on darwin it is what
+// os.Getwd does anyway.
+func macOSGetwd3860(t *testing.T, oldPath string) {
+	t.Helper()
+	restore := getwd
+	t.Cleanup(func() { getwd = restore })
+	getwd = func() (string, error) { return oldPath, nil }
+}
+
+// hadron-cli#3860 on every platform: with getwd answering the old path, as
+// macOS does, a deleted working directory and one recreated at the same path
+// are both refused, for a read and a binding write, and no cache is created.
+func TestDeletedCwd3860MacOSGetwdModel(t *testing.T) {
+	for _, recreate := range []bool{false, true} {
+		t.Run(map[bool]string{false: "deleted", true: "recreated"}[recreate], func(t *testing.T) {
+			fakeGit(t, "fatal: not a git repository (or any of the parent directories): .git")
+			var cwd string
+			if recreate {
+				cwd = deletedAndRecreatedCwd3860(t)
+			} else {
+				cwd = t.TempDir()
+				t.Chdir(cwd)
+				if err := os.Remove(cwd); err != nil {
+					t.Skipf("cannot remove the working directory here: %v", err)
+				}
+			}
+			macOSGetwd3860(t, cwd)
+			for _, writable := range []bool{false, true} {
+				_, err := locateBinding(context.Background(), writable)
+				assertWorkingDirRefusal3860(t, writable, err)
+			}
+			_, err := writeBinding(context.Background(), &binding{SessionID: "s1", WorkerID: "wkr1", WorkerName: "Iris"})
+			assertWorkingDirRefusal3860(t, true, err)
+			if _, serr := os.Lstat(filepath.Join(cwd, plainDirCacheName)); !errors.Is(serr, os.ErrNotExist) {
+				t.Fatalf("no cache may be created under the old path: %v", serr)
+			}
+		})
+	}
+}
