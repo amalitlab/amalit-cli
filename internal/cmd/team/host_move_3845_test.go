@@ -1,0 +1,86 @@
+package team
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+)
+
+// cli#3845 item 1: a joined source whose assignment an earlier run removed is
+// refused with a way on, not a dead end: check the source agent, then clear the
+// mark. The --config source's advice is not changed.
+func TestHostMoveJoinedSourceWithNoAssignmentSaysHowToGoOn3845(t *testing.T) {
+	w := newBackWorld(t)
+	delete(w.platform.assigned, "orca1")
+	_, err := w.run("--yes")
+	if exitcode.FromError(err) != exitcode.NotFound {
+		t.Fatalf("err %v", err)
+	}
+	msg := err.Error()
+	for _, want := range []string{"the worker has no assignment on the source host", "check the source agent", "`hadron team worker leave-alone wkr1 --off --app app1"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("missing %q in: %s", want, msg)
+		}
+	}
+}
+
+func TestHostMoveConfigSourceWithNoAssignmentKeepsItsAdvice3845(t *testing.T) {
+	p := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true, trees: []string{"repo/iris"}}
+	m := newMoveMachine(t)
+	m.bind(t)
+	seamMove(t, m.tree, stepIdle)
+	_, err := runMove(t, p.serve(t).URL, "--config", m.config, "--yes")
+	if exitcode.FromError(err) != exitcode.NotFound || !strings.Contains(err.Error(), "name the source worktree with --from-workdir") || strings.Contains(err.Error(), "leave-alone") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+// cli#3845 item 2: the target's assignment is gone and the source's cannot be
+// read, so whether an agent still runs there is unknown: nothing is stopped, the
+// mark stays and the restore command is printed.
+func TestHostMoveKeepsTheMarkWhenTheSourceReadFailsAfterTheTargetWasRemoved3845(t *testing.T) {
+	p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+		rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}}
+	armed := false
+	p.onHold = func() { p.assigned["m1"], armed = false, true }
+	p.failRead = func(op, host string) bool { return armed && op == "TeamHostSetupWithProfile" && host == "orca1" }
+	m := newMoveMachine(t)
+	m.bind(t)
+	procs := seamMove(t, m.tree, stepIdle)
+	_, err := runMove(t, p.serve(t).URL, "--config", m.config, "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(procs.stoppedDirs()) != 0 || !p.held {
+		t.Fatalf("err %v stopped %v held %t (%s)", err, procs.stoppedDirs(), p.held, p.log())
+	}
+	if w := strings.Join(p.writes(), " "); strings.Contains(w, "TeamHostUnassign") || strings.Contains(w, "SetWorkerLeaveAlone(false)") {
+		t.Errorf("wrote %s", w)
+	}
+	for _, want := range []string{"stays marked leave-alone", "`hadron team host assign wkr1 --host m1 --workdir repo/iris --family codex --app app1"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in: %s", want, err)
+		}
+	}
+}
+
+// cli#3845 item 3: the second read of a target that already had the worker
+// fails: nothing is stopped or removed and the mark stays.
+func TestHostMoveKeepsTheMarkWhenTheSecondTargetReadFails3845(t *testing.T) {
+	p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+		rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}}
+	armed := false
+	p.onHold = func() { armed = true }
+	p.failRead = func(op, host string) bool { return armed && op == "TeamHostSetupWithProfile" && host == "m1" }
+	m := newMoveMachine(t)
+	m.bind(t)
+	procs := seamMove(t, m.tree, stepIdle)
+	_, err := runMove(t, p.serve(t).URL, "--config", m.config, "--yes")
+	if err == nil {
+		t.Fatal("the run succeeded despite the failed read")
+	}
+	if len(procs.stoppedDirs()) != 0 || !p.held || !p.assigned["orca1"] || !p.assigned["m1"] {
+		t.Fatalf("stopped %v held %t assigned %v (%s)", procs.stoppedDirs(), p.held, p.assigned, p.log())
+	}
+	if w := strings.Join(p.writes(), " "); strings.Contains(w, "TeamHostUnassign") || strings.Contains(w, "SetWorkerLeaveAlone(false)") {
+		t.Errorf("wrote %s", w)
+	}
+}

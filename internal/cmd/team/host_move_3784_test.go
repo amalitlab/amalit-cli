@@ -85,6 +85,9 @@ type movePlatform struct {
 	storedAt time.Time
 	// hangReport never answers a source report.
 	hangReport bool
+	// failRead, when set, fails the read op of host with a GraphQL error; it
+	// runs under mu, so a test arms it from onHold (cli#3845).
+	failRead func(op, host string) bool
 }
 
 func (p *movePlatform) log() string {
@@ -131,6 +134,11 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		}
 		host, _ := body.Variables["hostId"].(string)
 		var data string
+		if p.failRead != nil && p.failRead(body.OperationName, host) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"errors":[{"message":"the read failed"}]}`)
+			return
+		}
 		switch body.OperationName {
 		case "GetWorkerTerminal":
 			p.reports++
