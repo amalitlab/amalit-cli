@@ -392,3 +392,96 @@ func TestHostMoveBackReleasesItsHoldWhenNothingWasStopped3790(t *testing.T) {
 func (m moveMachine) binding() string {
 	return filepath.Join(m.tree, ".git", "hadron-team-session.json")
 }
+
+// wantUndo is what every source run that ends early must say: the hold, and the
+// two commands that give the worker back, the target's assignment first.
+func wantUndo(t *testing.T, err error) {
+	t.Helper()
+	msg := err.Error()
+	unassign := strings.Index(msg, "team host unassign wkr1 --host m1")
+	off := strings.Index(msg, "team worker leave-alone wkr1 --off")
+	if !strings.Contains(msg, "marked leave-alone") || unassign < 0 || off < unassign {
+		t.Fatalf("no hold and undo steps in: %s", msg)
+	}
+}
+
+func TestHostMoveBackSourceThatEndsEarlySaysHowToUndo3790(t *testing.T) {
+	w := newBackWorld(t)
+	out, err := w.run("--report-for", "20ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict {
+		t.Fatalf("err %v", err)
+	}
+	wantUndo(t, err)
+	if strings.Contains(out+err.Error(), "hdr_app_joinedhostkey") {
+		t.Fatal("the host key was printed")
+	}
+	// "run this again" is a step it offers, so it has to work.
+	out, err = w.run("--report-for", "20ms", "--yes")
+	if !strings.Contains(out, `"sourceAssigned": true`) {
+		t.Fatalf("the repeat run printed no receipt: %v (%v)", err, w.ops())
+	}
+}
+
+// An interrupt, as Ctrl-C sends it, ends the run with the same instructions.
+func TestHostMoveBackSourceInterruptedSaysHowToUndo3790(t *testing.T) {
+	w := newBackWorld(t)
+	receiptPath := filepath.Join(t.TempDir(), "r.json")
+	done := make(chan error, 1)
+	go func() {
+		_, err := w.run("--receipt-out", receiptPath, "--report-for", "5s", "--yes")
+		done <- err
+	}()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(time.Millisecond) {
+		w.platform.mu.Lock()
+		sent := w.platform.sent
+		w.platform.mu.Unlock()
+		if sent > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no report: %v", w.ops())
+		}
+	}
+	self, err := os.FindProcess(os.Getpid())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := self.Signal(os.Interrupt); err != nil {
+		t.Fatal(err)
+	}
+	err = <-done
+	if exitcode.FromError(err) != exitcode.Cancelled {
+		t.Fatalf("err %v", err)
+	}
+	wantUndo(t, err)
+}
+
+// A report that crosses with the unassign is the normal end; any other refusal
+// stops the run.
+func TestHostMoveBackReportRefusals3790(t *testing.T) {
+	for name, tc := range map[string]struct {
+		code    string
+		crossed bool
+		want    int
+	}{
+		"crossed with the unassign":    {"WORKER_NOT_FOUND", true, exitcode.OK},
+		"not found while still listed": {"WORKER_NOT_FOUND", false, exitcode.Conflict},
+		"another refusal":              {"TERMINAL_REPORT_STALE", false, exitcode.Conflict},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			w.platform.refuseCode, w.platform.crossed = tc.code, tc.crossed
+			start := time.Now()
+			_, err := w.run("--report-for", "5s", "--yes")
+			if got := exitcode.FromError(err); got != tc.want || time.Since(start) > 3*time.Second {
+				t.Fatalf("exit %d after %s: %v", got, time.Since(start), err)
+			}
+			if err != nil {
+				wantUndo(t, err)
+				if !strings.Contains(err.Error(), tc.code) {
+					t.Fatalf("the code is not named: %v", err)
+				}
+			}
+		})
+	}
+}

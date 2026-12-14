@@ -53,6 +53,10 @@ type movePlatform struct {
 	heldReason string // and its reason
 	sent       int    // source reports stored
 	sentKeys   []string
+	// refuseCode refuses every source report with this code; crossed also
+	// removes the source assignment, as a takeover between read and write does.
+	refuseCode string
+	crossed    bool
 }
 
 func (p *movePlatform) log() string {
@@ -147,7 +151,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			}
 			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[%s],"total":%d,"hasMore":false}}`, strings.Join(items, ","), len(items))
 		case "HealthSweepSetTerminals":
-			if p.assigned["orca1"] {
+			if p.refuseCode != "" {
+				if p.crossed {
+					delete(p.assigned, "orca1")
+				}
+				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"` + p.refuseCode + `"}]}}`
+			} else if p.assigned["orca1"] {
 				p.sent++
 				data = `{"setHostWorkerTerminals":{"stored":[{"id":"wkr1","urn":"` + moveWorkerURN + `"}],"refused":[]}}`
 			} else {
