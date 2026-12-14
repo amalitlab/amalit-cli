@@ -830,6 +830,16 @@ hadron completion <shell>
 hadron agentic-usage                                 # prints this doc
 ```
 
+**Host file with no `key_file` (cli#3781).** Every `--config` command (`team host run`, `status`,
+`availability`, the health sweep and its status read, `orca terminal status --config`) uses the file's `key_file`
+when it names one (an unreadable one is refused, never replaced). With none it uses the key `team host join`
+stored, so a joined machine needs no re-keying: exactly one stored credential matching the file's server (`server`,
+else `--server` or the configured one), its `app` (an id, or a URN, checked by asking each of that server's stored
+keys which App it is for) and the host id the state file records, if any. None or several is exit 3 naming
+`team host join` and `key_file`; a server that cannot be asked keeps its own exit code. Never `HADRON_TOKEN`, the
+token store or an environment variable. The key is sent to the URL it was issued at, and `host run` on it holds the
+host's run lock (a second poller of that host: exit 5).
+
 Host mixed-wake acknowledgment (cli#1229): `host.yaml` `delivery.ack_mixed`
 is a boolean, default false. It must be a real boolean wherever it is written,
 including through a YAML merge (`<<`) or an alias of `delivery`: `null`, `~`,
@@ -4936,13 +4946,15 @@ idle-proof window is `locked`/`unrecognized` too, as delivery treats it.
 **`--config <host.yaml>` (cli#1378)** is how the sweep runs unattended under cron or systemd, with a path
 and nothing else. The file is the one `team host run --config` reads. Orca is `delivery.orca_bin` when set
 (it must be absolute, even with delivery off: exit 2) and it resolves, else `orca` on PATH (cli#2166: a path that is gone, a directory or not executable falls back). The server is read with the
-host's `host:operate` App key, read only from `key_file` (mode 0600 or tighter) and sent as the bearer on a
+host's `host:operate` App key, read from `key_file` (mode 0600 or tighter; with none, from the joined host's
+stored credential: "Host file with no key_file" below) and sent as the bearer on a
 client that carries no session and never `HADRON_TOKEN` or the stored token. The key is never in argv, the
 environment or a file descriptor of the Orca subprocess, nor in any output. The App is the file's: `--app`
 with `--config` is exit 2 with nothing read; the `scope:` line reads `App <ref> (from --config <path>)`, a
 terminal bound to another App is judged against the file's App and fails closed, and `--all` lists only the
 App's active workers the file configures (name, URN or id, the delivery matcher). Exit 2: empty path, bad
-file, relative `orca_bin`. Exit 3: no `key_file`, missing, empty or too-open key file, all before Orca is
+file, relative `orca_bin`. Exit 3: no key (no `key_file` and no one stored credential that matches), or a
+missing, empty or too-open key file, all before Orca is
 listed. Without `--config` nothing changes. **What a host key reads:** the dark rule needs two reads from it and both must pass. (1) Tickers and
 their subscribers (`host:operate`), read-only, for the workers its own host's registration lists (a server
 before hadron-server#2931 refuses it, `APP_NOT_FOUND`). (2) `dueWakes` (`attention:deliver`, a refusal is

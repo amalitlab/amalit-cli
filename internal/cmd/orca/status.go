@@ -203,7 +203,8 @@ way: an otherwise-idle worker then fails closed to locked/unrecognized.
 --config <host.yaml> is for an unattended run on the host (cron, systemd): the
 same file as ` + "`team host run --config`" + `. Orca is delivery.orca_bin when set
 (absolute) and it resolves, else orca on PATH (a stale path falls back). The server is read with the host's App key from
-key_file (mode 0600 or tighter; never HADRON_TOKEN, the token store or an
+key_file (mode 0600 or tighter), or with none from the credential
+` + "`team host join`" + ` stored; never HADRON_TOKEN, the token store or an
 environment variable), with no session. The key is never put in the Orca
 subprocess's argv or environment, and never printed. The App is the file's, so
 --app is refused with --config (exit 2); --all then covers only the App's
@@ -240,7 +241,7 @@ terminal, which is dark/no_terminal and exit 0.`,
 				// Resolved here, not at construction: the flag is parsed now,
 				// and a refusal (config, key, orca_bin) comes before Orca is
 				// listed so a cron run fails the same way every time.
-				h, err := loadHostMode(f, env, configPath, cmd.Flags().Changed("app"))
+				h, err := loadHostMode(cmd.Context(), f, env, configPath, cmd.Flags().Changed("app"))
 				if err != nil {
 					return err
 				}

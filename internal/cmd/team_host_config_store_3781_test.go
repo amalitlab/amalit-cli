@@ -59,6 +59,8 @@ func srv3781(t *testing.T, apps map[string]string) (*httptest.Server, func() []c
 			if body.OperationName == "RegisterHostWithRefused" {
 				resp = withEmptyRefused(resp)
 			}
+		case "HostStatusLeaveAlone":
+			resp = `{"data":{"worker":null}}`
 		case "CollectHostOperations":
 			resp = `{"data":{"collectHostOperations":[]}}`
 		case "HostRelaunchSnapshot":
@@ -310,4 +312,21 @@ func TestHostConfig3781TakesTheHostsRunLock(t *testing.T) {
 	}, f, out, "team", "host", "run", "--once", "--config", cfg, "--server", srv.URL)
 	t.Cleanup(func() { _ = held.Unlock() })
 	assertRefused3781(t, err, got, exitcode.Conflict, calls(), "already running")
+}
+
+// A server that cannot be asked which App a key is for is not "no matching credential": it keeps its own exit
+// code. A key the server refuses is no App's key.
+func TestHostConfig3781AProbeThatFails(t *testing.T) {
+	for status, want := range map[int]int{http.StatusBadGateway: exitcode.Unavailable, http.StatusUnauthorized: exitcode.AuthRequired} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(status)
+				_, _ = io.WriteString(w, "refused "+r.Header.Get("Authorization"))
+			}))
+			t.Cleanup(srv.Close)
+			out, err := with3781(t, []hostcred.Entry{{Server: srv.URL, AppID: app3781, HostID: "h1", Key: "hk_stored"}},
+				"team", "host", "run", "--once", "--config", config3781(t, "acme.com:eng-team", ""), "--server", srv.URL)
+			assertRefused3781(t, err, out, want, nil, "key_file")
+		})
+	}
 }

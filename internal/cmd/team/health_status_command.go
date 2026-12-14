@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/hadron-memory/hadron-cli/internal/hostkey"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 )
 
@@ -74,11 +75,12 @@ func readHealthStatusCommand(ctx context.Context, path string, cfg *hostpoller.C
 	if err != nil {
 		return nil, 1, errors.New("status executable unavailable")
 	}
-	key, err := cfg.ReadHostKey()
+	// The child resolves its own key from the same config; only the scrub is needed here.
+	keys, err := hostkey.ScrubKeys(cfg)
 	if err != nil {
 		return nil, 3, errors.New("host key unavailable")
 	}
-	return runHealthStatusCommandEnv(ctx, bin, path, hostpoller.ScrubbedEnv(os.Environ(), key))
+	return runHealthStatusCommandEnv(ctx, bin, path, hostkey.Scrubbed(os.Environ(), keys))
 }
 
 func runHealthStatusCommandEnv(ctx context.Context, bin, path string, env []string) ([]byte, int, error) {

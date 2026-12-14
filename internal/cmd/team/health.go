@@ -197,7 +197,7 @@ by worker name; every worker launches through Orca, so each needs a
 launcher_profile whose account is in account_profiles, and an absolute
 disk_tmp; orca_launch.orca_bin is required):
   app: hrn:app:acme.com:ops
-  key_file: ./host.key        # holds the host's App key; mode 0600 or tighter
+  key_file: ./host.key        # the host's App key, mode 0600; omit if joined
   worktrees_root: /home/me/work
   workers:
     ana:
@@ -271,7 +271,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			if statusTimeout < 0 {
 				return exitcode.Newf(exitcode.Usage, "--status-timeout must not be negative; nothing written")
 			}
-			cfg, _, server, err := loadHostPoller(f, configPath)
+			cfg, _, server, err := loadHostPoller(c.Context(), f, configPath)
 			if err != nil {
 				if exitcode.FromError(err) == exitcode.Usage {
 					return exitcode.Newf(exitcode.Usage, "invalid host configuration; nothing written")

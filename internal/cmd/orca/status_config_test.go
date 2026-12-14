@@ -20,6 +20,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/config"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostcred"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	"github.com/hadron-memory/hadron-cli/internal/output"
@@ -70,6 +71,8 @@ type hostRig struct {
 func newHostRig(t *testing.T) *hostRig {
 	t.Helper()
 	h := &hostRig{rig: newRig(t)}
+	// A config with no key_file reads the host credential store (cli#3781): never the developer's.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	h.env.OrcaExec = func(bin string) orcaterm.Runner {
 		h.bins = append(h.bins, bin)
 		return h.orca.run
@@ -575,5 +578,37 @@ func TestDefaultHostReadsRecordsTheHostKey1624(t *testing.T) {
 	}
 	if !f.Credentials().Only(api.CredentialHostKey) || f.Credentials().Only(api.CredentialStoredUser) {
 		t.Error("the host-key request must be recorded as a host key, not the stored login")
+	}
+}
+
+// hadron-cli#3781: with no key_file, the joined host's stored key answers, sent to the server it was issued at.
+func TestStatusConfigUsesTheStoredHostKey3781(t *testing.T) {
+	h := newHostRig(t)
+	const app = "0123456789abcdef0123456789abcdef"
+	store, err := hostcred.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = store.Put(hostcred.Entry{Server: "https://hadron.example", AppID: app, HostID: "h1", Key: sentinelKey})
+	store.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(t.TempDir(), "host.yaml")
+	cfg := "server: http://hadron.example\napp: " + app + "\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\n"
+	if err := os.WriteFile(p, []byte(hostyaml.Supervised(cfg)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.reads.workers = []Worker{{ID: "w_i", Name: "Iris"}}
+	code, out := h.run(t, true, "--all", "--config", p)
+	if code != 0 || len(h.keys) != 1 || h.keys[0] != sentinelKey {
+		t.Fatalf("exit %d, %d reads, out %s", code, len(h.keys), out)
+	}
+	// The config's own http spelling never carries the stored key.
+	if got := h.hostCfg[0].Server; got != "https://hadron.example" {
+		t.Errorf("the key is sent to %q", got)
+	}
+	if strings.Contains(out, sentinelKey) {
+		t.Errorf("key in output: %s", out)
 	}
 }

@@ -60,7 +60,7 @@ Changing a live host remains the host operator's separately authorized step.
 | `app` | `app` | Same App: an `hrn:app:` URN or an id. |
 | `channel` | none | The server picks the channels a batch carries. |
 | `hadronCli` | none | The poller is the CLI. |
-| none | `key_file` | **New.** The App key with `host:operate`, plus `attention:deliver` for delivery, at mode 0600 or tighter. Point at the file; never paste the key into the config, a ticket or chat. Mint it with `hadron app key create` (see [Mint the host key](#mint-the-host-key)). The router authenticated through `hadronCli`'s own login, so there is nothing to carry over. |
+| none | `key_file` | **New.** The App key with `host:operate`, plus `attention:deliver` for delivery, at mode 0600 or tighter. Point at the file; never paste the key into the config, a ticket or chat. Mint it with `hadron app key create` (see [Mint the host key](#mint-the-host-key)). The router authenticated through `hadronCli`'s own login, so there is nothing to carry over. On a machine that ran `hadron team host join`, leave it out: the stored key is used. |
 | `orcaCli` | `delivery.orca_bin` | Absolute path. |
 | `stateDir` | `state_file` (its directory) | Records, locks and the delivery status snapshot live beside the state file, under `delivery/`. Don't reuse the router's `stateDir`: the two must stay separate. |
 | `busyWaitMs` | none | Not ported. The server times deliveries (`deliverAfter`, `busyDeadline`), and C1 proves liveness from the screen. |

@@ -45,7 +45,7 @@ type postHostPass struct {
 func preparePostHostDelivery(f *cmdutil.Factory) postHostDeliveryPreparer {
 	return func(ctx context.Context, path string, target postHostTarget) (postHostDeliveryPass, error) {
 		// Loading is conditional on the explicit flag, never on ambient configuration.
-		cfg, _, srv, err := loadHostPoller(f, path)
+		cfg, _, srv, err := loadHostPoller(ctx, f, path)
 		if err != nil {
 			return nil, exitcode.Newf(exitcode.FromError(err), "cannot prepare host delivery configuration or key; nothing posted")
 		}

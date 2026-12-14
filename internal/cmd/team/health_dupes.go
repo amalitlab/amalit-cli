@@ -27,6 +27,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmd/orca"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/healthfix"
+	"github.com/hadron-memory/hadron-cli/internal/hostkey"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
@@ -233,11 +234,9 @@ func sweepOrcaClient(ctx context.Context, cfg *hostpoller.Config) (*orcaterm.Cli
 	if bin == "" {
 		bin = "orca"
 	}
-	key, err := cfg.ReadHostKey()
-	if err != nil {
-		key = "" // ScrubbedEnv still drops the named credential variables
-	}
-	client := orcaterm.NewSweepClient(orcaterm.ExecEnv(bin, orcaterm.CallTimeout, hostpoller.ScrubbedEnv(os.Environ(), key)))
+	// With no key, this still drops the named credential variables.
+	keys, _ := hostkey.ScrubKeys(cfg)
+	client := orcaterm.NewSweepClient(orcaterm.ExecEnv(bin, orcaterm.CallTimeout, hostkey.Scrubbed(os.Environ(), keys)))
 	terms, err := client.List(ctx)
 	if err != nil {
 		return client, nil
