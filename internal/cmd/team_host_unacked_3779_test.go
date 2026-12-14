@@ -27,11 +27,13 @@ func TestTeamHostStatusSplitsTypedUnackedByKind(t *testing.T) {
 	for _, c := range []struct {
 		name                string
 		typed               []delivery.WakeReason
+		acked               []delivery.WakeReason
 		ticks, tasks, stops int
 	}{
 		{name: "one task", typed: []delivery.WakeReason{task(1)}, tasks: 1},
 		{name: "one tick", typed: []delivery.WakeReason{tick(1)}, ticks: 1},
 		{name: "one stop", typed: []delivery.WakeReason{stop(1)}, stops: 1},
+		{name: "an acked record of each kind counts nowhere", typed: []delivery.WakeReason{tick(1), task(1), stop(1)}, acked: []delivery.WakeReason{tick(1), task(1), stop(1)}},
 		{name: "a different number of each", typed: []delivery.WakeReason{tick(1), task(1), task(2), stop(1), stop(2), stop(3)}, ticks: 1, tasks: 2, stops: 3},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -45,6 +47,11 @@ func TestTeamHostStatusSplitsTypedUnackedByKind(t *testing.T) {
 			wakes := &delivery.WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")}
 			if err := wakes.Typed("wkr1", c.typed, now); err != nil {
 				t.Fatal(err)
+			}
+			for _, r := range c.acked {
+				if err := wakes.Acked("wkr1", []string{r.Key()}, now); err != nil {
+					t.Fatal(err)
+				}
 			}
 			d := hostStatusJSON(t, cfg).Delivery
 			if len(d.Workers) != 1 {

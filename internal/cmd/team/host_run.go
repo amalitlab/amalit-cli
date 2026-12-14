@@ -866,9 +866,12 @@ type hostDeliveryWorkerDTO struct {
 	ResolvedBy       string `json:"resolvedBy"`
 	// LastFor says whether the last event was a batch's or a wake's.
 	LastFor string `json:"lastFor"`
-	// TicksUnacked counts tick and task reasons typed and confirmed whose
-	// ack has not landed: never retyped, acked when the proof allows.
+	// TicksUnacked, TasksUnacked and StopsUnacked count, by kind, the reasons
+	// typed and confirmed whose ack has not landed: never retyped, acked when
+	// the proof allows.
 	TicksUnacked int `json:"ticksUnacked"`
+	TasksUnacked int `json:"tasksUnacked"`
+	StopsUnacked int `json:"stopsUnacked"`
 	// Unreported: the last event was a hold the server was not told about
 	// (cli#940): no server hold, alarm or escalation exists for it.
 	Unreported bool `json:"unreported"`
@@ -966,8 +969,16 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		}
 		if list, err := wakes.List(id); err == nil {
 			for _, r := range list {
-				if r.State == delivery.WakeTyped {
+				if r.State != delivery.WakeTyped {
+					continue
+				}
+				switch r.Kind() {
+				case delivery.WakeTick:
 					row.TicksUnacked++
+				case delivery.WakeTask:
+					row.TasksUnacked++
+				case delivery.WakeStop:
+					row.StopsUnacked++
 				}
 			}
 		}
@@ -1024,8 +1035,8 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 		if wk.NotRevisited {
 			held += ", NOT RE-EVALUATED recently: no newer local delivery event, so the hold shown may be stale (its cause is not known from this record)"
 		}
-		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %d, ticks typed-unacked %d, resolved by %s\n",
-			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held, wk.ConfirmedUnacked, wk.TicksUnacked, orDash(wk.ResolvedBy))
+		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %d, ticks typed-unacked %d, tasks typed-unacked %d, stops typed-unacked %d, resolved by %s\n",
+			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held, wk.ConfirmedUnacked, wk.TicksUnacked, wk.TasksUnacked, wk.StopsUnacked, orDash(wk.ResolvedBy))
 	}
 }
 

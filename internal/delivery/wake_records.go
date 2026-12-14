@@ -21,8 +21,8 @@ const (
 	WakeAcked = "acked"
 )
 
-// WakeRecord is submitted evidence for one TICK or TASK reason. It holds the
-// reason's key and nothing else from the wake: no text, no proof.
+// WakeRecord is submitted evidence for one TICK, TASK or STOP reason. It holds
+// the reason's key and nothing else from the wake: no text, no proof.
 type WakeRecord struct {
 	State    string    `json:"state"`
 	WorkerID string    `json:"workerId"`
@@ -30,6 +30,20 @@ type WakeRecord struct {
 	TickerID string    `json:"tickerId,omitempty"`
 	TickAt   time.Time `json:"tickAt,omitzero"`
 	At       time.Time `json:"at"`
+}
+
+// Kind is the reason kind the record's key names, in WakeReason.Key's forms,
+// or "" for any other key.
+func (r WakeRecord) Kind() WakeKind {
+	switch prefix, _, _ := strings.Cut(r.Key, ":"); prefix {
+	case "tick":
+		return WakeTick
+	case "task":
+		return WakeTask
+	case "stop":
+		return WakeStop
+	}
+	return ""
 }
 
 // WakeRecords is the wake-reason store: one 0600 file per key under a 0700

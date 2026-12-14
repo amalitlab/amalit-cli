@@ -526,7 +526,7 @@ type hostDeliveryStatus struct {
 			// cli#3779: pointers, so an absent field is not read as zero.
 			TasksUnacked *int `json:"tasksUnacked"`
 			StopsUnacked *int `json:"stopsUnacked"`
-			Unreported       bool    `json:"unreported"`
+			Unreported   bool `json:"unreported"`
 			// cli#1178.
 			LastAgeSeconds *int64  `json:"lastAgeSeconds"`
 			HeldSince      *string `json:"heldSince"`
