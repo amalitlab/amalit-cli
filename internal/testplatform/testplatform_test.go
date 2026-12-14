@@ -3,6 +3,7 @@ package testplatform
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -28,5 +29,23 @@ func TestIsolateUserCacheLeavesTheCallersCache(t *testing.T) {
 	got, err := os.UserCacheDir()
 	if err != nil || got != dir {
 		t.Fatalf("os.UserCacheDir = %q, %v; want %q", got, err, dir)
+	}
+}
+
+// The variable each non-Linux OS resolves its cache from is moved, checked on every OS so a Linux run
+// catches its removal. On an OS that does not read it, the fixture check is os.UserCacheDir's XDG path.
+func TestIsolateUserCacheMovesEachOSVariable(t *testing.T) {
+	for goos, v := range map[string]string{"darwin": "HOME", "windows": "LOCALAPPDATA"} {
+		t.Run(goos, func(t *testing.T) {
+			if runtime.GOOS != "linux" {
+				t.Skip("asks for another OS's variables; the native test covers this one")
+			}
+			outside := t.TempDir()
+			t.Setenv(v, outside)
+			isolateUserCache(t, goos)
+			if got := os.Getenv(v); got == "" || within(outside, got) {
+				t.Fatalf("%s = %q, want a fixture directory", v, got)
+			}
+		})
 	}
 }

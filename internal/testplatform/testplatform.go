@@ -53,18 +53,34 @@ func MkdirTemp(t testing.TB, dir, pattern string) string {
 	return RealPath(t, d)
 }
 
-// IsolateUserCache points os.UserCacheDir at a fresh directory and returns it. Linux reads
-// XDG_CACHE_HOME; macOS ignores it and uses $HOME/Library/Caches, so there HOME moves to a fresh
-// directory too. Without this a macOS test writes under the real user's cache.
+// IsolateUserCache points os.UserCacheDir inside a fresh directory and returns the cache directory.
+// Linux reads XDG_CACHE_HOME; macOS ignores it and uses $HOME/Library/Caches, and Windows uses
+// LOCALAPPDATA, so there that variable moves into the fixture too. Without this a macOS or Windows
+// test writes under the real user's cache.
 func IsolateUserCache(t *testing.T) string {
 	t.Helper()
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	if runtime.GOOS == "darwin" {
-		t.Setenv("HOME", t.TempDir())
+	return isolateUserCache(t, runtime.GOOS)
+}
+
+// isolateUserCache is IsolateUserCache with the variables chosen for goos, so a Linux run can pin what
+// the other OSes set.
+func isolateUserCache(t *testing.T, goos string) string {
+	t.Helper()
+	root := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "xdg"))
+	switch goos {
+	case "darwin":
+		t.Setenv("HOME", filepath.Join(root, "home"))
+	case "windows":
+		t.Setenv("LOCALAPPDATA", filepath.Join(root, "localappdata"))
 	}
 	dir, err := os.UserCacheDir()
 	if err != nil {
 		t.Fatalf("os.UserCacheDir: %v", err)
+	}
+	// Refuse before creating anything: a cache outside the fixture is the caller's.
+	if rel, err := filepath.Rel(root, dir); err != nil || !filepath.IsLocal(rel) {
+		t.Fatalf("os.UserCacheDir is %q, outside the test's %q", dir, root)
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)

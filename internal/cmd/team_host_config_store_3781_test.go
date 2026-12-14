@@ -165,10 +165,13 @@ func assertRefused3781(t *testing.T, err error, out string, code int, calls []ca
 }
 
 func TestHostConfig3781RunsOnTheStoredKey(t *testing.T) {
-	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	t.Setenv("HADRON_HOST_KEY", "hk_env")
 	for _, argv := range [][]string{{"run", "--once"}, {"status"}} {
 		t.Run(argv[0], func(t *testing.T) {
+			// Only run launches workers; status reads the config and the server on any OS.
+			if argv[0] == "run" {
+				testplatform.RequireLinux(t, hostRunNeedsLinux)
+			}
 			srv, calls := srv3781(t, nil)
 			cfg := config3781(t, app3781, "")
 			out, err := with3781(t, []hostcred.Entry{
