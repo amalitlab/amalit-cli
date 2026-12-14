@@ -43,6 +43,8 @@ type movePlatform struct {
 	reports  int
 	// failAssigns is how many assign writes the server refuses first.
 	failAssigns int
+	// loseAssigns is how many assign writes take effect but lose their reply.
+	loseAssigns int
 	// deafAfterUnassign: the source's reports stop once it is unassigned.
 	deafAfterUnassign bool
 
@@ -230,6 +232,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				return
 			}
 			p.assigned[fmt.Sprint(in["hostId"])] = true
+			if p.loseAssigns > 0 {
+				p.loseAssigns--
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"the reply was lost"}]}`)
+				return
+			}
 			data = `{"assignHostWorker":{"id":"as","hostId":"m1","workerId":"wkr1","worker":{"name":"Iris"},"workdir":"repo/iris","family":"claude","model":"opus","effort":"high","accountProfile":"acct","createdAt":"x","updatedAt":"x"}}`
 		case "HostDesiredState":
 			if p.refuseHostKey && r.Header.Get("Authorization") == "Bearer hdr_app_joinedhostkey" {

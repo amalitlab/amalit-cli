@@ -756,9 +756,71 @@ func TestHostMoveBackNeverPrintsASecretInTheServerURL3790(t *testing.T) {
 				t.Fatal("no error")
 			}
 			wantUndo(t, err)
-			if all := out + err.Error(); strings.Contains(all, "hunter2") || strings.Contains(all, "--server") || !strings.Contains(all, "--app app1") {
+			// A command without --server would act on the default one, so each
+			// printed command has a placeholder that fails as it stands.
+			const placeholder = " --app app1 --server '<the-server-URL-this-run-used>'"
+			all := out + err.Error()
+			if strings.Contains(all, "hunter2") {
 				t.Fatalf("printed: %s", all)
 			}
+			for _, want := range []string{
+				"team host move wkr1 --from orca1 --to m1" + placeholder,
+				"team host unassign wkr1 --host m1" + placeholder,
+				"team worker leave-alone wkr1 --off" + placeholder,
+			} {
+				if !strings.Contains(all, want) {
+					t.Errorf("missing %q in: %s", want, all)
+				}
+			}
 		})
+	}
+}
+
+// A failed assign undoes only what this run may have written: nothing when the
+// target already had the worker, the assignment when only its reply was lost.
+func TestHostMoveBackFailedAssign3790(t *testing.T) {
+	for name, c := range map[string]struct {
+		already    bool
+		fail, lose int
+		writes     string
+	}{
+		"refused, the target had the worker": {true, 1, 0, "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile"},
+		"written, the reply lost": {false, 0, 1,
+			"SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			w.platform.assigned["m1"], w.platform.failAssigns, w.platform.loseAssigns = c.already, c.fail, c.lose
+			_, err := w.run("--yes")
+			if err == nil || len(w.procs.stopped) != 0 {
+				t.Fatalf("err %v stopped %v", err, w.procs.stopped)
+			}
+			if got := strings.Join(w.platform.writes(), " "); got != c.writes || w.platform.assigned["m1"] != c.already || w.platform.held != c.already {
+				t.Fatalf("writes = %q, want %q (assigned %v held %t)", got, c.writes, w.platform.assigned, w.platform.held)
+			}
+		})
+	}
+}
+
+// The same target run that sees only an old report goes on once a new one is
+// stored.
+func TestHostMoveBackGoesOnOnceAReportIsStored3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.assigned["m1"], w.platform.held, w.procs.agents = true, true, 0
+	w.platform.heldReason = backHoldReason("orca1", "s1")
+	w.platform.sent, w.platform.storedAt = 1, time.Now().UTC().Add(-time.Second)
+	// The source starts reporting only after the target run is under way.
+	timer := time.AfterFunc(100*time.Millisecond, func() {
+		w.platform.mu.Lock()
+		defer w.platform.mu.Unlock()
+		w.platform.sent, w.platform.storedAt = 2, time.Now().UTC()
+	})
+	t.Cleanup(func() { timer.Stop() })
+	w.procs.bindAs = func() { w.target.bind(t) }
+	if _, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes"); err != nil {
+		t.Fatalf("%v (%v)", err, w.ops())
+	}
+	if len(w.procs.launched) != 1 {
+		t.Fatalf("launched %v", w.procs.launched)
 	}
 }
