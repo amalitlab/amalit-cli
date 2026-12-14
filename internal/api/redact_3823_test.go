@@ -77,3 +77,15 @@ func TestCapabilitiesErrorsPrintNoSecret3823(t *testing.T) {
 		t.Errorf("an unreachable server: want an error without the secret, got %v", err)
 	}
 }
+
+// SEC F2: the request-build guards in raw.go and capabilities.go. An empty
+// token skips RequireSecureURL, so the build error is what prints.
+func TestRequestBuildErrorsPrintNoSecret3823(t *testing.T) {
+	const bad = "http://u:S3CRET@127.0.0.1:1/%zz?k=S3CRET"
+	if _, err := RawGraphQL(context.Background(), bad, "", "query{x}", nil, nil); err == nil || strings.Contains(err.Error(), "S3CRET") {
+		t.Errorf("RawGraphQL: want an error without the secret, got %v", err)
+	}
+	if _, err := Capabilities(context.Background(), bad); err == nil || strings.Contains(err.Error(), "S3CRET") {
+		t.Errorf("Capabilities: want an error without the secret, got %v", err)
+	}
+}

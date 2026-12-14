@@ -1,6 +1,7 @@
 package urlsec
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -166,5 +167,15 @@ func TestIsPlainAgreesWithRedactOnUnreadable(t *testing.T) {
 		if IsPlain(raw) {
 			t.Errorf("IsPlain(%q) = true although Redact calls it unreadable", raw)
 		}
+	}
+}
+
+// SEC F2: the `named != Unreadable` guard. A cause that is otherwise printed
+// (a deadline) must still be withheld when the URL itself is unreadable.
+func TestRedactErrUnreadableURLWithholdsEvenASafeCause(t *testing.T) {
+	err := &url.Error{Op: "Get", URL: "https://user:123/S3CRET@h", Err: context.DeadlineExceeded}
+	got := RedactErr(err, "https://user:123/S3CRET@h")
+	if strings.Contains(got.Error(), "S3CRET") || strings.Contains(got.Error(), "deadline") {
+		t.Fatalf("a safe cause was printed for an unreadable URL: %v", got)
 	}
 }

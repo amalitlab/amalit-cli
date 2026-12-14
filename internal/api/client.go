@@ -43,12 +43,9 @@ func RequireSecureURL(serverURL, token string) error {
 	}
 	u, err := url.Parse(serverURL)
 	if err != nil {
-		// *url.Error quotes the whole URL, query and userinfo included.
-		var ue *url.Error
-		if errors.As(err, &ue) {
-			err = ue.Err
-		}
-		return fmt.Errorf("invalid server URL: %w", err)
+		// Neither the URL nor the parse cause is printed: "invalid port" and
+		// "invalid URL escape" quote the start of a mistyped password (cli#3823).
+		return fmt.Errorf("invalid server URL: %s", urlsec.Unreadable)
 	}
 	if schemeIsSecure(u) {
 		return nil
