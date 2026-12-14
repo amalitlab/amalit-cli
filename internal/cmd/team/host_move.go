@@ -150,7 +150,7 @@ Each run's --config must be the one its host is registered with, as --from or
 its workers from the platform (no --config) stops reporting a worker once
 unassigned, so a worker cannot be moved off it: it is refused before anything
 changes, judged from the --config poller's state file and this user's running
-pollers, and no agent is stopped unless a report arrives after the unassign.
+pollers (refused too when the running processes cannot be listed), and no agent is stopped unless a report arrives after the unassign.
 The source agent is stopped only when it is proven idle: every agent terminal
 in its worktree idle with an empty composer, and every agent process there the
 foreground process of one of those Orca terminals. An agent started outside
