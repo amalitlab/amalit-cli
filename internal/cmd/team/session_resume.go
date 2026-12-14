@@ -476,16 +476,23 @@ func launchedWorkerFor(f *cmdutil.Factory) string {
 // slash. The path, query and fragment keep their case: a server may route
 // /Prod and /prod to different deployments (cli#3793 LOCAL F1, BLIND P2). A
 // value that does not parse as an absolute URL is compared as written, which
-// can only fail to match, never match more. Only LITERAL trailing slashes are
-// trimmed, before parsing: an encoded one (/prod%2F) is part of the path and
-// stays (cli#3793 LOCAL F2), so Path and RawPath are never touched.
+// can only fail to match, never match more. Only LITERAL trailing slashes of
+// the PATH are trimmed: an encoded one (/prod%2F) is part of the path (cli#3793
+// LOCAL F2), and a slash at the end of a query or fragment is part of that
+// value (BLIND delta P2 at d8c9e877), so both keep their exact bytes.
 func normalizedServer(s string) string {
-	s = strings.TrimRight(strings.TrimSpace(s), "/")
+	s = strings.TrimSpace(s)
 	u, err := url.Parse(s)
 	if err != nil || u.Scheme == "" || u.Host == "" {
-		return s
+		return strings.TrimRight(s, "/")
 	}
 	u.Scheme, u.Host = strings.ToLower(u.Scheme), strings.ToLower(u.Host)
+	escaped := strings.TrimRight(u.EscapedPath(), "/")
+	path, err := url.PathUnescape(escaped)
+	if err != nil {
+		return s
+	}
+	u.Path, u.RawPath = path, escaped
 	return u.String()
 }
 
