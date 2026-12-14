@@ -316,6 +316,8 @@ func TestRedactErrDNSHostComparison(t *testing.T) {
 	}{
 		{"h.example.", "h.example", true}, {"h.example", "h.example.", true}, {"H.Example", "h.example", true},
 		{"h.example", "other.example", false}, {"h.example", "", false},
+		// A name that merely starts with, or is started by, the request host is another host (cli#3867).
+		{"h.example", "h.example.evil", false}, {"h.example.evil", "h.example", false},
 	} {
 		raw := "http://" + c.urlHost + "/k"
 		de := &net.DNSError{Err: "no such host", Name: c.name, IsNotFound: true}
