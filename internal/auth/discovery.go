@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	neturl "net/url"
@@ -45,7 +46,9 @@ func DiscoverResource(ctx context.Context, serverURL string, httpClient *http.Cl
 		return "", nil
 	}
 	if resp.StatusCode != http.StatusOK {
-		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); fault != nil {
+		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); errors.Is(fault, api.ErrPlainFaultBodyUnreadable) {
+			return "", exitcode.Newf(exitcode.Error, "protected-resource discovery at %s returned HTTP %d (the error response body could not be read)", urlsec.Redact(url), resp.StatusCode)
+		} else if fault != nil {
 			return "", fault
 		}
 		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery at %s returned HTTP %d", urlsec.Redact(url), resp.StatusCode)
@@ -72,7 +75,9 @@ func Discover(ctx context.Context, serverURL string, httpClient *http.Client) (*
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); fault != nil {
+		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); errors.Is(fault, api.ErrPlainFaultBodyUnreadable) {
+			return nil, exitcode.Newf(exitcode.Error, "OAuth discovery at %s returned HTTP %d (the error response body could not be read)", urlsec.Redact(url), resp.StatusCode)
+		} else if fault != nil {
 			return nil, fault
 		}
 		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery at %s returned HTTP %d", urlsec.Redact(url), resp.StatusCode)

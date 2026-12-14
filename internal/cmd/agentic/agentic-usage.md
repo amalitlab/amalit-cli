@@ -4954,8 +4954,9 @@ coordinator asking about another worker is gated by the server). A busy or locke
 status. A terminal named by id that no worker's binding claims has no ticker evidence, so it is never `dark` by the ticker rule. Text mode prints `scope: App <ref> (from --app | the App context | a worker-session binding)` on stderr whenever it read the server; JSON mode prints nothing extra. If the wake budget is spent (`WAKE_BUDGET_EXHAUSTED`) due wakes are withheld, which also fails an otherwise-idle worker closed. The reason codes `model_at_capacity`, `rate_limited`, `token_budget_exhausted`,
 `guardrail_triggered` and `shed_staged_not_relaunched` are deferred until a captured screen exists for
 each: such a screen is `locked`/`unrecognized` (or `idle`/`busy` where the existing completion and
-running-turn rules already say so). A fresh Codex launch whose banner has scrolled out of the
-idle-proof window is `locked`/`unrecognized` too, as delivery treats it.
+running-turn rules already say so). A fresh Codex session, its header, working directory and splash art
+above an empty composer, is `idle` (cli#3864). The splash art alone proves nothing: with that header scrolled
+off the screen, or other output between it and the composer, the art is never read as idle.
 
 **`--config <host.yaml>` (cli#1378)** is how the sweep runs unattended under cron or systemd, with a path
 and nothing else. The file is the one `team host run --config` reads. Orca is `delivery.orca_bin` when set

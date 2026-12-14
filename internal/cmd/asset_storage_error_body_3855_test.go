@@ -205,3 +205,31 @@ func TestAssetStorageFaultAndReasonPhraseCarryNoSignature3855(t *testing.T) {
 		}
 	}
 }
+
+// A storage error body that cannot be read to the end is neither classified
+// from the bytes that did arrive nor allowed to print the read error; the
+// status line stays (cli#3868).
+func TestAssetGetStorageUnreadableErrorBody3868(t *testing.T) {
+	store := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "500")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"code":"INTERNAL_SERVER_ERROR","requestId":"4f0e1c2a-8b3d-4a6e-9c1f-2d3e4f5a6b7c"}`))
+	}))
+	defer store.Close()
+	dl := `{"data":{"assetDownloadUrl":{"url":"` + store.URL + `/bucket/key","filename":"one.png","mimeType":"image/png","sizeBytes":7,"expiresAt":"2026-08-06T00:05:00Z"}}}`
+	gql := fakeGraphQL(t, map[string]string{"AssetDownloadUrl": dl})
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"asset", "get", "a1", "-o", filepath.Join(t.TempDir(), "out.png"), "--server", gql.URL})
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("a non-200 from storage must fail the download")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "download failed: 403") || !strings.Contains(msg, "could not be read") {
+		t.Errorf("want the status line plus the unreadable note, got %q", msg)
+	}
+	if strings.Contains(msg, "4f0e1c2a") || strings.Contains(msg, "unexpected EOF") || strings.Contains(msg, "internal error") {
+		t.Errorf("a partial body or the read error leaked: %q", msg)
+	}
+}

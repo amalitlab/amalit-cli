@@ -63,9 +63,11 @@ var codexPlaceholders = map[string]bool{"Ask Codex to do anything": true}
 // text varies ("bypass permissions on", "auto mode on"). With a background
 // shell running the line drops the "(shift+tab to cycle)" hint ("⏵⏵ bypass
 // permissions on · 1 shell", cli#1155), so the hint is optional and the mode
-// text must still end in " on". If Claude Code reshapes the line, every
-// Claude worker holds: fail closed.
-var claudeModeFooter = regexp.MustCompile(`^⏵⏵ [^·\s][^·]* on(?: \(shift\+tab to cycle\))?(?: · .+)?$`)
+// text must still end in " on". Manual mode draws its own line, `⏸ manual
+// mode on`, with the same trailing segments and no hint (cli#3863); no other
+// `⏸` mode is accepted. If Claude Code reshapes the line, every Claude worker
+// holds: fail closed.
+var claudeModeFooter = regexp.MustCompile(`^(?:⏵⏵ [^·\s][^·]* on(?: \(shift\+tab to cycle\))?|⏸ manual mode on)(?: · .+)?$`)
 
 // claudeBelowNotice is the transient one-line notices Claude Code draws under
 // an empty composer, next to or in place of the mode footer: the post-update
@@ -605,10 +607,22 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 		window[i] = squash(l)
 	}
 	for _, l := range window {
-		if strings.Contains(l, "to interrupt") || strings.Contains(l, "run in background") ||
-			strings.Contains(l, "Working (") || callingTool.MatchString(l) || spinnerTimer(l) ||
-			(family == "claude" && claudeThinking.MatchString(l)) {
+		if runningTurn(l, family) {
 			return Busy, "running-turn", ""
+		}
+	}
+	if family == "codex" {
+		if above, ok := codexSplash(lines, at); ok {
+			// The art does not count against how far up a running turn is
+			// looked for.
+			for _, l := range above[max(0, len(above)-16):] {
+				if runningTurn(squash(l), family) {
+					return Busy, "running-turn", ""
+				}
+			}
+			if isFreshCodexLaunch(above) {
+				return Idle, "fresh-launch", ""
+			}
 		}
 	}
 	skip := recapBlockSkip(raw)
@@ -638,6 +652,47 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 		return Idle, "completed-turn", ""
 	}
 	return Unknown, "unrecognized-chrome", window[i]
+}
+
+// The screen of a Codex session that has had no prompt (cli#3864, captured on
+// 0.174.0): the header row, the working directory row, 17 rows of Braille art,
+// then the composer. The art alone is taller than idleProof's window, so the
+// header that proves a fresh launch was never read. Both rows are matched as
+// drawn, indent included, so a copy quoted deeper in output is not them.
+var (
+	codexSplashArt    = regexp.MustCompile(`^[\x{2800}-\x{28ff} ]*$`)
+	codexSplashHeader = regexp.MustCompile(`^  >_ OpenAI Codex \(v\d+\.\d+\.\d+\)` + jsSpace + `*$`)
+	codexSplashPath   = regexp.MustCompile(`^     [~/]`)
+)
+
+// codexSplash is the splash art ending at the prompt row `at`: above is what
+// the screen draws over it, blank rows dropped, and ok is false when no art
+// sits there.
+func codexSplash(lines []string, at int) (above []string, ok bool) {
+	top := at
+	for top > 0 && codexSplashArt.MatchString(squash(lines[top-1])) {
+		top--
+		ok = ok || squash(lines[top]) != ""
+	}
+	for _, l := range lines[:top] {
+		if squash(l) != "" {
+			above = append(above, l)
+		}
+	}
+	return above, ok
+}
+
+// isFreshCodexLaunch: the header and the working directory are all the screen
+// draws above the splash.
+func isFreshCodexLaunch(above []string) bool {
+	return len(above) == 2 && codexSplashHeader.MatchString(above[0]) && codexSplashPath.MatchString(above[1])
+}
+
+// runningTurn reports a squashed line that only a turn in progress draws.
+func runningTurn(l, family string) bool {
+	return strings.Contains(l, "to interrupt") || strings.Contains(l, "run in background") ||
+		strings.Contains(l, "Working (") || callingTool.MatchString(l) || spinnerTimer(l) ||
+		(family == "claude" && claudeThinking.MatchString(l))
 }
 
 // bannerChrome: banner/completion markers anchor to the START of a line,

@@ -108,16 +108,14 @@ func TestNearTryHintStaysHeld3852(t *testing.T) {
 }
 
 // Codex 0.174.0's fresh composer shows the placeholder already known; it has no
-// example hint of its own.
+// example hint of its own. Its idle reading is the splash's (cli#3864).
 func TestFreshCodexComposerIsEmpty3852(t *testing.T) {
 	sc := tryHintScreen(t, "codex-fresh")
 	if got, _ := ReadComposer(sc, "codex"); got != ComposerEmpty {
 		t.Errorf("ReadComposer = %q, want empty", got)
 	}
-	// The hint's idle reading is Claude's alone: this screen's splash art
-	// leaves Codex's proof unknown, and this change does not move it.
-	if got, _ := IdleProofAt(sc, "codex", time.Now()); got != Unknown {
-		t.Errorf("IdleProofAt = %q, want unknown", got)
+	if got, _ := IdleProofAt(sc, "codex", time.Now()); got != Idle {
+		t.Errorf("IdleProofAt = %q, want idle", got)
 	}
 }
 

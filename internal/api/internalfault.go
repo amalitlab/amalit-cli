@@ -147,6 +147,11 @@ const plainFaultReadCap = 256 << 10
 // OversizedBodyNote stands in for a body the CLI refused to read whole.
 const OversizedBodyNote = "(response body too large to show)"
 
+// ErrPlainFaultBodyUnreadable is what the plain-HTTP fault readers return when
+// reading the body failed. Callers keep their own status diagnostic and may add
+// a note; the underlying read error is never carried (cli#3868).
+var ErrPlainFaultBodyUnreadable error = exitcode.New(exitcode.Error, errors.New("the error response body could not be read"))
+
 // ReadPlainHTTPFault reads a non-2xx plain HTTP body (bounded) and returns the
 // leading bytes for the caller's own diagnostic (at most keep bytes) and the
 // internal-fault error when the body is one (then no bytes).
@@ -155,6 +160,9 @@ const OversizedBodyNote = "(response body too large to show)"
 // anywhere past the cap, so a marker in the prefix proves nothing (it may be a
 // typed refusal quoting the word), and any prefix could be fault text. The
 // caller gets OversizedBodyNote instead.
+//
+// A failed read returns ErrPlainFaultBodyUnreadable and no bytes (callers test
+// errors.Is before treating a non-nil error as an internal fault).
 func ReadPlainHTTPFault(h http.Header, r io.Reader, keep int) ([]byte, error) {
 	return ReadPlainHTTPFaultWith(h, r, keep, SanitizeRequestID)
 }
@@ -164,7 +172,13 @@ func ReadPlainHTTPFault(h http.Header, r io.Reader, keep int) ([]byte, error) {
 // CanonicalRequestUUID so a storage-supplied id prints only when it is a UUID
 // (Hadron's own are), never a signature-shaped string (cli#3855).
 func ReadPlainHTTPFaultWith(h http.Header, r io.Reader, keep int, sanitize func(string) string) ([]byte, error) {
-	body, _ := io.ReadAll(io.LimitReader(r, plainFaultReadCap+1))
+	body, err := io.ReadAll(io.LimitReader(r, plainFaultReadCap+1))
+	if err != nil {
+		// Bytes that arrived before a failed read are not a whole body: they
+		// are neither classified nor echoed, and the error text (a transport
+		// error can quote a URL) is dropped for a fixed one.
+		return nil, ErrPlainFaultBodyUnreadable
+	}
 	if len(body) > plainFaultReadCap {
 		return []byte(OversizedBodyNote), nil
 	}
