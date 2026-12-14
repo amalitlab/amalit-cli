@@ -9,6 +9,7 @@ import (
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // registerClient performs RFC 7591 dynamic client registration. The
@@ -28,12 +29,12 @@ func registerClient(ctx context.Context, httpClient *http.Client, registrationEn
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, registrationEndpoint, bytes.NewReader(payload))
 	if err != nil {
-		return "", err
+		return "", urlsec.RedactErr(err, registrationEndpoint)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Error, "client registration failed: %v", err)
+		return "", exitcode.Newf(exitcode.Error, "client registration failed: %v", urlsec.RedactErr(err, registrationEndpoint))
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)

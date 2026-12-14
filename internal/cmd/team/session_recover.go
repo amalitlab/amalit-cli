@@ -14,6 +14,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 	"github.com/spf13/cobra"
 )
 
@@ -251,7 +252,7 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 	}
 	dto := recoverDTO{
 		Worker:      recoverWorkerDTO{ID: b.WorkerID, Name: b.WorkerName, Role: b.WorkerRole, AppID: b.AppID},
-		Session:     recoverSessionDTO{ID: b.SessionID, StartedAt: b.StartedAt, Server: b.Server},
+		Session:     recoverSessionDTO{ID: b.SessionID, StartedAt: b.StartedAt, Server: urlsec.Redact(b.Server)},
 		Tasks:       []recoverTaskDTO{},
 		Mentions:    recoverMentionsDTO{Items: []teamChatMessageDTO{}},
 		Unavailable: []recoverUnavailableDTO{},

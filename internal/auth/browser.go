@@ -17,6 +17,7 @@ import (
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // loginTimeout bounds the whole browser dance. 15 minutes is a CLI engineering
@@ -298,12 +299,12 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenEndpoint, strings.NewReader(form.Encode()))
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, tokenEndpoint)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return nil, exitcode.Newf(exitcode.Error, "token exchange failed: %v", err)
+		return nil, exitcode.Newf(exitcode.Error, "token exchange failed: %v", urlsec.RedactErr(err, tokenEndpoint))
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)

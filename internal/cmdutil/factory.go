@@ -20,6 +20,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/config"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // WorkerWriteContext checks the captured binding immediately before a write.
@@ -280,7 +281,7 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 		return nil, err
 	}
 	if source == auth.SourceNone {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `hadron auth login` or set %s", server, store.EnvToken)
+		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `hadron auth login` or set %s", urlsec.Redact(server), store.EnvToken)
 	}
 	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
 		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))

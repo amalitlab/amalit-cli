@@ -25,6 +25,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // Import actions, one per host.yaml entry.
@@ -425,10 +426,10 @@ func importServerWarning(fileServer, activeServer string) string {
 	file, fok := serverOrigin(fileServer)
 	active, aok := serverOrigin(activeServer)
 	if !fok || !aok {
-		return fmt.Sprintf("the file names server %s, but the comparison with the server read could not be made: the report reads the active server (--server chooses it)", fileServer)
+		return fmt.Sprintf("the file names server %s, but the comparison with the server read could not be made: the report reads the active server (--server chooses it)", urlsec.Redact(fileServer))
 	}
 	if file != active {
-		return fmt.Sprintf("the file names server %s but this report reads %s: the roster and assignments come from the active server (--server chooses it)", fileServer, activeServer)
+		return fmt.Sprintf("the file names server %s but this report reads %s: the roster and assignments come from the active server (--server chooses it)", urlsec.Redact(fileServer), urlsec.Redact(activeServer))
 	}
 	return ""
 }
@@ -612,7 +613,7 @@ host without the runbook: the orca1 import is the host manager's step.`,
 			dto.FileApp, dto.Warnings = cfg.App, []string{}
 			activeServer, _ := f.Server()
 			dto.Warnings = importDestinationWarnings(ctx, client, cfg.Server, activeServer, cfg.App, scope.Ref)
-			dto.FileServer = cfg.Server
+			dto.FileServer = redactIfSet3823(cfg.Server)
 			if dto.Entries == nil {
 				dto.Entries = []importEntryDTO{}
 			}
@@ -728,4 +729,13 @@ host without the runbook: the orca1 import is the host manager's step.`,
 	cmd.Flags().BoolVar(&apply, "apply", false, "write the assignments and mark each worker leave-alone (default: dry run)")
 	cmd.Flags().BoolVar(&yes, "yes", false, "do not prompt before --apply (required when not interactive)")
 	return cmd
+}
+
+// redactIfSet3823 is urlsec.Redact for a server a file may leave empty: an
+// empty value means "the usual resolution" and stays empty (cli#3823).
+func redactIfSet3823(server string) string {
+	if strings.TrimSpace(server) == "" {
+		return server
+	}
+	return urlsec.Redact(server)
 }

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // RawResult is the verbatim GraphQL response envelope.
@@ -46,7 +47,7 @@ func RawGraphQL(ctx context.Context, serverURL, token, query string, variables m
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, Endpoint(serverURL), bytes.NewReader(payload))
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, serverURL)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if token != "" {
@@ -68,6 +69,7 @@ func RawGraphQL(ctx context.Context, serverURL, token, query string, variables m
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
+		err = urlsec.RedactErr(err, serverURL, ErrRedirectPolicy)
 		if isCancelled(err) {
 			return nil, cancelledError(err) // cli#3708
 		}
