@@ -360,7 +360,9 @@ adds the GraphQL adapter (`internal/cmd/team/host_wakes.go`) and wires it in
     restart, the next read finds the keys recorded.
 - **Status:** the wake read's code, `dormant`/`withheld`,
   `budgetExhaustedAt` (shown only while the budget is spent), and per worker
-  `lastFor` (batch or wake) and `ticksUnacked`. No reason key reaches
+  `lastFor` (batch or wake) and `ticksUnacked`, `tasksUnacked` and
+  `stopsUnacked`: the `typed` records of each kind, read from the key's prefix
+  (cli#3779; before it `ticksUnacked` counted all of them). No reason key reaches
   status, events or logs: an event's span is reason counts only.
 - **Hold runs (cli#1178):** the snapshot keeps `heldSince` per worker, the
   start of its current run of holds. Later holds, deferrals, skips and errors
