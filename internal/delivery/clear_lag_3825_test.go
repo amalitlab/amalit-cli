@@ -16,18 +16,25 @@ import (
 func lineLeftShown(t *testing.T, typing orcaterm.Receipt) (*harness, Batch) {
 	t.Helper()
 	h := newHarness(t)
+	return h, h.leaveLineShown(typing)
+}
+
+func (h *harness) leaveLineShown(typing orcaterm.Receipt) Batch {
+	t := h.t
+	t.Helper()
 	b := h.batch()
+	before := len(h.orca.sends)
 	h.orca.receipts = []orcaterm.Receipt{typing}
 	h.show(screen(claudeIdle), holdsLine(b.Text))
 	h.wantHold(h.deliver(b), HoldNotSubmitted)
 	h.orca.receipts = []orcaterm.Receipt{{Accepted: true}}
 	h.show(holdsLine(b.Text))
 	h.wantHold(h.deliverWake(h.wake(tick("tk1", tickAt))), HoldNotSubmitted)
-	h.wantSends(2)
-	if !h.orca.sends[1].opts.NoEnter {
+	h.wantSends(before + 2)
+	if !h.orca.sends[before+1].opts.NoEnter {
 		t.Fatalf("second send is not the clear: %+v", h.orca.sends)
 	}
-	return h, b
+	return b
 }
 
 // typedAgain delivers b into an empty composer: it goes out whole, once.
@@ -95,4 +102,31 @@ func TestADamagedMemoryDoesNotStopDeliveryAfterASlowClear(t *testing.T) {
 	h.show(holdsLine(tickLine))
 	h.wantHold(h.deliver(b), HoldNotSubmitted)
 	h.typedAgain(b)
+}
+
+// A memory file this process could neither remove nor empty is not read again,
+// so a later clear has to store its mark anew.
+func TestAMarkIsStoredAfterAMemoryThatCouldNotBeRemoved(t *testing.T) {
+	h := newHarness(t)
+	h.unprovenWake(h.wake(tick("tk1", tickAt)))
+	var unseal func()
+	h.orca.onSend = func() {
+		unseal = h.sealUnproven()
+		if err := os.Chmod(h.unprovenFile(), 0o400); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.show(holdsLine(tickLine), screen(claudeIdle))
+	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unwritable" {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.orca.onSend = nil
+	unseal()
+	b := h.leaveLineShown(orcaterm.Receipt{ErrCode: "unparsable"})
+	before := len(h.orca.sends)
+	h.show(holdsLine(b.Text))
+	h.wantHold(h.deliver(b), HoldNotSubmitted)
+	if sent := h.orca.sends[before:]; len(sent) != 1 || !sent[0].opts.NoEnter {
+		t.Fatalf("want the clear only: %+v", sent)
+	}
 }
