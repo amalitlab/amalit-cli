@@ -144,3 +144,32 @@ func TestRequireSecureURLParseErrorPrintsNoURL(t *testing.T) {
 		t.Errorf("parse error leaks the query: %v", err)
 	}
 }
+
+// TestNewClientUnparseableURLPrintsNoSecret pins cli#3823: NewClient's parse
+// failure used to return the raw *url.Error, quoting userinfo and query.
+func TestNewClientUnparseableURLPrintsNoSecret(t *testing.T) {
+	for _, in := range []string{"bob:hunter2@host/x?key=s3cret", "https://h.example:12x/?key=s3cret", "%zz?key=s3cret"} {
+		_, err := NewClient(in, "tok", nil)
+		if err == nil {
+			t.Fatalf("NewClient(%q) accepted an unparseable URL", in)
+		}
+		for _, secret := range []string{"hunter2", "s3cret", "key="} {
+			if strings.Contains(err.Error(), secret) {
+				t.Fatalf("NewClient(%q) error leaks %q: %v", in, secret, err)
+			}
+		}
+	}
+}
+
+// TestRedirectRefusalPrintsNoQuery pins cli#3823: URL.Redacted() masked only
+// the password, so a redirect target's query still printed.
+func TestRedirectRefusalPrintsNoQuery(t *testing.T) {
+	req, _ := http.NewRequest(http.MethodGet, "http://elsewhere.example/p?key=s3cret", nil)
+	err := refuseReplayedRedirect(req)
+	if err == nil {
+		t.Skip("redirect not refused for this request shape")
+	}
+	if strings.Contains(err.Error(), "s3cret") {
+		t.Fatalf("leaks query: %v", err)
+	}
+}

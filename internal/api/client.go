@@ -22,7 +22,6 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
 	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
@@ -44,12 +43,9 @@ func RequireSecureURL(serverURL, token string) error {
 	}
 	u, err := url.Parse(serverURL)
 	if err != nil {
-		// *url.Error quotes the whole URL, query and userinfo included.
-		var ue *url.Error
-		if errors.As(err, &ue) {
-			err = ue.Err
-		}
-		return fmt.Errorf("invalid server URL: %w", err)
+		// Neither the URL nor the parse cause is printed: "invalid port" and
+		// "invalid URL escape" quote the start of a mistyped password (cli#3823).
+		return fmt.Errorf("invalid server URL: %s", urlsec.Unreadable)
 	}
 	if schemeIsSecure(u) {
 		return nil
@@ -60,21 +56,7 @@ func RequireSecureURL(serverURL, token string) error {
 	}
 	return exitcode.Newf(exitcode.Usage,
 		"refusing to send credentials to %s over %s — use https, or set %s=1 for a trusted local/self-hosted server",
-		redactedURL(u), scheme, EnvAllowHTTP)
-}
-
-// redactedURL is u as an error message may show it: scheme, host and path
-// only. A query, fragment or user:password@ can carry a secret (cli#3808), so
-// they are dropped and a query or fragment is named, not printed.
-func redactedURL(u *url.URL) string {
-	out := u.Scheme + "://" + u.Host + u.EscapedPath()
-	if u.Scheme == "" && u.Host == "" {
-		out = u.EscapedPath()
-	}
-	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
-		out += " (with a query or fragment)"
-	}
-	return output.SafeCell(out)
+		urlsec.RedactURL(u), scheme, EnvAllowHTTP)
 }
 
 // URLIsSecure is schemeIsSecure for a caller outside this package: the same
@@ -115,7 +97,7 @@ func withSecureRedirects(client *http.Client) *http.Client {
 		}
 		if !schemeIsSecure(req.URL) {
 			return fmt.Errorf("%w: refusing to follow a redirect to %s over %s — the bearer token would be sent in cleartext",
-				ErrRedirectPolicy, req.URL.Redacted(), req.URL.Scheme)
+				ErrRedirectPolicy, urlsec.RedactURL(req.URL), req.URL.Scheme)
 		}
 		// Preserve the net/http default cap of 10 hops (overridden once we set
 		// CheckRedirect ourselves).
@@ -169,7 +151,7 @@ func checkSessionRedirect(req *http.Request, via []*http.Request) error {
 	if via[0].Method == http.MethodPost {
 		bodySession, err := postBodyCarriesSessionRef(via[0])
 		if err != nil {
-			return fmt.Errorf("%w: cannot inspect a GraphQL POST before redirecting it to %s: %v", ErrRedirectPolicy, req.URL.Redacted(), err)
+			return fmt.Errorf("%w: cannot inspect a GraphQL POST before redirecting it to %s: %v", ErrRedirectPolicy, urlsec.RedactURL(req.URL), err)
 		}
 		hasCredential = hasCredential || bodySession
 	}
@@ -177,7 +159,7 @@ func checkSessionRedirect(req *http.Request, via []*http.Request) error {
 		return nil
 	}
 	if crossHost || !schemeIsSecure(req.URL) {
-		return fmt.Errorf("%w: refusing to forward a session- or key-bearing request to %s", ErrRedirectPolicy, req.URL.Redacted())
+		return fmt.Errorf("%w: refusing to forward a session- or key-bearing request to %s", ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 	}
 	return nil
 }
@@ -252,7 +234,7 @@ func documentIsMutation(query string) bool {
 // target so the operator can fix the --server URL.
 func refuseReplayedRedirect(req *http.Request) error {
 	return fmt.Errorf("%w: the server redirected this request to %s; it is sent once and never replayed, so nothing was sent there — check the --server URL",
-		ErrRedirectPolicy, req.URL.Redacted())
+		ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 }
 
 // ErrRedirectPolicy marks a refusal WE made about a redirect, as opposed to a
@@ -302,7 +284,9 @@ func (d *bearerDoer) Do(req *http.Request) (*http.Response, error) {
 	}
 	resp, err := d.inner.Do(req)
 	if err != nil {
-		return resp, err
+		// The *url.Error quotes the request URL, and its cause can quote a
+		// redirect Location (cli#3823).
+		return resp, urlsec.RedactErr(err, req.URL.String(), ErrRedirectPolicy)
 	}
 	if hc, ok := req.Context().Value(headerCaptureKey{}).(*headerCapture); ok {
 		hc.h = resp.Header.Clone()
@@ -375,14 +359,14 @@ func checkInitialSessionRequest(req *http.Request) error {
 	if sessionFrom(req.Context()) != "" || req.Header.Get(SessionHeader) != "" ||
 		operationKeyFrom(req.Context()) != "" || req.Header.Get(OperationKeyHeader) != "" ||
 		HasMemoryKeys(req.Context()) || req.Header.Get(MemoryKeysHeader) != "" {
-		return fmt.Errorf("%w: refusing to send a session- or key-bearing request to %s", ErrRedirectPolicy, req.URL.Redacted())
+		return fmt.Errorf("%w: refusing to send a session- or key-bearing request to %s", ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 	}
 	carriesSession, err := postBodyCarriesSessionRef(req)
 	if err != nil {
-		return fmt.Errorf("%w: cannot inspect a GraphQL POST before sending it to %s: %v", ErrRedirectPolicy, req.URL.Redacted(), err)
+		return fmt.Errorf("%w: cannot inspect a GraphQL POST before sending it to %s: %v", ErrRedirectPolicy, urlsec.RedactURL(req.URL), err)
 	}
 	if carriesSession {
-		return fmt.Errorf("%w: refusing to send a sessionRef-bearing request to %s", ErrRedirectPolicy, req.URL.Redacted())
+		return fmt.Errorf("%w: refusing to send a sessionRef-bearing request to %s", ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 	}
 	return nil
 }
@@ -594,7 +578,8 @@ func Endpoint(serverURL string) string {
 // authenticating with token (may be empty for anonymous calls).
 func NewClient(serverURL, token string, httpClient *http.Client, opts ...ClientOption) (graphql.Client, error) {
 	if _, err := url.ParseRequestURI(serverURL); err != nil {
-		return nil, err
+		// *url.Error quotes the whole URL, query and userinfo included.
+		return nil, fmt.Errorf("invalid server URL %s", urlsec.Redact(serverURL))
 	}
 	if err := RequireSecureURL(serverURL, token); err != nil {
 		return nil, err

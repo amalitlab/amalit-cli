@@ -34,11 +34,11 @@ func DiscoverResource(ctx context.Context, serverURL string, httpClient *http.Cl
 	url := strings.TrimRight(serverURL, "/") + "/.well-known/oauth-protected-resource"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return "", err
+		return "", urlsec.RedactErr(err, serverURL)
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery failed: %v", err)
+		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery failed: %v", urlsec.RedactErr(err, serverURL))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
@@ -48,7 +48,7 @@ func DiscoverResource(ctx context.Context, serverURL string, httpClient *http.Cl
 		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); fault != nil {
 			return "", fault
 		}
-		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery at %s returned HTTP %d", url, resp.StatusCode)
+		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery at %s returned HTTP %d", urlsec.Redact(url), resp.StatusCode)
 	}
 	var meta struct {
 		Resource string `json:"resource"`
@@ -64,30 +64,30 @@ func Discover(ctx context.Context, serverURL string, httpClient *http.Client) (*
 	url := strings.TrimRight(serverURL, "/") + "/.well-known/oauth-authorization-server"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, serverURL)
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery failed: %v", err)
+		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery failed: %v", urlsec.RedactErr(err, serverURL))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); fault != nil {
 			return nil, fault
 		}
-		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery at %s returned HTTP %d", url, resp.StatusCode)
+		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery at %s returned HTTP %d", urlsec.Redact(url), resp.StatusCode)
 	}
 	var meta Metadata
 	if err := json.NewDecoder(resp.Body).Decode(&meta); err != nil {
 		return nil, fmt.Errorf("parsing OAuth metadata: %w", err)
 	}
 	if meta.AuthorizationEndpoint == "" || meta.TokenEndpoint == "" || meta.RegistrationEndpoint == "" {
-		return nil, exitcode.Newf(exitcode.Error, "OAuth metadata from %s is missing required endpoints", url)
+		return nil, exitcode.Newf(exitcode.Error, "OAuth metadata from %s is missing required endpoints", urlsec.Redact(url))
 	}
 	// The trusted origin: every discovered endpoint must live on this same host.
 	su, perr := neturl.Parse(serverURL)
 	if perr != nil || su.Host == "" {
-		return nil, exitcode.Newf(exitcode.Error, "invalid server URL %q", serverURL)
+		return nil, exitcode.Newf(exitcode.Error, "invalid server URL %s", urlsec.Redact(serverURL))
 	}
 	// Every endpoint prefix here is server-controlled (and, over a plain-http or
 	// MITM'd discovery fetch, attacker-controlled). Validate the scheme AND that

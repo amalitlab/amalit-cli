@@ -23,6 +23,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/hostcred"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // Key is a --config command's credential.
@@ -149,19 +150,8 @@ func endpoint(server string) string {
 // SameEndpoint says two server URLs name one place a request goes.
 func SameEndpoint(a, b string) bool { return endpoint(a) == endpoint(b) }
 
-// shown is server as a message names it: no userinfo, and no query or fragment, either of which can carry a
-// secret.
-func shown(server string) string {
-	u, err := url.Parse(strings.TrimSpace(server))
-	if err != nil || u.Host == "" {
-		return "(a server URL that cannot be read)"
-	}
-	out := strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + strings.TrimRight(u.EscapedPath(), "/")
-	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
-		out += " (with a query or fragment)"
-	}
-	return output.SafeCell(out)
-}
+// shown is server as a message names it (urlsec.Redact).
+func shown(server string) string { return urlsec.Redact(server) }
 
 // ofApp is the stored entries for server and cfg's App.
 func ofApp(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, server string, entries []hostcred.Entry) ([]hostcred.Entry, error) {

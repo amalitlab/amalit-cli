@@ -35,6 +35,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // platformDeps are the seams of the platform path; productionPlatformDeps fills them. A test swaps them for a
@@ -427,12 +428,12 @@ func judgeHostClaim(raw []byte, dir, path string, e hostcred.Entry, stored []hos
 	}
 	for _, o := range stored {
 		if identityOf(o) == got {
-			return exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s): this machine's state directory for host id %s belongs to the host of App %s on %s, and a host's state is kept by its id, so only one of them can be a host here; leave the other with `hadron team host leave`", e.HostID, e.AppID, want.Server, e.HostID, got.AppID, got.Server)
+			return exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s): this machine's state directory for host id %s belongs to the host of App %s on %s, and a host's state is kept by its id, so only one of them can be a host here; leave the other with `hadron team host leave`", e.HostID, e.AppID, urlsec.Redact(want.Server), e.HostID, got.AppID, urlsec.Redact(got.Server))
 		}
 	}
 	// The claim's host is no longer stored here (left with an older CLI, or its credential removed by hand):
 	// its state is not this host's to inherit, so the directory is named for removal (LOCAL delta D2 on #3301).
-	return exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s): this machine's state directory %s was claimed by the host of App %s on %s, which this machine's host credential store no longer holds; its state is not this host's, so remove that directory and run again", e.HostID, e.AppID, want.Server, dir, got.AppID, got.Server)
+	return exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s): this machine's state directory %s was claimed by the host of App %s on %s, which this machine's host credential store no longer holds; its state is not this host's, so remove that directory and run again", e.HostID, e.AppID, urlsec.Redact(want.Server), dir, got.AppID, urlsec.Redact(got.Server))
 }
 
 // identityOf is the claim a stored host makes on its state directory.
