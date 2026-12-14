@@ -31,9 +31,7 @@ func Redact(raw string) string {
 
 // RedactURL is Redact for an already-parsed URL (a redirect target, say).
 func RedactURL(u *url.URL) string {
-	// A password holding an unencoded "/" ends the authority early and lands the
-	// rest, "@host" included, in the path (cli#3823).
-	if u == nil || u.Host == "" || strings.Contains(u.Path, "@") {
+	if unreadable(u) {
 		return Unreadable
 	}
 	out := strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + u.EscapedPath()
@@ -48,7 +46,7 @@ func RedactURL(u *url.URL) string {
 // do so when it is plain, since a redacted URL names another endpoint.
 func IsPlain(raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	return err == nil && u.Host != "" && !strings.Contains(u.Path, "@") && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
+	return err == nil && !unreadable(u) && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
 }
 
 // withheld stands for a cause RedactErr will not print.
@@ -112,4 +110,15 @@ func safeCause(cause error, trusted []error) string {
 		return de.Error()
 	}
 	return withheld
+}
+
+// unreadable is the one check Redact and IsPlain share (cli#3823): no host, or
+// an "@" in the path, query or fragment. A password holding an unencoded "/",
+// "?" or "#" ends the authority early and lands the rest, "@host" included,
+// there, where it would print or be repeated. A harmless "@" in a query then
+// prints the fixed text too, which is the safe side of the trade.
+func unreadable(u *url.URL) bool {
+	return u == nil || u.Host == "" ||
+		strings.Contains(u.Path, "@") || strings.Contains(u.RawPath, "@") ||
+		strings.Contains(u.RawQuery, "@") || strings.Contains(u.Fragment, "@")
 }

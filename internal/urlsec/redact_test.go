@@ -151,3 +151,20 @@ func TestRedactErrDialCauseIsPrintedFromItsParts(t *testing.T) {
 		t.Fatalf("leaks: %v", got)
 	}
 }
+
+// IsPlain must be false for everything Redact calls unreadable, and an "@" in
+// the path, query or fragment is unreadable (Peter's ruling 7697080410).
+func TestIsPlainAgreesWithRedactOnUnreadable(t *testing.T) {
+	for _, raw := range []string{
+		"https://user:123/S3CRET@host.example", "https://user:123/S3CRET?tail@host.example",
+		"https://user:123/S3CRET#tail@host.example", "https://host.example/?x=a@b",
+		"https://host.example/#a@b", "https://user:123/p%40ss@host.example",
+	} {
+		if got := Redact(raw); got != Unreadable || strings.Contains(got, "S3CRET") {
+			t.Errorf("Redact(%q) = %q, want the fixed text", raw, got)
+		}
+		if IsPlain(raw) {
+			t.Errorf("IsPlain(%q) = true although Redact calls it unreadable", raw)
+		}
+	}
+}
