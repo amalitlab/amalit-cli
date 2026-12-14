@@ -22,7 +22,10 @@ that is already open. So the one command has two halves, chosen by
 3. Reads the source's desired state: the platform must no longer run the
    worker there, so no relaunch can bring the agent back.
 4. Waits until every agent terminal in the worktree is idle with an empty
-   composer, twice in a row; stops the worktree's agent processes; and takes
+   composer, twice in a row, and every agent process there is the foreground
+process of one of those terminals (the `ORCA_TERMINAL_HANDLE` Orca put in its
+environment), so a screen is never evidence for a process it does not belong
+to; stops the worktree's agent processes; and takes
    the strict process census the relaunch uses. Only a census of zero prints
    the receipt.
 
@@ -42,6 +45,12 @@ run observed at `stoppedAt`; it is not signed, so a hand-written one would be
 believed. An agent started by hand on the source after the stop is not seen.
 The source keeps its worktree and binding, so the move can be undone by
 assigning the worker back.
+
+## Residual
+
+The idle proof and the stop are two acts: an agent that starts work, or a new
+agent started, between the second read and the signal is stopped with it. The
+census after the stop still decides whether a receipt is printed.
 
 ## Not covered
 

@@ -79,7 +79,8 @@ var (
 		_, err := orcaLaunchFunc(cfg)(ctx, spec)
 		return err
 	}
-	hostMovePoll = 2 * time.Second
+	hostMovePoll   = 2 * time.Second
+	hostMoveOwners = hostpoller.WorktreeAgentTerminals
 )
 
 type hostMoveOptions struct {
@@ -123,6 +124,11 @@ Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
 joined to the App; the worker listed in each host's --config, with a
 launcher_profile on the target; and App management for the assignment writes.
+The source agent is stopped only when it is proven idle: every agent terminal
+in its worktree idle with an empty composer, and every agent process there the
+foreground process of one of those Orca terminals. An agent started outside
+Orca, or detached from its terminal, is never stopped: end it yourself and run
+the step again.
 The session must be open. A session no longer live is given a resume claim
 just before the launch; it lasts 60 seconds, so if the agent binds later than
 that, write another (` + "`hadron team session resume-claim --session <id>`" + `).
@@ -632,8 +638,9 @@ func (m *hostMover) awaitOperation(ctx context.Context, id string) error {
 }
 
 // waitIdle returns once every agent terminal in dir shows an idle agent with an
-// empty composer, on two reads in a row. An agent with no readable Orca
-// terminal can not be proven idle, and is never stopped.
+// empty composer, and every agent process there runs in one of those terminals,
+// on two reads in a row. Anything else can not be proven idle, and is never
+// stopped.
 func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 	n, err := hostMoveCensus(ctx, dir)
 	if err != nil || n == 0 {
@@ -651,9 +658,17 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 	defer cancel()
 	quiet := 0
 	for {
-		idle, err := agentsIdle(ctx, orca, dir)
+		handles, err := agentsIdle(ctx, orca, dir)
 		if err != nil {
 			return err
+		}
+		owners, err := hostMoveOwners(ctx, dir)
+		if err != nil {
+			return err
+		}
+		idle := len(handles) > 0
+		for _, a := range owners {
+			idle = idle && slices.Contains(handles, a.Handle)
 		}
 		if quiet++; !idle {
 			quiet = 0
@@ -663,22 +678,24 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 		}
 		select {
 		case <-ctx.Done():
-			return exitcode.Newf(exitcode.Conflict, "the source agent was not proven idle within %s, so it was not stopped; the assignment has moved, run this again when it is idle", m.o.idleTimeout)
+			return exitcode.Newf(exitcode.Conflict, "the source agent was not proven idle within %s (a busy or unreadable terminal, a draft, or an agent process outside the worktree's Orca terminals), so it was not stopped; the assignment has moved, run this again when it is idle", m.o.idleTimeout)
 		case <-time.After(hostMovePoll):
 		}
 	}
 }
 
-func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) (bool, error) {
+// agentsIdle names the agent terminals of dir when every one of them is idle
+// with an empty composer, and none when any is not.
+func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) ([]string, error) {
 	terms, err := orca.List(ctx)
 	if err != nil {
-		return false, exitcode.Newf(exitcode.Conflict, "Orca's terminals could not be listed, so the source agent can not be proven idle: %v", err)
+		return nil, exitcode.Newf(exitcode.Conflict, "Orca's terminals could not be listed, so the source agent can not be proven idle: %v", err)
 	}
 	want, err := filepath.EvalSymlinks(dir)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	agents := 0
+	handles := []string{}
 	for _, t := range terms {
 		got, err := filepath.EvalSymlinks(t.WorktreePath)
 		if err != nil || got != want {
@@ -692,15 +709,15 @@ func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) (bool, e
 		if family == "" {
 			continue // a shell
 		}
-		agents++
+		handles = append(handles, t.Handle)
 		if state, _ := orcaterm.ReadComposer(sc, family); state != orcaterm.ComposerEmpty {
-			return false, nil
+			return nil, nil
 		}
 		if live, _ := orcaterm.IdleProofAt(sc, family, time.Now()); live != orcaterm.Idle {
-			return false, nil
+			return nil, nil
 		}
 	}
-	return agents > 0, nil
+	return handles, nil
 }
 
 func (m *hostMover) targetDeps() hostmove.TargetDeps {

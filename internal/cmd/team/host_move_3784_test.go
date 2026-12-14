@@ -185,13 +185,16 @@ type moveProcs struct {
 func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
 	t.Helper()
 	p := &moveProcs{agents: 1}
-	oc, os_, ol, oi, opoll, orun, oplat := hostMoveCensus, hostMoveStop, hostMoveLaunch, hostMoveCallerInside, hostMovePoll, orcaRunner, hostMovePlatform
+	oc, os_, ol, oi, opoll, orun, oplat, oown := hostMoveCensus, hostMoveStop, hostMoveLaunch, hostMoveCallerInside, hostMovePoll, orcaRunner, hostMovePlatform, hostMoveOwners
 	t.Cleanup(func() {
-		hostMoveCensus, hostMoveStop, hostMoveLaunch, hostMoveCallerInside, hostMovePoll, orcaRunner, hostMovePlatform = oc, os_, ol, oi, opoll, orun, oplat
+		hostMoveCensus, hostMoveStop, hostMoveLaunch, hostMoveCallerInside, hostMovePoll, orcaRunner, hostMovePlatform, hostMoveOwners = oc, os_, ol, oi, opoll, orun, oplat, oown
 	})
 	hostMovePlatform, hostMovePoll = "linux", time.Millisecond
 	hostMoveCensus = func(context.Context, string) (int, error) { return p.agents, nil }
 	hostMoveCallerInside = func(string) (bool, error) { return false, nil }
+	hostMoveOwners = func(context.Context, string) ([]hostpoller.AgentTerminal, error) {
+		return []hostpoller.AgentTerminal{{PID: 7, Handle: "term_iris"}}, nil
+	}
 	hostMoveStop = func(_ context.Context, dir string) error {
 		p.stopped, p.agents = append(p.stopped, dir), 0
 		return nil
@@ -417,6 +420,25 @@ func TestHostMoveNeedsTwoIdleReads3784(t *testing.T) {
 	_, err := runMove(t, srv.URL, "--config", source.config, "--idle-timeout", "50ms", "--yes")
 	if exitcode.FromError(err) != exitcode.Conflict || len(procs.stopped) != 0 {
 		t.Fatalf("err %v stopped %v after %d reads", err, procs.stopped, reads)
+	}
+}
+
+// An idle screen says nothing about a process that does not run in that
+// terminal, so such a process is never stopped on its evidence.
+func TestHostMoveNeverStopsAProcessOutsideTheIdleTerminals3784(t *testing.T) {
+	for name, handle := range map[string]string{"no terminal": "", "another terminal": "term_other"} {
+		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}}
+		srv := platform.serve(t)
+		source := newMoveMachine(t)
+		source.bind(t)
+		procs := seamMove(t, source.tree, stepIdle)
+		hostMoveOwners = func(context.Context, string) ([]hostpoller.AgentTerminal, error) {
+			return []hostpoller.AgentTerminal{{PID: 7, Handle: "term_iris"}, {PID: 8, Handle: handle}}, nil
+		}
+		_, err := runMove(t, srv.URL, "--config", source.config, "--idle-timeout", "20ms", "--yes")
+		if exitcode.FromError(err) != exitcode.Conflict || len(procs.stopped) != 0 {
+			t.Fatalf("%s: err %v stopped %v", name, err, procs.stopped)
+		}
 	}
 }
 
