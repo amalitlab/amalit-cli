@@ -98,6 +98,11 @@ func safeCause(cause error, trusted []error, host string) string {
 	if errors.As(cause, &de) {
 		return dnsText(de, host)
 	}
+	// Go's dial, response-header and Client.Timeout errors match
+	// context.DeadlineExceeded too, so they are named before it (cli#3883).
+	if text := timeoutText(cause); text != "" {
+		return text
+	}
 	// errors.Is matches through any wrapper, and a wrapper's text can quote a
 	// URL, so these print fixed text, never cause.Error() (cli#3867).
 	if errors.Is(cause, context.DeadlineExceeded) {
@@ -106,18 +111,56 @@ func safeCause(cause error, trusted []error, host string) string {
 	if errors.Is(cause, context.Canceled) {
 		return context.Canceled.Error()
 	}
-	// A dial failure is printed from its parts, never from OpError.Error() or its
-	// wrapped error's text, which could carry anything: the operation, the
-	// network, and the system errno when there is one.
 	var oe *net.OpError
 	if errors.As(cause, &oe) {
-		var errno syscall.Errno
-		if errors.As(oe.Err, &errno) {
-			return oe.Op + " " + oe.Net + ": " + errno.Error()
-		}
-		return oe.Op + " " + oe.Net + ": network error"
+		return opText(oe, "network error")
 	}
 	return withheld
+}
+
+// opText prints a dial failure from its parts, never from OpError.Error() or
+// its wrapped error's text, which could carry anything: the operation, the
+// network, and the system errno when there is one, else reason.
+func opText(oe *net.OpError, reason string) string {
+	var errno syscall.Errno
+	if errors.As(oe.Err, &errno) {
+		reason = errno.Error()
+	}
+	return oe.Op + " " + oe.Net + ": " + reason
+}
+
+// net/http's timeout texts. Its error types are unexported, so the text is what
+// names them; the message prints these constants, never the error's own text.
+const (
+	headerTimeout      = "net/http: timeout awaiting response headers"
+	http2HeaderTimeout = "http2: timeout awaiting response headers"
+	clientTimeout      = " (Client.Timeout exceeded while awaiting headers)"
+)
+
+// timeoutText names a timeout that has a text of its own, or returns "".
+// Client.Timeout's message starts with whatever error it interrupted, which
+// could quote a URL, so only its suffix is kept.
+func timeoutText(cause error) string {
+	var oe *net.OpError
+	if errors.As(cause, &oe) {
+		if !oe.Timeout() {
+			return ""
+		}
+		return opText(oe, "i/o timeout")
+	}
+	var ne net.Error
+	if !errors.As(cause, &ne) || !ne.Timeout() {
+		return ""
+	}
+	switch text := ne.Error(); {
+	case text == headerTimeout:
+		return headerTimeout
+	case text == http2HeaderTimeout:
+		return http2HeaderTimeout
+	case strings.HasSuffix(text, clientTimeout):
+		return "request timed out" + clientTimeout
+	}
+	return ""
 }
 
 // requestHost is the lowercased host name of raw, without a port, or "".

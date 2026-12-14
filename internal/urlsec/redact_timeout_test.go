@@ -60,7 +60,10 @@ func TestRedactErrEachTimeoutKeepsItsOwnText(t *testing.T) {
 			if got, want := red.Error(), Redact(raw)+": "+tc.want; got != want {
 				t.Errorf("got  %q\nwant %q", got, want)
 			}
-			if !errors.Is(red, context.DeadlineExceeded) {
+			// Go's HTTP/2 header timeout does not match DeadlineExceeded, so
+			// the check is the one every case supports.
+			var ue *url.Error
+			if !errors.As(red, &ue) || !ue.Timeout() {
 				t.Error("classification lost")
 			}
 		})
@@ -74,7 +77,7 @@ func TestRedactErrTimeoutTextPrintsNothingFromTheCause(t *testing.T) {
 	for name, cause := range map[string]error{
 		"a wrapped dial timeout": fmt.Errorf("via http://u:S3CRET@h/: %w",
 			&net.OpError{Op: "dial", Net: "tcp", Err: context.DeadlineExceeded}),
-		"a decorated Client.Timeout": decoratedTimeout(`Get "http://u:S3CRET@h/" (Client.Timeout exceeded while awaiting headers)`),
+		"a decorated Client.Timeout":  decoratedTimeout(`Get "http://u:S3CRET@h/" (Client.Timeout exceeded while awaiting headers)`),
 		"a look-alike header timeout": decoratedTimeout("S3CRET net/http: timeout awaiting response headers"),
 	} {
 		got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: cause}, raw).Error()
@@ -87,4 +90,6 @@ func TestRedactErrTimeoutTextPrintsNothingFromTheCause(t *testing.T) {
 type decoratedTimeout string
 
 func (e decoratedTimeout) Error() string        { return string(e) }
+func (e decoratedTimeout) Timeout() bool        { return true }
+func (e decoratedTimeout) Temporary() bool      { return true }
 func (e decoratedTimeout) Is(target error) bool { return target == context.DeadlineExceeded }
