@@ -27364,7 +27364,7 @@ func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePage) GetHasMore() b
 // #1709 — one use of a host key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
 type AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse struct {
 	HostId string `json:"hostId"`
-	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by an App key that no door of its own recorded, answered or refused (its code, count null), including a call the SDK refused for invalid arguments or an unknown tool.
+	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by an App key that no door of its own recorded, answered or refused (its code, count null), including a call the SDK refused for invalid arguments or an unknown tool.
 	Action string `json:"action"`
 	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed).
 	Count *int `json:"count"`
@@ -48247,7 +48247,7 @@ type CreateGrantInput struct {
 	AppRef *string `json:"appRef,omitempty"`
 	// Not usable after this time; must follow startsAt when both are given.
 	ExpiresAt *string `json:"expiresAt,omitempty"`
-	// WORKER (the calling worker itself) or AGENT (its role agent, installed in this App). Any other holder is refused.
+	// Who holds the grant, with the limits on each kind. WORKER: a live worker of the App, never for secret.use. AGENT: an agent installed and licensed in the App. APP: the App itself (holderRef is its id), only for memory.read, memory.write and secret.use, and only on the person arm (appRef; a bound worker session cannot name it); memory.read and memory.write are held by APP and by nothing else. USER: a live person, only for secret.reveal. These limit the holder and the action; they do not let every caller name every kind. For a WORKER or AGENT holder, a bound worker session may name only itself (WORKER) or its own role agent (AGENT); a person who manages the App (appRef) may name any holder that passes these limits. Any other holder is refused (GRANT_HOLDER_NOT_ALLOWED).
 	HolderKind GrantHolderKind `json:"holderKind"`
 	// The holder's id (not a URN).
 	HolderRef string `json:"holderRef"`
@@ -51250,6 +51250,18 @@ type CreateScopeResponse struct {
 func (v *CreateScopeResponse) GetCreateScope() *CreateScopeCreateScope { return v.CreateScope }
 
 // CreateSecretCreateSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type CreateSecretCreateSecret struct {
 	SecretFields `json:"-"`
 }
@@ -51368,6 +51380,18 @@ func (v *CreateSecretCreateSecret) __premarshalJSON() (*__premarshalCreateSecret
 }
 
 // CreateSecretProtectedCreateSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type CreateSecretProtectedCreateSecret struct {
 	SecretFields `json:"-"`
 }
@@ -71226,16 +71250,10 @@ func (v *IssueHostOperationResponse) GetIssueHostOperation() *IssueHostOperation
 	return v.IssueHostOperation
 }
 
-// One named, owner-scoped secret — the general secret store (#677).
-// Polymorphic owner (user | org | app). The value is encrypted at rest and
-// WRITE-ONLY: no field here ever returns it — kind + metadata are the
-// inspectable half (you can see THAT a secret exists and, for
-// webfetch-auth, WHERE it applies, without decrypting). A bare name
-// resolves at run time via the CSS cascade, most-specific-first:
-// user -> org. An App-owned secret is NEVER in that cascade: no run
-// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
-// secret keeps its values as versions: every store adds one
-// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
+// What issueSecretReadClient is asked for: an App secret (secretRef), the holder that may read it (holderKind, holderRef), the mode
+// (REVEAL hands the value to a person, a worker or an agent's workers; USE injects it by reference into a run's web request) and the
+// terms of that read client. It describes the request for one pending grant and its client: nothing takes effect until a person signs
+// the grant. No field here carries or returns a secret value.
 type IssueSecretReadClientInput struct {
 	// Delete the secret at the client's last read or when its window ends. Needs a window or a read budget. Refusals, in the order they are judged: holderKind APP in REVEAL mode (GRANT_HOLDER_NOT_ALLOWED); an unreadable startsAt or expiresAt (BAD_USER_INPUT); a marked request without a window or a read budget (SECRET_AUTO_DELETE_NEEDS_LIMIT); a caller who is neither an App manager nor the writer of the secret's current version (SECRET_AUTO_DELETE_NOT_ALLOWED, where an unmarked request would get FORBIDDEN or SECRET_READ_CLIENT_SUPERSEDED); then a protected secret without deleteAfterUse (SECRET_AUTO_DELETE_NOT_ALLOWED, hrn:node:hadronmemory.com:specs:cor:sec:060:03).
 	AutoDelete    bool    `json:"autoDelete"`
@@ -71318,10 +71336,13 @@ func (v *IssueSecretReadClientIssueSecretReadClientSecretReadClientIssued) GetSe
 
 // IssueSecretReadClientResponse is returned by IssueSecretReadClient on success.
 type IssueSecretReadClientResponse struct {
-	// Issue a read client for an App secret (hrn:node:hadronmemory.com:specs:cor:sec:060:01): one pending "secret.reveal" grant and
-	// its client, made together. A person only (never a worker session, a run, an impersonated session or an App key), who manages the
-	// App or wrote the secret's current version. The grant waits for the issuer's passkey signature; the holder is a live worker of the
-	// App, or the issuer themself. The client id is returned here, to the issuer, and to the holder; it never reads on its own.
+	// Ask for a read client for an App secret (hrn:node:hadronmemory.com:specs:cor:sec:060:01): one pending grant and its client row, written
+	// together. The grant is "secret.reveal" in mode REVEAL (the default) and "secret.use" in mode USE. The client reads nothing until a
+	// person signs the grant: the signature is what puts it in force, and this mutation grants no read itself. A person only (never a worker
+	// session, a run, an impersonated session or an App key), who manages the App or wrote the secret's current version. REVEAL's holder is
+	// a USER (a live App participant; the issuer when holderRef is omitted), a WORKER of the App or an AGENT installed and licensed in it,
+	// never APP. USE's holder is an AGENT installed and licensed in the App or the App itself, never a person or a worker. The client id is returned
+	// here, to the issuer, and to the holder; it never reads on its own.
 	IssueSecretReadClient *IssueSecretReadClientIssueSecretReadClientSecretReadClientIssued `json:"issueSecretReadClient"`
 }
 
@@ -98842,7 +98863,16 @@ type RunChatTurnResponse struct {
 	// returns the stored turn (replayed: true) and never calls the model again; an UNKNOWN turn is never re-sent. A
 	// deliberate retry uses a new key and is a new spend.
 	//
-	// Limits: userMessage at most 8,000 characters (BAD_USER_INPUT); the model sees the newest 50 messages within 32,000
+	// #6226: omit userMessage or pass null to greet an empty chat. No user message is stored; the reply uses the first
+	// stage's compiled prompt and the normal respond step. A new welcome on a chat with a message is BAD_USER_INPUT;
+	// an existing key replays before this check. A failed or unknown welcome may be retried deliberately with a new key.
+	// An optional aiConfigChoice selects default or an App-owned config, as on sendChatMessage. It is stored after
+	// rate and quota admission and before the model call; a replay ignores a new choice. An own disabled config may be
+	// selected but is skipped during resolution. An invalid or foreign choice is refused like a missing config.
+	// For a user turn the message and choice are separate writes: if the choice write fails, the message remains and no
+	// model call runs. For welcome the empty-chat check and choice write share one transaction.
+	//
+	// Limits: a non-null userMessage must contain 1–8,000 characters (BAD_USER_INPUT); the model sees the newest 50 messages within 32,000
 	// characters; at most 2,048 output tokens; a 45 s model call inside a 60 s request.
 	//
 	// Refusals, judged before the user message is written, so the same key may be sent again:
@@ -101123,6 +101153,18 @@ func (v *SecretEventsSecretEventsSecretEventsPageItemsSecretEvent) GetSessionId(
 }
 
 // SecretFields includes the GraphQL fields of Secret requested by the fragment SecretFields.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type SecretFields struct {
 	Id string `json:"id"`
 	// Owner scope: user | org | app.
@@ -101207,6 +101249,18 @@ type SecretResponse struct {
 func (v *SecretResponse) GetSecret() *SecretSecret { return v.Secret }
 
 // SecretSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type SecretSecret struct {
 	SecretFields `json:"-"`
 	// Whether a read client's auto-delete mark may delete this secret after its use (hrn:node:hadronmemory.com:specs:cor:sec:060:03). Needed only on a protected secret: without it a mark is refused there, and none deletes it. Turning protection on (updateSecret(protected: true) or setSecretProtected) clears it, so a protected secret is armed only through the passkey ceremony. App secrets only; always false for org and user secrets.
@@ -101346,6 +101400,18 @@ type SecretVersionsResponse struct {
 func (v *SecretVersionsResponse) GetSecret() *SecretVersionsSecret { return v.Secret }
 
 // SecretVersionsSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type SecretVersionsSecret struct {
 	Id string `json:"id"`
 	// Cascade-resolution key; unique per owner; lowercase [a-z0-9-], max 64.
@@ -101455,6 +101521,18 @@ func (v *SecretWithoutDeleteAfterUseResponse) GetSecret() *SecretWithoutDeleteAf
 }
 
 // SecretWithoutDeleteAfterUseSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type SecretWithoutDeleteAfterUseSecret struct {
 	SecretFields `json:"-"`
 }
@@ -101608,6 +101686,18 @@ func (v *SecretsSecretsSecretsPage) GetItems() []*SecretsSecretsSecretsPageItems
 func (v *SecretsSecretsSecretsPage) GetTotal() int { return v.Total }
 
 // SecretsSecretsSecretsPageItemsSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type SecretsSecretsSecretsPageItemsSecret struct {
 	SecretFields `json:"-"`
 }
@@ -105873,6 +105963,18 @@ func (v *SetSecretProtectedResponse) GetSetSecretProtected() *SetSecretProtected
 }
 
 // SetSecretProtectedSetSecretProtectedSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type SetSecretProtectedSetSecretProtectedSecret struct {
 	SecretFields `json:"-"`
 }
@@ -115519,7 +115621,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 
 // TeamCreateGrantResponse is returned by TeamCreateGrant on success.
 type TeamCreateGrantResponse struct {
-	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for a worker of the App or an agent installed in it; the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (any other holder, or an agent not installed here), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (hadron_create_grant, ruling 0255 item 21). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; hadron_get_node, hadron_get_nodes, hadron_list_nodes and hadron_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (hadron_create_grant, ruling 0255 item 21). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; hadron_get_node, hadron_get_nodes, hadron_list_nodes and hadron_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
 	CreateGrant *TeamCreateGrantCreateGrant `json:"createGrant"`
 }
 
@@ -125422,7 +125524,7 @@ func (v *TeamWithdrawGrantResponse) GetWithdrawGrant() *TeamWithdrawGrantWithdra
 
 // TeamWithdrawGrantSigningRequestResponse is returned by TeamWithdrawGrantSigningRequest on success.
 type TeamWithdrawGrantSigningRequestResponse struct {
-	// #3649 slice B (hrn:node:hadronmemory.com:specs:cor:acl:140:07) — withdraw an open grant signing request. Only the requester account, from any of its sessions or workers, among the two callers who may read the grant (a bound worker in its own App, or a person who manages the App); a manager who did not ask is refused SIGNING_REQUEST_NOT_REQUESTER. Refusals: FORBIDDEN while impersonating, SIGNING_REQUEST_NOT_FOUND, SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
+	// #3649 slice B (hrn:node:hadronmemory.com:specs:cor:acl:140:07) — withdraw an open grant signing request. Only the requester account, from any of its sessions or workers, and only a caller who may read the grant: a bound worker in its own App, a person who manages the App, or the person who issued the grant as a secret's read client while still a participant of the App. A reader who did not ask (a manager, for one) is refused SIGNING_REQUEST_NOT_REQUESTER. Refusals: FORBIDDEN while impersonating, SIGNING_REQUEST_NOT_FOUND, SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
 	WithdrawGrantSigningRequest *TeamWithdrawGrantSigningRequestWithdrawGrantSigningRequest `json:"withdrawGrantSigningRequest"`
 }
 
@@ -136356,6 +136458,18 @@ func (v *UpdateSecretDeleteAfterUseResponse) GetUpdateSecret() *UpdateSecretDele
 }
 
 // UpdateSecretDeleteAfterUseUpdateSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type UpdateSecretDeleteAfterUseUpdateSecret struct {
 	SecretFields `json:"-"`
 	// Whether a read client's auto-delete mark may delete this secret after its use (hrn:node:hadronmemory.com:specs:cor:sec:060:03). Needed only on a protected secret: without it a mark is refused there, and none deletes it. Turning protection on (updateSecret(protected: true) or setSecretProtected) clears it, so a protected secret is armed only through the passkey ceremony. App secrets only; always false for org and user secrets.
@@ -136543,6 +136657,18 @@ func (v *UpdateSecretProtectedResponse) GetUpdateSecret() *UpdateSecretProtected
 }
 
 // UpdateSecretProtectedUpdateSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type UpdateSecretProtectedUpdateSecret struct {
 	SecretFields `json:"-"`
 }
@@ -136710,6 +136836,18 @@ type UpdateSecretResponse struct {
 func (v *UpdateSecretResponse) GetUpdateSecret() *UpdateSecretUpdateSecret { return v.UpdateSecret }
 
 // UpdateSecretUpdateSecret includes the requested fields of the GraphQL type Secret.
+// The GraphQL type's documentation follows.
+//
+// One named, owner-scoped secret — the general secret store (#677).
+// Polymorphic owner (user | org | app). The value is encrypted at rest and
+// WRITE-ONLY: no field here ever returns it — kind + metadata are the
+// inspectable half (you can see THAT a secret exists and, for
+// webfetch-auth, WHERE it applies, without decrypting). A bare name
+// resolves at run time via the CSS cascade, most-specific-first:
+// user -> org. An App-owned secret is NEVER in that cascade: no run
+// resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+// secret keeps its values as versions: every store adds one
+// (hrn:node:hadronmemory.com:specs:cor:sec:010:03).
 type UpdateSecretUpdateSecret struct {
 	SecretFields `json:"-"`
 }
