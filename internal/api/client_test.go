@@ -133,3 +133,14 @@ func TestRequireSecureURLRedactsQueryFragmentAndUserinfo(t *testing.T) {
 		t.Errorf("plain ftp refusal = %v", err)
 	}
 }
+
+// An unparseable URL must not echo itself back through *url.Error either.
+func TestRequireSecureURLParseErrorPrintsNoURL(t *testing.T) {
+	err := RequireSecureURL("http://srv.example.com/%zz?token=SECRETQ", "hdr_user_x")
+	if err == nil {
+		t.Fatal("want an error for an unparseable URL")
+	}
+	if strings.Contains(err.Error(), "SECRETQ") {
+		t.Errorf("parse error leaks the query: %v", err)
+	}
+}
