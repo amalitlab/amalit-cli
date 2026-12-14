@@ -289,3 +289,21 @@ func TestAPushThatCarriedTheHeldLineCountsItAsTyped(t *testing.T) {
 		})
 	}
 }
+
+// A push that cannot note the erase sends no key at all.
+func TestAPushThatCannotNoteTheEraseSendsNothing(t *testing.T) {
+	r := newRig3822(t)
+	r.strand()
+	gitDir := filepath.Join(r.worktree, ".git")
+	if err := os.Chmod(gitDir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(gitDir, 0o700) })
+	if os.WriteFile(filepath.Join(gitDir, "probe"), nil, 0o600) == nil {
+		t.Skip("this user writes into a read-only directory")
+	}
+	code, out := r.push("sent-with-draft")
+	if code != 11 || !strings.Contains(out, "draft-clear-not-recorded") || len(r.c.sends) != 0 {
+		t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+	}
+}

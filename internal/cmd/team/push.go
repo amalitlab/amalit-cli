@@ -62,8 +62,11 @@ draft is being typed, the command waits at least 30s and the draft must stay
 byte-for-byte unchanged for at least 30s (overlapping intervals, not their sum).
 The captured draft is then cleared and re-sent once, labelled as unfinished and
 not submitted by the author, in the SAME input as your message. If the command
-cannot prove how to clear that interface, it holds and sends nothing. It needs
-fresh on-screen evidence that this attempt's turn started; an accepted send
+cannot prove how to clear that interface, it holds and sends nothing. A draft
+that is the host poller's own delivery line is first noted in the recipient
+worktree's git directory: if Orca then does not take the input carrying it, the
+poller delivers it again; if the note cannot be written, nothing is sent.
+It needs fresh on-screen evidence that this attempt's turn started; an accepted send
 receipt alone is not confirmation. It never resends and never presses Enter again.
 
 Exit codes specific to push: 0 sent; 9 sent with a draft included (SUCCESS, NEVER
@@ -156,12 +159,31 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 		if err != nil {
 			return exitcode.Newf(exitcode.Error, "push lock directory unavailable")
 		}
-		e := guardedpush.Engine{Now: pushNow, Sleep: pushSleep, Observe: func(ctx context.Context) (guardedpush.Frame, error) {
+		// A held delivery line this push erases stays due until Orca has taken
+		// the input that carries it (cli#3822).
+		var arrived, abandoned func()
+		defer func() {
+			if abandoned != nil {
+				abandoned()
+			}
+		}()
+		e := guardedpush.Engine{BeforeClear: func(_ context.Context, draft string) error {
+			var err error
+			arrived, abandoned, err = delivery.NotePushErase(a.worktree, draft)
+			return err
+		}, Now: pushNow, Sleep: pushSleep, Observe: func(ctx context.Context) (guardedpush.Frame, error) {
 			if !pushSenderCurrent(ctx, client, f, b) {
 				return guardedpush.Frame{}, errPushUnknown
 			}
 			return a.observe(ctx)
-		}, Clear: a.clear, Submit: a.submit, Locked: func(id string, work func(func() bool) guardedpush.Result) guardedpush.Result {
+		}, Clear: a.clear, Submit: func(ctx context.Context, text string) error {
+			err := a.submit(ctx, text)
+			if err == nil && arrived != nil {
+				arrived()
+				abandoned = nil
+			}
+			return err
+		}, Locked: func(id string, work func(func() bool) guardedpush.Result) guardedpush.Result {
 			var r guardedpush.Result
 			sum := sha256.Sum256([]byte(strings.SplitN(id, "\x00", 2)[0]))
 			err := delivery.WithWorkerLock(filepath.Join(cfg, "hadron", "team-push"), hex.EncodeToString(sum[:]), func(owned func() bool) error { r = work(owned); return nil })
@@ -243,10 +265,11 @@ func pushBinding(ctx context.Context, dir string) (*binding, error) {
 // Terminal metadata and binding/session authority are freshly read on EVERY observation.
 // Missing booleans, malformed drafts and ambiguous candidates never prove permission to type.
 type pushTerminal struct {
-	run    orcaterm.Runner
-	verify func(context.Context, string, string) (string, error)
-	handle string
-	now    func() time.Time // the clock; nil is time.Now
+	run      orcaterm.Runner
+	verify   func(context.Context, string, string) (string, error)
+	handle   string
+	worktree string
+	now      func() time.Time // the clock; nil is time.Now
 }
 
 func (a *pushTerminal) clock() time.Time {
@@ -332,7 +355,7 @@ func (a *pushTerminal) observe(ctx context.Context) (guardedpush.Frame, error) {
 		}
 		composer, _ := orcaterm.ReadComposer(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail, Draft: draft}, family)
 		f = guardedpush.Frame{Identity: t.Handle + "\x00" + t.WorktreePath + "\x00" + session, Family: family, Draft: draft, Screen: strings.Join(sc.Tail, "\n"), State: state, Empty: draft == "" && composer == orcaterm.ComposerEmpty}
-		a.handle = t.Handle
+		a.handle, a.worktree = t.Handle, t.WorktreePath
 	}
 	if count != 1 {
 		return guardedpush.Frame{}, errPushUnknown

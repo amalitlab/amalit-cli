@@ -207,6 +207,22 @@ record written from it then is.
   delivered: the backspaces may be buffered ahead of it, and Enter reports no
   turn. It is erased again and typed afresh. A file that cannot be removed is
   emptied in place; if that fails too the mark is still in it.
+- **Erased by `team push`** (cli#3822). Push clears a draft before it sends it
+  on quoted, and that draft can be our unsubmitted line. Push does not know the
+  poller's state directory, so before the clear it leaves a note,
+  `hadron-team-push-erase.json`, in the recipient worktree's git directory, and
+  sends no key when it cannot (`draft-clear-not-recorded`). It removes the note
+  once Orca accepts the input that carries the line, which then counts as typed
+  like any accepted send, turn seen or not. The deliverer reads the note after
+  the screen. While the push that wrote it is running (at most two minutes) it
+  types and settles nothing (`push-in-progress`). A note left by a push that
+  failed or died marks the memory as above, then is removed; one that cannot be
+  removed stops delivery (`records-unwritable`), or every later line would be
+  marked and typed again. A note that appears during the deliverer's own
+  unproven or Enter-only send holds it. **Limits:** a poller from before this
+  change ignores the note; a worktree served by two state directories marks
+  only the one that reads it first; a push whose accepted submit never reaches
+  the agent is acked unseen, as the deliverer's own would be.
 - **The retype assumes Orca applies sends to one terminal in order.** That is
   not verified, and Orca offers no barrier. A clear whose receipt was lost and
   that landed only after a later read and send could cut into the fresh line.

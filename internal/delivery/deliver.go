@@ -548,6 +548,13 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	if term.Identity() == "" {
 		r.resolvedBy = "screen"
 	}
+	// After the screen read, so a composer push emptied has its note by now.
+	switch running, err := d.takePushErase(r.WorkerID, term.WorktreePath); {
+	case err != nil:
+		return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
+	case running:
+		return "", l.emit(Outcome{Kind: Deferred, Reason: "push-in-progress", Terminal: term.Handle}), false
+	}
 	state, leftover := orcaterm.ReadComposerAt(sc, family, d.Now(), OwnPrefixes...)
 	enterOnly := false
 	switch state {
@@ -642,6 +649,12 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 			// The next attempt finds our own leftover, or an empty composer.
 			return "", l.hold(HoldNotSubmitted, term.Handle), false
 		}
+	}
+	// A push that noted a clear meanwhile may have taken the line this send was
+	// to submit, so neither the empty composer nor the receipt of a bare Enter
+	// says it arrived (cli#3822).
+	if (enterOnly || !rc.TurnStarted) && pushNoted(term.WorktreePath) {
+		return "", l.hold(HoldNotSubmitted, term.Handle), false
 	}
 	// Submitted: the composer holds nothing of ours, so whatever was unproven
 	// is settled too. A failure keeps it for the next empty composer.
