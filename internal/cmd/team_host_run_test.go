@@ -523,6 +523,9 @@ type hostDeliveryStatus struct {
 			ResolvedBy       string  `json:"resolvedBy"`
 			LastFor          string  `json:"lastFor"`
 			TicksUnacked     int     `json:"ticksUnacked"`
+			// cli#3779: pointers, so an absent field is not read as zero.
+			TasksUnacked *int `json:"tasksUnacked"`
+			StopsUnacked *int `json:"stopsUnacked"`
 			Unreported       bool    `json:"unreported"`
 			// cli#1178.
 			LastAgeSeconds *int64  `json:"lastAgeSeconds"`
