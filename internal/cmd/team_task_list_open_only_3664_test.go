@@ -15,7 +15,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 )
 
 // openOnlyApp3664 serves the roster, no alarms, a status-honouring task list
@@ -222,8 +221,6 @@ func TestTeamListStatusRowsEqualTheFullRead3664(t *testing.T) {
 	}
 	// No --status reads everything (finished rows are wanted); show the open
 	// ones by taking the same rows out of the unfiltered answer.
-	// Put the two reads in different seconds (hadron-cli#3801).
-	time.Sleep(1100 * time.Millisecond)
 	b, err := full.run(t, "team", "task", "list", "--team=worker:Marco", "--json")
 	if err != nil {
 		t.Fatal(err)
@@ -232,17 +229,22 @@ func TestTeamListStatusRowsEqualTheFullRead3664(t *testing.T) {
 		t.Errorf("an unfiltered view already has every task; %d ancestor reads", n)
 	}
 	// Ordered: the filtered rows are the full read's open rows, in the same order.
+	// ageSeconds is left out: each read counts it from its own wall clock
+	// (hadron-cli#3801).
+	comparable := func(row map[string]any) string {
+		delete(row, "ageSeconds")
+		raw, _ := json.Marshal(row)
+		return string(raw)
+	}
 	want := []string{}
 	for _, row := range decode1044(t, b).Tasks {
 		if row["status"] == "STARTED" || row["status"] == "PENDING" {
-			raw, _ := json.Marshal(row)
-			want = append(want, string(raw))
+			want = append(want, comparable(row))
 		}
 	}
 	got := []string{}
 	for _, row := range decode1044(t, a).Tasks {
-		raw, _ := json.Marshal(row)
-		got = append(got, string(raw))
+		got = append(got, comparable(row))
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("filtered rows differ from the full read's open rows:\n filtered %s\n full     %s", strings.Join(got, "\n          "), strings.Join(want, "\n          "))
