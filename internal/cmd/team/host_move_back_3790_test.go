@@ -256,6 +256,7 @@ func reportAsSource(t *testing.T, w *backWorld) {
 				w.platform.mu.Lock()
 				if w.platform.assigned["orca1"] {
 					w.platform.sent++
+					w.platform.storedAt = time.Now().UTC()
 				}
 				w.platform.mu.Unlock()
 			}
@@ -659,5 +660,105 @@ func TestHostMoveBackCommandsNameTheAppAndServer3790(t *testing.T) {
 	}
 	if want := "team host move wkr1 --from orca1 --to m1" + scope + " --config host.yaml --receipt "; !strings.Contains(out, want) {
 		t.Errorf("missing %q in: %s", want, out)
+	}
+}
+
+// A target assignment an earlier attempt made is not this attempt's to undo,
+// and with it in place the hold stays too.
+func TestHostMoveBackKeepsATargetAssignmentItDidNotMake3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.assigned["m1"] = true
+	idle, busy := &fakeOrcaRunner{tree: w.source.tree, screen: stepIdle}, &fakeOrcaRunner{tree: w.source.tree, screen: stepBusy}
+	orcaRunner = func(string) orcaterm.Runner {
+		return func(ctx context.Context, argv []string) orcaterm.Result {
+			w.platform.mu.Lock()
+			held := w.platform.held
+			w.platform.mu.Unlock()
+			if held {
+				return busy.run(ctx, argv)
+			}
+			return idle.run(ctx, argv)
+		}
+	}
+	_, err := w.run("--idle-timeout", "50ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(w.procs.stopped) != 0 {
+		t.Fatalf("err %v stopped %v", err, w.procs.stopped)
+	}
+	wantUndo(t, err)
+	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile"; got != want || !w.platform.assigned["m1"] || !w.platform.held {
+		t.Fatalf("writes = %q, want %q", got, want)
+	}
+}
+
+// --report-for bounds the reporting: neither the pause between reports nor a
+// request that never answers outlasts it.
+func TestHostMoveBackReportForIsABound3790(t *testing.T) {
+	for name, arrange := range map[string]func(*backWorld){
+		"a long pause":       func(*backWorld) { hostMoveReportEvery = time.Hour },
+		"an unanswered call": func(w *backWorld) { w.platform.hangReport = true },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			arrange(w)
+			done := make(chan error, 1)
+			go func() {
+				_, err := w.run("--report-for", "200ms", "--yes")
+				done <- err
+			}()
+			select {
+			case err := <-done:
+				if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "within 200ms") {
+					t.Fatalf("err %v", err)
+				}
+				wantUndo(t, err)
+			case <-time.After(5 * time.Second):
+				t.Fatal("still running well after --report-for")
+			}
+		})
+	}
+}
+
+// A report stored before the target run began proves nothing about now.
+func TestHostMoveBackNeedsAReportStoredAfterItBegan3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.assigned["m1"], w.platform.held, w.procs.agents = true, true, 0
+	w.platform.sent, w.platform.storedAt = 1, time.Now().UTC().Add(-time.Second)
+	_, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--report-timeout", "20ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(w.platform.writes()) != 0 || len(w.procs.launched) != 0 {
+		t.Fatalf("err %v writes %v", err, w.platform.writes())
+	}
+}
+
+// The credential has to be for the server this run uses, not only its host: the
+// printed commands name one server.
+func TestHostMoveBackNeedsTheCredentialOfThisServer3790(t *testing.T) {
+	w := newBackWorld(t)
+	putCredential(t, w.url+"/other", "app1", "orca1")
+	_, err := w.run("--yes")
+	if exitcode.FromError(err) != exitcode.NotFound || len(w.platform.writes()) != 0 {
+		t.Fatalf("err %v writes %v", err, w.platform.writes())
+	}
+}
+
+// A server URL that carries userinfo or a query is not printed.
+func TestHostMoveBackNeverPrintsASecretInTheServerURL3790(t *testing.T) {
+	for name, mangle := range map[string]func(string) string{
+		"query":    func(u string) string { return u + "?token=hunter2" },
+		"userinfo": func(u string) string { return strings.Replace(u, "://", "://me:hunter2@", 1) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			w.url = mangle(w.url)
+			putCredential(t, w.url, "app1", "orca1")
+			w.text = true
+			out, err := w.run("--report-for", "20ms", "--yes")
+			if err == nil {
+				t.Fatal("no error")
+			}
+			wantUndo(t, err)
+			if all := out + err.Error(); strings.Contains(all, "hunter2") || strings.Contains(all, "--server") || !strings.Contains(all, "--app app1") {
+				t.Fatalf("printed: %s", all)
+			}
+		})
 	}
 }

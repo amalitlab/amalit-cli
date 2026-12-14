@@ -69,6 +69,10 @@ type movePlatform struct {
 	onReport func()
 	// refuseHostKey rejects the joined host's key.
 	refuseHostKey bool
+	// storedAt is when the last source report was stored.
+	storedAt time.Time
+	// hangReport never answers a source report.
+	hangReport bool
 }
 
 func (p *movePlatform) log() string {
@@ -134,7 +138,7 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				at := "2026-01-01T00:00:00Z"
 				if p.sent > 0 {
 					host, reason = "orca1", `"no_agent"`
-					at = time.Now().UTC().Add(time.Duration(p.sent) * time.Second).Format(time.RFC3339)
+					at = p.storedAt.Format(time.RFC3339Nano)
 				}
 				data = fmt.Sprintf(`{"worker":{"terminal":{"host":{"id":%q,"label":%q},"status":"dark","prompt":"unknown","reason":%s,"lastTurnAt":null,"checkedAt":%q,"reportedAt":%q}}}`, host, host, reason, at, at)
 				break
@@ -169,6 +173,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			}
 			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[%s],"total":%d,"hasMore":false}}`, strings.Join(items, ","), len(items))
 		case "HealthSweepSetTerminals":
+			if p.hangReport {
+				p.mu.Unlock()
+				<-r.Context().Done()
+				p.mu.Lock()
+				return
+			}
 			if p.refuseCode != "" {
 				if p.crossed {
 					delete(p.assigned, "orca1")
@@ -176,6 +186,7 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"` + p.refuseCode + `"}]}}`
 			} else if p.assigned["orca1"] {
 				p.sent++
+				p.storedAt = time.Now().UTC()
 				data = `{"setHostWorkerTerminals":{"stored":[{"id":"wkr1","urn":"` + moveWorkerURN + `"}],"refused":[]}}`
 			} else {
 				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"WORKER_NOT_FOUND"}]}}`
