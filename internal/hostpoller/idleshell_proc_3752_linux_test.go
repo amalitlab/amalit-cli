@@ -14,6 +14,7 @@ import (
 	"sync"
 	"syscall"
 	"testing"
+	"time"
 )
 
 // cli#3752, the real /proc scan: an interactive bash on a pty of its own, as
@@ -196,19 +197,46 @@ func TestStartScanIgnoresOnlyAnIdleOrcaShell3752(t *testing.T) {
 	t.Run("an agent process refuses", func(t *testing.T) {
 		requireProc(t, procRoot)
 		tree := workTree(t)
-		bin := filepath.Join(t.TempDir(), "claude")
-		if err := os.Symlink(mustLookPath(t, "sleep"), bin); err != nil {
-			t.Fatal(err)
-		}
-		c := exec.Command(bin, "300")
-		c.Dir = tree
-		startFixture2078(t, c)
+		c, _ := startAgentFixture3810(t, tree)
 		var got string
 		waitFor(t, "the agent", func() bool { got, _ = occupiedForStart(tree); return got != "" })
 		if !strings.Contains(got, fmt.Sprintf("pid %d,", c.Process.Pid)) {
 			t.Errorf("an agent process must refuse the start, got %q", got)
 		}
 	})
+}
+
+// startAgentFixture3810 starts a long-lived process named claude in dir.
+func startAgentFixture3810(t *testing.T, dir string) (*exec.Cmd, string) {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), "claude")
+	if err := os.Symlink(mustLookPath(t, "sleep"), bin); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(bin, "300")
+	c.Dir = dir
+	startFixture2078(t, c)
+	return c, bin
+}
+
+// cli#3810: a multicall sleep (uutils) picks its function from the name it is
+// run as, so a link to it named claude exits at once. The agent fixture must
+// stay alive whatever `sleep` is on PATH.
+func TestAgentFixtureOutlivesAMulticallSleep3810(t *testing.T) {
+	requireProc(t, procRoot)
+	shim := t.TempDir()
+	script := "#!/bin/sh\n[ \"${0##*/}\" = sleep ] && exec /bin/sleep \"$@\"\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(shim, "sleep"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	tree := workTree(t)
+	c, _ := startAgentFixture3810(t, tree)
+	// Time for a fixture that is going to exit to have done it.
+	time.Sleep(500 * time.Millisecond)
+	if got, err := occupiedForStart(tree); err != nil || !strings.Contains(got, fmt.Sprintf("pid %d,", c.Process.Pid)) {
+		t.Errorf("start scan = %q, %v; the agent fixture must still be running", got, err)
+	}
 }
 
 func mustLookPath(t *testing.T, name string) string {
