@@ -140,10 +140,24 @@ func endpoint(server string) string {
 		host = strings.TrimSuffix(host, ":80")
 	}
 	query := ""
-	if u.RawQuery != "" {
+	if u.RawQuery != "" || u.ForceQuery {
 		query = "?" + u.RawQuery
 	}
 	return scheme + "://" + host + strings.TrimRight(u.EscapedPath(), "/") + query
+}
+
+// shown is server as a message names it: no userinfo, and no query or fragment, either of which can carry a
+// secret.
+func shown(server string) string {
+	u, err := url.Parse(strings.TrimSpace(server))
+	if err != nil || u.Host == "" {
+		return "(a server URL that cannot be read)"
+	}
+	out := strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + strings.TrimRight(u.EscapedPath(), "/")
+	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		out += " (with a query or fragment)"
+	}
+	return output.SafeCell(out)
 }
 
 // ofApp is the stored entries for server and cfg's App.
@@ -156,7 +170,7 @@ func ofApp(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, serv
 		}
 	}
 	if len(here) == 0 {
-		return nil, refuse("this machine stores no host credential for %s", output.SafeCell(at))
+		return nil, refuse("this machine stores no host credential for %s", shown(server))
 	}
 	app := strings.TrimSpace(cfg.App)
 	if cmdutil.IsAppID(app) {
@@ -195,9 +209,8 @@ func ofApp(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, serv
 // choose takes the one entry of found: the saved state's host where it names one (the config names no host).
 func choose(cfg *hostpoller.Config, server string, found []hostcred.Entry) (hostcred.Entry, error) {
 	none := hostcred.Entry{}
-	at := output.SafeCell(endpoint(server))
 	if len(found) == 0 {
-		return none, refuse("no stored credential for %s is for the config's App", at)
+		return none, refuse("no stored credential for %s is for the config's App", shown(server))
 	}
 	state, err := hostpoller.LoadState(cfg.StateFile)
 	if err != nil {
@@ -225,7 +238,7 @@ func choose(cfg *hostpoller.Config, server string, found []hostcred.Entry) (host
 func hostsOf(entries []hostcred.Entry) string {
 	out := make([]string, 0, len(entries))
 	for _, e := range entries {
-		out = append(out, output.SafeCell(e.HostID)+" at "+output.SafeCell(endpoint(e.Server)))
+		out = append(out, output.SafeCell(e.HostID)+" at "+shown(e.Server))
 	}
 	return strings.Join(out, ", ")
 }
@@ -253,6 +266,10 @@ const (
 // keyIsFor asks e's server, with e's key alone, whether the key is for the App urn names. A key the server
 // refuses (revoked) cannot say; a read that could not be made is an error too.
 func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn string) (probe, error) {
+	// Checked here because the client's own refusal prints the whole URL.
+	if api.RequireSecureURL(e.Server, e.Key) != nil {
+		return cannotSay, exitcode.Newf(exitcode.Usage, "%s: refusing to send the stored key of host %s to %s, which is not https; use https, or set %s=1 for a trusted local/self-hosted server", noKey, output.SafeCell(e.HostID), shown(e.Server), api.EnvAllowHTTP)
+	}
 	client, err := api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 	if err != nil {
 		return cannotSay, err
@@ -264,7 +281,7 @@ func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn str
 			return cannotSay, nil
 		default:
 			// Fixed text: a server message is not echoed beside a key.
-			return cannotSay, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, output.SafeCell(endpoint(e.Server)), output.SafeCell(e.HostID))
+			return cannotSay, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, shown(e.Server), output.SafeCell(e.HostID))
 		}
 	}
 	// As `host run` with no --config checks a stored key: it answers for its entry's App.
