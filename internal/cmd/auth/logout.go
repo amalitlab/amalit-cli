@@ -10,6 +10,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/auth/store"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 func newCmdLogout(f *cmdutil.Factory) *cobra.Command {
@@ -59,13 +60,13 @@ there was nothing to remove (both exit 0). Check with hadron auth status.`,
 			if !removed {
 				dto := map[string]string{"server": server, "status": "no_stored_credential"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-					_, err := fmt.Fprintf(w, "no stored credential for %s\n", server)
+					_, err := fmt.Fprintf(w, "no stored credential for %s\n", urlsec.Redact(server))
 					return err
 				})
 			}
 			dto := map[string]string{"server": server, "status": "logged_out"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Logged out of %s\n", server)
+				_, err := fmt.Fprintf(w, "✓ Logged out of %s\n", urlsec.Redact(server))
 				return err
 			})
 		},

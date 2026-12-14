@@ -14,6 +14,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // serverInfoDTO is the stable --json shape for `server-info`.
@@ -120,7 +121,7 @@ version, with no network.`,
 			// serverInfo is declared ServerInfo! so a conformant server never
 			// returns null without an error; guard the deref anyway.
 			if resp == nil || resp.ServerInfo == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no serverInfo — is %s a hadron-server?", server)
+				return exitcode.Newf(exitcode.Error, "server returned no serverInfo — is %s a hadron-server?", urlsec.Redact(server))
 			}
 			dto := serverInfoDTO{
 				URL:           server,

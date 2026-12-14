@@ -364,7 +364,7 @@ sessions, 7 server unreachable or answer lost, 8 not permitted.`,
 			defer store.Unlock()
 			entry, ok := store.Find(server, appID)
 			if !ok {
-				return exitcode.Newf(exitcode.NotFound, "this machine holds no host of this App on %s", output.SafeCell(server))
+				return exitcode.Newf(exitcode.NotFound, "this machine holds no host of this App on %s", urlsec.Redact(server))
 			}
 			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, fmt.Sprintf("host %s of this App (the server revokes its keys)", output.SafeCell(entry.HostID))); err != nil {
 				return err
@@ -492,9 +492,9 @@ func refuseClearJoin(server string) error {
 		if loopbackHost(u.Hostname()) {
 			return nil
 		}
-		return exitcode.Newf(exitcode.Usage, "host join sends the new host key over the session's connection, and %s is plain http to a server that is not this machine; the key would travel in plaintext, so no join request was sent. Use an https server URL (--server)", output.SafeCell(server))
+		return exitcode.Newf(exitcode.Usage, "host join sends the new host key over the session's connection, and %s is plain http to a server that is not this machine; the key would travel in plaintext, so no join request was sent. Use an https server URL (--server)", urlsec.Redact(server))
 	default:
-		return exitcode.Newf(exitcode.Usage, "host join needs an https server URL (or plain http to this machine); %s has scheme %q, so no join request was sent", output.SafeCell(server), output.SafeCell(scheme))
+		return exitcode.Newf(exitcode.Usage, "host join needs an https server URL (or plain http to this machine); %s has scheme %q, so no join request was sent", urlsec.Redact(server), output.SafeCell(scheme))
 	}
 }
 

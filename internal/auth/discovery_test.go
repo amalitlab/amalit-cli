@@ -121,3 +121,30 @@ func TestOpenInBrowserRejectsDashPrefix(t *testing.T) {
 		t.Error("OpenInBrowser must refuse a target beginning with '-'")
 	}
 }
+
+// TestDiscoverHTTPFaultPrintsNoQuery pins cli#3823: the discovery messages
+// printed the server URL, query and userinfo included.
+func TestDiscoverHTTPFaultPrintsNoQuery(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	_, err := Discover(context.Background(), srv.URL+"?key=s3cret", srv.Client())
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if strings.Contains(err.Error(), "s3cret") {
+		t.Fatalf("leaks query: %v", err)
+	}
+}
+
+func TestDiscoverMissingEndpointsPrintsNoQuery(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]string{})
+	}))
+	defer srv.Close()
+	_, err := Discover(context.Background(), srv.URL+"?key=s3cret", srv.Client())
+	if err == nil || strings.Contains(err.Error(), "s3cret") {
+		t.Fatalf("want an error without the query, got %v", err)
+	}
+}
