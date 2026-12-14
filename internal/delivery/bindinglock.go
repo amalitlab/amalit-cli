@@ -126,7 +126,7 @@ func MoveLockHeld(worktree string) (bool, error) {
 	if err != nil {
 		// Report the failure as itself (permission, I/O, gone): it is not a
 		// not-a-directory refusal (hadron-cli#3827 F2).
-		return false, fmt.Errorf("checking the session binding location, so the host-move lock was not read: %w", err)
+		return false, fmt.Errorf("the host-move lock was not read because checking the session binding location failed: %w", err)
 	}
 	if !info.IsDir() {
 		return false, errors.New("the session binding location is not a plain directory (a link or a file?), so the host-move lock was not read")
