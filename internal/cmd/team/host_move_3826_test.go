@@ -315,29 +315,3 @@ func TestHostMoveRefusesWhileAnotherMoveHoldsTheSession3826(t *testing.T) {
 		t.Fatalf("rerun: %v held %v (%s)", err, platform.held, platform.log())
 	}
 }
-
-// not take an unfinished move's hold as its own and clear it.
-func TestHostMoveKeepsTheHoldOfAMoveToAnotherTarget3826(t *testing.T) {
-	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
-	srv := platform.serve(t)
-	source := newMoveMachine(t)
-	source.bind(t)
-	seamMove(t, source.tree, stepIdle)
-	if _, err := runMove(t, srv.URL, "--config", source.config, "--yes", "--report-timeout", "50ms"); err == nil {
-		t.Fatal("the first run was to fail")
-	}
-	// The same hold, as an unfinished move to host m2 would have written it.
-	platform.mu.Lock()
-	other := strings.Replace(platform.heldReason, "to host m1", "to host m2", 1)
-	if other == platform.heldReason {
-		t.Errorf("the mark does not name the target: %q", other)
-	}
-	platform.heldReason, platform.deafAfterUnassign, platform.terminal = other, false, ""
-	platform.mu.Unlock()
-	if _, err := runMove(t, srv.URL, "--config", source.config, "--from-workdir", "repo/iris", "--yes"); err != nil {
-		t.Fatalf("source: %v (%s)", err, platform.log())
-	}
-	if !platform.held || platform.heldReason != other {
-		t.Fatalf("the other move's hold was cleared or replaced: held %v reason %q", platform.held, platform.heldReason)
-	}
-}

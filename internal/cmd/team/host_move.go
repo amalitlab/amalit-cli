@@ -131,7 +131,8 @@ has none: leave --config out there (see JOINED SOURCE below).
    From before the assignment until the agent is stopped the worker is marked
    leave-alone, so no host relaunches it. The run then clears its own mark; a
    mark someone else set is left as it is. A run that fails after assigning the
-   target keeps the mark: run it again.
+   target keeps the mark: run it again. While such a mark stands, a move of the
+   same session to another host is refused (exit 5).
 2. ON THE --to HOST, with --receipt. Launches the worker's agent in the target
    worktree, which resumes its own session, and waits until the worktree is
    bound to it. Only one such run works in a worktree at a time. A worktree

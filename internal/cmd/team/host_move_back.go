@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -40,15 +41,23 @@ var (
 	hostMoveReportEvery = 10 * time.Second
 )
 
-// holdReason is the leave-alone reason this run writes. A mark is cleared only
-// when it reads exactly this, so a person's mark is never touched. A --config
-// source's reason names the worker's move (from, to, session), so a repeat of
-// the same move takes its hold up again and a move to another host does not.
+// holdReason is the leave-alone reason this run writes. The run clears a mark
+// only when its last read of it gave exactly this; the server has no
+// conditional clear, so one written between that read and the clear is lost
+// (hadron-server#6429). A --config source's reason names the move (from, to,
+// session), so a repeat of the same move takes its hold up again.
 func (m *hostMover) holdReason(sessionID string) string {
 	if m.clearsOwnHold {
 		return fmt.Sprintf("held by `team host move` off host %s to host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, m.o.to, sessionID)
 	}
 	return backHoldReason(m.o.from, sessionID)
+}
+
+// anotherMoveHolds reports a mark a --config source run of another move of this
+// session wrote: that move is unfinished, and its target may still be assigned.
+func anotherMoveHolds(reason, sessionID string) bool {
+	return strings.HasPrefix(reason, "held by `team host move` off host ") &&
+		strings.Contains(reason, fmt.Sprintf(" for session %s (hadron-cli#3826)", sessionID))
 }
 
 // backHoldReason is the mark of a source that stays assigned, which the target
@@ -167,6 +176,10 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if marked && m.clearsOwnHold && reason != mine && anotherMoveHolds(reason, sessionID) {
+		scope := m.ownScopeFlags()
+		return nil, exitcode.Newf(exitcode.Conflict, "another `team host move` of this session is unfinished, so no assignment was changed. The worker's mark reads: %s. Finish that move by running it again, or give it up: take the worker off its target with `hadron team host unassign %s --host <that target>%s`, assign it back to its source if it was removed, and only then `hadron team worker leave-alone %s --off%s`", output.SafeLine(reason, 300), m.row.Id, scope, m.row.Id, scope)
 	}
 	if !marked {
 		if err := m.setLeaveAlone(ctx, true, &mine); err != nil {

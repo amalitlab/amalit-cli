@@ -161,9 +161,11 @@ own mark once the census finds no agent.
   target had the worker before the run. Any later failure keeps the mark: the
   agent may still run and the target is assigned.
 - The reason names the move (from, to, session), and only a mark reading
-  exactly that is cleared: a repeat of the same move takes its hold up again, a
-  move to another host leaves it. The joined path's reason is unchanged, because
-  its two runs may be different CLI versions.
+  exactly that is cleared: a repeat of the same move takes its hold up again. A
+  move of the session to another host is refused while the mark stands, before
+  any assignment changes: the first target is still assigned, and with both
+  assigned whoever cleared the mark would free two targets. The joined path's
+  reason and behaviour are unchanged (hadron-cli#3835).
 - A mark that will not clear after the stop is named on stderr; the receipt is
   still printed, since the move can go on.
 
