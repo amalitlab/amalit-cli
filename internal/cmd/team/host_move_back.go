@@ -41,10 +41,12 @@ var (
 )
 
 // holdReason is the leave-alone reason this run writes. A mark is cleared only
-// when it reads exactly this, so a person's mark is never touched.
+// when it reads exactly this, so a person's mark is never touched. A --config
+// source's reason names the worker's move (from, to, session), so a repeat of
+// the same move takes its hold up again and a move to another host does not.
 func (m *hostMover) holdReason(sessionID string) string {
 	if m.clearsOwnHold {
-		return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, sessionID)
+		return fmt.Sprintf("held by `team host move` off host %s to host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, m.o.to, sessionID)
 	}
 	return backHoldReason(m.o.from, sessionID)
 }
@@ -223,12 +225,13 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 	}
 	if m.clearsOwnHold {
 		scope := m.ownScopeFlags()
+		// The mark comes off last: a failed assignment then leaves the worker held.
 		back := ""
 		if m.moved {
-			back = fmt.Sprintf(", and assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)",
+			back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)",
 				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(m.assignment.family)), scope)
 		}
-		return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, which clears the mark once the agent is stopped. To give up the move instead, take it off the target with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)%s", err, m.row.Id, m.o.to, scope, m.row.Id, scope, back)
+		return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, which clears the mark once the agent is stopped. To give up the move instead, take it off the target with `hadron team host unassign %s --host %s%s`%s, and only then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, back, m.row.Id, scope)
 	}
 	scope := m.scopeFlags()
 	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)

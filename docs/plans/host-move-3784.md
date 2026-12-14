@@ -160,14 +160,17 @@ own mark once the census finds no agent.
 - A failure of the assignment itself is undone and the mark cleared, unless the
   target had the worker before the run. Any later failure keeps the mark: the
   agent may still run and the target is assigned.
-- The mark's reason names this run, and only a mark reading exactly that is
-  cleared. The joined path's reason is unchanged, because its two runs may be
-  different CLI versions.
+- The reason names the move (from, to, session), and only a mark reading
+  exactly that is cleared: a repeat of the same move takes its hold up again, a
+  move to another host leaves it. The joined path's reason is unchanged, because
+  its two runs may be different CLI versions.
 - A mark that will not clear after the stop is named on stderr; the receipt is
   still printed, since the move can go on.
 
 A person who clears the mark while the source run is between the assignment and
-the stop lifts the hold; the run does not read it again.
+the stop lifts the hold; the run does not read it again. The server has no
+conditional clear, so a mark written between the run's read and its clear is
+cleared with it (hadron-server#6429; hadron-cli#3832 makes this command use it).
 
 ## What the receipt proves, and what it does not
 
