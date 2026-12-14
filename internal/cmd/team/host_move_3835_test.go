@@ -118,6 +118,33 @@ func TestHostMoveRefusalRestoresARemovedSource3835(t *testing.T) {
 	}
 }
 
+// With --to assigned too, a move to the other host would be refused as well, so
+// the way on is to take that host off and run this again, and giving up takes
+// the worker off both before the mark.
+func TestHostMoveRefusalWithTheTargetAssignedToo3835(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.joined, w.platform.others = false, []string{"m2"}
+	w.platform.assigned["m1"], w.platform.assigned["m2"] = true, true
+	w.platform.held, w.platform.heldReason = true, "held by `team host move` off host orca1 to host m1 for session s1 (hadron-cli#3826)"
+	_, err := w.run("--config", w.source.config, "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict {
+		t.Fatalf("not refused: %v (%s)", err, w.platform.log())
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "--to m2") {
+		t.Errorf("it advises a move that would be refused: %v", err)
+	}
+	again, off := strings.Index(msg, "run this again"), strings.Index(msg, "leave-alone wkr1 --off")
+	if again < strings.Index(msg, "host unassign wkr1 --host m2") || off < strings.Index(msg, "host unassign wkr1 --host m1") {
+		t.Errorf("want m2 off then run again, and m1 off before the mark: %v", err)
+	}
+	// Following the first way out works.
+	delete(w.platform.assigned, "m2")
+	if _, err := w.run("--config", w.source.config, "--yes"); err != nil {
+		t.Fatalf("after taking m2 off: %v (%s)", err, w.platform.log())
+	}
+}
+
 // The preflight's read is minutes old at the hold, so it is read again there.
 func TestHostMoveRefusesAMoveThatAppearedWhileWaiting3835(t *testing.T) {
 	w := newBackWorld(t)

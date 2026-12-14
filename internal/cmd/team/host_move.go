@@ -133,6 +133,10 @@ has none: leave --config out there (see JOINED SOURCE below).
    leave-alone, so no host relaunches it. The run then clears its own mark; a
    mark someone else set is left as it is. A run that fails after assigning the
    target keeps the mark: run it again.
+   While a move's mark stands and a host besides --from and --to has the
+   worker, a source run is refused before it changes anything (exit 5): finish
+   that move, or take the worker off that host and only then clear the mark.
+   This holds with and without --config.
    A target that already had the worker keeps its own assignment: its family,
    model, effort, account profile and worktree. Only --workdir changes its
    worktree, and that change stays if the run fails.
@@ -793,6 +797,10 @@ func (m *hostMover) preflight(ctx context.Context) error {
 	}
 	if source != string(gen.HostSetupSourceServer) {
 		return exitcode.Newf(exitcode.Conflict, "the App's staffing source is not SERVER, so removing the source assignment would not stop the source host running the worker; nothing was changed")
+	}
+	// Before "assigned to neither host" below, which does not say who has it.
+	if err := m.otherHostHolds(ctx); err != nil {
+		return err
 	}
 	_, there, err := m.assignments(ctx, m.o.to)
 	if err != nil {
