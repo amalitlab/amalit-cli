@@ -91,14 +91,15 @@ func safeCause(cause error, trusted []error, host string) string {
 			return cause.Error()
 		}
 	}
-	if errors.Is(cause, context.DeadlineExceeded) || errors.Is(cause, context.Canceled) {
-		return cause.Error()
-	}
-	// A lookup failure arrives wrapped in a *net.OpError, so it is checked first:
+	// A lookup failure arrives wrapped in a *net.OpError, and a timed-out one unwraps to a context error, so it is
+	// checked before both:
 	// the OpError branch below would otherwise hide that the name did not resolve.
 	var de *net.DNSError
 	if errors.As(cause, &de) {
 		return dnsText(de, host)
+	}
+	if errors.Is(cause, context.DeadlineExceeded) || errors.Is(cause, context.Canceled) {
+		return cause.Error()
 	}
 	// A dial failure is printed from its parts, never from OpError.Error() or its
 	// wrapped error's text, which could carry anything: the operation, the
@@ -138,7 +139,7 @@ func dnsText(de *net.DNSError, host string) string {
 	case de.IsTemporary:
 		reason = "temporary failure"
 	}
-	if host != "" && strings.EqualFold(strings.TrimSuffix(de.Name, "."), host) {
+	if host != "" && strings.EqualFold(strings.TrimSuffix(de.Name, "."), strings.TrimSuffix(host, ".")) {
 		return "lookup " + host + ": " + reason
 	}
 	return "lookup of another host (a proxy or redirect) failed: " + reason

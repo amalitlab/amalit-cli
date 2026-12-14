@@ -256,3 +256,21 @@ func TestRedactErrDNSBranchPrintsOnlyFixedText(t *testing.T) {
 		t.Errorf("another host: %q", got)
 	}
 }
+
+// A timed-out lookup unwraps to context.DeadlineExceeded; it must still go
+// through dnsText, not print the resolver's name (cli#3851, local delta F1).
+func TestRedactErrTimedOutLookupPrintsOnlyFixedText(t *testing.T) {
+	const raw = "http://h.example/key?k=S3CRET"
+	de := &net.DNSError{Err: "i/o timeout", Name: "S3CRETproxy", IsTimeout: true, UnwrapErr: context.DeadlineExceeded}
+	for name, cause := range map[string]error{"bare": de, "in an OpError": &net.OpError{Op: "dial", Net: "tcp", Err: de}} {
+		got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: cause}, raw).Error()
+		if strings.Contains(got, "S3CRET") || !strings.Contains(got, "timed out") {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	// A trailing dot on the request host still matches the resolver's name.
+	trailing := &net.DNSError{Err: "no such host", Name: "h.example.", IsNotFound: true}
+	if got := RedactErr(&url.Error{Op: "Get", URL: "http://h.example./k", Err: trailing}, "http://h.example./k").Error(); !strings.Contains(got, "lookup h.example.: no such host") {
+		t.Errorf("trailing dot: %q", got)
+	}
+}
