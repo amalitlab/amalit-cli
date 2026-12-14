@@ -520,6 +520,13 @@ func (d *Deliverer) typeLine(ctx context.Context, l line, r *Recipient, stillOwn
 	// shown no output since, may keep the line held or deferred without
 	// another `orca` process. It never lets one go out: once the line would
 	// be typed, or its composer touched, the evidence is read again (#2181).
+	// The composer is ours from the read it is judged on to the receipt:
+	// `team push` waits, and is waited for (cli#3822).
+	release, busy := claimComposers(r.Worktrees)
+	if busy {
+		return "", l.emit(Outcome{Kind: Deferred, Reason: "push-in-progress"}), false
+	}
+	defer release()
 	var ev evidence
 	ev.cacheOK = true
 	handle, o, ok = d.typeLineOn(ctx, l, r, stillOwner, &ev)
@@ -547,6 +554,9 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	r.resolvedBy = "identity"
 	if term.Identity() == "" {
 		r.resolvedBy = "screen"
+	}
+	if err := d.takePushErase(r.WorkerID, term.WorktreePath); err != nil {
+		return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
 	}
 	state, leftover := orcaterm.ReadComposerAt(sc, family, d.Now(), OwnPrefixes...)
 	enterOnly := false

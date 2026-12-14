@@ -57,6 +57,12 @@ type Engine struct {
 	Clear   func(context.Context, string) error
 	Submit  func(context.Context, string) error
 	Locked  func(string, func(func() bool) Result) Result
+	// Claim, if set, runs for a draft before the last read that precedes its
+	// clear, so whatever it locks out cannot change the composer between that
+	// read and the send. An error sends no key.
+	Claim func(context.Context, string) error
+	// BeforeClear, if set, runs before the clear. An error sends no key.
+	BeforeClear func(context.Context, string) error
 }
 
 // Validate bounds both fake-clock work and real calls. No CLI override weakens stability.
@@ -177,6 +183,9 @@ func (e *Engine) send(ctx, parent context.Context, q Request, o Options, before 
 	valid := func(f Frame) bool {
 		return f.Identity == before.Identity && f.Family == before.Family && f.State == Idle && owned()
 	}
+	if draft != "" && e.Claim != nil && e.Claim(ctx, draft) != nil {
+		return Result{Outcome: HeldBusy, Phase: "preflight", Reason: "delivery-busy"}
+	}
 	f, err := e.Observe(ctx)
 	if ctx.Err() != nil {
 		return Result{Outcome: HeldBusy, Phase: "preflight", Reason: "cancelled"}
@@ -186,6 +195,9 @@ func (e *Engine) send(ctx, parent context.Context, q Request, o Options, before 
 	}
 	mutated := false
 	if draft != "" {
+		if e.BeforeClear != nil && e.BeforeClear(ctx, draft) != nil {
+			return hold("draft-clear-not-recorded")
+		}
 		mutated = true // even a failed call may have cleared some bytes
 		if e.Clear(ctx, draft) != nil {
 			return uncertain("clear-unconfirmed")

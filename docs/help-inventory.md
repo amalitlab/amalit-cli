@@ -587,7 +587,7 @@ section between the markers.
 | `team init` |  |  | y | #1054 | 28b798b2fe94 |  | unread |  |
 | `team metrics` |  |  | y | #1054 | 648a01704e51 |  | unread |  |
 | `team pause` |  |  | y | #1054 | b2d114ef7480 |  | unread |  |
-| `team push` |  |  | y | #1054 | 1576000c023d | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7008185278) |
+| `team push` |  |  | y | #1054 | e646fbec3cfe |  | unread |  |
 | `team register` |  |  | y | #1054 | a08dab810ed4 |  | unread |  |
 | `team register attendee` |  |  | y | #1054 | 104fc75c5c6e |  | unread |  |
 | `team register candidates` |  |  | y | #1054 | cf0d17f1f8c0 |  | unread |  |

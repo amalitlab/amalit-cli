@@ -207,6 +207,28 @@ record written from it then is.
   delivered: the backspaces may be buffered ahead of it, and Enter reports no
   turn. It is erased again and typed afresh. A file that cannot be removed is
   emptied in place; if that fails too the mark is still in it.
+- **Erased by `team push`** (cli#3822). Push clears a draft before it sends it
+  on quoted, and that draft can be our unsubmitted line. Push does not know the
+  poller's state directory or its worker locks, so both use the recipient
+  worktree's git directory, which each finds from the terminal.
+  - **A composer lock** (`hadron-composer.lock`, the worker lock's own stale
+    rules). A deliverer holds it from the screen read it judges on to the
+    receipt and the confirming read; push holds it from before its last read to
+    its submit. So neither acts on a composer the other is changing. A
+    deliverer that finds it held defers (`push-in-progress`); push waits up to
+    five seconds, then holds with `delivery-busy`.
+  - **A note** (`hadron-team-push-erase.json`), written under the lock before
+    the clear; without it no key is sent (`draft-clear-not-recorded`). Once Orca
+    accepts the input that carries the line, the line counts as typed like any
+    accepted send, turn seen or not (`cor:agt:080:12`): push marks the note
+    arrived and removes it. A deliverer that finds any other note, under the
+    lock, marks the memory as above and removes it; one that cannot be removed
+    stops delivery (`records-unwritable`), or every later line would be marked
+    and typed again.
+  - **Limits:** a poller from before this change takes no lock and reads no
+    note; a worktree served by two state directories marks only the one that
+    reads the note first; an accepted submit that never reaches the agent is
+    acked unseen, as the deliverer's own would be.
 - **The retype assumes Orca applies sends to one terminal in order.** That is
   not verified, and Orca offers no barrier. A clear whose receipt was lost and
   that landed only after a later read and send could cut into the fresh line.

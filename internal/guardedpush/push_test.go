@@ -445,3 +445,56 @@ func TestDraftPrivacyOnRefusalPaths(t *testing.T) {
 		}
 	}
 }
+
+// The claim comes before the read the clear is judged on, the note after it
+// (cli#3822).
+func TestClaimPrecedesTheFinalReadAndTheClear(t *testing.T) {
+	f, e := harness()
+	f.frame.Draft, f.frame.Empty = "draft", false
+	var order []string
+	e.Claim = func(context.Context, string) error {
+		order = append(order, "claim")
+		f.observe = func(*fake) { order = append(order, "read") }
+		return nil
+	}
+	e.BeforeClear = func(context.Context, string) error {
+		order = append(order, "note")
+		f.observe = nil
+		return nil
+	}
+	if r := run(e); r.Outcome != SentWithDraft || strings.Join(order, " ") != "claim read note" {
+		t.Fatalf("%+v order %v", r, order)
+	}
+}
+
+func TestAnUnclaimedOrUnnotedDraftIsNeverCleared(t *testing.T) {
+	for reason, outcome := range map[string]Outcome{"delivery-busy": HeldBusy, "draft-clear-not-recorded": HeldUnknown} {
+		f, e := harness()
+		f.frame.Draft, f.frame.Empty = "draft", false
+		refuse := func(context.Context, string) error { return errors.New("no") }
+		if reason == "delivery-busy" {
+			e.Claim = refuse
+		} else {
+			e.BeforeClear = refuse
+		}
+		if r := run(e); r.Outcome != outcome || r.Reason != reason || len(f.clears)+len(f.sends) != 0 {
+			t.Fatalf("%s: %+v clears %d sends %d", reason, r, len(f.clears), len(f.sends))
+		}
+	}
+}
+
+// A line the poller submitted before the claim is not cleared, noted or sent
+// again as quoted text (cli#3822).
+func TestADraftSubmittedBeforeTheClaimIsLeftAlone(t *testing.T) {
+	f, e := harness()
+	f.frame.Draft, f.frame.Empty = "draft", false
+	noted := false
+	e.Claim = func(context.Context, string) error {
+		f.frame.Draft, f.frame.Empty = "", true
+		return nil
+	}
+	e.BeforeClear = func(context.Context, string) error { noted = true; return nil }
+	if r := run(e); r.Reason != "pre-send-changed" || noted || len(f.clears)+len(f.sends) != 0 {
+		t.Fatalf("%+v noted %v clears %d sends %d", r, noted, len(f.clears), len(f.sends))
+	}
+}
