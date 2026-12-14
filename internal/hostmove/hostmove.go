@@ -19,6 +19,8 @@ import (
 	"errors"
 )
 
+var errNotBuilt = errors.New("hostmove: not built")
+
 // Kind says what sort of refusal an Error is, so the command picks its exit code.
 type Kind int
 
@@ -101,6 +103,13 @@ type SourceDeps struct {
 	Now    func() string
 }
 
+// Report is the worker's one stored terminal report: whichever host sent the
+// last one. Times are RFC 3339; CheckedAt is the reporting host's clock and
+// ReportedAt the server's.
+type Report struct {
+	Host, Status, Reason, CheckedAt, ReportedAt string
+}
+
 // TargetDeps is what the target half reads and does.
 type TargetDeps struct {
 	Session func(ctx context.Context, sessionID string) (Session, error)
@@ -113,6 +122,10 @@ type TargetDeps struct {
 	// ResumeClaim writes a resume claim for a session no longer live.
 	ResumeClaim func(ctx context.Context, sessionID string) error
 	Launch      func(ctx context.Context, dir string) error
+	// Report reads the worker's stored terminal report, nil for none; Wait
+	// pauses between two reads and errs when the wait is used up.
+	Report func(context.Context) (*Report, error)
+	Wait   func(context.Context) error
 	// AwaitBinding returns once dir is bound to the session, or errs.
 	AwaitBinding func(ctx context.Context, dir, sessionID string) error
 }
@@ -123,6 +136,12 @@ type Result struct {
 	Dir       string
 	// Launched is false when the worktree was already bound to the session.
 	Launched bool
+}
+
+// NextReport waits for a report sent by host, stored after this call began,
+// that accept takes. A report already stored says nothing about now.
+func NextReport(ctx context.Context, host string, read func(context.Context) (*Report, error), wait func(context.Context) error, accept func(Report) bool) (Report, error) {
+	return Report{}, errNotBuilt
 }
 
 // Source runs steps 1 to 3 on the host the worker leaves. Everything that can

@@ -21,12 +21,27 @@ type world struct {
 	stops    bool // Stop removes the agent
 	assigned map[string]bool
 	bound    *Binding
-	fail     string // step that errs
+	fail     string    // step that errs
+	reports  []*Report // successive reads; the last repeats
+	reads    int
+}
+
+func report(host, status, reason, checked, stored string) *Report {
+	return &Report{Host: host, Status: status, Reason: reason, CheckedAt: checked, ReportedAt: stored}
+}
+
+// quiet is the normal case: the target's own report is stored, then a new one
+// from the source says no agent.
+func quiet() []*Report {
+	return []*Report{
+		report("m1", "dark", "no_terminal", "2026-12-14T10:00:30Z", "2026-12-14T10:00:31Z"),
+		report("orca1", "dark", "bare_shell", "2026-12-14T10:01:00Z", "2026-12-14T10:01:01Z"),
+	}
 }
 
 func newWorld() *world {
 	return &world{agents: 1, stops: true, session: Session{WorkerID: "w1", Live: true},
-		binding: Binding{Dir: "/src/wt", WorkerID: "w1", SessionID: "s1"}, assigned: map[string]bool{"m1": true}}
+		reports: quiet(), binding: Binding{Dir: "/src/wt", WorkerID: "w1", SessionID: "s1"}, assigned: map[string]bool{"m1": true}}
 }
 
 func (w *world) step(name string) error {
@@ -71,6 +86,20 @@ func (w *world) target() TargetDeps {
 		ResumeClaim:  func(context.Context, string) error { return w.step("claim") },
 		Launch:       func(context.Context, string) error { return w.step("launch") },
 		AwaitBinding: func(context.Context, string, string) error { return w.step("await") },
+		Report: func(context.Context) (*Report, error) {
+			if len(w.reports) == 0 {
+				return nil, nil
+			}
+			r := w.reports[min(w.reads, len(w.reports)-1)]
+			w.reads++
+			return r, nil
+		},
+		Wait: func(context.Context) error {
+			if w.reads > 10 {
+				return context.DeadlineExceeded
+			}
+			return nil
+		},
 	}
 }
 
@@ -224,6 +253,44 @@ func TestTargetRefusesToLaunch(t *testing.T) {
 			tc.receipt(&r)
 		}
 		_, err := Target(context.Background(), move, r, w.target())
+		if err == nil || !strings.Contains(err.Error(), tc.says) {
+			t.Fatalf("%s: err = %v, want %q", name, err, tc.says)
+		}
+		if strings.Contains(joined(w), "launch") || strings.Contains(joined(w), "claim") {
+			t.Fatalf("%s: %q", name, joined(w))
+		}
+	}
+}
+
+// Acceptance 3 across two machines (Xabat on cli#3784): the receipt alone is
+// not enough, because the agent can come back after it is printed.
+func TestTargetResumesOnlyOnAFreshNoAgentReportFromTheSource(t *testing.T) {
+	stale := report("orca1", "dark", "bare_shell", "2026-12-14T10:01:00Z", "2026-12-14T10:01:01Z")
+	own := report("m1", "dark", "no_terminal", "2026-12-14T10:00:30Z", "2026-12-14T10:00:31Z")
+	for name, tc := range map[string]struct {
+		reports []*Report
+		says    string // "" goes on
+	}{
+		"fresh no-agent report":          {reports: quiet()},
+		"first report ever":              {reports: []*Report{nil, stale}},
+		"the agent came back":            {reports: []*Report{own, report("orca1", "idle", "", "2026-12-14T10:01:00Z", "2026-12-14T10:01:01Z")}, says: "runs on the source"},
+		"came back after a quiet report": {reports: []*Report{stale, report("orca1", "busy", "", "2026-12-14T10:02:00Z", "2026-12-14T10:02:01Z")}, says: "runs on the source"},
+		"locked is an agent":             {reports: []*Report{own, report("orca1", "locked", "rate_limited", "2026-12-14T10:01:00Z", "2026-12-14T10:01:01Z")}, says: "runs on the source"},
+		"no report at all":               {reports: nil, says: "no report"},
+		"only the report already stored": {reports: []*Report{stale}, says: "no report"},
+		"only the target reports":        {reports: []*Report{own, report("m1", "dark", "no_terminal", "2026-12-14T10:05:00Z", "2026-12-14T10:05:01Z")}, says: "no report"},
+		"checked before the stop":        {reports: []*Report{own, report("orca1", "dark", "bare_shell", "2026-12-14T09:59:59Z", "2026-12-14T10:01:01Z")}, says: "no report"},
+		"dark for another reason":        {reports: []*Report{own, report("orca1", "dark", "unrecognized", "2026-12-14T10:01:00Z", "2026-12-14T10:01:01Z")}, says: "no report"},
+	} {
+		w := newWorld()
+		w.agents, w.session.Live, w.reports = 0, false, tc.reports
+		_, err := Target(context.Background(), move, receipt(), w.target())
+		if tc.says == "" {
+			if err != nil || !strings.Contains(joined(w), "launch") {
+				t.Fatalf("%s: %v %q", name, err, joined(w))
+			}
+			continue
+		}
 		if err == nil || !strings.Contains(err.Error(), tc.says) {
 			t.Fatalf("%s: err = %v, want %q", name, err, tc.says)
 		}
