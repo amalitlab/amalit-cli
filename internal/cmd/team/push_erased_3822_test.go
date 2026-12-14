@@ -384,8 +384,8 @@ func TestEveryPushSendHoldsTheComposerClaim(t *testing.T) {
 	}
 }
 
-// Where the lock cannot be made, the poller claims nothing either, and a push
-// that has nothing to note goes on without it rather than hold for good.
+// Where push cannot make the lock, a push that has nothing to note goes on
+// without it rather than hold for good.
 func TestAPushGoesOnWhereNoComposerLockCanBeMade(t *testing.T) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("needs a directory the test cannot write to")
