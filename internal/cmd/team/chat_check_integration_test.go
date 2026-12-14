@@ -16,6 +16,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 type checkFixture struct {
@@ -29,7 +30,7 @@ func TestChatCheckProductionTransport(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("HADRON_TOKEN", "fixture")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			t.Setenv("XDG_CACHE_HOME", t.TempDir())
+			testplatform.IsolateUserCache(t)
 			dir := t.TempDir()
 			t.Setenv(GitDirEnv, dir)
 			streams, out, notice := output.Test()

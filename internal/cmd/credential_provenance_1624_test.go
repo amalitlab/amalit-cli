@@ -15,6 +15,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/auth/store"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // hadron-cli#1624 (#941 §10 P3-1, Riana): the stored-credential remedy must
@@ -92,6 +93,7 @@ func run1624(t *testing.T, f *cmdutil.Factory, args []string) (int, string) {
 func outputs1624(out *strings.Builder, errText string) string { return out.String() + errText }
 
 func TestCredentialProvenance1624HostKeyRefusalGetsNoStoredHint(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	for _, asJSON := range []bool{false, true} {
 		// `orca terminal status --config` probes Orca before it reads, so its
 		// host-key client is pinned in its own package without Orca

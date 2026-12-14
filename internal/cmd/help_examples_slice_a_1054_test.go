@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -516,6 +517,13 @@ func TestSliceAHelpExamplesAreWired1054(t *testing.T) {
 							res.Outcome = fmt.Sprintf("reached the server (%s); then: %s", strings.Join(sent, ", "), msg)
 						case strings.Contains(msg, "without --yes"):
 							res.Outcome = "asks for confirmation (refused without a terminal, as documented)"
+						case runtime.GOOS != "linux" && strings.HasPrefix(ex, "hadron team host move ") && strings.Contains(msg, "team host move needs Linux"):
+							// The page's "Needs: Linux" line documents this refusal; off Linux it comes before any
+							// other outcome (the macOS test boundary, cli#3848).
+							if expected {
+								used["refusal "+ex] = true
+							}
+							res.Outcome = "refused off Linux before any request, as the page's Needs line documents: " + msg
 						case expected:
 							used["refusal "+ex] = true
 							res.Outcome = "refused before any request, as the example documents: " + msg + " (" + expectedRefusalsSliceA[ex] + ")"

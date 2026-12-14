@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 	"os"
@@ -117,6 +118,7 @@ func TestInputs1337StartWire(t *testing.T) {
 }
 
 func TestInputs1337HostCapabilityWire(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "capabilities: [worker.future-test]\n")
 	srv, calls := hostServerFake(t, map[string]string{"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": `{"data":{"collectHostOperations":[]}}`})
 	f, _ := testFactory(t)
@@ -424,6 +426,7 @@ func TestInputs1337CountersDoNotRequireResumeClaim(t *testing.T) {
 }
 
 func TestInputs1337CapabilityDeclarationWarnsWithoutAHandler(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "capabilities: [worker.future-test]\n")
 	srv, calls := hostServerFake(t, map[string]string{"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": `{"data":{"collectHostOperations":[]}}`})
 	f, _ := testFactory(t)

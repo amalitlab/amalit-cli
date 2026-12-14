@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // cli#2623: a running poller picks up a change to its configuration file. Each
@@ -52,12 +54,8 @@ func newReloadFixture(t *testing.T) *reloadFixture { return newReloadFixtureFrom
 // directory above a file it judges, so where a fixture lives matters.
 func trustTempDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "reload2623-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	return dir
+	// Resolved: on macOS /tmp is a symlink to /private/tmp, and the trust walk names the resolved path.
+	return testplatform.MkdirTemp(t, "/tmp", "reload2623-")
 }
 
 func newReloadFixtureFrom(t *testing.T, text string) *reloadFixture {
