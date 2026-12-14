@@ -127,14 +127,18 @@ func TestAssetUploadStorageErrorBodyIsNotPrinted3855(t *testing.T) {
 // reason phrase is the storage's too: only the code and Go's standard text print.
 const storageHexSig3855 = "0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9"
 
+// storageBodyMarker3884 appears only in a storage response body, so finding it
+// in the output means the body was printed.
+const storageBodyMarker3884 = "SYN-BODY-ONLY-3884"
+
 func storageFault3855(t *testing.T, mode string, hits *atomic.Int32) (*httptest.Server, string) {
 	t.Helper()
-	body := `{"code":"INTERNAL_SERVER_ERROR"}`
+	body := `{"code":"INTERNAL_SERVER_ERROR","message":"` + storageBodyMarker3884 + `"}`
 	switch mode {
 	case "body requestId":
-		body = `{"code":"INTERNAL_SERVER_ERROR","requestId":"` + storageHexSig3855 + `"}`
+		body = `{"code":"INTERNAL_SERVER_ERROR","message":"` + storageBodyMarker3884 + `","requestId":"` + storageHexSig3855 + `"}`
 	case "body request_id":
-		body = `{"error":"server_error","request_id":"` + storageHexSig3855 + `"}`
+		body = `{"error":"server_error","error_description":"` + storageBodyMarker3884 + `","request_id":"` + storageHexSig3855 + `"}`
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
@@ -149,7 +153,8 @@ func storageFault3855(t *testing.T, mode string, hits *atomic.Int32) (*httptest.
 				return
 			}
 			defer func() { _ = c.Close() }()
-			_, _ = rw.WriteString("HTTP/1.1 403 " + storageHexSig3855 + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+			_, _ = rw.WriteString("HTTP/1.1 403 " + storageHexSig3855 + "\r\nContent-Length: " + itoa(len(storageBodyMarker3884)) +
+				"\r\nConnection: close\r\n\r\n" + storageBodyMarker3884)
 			_ = rw.Flush()
 			return
 		}
@@ -196,9 +201,24 @@ func TestAssetStorageFaultAndReasonPhraseCarryNoSignature3855(t *testing.T) {
 					if hits.Load() == 0 {
 						t.Fatalf("storage was never reached; the failure came from elsewhere: %v", err)
 					}
+					// And the error must be the one made from storage's
+					// response, not a later or unrelated one (cli#3884).
+					want := "the server hit an internal error; no request id was returned"
+					if mode == "reason phrase" {
+						want = "download failed: 403 Forbidden (the presigned link may have expired"
+						if cmdName == "upload" {
+							want = "upload rejected by storage: 403 Forbidden (the presigned upload expired at 2026-08-06T01:00:00Z"
+						}
+					}
+					if !strings.Contains(err.Error(), want) {
+						t.Errorf("got %q, want it to contain %q", err.Error(), want)
+					}
 					streams := err.Error() + out.String() + f.IOStreams.ErrOut.(*strings.Builder).String()
 					if strings.Contains(streams, sig) {
 						t.Errorf("a storage-supplied value reaches the output: %q", streams)
+					}
+					if strings.Contains(streams, storageBodyMarker3884) {
+						t.Errorf("the storage body reaches the output: %q", streams)
 					}
 				})
 			}
