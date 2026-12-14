@@ -41,6 +41,10 @@ type movePlatform struct {
 	terminal string   // source status; "" is dark, "silent" is no source report
 	offline  bool     // the target host has not checked in
 	reports  int
+	// failAssigns is how many assign writes the server refuses first.
+	failAssigns int
+	// deafAfterUnassign: the source's reports stop once it is unassigned.
+	deafAfterUnassign bool
 }
 
 func (p *movePlatform) log() string {
@@ -121,9 +125,18 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			if in, ok := body.Variables["input"].(map[string]any); ok {
 				p.assigned[fmt.Sprint(in["hostId"])] = false
 			}
+			if p.deafAfterUnassign {
+				p.terminal = "silent"
+			}
 			data = `{"unassignHostWorker":true}`
 		case "TeamHostAssignWithProfile":
 			in, _ := body.Variables["input"].(map[string]any)
+			if p.failAssigns > 0 {
+				p.failAssigns--
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"the assignment was not written"}]}`)
+				return
+			}
 			p.assigned[fmt.Sprint(in["hostId"])] = true
 			data = `{"assignHostWorker":{"id":"as","hostId":"m1","workerId":"wkr1","worker":{"name":"Iris"},"workdir":"repo/iris","family":"claude","model":"opus","effort":"high","accountProfile":"acct","createdAt":"x","updatedAt":"x"}}`
 		case "HostDesiredState":
@@ -288,6 +301,7 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 
 	// The target run, on the other machine.
 	platform.ops = nil
+	target.registered(t, "m1")
 	procs = seamMove(t, target.tree, stepIdle)
 	procs.agents = 0
 	procs.bindAs = func() { target.bind(t) }
@@ -389,6 +403,7 @@ func TestHostMoveTargetClaimsForALapsedSessionAndRefusesWithoutAReceipt3784(t *t
 	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}}
 	srv := platform.serve(t)
 	target := newMoveMachine(t)
+	target.registered(t, "m1")
 	procs := seamMove(t, target.tree, stepIdle)
 	procs.agents = 0
 	procs.bindAs = func() { target.bind(t) }
@@ -425,6 +440,7 @@ func TestHostMoveNeedsTheSourceHostsOwnReport3784(t *testing.T) {
 		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true, terminal: terminal}
 		srv := platform.serve(t)
 		target := newMoveMachine(t)
+		target.registered(t, "m1")
 		procs := seamMove(t, target.tree, stepIdle)
 		procs.agents = 0
 		_, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--report-timeout", "20ms", "--yes")
@@ -502,6 +518,7 @@ func TestHostMovePrintsTheLaunchBeforeABindTimeout3784(t *testing.T) {
 	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true}
 	srv := platform.serve(t)
 	target := newMoveMachine(t)
+	target.registered(t, "m1")
 	procs := seamMove(t, target.tree, stepIdle)
 	procs.agents = 0
 	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Format(time.RFC3339))
