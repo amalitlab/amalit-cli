@@ -61,42 +61,66 @@ func backHoldReason(from, sessionID string) string {
 	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
 }
 
-// otherHostHolds refuses a source run while a move's mark stands and a host
-// besides --from and --to has the worker (hadron-cli#3835). That is an
-// unfinished move's target: a second move would assign another one beside it
-// and, from a joined source, whose reason does not name --to, release the mark
-// as its own. Another move's mark is told by its opening words alone, so one
-// written by either source kind, or any CLI version, counts.
-func (m *hostMover) otherHostHolds(ctx context.Context) error {
-	r, err := gen.TeamHostSetupWithProfile(ctx, m.client, m.appRef, nil)
-	if err != nil {
-		return api.MapError(err)
-	}
-	if r == nil || r.HostSetup == nil {
-		return exitcode.Newf(exitcode.Error, "the server answered without a host setup")
-	}
-	others, onSource, onTarget := []string{}, false, false
-	for _, a := range r.HostSetup.Assignments {
-		switch {
-		case a == nil || a.WorkerId != m.row.Id:
-		case a.HostId == m.o.to:
-			onTarget = true
-		case a.HostId == m.o.from:
-			onSource = true
-		default:
-			others = append(others, output.SafeCell(a.HostId))
-		}
-	}
-	if len(others) == 0 {
-		return nil
+// checkConflictingMove is conflictingMove for a write other than the hold:
+// asked before the first write and again before the worktree is asked for. The
+// mark is read only where another host has the worker.
+func (m *hostMover) checkConflictingMove(ctx context.Context) error {
+	held, err := m.holders(ctx)
+	if err != nil || len(held.others) == 0 {
+		return err
 	}
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
 		return err
 	}
+	return m.conflictingMove(ctx, marked, reason)
+}
+
+// moveHolders is which hosts have the worker, as a source run sees them.
+type moveHolders struct {
+	others             []string // besides --from and --to
+	onSource, onTarget bool
+}
+
+func (m *hostMover) holders(ctx context.Context) (moveHolders, error) {
+	held := moveHolders{}
+	r, err := gen.TeamHostSetupWithProfile(ctx, m.client, m.appRef, nil)
+	if err != nil {
+		return held, api.MapError(err)
+	}
+	if r == nil || r.HostSetup == nil {
+		return held, exitcode.Newf(exitcode.Error, "the server answered without a host setup")
+	}
+	for _, a := range r.HostSetup.Assignments {
+		switch {
+		case a == nil || a.WorkerId != m.row.Id:
+		case a.HostId == m.o.to:
+			held.onTarget = true
+		case a.HostId == m.o.from:
+			held.onSource = true
+		default:
+			held.others = append(held.others, output.SafeCell(a.HostId))
+		}
+	}
+	return held, nil
+}
+
+// conflictingMove refuses while the mark just read is a move's and a host
+// besides --from and --to has the worker. That is an unfinished move's target:
+// a second move would assign another one beside it and, from a joined source,
+// whose reason does not name --to, release the mark as its own. A move's mark
+// is told by its opening words alone, so one written by either source kind, or
+// any CLI version, counts. The assignments are read after the mark, which a
+// move sets before it assigns.
+func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason string) error {
 	if !marked || !strings.HasPrefix(reason, "held by `team host move` off host ") {
 		return nil
 	}
+	held, err := m.holders(ctx)
+	if err != nil || len(held.others) == 0 {
+		return err
+	}
+	others, onSource, onTarget := held.others, held.onSource, held.onTarget
 	scope := m.scopeFlags()
 	if m.clearsOwnHold {
 		scope = m.ownScopeFlags()
@@ -116,21 +140,27 @@ func (m *hostMover) otherHostHolds(ctx context.Context) error {
 			tree = m.o.fromWorkdir
 		}
 		from = " and --from-workdir " + cmdutil.ShellQuote(tree)
-		back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family <the-family-it-had-there>%s` (with its model, effort and account profile)",
-			m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(tree), scope)
+		back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (with its model, effort and account profile)",
+			m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(tree), cmdutil.ShellQuote("<the-family-it-had-there>"), scope)
 	}
-	to := "its own --to"
+	finish, off := "", others
 	if len(others) == 1 {
-		to = "--to " + others[0]
+		finish = "Finish that move by running it again with --to " + others[0] + from
+	} else {
+		// Each of them would refuse a move to another one.
+		finish = fmt.Sprintf("To finish on one of them, keep one of them, take the worker off the rest (%s) and run this again with --to <that-host>%s", unassign(others), from)
 	}
-	finish, off := "Finish that move by running it again with "+to+from, others
 	// With --to assigned too, a move to another host would be refused as well.
 	if onTarget {
 		finish = fmt.Sprintf("To go on to host %s, take the worker off with %s and run this again%s", m.o.to, unassign(others), from)
 		off = append(slices.Clone(others), m.o.to)
 	}
-	return exitcode.Newf(exitcode.Conflict, "an unfinished `team host move` holds this worker leave-alone, and host %s still has it assigned, so no assignment was changed. %s, or give the move up: take the worker off with %s%s, and only then `hadron team worker leave-alone %s --off%s`",
-		strings.Join(others, ", "), finish, unassign(off), back, m.row.Id, scope)
+	named := "host " + others[0] + " still has"
+	if len(others) > 1 {
+		named = "hosts " + strings.Join(others, ", ") + " still have"
+	}
+	return exitcode.Newf(exitcode.Conflict, "an unfinished `team host move` holds this worker leave-alone, and %s it assigned, so no assignment was changed. %s, or give the move up: take the worker off with %s%s, and only then `hadron team worker leave-alone %s --off%s`",
+		named, finish, unassign(off), back, m.row.Id, scope)
 }
 
 // joinedHostClient speaks as the host --from with its stored key. Holding that
@@ -243,14 +273,14 @@ func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason *string) 
 // hold marks the worker leave-alone for the move. A worker somebody else
 // marked is already held, and their mark is not replaced.
 func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Context) error, error) {
-	// The preflight's look is minutes old by now.
-	if err := m.otherHostHolds(ctx); err != nil {
-		return nil, err
-	}
 	m.sessionID = sessionID
 	mine := m.holdReason(sessionID)
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
+		return nil, err
+	}
+	// The mark judged is the one taken up below.
+	if err := m.conflictingMove(ctx, marked, reason); err != nil {
 		return nil, err
 	}
 	if !marked {

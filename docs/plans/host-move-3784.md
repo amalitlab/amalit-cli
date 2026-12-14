@@ -164,13 +164,16 @@ own mark once the census finds no agent.
   exactly that is cleared: a repeat of the same move takes its hold up again.
   The joined path's reason is unchanged, because its two runs may be different
   CLI versions, so it does not name the target.
-- A source run of either kind is refused before its first write while a move's
-  mark stands and a host besides --from and --to has the worker (cli#3835).
-  That host is an unfinished move's target. A second move would assign another
-  one beside it and, from a joined source, release the mark as its own. Any
-  move's mark counts, told by its opening words; a person's mark does not. The
-  hold re-reads it, since the preflight's read is minutes old by then. Two
-  source runs started together can still both pass.
+- A source run of either kind is refused while a move's mark stands and a host
+  besides --from and --to has the worker (cli#3835). That host is an unfinished
+  move's target. A second move would assign another one beside it and, from a
+  joined source, release the mark as its own. Any move's mark counts, told by
+  its opening words; a person's mark does not. It is checked before the first
+  write, before the worktree is asked for, and at the hold, on the same read of
+  the mark the hold takes up. A move that appears after the worktree was asked
+  for leaves that worktree, and no assignment or mark. The server has no
+  conditional write, so a move that marks between this run's read and its
+  write, or has marked and not yet assigned, is not seen.
 - A mark that will not clear after the stop is named on stderr; the receipt is
   still printed, since the move can go on.
 

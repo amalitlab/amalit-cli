@@ -253,17 +253,26 @@ func TestHostMoveRefusalWithTwoOtherHosts3835(t *testing.T) {
 	}
 }
 
-// A read the check needs that fails ends the run before any write.
+// A read the check needs that fails ends the run before any write, the
+// worktree operation included.
 func TestHostMoveCheckReadFailureWritesNothing3835(t *testing.T) {
-	w := newBackWorld(t)
-	w.platform.joined, w.platform.others = false, []string{"m2"}
-	competingMove(w.platform, otherConfigMove)
-	w.platform.failAllHosts = true
-	if _, err := w.run("--config", w.source.config, "--yes"); err == nil || !strings.Contains(err.Error(), "every host's rows were not read") {
-		t.Fatalf("err %v (%s)", err, w.platform.log())
-	}
-	if got := w.platform.writes(); len(got) != 0 {
-		t.Errorf("writes %v", got)
+	for want, fail := range map[string]func(*movePlatform){
+		"every host's rows were not read": func(p *movePlatform) { p.failAllHosts = true },
+		"the mark was not read":           func(p *movePlatform) { p.failMarkRead = true },
+	} {
+		t.Run(want, func(t *testing.T) {
+			w := newBackWorld(t)
+			w.platform.joined, w.platform.others = false, []string{"m2"}
+			competingMove(w.platform, otherConfigMove)
+			fail(w.platform)
+			_, err := w.run("--config", w.source.config, "--yes", "--workdir", "repo/new", "--repo", "repo")
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("err %v (%s)", err, w.platform.log())
+			}
+			if got := w.platform.writes(); len(got) != 0 {
+				t.Errorf("writes %v", got)
+			}
+		})
 	}
 }
 

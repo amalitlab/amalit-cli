@@ -134,9 +134,11 @@ has none: leave --config out there (see JOINED SOURCE below).
    mark someone else set is left as it is. A run that fails after assigning the
    target keeps the mark: run it again.
    While a move's mark stands and a host besides --from and --to has the
-   worker, a source run is refused before it changes anything (exit 5): finish
-   that move, or take the worker off that host and only then clear the mark.
-   This holds with and without --config.
+   worker, a source run is refused (exit 5): finish that move, or take the
+   worker off that host and only then clear the mark. This holds with and
+   without --config. It is checked before the first write and again before
+   later ones, so a move that appears while this run waits can leave behind a
+   worktree this run had already asked for, and no assignment or mark.
    A target that already had the worker keeps its own assignment: its family,
    model, effort, account profile and worktree. Only --workdir changes its
    worktree, and that change stays if the run fails.
@@ -799,7 +801,7 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		return exitcode.Newf(exitcode.Conflict, "the App's staffing source is not SERVER, so removing the source assignment would not stop the source host running the worker; nothing was changed")
 	}
 	// Before "assigned to neither host" below, which does not say who has it.
-	if err := m.otherHostHolds(ctx); err != nil {
+	if err := m.checkConflictingMove(ctx); err != nil {
 		return err
 	}
 	_, there, err := m.assignments(ctx, m.o.to)
@@ -888,6 +890,10 @@ func (m *hostMover) createWorktree(ctx context.Context) error {
 		return err
 	}
 	args := json.RawMessage(raw)
+	// The wait for an idle agent can take minutes.
+	if err := m.checkConflictingMove(ctx); err != nil {
+		return err
+	}
 	resp, err := gen.IssueHostOperation(ctx, m.client, &gen.IssueHostOperationInput{AppRef: m.appRef, HostId: m.o.to, Worker: m.row.Id, Type: "worktree.create", Args: &args})
 	if err != nil {
 		return api.MapErrorKeepingCode(err)

@@ -76,8 +76,9 @@ type movePlatform struct {
 	unlisted bool
 	// others are further registered target hosts.
 	others []string
-	// failAllHosts refuses the read of every host's assignments.
-	failAllHosts bool
+	// failAllHosts refuses the read of every host's assignments, failMarkRead
+	// that of the leave-alone mark.
+	failAllHosts, failMarkRead bool
 	// onHold runs, under mu, on each read of the leave-alone mark: the first is
 	// after the preflight's reads and before the assign.
 	onHold func()
@@ -220,6 +221,11 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"WORKER_NOT_FOUND"}]}}`
 			}
 		case "GetWorkerLeaveAlone":
+			if p.failMarkRead {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"the mark was not read"}]}`)
+				return
+			}
 			if p.onHold != nil {
 				p.onHold()
 			}
