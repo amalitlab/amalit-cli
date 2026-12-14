@@ -190,6 +190,9 @@ and keeps the mark, as for any target that already had the worker. A removal or
 change after that second read is not seen; closing that needs a conditional
 write on the server.
 
+On a repeat run after the unassign the only record is the target's, so the
+advice for giving up the move leaves the source's family to be filled in.
+
 A host credential for `--from` stored for another server is refused naming
 `--server`. Fixed text: neither URL is printed.
 

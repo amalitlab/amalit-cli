@@ -235,8 +235,14 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 		// The mark comes off last: a failed assignment then leaves the worker held.
 		back := ""
 		if m.moved {
-			back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)",
-				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(m.assignment.family)), scope)
+			family, add := m.assignment.family, "add its model, effort and account profile"
+			// The target keeps its own settings, so they are not offered as
+			// what the source ran.
+			if m.assignmentFromTarget {
+				family, add = "<the-family-it-had-on-the-source>", "with the family, model, effort and account profile it had there"
+			}
+			back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (%s)",
+				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(family)), scope, add)
 		}
 		return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, which clears the mark once the agent is stopped. To give up the move instead, take it off the target with `hadron team host unassign %s --host %s%s`%s, and only then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, back, m.row.Id, scope)
 	}

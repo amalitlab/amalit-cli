@@ -233,3 +233,32 @@ func TestHostMoveDoesNotCallTheTargetsFamilyTheSources3828(t *testing.T) {
 		t.Errorf("offers the target's family: %s", msg)
 	}
 }
+
+// Another server is named only for this host and App: a credential stored for a
+// different one still reads as none held.
+func TestHostMoveHoldsNoCredentialForAnotherHostOrApp3828(t *testing.T) {
+	for name, e := range map[string]hostcred.Entry{
+		"another host": {AppID: "app1", HostID: "other-host"},
+		"another App":  {AppID: "app2", HostID: "orca1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			store, err := hostcred.Lock()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := store.Remove(w.url, "app1"); err != nil {
+				t.Fatal(err)
+			}
+			e.Server, e.Key = "https://elsewhere.example/graphql", "hdr_app_joinedhostkey"
+			if err := store.Put(e); err != nil {
+				t.Fatal(err)
+			}
+			store.Unlock()
+			_, err = w.run("--yes")
+			if exitcode.FromError(err) != exitcode.NotFound || !strings.Contains(err.Error(), "holds no host credential") {
+				t.Errorf("err %v", err)
+			}
+		})
+	}
+}

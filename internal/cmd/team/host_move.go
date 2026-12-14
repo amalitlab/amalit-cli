@@ -515,6 +515,9 @@ type hostMover struct {
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment
 	targetHasTree bool
+	// assignmentFromTarget: assignment is --to's record, because an earlier
+	// run removed the source's, so it does not say what the source ran.
+	assignmentFromTarget bool
 	// sourceWorkdir is the source assignment's worktree, read before the move.
 	sourceWorkdir string
 	// moved is set once the source assignment is removed.
@@ -778,7 +781,7 @@ func (m *hostMover) preflight(ctx context.Context) error {
 	m.targetBefore = there
 	// A repeat run after the unassign has only the target's record to copy.
 	if m.assignment == nil {
-		m.assignment = there
+		m.assignment, m.assignmentFromTarget = there, there != nil
 	}
 	if m.assignment == nil {
 		return exitcode.Newf(exitcode.NotFound, "the worker is assigned to neither host, so there is no assignment to move")
