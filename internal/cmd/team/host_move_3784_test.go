@@ -252,6 +252,16 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				}
 			}
 			data = fmt.Sprintf(`{"hostDesiredState":{"hostId":%q,"sweepMode":"APPLY","workers":%s}}`, host, rows)
+		case "HostRelaunchSnapshot":
+			// The read the repair relaunch acts on: a held worker is wanted nowhere.
+			rows := "[]"
+			if p.assigned[host] {
+				rows = `[{"workerId":"wkr1","family":"claude","desired":"RUNNING","reason":"LONG_LIVED","openSessionId":"s1","worktrees":["repo/iris"]}]`
+				if p.held {
+					rows = `[{"workerId":"wkr1","family":"claude","desired":null,"reason":"LEAVE_ALONE","openSessionId":"s1","worktrees":["repo/iris"]}]`
+				}
+			}
+			data = fmt.Sprintf(`{"myApp":{"id":"app1"},"hostDesiredState":{"hostId":%q,"sweepMode":"APPLY","workers":%s}}`, host, rows)
 		case "CreateResumeClaim":
 			data = `{"createResumeClaim":{"sessionId":"s1","workerId":"wkr1","expiresAt":"x"}}`
 		default:
@@ -380,7 +390,7 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 	if err != nil {
 		t.Fatalf("source: %v (%s)", err, platform.log())
 	}
-	if got, want := strings.Join(platform.writes(), " "), "IssueHostOperation TeamHostAssignWithProfile TeamHostUnassign"; got != want {
+	if got, want := strings.Join(platform.writes(), " "), "IssueHostOperation SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want {
 		t.Fatalf("writes = %q, want %q", got, want)
 	}
 	create, _ := platform.vars["IssueHostOperation"]["input"].(map[string]any)

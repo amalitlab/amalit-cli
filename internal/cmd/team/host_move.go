@@ -128,6 +128,10 @@ has none: leave --config out there (see JOINED SOURCE below).
    agent is still idle and stops it; and checks that no agent is left in the
    worktree. Only then does it print a receipt. An agent that is not idle
    before the first write changes nothing.
+   From before the assignment until the agent is stopped the worker is marked
+   leave-alone, so no host relaunches it. The run then clears its own mark; a
+   mark someone else set is left as it is. A run that fails after assigning the
+   target keeps the mark: run it again.
 2. ON THE --to HOST, with --receipt. Launches the worker's agent in the target
    worktree, which resumes its own session, and waits until the worktree is
    bound to it. Only one such run works in a worktree at a time. A worktree
@@ -194,7 +198,7 @@ already register --workdir, and --branch then defaults to
 
 Exit codes: 2 usage (including no --yes off a terminal); 4 not found, or this
 is not the host named; 5 the platform or a host is not in a state the move can
-act on (agent busy or still running, session ended); 6 the prompt was declined, or a --from run without --config was interrupted;
+act on (agent busy or still running, session ended); 6 the prompt was declined, or a --from run was interrupted;
 1 a step failed.`,
 		Example: `  # on orca1, the host the worker leaves
   hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
@@ -310,7 +314,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		m.ref, m.worker = ref, worker
 	}
 	move := hostmove.Move{AppID: row.AppId, WorkerID: row.Id, From: o.from, To: o.to}
-	half := "create its worktree there, move its assignment and stop its agent on this host"
+	half := "create its worktree there, hold it leave-alone, move its assignment and stop its agent on this host"
 	if receipt != nil {
 		half = "launch its agent on this host"
 		if receipt.SourceAssigned {
@@ -329,17 +333,19 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 	dto := hostMoveDTO{WorkerID: row.Id, From: o.from, To: o.to}
 	if receipt == nil {
 		deps := m.sourceDeps()
-		if joined {
-			deps.Hold, deps.UnassignTarget = m.hold, m.unassignTarget
-			deps.TargetWasAssigned = func() bool { return m.targetWasAssigned }
-			var stop func()
-			ctx, deps.Confirm, stop = interruptible(ctx, deps.Confirm)
-			defer stop()
-		}
+		deps.StaysAssigned = joined
+		m.clearsOwnHold = !joined
+		// Every source run holds the worker, so Ctrl-C must say what it left.
+		var stop func()
+		ctx, deps.Confirm, stop = interruptible(ctx, deps.Confirm)
+		defer stop()
 		r, err := hostmove.Source(ctx, move, deps)
 		if err != nil {
 			if m.held {
 				return m.endedEarly(ctx, moveError(err))
+			}
+			if !joined && ctx.Err() != nil {
+				return exitcode.New(exitcode.Cancelled, err)
 			}
 			return moveError(err)
 		}
@@ -490,6 +496,8 @@ type hostMover struct {
 	sessionID string
 	// held: this run holds the worker and has not released it.
 	held bool
+	// clearsOwnHold: a --config source run, which releases its hold itself.
+	clearsOwnHold bool
 	// targetWasAssigned: --to already had the worker before this run wrote.
 	targetWasAssigned bool
 
@@ -597,6 +605,14 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 		Preflight:      m.preflight,
 		Confirm:        m.confirm,
 		CreateWorktree: m.createWorktree,
+		Hold:           m.hold,
+		UnassignTarget: m.unassignTarget,
+		TargetWasAssigned: func() bool {
+			return m.targetWasAssigned
+		},
+		ReleaseFailed: func(err error) {
+			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the source agent is stopped, but the worker's leave-alone mark was not cleared, so no host relaunches it: clear it with `hadron team worker leave-alone %s --off%s` (%s)\n", m.row.Id, m.ownScopeFlags(), output.SafeLine(err.Error(), 300))
+		},
 		Unassign: func(ctx context.Context) error {
 			if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.from, Worker: m.row.Id}); err != nil {
 				return api.MapErrorKeepingCode(err)
