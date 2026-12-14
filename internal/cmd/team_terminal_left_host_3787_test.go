@@ -126,6 +126,19 @@ func TestRosterNoSweep3787(t *testing.T) {
 	}
 }
 
+// no sweep replaces stale only: beside a stale row of the same host, a fresh
+// report is shown as it is (the classifier's own guard, not only the load's).
+func TestRosterNoSweepBesideAFreshReportOfTheSameHost3787(t *testing.T) {
+	both := `{"data":{"hostSetup":{"source":"SERVER","assignments":[` +
+		`{"id":"a1","hostId":"h1","workerId":"w-Ann","worker":{"name":"Ann"},"workdir":"/w","family":"claude","model":null,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-01T00:00:00Z"},` +
+		`{"id":"a2","hostId":"h1","workerId":"w-Bea","worker":{"name":"Bea"},"workdir":"/w","family":"claude","model":null,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-01T00:00:00Z"}]}}}`
+	out := rosterWith3787(t, map[string]string{"TeamHostSetup": both, "HostSweepRuns": sweepRunsNone, "GetAppSweepMode": sweepModeApply},
+		[][2]string{{"Ann", staleIdle3787()}, {"Bea", freshIdle3787()}})
+	if a, b := cell3787(t, out, "Ann"), cell3787(t, out, "Bea"); a != "no sweep" || b != "idle (3m)" {
+		t.Errorf("Ann = %q, Bea = %q, want no sweep and idle (3m):\n%s", a, b, out)
+	}
+}
+
 // If a read fails, is refused or answers null, keep today's label rather than
 // guess (gate note 3).
 func TestRosterKeepsTodaysLabelWhenAReadFails3787(t *testing.T) {
@@ -176,12 +189,15 @@ func TestAllStaleNoteIgnoresLeftHostReports3787(t *testing.T) {
 		t.Errorf("every report is ignored: there is nothing to call stale:\n%s", out)
 	}
 	// A fresh kept report means the sweep is alive, as before.
-	host["TeamHostSetup"] = leftHostAssignedH1
+	host["TeamHostSetup"] = `{"data":{"hostSetup":{"source":"SERVER","assignments":[` +
+		`{"id":"a1","hostId":"h1","workerId":"w-Ann","worker":{"name":"Ann"},"workdir":"/w","family":"claude","model":null,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-01T00:00:00Z"},` +
+		`{"id":"a2","hostId":"h1","workerId":"w-Bea","worker":{"name":"Bea"},"workdir":"/w","family":"claude","model":null,"createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-01T00:00:00Z"}]}}}`
 	out = rosterWith3787(t, host, [][2]string{{"Ann", stale}, {"Bea", freshIdle3787()}})
 	if strings.Contains(out, "terminal reports:") {
 		t.Errorf("a fresh kept report: no whole-report note:\n%s", out)
 	}
 	// A no-sweep row is not a stopped sweep either.
+	host["TeamHostSetup"] = leftHostAssignedH1
 	host["HostSweepRuns"] = sweepRunsNone
 	out = rosterWith3787(t, host, [][2]string{{"Ann", stale}})
 	if cell3787(t, out, "Ann") != "no sweep" || strings.Contains(out, "terminal reports:") {
