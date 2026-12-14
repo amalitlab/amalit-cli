@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // hadron-cli#3017: no host this CLI runs carries out worker.reset-context.
@@ -13,6 +15,7 @@ import (
 // one that still knows the code — gets an answer naming the removal, not a
 // timeout waiting on a handler that does not exist.
 func TestCollectedResetContextIsAnsweredFailedWithTheRemoval3017(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	op := strings.Replace(polledOpJSON("r1", "worker.reset-context", "COLLECTED"), `"args":{}`, `"args":{"resetId":"reset1","sessionId":"s1","taskId":"t1"}`, 1)
 	srv, calls := hostServerFake(t, map[string]string{

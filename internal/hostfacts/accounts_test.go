@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // cli#3236: the accounts file (hadron-server#5210's note): ~/.config/hadron/accounts.yaml, keys
@@ -33,12 +35,8 @@ func accountsTestDir(t *testing.T) string {
 	if runtime.GOOS == "windows" {
 		return t.TempDir()
 	}
-	dir, err := os.MkdirTemp("/tmp", "accounts-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	return dir
+	// Resolved: on macOS /tmp is a symlink to /private/tmp, and the trust walk names the resolved path.
+	return testplatform.MkdirTemp(t, "/tmp", "accounts-")
 }
 
 func TestAccountsPathIsInTheCLIConfigDir(t *testing.T) {

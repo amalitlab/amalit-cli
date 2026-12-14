@@ -15,6 +15,7 @@ import (
 
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // hadron-cli#831: `team host run|status` against a fake server. What is pinned
@@ -135,6 +136,7 @@ func polledOpJSON(id, typ, status string) string {
 }
 
 func TestTeamHostRunOnceUsesOnlyTheHostKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, calls := hostServerFake(t, map[string]string{
 		"RegisterHost":          hostRegistrationAnswer,
@@ -254,6 +256,7 @@ func TestTeamHostRunRefusesABadConfig(t *testing.T) {
 }
 
 func TestTeamHostRunMapsARefusedHostKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost": `{"errors":[{"message":"no host scope","extensions":{"code":"APP_KEY_SCOPE_REQUIRED"}}],"data":null}`,
@@ -319,6 +322,7 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 // A revoked key does not heal by retrying: run exits with its code instead of
 // looping on it.
 func TestTeamHostRunExitsOnARefusedKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost": `{"errors":[{"message":"revoked","extensions":{"code":"APP_KEY_SCOPE_REQUIRED"}}],"data":null}`,
@@ -332,6 +336,7 @@ func TestTeamHostRunExitsOnARefusedKey(t *testing.T) {
 }
 
 func TestTeamHostRunOnceFailsWhenAReportDidNotLand(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost":          hostRegistrationAnswer,
@@ -357,6 +362,7 @@ const noWakes = `{"data":{"dueWakes":{"status":"OK","withheld":0,"dormant":[],"w
 // cli#907: with delivery on, each step also reads this host's batches, with
 // the host key and no session, and the status snapshot records the read.
 func TestTeamHostRunOnceReadsBatchesWithTheHostKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, deliveryOn)
 	srv, calls := hostServerFake(t, map[string]string{
 		"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": noOps, "DeliveryBatches": noBatches,
@@ -404,6 +410,7 @@ func TestTeamHostRunOnceReadsBatchesWithTheHostKey(t *testing.T) {
 // One scope refusal is not believed (cli#2663): a --once run logs it as a
 // failed read, leaves delivery on, and the run succeeds.
 func TestTeamHostRunOnceOneScopeRefusalDoesNotTurnDeliveryOff(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, deliveryOn)
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": noOps,
@@ -426,6 +433,7 @@ func TestTeamHostRunOnceOneScopeRefusalDoesNotTurnDeliveryOff(t *testing.T) {
 // Rodolfo's §10 P2 on #939, end to end: a refusal that echoes the host key
 // never reaches the operator's output, in either format.
 func TestTeamHostRunNeverPrintsUpstreamDeliveryText(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	for _, asJSON := range []bool{false, true} {
 		cfg := writeHostConfig(t, deliveryOn)
 		srv, _ := hostServerFake(t, map[string]string{
@@ -455,6 +463,7 @@ func TestTeamHostRunNeverPrintsUpstreamDeliveryText(t *testing.T) {
 
 // With delivery off, nothing reads batches.
 func TestTeamHostRunOnceWithoutDeliveryReadsNoBatches(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, calls := hostServerFake(t, map[string]string{"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": noOps})
 	f, _ := testFactory(t)

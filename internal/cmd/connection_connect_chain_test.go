@@ -426,10 +426,12 @@ func TestCompiledConnectErrorSinksStayRedactedAndPublic(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/hadron").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
-	// A stand-in launcher so no real browser can start.
+	// Stand-in launchers so no real browser can start: xdg-open on Linux, open on macOS (cli#3848).
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "xdg-open"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-		t.Fatal(err)
+	for _, launcher := range []string{"xdg-open", "open"} {
+		if err := os.WriteFile(filepath.Join(bin, launcher), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	testFactory(t) // isolated config/token environment for the subprocess

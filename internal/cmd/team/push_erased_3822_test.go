@@ -20,6 +20,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // cli#3822: a delivery line that `team push` erases and that does not reach the
@@ -95,7 +96,7 @@ func newRig3822(t *testing.T) *rig3822 {
 	t.Helper()
 	t.Setenv("HADRON_TOKEN", "hdr_user_FAKE")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	testplatform.IsolateUserCache(t)
 	senderDir := t.TempDir()
 	t.Setenv(GitDirEnv, senderDir)
 	target := t.TempDir()
