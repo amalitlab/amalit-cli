@@ -16,6 +16,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // downloadTimeout bounds the presigned GET. Generous because assets are files
@@ -172,11 +173,11 @@ func downloadToFile(cmd *cobra.Command, path, url string) (int64, error) {
 func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 	req, err := http.NewRequestWithContext(cmd.Context(), http.MethodGet, url, nil)
 	if err != nil {
-		return 0, exitcode.Newf(exitcode.Error, "build download request: %v", err)
+		return 0, exitcode.Newf(exitcode.Error, "build download request: %v", urlsec.RedactErr(err, url))
 	}
 	resp, err := (&http.Client{Timeout: downloadTimeout}).Do(req)
 	if err != nil {
-		return 0, exitcode.Newf(exitcode.Error, "download: %v", err)
+		return 0, exitcode.Newf(exitcode.Error, "download: %v", urlsec.RedactErr(err, url))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
