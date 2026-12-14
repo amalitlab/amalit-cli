@@ -233,6 +233,39 @@ func TestRedactErrFailClosedBranches(t *testing.T) {
 	}
 }
 
+// A context error that a wrapper decorates matches by errors.Is, but the
+// wrapper's text can quote a URL; the message prints fixed text, not
+// cause.Error() (cli#3867). errors.Is still sees the original.
+func TestRedactErrContextCauseWrappedPrintsFixedText(t *testing.T) {
+	const raw = "http://h.example/p"
+	for name, tc := range map[string]struct {
+		base error
+		want string
+	}{
+		"deadline": {context.DeadlineExceeded, "context deadline exceeded"},
+		"canceled": {context.Canceled, "context canceled"},
+	} {
+		wrapped := fmt.Errorf("fetch http://u:S3CRET@h.example/?k=S3CRET: %w", tc.base)
+		err := RedactErr(&url.Error{Op: "Get", URL: raw, Err: wrapped}, raw)
+		got := err.Error()
+		if strings.Contains(got, "S3CRET") || strings.Contains(got, "fetch") {
+			t.Errorf("%s: wrapper text printed: %q", name, got)
+		}
+		if !strings.HasSuffix(got, ": "+tc.want) {
+			t.Errorf("%s: want fixed text %q at the end, got %q", name, tc.want, got)
+		}
+		if !errors.Is(err, tc.base) {
+			t.Errorf("%s: classification lost", name)
+		}
+	}
+	// The trusted branch still prints the caller's own error text.
+	trusted := errors.New("redirect refused")
+	err := RedactErr(&url.Error{Op: "Get", URL: raw, Err: fmt.Errorf("hop 3: %w", trusted)}, raw, trusted)
+	if !strings.Contains(err.Error(), "hop 3: redirect refused") {
+		t.Errorf("trusted branch changed: %q", err.Error())
+	}
+}
+
 // A lookup error whose name or text did not come from the request URL (a
 // malformed proxy URL, a redirect) prints no part of either (cli#3851, QA F1
 // and SEC F1/F2).
@@ -283,6 +316,8 @@ func TestRedactErrDNSHostComparison(t *testing.T) {
 	}{
 		{"h.example.", "h.example", true}, {"h.example", "h.example.", true}, {"H.Example", "h.example", true},
 		{"h.example", "other.example", false}, {"h.example", "", false},
+		// A name that merely starts with, or is started by, the request host is another host (cli#3867).
+		{"h.example", "h.example.evil", false}, {"h.example.evil", "h.example", false},
 	} {
 		raw := "http://" + c.urlHost + "/k"
 		de := &net.DNSError{Err: "no such host", Name: c.name, IsNotFound: true}
