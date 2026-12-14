@@ -60,8 +60,10 @@ The team health sweep (#1181) consumes the JSON only and never imports the class
   `guardrail_triggered`, `shed_staged_not_relaunched`). The repo's captured
   Codex content-suppression notice screens classify as `idle`, as delivery
   already treats a suppressed turn's completion.
-- A fresh Codex launch (banner scrolled out of `IdleProof`'s window by the
-  launch art) is `locked/unrecognized`, as delivery holds it.
+- A fresh Codex launch read `locked/unrecognized` in v1: the launch art pushes
+  the banner out of `IdleProof`'s window. Closed by cli#3864: the header and
+  working directory over nothing but splash art read `idle`. A screen too short
+  to show the header still holds.
 - `lastTurnAt` is a clock time of day on screen; the date is the most recent
   such time not in the future of now, in the host's zone.
 - Follow-up outside this issue: the on-base-tick task node uses this command
