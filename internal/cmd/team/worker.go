@@ -858,7 +858,9 @@ THE FIELDS:
                  the prompt shape; "—" when never reported or not available to
                  you; also "—" when the report is from a host the worker is no
                  longer assigned to, and "no sweep" for a stale report from a
-                 host that runs no sweep. --json adds terminal (the whole
+                 host that runs no sweep (a withheld sweepMode is not OFF
+                 and an empty run history still reads "no sweep"; see
+                 'team roster' for the rules). --json adds terminal (the whole
                  object as sent, or null). An older server without it reads
                  as null.
   quiet age      for NO_SESSION IDLE only: time since lastActiveAt, by this
