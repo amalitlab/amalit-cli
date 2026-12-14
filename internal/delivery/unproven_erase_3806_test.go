@@ -220,3 +220,21 @@ func TestAnErasedLineIsNeverAckedFromAFileThatCannotBeTouched(t *testing.T) {
 		t.Fatalf("outcome %+v", o)
 	}
 }
+
+// A memory that cannot be read cannot say the line is unmarked: no Enter.
+func TestADamagedMemoryNeverLetsEnterSubmit(t *testing.T) {
+	h := newHarness(t)
+	b := h.batch()
+	h.unprovenBatch(b)
+	if err := os.WriteFile(h.unprovenFile(), []byte(`[{"ranges":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.show(holdsLine(b.Text), screen(claudeIdle))
+	if o := h.deliver(b); o.Kind != Delivered {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.wantSends(3)
+	if !h.orca.sends[1].opts.NoEnter {
+		t.Fatalf("want the clear: %+v", h.orca.sends)
+	}
+}

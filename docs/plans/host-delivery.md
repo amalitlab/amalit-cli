@@ -202,11 +202,14 @@ record written from it then is.
   after the backspaces or their receipt was lost.
 - **Dropped** once Orca takes the backspaces: the line never arrived, so it
   stays due. Refused backspaces, or ones whose receipt is lost, keep the
-  marked memory while the line can be in the composer. If the composer then
-  still holds that line and it is the one being delivered, the deliverer sends
-  Enter; seeing it go, or a turn start, delivers it as usual. A file that
-  cannot be removed is emptied in place; if that fails too the mark is still
-  in it.
+  marked memory while the line can be in the composer. A marked line still
+  shown is never submitted with Enter, even when it is the one being
+  delivered: the backspaces may be buffered ahead of it, and Enter reports no
+  turn. It is erased again and typed afresh. A file that cannot be removed is
+  emptied in place; if that fails too the mark is still in it.
+- **The mark covers a poller that dies, not a machine that does.** The file is
+  synced and renamed, its directory is not. A power loss takes the composer
+  with it, which is the accepted cost below with or without a mark.
 - **Never aged out.** A stranded line may sit in a composer for hours.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,

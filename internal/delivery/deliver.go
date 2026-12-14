@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -563,7 +564,7 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 				ev.needFresh = true
 				return "", Outcome{}, false
 			}
-			if err := d.settle(r.WorkerID, arrived(pending), d.Now()); err != nil {
+			if err := d.settle(r.WorkerID, settleable(pending), d.Now()); err != nil {
 				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
 			}
 			return "", Outcome{resettle: true}, false
@@ -577,7 +578,7 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 			ev.needFresh = true
 			return "", Outcome{}, false
 		}
-		if orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text) {
+		if orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text) && !d.marked(r.WorkerID) {
 			// Our current text is already typed: submit it, never retype.
 			if !d.Caps.EnterOnly[family] {
 				return "", l.hold(HoldNotSubmitted, term.Handle), false
@@ -635,6 +636,15 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 		_ = d.settle(r.WorkerID, pending, d.Now())
 	}
 	return term.Handle, Outcome{}, true
+}
+
+// marked says whether a line in the composer may have backspaces on the way:
+// Enter could then submit nothing, and reports no turn to tell. Such a line is
+// erased and typed afresh (cli#3806). A memory that cannot be read says the
+// same.
+func (d *Deliverer) marked(workerID string) bool {
+	pending, err := d.Unproven.list(workerID)
+	return err != nil || slices.ContainsFunc(pending, erasing)
 }
 
 // clearOwn empties a composer holding our own OLDER leftover with

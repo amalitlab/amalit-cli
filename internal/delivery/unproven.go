@@ -20,16 +20,17 @@ type unprovenTyping struct {
 	BatchKey string       `json:"batchKey,omitempty"`
 	Ranges   []Range      `json:"ranges,omitempty"`
 	Reasons  []WakeRecord `json:"reasons,omitempty"`
-	// Erasing says the deliverer has sent backspaces for the line, so an empty
-	// composer no longer proves it arrived (cli#3806).
+	// Erasing says the deliverer set out to erase the line: its backspaces may
+	// or may not have gone, so an empty composer no longer proves it arrived
+	// (cli#3806).
 	Erasing bool `json:"erasing,omitempty"`
 }
 
 func erasing(t unprovenTyping) bool { return t.Erasing }
 
-// arrived is what an empty composer proves typed: not a line the deliverer has
-// sent its backspaces for.
-func arrived(typings []unprovenTyping) []unprovenTyping {
+// settleable is what an empty composer proves typed: not a line the deliverer
+// set out to erase.
+func settleable(typings []unprovenTyping) []unprovenTyping {
 	return slices.DeleteFunc(slices.Clone(typings), erasing)
 }
 
@@ -105,14 +106,9 @@ func (s *Unproven) list(workerID string) ([]unprovenTyping, error) {
 
 // add remembers t, once: an Enter-only send of the same line, which never
 // reports a turn, adds nothing. It is kept in memory when it cannot be written.
-// While a line is marked as being erased, so is whatever else is added: the
-// composer holds one line, and that is the one the backspaces were sent for.
 func (s *Unproven) add(workerID string, t unprovenTyping) {
-	if have, err := s.list(workerID); err == nil {
-		if holds(have, t) {
-			return
-		}
-		t.Erasing = slices.ContainsFunc(have, erasing)
+	if have, err := s.list(workerID); err == nil && holds(have, t) {
+		return
 	}
 	if s.write(workerID, t) == nil {
 		return
@@ -167,8 +163,8 @@ func (s *Unproven) store(path string, typings []unprovenTyping) error {
 
 // markErasing marks every unsettled typing of the worker, before the deliverer
 // sends the backspaces that erase the line. An error means the mark is not
-// stored, so they must not be sent. A file that does not parse is left as it
-// is: nothing is ever settled from it, and the drop after the clear removes it.
+// stored, so they must not be sent, and nothing is marked. A file that does not
+// parse is left as it is: nothing is ever settled from it, and the drop after the clear removes it.
 func (s *Unproven) markErasing(workerID string) error {
 	path, err := s.path(workerID)
 	if err != nil {
@@ -176,12 +172,19 @@ func (s *Unproven) markErasing(workerID string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.void[workerID] {
+		if err := s.markFile(path); err != nil {
+			return err
+		}
+	}
 	for i := range s.mem[workerID] {
 		s.mem[workerID][i].Erasing = true
 	}
-	if s.void[workerID] {
-		return nil
-	}
+	return nil
+}
+
+// markFile marks what is stored at path.
+func (s *Unproven) markFile(path string) error {
 	data, err := os.ReadFile(path) // #nosec G304 — our own state directory
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
