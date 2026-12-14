@@ -6,12 +6,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
@@ -184,7 +182,7 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 	if resp.StatusCode != http.StatusOK {
 		// The presigned URL is short-TTL; an expired one is the likeliest
 		// non-2xx and is worth naming, since retrying just works.
-		body, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 512)
+		detail, fault := storageErrorDetail(resp.Header, resp.Body)
 		if fault != nil {
 			return 0, fault
 		}
@@ -192,8 +190,7 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 		if resp.StatusCode == http.StatusForbidden {
 			hint = " (the presigned link may have expired — re-run to mint a new one)"
 		}
-		return 0, exitcode.Newf(exitcode.Error, "download failed: %s%s\n%s",
-			resp.Status, hint, strings.TrimSpace(string(body)))
+		return 0, exitcode.Newf(exitcode.Error, "download failed: %s%s%s", resp.Status, hint, detail)
 	}
 	n, err := io.Copy(w, resp.Body)
 	if err != nil {
