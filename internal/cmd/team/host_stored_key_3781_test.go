@@ -60,7 +60,11 @@ func TestHealthDupesOrcaChildWithAStoredKey3781(t *testing.T) {
 	}
 	cfg := &hostpoller.Config{}
 	cfg.Delivery.OrcaBin = orca
-	sweepOrcaClient(context.Background(), cfg)
+	// The sweep's keys, with the store gone unreadable since it resolved them.
+	if err := os.Chmod(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron", "host-credentials.json"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	sweepOrcaClient(context.Background(), cfg, []string{"SYNTHETIC_STORED_3781"})
 	got, err := os.ReadFile(seen)
 	if err != nil {
 		t.Fatalf("the fake orca did not run: %v", err)

@@ -271,7 +271,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			if statusTimeout < 0 {
 				return exitcode.Newf(exitcode.Usage, "--status-timeout must not be negative; nothing written")
 			}
-			cfg, _, server, err := loadHostPoller(c.Context(), f, configPath)
+			cfg, key, server, err := loadHostPoller(c.Context(), f, configPath)
 			if err != nil {
 				if exitcode.FromError(err) == exitcode.Usage {
 					return exitcode.Newf(exitcode.Usage, "invalid host configuration; nothing written")
@@ -464,7 +464,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 				dto.OrcaVersion = healthOrcaVersion(c.Context(), run)
 			}
 			dto.Renames = append(dto.Renames, renames...)
-			dupes := runHealthDupes(c.Context(), f, cfg, server, dupesWorkers, !dryRun, f.IOStreams.ErrOut)
+			dupes := runHealthDupes(c.Context(), f, cfg, key.Scrub, server, dupesWorkers, !dryRun, f.IOStreams.ErrOut)
 			dto.Fixes, dto.Alerts, dto.Skips = dupes.Fixes, dupes.Alerts, dupes.Skips
 			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				refused := map[string]string{}

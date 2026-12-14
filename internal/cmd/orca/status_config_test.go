@@ -595,7 +595,7 @@ func TestStatusConfigUsesTheStoredHostKey3781(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := filepath.Join(t.TempDir(), "host.yaml")
-	cfg := "server: http://hadron.example\napp: " + app + "\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\n"
+	cfg := "server: HTTPS://HADRON.example:443/\napp: " + app + "\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\n"
 	if err := os.WriteFile(p, []byte(hostyaml.Supervised(cfg)), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -604,7 +604,7 @@ func TestStatusConfigUsesTheStoredHostKey3781(t *testing.T) {
 	if code != 0 || len(h.keys) != 1 || h.keys[0] != sentinelKey {
 		t.Fatalf("exit %d, %d reads, out %s", code, len(h.keys), out)
 	}
-	// The config's own http spelling never carries the stored key.
+	// Another spelling of one endpoint matches; the key goes to the URL it was issued at.
 	if got := h.hostCfg[0].Server; got != "https://hadron.example" {
 		t.Errorf("the key is sent to %q", got)
 	}

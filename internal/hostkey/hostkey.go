@@ -13,11 +13,11 @@ package hostkey
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/auth"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostcred"
@@ -40,8 +40,8 @@ type Key struct {
 
 const noKey = "no host key: the host config names no key_file"
 
-// route is the way out every refusal of the store names.
-const route = "join this machine with `hadron team host join --app <app>`, or set key_file in the host config (an App key with host:operate, mode 0600)"
+// recoveryHint is the way out every refusal of the store names.
+const recoveryHint = "join this machine with `hadron team host join --app <app>`, or set key_file in the host config (an App key with host:operate, mode 0600)"
 
 // Resolve returns cfg's key and where to send it. An explicit key_file wins, and one that cannot be read is
 // refused: it never falls back to the store.
@@ -65,11 +65,12 @@ func Resolve(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config) (K
 	if err != nil {
 		return Key{}, err
 	}
-	e, err := match(ctx, f, cfg, server, entries)
+	found, err := ofApp(ctx, f, cfg, server, entries)
 	if err != nil {
 		return Key{}, err
 	}
-	if err := heldToSavedHost(cfg, e); err != nil {
+	e, err := choose(cfg, server, found)
+	if err != nil {
 		return Key{}, err
 	}
 	return Key{Value: e.Key, Server: e.Server, Scrub: append([]string{e.Key}, hostcred.Keys(entries)...), Stored: &e}, nil
@@ -90,7 +91,7 @@ func ScrubKeys(cfg *hostpoller.Config) ([]string, error) {
 		return nil, err
 	}
 	if len(entries) == 0 {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "%s and this machine stores none; %s", noKey, route)
+		return nil, exitcode.Newf(exitcode.AuthRequired, "%s and this machine stores none; %s", noKey, recoveryHint)
 	}
 	return hostcred.Keys(entries), nil
 }
@@ -120,61 +121,109 @@ func load() ([]hostcred.Entry, error) {
 	return entries, nil
 }
 
-// match takes the one stored entry for server and cfg's App.
-func match(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, server string, entries []hostcred.Entry) (hostcred.Entry, error) {
+func refuse(format string, args ...any) error {
+	return exitcode.Newf(exitcode.AuthRequired, noKey+" and "+format+"; "+recoveryHint, args...)
+}
+
+// endpoint is a server URL as far as it names where a request goes: scheme, host, port and path. The host name
+// and the scheme ignore case, a default port and a trailing slash say nothing, and userinfo is left out.
+func endpoint(server string) string {
+	u, err := url.Parse(strings.TrimSpace(server))
+	if err != nil || u.Host == "" {
+		return strings.TrimRight(server, "/")
+	}
+	scheme, host := strings.ToLower(u.Scheme), strings.ToLower(u.Host)
+	switch scheme {
+	case "https":
+		host = strings.TrimSuffix(host, ":443")
+	case "http":
+		host = strings.TrimSuffix(host, ":80")
+	}
+	return scheme + "://" + host + strings.TrimRight(u.EscapedPath(), "/")
+}
+
+// ofApp is the stored entries for server and cfg's App.
+func ofApp(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, server string, entries []hostcred.Entry) ([]hostcred.Entry, error) {
+	at := endpoint(server)
 	here := []hostcred.Entry{}
 	for _, e := range entries {
-		if strings.EqualFold(auth.Host(e.Server), auth.Host(server)) {
+		if endpoint(e.Server) == at {
 			here = append(here, e)
 		}
 	}
-	refuse := func(format string, args ...any) (hostcred.Entry, error) {
-		return hostcred.Entry{}, exitcode.Newf(exitcode.AuthRequired, noKey+" and "+format+"; "+route, args...)
-	}
 	if len(here) == 0 {
-		return refuse("this machine stores no host credential for %s", output.SafeCell(auth.Host(server)))
+		return nil, refuse("this machine stores no host credential for %s", output.SafeCell(at))
 	}
-	found := []hostcred.Entry{}
 	app := strings.TrimSpace(cfg.App)
 	if cmdutil.IsAppID(app) {
-		found = entriesOf(here, app)
-	} else {
-		urn, err := cmdutil.CanonicalAppRef("app in the host config", app)
+		return entriesOf(here, app), nil
+	}
+	urn, err := cmdutil.CanonicalAppRef("app in the host config", app)
+	if err != nil {
+		return nil, err
+	}
+	// The store keeps App ids only, so each key of this server says which App it is for.
+	found := []hostcred.Entry{}
+	ids := map[string]bool{}
+	var failed error
+	for _, e := range here {
+		is, err := keyIsFor(ctx, f, e, urn)
 		if err != nil {
-			return hostcred.Entry{}, err
+			failed = err
+			continue
 		}
-		// The store keeps App ids only, so each key of this server says which App it is for.
-		var failed error
-		for _, e := range here {
-			is, err := keyIsFor(ctx, f, e, urn)
-			if err != nil {
-				failed = err
-				continue
+		if is {
+			ids[e.AppID] = true
+		}
+	}
+	// Every entry of a confirmed App id, asked or not: a second one (the server spelled two ways) is several.
+	for _, e := range here {
+		if ids[e.AppID] {
+			found = append(found, e)
+		}
+	}
+	if len(found) == 0 && failed != nil {
+		return nil, failed
+	}
+	return found, nil
+}
+
+// choose takes the one entry of found: the saved state's host where it names one (the config names no host).
+func choose(cfg *hostpoller.Config, server string, found []hostcred.Entry) (hostcred.Entry, error) {
+	none := hostcred.Entry{}
+	at := output.SafeCell(endpoint(server))
+	if len(found) == 0 {
+		return none, refuse("no stored credential for %s is for the config's App", at)
+	}
+	state, err := hostpoller.LoadState(cfg.StateFile)
+	if err != nil {
+		return none, exitcode.Newf(exitcode.Error, "reading host state %s: %v", cfg.StateFile, err)
+	}
+	if saved := state.RegisteredHostID(); saved != "" {
+		held := []hostcred.Entry{}
+		for _, e := range found {
+			if e.HostID == saved {
+				held = append(held, e)
 			}
-			if is {
-				found = append(found, e)
-			}
 		}
-		if len(found) == 0 && failed != nil {
-			return hostcred.Entry{}, failed
+		if len(held) == 0 {
+			saved = output.SafeCell(saved)
+			return none, exitcode.New(exitcode.AuthRequired, fmt.Errorf("%s, and the state file %s was registered as host %s, but the stored credential for this server and App is host %s: its key would act as that host. Set key_file to host %s's key, or point state_file at a new file to run as the stored host", noKey, cfg.StateFile, saved, hostsOf(found), saved))
 		}
-		// A second entry for the matched App id (the server spelled two ways) makes it several, whether or
-		// not its key could be asked.
-		if len(found) > 0 {
-			found = entriesOf(here, found[0].AppID)
-		}
+		found = held
 	}
-	switch len(found) {
-	case 0:
-		return refuse("no stored credential for %s is for the config's App", output.SafeCell(auth.Host(server)))
-	case 1:
-		return found[0], nil
+	if len(found) > 1 {
+		return none, refuse("more than one stored credential matches (hosts %s), so none is chosen", hostsOf(found))
 	}
-	ids := make([]string, 0, len(found))
-	for _, e := range found {
-		ids = append(ids, output.SafeCell(e.HostID)+" at "+output.SafeCell(e.Server))
+	return found[0], nil
+}
+
+func hostsOf(entries []hostcred.Entry) string {
+	out := make([]string, 0, len(entries))
+	for _, e := range entries {
+		out = append(out, output.SafeCell(e.HostID)+" at "+output.SafeCell(endpoint(e.Server)))
 	}
-	return refuse("more than one stored credential matches (hosts %s), so none is chosen", strings.Join(ids, ", "))
+	return strings.Join(out, ", ")
 }
 
 // entriesOf is the entries whose App id is app.
@@ -202,25 +251,13 @@ func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn str
 			return false, nil
 		default:
 			// Fixed text: a server message is not echoed beside a key.
-			return false, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, output.SafeCell(auth.Host(e.Server)), output.SafeCell(e.HostID))
+			return false, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, output.SafeCell(endpoint(e.Server)), output.SafeCell(e.HostID))
 		}
 	}
-	if resp == nil || resp.MyApp == nil {
+	// As `host run` with no --config checks a stored key: it answers for its entry's App.
+	if resp == nil || resp.MyApp == nil || resp.MyApp.Id != e.AppID {
 		return false, nil
 	}
 	got, err := cmdutil.CanonicalAppRef("the App's URN", resp.MyApp.Urn)
 	return err == nil && got == urn, nil
-}
-
-// heldToSavedHost refuses a stored key for a host other than the one the config's state file was last registered
-// as. The config itself names no host.
-func heldToSavedHost(cfg *hostpoller.Config, e hostcred.Entry) error {
-	state, err := hostpoller.LoadState(cfg.StateFile)
-	if err != nil {
-		return exitcode.Newf(exitcode.Error, "reading host state %s: %v", cfg.StateFile, err)
-	}
-	if saved := state.RegisteredHostID(); saved != "" && saved != e.HostID {
-		return exitcode.New(exitcode.AuthRequired, fmt.Errorf("%s, and the state file %s was registered as host %s, but the stored credential for this server and App is host %s: its key would act as that host. Set key_file to host %s's key, or point state_file at a new file to run as host %s", noKey, cfg.StateFile, output.SafeCell(saved), output.SafeCell(e.HostID), output.SafeCell(saved), output.SafeCell(e.HostID)))
-	}
-	return nil
 }

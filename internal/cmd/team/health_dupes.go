@@ -85,14 +85,14 @@ func launchAnchorState(path string, errOut io.Writer) *hostpoller.State {
 
 // runHealthDupes is the fix phase. applying is the --dry-run=false posture.
 // Errors are reported in the result, never returned.
-func runHealthDupes(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, server *hostServer, workers []dupeWorker, applying bool, errOut io.Writer) dupesResult {
+func runHealthDupes(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, scrub []string, server *hostServer, workers []dupeWorker, applying bool, errOut io.Writer) dupesResult {
 	res := dupesResult{Fixes: []dupeFix{}, Alerts: []dupeAlert{}, Skips: []dupeSkip{}}
 	inScope := worktreesOf(cfg, workers)
 	if len(inScope) == 0 {
 		return res // nothing bound on this host: ask Orca and the server nothing
 	}
 	state := launchAnchorState(cfg.StateFile, errOut)
-	client, terms := sweepOrcaClient(ctx, cfg)
+	client, terms := sweepOrcaClient(ctx, cfg, scrub)
 	census := map[string][]hostpoller.WorktreeAgent{}
 	tabs := map[string][]healthfix.Tab{}
 	wt := map[string]dupeWorktree{}
@@ -229,14 +229,13 @@ func worktreesOf(cfg *hostpoller.Config, workers []dupeWorker) []dupeWorktree {
 // never send) with the scrubbed environment the status read uses, and lists
 // the terminals once. An unreachable Orca answers no terminals: the tab half
 // of detection degrades, the report does not.
-func sweepOrcaClient(ctx context.Context, cfg *hostpoller.Config) (*orcaterm.Client, []orcaterm.Terminal) {
+func sweepOrcaClient(ctx context.Context, cfg *hostpoller.Config, scrub []string) (*orcaterm.Client, []orcaterm.Terminal) {
 	bin := cfg.Delivery.OrcaBin
 	if bin == "" {
 		bin = "orca"
 	}
-	// With no key, this still drops the named credential variables.
-	keys, _ := hostkey.ScrubKeys(cfg)
-	client := orcaterm.NewSweepClient(orcaterm.ExecEnv(bin, orcaterm.CallTimeout, hostkey.Scrubbed(os.Environ(), keys)))
+	// scrub is the sweep's own resolution: a second read of the store or key file could fail and drop nothing.
+	client := orcaterm.NewSweepClient(orcaterm.ExecEnv(bin, orcaterm.CallTimeout, hostkey.Scrubbed(os.Environ(), scrub)))
 	terms, err := client.List(ctx)
 	if err != nil {
 		return client, nil
