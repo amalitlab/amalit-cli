@@ -148,7 +148,8 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 		finish = "Finish that move by running it again with --to " + others[0] + from
 	} else {
 		// Each of them would refuse a move to another one.
-		finish = fmt.Sprintf("To finish on one of them, keep one of them, take the worker off the rest (%s) and run this again with --to <that-host>%s", unassign(others), from)
+		finish = fmt.Sprintf("To finish on one of them, take the worker off every one but the one to finish on, with `hadron team host unassign %s --host %s%s` for each, and run this again with --to %s%s",
+			m.row.Id, cmdutil.ShellQuote("<each-other-host>"), scope, cmdutil.ShellQuote("<the-one-to-finish-on>"), from)
 	}
 	// With --to assigned too, a move to another host would be refused as well.
 	if onTarget {

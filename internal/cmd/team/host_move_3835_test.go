@@ -243,7 +243,7 @@ func TestHostMoveRefusalWithTwoOtherHosts3835(t *testing.T) {
 		t.Fatalf("not refused: %v (%s)", err, w.platform.log())
 	}
 	msg := err.Error()
-	for _, say := range []string{"hosts m2, m3", "but the one to finish on", "--to <that-host>", "host unassign wkr1 --host m2", "host unassign wkr1 --host m3"} {
+	for _, say := range []string{"hosts m2, m3", "but the one to finish on", "--to '<the-one-to-finish-on>'", "host unassign wkr1 --host m2", "host unassign wkr1 --host m3"} {
 		if !strings.Contains(msg, say) {
 			t.Errorf("the refusal does not say %q: %v", say, err)
 		}
