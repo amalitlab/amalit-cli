@@ -134,11 +134,13 @@ record ("launched": true) before it exits 5.
 
 Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
-joined to the App; the worker listed in each host's --config, with a
+registered with the App; the worker listed in each host's --config, with a
 launcher_profile on the target; and App management for the assignment writes.
 The --from host must run ` + "`team host run`" + ` with --config. One that takes its
 workers from the platform (no --config) is refused before anything changes: it
 stops reporting a worker once unassigned, so a worker cannot be moved off it.
+This is judged from the --config poller's state file and this user's running
+pollers.
 The source agent is stopped only when it is proven idle: every agent terminal
 in its worktree idle with an empty composer, and every agent process there the
 foreground process of one of those Orca terminals. An agent started outside

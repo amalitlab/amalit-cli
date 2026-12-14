@@ -48,8 +48,12 @@ assigns it. Once the worker is unassigned the server refuses that host's report
 (`WORKER_NOT_FOUND`), so the target could never prove the agent gone, after it
 had been stopped. The report read before the writes cannot see this. The source
 run therefore requires both: the `--config` poller's state file names `--from`,
-and no poller on the machine runs without `--config`. Moving a worker off such a
+and no poller of this user runs without `--config`. Moving a worker off such a
 host is cli#3790.
+
+Not caught: a host that moved to the platform, keeps its old state file, and
+whose platform poller is stopped or runs as another user. Such a run stops the
+agent and the target then refuses for lack of a report.
 
 ## What the receipt proves, and what it does not
 
