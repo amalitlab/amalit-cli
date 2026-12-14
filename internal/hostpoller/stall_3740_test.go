@@ -20,10 +20,15 @@ type fakeStallSource struct {
 	exempt    map[string]bool
 	exemptErr error
 	windows   int
+	// block, when set, holds AlarmWindow until it is closed.
+	block     chan struct{}
 	standings []string
 }
 
 func (f *fakeStallSource) AlarmWindow(context.Context) (time.Duration, error) {
+	if f.block != nil {
+		<-f.block
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.windows++
@@ -251,5 +256,33 @@ func TestTheSkipSet3740(t *testing.T) {
 		if !StallExemptStanding(s) {
 			t.Fatalf("%s is in the skip set", name)
 		}
+	}
+}
+
+// A stalled server read inside a check never holds up the step: the next
+// iteration still runs while it waits (recovery must not block the host loop).
+func TestAStalledWindowReadDoesNotBlockTheStep3740(t *testing.T) {
+	p, ws, wd, src, v := stallPoller(t)
+	src.block = make(chan struct{})
+	ws.page = WakePage{Wakes: []delivery.Wake{alarmWake("id-iris", "ev-1", 0, "stall.no-progress", "id-iris")}}
+	done := make(chan struct{})
+	go func() {
+		if err := p.Step(context.Background()); err != nil {
+			t.Error(err)
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the step waited on the alarm window read")
+	}
+	close(src.block)
+	p.Wait()
+	if got := wd.deliveries(); len(got) != 1 {
+		t.Fatalf("the owner's wake must still be delivered: %+v", got)
+	}
+	if got := v.got(); len(got) != 1 {
+		t.Fatalf("checks after release %+v, want one", got)
 	}
 }

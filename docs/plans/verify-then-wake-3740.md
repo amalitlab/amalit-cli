@@ -14,7 +14,7 @@ When the host poller (`team host run`) reads a due TASK wake whose reason is an 
 
 | Layer | File | Job |
 |---|---|---|
-| Trigger | `internal/hostpoller/stall.go` | Picks out the stall alarms (`stallTargets`), resolves the subject to a recipient on this host, reads the window once per step, and enqueues `checkStall` on the subject's chain. Holds the skip set (`StallExemptStanding`). |
+| Trigger | `internal/hostpoller/stall.go` | Picks out the stall alarms (`stallTargets`), resolves the subject to a recipient on this host, and enqueues `checkStall` on the subject's chain. The window and standing reads happen inside that queued job, so a slow server read never holds up the poller step. Holds the skip set (`StallExemptStanding`). |
 | Verifier | `internal/delivery/stall.go` | Runs under the worker's delivery lock. It reads fresh evidence: the terminal is identified and bound to the worker, the input is empty, there is idle proof, and Orca's `lastOutputAt` is older than the window. Only then does it type the one fixed line (`StallWakeText`). |
 | Server adapter | `internal/cmd/team/host_wakes.go`, `host_stall.go` | Maps `DueTaskReason.alarm` onto `TaskReason.AlarmType` / `SubjectWorkerID`. `hostStallSource` reads the window and one worker's standing. |
 | Wiring | `internal/cmd/team/host_delivery.go` | `wireDelivery` calls `EnableStallChecks`, so the checks run only while wakes are on. |

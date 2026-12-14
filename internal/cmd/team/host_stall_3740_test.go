@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 )
 
@@ -280,5 +281,17 @@ func TestStallSourceSendsNoWorkerSession3740(t *testing.T) {
 		if c.session != "" {
 			t.Fatalf("%s sent session %q, want none", c.op, c.session)
 		}
+	}
+}
+
+// The fallback document is the one an older server accepts: it names no
+// `alarm`, and the full read does. Asserted on the generated operation text,
+// which is what goes on the wire (the captured variables carry no selection).
+func TestTheFallbackDocumentNamesNoAlarm3740(t *testing.T) {
+	if strings.Contains(gen.DueWakesNoAlarm_Operation, "alarm") {
+		t.Fatalf("DueWakesNoAlarm selects alarm:\n%s", gen.DueWakesNoAlarm_Operation)
+	}
+	if !strings.Contains(gen.DueWakes_Operation, "alarm {") {
+		t.Fatalf("DueWakes does not select alarm:\n%s", gen.DueWakes_Operation)
 	}
 }

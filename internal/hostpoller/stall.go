@@ -86,9 +86,7 @@ func (p *Poller) stallStep(ctx context.Context, wakes []delivery.Wake) {
 	if src == nil || v == nil {
 		return
 	}
-	targets := stallTargets(wakes)
-	var window time.Duration
-	for _, t := range targets {
+	for _, t := range stallTargets(wakes) {
 		r, miss := p.resolveRecipient(t.workerID)
 		if miss != missNone {
 			continue
@@ -96,22 +94,22 @@ func (p *Poller) stallStep(ctx context.Context, wakes []delivery.Wake) {
 		if ctx.Err() != nil {
 			return
 		}
-		if window == 0 {
-			var err error
-			if window, err = src.AlarmWindow(ctx); err != nil || window <= 0 {
-				// Without the window nothing is judged: no verdict, and
-				// the next pass reads it again.
-				p.log("stall-check-failed", "", "", "", "reading the App's alarm window failed: "+diagnostic(err))
-				return
-			}
-		}
-		t, r, window := t, r, window
+		t, r := t, r
 		key := fmt.Sprintf("stall:%s:%s", t.workerID, t.alarmEventID)
-		p.enqueue(t.workerID, key, func() { p.checkStall(ctx, src, v, t, r, window) })
+		p.enqueue(t.workerID, key, func() { p.checkStall(ctx, src, v, t, r) })
 	}
 }
 
-func (p *Poller) checkStall(ctx context.Context, src StallSource, v StallVerifier, t stallTarget, r delivery.Recipient, window time.Duration) {
+// checkStall runs on the subject's chain, so the server reads it makes
+// never hold up the poller's step.
+func (p *Poller) checkStall(ctx context.Context, src StallSource, v StallVerifier, t stallTarget, r delivery.Recipient) {
+	window, err := src.AlarmWindow(ctx)
+	if err != nil || window <= 0 {
+		// Without the window nothing is judged: no verdict, and the next
+		// pass reads it again.
+		p.log("stall-check-failed", "", "", "", "reading the App's alarm window failed: "+diagnostic(err))
+		return
+	}
 	exempt, err := src.StallExempt(ctx, t.workerID)
 	if err != nil {
 		// Unknown standing: nothing typed, no verdict.
