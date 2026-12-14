@@ -20,14 +20,19 @@ command, not a human, an old sender or another program. In particular, host-poll
 identity and screen are freshly checked before every clear/submission. Authority
 lookup failures reveal fixed classes only; no server error payload is printed.
 
+Before the last reads that precede any key, push takes the composer lock the
+host poller takes, in the recipient worktree's git directory, and holds it to the
+submit, so the poller cannot type into the composer in between. This is every
+push, an empty composer included. If a delivery pass keeps the lock for five
+seconds, push holds with `delivery-busy`. Where no lock can be made there (no git
+directory, or one that cannot be written) push goes on without it, as the poller
+does.
+
 A draft that opens with one of the deliverer's own prefixes is a delivery line
-the poller typed and may not have submitted. For it, push takes the composer lock
-the poller takes, in the recipient worktree's git directory, before its last read,
-and holds it to the submit; if a delivery pass keeps it for five seconds, push
-holds with `delivery-busy`. Before clearing, it notes the line there, so it stays
-due unless Orca accepts the input that carries it (cli#3822;
-[host delivery](host-delivery.md)). If the note cannot be written, push holds
-with `draft-clear-not-recorded`. Both holds send no key.
+the poller typed and may not have submitted. Before clearing it, push notes it
+in the same directory, so it stays due unless Orca accepts the input that
+carries it (cli#3822; [host delivery](host-delivery.md)). If the note cannot be
+written, push holds with `draft-clear-not-recorded`. Both holds send no key.
 
 ## State machine
 

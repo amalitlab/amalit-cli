@@ -452,7 +452,7 @@ func TestClaimPrecedesTheFinalReadAndTheClear(t *testing.T) {
 	f, e := harness()
 	f.frame.Draft, f.frame.Empty = "draft", false
 	var order []string
-	e.Claim = func(context.Context, string) error {
+	e.Claim = func(context.Context) error {
 		order = append(order, "claim")
 		f.observe = func(*fake) { order = append(order, "read") }
 		return nil
@@ -473,7 +473,7 @@ func TestAnUnclaimedOrUnnotedDraftIsNeverCleared(t *testing.T) {
 		f.frame.Draft, f.frame.Empty = "draft", false
 		refuse := func(context.Context, string) error { return errors.New("no") }
 		if reason == "delivery-busy" {
-			e.Claim = refuse
+			e.Claim = func(context.Context) error { return errors.New("no") }
 		} else {
 			e.BeforeClear = refuse
 		}
@@ -489,7 +489,7 @@ func TestADraftSubmittedBeforeTheClaimIsLeftAlone(t *testing.T) {
 	f, e := harness()
 	f.frame.Draft, f.frame.Empty = "draft", false
 	noted := false
-	e.Claim = func(context.Context, string) error {
+	e.Claim = func(context.Context) error {
 		f.frame.Draft, f.frame.Empty = "", true
 		return nil
 	}

@@ -218,8 +218,8 @@ record written from it then is.
   worktree's git directory, which each finds from the terminal.
   - **A composer lock** (`hadron-composer.lock`, the worker lock's own stale
     rules). A deliverer holds it from the screen read it judges on to the
-    receipt and the confirming read; push holds it from before its last read to
-    its submit. So neither acts on a composer the other is changing. A
+    receipt and the confirming read; every push holds it from before its last
+    reads to its submit, whatever the composer holds. So neither acts on a composer the other is changing. A
     deliverer that finds it held defers (`push-in-progress`); push waits up to
     five seconds, then holds with `delivery-busy`.
   - **A note** (`hadron-team-push-erase.json`), written under the lock before
@@ -231,7 +231,9 @@ record written from it then is.
     stops delivery (`records-unwritable`), or every later line would be marked
     and typed again.
   - **Limits:** a poller from before this change takes no lock and reads no
-    note; a worktree served by two state directories marks only the one that
+    note; where the lock cannot be made, neither side takes it; if both the
+    write that marks a note arrived and its removal fail, the line is typed
+    again; a worktree served by two state directories marks only the one that
     reads the note first; an accepted submit that never reaches the agent is
     acked unseen, as the deliverer's own would be.
 - **The retype relies on send order, which Orca gives only for acknowledged
