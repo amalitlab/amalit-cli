@@ -195,6 +195,10 @@ func TestRedactErrSaysAHostNameDidNotResolve(t *testing.T) {
 	if strings.Contains(got, "S3CRET") || strings.Contains(got, "X-Amz-Signature") {
 		t.Errorf("leaks: %q", got)
 	}
+	// The name is the request's own host, printed from our text, not the error's.
+	if !strings.Contains(got, "lookup nohost.invalid: no such host") {
+		t.Errorf("want the fixed lookup text: %q", got)
+	}
 	// The bare error (no OpError around it) prints the same diagnosis.
 	if got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: dns}, raw).Error(); !strings.Contains(got, "no such host") {
 		t.Errorf("a bare DNS error was not named: %q", got)
@@ -226,5 +230,29 @@ func TestRedactErrFailClosedBranches(t *testing.T) {
 	op := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("http://u:S3CRET@h/")}
 	if got := wrap(op); strings.Contains(got, "S3CRET") || !strings.Contains(got, "dial tcp: network error") {
 		t.Errorf("op error: %q", got)
+	}
+}
+
+// A lookup error whose name or text did not come from the request URL (a
+// malformed proxy URL, a redirect) prints no part of either (cli#3851, QA F1
+// and SEC F1/F2).
+func TestRedactErrDNSBranchPrintsOnlyFixedText(t *testing.T) {
+	const raw = "http://h.example/key?k=S3CRET"
+	for name, de := range map[string]*net.DNSError{
+		"proxy userinfo as the name": {Err: "no such host", Name: "S3CRETpiece", IsNotFound: true},
+		"text quoting a URL":         {Err: "see http://u:S3CRET@h/", Name: "h.example", IsNotFound: true},
+		"name and text quoting":      {Err: "x S3CRET", Name: "u:S3CRET@h.example"},
+	} {
+		op := &net.OpError{Op: "dial", Net: "tcp", Err: de}
+		got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: op}, raw).Error()
+		if strings.Contains(got, "S3CRET") {
+			t.Errorf("%s: leaks: %q", name, got)
+		}
+	}
+	// A lookup for another host still says the lookup failed.
+	de := &net.DNSError{Err: "no such host", Name: "proxy.example", IsNotFound: true}
+	got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: de}, raw).Error()
+	if !strings.Contains(got, "no such host") || strings.Contains(got, "proxy.example") {
+		t.Errorf("another host: %q", got)
 	}
 }

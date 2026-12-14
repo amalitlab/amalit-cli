@@ -80,12 +80,12 @@ func RedactErr(err error, raw string, trusted ...error) error {
 	named := Redact(raw)
 	cause := withheld
 	if named != Unreadable {
-		cause = safeCause(ue.Err, trusted)
+		cause = safeCause(ue.Err, trusted, requestHost(raw))
 	}
 	return &redactedErr{msg: named + ": " + cause, err: err}
 }
 
-func safeCause(cause error, trusted []error) string {
+func safeCause(cause error, trusted []error, host string) string {
 	for _, t := range trusted {
 		if errors.Is(cause, t) {
 			return cause.Error()
@@ -98,7 +98,7 @@ func safeCause(cause error, trusted []error) string {
 	// the OpError branch below would otherwise hide that the name did not resolve.
 	var de *net.DNSError
 	if errors.As(cause, &de) {
-		return de.Error()
+		return dnsText(de, host)
 	}
 	// A dial failure is printed from its parts, never from OpError.Error() or its
 	// wrapped error's text, which could carry anything: the operation, the
@@ -112,6 +112,36 @@ func safeCause(cause error, trusted []error) string {
 		return oe.Op + " " + oe.Net + ": network error"
 	}
 	return withheld
+}
+
+// requestHost is the lowercased host name of raw, without a port, or "".
+func requestHost(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u == nil {
+		return ""
+	}
+	return strings.ToLower(u.Hostname())
+}
+
+// dnsText prints a lookup failure from fixed phrases. The looked-up name comes
+// from the resolver, not from the URL shown: a proxy setting or a redirect can
+// name another host, and a malformed proxy URL can put part of its userinfo
+// there (cli#3851, QA F1). The name is printed only when it is the request's own
+// host, which the message names anyway; nothing from the error's text is used.
+func dnsText(de *net.DNSError, host string) string {
+	reason := "lookup failed"
+	switch {
+	case de.IsNotFound:
+		reason = "no such host"
+	case de.IsTimeout:
+		reason = "timed out"
+	case de.IsTemporary:
+		reason = "temporary failure"
+	}
+	if host != "" && strings.EqualFold(strings.TrimSuffix(de.Name, "."), host) {
+		return "lookup " + host + ": " + reason
+	}
+	return "lookup of another host (a proxy or redirect) failed: " + reason
 }
 
 // unreadable is the one check Redact and IsPlain share (cli#3823): no host, or
