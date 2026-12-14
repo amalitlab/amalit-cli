@@ -67,7 +67,6 @@ func TestNearCodexSplashIsNotIdle3864(t *testing.T) {
 		"text below the art":          slices.Insert(slices.Clone(base), at, "  that was the art"),
 		"text inside the art":         slices.Insert(slices.Clone(base), 8, "  ⣿⣿ half way"),
 		"art after a finished answer": slices.Concat([]string{"• Printed the logo:"}, art, base[at:]),
-		"header and path, no art":     slices.Concat(base[:2], []string{"  quoted"}, base[at:]),
 	}
 	for name, tail := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -75,6 +74,17 @@ func TestNearCodexSplashIsNotIdle3864(t *testing.T) {
 				t.Errorf("IdleProof = idle %q, want it held", reason)
 			}
 		})
+	}
+}
+
+// With no art the splash rule claims nothing: the header is read by the rule
+// that read it before.
+func TestCodexHeaderWithoutArtIsReadAsBefore3864(t *testing.T) {
+	base := tryHintScreen(t, "codex-fresh").Tail
+	at := codexPromptRow(t, base)
+	tail := slices.Concat(base[:2], base[at:])
+	if live, reason := IdleProof(tail, "codex"); live != Idle || reason != "completed-turn" {
+		t.Errorf("IdleProof = %q %q, want idle completed-turn", live, reason)
 	}
 }
 
