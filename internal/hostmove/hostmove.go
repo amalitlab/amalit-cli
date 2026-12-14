@@ -168,6 +168,8 @@ type TargetDeps struct {
 	Wait   func(context.Context) error
 	// AwaitBinding returns once dir is bound to the session, or errs.
 	AwaitBinding func(ctx context.Context, dir, sessionID string) error
+	// BindingAdvice says how to clear a binding an earlier move left in dir.
+	BindingAdvice func(dir string) string
 
 	// The rest is for a receipt with SourceAssigned (hadron-cli#3790).
 
@@ -484,7 +486,11 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 			}
 		}
 		if !replace {
-			return none, refuse(Conflict, "the target worktree is bound to this session but no agent runs in it: start one there (`team host run` relaunches it in APPLY sweep mode)")
+			msg := "the target worktree is bound to this session but no agent runs in it: start one there (`team host run` relaunches it in APPLY sweep mode)"
+			if !r.SourceAssigned && d.BindingAdvice != nil {
+				msg += d.BindingAdvice(dir)
+			}
+			return none, refuse(Conflict, msg)
 		}
 		stale = bound
 	}

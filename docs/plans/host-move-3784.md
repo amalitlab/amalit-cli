@@ -104,6 +104,13 @@ assignment is gone is the normal end; any other refusal ends the run.
 The saved receipt is what lets the target run again after the unassign, when
 the source can report no more. It is removed once the agent has bound.
 
+The printed commands name the run's App and server, so they work from a shell
+with no binding. A receipt that cannot be printed ends the run like any other
+early end.
+
+A target run after a `--config` source does not replace a binding an earlier
+move left there: it refuses, naming the file, as #3784 did.
+
 Not covered: a target that takes its workers from the platform (the target half
 needs `--config`, as before). If the source run is interrupted before it sees
 the takeover, its binding stays; remove it before moving the worker back there.

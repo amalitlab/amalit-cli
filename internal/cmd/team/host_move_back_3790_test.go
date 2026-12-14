@@ -631,7 +631,7 @@ func TestHostMoveBackSourceWhoseOutputFailsSaysHowToUndo3790(t *testing.T) {
 }
 
 // The commands a source run prints work from a shell with no binding: each
-// names the App and server this run used.
+// names the App and the server.
 func TestHostMoveBackCommandsNameTheAppAndServer3790(t *testing.T) {
 	w := newBackWorld(t)
 	w.text = true
@@ -639,7 +639,8 @@ func TestHostMoveBackCommandsNameTheAppAndServer3790(t *testing.T) {
 	if err == nil {
 		t.Fatal("no error")
 	}
-	scope := " --app hrn:app:example.com:team --server " + cmdutil.ShellQuote(w.url)
+	// The App is the worker's and the server the credential's, not as typed.
+	scope := " --app app1 --server " + cmdutil.ShellQuote(w.url)
 	for _, want := range []string{
 		"team host unassign wkr1 --host m1" + scope,
 		"team worker leave-alone wkr1 --off" + scope,

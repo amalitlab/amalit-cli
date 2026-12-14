@@ -54,11 +54,16 @@ func RemoveBinding(worktree, workerID, sessionID string) error {
 	if worker != workerID || session != sessionID {
 		return errors.New("the worktree's session binding names another worker or session, so it was left")
 	}
+	return os.Remove(BindingPath(worktree))
+}
+
+// BindingPath is the file that holds worktree's session binding.
+func BindingPath(worktree string) string {
 	dir, state := bindingDir(worktree)
 	if state == bindingDirPlain {
 		dir = filepath.Join(worktree, plainCacheName)
 	}
-	return os.Remove(filepath.Join(dir, bindingFileName))
+	return filepath.Join(dir, bindingFileName)
 }
 
 // moveLockFileName is held by one `team host move` target run over a worktree

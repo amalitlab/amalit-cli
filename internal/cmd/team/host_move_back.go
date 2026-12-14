@@ -47,21 +47,23 @@ func backHoldReason(from, sessionID string) string {
 
 // joinedHostClient speaks as the host --from with its stored key. Holding that
 // credential is also what says this machine is the joined host.
-func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client, error) {
+// It also returns the server stored with the credential.
+func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client, string, error) {
 	server, err := f.Server()
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	entries, err := hostcred.Load()
 	if err != nil {
-		return nil, exitcode.New(exitcode.Error, err)
+		return nil, "", exitcode.New(exitcode.Error, err)
 	}
 	for _, e := range entries {
 		if e.HostID == hostID && e.AppID == appID && auth.Host(e.Server) == auth.Host(server) {
-			return api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
+			client, err := api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
+			return client, e.Server, err
 		}
 	}
-	return nil, exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for --from in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml")
+	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for --from in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml")
 }
 
 // joinedTree builds, from the source assignment and Orca's lists, the config a
@@ -208,7 +210,8 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		code = exitcode.Cancelled
 	}
-	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s`, then `hadron team worker leave-alone %s --off` (leave a mark somebody else set)", err, m.row.Id, m.o.to, m.row.Id)
+	scope := m.scopeFlags()
+	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)
 }
 
 func (m *hostMover) unassignTarget(ctx context.Context) error {
@@ -385,4 +388,14 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 		}
 		return nil
 	}
+}
+
+// scopeFlags name this run's App and server in a command it prints, which may
+// be run from a shell with no binding. Neither is the typed value: the App is
+// the worker's, and the server is the one stored with the host credential.
+func (m *hostMover) scopeFlags() string {
+	if m.hostClient == nil {
+		return ""
+	}
+	return " --app " + cmdutil.ShellQuote(output.SafeCell(m.row.AppId)) + " --server " + cmdutil.ShellQuote(output.SafeCell(m.server))
 }

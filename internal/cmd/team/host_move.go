@@ -160,8 +160,10 @@ A first run that stops nothing (the agent turned busy) removes the target
 assignment again, then its own mark.
 A target run that fails after removing the assignment is safe to run again on
 the same machine. A move leaves the worker's session binding in the worktree it
-left; a move back onto it replaces that binding, and the joined source removes
-its own once the target has taken over. If the first run ends without a takeover, run it again, or
+left. A move back from a joined source replaces that binding; a target run
+after a --config source refuses it and names the file to remove. The joined
+source removes its own once the target has taken over. If the first run ends
+without a takeover, run it again, or
 give the worker back with ` + "`team host unassign <worker> --host <to>`" + ` and only
 then ` + "`team worker leave-alone <worker> --off`" + `.
 
@@ -296,7 +298,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 	}
 	m := &hostMover{f: f, o: o, cfg: cfg, client: client, appRef: scope.Ref, row: row}
 	if joined {
-		if m.hostClient, err = joinedHostClient(f, row.AppId, o.from); err != nil {
+		if m.hostClient, m.server, err = joinedHostClient(f, row.AppId, o.from); err != nil {
 			return err
 		}
 	} else {
@@ -355,10 +357,13 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 			if joined {
 				now = "While this command keeps running"
 			}
-			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. %s, on host %s:\n  hadron team host move %s --from %s --to %s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses)\n",
-				now, o.to, row.Id, o.from, o.to, data)
+			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. %s, on host %s:\n  hadron team host move %s --from %s --to %s%s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses)\n",
+				now, o.to, row.Id, o.from, o.to, m.scopeFlags(), data)
 			return err
 		}); err != nil {
+			if m.held {
+				return m.endedEarly(ctx, moveError(err))
+			}
 			return err
 		}
 		if joined {
@@ -477,6 +482,8 @@ type hostMover struct {
 	worker hostpoller.WorkerConfig
 	// hostClient speaks with the joined source host's own key; nil otherwise.
 	hostClient graphql.Client
+	// server is where the joined source's credential was issued.
+	server string
 	// sessionID is the moved session, known to a joined source once held.
 	sessionID string
 	// held: this run holds the worker and has not released it.
@@ -923,6 +930,9 @@ func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) ([]strin
 func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
 	reportDeadline := m.reportClock()
 	d := hostmove.TargetDeps{
+		BindingAdvice: func(dir string) string {
+			return ", or, if an earlier move off this host left that binding, remove " + cmdutil.ShellQuote(output.SafeLine(delivery.BindingPath(dir), 500)) + " and run this again"
+		},
 		Here: func(context.Context) error {
 			state, err := hostpoller.LoadState(m.cfg.StateFile)
 			if err != nil {
