@@ -108,7 +108,9 @@ func doctorRelaunchFacts(ctx context.Context, env hostDoctorEnv) (bus, scope doc
 		subjects = append(subjects, subject{"this shell (no host poller of this user is running)", env.ShellEnv})
 	}
 
-	proven, without := []string{}, []string{}
+	// proven answered; unanswered failed for another reason, which shows
+	// neither a working bus nor a missing one.
+	proven, without, unanswered := []string{}, []string{}, []string{}
 	var raw []byte
 	var listErr error
 	for _, s := range subjects {
@@ -119,8 +121,11 @@ func doctorRelaunchFacts(ctx context.Context, env hostDoctorEnv) (bus, scope doc
 			without = append(without, s.name)
 			continue
 		}
-		proven = append(proven, s.name)
-		raw, listErr = out, err
+		if err != nil {
+			unanswered, listErr = append(unanswered, s.name), err
+			continue
+		}
+		proven, raw = append(proven, s.name), out
 	}
 
 	switch {
@@ -131,18 +136,19 @@ func doctorRelaunchFacts(ctx context.Context, env hostDoctorEnv) (bus, scope doc
 	case len(unread) > 0:
 		bus.Status = "UNKNOWN"
 		bus.Reason = doctorStr("the environment of " + strings.Join(unread, ", ") + " could not be read")
+	case len(unanswered) > 0:
+		bus.Status = "UNKNOWN"
+		bus.Reason = doctorStr("systemctl --user failed in " + strings.Join(unanswered, ", "))
 	default:
 		bus.Value = doctorStr("in " + strings.Join(proven, ", "))
 	}
 
-	if len(proven) == 0 {
-		return bus, scope
-	}
 	switch {
 	case listErr != nil:
 		scope.Status = "MISSING"
 		scope.Reason = doctorStr("the user scopes could not be listed: " + listErr.Error())
 		scope.Fix = doctorStr("make `systemctl --user list-units` work for this user (relaunch needs systemd user units)")
+	case len(proven) == 0: // no bus to ask
 	case !oneRunningDaemonScope(string(raw)):
 		scope.Status = "MISSING"
 		scope.Reason = doctorStr("relaunch needs exactly one running orca-daemon-*.scope of this user")

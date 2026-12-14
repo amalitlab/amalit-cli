@@ -82,6 +82,14 @@ func TestDoctorRequiresExactlyOneDaemonScope3783(t *testing.T) {
 			if scope["status"] != tc.status || (code == 0) != (tc.status == "FOUND") {
 				t.Fatalf("exit %d, scope = %v", code, scope)
 			}
+			// A listing that failed for another reason does not show the bus works.
+			wantBus := "FOUND"
+			if name == "fail" {
+				wantBus = "UNKNOWN"
+			}
+			if bus := facts3783(t, out)["user bus"]; bus["status"] != wantBus {
+				t.Fatalf("user bus = %v, want %s", bus, wantBus)
+			}
 		})
 	}
 }
