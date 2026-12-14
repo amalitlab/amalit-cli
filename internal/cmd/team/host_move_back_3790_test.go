@@ -138,7 +138,7 @@ func TestHostMoveBackFromAJoinedHost3790(t *testing.T) {
 		}
 	}
 	// Nothing has removed the source assignment: the source still reports.
-	if got, want := strings.Join(w.platform.writes(), " "), "TeamHostAssignWithProfile SetWorkerLeaveAlone(true)"; got != want {
+	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile"; got != want {
 		t.Fatalf("source writes = %q, want %q", got, want)
 	}
 	if len(w.procs.stopped) != 1 || w.procs.stopped[0] != w.source.tree {
@@ -146,7 +146,14 @@ func TestHostMoveBackFromAJoinedHost3790(t *testing.T) {
 	}
 
 	before := len(w.ops())
-	w.procs.bindAs = func() { w.target.bind(t) }
+	// An earlier move off this host left its binding behind.
+	w.target.bind(t)
+	w.procs.bindAs = func() {
+		if _, err := os.Stat(w.target.binding()); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("launched into a worktree still bound: %v", err)
+		}
+		w.target.bind(t)
+	}
 	out, err := w.run("--config", w.target.config, "--receipt", receiptPath, "--yes")
 	if err != nil {
 		t.Fatalf("target: %v (%v)", err, w.ops())
@@ -183,6 +190,11 @@ func TestHostMoveBackFromAJoinedHost3790(t *testing.T) {
 		if key != "Bearer hdr_app_joinedhostkey" {
 			t.Fatalf("a report was not sent with the host key")
 		}
+	}
+	// The source's binding goes with the takeover, so a later move back onto
+	// this host finds nothing its poller would relaunch.
+	if _, err := os.Stat(w.source.binding()); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the source binding stayed: %v", err)
 	}
 	if len(w.procs.launched) != 1 || w.procs.launched[0].Dir != w.target.tree || !strings.Contains(out, `"sessionId": "s1"`) || !strings.Contains(out, `"launched": true`) {
 		t.Fatalf("launched %v out %s", w.procs.launched, out)
@@ -367,7 +379,11 @@ func TestHostMoveBackReleasesItsHoldWhenNothingWasStopped3790(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.Conflict || len(w.procs.stopped) != 0 {
 		t.Fatalf("err %v stopped %v", err, w.procs.stopped)
 	}
-	if got, want := strings.Join(w.platform.writes(), " "), "TeamHostAssignWithProfile SetWorkerLeaveAlone(true) SetWorkerLeaveAlone(false)"; got != want {
+	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile SetWorkerLeaveAlone(false)"; got != want {
 		t.Fatalf("writes = %q, want %q", got, want)
 	}
+}
+
+func (m moveMachine) binding() string {
+	return filepath.Join(m.tree, ".git", "hadron-team-session.json")
 }
