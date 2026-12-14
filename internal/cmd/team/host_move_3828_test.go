@@ -262,3 +262,66 @@ func TestHostMoveHoldsNoCredentialForAnotherHostOrApp3828(t *testing.T) {
 		})
 	}
 }
+
+// With no assignment left on the source either, its agent may still run and only
+// the mark keeps the next assignment from launching a second one, so it stays
+// and the message says how to go on under it.
+func TestHostMoveKeepsTheMarkWhenNoAssignmentIsLeft3828(t *testing.T) {
+	restore := "`hadron team host assign wkr1 --host m1 --workdir repo/iris --family codex --app app1"
+	check := func(t *testing.T, p *movePlatform, err error) {
+		t.Helper()
+		if exitcode.FromError(err) != exitcode.Conflict || !p.held {
+			t.Fatalf("err %v held %t (%s)", err, p.held, p.log())
+		}
+		msg := err.Error()
+		for _, want := range []string{"was removed while this run was under way", "stays marked leave-alone", restore, "--from-workdir repo/iris"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("missing %q in: %s", want, msg)
+			}
+		}
+		for _, bad := range []string{"its assignment and the hold were left", "host unassign"} {
+			if strings.Contains(msg, bad) {
+				t.Errorf("says %q: %s", bad, msg)
+			}
+		}
+	}
+	// An earlier run unassigned the source and did not stop its agent.
+	t.Run("a repeat run", func(t *testing.T) {
+		p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+			rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
+		m := newMoveMachine(t)
+		m.bind(t)
+		procs := seamMove(t, m.tree, stepIdle)
+		url := p.serve(t).URL
+		args := []string{"--config", m.config, "--report-timeout", "50ms", "--yes"}
+		if _, err := runMove(t, url, args...); err == nil || p.assigned["orca1"] || !p.held {
+			t.Fatalf("setup: err %v (%s)", err, p.log())
+		}
+		p.deafAfterUnassign, p.terminal = false, ""
+		p.onHold = func() { p.assigned["m1"] = false }
+		args = append(args, "--from-workdir", "repo/iris")
+		_, err := runMove(t, url, args...)
+		check(t, p, err)
+		if len(procs.stopped) != 0 {
+			t.Errorf("stopped %v", procs.stopped)
+		}
+		// What the message says to do finishes the move.
+		p.onHold, p.assigned["m1"] = nil, true
+		if _, err := runMove(t, url, args...); err != nil || p.held || len(procs.stopped) != 1 {
+			t.Errorf("err %v held %t stopped %v (%s)", err, p.held, procs.stopped, p.log())
+		}
+	})
+	t.Run("both removed during the run", func(t *testing.T) {
+		p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+			rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}}
+		p.onHold = func() { p.assigned["orca1"], p.assigned["m1"] = false, false }
+		m := newMoveMachine(t)
+		m.bind(t)
+		procs := seamMove(t, m.tree, stepIdle)
+		_, err := runMove(t, p.serve(t).URL, "--config", m.config, "--yes")
+		check(t, p, err)
+		if len(procs.stopped) != 0 {
+			t.Errorf("stopped %v", procs.stopped)
+		}
+	})
+}
