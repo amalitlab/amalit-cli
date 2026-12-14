@@ -3,6 +3,7 @@ package urlsec
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -119,7 +120,7 @@ func TestRedactErrKeepsClassificationAndWithholdsOtherCauses(t *testing.T) {
 	if got := RedactErr(&url.Error{Op: "Get", URL: "http://h.example", Err: own}, "http://h.example", own); !strings.Contains(got.Error(), "our own words") {
 		t.Fatalf("a trusted cause was dropped: %v", got)
 	}
-	// A dial failure prints its address and reason.
+	// A dial failure prints its operation, network and errno.
 	op := &net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}
 	if got := RedactErr(&url.Error{Op: "Get", URL: "http://h.example", Err: op}, "http://h.example"); !strings.Contains(got.Error(), "connection refused") {
 		t.Fatalf("a dial failure was dropped: %v", got)
@@ -177,5 +178,53 @@ func TestRedactErrUnreadableURLWithholdsEvenASafeCause(t *testing.T) {
 	got := RedactErr(err, "https://user:123/S3CRET@h")
 	if strings.Contains(got.Error(), "S3CRET") || strings.Contains(got.Error(), "deadline") {
 		t.Fatalf("a safe cause was printed for an unreadable URL: %v", got)
+	}
+}
+
+// A real lookup failure reaches RedactErr as a *net.DNSError wrapped in a
+// *net.OpError; the DNS branch must see it first, so the message says the name
+// did not resolve (cli#3851 item 6). Synthetic URL only.
+func TestRedactErrSaysAHostNameDidNotResolve(t *testing.T) {
+	const raw = "http://u:S3CRET@nohost.invalid/key?X-Amz-Signature=S3CRET"
+	dns := &net.DNSError{Err: "no such host", Name: "nohost.invalid", IsNotFound: true}
+	op := &net.OpError{Op: "dial", Net: "tcp", Err: dns}
+	got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: op}, raw).Error()
+	if !strings.Contains(got, "no such host") {
+		t.Errorf("the lookup failure was not named: %q", got)
+	}
+	if strings.Contains(got, "S3CRET") || strings.Contains(got, "X-Amz-Signature") {
+		t.Errorf("leaks: %q", got)
+	}
+	// The bare error (no OpError around it) prints the same diagnosis.
+	if got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: dns}, raw).Error(); !strings.Contains(got, "no such host") {
+		t.Errorf("a bare DNS error was not named: %q", got)
+	}
+}
+
+// The branches that print a cause fail closed: each is pinned so a change that
+// widens one shows up (cli#3851 item 5).
+func TestRedactErrFailClosedBranches(t *testing.T) {
+	const raw = "http://u:S3CRET@h.example/?k=S3CRET"
+	wrap := func(cause error, trusted ...error) string {
+		return RedactErr(&url.Error{Op: "Get", URL: raw, Err: cause}, raw, trusted...).Error()
+	}
+	for name, cause := range map[string]error{"deadline": context.DeadlineExceeded, "canceled": context.Canceled} {
+		if got := wrap(cause); !strings.Contains(got, cause.Error()) || strings.Contains(got, "S3CRET") {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	// A trusted error matches by errors.Is, so a wrapped one prints; an
+	// untrusted look-alike with the same text does not.
+	trusted := errors.New("redirect refused")
+	if got := wrap(fmt.Errorf("hop 3: %w", trusted), trusted); !strings.Contains(got, "redirect refused") {
+		t.Errorf("a wrapped trusted cause was dropped: %q", got)
+	}
+	if got := wrap(errors.New("redirect refused http://u:S3CRET@h/"), trusted); strings.Contains(got, "S3CRET") || !strings.Contains(got, withheld) {
+		t.Errorf("an untrusted look-alike printed: %q", got)
+	}
+	// An OpError with a non-errno cause prints from its parts only.
+	op := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("http://u:S3CRET@h/")}
+	if got := wrap(op); strings.Contains(got, "S3CRET") || !strings.Contains(got, "dial tcp: network error") {
+		t.Errorf("op error: %q", got)
 	}
 }
