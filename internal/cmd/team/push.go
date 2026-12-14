@@ -31,6 +31,21 @@ import (
 // The runner has no retry. Do not use orcaterm.Client.Send: it may retry an ambiguous send.
 var pushRunner = func() orcaterm.Runner { return orcaterm.Exec("orca", 5*time.Second) }
 
+// The engine's clock, variables only so a test can pass the draft waits.
+var (
+	pushNow   = time.Now
+	pushSleep = func(ctx context.Context, d time.Duration) error {
+		timer := time.NewTimer(d)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timer.C:
+			return nil
+		}
+	}
+)
+
 func newCmdTeamPush(f *cmdutil.Factory) *cobra.Command {
 	var text, file string
 	var seq int
@@ -141,16 +156,7 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 		if err != nil {
 			return exitcode.Newf(exitcode.Error, "push lock directory unavailable")
 		}
-		e := guardedpush.Engine{Now: time.Now, Sleep: func(ctx context.Context, d time.Duration) error {
-			timer := time.NewTimer(d)
-			defer timer.Stop()
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-timer.C:
-				return nil
-			}
-		}, Observe: func(ctx context.Context) (guardedpush.Frame, error) {
+		e := guardedpush.Engine{Now: pushNow, Sleep: pushSleep, Observe: func(ctx context.Context) (guardedpush.Frame, error) {
 			if !pushSenderCurrent(ctx, client, f, b) {
 				return guardedpush.Frame{}, errPushUnknown
 			}
