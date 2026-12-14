@@ -114,8 +114,8 @@ move left there: it refuses, naming the file, as #3784 did.
 A source run that stops nothing undoes only its own target assignment: one the
 target already had stays, and the mark with it. `--report-for` bounds the calls
 as well as the pauses. The stored credential must name the selected server's
-endpoint, and a server URL with userinfo, a query or a fragment is left out of
-printed commands. The server has no conditional leave-alone clear, so a mark
+endpoint, and a server URL with userinfo, a query or a fragment is never
+printed: the commands carry a placeholder to replace. The server has no conditional leave-alone clear, so a mark
 somebody else writes between the command's read and its clear is lost with it.
 
 Not covered: a target that takes its workers from the platform (the target half

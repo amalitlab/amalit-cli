@@ -404,9 +404,11 @@ func (m *hostMover) scopeFlags() string {
 	}
 	flags := " --app " + cmdutil.ShellQuote(output.SafeCell(m.row.AppId))
 	// Userinfo, a query or a fragment can carry a secret, and a URL with them
-	// cut off names another endpoint: print no --server then.
+	// cut off names another endpoint. Without --server the command would act on
+	// the default one, so it gets a placeholder that fails as it stands.
+	server := "<the-server-URL-this-run-used>"
 	if u, err := url.Parse(m.server); err == nil && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" {
-		flags += " --server " + cmdutil.ShellQuote(output.SafeCell(m.server))
+		server = output.SafeCell(m.server)
 	}
-	return flags
+	return flags + " --server " + cmdutil.ShellQuote(server)
 }
