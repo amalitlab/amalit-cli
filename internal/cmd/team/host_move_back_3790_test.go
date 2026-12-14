@@ -810,18 +810,24 @@ func TestHostMoveBackGoesOnOnceAReportIsStored3790(t *testing.T) {
 	w.platform.assigned["m1"], w.platform.held, w.procs.agents = true, true, 0
 	w.platform.heldReason = backHoldReason("orca1", "s1")
 	w.platform.sent, w.platform.storedAt = 1, time.Now().UTC().Add(-time.Second)
-	// The source starts reporting only after the target run is under way.
-	timer := time.AfterFunc(100*time.Millisecond, func() {
-		w.platform.mu.Lock()
-		defer w.platform.mu.Unlock()
-		w.platform.sent, w.platform.storedAt = 2, time.Now().UTC()
-	})
-	t.Cleanup(func() { timer.Stop() })
+	// The source reports again only once the target run has read the old
+	// report twice: the read it measures "new" from, and one it must pass over.
+	// Stored on a timer instead, the fresh one could be there before either
+	// (hadron-cli#3828).
+	reads, stale := 0, 0
+	w.platform.onTerminalRead = func() {
+		if reads++; reads == 3 {
+			w.platform.sent, w.platform.storedAt = 2, time.Now().UTC()
+		}
+		if w.platform.sent == 1 {
+			stale++
+		}
+	}
 	w.procs.bindAs = func() { w.target.bind(t) }
 	if _, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes"); err != nil {
 		t.Fatalf("%v (%v)", err, w.ops())
 	}
-	if len(w.procs.launched) != 1 {
-		t.Fatalf("launched %v", w.procs.launched)
+	if stale != 2 || len(w.procs.launched) != 1 {
+		t.Fatalf("read the old report %d times, launched %v", stale, w.procs.launched)
 	}
 }
