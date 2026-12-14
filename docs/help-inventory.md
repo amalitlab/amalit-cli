@@ -587,7 +587,7 @@ section between the markers.
 | `team init` |  |  | y | #1054 | 28b798b2fe94 |  | unread |  |
 | `team metrics` |  |  | y | #1054 | 648a01704e51 |  | unread |  |
 | `team pause` |  |  | y | #1054 | b2d114ef7480 |  | unread |  |
-| `team push` |  |  | y | #1054 | 6e5ad02f903e |  | unread |  |
+| `team push` |  |  | y | #1054 | c9fcf12da915 |  | unread |  |
 | `team register` |  |  | y | #1054 | a08dab810ed4 |  | unread |  |
 | `team register attendee` |  |  | y | #1054 | 104fc75c5c6e |  | unread |  |
 | `team register candidates` |  |  | y | #1054 | cf0d17f1f8c0 |  | unread |  |

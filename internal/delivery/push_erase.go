@@ -77,7 +77,8 @@ func ClaimComposer(worktree string) (release func(), err error) {
 
 // claimComposers claims every worktree a recipient's terminal may be in. busy:
 // one is held, and nothing may be read or typed. A worktree where no lock can be
-// made is left unclaimed: push cannot claim it either, and sends no key there.
+// made is left unclaimed: push cannot claim it either, goes on without the claim
+// too, and clears no delivery line there.
 func claimComposers(worktrees []string) (release func(), busy bool) {
 	var held []func()
 	release = func() {

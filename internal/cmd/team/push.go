@@ -66,8 +66,9 @@ cannot prove how to clear that interface, it holds and sends nothing. A draft
 that is the host poller's own delivery line is first noted in the recipient
 worktree's git directory: if Orca then does not take the input carrying it, the
 poller delivers it again. If that note cannot be written, nothing is sent.
-The poller and push take turns at that terminal: while the poller is acting on it,
-push waits up to five seconds, then holds with nothing sent.
+The poller and push take turns at that terminal, whatever its input holds: while
+the poller is acting on it, push waits up to five seconds, then holds with reason
+delivery-busy (exit 10) and nothing sent.
 It needs fresh on-screen evidence that this attempt's turn started; an accepted send
 receipt alone is not confirmation. It never resends and never presses Enter again.
 
