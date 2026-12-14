@@ -324,6 +324,14 @@ func TestHostMoveBackRefusesBeforeAnyWrite3790(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, code: exitcode.NotFound, says: "not the host it runs on"},
+		"not in the source registration": {arrange: func(_ *testing.T, w *backWorld) { w.platform.unlisted = true }, code: exitcode.Conflict, says: "registration"},
+		"host key refused":               {arrange: func(_ *testing.T, w *backWorld) { w.platform.refuseHostKey = true }, code: exitcode.AuthRequired, says: "stored key"},
+		"credential for another App": {arrange: func(t *testing.T, w *backWorld) {
+			putJoinedCredential(t, w.url, "app2")
+		}, code: exitcode.NotFound, says: "host credential"},
+		"credential for another server": {arrange: func(t *testing.T, _ *backWorld) {
+			putJoinedCredential(t, "https://other.example.com", "app1")
+		}, code: exitcode.NotFound, says: "host credential"},
 		"--from-workdir": {args: []string{"--from-workdir", "repo/iris"}, code: exitcode.Usage, says: "--from-workdir"},
 		"--report-for 0": {args: []string{"--report-for", "0s"}, code: exitcode.Usage, says: "--report-for"},
 	} {
@@ -496,5 +504,105 @@ func TestHostMoveBackUndoesAMarkWhoseReplyWasLost3790(t *testing.T) {
 	}
 	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) SetWorkerLeaveAlone(false)"; got != want || w.platform.held || len(w.procs.stopped) != 0 {
 		t.Fatalf("writes = %q held %t stopped %v", got, w.platform.held, w.procs.stopped)
+	}
+}
+
+// The target removes the source assignment only while the source is held and
+// its own worktree is still empty, before the wait for the report and after it.
+func TestHostMoveBackTargetRechecksBeforeItUnassigns3790(t *testing.T) {
+	for name, tc := range map[string]struct {
+		arrange func(*backWorld)
+		says    string
+		reads   bool // whether it got as far as reading the source's report
+	}{
+		"not held": {arrange: func(w *backWorld) { w.platform.held = false }, says: "leave-alone"},
+		"released during the wait": {arrange: func(w *backWorld) {
+			w.platform.onTerminalRead = func() { w.platform.held = false }
+		}, says: "leave-alone", reads: true},
+		"an agent appeared during the wait": {arrange: func(w *backWorld) {
+			w.platform.onTerminalRead = func() { w.procs.agents = 1 }
+		}, says: "appeared", reads: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			w.platform.assigned["m1"], w.platform.held, w.procs.agents = true, true, 0
+			tc.arrange(w)
+			reportAsSource(t, w)
+			_, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes")
+			if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), tc.says) {
+				t.Fatalf("err %v", err)
+			}
+			if len(w.platform.writes()) != 0 || len(w.procs.launched) != 0 || slices.Contains(w.ops(), "GetWorkerTerminal") != tc.reads {
+				t.Fatalf("writes %v launched %d ops %v", w.platform.writes(), len(w.procs.launched), w.ops())
+			}
+		})
+	}
+}
+
+// If the platform still runs a held worker on the source, nothing is stopped.
+func TestHostMoveBackStopsNothingWhileThePlatformStillRunsIt3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.ignoresHold = true
+	_, err := w.run("--report-for", "20ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "despite the hold") || len(w.procs.stopped) != 0 {
+		t.Fatalf("err %v stopped %v", err, w.procs.stopped)
+	}
+	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want {
+		t.Fatalf("writes = %q, want %q", got, want)
+	}
+}
+
+// putJoinedCredential replaces the stored credential with one for this server
+// and App.
+func putJoinedCredential(t *testing.T, server, appID string) {
+	t.Helper()
+	path, err := hostcred.Path()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	store, err := hostcred.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Unlock()
+	if err := store.Put(hostcred.Entry{Server: server, AppID: appID, HostID: "orca1", Key: "hdr_app_joinedhostkey"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// An agent that comes back while the source run reports ends the reporting: the
+// target must not resume beside it.
+func TestHostMoveBackStopsReportingWhenAnAgentReturns3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.onReport = func() { w.procs.agents = 1 }
+	_, err := w.run("--report-for", "5s", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "runs in the source worktree again") {
+		t.Fatalf("err %v", err)
+	}
+	wantUndo(t, err)
+}
+
+func TestHostMoveBackTargetNeedsStaffingSourceServer3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.source, w.platform.assigned["m1"], w.platform.held, w.procs.agents = "HOST", true, true, 0
+	reportAsSource(t, w)
+	_, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "not SERVER") || len(w.platform.writes()) != 0 {
+		t.Fatalf("err %v writes %v", err, w.platform.writes())
+	}
+}
+
+// The two receipt shapes are told apart by version, so neither is read as the
+// other.
+func TestHostMoveBackRefusesAReceiptOfTheWrongVersion3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.assigned["m1"] = true
+	receipt := strings.Replace(backReceipt(), `"version":2`, `"version":1`, 1)
+	_, err := w.run("--config", w.target.config, "--receipt", receipt, "--yes")
+	if exitcode.FromError(err) != exitcode.Usage || len(w.platform.writes()) != 0 {
+		t.Fatalf("err %v", err)
 	}
 }

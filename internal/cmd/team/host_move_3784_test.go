@@ -59,6 +59,16 @@ type movePlatform struct {
 	crossed    bool
 	// lostMarkReply stores the leave-alone mark and then fails the request.
 	lostMarkReply bool
+	// onTerminalRead runs, under mu, on each read of the source's report.
+	onTerminalRead func()
+	// ignoresHold keeps the desired state running a held worker.
+	ignoresHold bool
+	// unlisted leaves orca1 out of the registrations.
+	unlisted bool
+	// onReport runs, under mu, on each source report sent.
+	onReport func()
+	// refuseHostKey rejects the joined host's key.
+	refuseHostKey bool
 }
 
 func (p *movePlatform) log() string {
@@ -96,6 +106,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		p.vars[body.OperationName] = body.Variables
 		if body.OperationName == "HealthSweepSetTerminals" {
 			p.sentKeys = append(p.sentKeys, r.Header.Get("Authorization"))
+			if p.onReport != nil {
+				p.onReport()
+			}
 		}
 		if h := r.Header.Get("X-Hadron-Session"); h != "" {
 			t.Errorf("%s carried a worker session", body.OperationName)
@@ -105,6 +118,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		switch body.OperationName {
 		case "GetWorkerTerminal":
 			p.reports++
+			if p.onTerminalRead != nil {
+				p.onTerminalRead()
+			}
 			host, status, reason := "orca1", "dark", `"bare_shell"`
 			switch p.terminal {
 			case "silent":
@@ -148,7 +164,7 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				return fmt.Sprintf(`{"hostId":%q,"label":%q,"pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}`, id, id, !p.offline, trees)
 			}
 			items := []string{row("m1", trees)}
-			if p.joined {
+			if p.joined && !p.unlisted {
 				items = append(items, row("orca1", []byte(`["repo/iris"]`)))
 			}
 			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[%s],"total":%d,"hasMore":false}}`, strings.Join(items, ","), len(items))
@@ -205,10 +221,14 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			p.assigned[fmt.Sprint(in["hostId"])] = true
 			data = `{"assignHostWorker":{"id":"as","hostId":"m1","workerId":"wkr1","worker":{"name":"Iris"},"workdir":"repo/iris","family":"claude","model":"opus","effort":"high","accountProfile":"acct","createdAt":"x","updatedAt":"x"}}`
 		case "HostDesiredState":
+			if p.refuseHostKey && r.Header.Get("Authorization") == "Bearer hdr_app_joinedhostkey" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
 			rows := "[]"
 			if p.assigned[host] {
 				rows = `[{"workerId":"wkr1","name":"Iris","desired":"RUNNING","reason":"LONG_LIVED","worktrees":["repo/iris"]}]`
-				if p.held {
+				if p.held && !p.ignoresHold {
 					rows = `[{"workerId":"wkr1","name":"Iris","desired":null,"reason":"LEAVE_ALONE","worktrees":["repo/iris"]}]`
 				}
 			}
