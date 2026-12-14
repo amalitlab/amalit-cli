@@ -364,7 +364,7 @@ func (f roundTrip3781) RoundTrip(r *http.Request) (*http.Response, error) { retu
 
 // The key goes to the URL it was issued at, so a file that names another scheme or path names another server.
 func TestHostConfig3781AnotherSchemeOrPathIsAnotherServer(t *testing.T) {
-	for _, stored := range []string{"http://hadron.example", "https://hadron.example/other", "https://hadron.example:8443", "https://hadron.example?tenant=b"} {
+	for _, stored := range []string{"http://hadron.example", "https://hadron.example/other", "https://hadron.example:8443", "https://hadron.example?tenant=b", "https://hadron.example?"} {
 		f, out := testFactory(t)
 		f.HTTPClient = &http.Client{Transport: roundTrip3781(func(r *http.Request) (*http.Response, error) {
 			t.Errorf("a key was sent to %s", r.URL)
@@ -462,6 +462,40 @@ func TestHostConfig3781ARejectedSiblingIsNotChosen(t *testing.T) {
 				t.Fatalf("%v\n%s", err, got)
 			}
 			assertOnly3781(t, calls(), key)
+		})
+	}
+}
+
+// A query is part of which server it is, and is never printed: it can carry a secret.
+func TestHostConfig3781TheQueryIsNotPrinted(t *testing.T) {
+	const server = "https://hadron.example?token=SECRET_QUERY_3781"
+	for name, stored := range map[string]string{
+		"no match":    "https://hadron.example",
+		"probe fails": server,
+		"several":     server,
+		"not https":   "http://hadron.example?token=SECRET_QUERY_3781",
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, asked := "acme.com:eng-team", server
+			stored2 := []hostcred.Entry{{Server: stored, AppID: app3781, HostID: "h1", Key: "hk_stored"}}
+			switch name {
+			case "several":
+				app = app3781
+				stored2 = append(stored2, hostcred.Entry{Server: "https://HADRON.example?token=SECRET_QUERY_3781", AppID: app3781, HostID: "h2", Key: "hk_two"})
+			case "not https":
+				asked = stored
+			}
+			f, out := testFactory(t)
+			f.HTTPClient = &http.Client{Transport: roundTrip3781(func(*http.Request) (*http.Response, error) { return nil, io.EOF })}
+			got, err := exec3781(t, func() {
+				store3781(t, stored2...)
+			}, f, out, "team", "host", "run", "--once", "--config", config3781(t, app, ""), "--server", asked)
+			if err == nil {
+				t.Fatal("ran")
+			}
+			if strings.Contains(err.Error()+got, "SECRET_QUERY_3781") {
+				t.Errorf("the query was printed: %v\n%s", err, got)
+			}
 		})
 	}
 }
