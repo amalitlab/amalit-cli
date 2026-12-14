@@ -339,3 +339,37 @@ func TestAPushWaitsOutADeliveryPassAndThenHolds(t *testing.T) {
 		t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
 	}
 }
+
+// The claim is not only for the poller's own line: a push onto an empty composer
+// or over a person's draft sends input too, and the poller must not type into the
+// same composer between push's last read and its send.
+func TestEveryPushSendHoldsTheComposerClaim(t *testing.T) {
+	for name, c := range map[string]struct {
+		draft string
+		want  int
+	}{
+		"empty composer": {draft: "", want: 0},
+		"person's draft": {draft: "half a thought", want: 9},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig3822(t)
+			r.c.draft = c.draft
+			// The fake's sends fail the test if the composer is not claimed.
+			if code, out := r.push(""); code != c.want || len(r.c.sends) == 0 {
+				t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+			}
+		})
+		t.Run(name+", a delivery pass has it", func(t *testing.T) {
+			r := newRig3822(t)
+			r.c.draft = c.draft
+			release, err := delivery.ClaimComposer(r.worktree)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer release()
+			if code, out := r.push(""); code != 10 || !strings.Contains(out, "delivery-busy") || len(r.c.sends) != 0 {
+				t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+			}
+		})
+	}
+}
