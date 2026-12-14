@@ -724,6 +724,7 @@ var holdGloss = map[string]string{
 	HoldIsolated:               "its terminal is isolated from delivery",
 	HoldQuestion:               "its screen shows a question or a dialog",
 	HoldScreenUnknown:          "its screen could not be read as idle",
+	HoldPlanMode:               "its agent is in plan mode",
 	HoldNotSubmitted:           "the typed notice was not seen to start a turn",
 	HoldTwoAgents:              "two agents share its terminal",
 	HoldBindingMismatch:        "its terminal is bound to another session",

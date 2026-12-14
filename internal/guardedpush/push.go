@@ -33,6 +33,9 @@ type Frame struct {
 	Identity, Family, Draft, Screen string
 	State                           State
 	Empty                           bool
+	// Hold, when set, names why this terminal may not be typed into at all,
+	// draft or not (cli#3880: "plan-mode"). No key is sent.
+	Hold string
 }
 type Request struct {
 	Sender, Message, Attempt string
@@ -134,6 +137,9 @@ func (e *Engine) Run(ctx context.Context, q Request, o Options) Result {
 			if err != nil || f.Identity != first.Identity || f.Family != first.Family || !owned() {
 				return result(HeldUnknown, "waiting", "identity-changed")
 			}
+			if f.Hold != "" {
+				return result(HeldUnknown, "waiting", f.Hold)
+			}
 			if f.State == Unknown {
 				return result(HeldUnknown, "waiting", "screen-unknown")
 			}
@@ -189,6 +195,9 @@ func (e *Engine) send(ctx, parent context.Context, q Request, o Options, before 
 	f, err := e.Observe(ctx)
 	if ctx.Err() != nil {
 		return Result{Outcome: HeldBusy, Phase: "preflight", Reason: "cancelled"}
+	}
+	if err == nil && f.Hold != "" {
+		return hold(f.Hold)
 	}
 	if err != nil || !valid(f) || f.Draft != draft || (draft == "" && !f.Empty) {
 		return hold("pre-send-changed")

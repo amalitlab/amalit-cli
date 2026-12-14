@@ -69,14 +69,48 @@ var codexPlaceholders = map[string]bool{"Ask Codex to do anything": true}
 // holds: fail closed.
 var claudeModeFooter = regexp.MustCompile(`^(?:⏵⏵ [^·\s][^·]* on(?: \(shift\+tab to cycle\))?|⏸ manual mode on)(?: · .+)?$`)
 
+// claudePlanFooter is plan mode's line (cli#3880). It is apart from
+// claudeModeFooter on purpose: a composer over it is never proven empty, so
+// nothing is typed into a plan-mode session. It only names the hold, so it
+// also takes a known notice drawn beside it on the same row: unrecognized,
+// that row let `team push` clear a draft (cli#3890 review).
+var claudePlanFooter = regexp.MustCompile(`^⏸ plan mode on(?: \(shift\+tab to cycle\))?(?: (?:` + claudeNotices + `))?(?: · .+)?$`)
+
+// InPlanMode reports a Claude composer box whose mode line is plan mode's,
+// with nothing under the box but that one line and known notices. What the box
+// holds is not judged: in plan mode neither a draft nor our own leftover may
+// be typed over, submitted or cleared.
+func InPlanMode(sc *Screen, family string) bool {
+	if family != "claude" || !sc.usable() {
+		return false
+	}
+	_, closing, ok := claudeBox(sc.Tail)
+	if !ok {
+		return false
+	}
+	footers := 0
+	for _, l := range sc.Tail[closing+1:] {
+		switch s := squash(l); {
+		case s == "":
+		case claudePlanFooter.MatchString(s):
+			footers++
+		case !claudeBelowNotice.MatchString(s):
+			return false
+		}
+	}
+	return footers == 1
+}
+
 // claudeBelowNotice is the transient one-line notices Claude Code draws under
 // an empty composer, next to or in place of the mode footer: the post-update
 // banner and the context-saving hint (cli#1856, seen live on alive agents),
 // and the model-switch line (cli#3769). They are closed shapes, so any other
 // line below the box still fails the composer read.
-var claudeBelowNotice = regexp.MustCompile(`^(?:✔ Update installed · (?:Restart to update|/restart to apply)` +
+var claudeBelowNotice = regexp.MustCompile(`^(?:` + claudeNotices + `)$`)
+
+const claudeNotices = `✔ Update installed · (?:Restart to update|/restart to apply)` +
 	`|new task\? /clear to save \d+(?:\.\d)?[km] tokens` +
-	`|⚠ switched to (?:Fable|Opus|Sonnet|Haiku) \d+(?:\.\d+)? after a flagged message · /model)$`)
+	`|⚠ switched to (?:Fable|Opus|Sonnet|Haiku) \d+(?:\.\d+)? after a flagged message · /model`
 
 // claudeFooterWithNotice is the one combined row captured (cli#3769): the mode
 // footer with the update banner right-aligned on the same row. It is judged on
