@@ -61,8 +61,13 @@ while the move lock is held (cli#3809), reporting the start failed with a reason
 that names the move, so the manager starts again after the move. That poller
 tests the kernel lock, not the file (the file stays after every move): it takes
 a shared lock without waiting and drops it at once, creating and keeping
-nothing, and a move that meets that instant waits it out (`LockMove` waits two
-seconds before refusing). Two starts are still not covered: a start by hand,
+nothing. A move that meets that instant waits for it: `LockMove` retries for up
+to two seconds before refusing, so a probe stalled longer than that (a
+suspended poller) makes the move refuse with its usual "another `team host
+move`" message, and the move is run again; nothing launches twice. The same
+bounded wait means a second move run is refused only after two seconds, or
+takes the lock if the first run released it within them, which is the same as
+starting after it. Two starts are still not covered: a start by hand,
 which no lock refuses, and a manager's start whose poller read the lock just
 before this run took it, which can still enter the target between that read and
 its launch.

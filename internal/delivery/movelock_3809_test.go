@@ -83,6 +83,15 @@ func TestLockMoveOutlastsTheProbe3809(t *testing.T) {
 	release() // the probe reads only an existing file
 
 	moved := make(chan error, 1)
+	busy := make(chan struct{}, 1)
+	lockBusyHook = func(name string) {
+		if name == moveLockFileName {
+			select {
+			case busy <- struct{}{}:
+			default:
+			}
+		}
+	}
 	moveProbeHook = func() {
 		go func() {
 			r, err := LockMove(tree)
@@ -91,9 +100,13 @@ func TestLockMoveOutlastsTheProbe3809(t *testing.T) {
 			}
 			moved <- err
 		}()
-		time.Sleep(100 * time.Millisecond) // the move meets the probe's lock
+		select { // release the probe only once the move has met its lock
+		case <-busy:
+		case <-time.After(5 * time.Second):
+			t.Error("the move never met the probe's lock")
+		}
 	}
-	t.Cleanup(func() { moveProbeHook = nil })
+	t.Cleanup(func() { moveProbeHook = nil; lockBusyHook = nil })
 	mustHeld(t, tree, false, "nothing held before the probe")
 	moveProbeHook = nil
 	if err := <-moved; err != nil {

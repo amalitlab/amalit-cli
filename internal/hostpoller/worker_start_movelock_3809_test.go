@@ -99,3 +99,33 @@ func TestWorkerStartFailsClosedOnAnUnreadableMoveLock3809(t *testing.T) {
 		t.Fatalf("launched %d", len(host.launches))
 	}
 }
+
+// The move is named even when the tree is occupied (the move's own agent may
+// already run there) or the scan cannot tell (PR #3824 BLIND F1): the lock is
+// read before those guards.
+func TestWorkerStartNamesTheMoveBeforeTheOccupancyScan3809(t *testing.T) {
+	for name, set := range map[string]func(*fakeHost){
+		"occupied":   func(h *fakeHost) { h.occupant = "pid 4242, claude" },
+		"scan fails": func(h *fakeHost) { h.occupantErr = errors.New("cannot read /proc") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			p, srv, host := testPoller(t)
+			set(host)
+			release, err := delivery.LockMove(moveTarget(t, p))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer release()
+			srv.notDone["s1"] = 1
+			srv.batches = [][]Operation{{startOp()}}
+			step(t, p)
+			r := only(t, srv)
+			if r.outcome != Failed || !strings.Contains(r.reason, "`team host move` is launching in repo/iris") {
+				t.Errorf("a held move lock is named before the scan: %+v", r)
+			}
+			if len(host.launches) != 0 {
+				t.Fatalf("launched %d", len(host.launches))
+			}
+		})
+	}
+}

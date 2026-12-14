@@ -281,6 +281,22 @@ func (p *Poller) workerStart(ctx context.Context, op Operation) {
 		return
 	}
 	defer release()
+	// A `team host move` launching into this tree holds its host-move lock
+	// from its binding read until its agent binds (#3809): a manager's start
+	// there would put a second agent in the tree, so it is refused while the
+	// lock is held. Held means the kernel lock: the file stays on disk after
+	// a move and refuses nothing. The probe keeps no lock and no state, so a
+	// start after the move behaves as before. Like the occupancy scan it is
+	// best-effort: a move can take the lock between this read and the launch.
+	// It runs before the guards below, so a move whose agent already runs in
+	// the tree, or a scan that cannot tell, is still named as the move.
+	if held, err := p.moveLockHeld(dir); err != nil {
+		p.finish(ctx, op, Failed, "", fmt.Sprintf("could not tell whether a `team host move` is launching in %s: %s; nothing was launched", token, err.Error()))
+		return
+	} else if held {
+		p.finish(ctx, op, Failed, "", fmt.Sprintf("a `team host move` is launching in %s (it holds the worktree's host-move lock); nothing was launched: start again after the move", token))
+		return
+	}
 	// One agent per worktree (#472). This sees only agents THIS poller
 	// launched: after a restart, an agent still booting from an earlier
 	// launch is invisible here, and its revoked grant fails its own bind.
@@ -300,20 +316,6 @@ func (p *Poller) workerStart(ctx context.Context, op Operation) {
 		return
 	} else if who != "" {
 		p.finish(ctx, op, Failed, "", fmt.Sprintf("a process is already working in %s (%s); nothing was launched", token, who))
-		return
-	}
-	// A `team host move` launching into this tree holds its host-move lock
-	// from its binding read until its agent binds (#3809): a manager's start
-	// there would put a second agent in the tree, so it is refused while the
-	// lock is held. Held means the kernel lock: the file stays on disk after
-	// a move and refuses nothing. The probe keeps no lock and no state, so a
-	// start after the move behaves as before. Like the scan above it is
-	// best-effort: a move can take the lock between this read and the launch.
-	if held, err := p.moveLockHeld(dir); err != nil {
-		p.finish(ctx, op, Failed, "", fmt.Sprintf("could not tell whether a `team host move` is launching in %s: %s; nothing was launched", token, err.Error()))
-		return
-	} else if held {
-		p.finish(ctx, op, Failed, "", fmt.Sprintf("a `team host move` is launching in %s (it holds the worktree's host-move lock); nothing was launched: start again after the move", token))
 		return
 	}
 	// C2b (G6): the workspace is reset as part of starting, after every check

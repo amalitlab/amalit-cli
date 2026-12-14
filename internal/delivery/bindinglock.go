@@ -64,6 +64,10 @@ func LockMove(worktree string) (release func(), err error) {
 	return release, err
 }
 
+// lockBusyHook, when set, runs each time a lock attempt finds the lock held;
+// a test waits on it to know a taker really met the holder.
+var lockBusyHook func(name string)
+
 // moveProbeHook runs while MoveLockHeld holds its shared test lock; a test
 // starts a LockMove there.
 var moveProbeHook func()
@@ -173,6 +177,9 @@ func lockInBindingDir(worktree, name string, wait time.Duration) (release func()
 		}
 		if ok {
 			return func() { _ = f.Close() }, nil // closing releases it
+		}
+		if lockBusyHook != nil {
+			lockBusyHook(name)
 		}
 		if !time.Now().Before(deadline) {
 			_ = f.Close()
