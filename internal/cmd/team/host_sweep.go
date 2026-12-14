@@ -12,6 +12,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/healthsched"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
 	"github.com/hadron-memory/hadron-cli/internal/hostup"
 	"github.com/spf13/cobra"
 )
@@ -31,7 +32,8 @@ registered host id in the poller's state and worktrees_root from host YAML.
 one is keyed to the host's own registration — the form its installed
 one-minute timer (` + "`sweep install`" + `) runs. The subcommands ` + "`sweep install|status|uninstall`" + `
 manage that timer. The existing manager credential reconciles; a separate
-key_file-only client records the run on the server (read back with
+host-key-only client (key_file, or the joined host's stored key) records
+the run on the server (read back with
 ` + "`team host sweep-runs`" + `). No worker session is sent, and no chat message
 is posted: the server owns summaries and alarms.
 
@@ -48,8 +50,11 @@ command never starts a second agent directly. The 15-minute health timer and
 health and unreported stop notices. Install creates only the new one-minute
 sweep timer. Managed-daemon preflight is shared with the poller's
 relaunch loop (every worker launches through Orca). A missing daemon scope or
-an unreachable terminal list records ORCA_DOWN skips and queues nothing; unreadable or ambiguous readiness stays
-RELAUNCH_UNPROVEN. The poller reports the first outage once and replays its
+an unreachable terminal list records ORCA_DOWN skips and queues nothing; unreadable or ambiguous readiness
+records a RELAUNCH_UNPROVEN_* code naming the missing proof (_USER_BUS, _SYSTEMD,
+or _DAEMON_SCOPE for several scopes). ORCA_DOWN is what is recorded; for the same
+outage the poller's own line names RELAUNCH_UNPROVEN_DAEMON_SCOPE (no scope) or
+RELAUNCH_UNPROVEN_TERMINAL_LIST, and ` + "`team host doctor`" + ` judges the scope. The poller reports the first outage once and replays its
 token until confirmed, backing off while the server's sweep-run records are
 unavailable; it records only applied/failed passes, so this one-minute
 command records the quiet passes. A failed record does not change the
@@ -108,7 +113,7 @@ refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/h
 			}
 			defer unlock()
 			if err := sweepDaemonReady(cmd.Context(), cfg); err != nil {
-				reason := "RELAUNCH_UNPROVEN"
+				reason := hostrelaunch.ConditionOf(err, hostrelaunch.Unproven)
 				if errors.Is(err, hostpoller.ErrOrcaDown) {
 					reason = "ORCA_DOWN"
 				}
@@ -124,7 +129,8 @@ refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/h
 	install.Long = `Install hadron-team-sweep.service and .timer (every minute) plus a fixed
 OnFailure journal logger, with StartLimitBurst=3 in 60 seconds. Systemd user
 units are required; cron and launchd are refused. No schedule hides in a script.
-The host key stays in key_file; unit argv contains only the config path.
+The host key stays in its file (key_file or the credential store); unit argv
+contains only the config path.
 Existing health/report-stops timers are retained. Installing does not change
 the App's sweepMode: only an App set to APPLY permits reconciliation actions.
 Repeated install is idempotent; another config requires uninstall first.
@@ -135,8 +141,8 @@ are not restarted at once (RestartPreventExitStatus); an unhandled Go panic also
 exits 2, so it waits for the next one-minute tick.
 
 The unit embeds no server or token. The scheduled user's normal login and server
-configuration performs reconciliation; the 0600 key_file is used only to record
-the sweep run on the server. Test drop-ins that pin a non-default server are not production setup.`
+configuration performs reconciliation; the host key (key_file or the stored one)
+is used only to record the sweep run on the server. Test drop-ins that pin a non-default server are not production setup.`
 	if err := install.Flags().Set("interval", "1m"); err != nil {
 		panic(err)
 	}

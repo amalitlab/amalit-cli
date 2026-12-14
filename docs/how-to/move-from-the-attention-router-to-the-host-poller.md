@@ -60,7 +60,7 @@ Changing a live host remains the host operator's separately authorized step.
 | `app` | `app` | Same App: an `hrn:app:` URN or an id. |
 | `channel` | none | The server picks the channels a batch carries. |
 | `hadronCli` | none | The poller is the CLI. |
-| none | `key_file` | **New.** The App key with `host:operate`, plus `attention:deliver` for delivery, at mode 0600 or tighter. Point at the file; never paste the key into the config, a ticket or chat. Mint it with `hadron app key create` (see [Mint the host key](#mint-the-host-key)). The router authenticated through `hadronCli`'s own login, so there is nothing to carry over. |
+| none | `key_file` | **New.** The App key with `host:operate`, plus `attention:deliver` for delivery, at mode 0600 or tighter. Point at the file; never paste the key into the config, a ticket or chat. Mint it with `hadron app key create` (see [Mint the host key](#mint-the-host-key)). The router authenticated through `hadronCli`'s own login, so there is nothing to carry over. On a machine that ran `hadron team host join`, it may be left out: the stored key is used, by a process running as the user who joined, with the same config directory. A scheduled sweep carries `PATH` only, so keep `key_file` if that user joined under `XDG_CONFIG_HOME`. |
 | `orcaCli` | `delivery.orca_bin` | Absolute path. |
 | `stateDir` | `state_file` (its directory) | Records, locks and the delivery status snapshot live beside the state file, under `delivery/`. Don't reuse the router's `stateDir`: the two must stay separate. |
 | `busyWaitMs` | none | Not ported. The server times deliveries (`deliverAfter`, `busyDeadline`), and C1 proves liveness from the screen. |
@@ -154,10 +154,11 @@ is older than 30 minutes, the row reads `HELD OVER 30m: no delivery since
 |---|---|---|
 | `draft` | Someone else's text is in the composer. | The human sends or clears it. Delivery never types over it. |
 | `question` | The agent is asking a question (a menu or prompt). | The human answers it. |
-| `not-submitted` | Orca refused the send, or accepted it with no proof the agent submitted it. | Nothing to clear. No record is kept, so the next pass sends a fresh request. If the line is still in the composer, the next pass submits it with Enter alone and never retypes it. If a newer line arrives, the old one is cleared first. A worker that stays here is a terminal problem: check the screen. |
+| `not-submitted` | Orca refused the send, or accepted it with no proof the agent submitted it. | Nothing to clear. A refused send is sent again on a later pass. An accepted one counts as typed: while the line is still in the composer the next pass submits it with Enter alone, and once the composer is empty it is acknowledged without being typed again, even if the line was erased. If a newer line arrives while the old one is still there, the old one is cleared first and stays due. A worker that stays here is a terminal problem: check the screen. |
 | `screen-unknown` | The screen proves neither an empty composer nor the expected agent (a dialog, another interface, a disconnected or read-only terminal). | Fix the terminal. |
 | `two-agents` | More than one agent terminal is in the worker's worktrees. | Close the extra one. |
 | `binding-mismatch` | The worktree's (or plain directory's) session binding names another worker, or none. | Rebind the right worker there. |
+| `plan-mode` | Claude Code is in plan mode. Held on purpose, so a message does not start a turn in the middle of planning. | Nothing: it is delivered once plan mode ends. |
 | `no-terminal-record` | A plain-directory worker's `.hadron-team/terminal.json` is missing, unreadable or has no handle. | Relaunch the worker; the launch writes it. |
 | `terminal-stale` | The recorded terminal is not listed, not connected, not writable or not an agent. | Relaunch the worker; the launch rewrites the record. |
 | `terminal-claimed` | Another registered worker's `terminal.json` names the same terminal while that file's `wrapperPid` may still be running, or the poller has no view of the other workers' directories. | Fix the record that is wrong (a copied file); a record whose wrapper is gone stops counting by itself. |

@@ -21,6 +21,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // taskStatusDoc is the one help-text spelling of the status set.
@@ -1130,7 +1131,7 @@ binding's server must be the one this call targets.`,
 				return exitcode.Newf(exitcode.Usage, "the worker session binding does not record its session, worker and App — re-run `hadron team session start`")
 			}
 			if !bindingServerMatches(f, b) {
-				return exitcode.Newf(exitcode.Usage, "the worker session is bound on %s, and this call targets another server (not shown) — `task mine` reads only the bound server", b.Server)
+				return exitcode.Newf(exitcode.Usage, "the worker session is bound on %s, and this call targets another server (not shown) — `task mine` reads only the bound server", urlsec.Redact(b.Server))
 			}
 			// --app may restate the bound App in any spelling: compared by
 			// identity, and the query below stays on the bound id.

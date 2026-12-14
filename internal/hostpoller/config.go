@@ -61,8 +61,9 @@ type Config struct {
 	// PollIntervalSeconds is how often the host checks in (1 to 86400).
 	PollIntervalSeconds int `yaml:"poll_interval_seconds"`
 	// KeyFile holds the App key carrying host:operate for this host
-	// (required; mode 0600 or tighter). Relative paths resolve against the
-	// configuration's directory.
+	// (mode 0600 or tighter). Relative paths resolve against the
+	// configuration's directory. Empty on a machine that joined: the stored
+	// credential is used (internal/hostkey, hadron-cli#3781).
 	KeyFile string `yaml:"key_file"`
 	// WorktreesRoot is the directory every worktree name token is relative to.
 	WorktreesRoot string `yaml:"worktrees_root"`
@@ -660,9 +661,10 @@ func (w WorkerConfig) stopWait() time.Duration {
 	return defaultStopWait
 }
 
-// ReadHostKey returns the host:operate key from key_file. Never from
-// HADRON_TOKEN or the token store (the holder's own credential, which the
-// launched agents bind on), and never from an environment variable.
+// ReadHostKey returns the host:operate key from key_file; a config with none
+// is resolved against the host credential store instead (internal/hostkey).
+// Never from HADRON_TOKEN or the token store (the holder's own credential,
+// which the launched agents bind on), and never from an environment variable.
 //
 // The file must not be readable by group or others. That is the part of
 // key custody the poller CAN check. The part it cannot: an agent running as

@@ -11,6 +11,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmd/skill"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 	"github.com/spf13/cobra"
 )
 
@@ -42,6 +43,11 @@ func detectedLoginHosts(home string) ([]string, []string) {
 }
 
 func loginInstallCommand(server string) string {
+	// A URL with userinfo, a query or a fragment is not repeated (cli#3823): the
+	// redacted form would name another endpoint, so a placeholder stands in.
+	if !urlsec.IsPlain(server) {
+		server = "<the-server-URL-this-run-used>"
+	}
 	return "hadron auth login --install-skills --server " + cmdutil.ShellQuote(server)
 }
 

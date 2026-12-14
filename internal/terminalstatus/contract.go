@@ -5,7 +5,8 @@
 // JSON this package defines and never imports a classifier, and a later
 // terminal environment would ship its own command emitting the same
 // contract. The closed lists below match the server's Worker.terminal reason
-// enum (hadron-server#2771).
+// enum (hadron-server#2771), except plan_mode, which the health report sends as
+// unrecognized until the server has it (cli#3880).
 package terminalstatus
 
 import (
@@ -72,6 +73,10 @@ const (
 	MultipleTerminals Reason = "multiple_terminals"
 )
 
+// PlanMode: Claude Code is in plan mode, so delivery holds on purpose
+// (cli#3880). Locked: a message would start a turn in the middle of planning.
+const PlanMode Reason = "plan_mode"
+
 // Deferred reasons (token_budget_exhausted, guardrail_triggered,
 // model_at_capacity, shed_staged_not_relaunched) have no captured screen yet:
 // until one exists such a screen answers Locked/Unrecognized, never a guess.
@@ -79,7 +84,7 @@ const (
 // Valid reports whether r is on the closed list.
 func (r Reason) Valid() bool {
 	switch r {
-	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals:
+	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals, PlanMode:
 		return true
 	}
 	return false

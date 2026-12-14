@@ -133,6 +133,11 @@ const (
 	HoldTwoAgents       = "two-agents"
 	HoldBindingMismatch = "binding-mismatch"
 
+	// HoldPlanMode (cli#3880): Claude Code is in plan mode. Held on purpose,
+	// with nothing typed, until the mode ends. It is not in S5's vocabulary
+	// yet, so a server hold report (cli#940) has to add it or map it.
+	HoldPlanMode = "plan-mode"
+
 	// A plain-directory worker's terminal record (cli#1989): the handle its
 	// own terminal wrote to <dir>/.hadron-team/terminal.json, and the three
 	// checks that stand between that file and typed input.

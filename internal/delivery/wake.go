@@ -110,7 +110,11 @@ type WakeReason struct {
 	// LastTickAt names the tick (k) a TICK reason is for: it changes per
 	// tick, so with the ticker it is the reason's stable identity.
 	LastTickAt time.Time
-	Task       *TaskReason
+	// TickK is k of the tick LastTickAt names (cor:agt:080:06: anchor + k
+	// cadences), for the host log only (cli#3777). 0 when the ticker's
+	// schedule did not give it exactly. Not part of Key().
+	TickK int
+	Task  *TaskReason
 	// Action is what the register says this tick asks of the woken worker
 	// (TICK only). Carried for the dueWakes adapter and status; never
 	// rendered, never part of Key().
@@ -417,10 +421,47 @@ func (d *Deliverer) DeliverWake(ctx context.Context, w Wake, r Recipient) Outcom
 }
 
 func (d *Deliverer) emitWake(w Wake, r Recipient, o Outcome) Outcome {
+	return d.emitWakeAck(w, r, o, nil)
+}
+
+// emitWakeAck is emitWake for an event that concerns the wake's ack
+// (cli#3777): it carries what the proof names, never the proof.
+func (d *Deliverer) emitWakeAck(w Wake, r Recipient, o Outcome, ack *WakeAck) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: w.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Wake: true})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: w.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Wake: true, Ack: ack})
 	}
 	return o
+}
+
+// Ack states of a WakeAck beside the server's two answers.
+const (
+	AckFailed AckResult = "failed" // sent, and not confirmed to have landed
+	AckHeld   AckResult = "held"   // not sent: the proof may not be acknowledged yet
+)
+
+// WakeAck is what happened to one wake's ack, with what its proof names
+// (cli#3777): the ticks, tasks and stops, by id and number only.
+type WakeAck struct {
+	Result AckResult
+	// AlreadyTyped: every reason was typed before, so nothing was typed now.
+	AlreadyTyped bool
+	Reasons      []WakeReason
+}
+
+// ack is w's WakeAck. Its reasons carry only what a log may name.
+func (w Wake) ack(result AckResult, alreadyTyped bool) *WakeAck {
+	a := &WakeAck{Result: result, AlreadyTyped: alreadyTyped, Reasons: []WakeReason{}}
+	for _, r := range w.components() {
+		c := WakeReason{Kind: r.Kind, TickerID: r.TickerID, LastTickAt: r.LastTickAt, TickK: r.TickK}
+		if r.Task != nil {
+			c.Task = &TaskReason{EventID: r.Task.EventID, ChainIndex: r.Task.ChainIndex}
+		}
+		if r.Stop != nil {
+			c.Stop = &StopReason{EventID: r.Stop.EventID}
+		}
+		a.Reasons = append(a.Reasons, c)
+	}
+	return a
 }
 
 // ackable: the accepted set (6257655782). Every TICK and TASK reason is
@@ -472,12 +513,13 @@ func (d *Deliverer) deliverWakeLocked(ctx context.Context, w Wake, r Recipient, 
 	if len(untyped) == 0 {
 		// Everything was typed before: ack only, never retype.
 		if !d.ackable(w, recs) {
-			return d.emitWake(w, r, Outcome{Kind: Deferred, Reason: "ack-held"})
+			return d.emitWakeAck(w, r, Outcome{Kind: Deferred, Reason: "ack-held"}, w.ack(AckHeld, true))
 		}
-		if !d.ackWake(ctx, w) {
-			return d.emitWake(w, r, Outcome{Kind: Failed, Reason: "reconcile-ack-failed"})
+		res := d.ackWake(ctx, w)
+		if res == AckFailed {
+			return d.emitWakeAck(w, r, Outcome{Kind: Failed, Reason: "reconcile-ack-failed"}, w.ack(res, true))
 		}
-		return d.emitWake(w, r, Outcome{Kind: Reconciled})
+		return d.emitWakeAck(w, r, Outcome{Kind: Reconciled}, w.ack(res, true))
 	}
 	// Whether a wake is due is the server's to say: without its deliverAfter
 	// nothing is typed, however idle the agent (Xylon, team chat #21827).
@@ -493,13 +535,17 @@ func (d *Deliverer) deliverWakeLocked(ctx context.Context, w Wake, r Recipient, 
 
 	l := line{
 		text: RenderWakeWith(untyped, w.TickText), busyDeadline: w.BusyDeadline, deadlineRequired: true,
-		emit: func(o Outcome) Outcome { return d.emitWake(w, r, o) },
+		typing: wakeTyping(untyped),
+		emit:   func(o Outcome) Outcome { return d.emitWake(w, r, o) },
 		// A wake hold is local: S5's hold is a batch event.
 		hold: func(reason, terminal string) Outcome {
 			return d.emitWake(w, r, Outcome{Kind: Held, Reason: reason, Terminal: terminal})
 		},
 	}
 	handle, o, ok := d.typeLine(ctx, l, &r, stillOwner)
+	if o.resettle {
+		return d.deliverWakeLocked(ctx, w, r, stillOwner)
+	}
 	if !ok {
 		d.flagDroppedHalts(r, untyped, o)
 		return o
@@ -515,27 +561,29 @@ func (d *Deliverer) deliverWakeLocked(ctx context.Context, w Wake, r Recipient, 
 		recs[c.Key()] = WakeRecord{State: WakeTyped}
 	}
 	if !d.ackable(w, recs) {
-		return d.emitWake(w, r, Outcome{Kind: Delivered, Reason: "ack-held", Terminal: handle})
+		return d.emitWakeAck(w, r, Outcome{Kind: Delivered, Reason: "ack-held", Terminal: handle}, w.ack(AckHeld, false))
 	}
-	if !d.ackWake(fin, w) {
-		return d.emitWake(w, r, Outcome{Kind: Delivered, Reason: "ack-pending", Terminal: handle, AckPending: true})
+	res := d.ackWake(fin, w)
+	if res == AckFailed {
+		return d.emitWakeAck(w, r, Outcome{Kind: Delivered, Reason: "ack-pending", Terminal: handle, AckPending: true}, w.ack(res, false))
 	}
-	return d.emitWake(w, r, Outcome{Kind: Delivered, Terminal: handle})
+	return d.emitWakeAck(w, r, Outcome{Kind: Delivered, Terminal: handle}, w.ack(res, false))
 }
 
 // ackWake acknowledges w's proof, bounded, and on success moves its
 // reasons' records to acked, with every older typed tick of the same
 // tickers (#2069's monotone k: a landed ack for tick k covers the ticker's
-// earlier ticks). A task is acked only by its own ack. True when it landed.
-func (d *Deliverer) ackWake(ctx context.Context, w Wake) bool {
+// earlier ticks). A task is acked only by its own ack. The answer is the
+// server's when it landed, else AckFailed.
+func (d *Deliverer) ackWake(ctx context.Context, w Wake) AckResult {
 	if d.Wakes == nil {
-		return false
+		return AckFailed
 	}
 	actx, cancel := context.WithTimeout(context.WithoutCancel(ctx), AckTimeout)
 	defer cancel()
 	res, err := d.Wakes.AckWake(actx, w.Proof)
 	if err != nil || (res != Acked && res != Unchanged) {
-		return false
+		return AckFailed
 	}
 	keys := []string{}
 	newest := map[string]time.Time{}
@@ -556,7 +604,7 @@ func (d *Deliverer) ackWake(ctx context.Context, w Wake) bool {
 	// them again, harmlessly (unchanged).
 	_ = d.WakeRecords.Acked(w.WorkerID, keys, d.Now())
 	d.stampTypedStops(w.components())
-	return true
+	return res
 }
 
 // flagDroppedHalts records a halt notice that could not be typed

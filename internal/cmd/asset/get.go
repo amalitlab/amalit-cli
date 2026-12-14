@@ -5,17 +5,18 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
-	"strings"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // downloadTimeout bounds the presigned GET. Generous because assets are files
@@ -68,8 +69,19 @@ or unknown asset exits 4.`,
 				return err
 			}
 
-			resp, err := gen.AssetDownloadUrl(cmd.Context(), client, ref.ID, nil)
+			// Ctrl-C becomes a context cancel, so the transfer unwinds through
+			// downloadToFile's deferred removal of the .part file instead of
+			// the process dying with it in place (#3854). Same convention as
+			// team chat wait.
+			ctx, stopSignals := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
+			defer stopSignals()
+			cmd.SetContext(ctx)
+
+			resp, err := gen.AssetDownloadUrl(ctx, client, ref.ID, nil)
 			if err != nil {
+				if ctx.Err() != nil {
+					return exitcode.Newf(exitcode.Cancelled, "interrupted")
+				}
 				return downloadScanError(err)
 			}
 			d := resp.AssetDownloadUrl
@@ -172,18 +184,27 @@ func downloadToFile(cmd *cobra.Command, path, url string) (int64, error) {
 func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 	req, err := http.NewRequestWithContext(cmd.Context(), http.MethodGet, url, nil)
 	if err != nil {
-		return 0, exitcode.Newf(exitcode.Error, "build download request: %v", err)
+		return 0, exitcode.Newf(exitcode.Error, "build download request: %v", urlsec.RedactErr(err, url))
 	}
 	resp, err := (&http.Client{Timeout: downloadTimeout}).Do(req)
 	if err != nil {
-		return 0, exitcode.Newf(exitcode.Error, "download: %v", err)
+		if cmd.Context().Err() != nil {
+			return 0, exitcode.Newf(exitcode.Cancelled, "interrupted")
+		}
+		return 0, exitcode.Newf(exitcode.Error, "download: %v", urlsec.RedactErr(err, url))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		// The presigned URL is short-TTL; an expired one is the likeliest
 		// non-2xx and is worth naming, since retrying just works.
-		body, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 512)
+		note, fault := storageErrorNote(resp.Header, resp.Body)
+		// A stalled or failed error-body read comes back as an unreadable-body
+		// note, not an error, so an interrupt that lands while the body stalls
+		// must be recognised here, before the status failure.
+		if cmd.Context().Err() != nil {
+			return 0, exitcode.Newf(exitcode.Cancelled, "interrupted")
+		}
 		if fault != nil {
 			return 0, fault
 		}
@@ -191,11 +212,13 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 		if resp.StatusCode == http.StatusForbidden {
 			hint = " (the presigned link may have expired — re-run to mint a new one)"
 		}
-		return 0, exitcode.Newf(exitcode.Error, "download failed: %s%s\n%s",
-			resp.Status, hint, strings.TrimSpace(string(body)))
+		return 0, exitcode.Newf(exitcode.Error, "%s", withStorageNote("download failed: "+storageStatus(resp.StatusCode)+hint, note))
 	}
 	n, err := io.Copy(w, resp.Body)
 	if err != nil {
+		if cmd.Context().Err() != nil {
+			return n, exitcode.Newf(exitcode.Cancelled, "interrupted")
+		}
 		return n, exitcode.Newf(exitcode.Error, "write asset bytes: %v", err)
 	}
 	return n, nil

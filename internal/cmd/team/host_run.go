@@ -3,7 +3,8 @@ package team
 // `team host run|status` — the host poller (hadron-cli#831, cor:agt:070):
 // the host's own side of host operations. It authenticates with an App key
 // carrying host:operate for ONE host (cor:agt:070:04), read from the host
-// configuration's key_file — never from HADRON_TOKEN or the token store,
+// configuration's key_file, or with none from the joined host's stored
+// credential (internal/hostkey) — never from HADRON_TOKEN or the token store,
 // which the agents it launches use as their holder's own credential, and
 // never from an environment variable. The poller never puts the key in a
 // launched agent's environment, argv or files: worker.start hands it the
@@ -37,6 +38,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostkey"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
 	"github.com/hadron-memory/hadron-cli/internal/output"
@@ -257,29 +259,31 @@ func writeHostConfigWarnings(w io.Writer, cfg *hostpoller.Config) {
 // loadHostPoller reads the configuration and the key, and builds the client
 // the poller uses: the host key only, and no session header (a session on a
 // host call is refused APP_KEY_SESSION_BOUND).
-func loadHostPoller(f *cmdutil.Factory, path string) (*hostpoller.Config, string, *hostServer, error) {
+func loadHostPoller(ctx context.Context, f *cmdutil.Factory, path string) (*hostpoller.Config, hostkey.Key, *hostServer, error) {
+	none := hostkey.Key{}
 	if strings.TrimSpace(path) == "" {
-		return nil, "", nil, exitcode.Newf(exitcode.Usage, "--config is required: the host configuration file")
+		return nil, none, nil, exitcode.Newf(exitcode.Usage, "--config is required: the host configuration file")
 	}
 	cfg, err := hostpoller.LoadConfig(path)
 	if err != nil {
-		return nil, "", nil, exitcode.New(exitcode.Usage, err)
+		return nil, none, nil, exitcode.New(exitcode.Usage, err)
 	}
-	key, err := cfg.ReadHostKey()
+	key, err := hostkey.Resolve(ctx, f, cfg)
 	if err != nil {
-		return nil, "", nil, exitcode.New(exitcode.AuthRequired, err)
+		return nil, none, nil, err
 	}
-	server := cfg.Server
-	if server == "" {
-		if server, err = f.Server(); err != nil {
-			return nil, "", nil, err
-		}
-	}
-	client, err := api.NewClient(server, key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
+	client, err := api.NewClient(key.Server, key.Value, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 	if err != nil {
-		return nil, "", nil, err
+		return nil, none, nil, err
 	}
-	return cfg, key, &hostServer{client: client, app: cfg.App, serverURL: server}, nil
+	return cfg, key, &hostServer{client: client, app: cfg.App, serverURL: key.Server}, nil
+}
+
+// newConfigPoller is `host run --config`'s poller: it scrubs from a launched agent every key hostkey named.
+func newConfigPoller(cfg *hostpoller.Config, srv *hostServer, state *hostpoller.State, key hostkey.Key, emit func(hostpoller.Event)) *hostpoller.Poller {
+	p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key.Value, emit)
+	p.SetScrubKeys(key.Scrub)
+	return p
 }
 
 func newCmdTeamHostRun(f *cmdutil.Factory) *cobra.Command {
@@ -318,7 +322,19 @@ is retried with backoff, except under --once.
 
 WITH --config: the host file, as below (until the file is retired).
 
-QUICKSTART — the smallest working setup is four steps:
+ON A JOINED MACHINE leave key_file out: the key ` + "`hadron team host join`" + `
+stored is used, with no re-keying. Exactly one stored credential must match
+the file's server (server, else --server or the configured one; scheme,
+host, port, path and query all count), its app
+(an id, or a URN: each of that server's stored keys is then asked which App
+it is for) and, once the state file records a host id, that host; none or
+several is exit 3. The key goes to the URL it was issued at. ` + "`host status`" + `,
+` + "`host availability`" + `, the health sweep and ` + "`orca terminal status --config`" + `
+resolve it the same way. A key_file, when set, always wins, and one that
+cannot be read is refused. A poller on a stored key holds the host's run
+lock, so a second ` + "`host run`" + ` of that host is exit 5.
+
+QUICKSTART — with a key of your own, the smallest working setup is four steps:
 
 1. Mint the host's key (writes a 0600 file; that file is key_file below):
    hadron app key create <app-ref> --out /etc/hadron/host.key
@@ -460,7 +476,7 @@ AGENTLESS SESSION END: a short-lived worker that finished its task
 without ending its session is closed only on the strict process census (the
 one recovery uses). worker.end for a stop_on_end: always worker with no live
 agent reports FAILED leading AGENT_ABSENT when the census proves its
-worktrees empty; the periodic pass (below: typed launch_via: orca, APPLY)
+worktrees empty; the periodic pass (below: Linux, APPLY)
 asks the server to end the session of a worker whose desired state is
 STOPPED/NO_OPEN_TASK, after a fresh matching read. An error, an unproven
 census, an agent, a leave-alone, paused or long-lived worker never ends one.
@@ -480,16 +496,32 @@ with no uncommitted changes. The stop is in this host's log only (event
 session-ended-stop). An agent this host did not launch, or launched before a
 restart, is never stopped this way.
 
-PERIODIC RECOVERY (Linux, typed launch_via: orca only) preserves an open
-session whose agent vanished. It requires APPLY and current RUNNING desired
-state, matching worker/session/App/server/worktree identity, two consecutive
-proven-absent process sweeps, exactly one running own-user orca-daemon scope
-and a successful terminal list. Missing systemd proof or either readiness
-check refuses RELAUNCH_UNPROVEN. Readiness is rechecked before spending each
-attempt; the persistent limit is three per worker per rolling hour. Restart
-preserves that budget but requires two fresh absence observations. A proven
-context-reset exit instead uses its own cap of 12 per worker per rolling hour;
-past it the local reason is RELAUNCH_RESET_LIMITED, reported as CAP_REACHED.
+PERIODIC RECOVERY (Linux) preserves an open session whose agent vanished.
+The running poller does it, with no --config as well as with a host file.
+A host that takes its workers from the platform needs no host file and no
+launch_via: every worker it is given launches through Orca. With --config,
+a worker needs a launcher_profile (launch_via: orca, or left empty). The
+host relaunches it, not the platform: the platform's own starts are for a
+worker with no live session.
+
+It needs all of:
+  - the App's sweep mode APPLY and current RUNNING desired state
+  - matching worker/session/App/server/worktree identity
+  - two consecutive proven-absent process sweeps (a proven context-reset
+    exit needs no second one)
+  - a systemd user bus (` + "`systemctl --user`" + `) that shows exactly one
+    running own-user orca-daemon scope
+  - a successful ` + "`orca terminal list`" + `
+A missing proof refuses with a code naming it: RELAUNCH_UNPROVEN_USER_BUS
+(no bus for systemctl --user; a poller run as a system unit must set
+XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS), _SYSTEMD, _DAEMON_SCOPE,
+_TERMINAL_LIST, _HOST_READ, _JOURNAL, _WORKTREE, _BINDING or _PROCESS. Its
+event line is written once, then only when it changes. Readiness is rechecked
+before spending each attempt; the persistent limit is three per worker per
+rolling hour. Restart preserves that budget but requires two fresh absence
+observations. A proven context-reset exit instead uses its own cap of 12 per
+worker per rolling hour; past it the local reason is RELAUNCH_RESET_LIMITED,
+reported as CAP_REACHED.
 Launch uses the profile and a fresh recover prompt, never --resume or session
 start. Only its own pinned process can pass verification or be stopped on
 failure.
@@ -517,13 +549,15 @@ Non-Linux hosts close no unidentified tab. No old terminal is reused.
 
 
 THE HOST KEY is never put in a launched agent's environment, argv or files.
-It is read only from key_file, which must be mode 0600 or tighter — never
-from HADRON_TOKEN, the token store, or any environment variable. The agent
+It is read only from key_file, which must be mode 0600 or tighter, or with no
+key_file from the host credential store (0600) — never from HADRON_TOKEN, the
+token store, or any environment variable. The agent
 gets the parent environment minus HADRON_TOKEN, HADRON_HOST_KEY,
 HADRON_LAUNCH_GRANT and any variable carrying the key, plus its own grant,
 and binds on its holder's own stored token. An agent running as the SAME OS
 user as the poller can still read key_file itself: run the poller as its own
-user, with key_file readable by that user only, to close that.
+user, with key_file (or the credential store) readable by that user only, to
+close that.
 
 WHERE AN OCCUPANT IS NAMED (Linux /proc; without /proc, as on macOS and
 Windows, none are named), its
@@ -554,6 +588,7 @@ The configuration (YAML):
   label: orca1                      # default: hostname
   poll_interval_seconds: 30
   key_file: /etc/hadron/host.key    # an App key with host:operate, mode 0600
+                                    # leave out on a joined machine
   worktrees_root: /srv/worktrees
   state_file: /var/lib/hadron/host-state.json   # default: beside the config
   repos:
@@ -663,9 +698,17 @@ per line; --json prints each as a JSON object.`,
 				// No --config: run from the platform (hadron-cli#3237). With it, the path below is unchanged.
 				return runPlatformHosts(cmd, f, once)
 			}
-			cfg, key, srv, err := loadHostPoller(f, configPath)
+			cfg, key, srv, err := loadHostPoller(cmd.Context(), f, configPath)
 			if err != nil {
 				return err
+			}
+			// A stored key is a joined host's: one poller per host, as with no --config.
+			if key.Stored != nil {
+				lk, err := lockHostRun(*key.Stored)
+				if err != nil {
+					return err
+				}
+				defer func() { _ = lk.Unlock() }()
 			}
 			writeHostConfigWarnings(f.IOStreams.ErrOut, cfg)
 			// Only implemented declarations avoid the unsupported warning
@@ -682,7 +725,7 @@ per line; --json prints each as a JSON object.`,
 				return exitcode.Newf(exitcode.Usage, "%s: %v", configPath, err)
 			}
 			emit := hostEventPrinter(f)
-			p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key, emit)
+			p := newConfigPoller(cfg, srv, state, key, emit)
 			if cfg.Delivery.Enabled {
 				wireDelivery(p, cfg, srv, emit)
 			}
@@ -872,9 +915,18 @@ type hostDeliveryWorkerDTO struct {
 	ResolvedBy       string `json:"resolvedBy"`
 	// LastFor says whether the last event was a batch's or a wake's.
 	LastFor string `json:"lastFor"`
-	// TicksUnacked counts tick and task reasons typed and confirmed whose
-	// ack has not landed: never retyped, acked when the proof allows.
+	// TicksUnacked, TasksUnacked and StopsUnacked count, by kind, the reasons
+	// typed and confirmed whose ack has not landed: never retyped, acked when
+	// the proof allows.
 	TicksUnacked int `json:"ticksUnacked"`
+	TasksUnacked int `json:"tasksUnacked"`
+	StopsUnacked int `json:"stopsUnacked"`
+	// ConfirmedUnackedUnavailable and TypedUnackedUnavailable say the store
+	// behind those counts could not be listed (cli#3795): the counts above
+	// are then 0 and mean nothing. The first covers ConfirmedUnacked, the
+	// second the three typed counts, which one store holds.
+	ConfirmedUnackedUnavailable bool `json:"confirmedUnackedUnavailable"`
+	TypedUnackedUnavailable     bool `json:"typedUnackedUnavailable"`
 	// Unreported: the last event was a hold the server was not told about
 	// (cli#940): no server hold, alarm or escalation exists for it.
 	Unreported bool `json:"unreported"`
@@ -963,18 +1015,25 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		if ns := w.NoScreen; ns != nil && now.Sub(w.At) <= delivery.NoScreenGap {
 			row.NoScreen = &hostNoScreenDTO{Terminal: shaped(safeTerminal, ns.Terminal), Since: ns.Since.UTC().Format(time.RFC3339), Pending: ns.Pending}
 		}
-		if list, err := recs.List(id); err == nil {
-			row.ConfirmedUnacked = len(list)
-		}
+		confirmed, err := recs.List(id)
+		row.ConfirmedUnacked, row.ConfirmedUnackedUnavailable = len(confirmed), err != nil
 		row.LastFor = "batch"
 		if w.Wake {
 			row.LastFor = "wake"
 		}
-		if list, err := wakes.List(id); err == nil {
-			for _, r := range list {
-				if r.State == delivery.WakeTyped {
-					row.TicksUnacked++
-				}
+		typed, err := wakes.List(id)
+		row.TypedUnackedUnavailable = err != nil
+		for _, r := range typed {
+			if r.State != delivery.WakeTyped {
+				continue
+			}
+			switch r.Kind() {
+			case delivery.WakeTick:
+				row.TicksUnacked++
+			case delivery.WakeTask:
+				row.TasksUnacked++
+			case delivery.WakeStop:
+				row.StopsUnacked++
 			}
 		}
 		d.Workers = append(d.Workers, row)
@@ -1030,9 +1089,20 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 		if wk.NotRevisited {
 			held += ", NOT RE-EVALUATED recently: no newer local delivery event, so the hold shown may be stale (its cause is not known from this record)"
 		}
-		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %d, ticks typed-unacked %d, resolved by %s\n",
-			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held, wk.ConfirmedUnacked, wk.TicksUnacked, orDash(wk.ResolvedBy))
+		confirmed, typed := wk.ConfirmedUnackedUnavailable, wk.TypedUnackedUnavailable
+		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %s, ticks typed-unacked %s, tasks typed-unacked %s, stops typed-unacked %s, resolved by %s\n",
+			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held,
+			countText(wk.ConfirmedUnacked, confirmed), countText(wk.TicksUnacked, typed), countText(wk.TasksUnacked, typed), countText(wk.StopsUnacked, typed), orDash(wk.ResolvedBy))
 	}
+}
+
+// countText is a count as `team host status` prints it: a store that could not
+// be listed has no number (cli#3795).
+func countText(n int, unavailable bool) string {
+	if unavailable {
+		return "unavailable"
+	}
+	return strconv.Itoa(n)
 }
 
 func orDash(s string) string {
@@ -1084,7 +1154,7 @@ wake for that worker, or the poller stopped or its reads failed). Codes only: no
 proof.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, _, srv, err := loadHostPoller(f, configPath)
+			cfg, _, srv, err := loadHostPoller(cmd.Context(), f, configPath)
 			if err != nil {
 				return err
 			}

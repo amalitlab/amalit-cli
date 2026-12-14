@@ -13,6 +13,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostcred"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // forceEffects is what the server's force does (resolvers.agentTeamHost.ts,
@@ -105,7 +106,7 @@ predates team App hosts: they need hadron-server 0.47.0, which has force too).`,
 				t := true
 				forceArg = &t
 			}
-			d := hostRemoveDTO{Server: server, AppID: appID, HostID: hostID, Forced: force, OpenSessions: sessions}
+			d := hostRemoveDTO{Server: urlsec.Redact(server), AppID: appID, HostID: hostID, Forced: force, OpenSessions: sessions}
 			resp, err := gen.RemoveAgentTeamHost(ctx, client, scope.Ref, hostID, forceArg)
 			switch {
 			case err != nil && api.HasErrorCode(err, "HOST_NOT_FOUND"):
@@ -149,7 +150,7 @@ predates team App hosts: they need hadron-server 0.47.0, which has force too).`,
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
 					return err
 				}
-				line := fmt.Sprintf("✓ removed host %s from the App on %s", output.SafeCell(d.HostID), output.SafeCell(server))
+				line := fmt.Sprintf("✓ removed host %s from the App on %s", output.SafeCell(d.HostID), urlsec.Redact(server))
 				if d.RemovedLocally {
 					line += " and deleted its stored key"
 				}

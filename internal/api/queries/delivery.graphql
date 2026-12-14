@@ -78,7 +78,7 @@ query DueWakes($appRef: String!, $first: Int!, $accepts: [WakeKind!]!,
       channels { channel { id } }
       reasons {
         kind
-        ticker { id name lastTickAt }
+        ticker { id name lastTickAt anchorAt cadenceSeconds }
         task {
           eventId chainIndex event id handle title questionCode
           alarm { type subjectWorker { id name } }
@@ -112,7 +112,7 @@ query DueWakesNoAlarm($appRef: String!, $first: Int!, $accepts: [WakeKind!]!,
       channels { channel { id } }
       reasons {
         kind
-        ticker { id name lastTickAt }
+        ticker { id name lastTickAt anchorAt cadenceSeconds }
         task { eventId chainIndex event id handle title questionCode }
         action { code state taskLoc taskUrn }
         stop { eventId signalId level notice interrupt }

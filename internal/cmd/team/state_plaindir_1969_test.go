@@ -4,7 +4,6 @@ package team
 
 import (
 	"context"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,12 +22,7 @@ func TestPlainDir1969DeletedWorkingDirectoryIsNamed(t *testing.T) {
 	}
 	for _, writable := range []bool{false, true} {
 		_, err := locateBinding(context.Background(), writable)
-		if err == nil || !strings.Contains(err.Error(), "working directory") {
-			t.Fatalf("writable=%v: a deleted cwd must be named as such, not read as a missing worktree: %v", writable, err)
-		}
-		if errors.Is(err, errNoWorktree) {
-			t.Errorf("writable=%v: a deleted cwd is not 'no worktree' (readers fall back on that): %v", writable, err)
-		}
+		assertCwdUsageError(t, writable, err, "")
 	}
 }
 
@@ -67,9 +61,7 @@ func TestPlainDir1969DeletedWorkingDirectoryIsNamedUnderRealGit(t *testing.T) {
 	}
 	for _, writable := range []bool{false, true} {
 		_, err := locateBinding(context.Background(), writable)
-		if err == nil || !strings.Contains(err.Error(), "working directory") || errors.Is(err, errNoWorktree) {
-			t.Fatalf("writable=%v: a deleted cwd must be named, not read as a missing worktree: %v", writable, err)
-		}
+		assertCwdUsageError(t, writable, err, "")
 	}
 }
 

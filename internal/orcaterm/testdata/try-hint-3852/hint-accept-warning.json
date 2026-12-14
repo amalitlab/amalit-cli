@@ -1,0 +1,61 @@
+{
+  "id": "scratch",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_00000000-0000-0000-0000-000000000000",
+      "status": "running",
+      "tail": [
+        " ▐▛███▛█   Claude Code v2.1.346",
+        "▝▜██████▀  Sonnet 5.5 · Claude Team",
+        " ▝▝   ▝▝   ~/orca/workspaces/hadron-cli/jessie-scratch-3852",
+        "⚠ Your login expires in 2 days · run /login to renew",
+        "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        "❯ Try \"fix lint errors\"",
+        "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        "  ⏵⏵ accept edits on (shift+tab to cycle)"
+      ],
+      "truncated": false,
+      "limited": false,
+      "oldestCursor": "0",
+      "nextCursor": "1",
+      "latestCursor": "1",
+      "returnedLineCount": 8,
+      "tailRows": [
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        }
+      ],
+      "source": "screen"
+    }
+  }
+}

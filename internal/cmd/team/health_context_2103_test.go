@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +30,9 @@ func health2103Transcript(t *testing.T, root, cwd string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(root, strings.NewReplacer("/", "-", "\\", "-", ":", "-", ".", "-").Replace(cwd))
+	// Claude Code's naming, as contextsize.claudeProjectDir spells it: every non-alphanumeric byte becomes
+	// "-" (macOS temp paths carry "_", cli#3848).
+	dir := filepath.Join(root, regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(cwd, "-"))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

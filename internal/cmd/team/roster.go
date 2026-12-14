@@ -54,6 +54,16 @@ it is a stopped sweep's last word, not the worker's state, so its status is
 withheld and only the age shows. When every reported row is stale the table
 ends with a note that the whole host report is stale. The age is from
 checkedAt, for display only; a dash means never reported or not available to you.
+A report from a host the worker is no longer assigned to (the App's hostSetup
+assignments under SERVER, the host registration's worker list under HOST) also
+reads as a dash, and a stale report from a host that runs no sweep (no recorded
+sweep run, or the App's sweepMode is OFF) reads "no sweep", never stale. A
+fresh report is never hidden by "no sweep" (that label replaces stale only;
+a report from a host the worker left is a dash whatever its age). Both rules are display only and are skipped, with
+today's label kept, when a host read they need fails or is refused; a sweepMode
+the viewer may not read (null, no error) is withheld, not failed: a withheld sweepMode is not OFF,
+and it does not stop an empty run history from reading "no sweep". Neither rule
+changes the stored report, and --json carries it as sent.
 --json carries the whole object (host, status, prompt, reason, lastTurnAt,
 checkedAt, reportedAt, stale). It is stored and advisory: it decides nothing.
 
@@ -198,8 +208,15 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
 					return err
 				}
-				t := output.NewTable(w, "WORKER", "STATE", "CHECK", "TERMINAL", "ROLE", "FAMILY", "MODEL", "TIER", "GROUPS", "LIVE", "TASKS", "ALARMS", "REPORTS TO", "HELD BY", "SINCE")
+				// cli#3787: what the App's hosts say about each report. Read only
+				// for the text view; --json carries the raw report as sent.
+				refs := make([]terminalRef, 0, len(dto.Workers))
+				for _, e := range dto.Workers {
+					refs = append(refs, terminalRef{WorkerID: e.Worker.ID, Terminal: e.Terminal})
+				}
 				now := time.Now()
+				hostCtx := loadTerminalHostContext(ctx, client, scope.Ref, refs, now)
+				t := output.NewTable(w, "WORKER", "STATE", "CHECK", "TERMINAL", "ROLE", "FAMILY", "MODEL", "TIER", "GROUPS", "LIVE", "TASKS", "ALARMS", "REPORTS TO", "HELD BY", "SINCE")
 				for _, e := range dto.Workers {
 					name := e.Worker.ID
 					if e.Worker.Name != nil {
@@ -214,12 +231,12 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 					}
 					tasks := fmt.Sprintf("P%d S%d", len(e.PendingTasks), len(e.StartedTasks))
 					alarms := fmt.Sprintf("%d", len(e.Alarms))
-					t.Row(output.SafeCell(name), output.SafeCell(e.State), output.SafeCell(channelCheckActivityLabel(e.CheckStatus, e.LastActiveAt, now)), output.SafeCell(terminalLabel(e.Terminal, now)), output.SafeCell(strOr(e.Role)), output.SafeCell(family), output.SafeCell(strOr(e.Model)), output.SafeCell(strOr(e.Tier)), output.SafeCell(modelGroupsCell(e.ModelGroups, e.ModelGroupsError)), output.SafeCell(live), output.SafeCell(tasks), output.SafeCell(alarms), output.SafeCell(rosterReportsToLabel(e)), output.SafeCell(holderLabel(e.HeldBy)), output.SafeCell(strOr(e.HeldAt)))
+					t.Row(output.SafeCell(name), output.SafeCell(e.State), output.SafeCell(channelCheckActivityLabel(e.CheckStatus, e.LastActiveAt, now)), output.SafeCell(hostCtx.label(e.Worker.ID, e.Terminal, now)), output.SafeCell(strOr(e.Role)), output.SafeCell(family), output.SafeCell(strOr(e.Model)), output.SafeCell(strOr(e.Tier)), output.SafeCell(modelGroupsCell(e.ModelGroups, e.ModelGroupsError)), output.SafeCell(live), output.SafeCell(tasks), output.SafeCell(alarms), output.SafeCell(rosterReportsToLabel(e)), output.SafeCell(holderLabel(e.HeldBy)), output.SafeCell(strOr(e.HeldAt)))
 				}
 				if err := t.Flush(); err != nil {
 					return err
 				}
-				if note := staleTerminalNote(dto.Workers, now); note != "" {
+				if note := staleTerminalNote(dto.Workers, hostCtx, now); note != "" {
 					if _, err := fmt.Fprintln(w, note); err != nil {
 						return err
 					}
@@ -241,11 +258,14 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 // about any worker now. A single fresh row means the sweep is alive, so a lone
 // stale row (a worker that just rebound, say) is not escalated. No reported
 // terminal at all is "nothing reported", not "stale".
-func staleTerminalNote(workers []rosterEntryDTO, now time.Time) string {
+func staleTerminalNote(workers []rosterEntryDTO, hostCtx *terminalHostContext, now time.Time) string {
 	var reported, stale int
 	var newest time.Time
 	for _, e := range workers {
-		if e.Terminal == nil {
+		// cli#3787: a report from a host the worker left, or from a host that
+		// runs no sweep, says nothing about whether a sweep stopped: it is not
+		// one of the reported rows.
+		if e.Terminal == nil || hostCtx.classify(e.Worker.ID, e.Terminal, now) != terminalShown {
 			continue
 		}
 		reported++

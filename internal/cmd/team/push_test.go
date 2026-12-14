@@ -254,3 +254,68 @@ func TestPushAdapterUsageLimit3406(t *testing.T) {
 		}
 	})
 }
+
+// cli#3756: the guarded-push entry reads a harness API 529 as the status
+// command does: the whole resend phrase is no draft and the pane is idle; every
+// other reading holds as before.
+func TestPushAdapterResendHint529(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "orcaterm", "testdata", "api-529-3750", "resend-hint.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var env struct {
+		Result struct {
+			Terminal struct {
+				Source string   `json:"source"`
+				Tail   []string `json:"tail"`
+			} `json:"terminal"`
+		} `json:"result"`
+	}
+	if err = json.Unmarshal(raw, &env); err != nil {
+		t.Fatal(err)
+	}
+	const phrase = "Resend your message to try again"
+	observe := func(t *testing.T, draft string, edit func(tail []string)) guardedpush.Frame {
+		tail := append([]string(nil), env.Result.Terminal.Tail...)
+		if edit != nil {
+			edit(tail)
+		}
+		s := map[string]any{"source": env.Result.Terminal.Source, "tail": tail, "draft": draft}
+		a := pushTerminal{now: time.Now, verify: func(context.Context, string, string) (string, error) { return "session", nil },
+			run: func(_ context.Context, args []string) orcaterm.Result {
+				if args[1] == "list" {
+					return envelope(map[string]any{"terminals": []any{map[string]any{"handle": "term", "worktreePath": "/repo/iris", "agentIdentity": "claude", "connected": true, "writable": true}}})
+				}
+				return envelope(map[string]any{"terminal": s})
+			}}
+		f, err := a.observe(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	t.Run("the placeholder is no draft and the pane is idle", func(t *testing.T) {
+		if f := observe(t, phrase, nil); f.Draft != "" || !f.Empty || f.State != guardedpush.Idle {
+			t.Fatalf("%+v", f)
+		}
+	})
+	for _, draft := range []string{"R", "retry the build"} {
+		t.Run("a real draft holds and is not read idle: "+draft, func(t *testing.T) {
+			if f := observe(t, draft, nil); f.Draft != draft || f.Empty || f.State == guardedpush.Idle {
+				t.Fatalf("%+v", f)
+			}
+		})
+	}
+	t.Run("without the 529 line the phrase is a draft and the pane is not idle", func(t *testing.T) {
+		f := observe(t, phrase, func(tail []string) { tail[2] = "  some ordinary output" })
+		if f.Draft != phrase || f.Empty || f.State == guardedpush.Idle {
+			t.Fatalf("%+v", f)
+		}
+	})
+	t.Run("a busy pane is never read idle", func(t *testing.T) {
+		f := observe(t, phrase, func(tail []string) { tail[0] = "✻ Brewing… (12s · esc to interrupt)" })
+		if f.State != guardedpush.Busy {
+			t.Fatalf("%+v", f)
+		}
+	})
+}

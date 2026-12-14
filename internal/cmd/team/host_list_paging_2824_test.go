@@ -317,7 +317,7 @@ func TestHostListSinglePageContinueHint_2824(t *testing.T) {
 	if !strings.Contains(out, "page: 2 of 3 from offset 0") {
 		t.Errorf("framing must count the rows served:\n%s", out)
 	}
-	if !strings.Contains(out, "continue: hadron team host list --server "+server+" --app hrn:app:acme.com:ops --limit 2 --offset 2") {
+	if !strings.Contains(out, "continue: hadron team host list --server "+cmdutil.ShellQuote(server)+" --app hrn:app:acme.com:ops --limit 2 --offset 2") {
 		t.Errorf("the continuation hint must advance by rows served and carry the --app and --limit the caller gave (cli#2939):\n%s", out)
 	}
 }
@@ -635,15 +635,15 @@ func TestHostListContinueHintCarriesWhatWasGiven_2939(t *testing.T) {
 	}{
 		{"limit and offset, app and server", "hrn:app:acme.com:ops", true, []string{"--limit", "2", "--offset", "4"},
 			func(s string) string {
-				return "continue: hadron team host list --server " + s + " --app hrn:app:acme.com:ops --limit 2 --offset 6"
+				return "continue: hadron team host list --server " + cmdutil.ShellQuote(s) + " --app hrn:app:acme.com:ops --limit 2 --offset 6"
 			}, nil},
 		{"offset alone carries no limit", "hrn:app:acme.com:ops", true, []string{"--offset", "4"},
 			func(s string) string {
-				return "continue: hadron team host list --server " + s + " --app hrn:app:acme.com:ops --offset 6"
+				return "continue: hadron team host list --server " + cmdutil.ShellQuote(s) + " --app hrn:app:acme.com:ops --offset 6"
 			}, []string{"--limit"}},
 		{"no --app given carries no --app", "", true, []string{"--limit", "2"},
 			func(s string) string {
-				return "continue: hadron team host list --server " + s + " --limit 2 --offset 2"
+				return "continue: hadron team host list --server " + cmdutil.ShellQuote(s) + " --limit 2 --offset 2"
 			}, []string{"--app"}},
 		{"no --server given carries no --server", "hrn:app:acme.com:ops", false, []string{"--limit", "2"},
 			func(string) string {

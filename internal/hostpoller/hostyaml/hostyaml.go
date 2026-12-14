@@ -11,6 +11,7 @@ package hostyaml
 import (
 	"fmt"
 	"regexp"
+	"runtime"
 	"strings"
 )
 
@@ -19,6 +20,15 @@ var (
 	familyLine = regexp.MustCompile(`^    family:\s*(\S+)\s*$`)
 	launchLine = regexp.MustCompile(`^    launch:\s*\[(.*)\]\s*$`)
 )
+
+// volume makes the fixture's POSIX paths absolute on Windows, where the load refuses one with no volume
+// (hadron-cli#3869). Nothing is created at these paths.
+func volume(goos string) string {
+	if goos == "windows" {
+		return "C:"
+	}
+	return ""
+}
 
 // Supervised renders the `launch: [program, ...]` worker shorthand into the profile, disk_tmp, account
 // profile and orca_launch the supervised launch needs. Everything else in the text is untouched.
@@ -73,7 +83,7 @@ func Supervised(text string) string {
 				accounts = append(accounts, account{name, bin})
 				out = append(out, fmt.Sprintf("    launcher_profile: {family: %s, mode: long, account: %s}", family, name))
 				if !blockHas(i, "    disk_tmp:") {
-					out = append(out, "    disk_tmp: /tmp/hostyaml-fixture/"+ref)
+					out = append(out, "    disk_tmp: "+volume(runtime.GOOS)+"/tmp/hostyaml-fixture/"+ref)
 				}
 				continue
 			}
@@ -95,7 +105,7 @@ func Supervised(text string) string {
 		res = strings.TrimRight(res, "\n") + "\naccount_profiles:\n" + block.String()
 	}
 	if !strings.Contains(res, "\norca_launch:") && !strings.HasPrefix(res, "orca_launch:") {
-		res += "orca_launch:\n  orca_bin: /usr/bin/orca\n"
+		res += "orca_launch:\n  orca_bin: " + volume(runtime.GOOS) + "/usr/bin/orca\n"
 	}
 	return res
 }

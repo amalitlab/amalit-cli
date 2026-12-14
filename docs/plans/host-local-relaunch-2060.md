@@ -195,3 +195,13 @@ The host collection loop remains independent; another worktree launch is still
 refused by admission, and stop operations retain their existing bounded lock
 wait and visible failure behavior. No cancellation, lock or attempt authority
 is relaxed to make a slow proof succeed.
+
+## As built: the missing proof is named (cli#3783)
+
+`RELAUNCH_UNPROVEN` above is now a family of closed codes, one per missing proof
+(`internal/hostrelaunch/condition.go`); match the prefix to catch them all. The
+poller says each once per episode. A sweep run records the daemon's code on
+every pass; ORCA_DOWN is unchanged. `team host doctor` reports the two proofs a
+host's setup decides, `user bus` (asked with a running poller's bus variables)
+and `orca daemon scope`. No spec rule: all of it is host-local, and a recorded
+line holds a code only (cor:agt:070:09).

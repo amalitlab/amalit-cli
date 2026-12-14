@@ -18,6 +18,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/terminalstatus"
 	"github.com/spf13/cobra"
 )
 
@@ -133,6 +134,12 @@ func decodeHealthStatus(raw []byte) ([]healthReport, []healthRefusal, error) {
 	out := []healthReport{}
 	invalid := []healthRefusal{}
 	for _, r := range wire {
+		// The server's reason enum has no plan_mode yet (cli#3880), and a value
+		// outside it cannot be sent: the roster gets what it got before.
+		if r.Reason != nil && *r.Reason == string(terminalstatus.PlanMode) {
+			unrecognized := string(terminalstatus.Unrecognized)
+			r.Reason = &unrecognized
+		}
 		code := ""
 		switch {
 		case !healthEnum(gen.AllWorkerTerminalState, r.Status):
@@ -197,7 +204,7 @@ by worker name; every worker launches through Orca, so each needs a
 launcher_profile whose account is in account_profiles, and an absolute
 disk_tmp; orca_launch.orca_bin is required):
   app: hrn:app:acme.com:ops
-  key_file: ./host.key        # holds the host's App key; mode 0600 or tighter
+  key_file: ./host.key        # the host's App key, mode 0600; omit if joined
   worktrees_root: /home/me/work
   workers:
     ana:
@@ -271,7 +278,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			if statusTimeout < 0 {
 				return exitcode.Newf(exitcode.Usage, "--status-timeout must not be negative; nothing written")
 			}
-			cfg, _, server, err := loadHostPoller(f, configPath)
+			cfg, key, server, err := loadHostPoller(c.Context(), f, configPath)
 			if err != nil {
 				if exitcode.FromError(err) == exitcode.Usage {
 					return exitcode.Newf(exitcode.Usage, "invalid host configuration; nothing written")
@@ -328,7 +335,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			if limit <= 0 {
 				limit = healthStatusDeadline(len(names))
 			}
-			raw, code, err := read(withHealthStatusTimeout(c.Context(), limit), configPath, cfg)
+			raw, code, err := read(withHealthStatusServer(withHealthStatusTimeout(c.Context(), limit), f.ServerFlag), configPath, cfg)
 			if code == 10 {
 				return exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host; nothing written")
 			}
@@ -464,7 +471,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 				dto.OrcaVersion = healthOrcaVersion(c.Context(), run)
 			}
 			dto.Renames = append(dto.Renames, renames...)
-			dupes := runHealthDupes(c.Context(), f, cfg, server, dupesWorkers, !dryRun, f.IOStreams.ErrOut)
+			dupes := runHealthDupes(c.Context(), f, cfg, key.Scrub, server, dupesWorkers, !dryRun, f.IOStreams.ErrOut)
 			dto.Fixes, dto.Alerts, dto.Skips = dupes.Fixes, dupes.Alerts, dupes.Skips
 			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				refused := map[string]string{}

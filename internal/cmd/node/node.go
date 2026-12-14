@@ -28,11 +28,6 @@ type nodeDTO struct {
 	// emitted empty — as is every surface that does not select it. The node URN
 	// beside it keeps resolving.
 	EventCodeURN string `json:"eventCodeUrn,omitempty"`
-	// ActionURN is the old --json key for EventCodeURN, kept with the same value
-	// (the hrn:eventcode spelling) because the output contract forbids removing
-	// a key without a major version bump (cli#3255 gate R1). Never selected on
-	// the wire; dropping it is its own issue.
-	ActionURN string `json:"actionUrn,omitempty"`
 	// PortalURL is the server-built link that opens this node
 	// (hadron-server#881, cor:api:230:01) — the one to COPY when citing a node
 	// to a human, rather than assembling <origin>/app/u/<urn> yourself, which
@@ -118,7 +113,6 @@ type nodeDetailDTO struct {
 	// ApprovalStatus is the server's current-revision approval state (#1591).
 	// A null value means an older server cannot report it.
 	ApprovalStatus *approvalStatusDTO `json:"approvalStatus"`
-	MintStatus     *mintStatusDTO     `json:"mintStatus"`
 	// Rendered says which body `content` is (#736). true: the single-node
 	// read COMPILED its Mustache {{…}} templates against the node's data, so
 	// placeholders are gone — never edit and write that text back. false: the
@@ -249,7 +243,6 @@ Deletion and recovery
 Approval and signing
   approve     record that someone approved the current version
   verify      check the content still matches its approval
-  mint        record approved notes as permanent citations
   sign        ask a person for a passkey signature
   signatures  show who signed
   signing-request  see or withdraw a signature request
@@ -281,7 +274,6 @@ Maintainers
 	cmd.AddCommand(newCmdApprove(f))
 	cmd.AddCommand(newCmdValidation(f))
 	cmd.AddCommand(newCmdVerify(f))
-	cmd.AddCommand(newCmdMint(f))
 	cmd.AddCommand(newCmdSign(f))
 	cmd.AddCommand(newCmdSignatures(f))
 	cmd.AddCommand(newCmdSigningRequest(f))

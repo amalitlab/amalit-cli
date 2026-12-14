@@ -1,0 +1,21 @@
+{
+ "id": "capture",
+ "ok": true,
+ "result": {
+  "terminal": {
+   "handle": "term_00000000-0000-0000-0000-000000000000",
+   "status": "running",
+   "tail": [
+    "● (transcript removed)",
+    "",
+    "✻ Sautéed for 6s · done 1:35 AM",
+    "                                                                                                ✔ Update installed · Restart to update",
+    "──────────────────────── You are Gaia. You were relaunched fresh after a context reset. Your worker binding is intact. Your i (Branch) ─",
+    "❯",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+    "  ⏵⏵ bypass permissions on (shift+tab to cycle)"
+   ],
+   "source": "screen"
+  }
+ }
+}

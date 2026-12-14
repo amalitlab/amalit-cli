@@ -34,6 +34,19 @@ func SanitizeRequestID(id string) string {
 	return ""
 }
 
+var canonicalUUIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// CanonicalRequestUUID returns id when it is a canonical 36-character UUID, else
+// "". Stricter than SanitizeRequestID on purpose: it is for responses that do
+// not come from Hadron (cli#3855).
+func CanonicalRequestUUID(id string) string {
+	id = strings.TrimSpace(id)
+	if canonicalUUIDPattern.MatchString(id) {
+		return id
+	}
+	return ""
+}
+
 // InternalFaultMessage is the one sentence the CLI writes for an internal
 // fault. There is no blank placeholder when the id is absent.
 func InternalFaultMessage(requestID string) string {
@@ -134,6 +147,31 @@ const plainFaultReadCap = 256 << 10
 // OversizedBodyNote stands in for a body the CLI refused to read whole.
 const OversizedBodyNote = "(response body too large to show)"
 
+// ErrPlainFaultBodyUnreadable is what the plain-HTTP fault readers return when
+// reading the body failed. Callers keep their own status diagnostic and may add
+// a note; the underlying read error is never carried (cli#3868).
+var ErrPlainFaultBodyUnreadable error = exitcode.New(exitcode.Error, errors.New(UnreadableBodyNote))
+
+// UnreadableBodyNote is the fixed text that stands in for an error response
+// body whose read failed (cli#3882).
+const UnreadableBodyNote = "the error response body could not be read"
+
+// ReadBoundedBody reads a plain HTTP body, at most plainFaultReadCap bytes. A
+// body over the cap returns (nil, true, nil): no prefix is handed back, since
+// any prefix could be fault text. A failed read returns
+// ErrPlainFaultBodyUnreadable and no bytes (the underlying error is dropped, as
+// it can quote a URL).
+func ReadBoundedBody(r io.Reader) (body []byte, oversized bool, err error) {
+	body, rerr := io.ReadAll(io.LimitReader(r, plainFaultReadCap+1))
+	if rerr != nil {
+		return nil, false, ErrPlainFaultBodyUnreadable
+	}
+	if len(body) > plainFaultReadCap {
+		return nil, true, nil
+	}
+	return body, false, nil
+}
+
 // ReadPlainHTTPFault reads a non-2xx plain HTTP body (bounded) and returns the
 // leading bytes for the caller's own diagnostic (at most keep bytes) and the
 // internal-fault error when the body is one (then no bytes).
@@ -142,12 +180,28 @@ const OversizedBodyNote = "(response body too large to show)"
 // anywhere past the cap, so a marker in the prefix proves nothing (it may be a
 // typed refusal quoting the word), and any prefix could be fault text. The
 // caller gets OversizedBodyNote instead.
+//
+// A failed read returns ErrPlainFaultBodyUnreadable and no bytes (callers test
+// errors.Is before treating a non-nil error as an internal fault).
 func ReadPlainHTTPFault(h http.Header, r io.Reader, keep int) ([]byte, error) {
-	body, _ := io.ReadAll(io.LimitReader(r, plainFaultReadCap+1))
-	if len(body) > plainFaultReadCap {
+	return ReadPlainHTTPFaultWith(h, r, keep, SanitizeRequestID)
+}
+
+// ReadPlainHTTPFaultWith is ReadPlainHTTPFault with the request-id filter named
+// by the caller. A response from object storage is not Hadron's: pass
+// CanonicalRequestUUID so a storage-supplied id prints only when it is a UUID
+// (Hadron's own are), never a signature-shaped string (cli#3855).
+func ReadPlainHTTPFaultWith(h http.Header, r io.Reader, keep int, sanitize func(string) string) ([]byte, error) {
+	// Bytes that arrived before a failed read are not a whole body: they are
+	// neither classified nor echoed, and the error text is dropped for a fixed one.
+	body, oversized, err := ReadBoundedBody(r)
+	if err != nil {
+		return nil, err
+	}
+	if oversized {
 		return []byte(OversizedBodyNote), nil
 	}
-	if fault := PlainHTTPInternalFault(h, body); fault != nil {
+	if fault := plainHTTPInternalFault(h, body, sanitize); fault != nil {
 		return nil, fault
 	}
 	if len(body) > keep {
@@ -161,6 +215,10 @@ func ReadPlainHTTPFault(h http.Header, r io.Reader, keep int) ([]byte, error) {
 // server_error with request_id), returns the CLI error for it. nil for
 // every other body: typed refusals and gateway pages keep their own handling.
 func PlainHTTPInternalFault(h http.Header, body []byte) error {
+	return plainHTTPInternalFault(h, body, SanitizeRequestID)
+}
+
+func plainHTTPInternalFault(h http.Header, body []byte, sanitize func(string) string) error {
 	var b map[string]json.RawMessage
 	if json.Unmarshal(body, &b) != nil {
 		return nil
@@ -178,12 +236,12 @@ func PlainHTTPInternalFault(h http.Header, body []byte) error {
 	if str("code") != InternalServerErrorCode && str("error") != "server_error" {
 		return nil
 	}
-	id := SanitizeRequestID(str("requestId"))
+	id := sanitize(str("requestId"))
 	if id == "" {
-		id = SanitizeRequestID(str("request_id"))
+		id = sanitize(str("request_id"))
 	}
 	if id == "" && h != nil {
-		id = SanitizeRequestID(h.Get(requestIDHeader))
+		id = sanitize(h.Get(requestIDHeader))
 	}
 	return NewInternalFaultError(id, nil)
 }

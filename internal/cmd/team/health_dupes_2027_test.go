@@ -32,6 +32,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 const health2027Status = `[{"contract":"terminal-status@1","worker":"Iris","status":"idle","prompt":"empty","reason":null,"lastTurnAt":null,"checkedAt":"2026-11-14T00:00:00Z"}]`
@@ -503,6 +504,7 @@ func health2027Find[T any](xs []T, f func(T) bool) *T {
 // Acceptance: "Two agents in one worktree: after one applying sweep, exactly
 // one (the supervised one) remains, and its session binding is unchanged."
 func TestHealth2027SupervisedDuplicateIsStopped(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	before, _ := os.ReadFile(filepath.Join(w.worktree, ".git", "hadron-team-session.json"))
 	w.spawnAgent(t, "codex", true)
@@ -576,6 +578,7 @@ func (w *health2027World) spawnChain(t *testing.T) {
 // The pre-fix census read this as two agents with exactly one supervised and
 // stopped the chain's real agent.
 func TestHealth2027LayeredChainIsOneAgentAndTheStrayIsStopped(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.spawnChain(t)
 	w.spawnAgent(t, "codex", false)
@@ -617,6 +620,7 @@ func TestHealth2027StopRefusedWhenIdentityDoesNotMatch(t *testing.T) {
 
 // Acceptance: "Two unsupervised agents: nothing stopped, one alert."
 func TestHealth2027TwoUnsupervisedAgentsAlertOnly(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.spawnAgent(t, "codex", false)
 	w.spawnAgent(t, "claude", false)
@@ -657,6 +661,7 @@ func TestHealth2027OnlyAgentNeverStopped(t *testing.T) {
 
 // Guard: never touch a worktree whose worker has no binding.
 func TestHealth2027UnboundWorktreeUntouched(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.spawnAgent(t, "codex", true)
 	w.spawnAgent(t, "claude", false)
@@ -824,6 +829,7 @@ func TestHealth2027GoneTabDeclinesAndReportsIt(t *testing.T) {
 
 // Gate edge 4: under a team pause, detect and report only.
 func TestHealth2027TeamPauseReportsOnly(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.pause = `{"data":{"workers":{"items":[{"id":"w1","name":"Iris","checkStatus":{"status":"PENDING","pendingReason":"TEAM_PAUSED"}}],"total":1}}}`
 	w.spawnAgent(t, "codex", true)
@@ -847,6 +853,7 @@ func TestHealth2027TeamPauseReportsOnly(t *testing.T) {
 
 // Ask 4: manual runs change nothing without --dry-run=false.
 func TestHealth2027DryRunIsTheDefault(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.spawnAgent(t, "codex", true)
 	w.spawnAgent(t, "claude", false)
@@ -897,6 +904,7 @@ func TestHealth2027CleanWorktreeSilent(t *testing.T) {
 // Gate edge 2: one chat post per sweep from a bound worker session; an
 // unbound scheduled sweep posts nothing.
 func TestHealth2027BoundApplyingSweepPostsOneLine(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.spawnAgent(t, "codex", true)
 	w.spawnAgent(t, "claude", false)
@@ -944,5 +952,32 @@ func TestHealth2027InstallEntryApplies(t *testing.T) {
 	}
 	if !strings.Contains(string(unit), `"--dry-run=false"`) {
 		t.Fatalf("timer entry does not apply: %s", unit)
+	}
+}
+
+// The sweep hands its duplicate phase the keys it resolved: a variable carrying the host key does not reach Orca.
+func TestHealthSweepDuplicatePhaseIsGivenTheKeys3781(t *testing.T) {
+	w := health2027Setup(t)
+	t.Setenv("CARRIER_3781", "prefix-SYNTHETIC_HOST_KEY_2027")
+	orca := filepath.Join(w.dir, "fake-orca")
+	script, err := os.ReadFile(orca)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Only the duplicate phase reads a terminal's screen.
+	seen := filepath.Join(w.dir, "read-env")
+	logged := strings.Replace(string(script), "#!/bin/sh\n", "#!/bin/sh\nif [ \"$2\" = read ]; then /usr/bin/env > \""+seen+"\"; fi\n", 1)
+	if err := os.WriteFile(orca, []byte(logged), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := w.run(t, false); err != nil {
+		t.Fatalf("sweep failed: %v", err)
+	}
+	env, err := os.ReadFile(seen)
+	if err != nil {
+		t.Fatalf("the duplicate phase read no terminal: %v", err)
+	}
+	if strings.Contains(string(env), "SYNTHETIC_HOST_KEY_2027") {
+		t.Fatal("the host key reached the duplicate phase's Orca child")
 	}
 }

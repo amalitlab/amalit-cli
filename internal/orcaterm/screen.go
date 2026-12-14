@@ -10,7 +10,10 @@ package orcaterm
 
 import (
 	"regexp"
+	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // jsSpace is JavaScript's `\s` class: Go's `\s` is ASCII-only, and both
@@ -20,10 +23,21 @@ const jsSpace = `[\t\n\v\f\r \x{00a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x
 var (
 	jsSpaceRun = regexp.MustCompile(jsSpace + `+`)
 	// A column-0 rule: Claude Code's composer box is the region between the
-	// last two of these. A typed rule is indented, so it never matches.
-	ruleLine   = regexp.MustCompile(`^─{3,}` + jsSpace + `*$`)
+	// last two of these, or under a titled top (titledTop). A typed rule is
+	// indented, so it never matches.
+	ruleLine = regexp.MustCompile(`^─{3,}` + jsSpace + `*$`)
+	// titledRule is the composer's TOP border carrying the session title
+	// (cli#3762), in the two shapes captured: the title filling the line after
+	// one space, or the rule with the title at its right end. It is never a
+	// border on its own: see titledTop.
+	titledRule = regexp.MustCompile(`^(?:─{3,} | )[^\s─].* ─+` + jsSpace + `*$`)
 	bareClaude = regexp.MustCompile(`^❯` + jsSpace + `*$`)
-	leadSpace  = regexp.MustCompile(`^` + jsSpace + `*`)
+	// claudeTryHint is the composer line of a Claude Code session that has had
+	// no prompt yet: a dim example, `❯ Try "fix lint errors"` (cli#3852). Orca
+	// keeps dim text in the tail and reports no draft for it, while typed text
+	// is blanked from the tail and reported as the draft.
+	claudeTryHint = regexp.MustCompile(`^❯` + jsSpace + `Try "[^"]+"` + jsSpace + `*$`)
+	leadSpace     = regexp.MustCompile(`^` + jsSpace + `*`)
 )
 
 // squash collapses whitespace (NBSP included) to single spaces and trims.
@@ -49,16 +63,67 @@ var codexPlaceholders = map[string]bool{"Ask Codex to do anything": true}
 // text varies ("bypass permissions on", "auto mode on"). With a background
 // shell running the line drops the "(shift+tab to cycle)" hint ("⏵⏵ bypass
 // permissions on · 1 shell", cli#1155), so the hint is optional and the mode
-// text must still end in " on". If Claude Code reshapes the line, every
-// Claude worker holds: fail closed.
-var claudeModeFooter = regexp.MustCompile(`^⏵⏵ [^·\s][^·]* on(?: \(shift\+tab to cycle\))?(?: · .+)?$`)
+// text must still end in " on". Manual mode draws its own line, `⏸ manual
+// mode on`, with the same trailing segments and no hint (cli#3863); no other
+// `⏸` mode is accepted. If Claude Code reshapes the line, every Claude worker
+// holds: fail closed.
+var claudeModeFooter = regexp.MustCompile(`^(?:⏵⏵ [^·\s][^·]* on(?: \(shift\+tab to cycle\))?|⏸ manual mode on)(?: · .+)?$`)
+
+// claudePlanFooter is plan mode's line (cli#3880). It is apart from
+// claudeModeFooter on purpose: a composer over it is never proven empty, so
+// nothing is typed into a plan-mode session. It only names the hold, so it
+// also takes a known notice drawn beside it on the same row: unrecognized,
+// that row let `team push` clear a draft (cli#3890 review).
+var claudePlanFooter = regexp.MustCompile(`^⏸ plan mode on(?: \(shift\+tab to cycle\))?(?: (?:` + claudeNotices + `))?(?: · .+)?$`)
+
+// InPlanMode reports a Claude composer box whose mode line is plan mode's,
+// with nothing under the box but that one line and known notices. What the box
+// holds is not judged: in plan mode neither a draft nor our own leftover may
+// be typed over, submitted or cleared.
+func InPlanMode(sc *Screen, family string) bool {
+	if family != "claude" || !sc.usable() {
+		return false
+	}
+	_, closing, ok := claudeBox(sc.Tail)
+	if !ok {
+		return false
+	}
+	footers := 0
+	for _, l := range sc.Tail[closing+1:] {
+		switch s := squash(l); {
+		case s == "":
+		case claudePlanFooter.MatchString(s):
+			footers++
+		case !claudeBelowNotice.MatchString(s):
+			return false
+		}
+	}
+	return footers == 1
+}
 
 // claudeBelowNotice is the transient one-line notices Claude Code draws under
 // an empty composer, next to or in place of the mode footer: the post-update
-// banner and the context-saving hint (cli#1856, seen live on alive agents).
-// They are exact closed shapes, so any other line below the box still fails
-// the composer read.
-var claudeBelowNotice = regexp.MustCompile(`^(?:✔ Update installed · Restart to update|new task\? /clear to save \d+k tokens)$`)
+// banner and the context-saving hint (cli#1856, seen live on alive agents),
+// and the model-switch line (cli#3769). They are closed shapes, so any other
+// line below the box still fails the composer read.
+var claudeBelowNotice = regexp.MustCompile(`^(?:` + claudeNotices + `)$`)
+
+const claudeNotices = `✔ Update installed · (?:Restart to update|/restart to apply)` +
+	`|new task\? /clear to save \d+(?:\.\d)?[km] tokens` +
+	`|⚠ switched to (?:Fable|Opus|Sonnet|Haiku) \d+(?:\.\d+)? after a flagged message · /model`
+
+// claudeFooterWithNotice is the one combined row captured (cli#3769): the mode
+// footer with the update banner right-aligned on the same row. It is judged on
+// the line as drawn, not squashed: the two columns are at least two spaces
+// apart, and only the captured modes and banner wording count.
+var claudeFooterWithNotice = regexp.MustCompile(`^` + jsSpace + `*⏵⏵ (?:bypass permissions|auto mode) on \(shift\+tab to cycle\)` +
+	jsSpace + `{2,}✔ Update installed · /restart to apply` + jsSpace + `*$`)
+
+// isClaudeFooterRow is the mode footer as it may sit UNDER the box, alone or
+// with the banner beside it. l is the line as drawn.
+func isClaudeFooterRow(l string) bool {
+	return claudeModeFooter.MatchString(squash(l)) || claudeFooterWithNotice.MatchString(l)
+}
 
 // UnmatchedLine names, for a LOCAL detail, the screen line that kept an empty
 // Claude composer from reading idle: the first line under the box that is
@@ -69,7 +134,7 @@ func UnmatchedLine(lines []string, family string) string {
 	if family == "claude" {
 		if rules := ruleIndexes(lines); len(rules) >= 2 {
 			for _, l := range lines[rules[len(rules)-1]+1:] {
-				if s := squash(l); s != "" && !claudeModeFooter.MatchString(s) && !claudeBelowNotice.MatchString(s) {
+				if s := squash(l); s != "" && !isClaudeFooterRow(l) && !claudeBelowNotice.MatchString(s) {
 					return clip(s)
 				}
 			}
@@ -92,7 +157,8 @@ func clip(s string) string {
 // space or nothing. A line that only starts with `❯` is not it.
 var claudePrompt = regexp.MustCompile(`^❯(?:` + jsSpace + `|$)`)
 
-// claudeBox is Claude Code's composer box: the last two column-0 rules with
+// claudeBox is Claude Code's composer box: the last two rules (see
+// ruleIndexes) with
 // the `❯` prompt on the line right under the first. open and closing are the
 // rules' indexes; ok is false when the screen draws no such box. A transcript
 // that draws this whole shape at column 0 cannot be told from the composer on
@@ -109,6 +175,8 @@ func claudeBox(lines []string) (open, closing int, ok bool) {
 	return open, closing, true
 }
 
+// ruleIndexes is the lines that are box borders: every plain column-0 rule,
+// and the titled top of the last box when there is one.
 func ruleIndexes(lines []string) []int {
 	var out []int
 	for i, l := range lines {
@@ -116,7 +184,36 @@ func ruleIndexes(lines []string) []int {
 			out = append(out, i)
 		}
 	}
+	if top, ok := titledTop(lines, out); ok {
+		out = slices.Insert(out, len(out)-1, top)
+	}
 	return out
+}
+
+// titledTop finds a titled border that opens the box the last plain rule
+// closes: it sits after the previous plain rule, the `❯` prompt is the line
+// right under it, and it is exactly as wide as the closing rule. A titled line
+// anywhere else is transcript. The width is counted in runes, so a title with
+// double-width characters does not match and the screen stays held.
+func titledTop(lines []string, plain []int) (int, bool) {
+	if len(plain) == 0 {
+		return 0, false
+	}
+	closing, above := plain[len(plain)-1], -1
+	if len(plain) > 1 {
+		above = plain[len(plain)-2]
+	}
+	width := ruleWidth(lines[closing])
+	for i := closing - 2; i > above; i-- {
+		if claudePrompt.MatchString(lines[i+1]) && titledRule.MatchString(lines[i]) && ruleWidth(lines[i]) == width {
+			return i, true
+		}
+	}
+	return 0, false
+}
+
+func ruleWidth(l string) int {
+	return utf8.RuneCountInString(strings.TrimRightFunc(l, unicode.IsSpace))
 }
 
 // lastPromptLine is the index of the last column-0 `›` line, or -1.
@@ -131,7 +228,7 @@ func lastPromptLine(lines []string) int {
 
 // PromptLineIsEmpty is true only on positive proof the agent's prompt holds
 // no typed text (#5473: tui-idle reports idle while a human is typing).
-//   - claude: the box between the last two column-0 rules is a bare `❯` plus
+//   - claude: the box between the last two rules (ruleIndexes) is a bare `❯` plus
 //     blank lines, and the ONE nonblank line below it is the mode footer.
 //     Orca blanks a composer's text in the tail and reports it as the
 //     screen's draft, so the box alone is no proof: ReadComposer judges the
@@ -141,6 +238,20 @@ func lastPromptLine(lines []string) int {
 //
 // Anything unrecognized is NOT empty.
 func PromptLineIsEmpty(lines []string, family string) bool {
+	return emptyPrompt(lines, family, bareClaude)
+}
+
+// showsTryHint reports a Claude composer that holds only the dim example hint
+// (cli#3852): PromptLineIsEmpty's proof with the hint in the bare `❯`'s place,
+// and no draft. Text a person typed in that shape arrives as the draft, so the
+// draft check is part of the proof, never left to the caller.
+func showsTryHint(sc *Screen, family string) bool {
+	return family == "claude" && sc.Draft == "" && emptyPrompt(sc.Tail, family, claudeTryHint)
+}
+
+// emptyPrompt is PromptLineIsEmpty with the pattern Claude's first box line
+// must match.
+func emptyPrompt(lines []string, family string, claudeLine *regexp.Regexp) bool {
 	switch family {
 	case "claude":
 		rules := ruleIndexes(lines)
@@ -149,7 +260,7 @@ func PromptLineIsEmpty(lines []string, family string) bool {
 		}
 		closing := rules[len(rules)-1]
 		box := lines[rules[len(rules)-2]+1 : closing]
-		if len(box) == 0 || !bareClaude.MatchString(box[0]) {
+		if len(box) == 0 || !claudeLine.MatchString(box[0]) {
 			return false
 		}
 		for _, l := range box[1:] {
@@ -167,7 +278,7 @@ func PromptLineIsEmpty(lines []string, family string) bool {
 				continue
 			}
 			switch {
-			case claudeModeFooter.MatchString(s):
+			case isClaudeFooterRow(l):
 				footers++
 			case !claudeBelowNotice.MatchString(s):
 				return false
@@ -272,7 +383,7 @@ func ReadComposer(sc *Screen, family string, ownPrefixes ...string) (state Compo
 		}
 		return ComposerDraft, ""
 	}
-	if PromptLineIsEmpty(sc.Tail, family) {
+	if PromptLineIsEmpty(sc.Tail, family) || showsTryHint(sc, family) {
 		return ComposerEmpty, ""
 	}
 	if isQuestion(sc.Tail) {
@@ -386,6 +497,45 @@ var (
 	weakEffort = regexp.MustCompile(`^[◐◑◒◓○●] \w+ · /effort$`)
 )
 
+// claudeSurvey is Claude Code's optional session survey, drawn above an empty
+// composer after a turn: a question line and its answer row (cli#3759). Exact
+// closed shapes, weak chrome only: the survey is never proof of anything, and
+// the completed turn above it must still be the evidence. A lone digit sent
+// on its own answers it, but a wake written in one piece is submitted intact
+// (testdata/session-survey-3759/README.md), so it does not hold a send.
+var (
+	claudeSurveyQuestion = regexp.MustCompile(`^● How is Claude doing this session\? \(optional\)$`)
+	claudeSurveyOptions  = regexp.MustCompile(`^1: Bad 2: Fine 3: Good 0: Dismiss$`)
+)
+
+// codexWeeklyLowAllowanceNotice is Codex's low-allowance warning, drawn on the line above
+// the `›` prompt once the weekly allowance runs low (cli#3767). One closed shape,
+// the only form observed (weekly, a percentage), and only as the row directly above the `›` prompt: other windows or wording stay
+// unrecognized and hold a send. Chrome only, never evidence, and Codex only.
+var codexWeeklyLowAllowanceNotice = regexp.MustCompile(`^⚠ Heads up, you have less than \d{1,3}% of your weekly limit left\. Run /status for a breakdown\.$`)
+
+// claudeAutoCompactRow is Claude Code's context hint, drawn right-aligned on the
+// row directly above the composer once the context runs low (cli#3899). Chrome
+// only, never evidence: it is skipped, so the marker above it is still what has
+// to prove the turn completed. One closed shape, and Claude only.
+var claudeAutoCompactRow = regexp.MustCompile(`^(?:100|[1-9]?\d)% until auto-compact$`)
+
+// claudeSurveySkip flags the survey's two rows, and only as the ordered pair
+// (question, then its answer row directly below) on a Claude screen: either row
+// alone, or the pair reversed, is not the survey and is judged like any line.
+func claudeSurveySkip(window []string, family string) []bool {
+	skip := make([]bool, len(window))
+	if family != "claude" {
+		return skip
+	}
+	for j := 0; j+1 < len(window); j++ {
+		if claudeSurveyQuestion.MatchString(window[j]) && claudeSurveyOptions.MatchString(window[j+1]) {
+			skip[j], skip[j+1] = true, true
+		}
+	}
+	return skip
+}
+
 // isWeakChrome may surround a strong marker without explaining it away; it
 // never substitutes for one. #1983 adds the collapsed-output indicators.
 func isWeakChrome(s string) bool {
@@ -497,13 +647,51 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 		window[i] = squash(l)
 	}
 	for _, l := range window {
-		if strings.Contains(l, "to interrupt") || strings.Contains(l, "run in background") ||
-			strings.Contains(l, "Working (") || callingTool.MatchString(l) || spinnerTimer(l) ||
-			(family == "claude" && claudeThinking.MatchString(l)) {
+		if runningTurn(l, family) {
 			return Busy, "running-turn", ""
 		}
 	}
+	if family == "codex" {
+		if above, ok := codexSplash(lines, at); ok {
+			// The art does not count against how far up a running turn is
+			// looked for.
+			for _, l := range above[max(0, len(above)-16):] {
+				if runningTurn(squash(l), family) {
+					return Busy, "running-turn", ""
+				}
+			}
+			if isFreshCodexLaunch(above) {
+				return Idle, "fresh-launch", ""
+			}
+		}
+		if matchesCodexCollapsedTurn(lines, at) {
+			return Idle, "completed-turn", ""
+		}
+	}
 	skip := recapBlockSkip(raw)
+	for k, v := range claudeSurveySkip(window, family) {
+		skip[k] = skip[k] || v
+	}
+	if family == "codex" {
+		for k, l := range window {
+			// The window ends at the prompt row and drops blank rows, so adjacency is
+			// checked on the screen's own row above the prompt. The same text
+			// anywhere else is output and is judged like any line, so a duplicate,
+			// an echo or a blank-separated copy cannot be stripped to expose an
+			// older marker as idle proof (#3770).
+			if k == len(window)-1 && codexWeeklyLowAllowanceNotice.MatchString(l) && at > 0 && codexWeeklyLowAllowanceNotice.MatchString(squash(lines[at-1])) {
+				skip[k] = true
+			}
+		}
+	}
+	if family == "claude" {
+		// Adjacency is checked on the screen's own row above the composer: the
+		// window drops blank rows, so the same text anywhere else is output
+		// and is judged like any line (as for Codex's notice, #3770).
+		if n := len(window) - 1; n >= 0 && claudeAutoCompactRow.MatchString(window[n]) && at > 0 && claudeAutoCompactRow.MatchString(squash(lines[at-1])) {
+			skip[n] = true
+		}
+	}
 	i := len(window) - 1
 	for i >= 0 && (isWeakChrome(window[i]) || skip[i]) {
 		i--
@@ -515,6 +703,111 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 		return Idle, "completed-turn", ""
 	}
 	return Unknown, "unrecognized-chrome", window[i]
+}
+
+// The screen of a Codex session that has had no prompt (cli#3864, captured on
+// 0.174.0): the header row, the working directory row, 17 rows of Braille art,
+// then the composer. The art alone is taller than idleProof's window, so the
+// header that proves a fresh launch was never read. Both rows are matched as
+// drawn, indent included, so a copy quoted deeper in output is not them.
+var (
+	codexSplashArt    = regexp.MustCompile(`^[\x{2800}-\x{28ff} ]*$`)
+	codexSplashHeader = regexp.MustCompile(`^  >_ OpenAI Codex \(v\d+\.\d+\.\d+\)` + jsSpace + `*$`)
+	codexSplashPath   = regexp.MustCompile(`^     [~/]`)
+)
+
+// codexSplash is the splash art ending at the prompt row `at`: above is what
+// the screen draws over it, blank rows dropped, and ok is false when no art
+// sits there.
+func codexSplash(lines []string, at int) (above []string, ok bool) {
+	top := at
+	for top > 0 && codexSplashArt.MatchString(squash(lines[top-1])) {
+		top--
+		ok = ok || squash(lines[top]) != ""
+	}
+	for _, l := range lines[:top] {
+		if squash(l) != "" {
+			above = append(above, l)
+		}
+	}
+	return above, ok
+}
+
+// isFreshCodexLaunch: the header and the working directory are all the screen
+// draws above the splash.
+func isFreshCodexLaunch(above []string) bool {
+	return len(above) == 2 && codexSplashHeader.MatchString(above[0]) && codexSplashPath.MatchString(above[1])
+}
+
+// A Codex turn that ran a command folds its work into a header ABOVE the answer
+// once it completes (cli#3881, captured on 0.174.0): the header, the answer's
+// block, at most one tip row (and the allowance warning), then the composer. The newest row is then the
+// answer, which is no marker. While an answer streams Codex draws no `Working`
+// row and no header for that turn, so only this exact shape counts, and any
+// other row holds. Rows are matched as drawn: the header and the answer's
+// first row start at column 0, the rest of the answer is indented.
+var (
+	codexWorkHeader = regexp.MustCompile(`^▸ Worked for (<1s|(\d+h )?(\d+m )?\d+s) • \d{1,2}:\d{2}( [AP]M)?$`)
+	codexTipRow     = regexp.MustCompile(`^  └ Tip: `)
+)
+
+// matchesCodexCollapsedTurn reports whether the rows around the composer at
+// `at` are laid out as a completed turn in that shape. The answer may be taller
+// than idleProof's window; the walk ends at its first row.
+//
+// The layout alone does not say the turn is the latest one. It must also see no
+// prompt echo under the header, and the idle footer below the composer. Codex
+// 0.174.0 adds a submitted prompt's echo in the handler that clears the
+// composer, before the turn starts (input_submission.rs), so a redrawn frame
+// shows it before any `Working` row.
+//
+// A frame not yet redrawn after a submission is the earlier idle screen, and
+// looks idle to this as to every other marker. Delivery bounds what that costs:
+// it types only into a composer it separately reads as empty, holds the
+// composer claim from that read to the receipt, and already types into a busy
+// agent, which queues the line, once the busy-delay cap passes.
+func matchesCodexCollapsedTurn(lines []string, at int) bool {
+	// `? for shortcuts` is the idle footer's; a running turn's says `esc to
+	// interrupt` there, and a capture cut off at the composer has neither.
+	// An interrupt offered anywhere below vetoes the hint beside it.
+	below := lines[at+1:]
+	idle := func(l string) bool { return strings.Contains(l, "? for shortcuts") }
+	running := func(l string) bool { return strings.Contains(l, "to interrupt") }
+	if !codexFooterOnly(below) || !slices.ContainsFunc(below, idle) || slices.ContainsFunc(below, running) {
+		return false
+	}
+	end := at
+	if end > 0 && codexWeeklyLowAllowanceNotice.MatchString(squash(lines[end-1])) {
+		end--
+	}
+	var above []string
+	for _, l := range lines[:end] {
+		if l = strings.TrimRight(l, " "); l != "" {
+			above = append(above, l)
+		}
+	}
+	i := len(above) - 1
+	if i >= 0 && codexTipRow.MatchString(above[i]) {
+		i--
+	}
+	for ; i >= 0; i-- {
+		if strings.HasPrefix(above[i], "• ") {
+			return i > 0 && codexWorkHeader.MatchString(above[i-1])
+		}
+		// Indented rows continue the answer, except a tool's own rows.
+		s := squash(above[i])
+		if !strings.HasPrefix(above[i], "  ") || strings.HasPrefix(s, "▸ ") || strings.HasPrefix(s, "└ ") {
+			return false
+		}
+	}
+	return false
+}
+
+// runningTurn reports a squashed line that only a turn in progress draws.
+func runningTurn(l, family string) bool {
+	return strings.Contains(l, "to interrupt") || strings.Contains(l, "run in background") ||
+		strings.Contains(l, "Working (") || callingTool.MatchString(l) || spinnerTimer(l) ||
+		(family == "claude" && claudeThinking.MatchString(l))
 }
 
 // bannerChrome: banner/completion markers anchor to the START of a line,

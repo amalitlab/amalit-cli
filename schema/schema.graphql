@@ -3631,7 +3631,7 @@ type ApproveMemoryNodesResult {
   skippedQuestions: [String!]!
 
   """
-  #1607 — unminted nodes of this memory with open discussion: a warning, never a blocker (hrn:node:hadronmemory.com:specs:cor:dmo:110:07). Ordered by loc.
+  #1607 — eligible nodes with open discussion: a warning, never a blocker (hrn:node:hadronmemory.com:specs:cor:dmo:110:07). Ordered by loc.
   """
   unresolvedFeedback: [UnresolvedFeedback!]!
 }
@@ -4973,7 +4973,7 @@ type CloneAgentWithGrantReportPayload {
 """
 #1606 — feedback about a node (hrn:node:hadronmemory.com:specs:cor:dmo:110). A comment is a node of type
 `comment` in its target's memory, readable by exactly who can read that
-memory. It is never part of its target's content, never approved or minted,
+memory. It is never part of its target's content, never approved,
 and never authoritative.
 """
 type Comment {
@@ -5438,14 +5438,6 @@ input ContextResetStepInput {
 }
 
 """
-#1447 — a spec corpus's state, derived from its nodes since #1591: DRAFT while no live node is minted, MINTED once any is.
-"""
-enum CorpusState {
-  DRAFT
-  MINTED
-}
-
-"""
 Correct the units a wrong price row priced (hrn:node:hadronmemory.com:specs:cor:dmo:170:06). Both rows must be for the same provider, model and tier and must differ.
 """
 input CorrectUsageCostsInput {
@@ -5781,7 +5773,7 @@ input CreateGrantInput {
   expiresAt: DateTime
 
   """
-  WORKER (the calling worker itself) or AGENT (its role agent, installed in this App). Any other holder is refused.
+  Who holds the grant, with the limits on each kind. WORKER: a live worker of the App, never for secret.use. AGENT: an agent installed and licensed in the App. APP: the App itself (holderRef is its id), only for memory.read, memory.write and secret.use, and only on the person arm (appRef; a bound worker session cannot name it); memory.read and memory.write are held by APP and by nothing else. USER: a live person, only for secret.reveal. These limit the holder and the action; they do not let every caller name every kind. For a WORKER or AGENT holder, a bound worker session may name only itself (WORKER) or its own role agent (AGENT); a person who manages the App (appRef) may name any holder that passes these limits. Any other holder is refused (GRANT_HOLDER_NOT_ALLOWED).
   """
   holderKind: GrantHolderKind!
 
@@ -7633,7 +7625,7 @@ type HostDesiredState {
 """
 type HostKeyUse {
   """
-  register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by an App key that no door of its own recorded, answered or refused (its code, count null), including a call the SDK refused for invalid arguments or an unknown tool.
+  register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by an App key that no door of its own recorded, answered or refused (its code, count null), including a call the SDK refused for invalid arguments or an unknown tool.
   """
   action: String!
 
@@ -8192,16 +8184,10 @@ input IssueHostOperationInput {
 }
 
 """
-One named, owner-scoped secret — the general secret store (#677).
-Polymorphic owner (user | org | app). The value is encrypted at rest and
-WRITE-ONLY: no field here ever returns it — kind + metadata are the
-inspectable half (you can see THAT a secret exists and, for
-webfetch-auth, WHERE it applies, without decrypting). A bare name
-resolves at run time via the CSS cascade, most-specific-first:
-user -> org. An App-owned secret is NEVER in that cascade: no run
-resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
-secret keeps its values as versions: every store adds one
-(hrn:node:hadronmemory.com:specs:cor:sec:010:03).
+What issueSecretReadClient is asked for: an App secret (secretRef), the holder that may read it (holderKind, holderRef), the mode
+(REVEAL hands the value to a person, a worker or an agent's workers; USE injects it by reference into a run's web request) and the
+terms of that read client. It describes the request for one pending grant and its client: nothing takes effect until a person signs
+the grant. No field here carries or returns a secret value.
 """
 input IssueSecretReadClientInput {
   """
@@ -8593,19 +8579,6 @@ type Memory {
   memory with no rules yet reads as the empty config (id null, no rules).
   """
   config: MemoryConfig
-
-  """
-  #1448/#1591 — the latest mint time among this memory's live nodes; null while none is minted.
-  """
-  corpusMintedAt: DateTime
-
-  """
-  #1447/#1448, derived per node since #1591 — DRAFT while none of this
-  memory's live nodes is minted, MINTED once any is. Draft rights are per
-  node: an unminted node can be renumbered, moved without a URN alias, and
-  bulk-replaced, in any memory (see Node.mintStatus).
-  """
-  corpusState: CorpusState!
   createdAt: DateTime!
 
   """
@@ -9634,12 +9607,11 @@ type Mutation {
 
   """
   #1178 — allocate the next citation under parentLoc and reserve it as a
-  placeholder, in one transaction: mint-or-refuse, so a client never reads
+  placeholder, in one transaction, so a client never reads
   sibling numbers and writes the next. Numbers follow hadron spec new:
   features in tens (010..990), rules and flows by one (01..99), rule 00 never,
-  after lands strictly above it. A number ever minted is never handed out
-  again (R216) while a row or alias of it remains, and a loc held by a row of
-  any state is skipped. Refuses SPEC_PARENT_NOT_FOUND, SPEC_PARENT_NOT_NUMBERED
+  after lands strictly above it. Locations held by a row or a historical
+  alias are skipped. Refuses SPEC_PARENT_NOT_FOUND, SPEC_PARENT_NOT_NUMBERED
   and SPEC_NUMBER_SPACE_EXHAUSTED; an unreadable memory is not found.
   """
   allocateSpecNode(after: Int, memoryRef: ID!, name: String, parentLoc: String!): Node!
@@ -9724,7 +9696,7 @@ type Mutation {
   approveAutomation(expectedHash: String!, triggerKind: AutomationTriggerKind!, triggerRef: String!): Boolean!
 
   """
-  #1591 — approve the current revision of every live node of a memory (ID or fully-qualified URN) in the mint scope (unminted, or minted and changed since or with no recorded minted revision, #1612) that isn't approved yet, in one transaction. Placeholders are skipped and reported.
+  Approve eligible live nodes in a memory in one transaction. Comments and questions are excluded; placeholders and other ineligible nodes are skipped and reported.
   """
   approveMemoryNodes(memoryRef: String!): ApproveMemoryNodesResult!
 
@@ -10637,7 +10609,7 @@ type Mutation {
   createEdge(condition: JSON, data: JSON, description: String, isRunnable: Boolean, loc: String, name: String, priority: Int, sourceRef: ID!, targetRef: ID!): Edge!
 
   """
-  #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for a worker of the App or an agent installed in it; the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (any other holder, or an agent not installed here), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (hadron_create_grant, ruling 0255 item 21). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; hadron_get_node, hadron_get_nodes, hadron_list_nodes and hadron_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+  #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (hadron_create_grant, ruling 0255 item 21). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; hadron_get_node, hadron_get_nodes, hadron_list_nodes and hadron_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
   """
   createGrant(input: CreateGrantInput!): Grant!
 
@@ -10686,12 +10658,8 @@ type Mutation {
     data: JSON
     description: String
 
-    """
-    #1447/#1448 — accepted for compatibility and ignored since #1591: minting
-    is per node, and every new node starts unminted, with draft rights, in
-    any memory.
-    """
-    draftCorpus: Boolean @deprecated(reason: "Accepted and ignored since #1591: a memory's draft or minted state is derived from its nodes.")
+    """#1447/#1448 — accepted for compatibility and ignored."""
+    draftCorpus: Boolean @deprecated(reason: "Accepted and ignored.")
     embeddingSource: EmbeddingSource
     heroUrl: String
     homeUrl: String
@@ -11240,7 +11208,6 @@ type Mutation {
   
   Also refused with QUESTION_CONTAINED (#1641) while the Agent's system memory holds a question or a
   question log: removing the memory would remove them, so the Agent is kept. Question protection always applies.
-  If this server requires minted content to be retained, its separate deletion restrictions also apply.
   
   See hrn:node:hadronmemory.com:specs:cor:dmo:050:14.
   
@@ -11969,10 +11936,13 @@ type Mutation {
   issueHostOperation(input: IssueHostOperationInput!, instruction: ActInstructionInput): HostOperation!
 
   """
-  Issue a read client for an App secret (hrn:node:hadronmemory.com:specs:cor:sec:060:01): one pending "secret.reveal" grant and
-  its client, made together. A person only (never a worker session, a run, an impersonated session or an App key), who manages the
-  App or wrote the secret's current version. The grant waits for the issuer's passkey signature; the holder is a live worker of the
-  App, or the issuer themself. The client id is returned here, to the issuer, and to the holder; it never reads on its own.
+  Ask for a read client for an App secret (hrn:node:hadronmemory.com:specs:cor:sec:060:01): one pending grant and its client row, written
+  together. The grant is "secret.reveal" in mode REVEAL (the default) and "secret.use" in mode USE. The client reads nothing until a
+  person signs the grant: the signature is what puts it in force, and this mutation grants no read itself. A person only (never a worker
+  session, a run, an impersonated session or an App key), who manages the App or wrote the secret's current version. REVEAL's holder is
+  a USER (a live App participant; the issuer when holderRef is omitted), a WORKER of the App or an AGENT installed and licensed in it,
+  never APP. USE's holder is an AGENT installed and licensed in the App or the App itself, never a person or a worker. The client id is returned
+  here, to the issuer, and to the holder; it never reads on its own.
   """
   issueSecretReadClient(input: IssueSecretReadClientInput!): SecretReadClientIssued!
 
@@ -12206,35 +12176,6 @@ type Mutation {
   Mint comm.outbound or secret.use tickets into the org ledger (org-ADMIN; hrn:node:hadronmemory.com:specs:cor:acl:050:04).
   """
   mintActionTickets(input: MintActionTicketsInput!): Int!
-
-  """
-  #1591 — mint the live nodes of a memory in the mint scope, at once,
-  excluding comment nodes and the question role family. The scope is the
-  unminted nodes plus (#1612) minted nodes whose content changed since their
-  minted revision or that have no recorded minted revision; a re-mint keeps
-  the first mint's time and minter. Each node is
-  stamped with its current revision and that revision's approval hash
-  (Node.mintStatus); a minted node's moves then record URN aliases. Refuses
-  SPEC_CORPUS_MINT_BLOCKED while any blocker remains among the nodes in
-  scope: a placeholder, an unresolved reference, a structural lint error over
-  spec-marked or citation-shaped nodes (nodetype-info, tag-spec, serialization-leak,
-  duplicate-loc), a stale abstract once staleAbstractsBlock is true,
-  NOT_APPROVED (the current revision is not approved), TAMPERED (approved
-  text changed outside the revision system), or CITES_UNMINTED (an
-  edge into another memory's node that is not minted). Minted nodes outside
-  the scope are not re-checked. dryRun returns the full report without minting. Any
-  writer of the memory. memoryRef accepts the ID or URN. A real run holds
-  every write to the memory off while it checks and stamps, and refuses
-  SPEC_CORPUS_BUSY (retryable) if a write is already in flight. Encrypted
-  memories are refused (SPEC_CORPUS_ENCRYPTED_UNSUPPORTED). Minting protects
-  nothing by itself: minted-spec permanence (#1468) is switched off for now.
-  """
-  mintMemoryNodes(dryRun: Boolean, memoryRef: ID!): SpecCorpusMintReport!
-
-  """
-  #1448, generalized by #1591 — the same operation as mintMemoryNodes, kept under its original name.
-  """
-  mintSpecCorpus(dryRun: Boolean, memoryRef: ID!): SpecCorpusMintReport!
 
   """
   Relocate a node (#564). 'sourceRef' is the node's PK or fully-qualified
@@ -12680,9 +12621,8 @@ type Mutation {
   ): Boolean!
 
   """
-  #1449 — renumber an UNMINTED spec (#1591: draft rights are per node): move
-  it and its subtree from fromLoc to toLoc with no URN alias, refusing
-  NODE_MINTED { locs } if any moved node is minted, then rewrite every node
+  #1449 — renumber a spec: move it and its subtree from fromLoc to toLoc
+  without creating ordinary node aliases, then rewrite every node
   URN in the corpus that cites the moved specs, each as a normal edit. Bare
   text citations (labels, names) are reported in textCitations, not
   rewritten. dryRun returns the plan and writes nothing. The move is atomic;
@@ -12787,11 +12727,11 @@ type Mutation {
   requestNodeSignature(expectedRevision: Int, nodeRef: ID!, signerRef: ID): SigningRequest!
 
   """
-  #1450 — reserve a citation as a placeholder, in any memory since #1591: an
-  unminted spec node at loc (role spec, nodeType info) marked isPlaceholder,
+  #1450 — reserve a citation as a placeholder in any memory: a
+  spec node at loc (role spec, nodeType info) marked isPlaceholder,
   so links can point at it and the placeholders left are the corpus's to-do
   list. Writing real content through updateSpecNode turns it into a real spec
-  at the same citation; minting refuses while a placeholder remains. Refuses
+  at the same citation. Refuses
   NodeLocConflictError at a live loc. memoryRef accepts the memory's ID or URN.
   """
   reserveSpecCitation(loc: String!, memoryRef: ID!, name: String): Node!
@@ -13013,7 +12953,16 @@ type Mutation {
   returns the stored turn (replayed: true) and never calls the model again; an UNKNOWN turn is never re-sent. A
   deliberate retry uses a new key and is a new spend.
   
-  Limits: userMessage at most 8,000 characters (BAD_USER_INPUT); the model sees the newest 50 messages within 32,000
+  #6226: omit userMessage or pass null to greet an empty chat. No user message is stored; the reply uses the first
+  stage's compiled prompt and the normal respond step. A new welcome on a chat with a message is BAD_USER_INPUT;
+  an existing key replays before this check. A failed or unknown welcome may be retried deliberately with a new key.
+  An optional aiConfigChoice selects default or an App-owned config, as on sendChatMessage. It is stored after
+  rate and quota admission and before the model call; a replay ignores a new choice. An own disabled config may be
+  selected but is skipped during resolution. An invalid or foreign choice is refused like a missing config.
+  For a user turn the message and choice are separate writes: if the choice write fails, the message remains and no
+  model call runs. For welcome the empty-chat check and choice write share one transaction.
+  
+  Limits: a non-null userMessage must contain 1–8,000 characters (BAD_USER_INPUT); the model sees the newest 50 messages within 32,000
   characters; at most 2,048 output tokens; a 45 s model call inside a 60 s request.
   
   Refusals, judged before the user message is written, so the same key may be sent again:
@@ -13027,7 +12976,7 @@ type Mutation {
   re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
   Retrieval from knowledge memories is not run yet (#3951).
   """
-  runChatTurn(chatId: String!, clientKey: String!, userMessage: String!): ChatTurnResult!
+  runChatTurn(aiConfigChoice: String, chatId: String!, clientKey: String!, userMessage: String): ChatTurnResult!
 
   """
   Render or execute a node identified by a single nodeRef (a node PK or a
@@ -13087,7 +13036,7 @@ type Mutation {
   searchReplaceInNodes(input: SearchReplaceInNodesInput!): SearchReplaceResult!
 
   """
-  Governed bulk replacement inside one spec corpus, with exact preview binding. Every target must be unminted (#1591); SEARCH_REPLACE_NOT_DRAFT names minted ones.
+  Governed bulk replacement inside one spec corpus, with exact preview binding.
   """
   searchReplaceInSpecNodes(input: SpecSearchReplaceInput!): SearchReplaceResult!
 
@@ -14422,7 +14371,7 @@ type Mutation {
   withdrawGrant(ref: ID!): Grant!
 
   """
-  #3649 slice B (hrn:node:hadronmemory.com:specs:cor:acl:140:07) — withdraw an open grant signing request. Only the requester account, from any of its sessions or workers, among the two callers who may read the grant (a bound worker in its own App, or a person who manages the App); a manager who did not ask is refused SIGNING_REQUEST_NOT_REQUESTER. Refusals: FORBIDDEN while impersonating, SIGNING_REQUEST_NOT_FOUND, SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
+  #3649 slice B (hrn:node:hadronmemory.com:specs:cor:acl:140:07) — withdraw an open grant signing request. Only the requester account, from any of its sessions or workers, and only a caller who may read the grant: a bound worker in its own App, a person who manages the App, or the person who issued the grant as a secret's read client while still a participant of the App. A reader who did not ask (a manager, for one) is refused SIGNING_REQUEST_NOT_REQUESTER. Refusals: FORBIDDEN while impersonating, SIGNING_REQUEST_NOT_FOUND, SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
   """
   withdrawGrantSigningRequest(id: ID!): GrantSigningRequest!
 
@@ -14631,7 +14580,7 @@ type Node {
   RESERVED spec citation created by reserveSpecCitation. A placeholder may
   exist in any memory; it is never inferred from an empty body. Writing real
   nonblank content through the spec door or shared mirror write path clears
-  it. Placeholders block minting.
+  it.
   """
   isPlaceholder: Boolean!
 
@@ -14659,9 +14608,6 @@ type Node {
   """
   memory: Memory
   memoryId: String!
-
-  """#1591 — whether this node is minted, and the record of it."""
-  mintStatus: NodeMintStatus!
 
   """
   #2947 - the edges whose URN this move changed (each old URN still resolves). Null on other Node reads; [] when the move changed no edge URN.
@@ -15236,9 +15182,6 @@ input NodeFilter {
   """
   memoryRefs: [ID!]
 
-  """#1591 — only minted (true) or unminted (false) nodes."""
-  minted: Boolean
-
   """
   Without it, system and chat-message nodes are left out (hrn:node:hadronmemory.com:specs:cor:api:090:02); naming one of them returns it. Two classes of content: knowledge (the default) and instructions for an LLM (type system: tasks, processes, boot prompts, chatbot scripts); asking for instructions (isRunnable true, or a role in an instruction family) lifts system as naming a type does (#5485), and allNodeTypes asks for every type. record nodes are never left out. An explicit 'comment' with no contentScope searches comments (as COMMENTS).
   """
@@ -15413,33 +15356,6 @@ enum NodeMergeField {
 
   """Union the tag sets (target order first, then new source tags)."""
   TAGS
-}
-
-"""
-#1591 — whether a node is minted, and the record of it. Encrypted memories read not-minted with all record fields null; not-applicable is distinguished by approvalStatus. Minting protects nothing by itself (permanence is off for now).
-"""
-type NodeMintStatus {
-  """
-  The approval hash of the minted revision. Null for backfilled nodes, which were never approved.
-  """
-  hash: String
-  minted: Boolean!
-  mintedAt: DateTime
-
-  """
-  The minting user's public identifiers; null when not a user (see mintedByInfo).
-  """
-  mintedBy: NodeRevisionEditor
-
-  """
-  The minting principal when no user is known, e.g. app:<id>, or backfill for nodes minted by the #1591 migration.
-  """
-  mintedByInfo: String
-
-  """
-  The revision that was minted. Null for nodes backfilled as minted, whose minted revision is unknown.
-  """
-  revision: Int
 }
 
 """
@@ -17094,14 +17010,14 @@ type Query {
   result; this is not every memory linked to any installed Agent.
   
   Accepts the App's ID or fully qualified URN. NodeFilter narrows node fields,
-  including objectType, approvalState and minted. Nonempty memoryRefs or
+  including objectType and approvalState. Nonempty memoryRefs or
   memoryClasses are rejected with BAD_USER_INPUT: the App scope is authoritative.
   where and childrenOf are rejected with BAD_USER_INPUT too (#3427, #2832); use findNodes.
   Unlike findNodes, system-node types are not excluded by default. Deleted
   content remains subject to recovery authority. NodeFilter.contentScope
   COMMENTS or ALL can select comments. When contentScope is omitted,
   nodeType=comment selects COMMENTS; otherwise the default CONTENT excludes
-  comments. Filters on approvalState or minted always exclude comments.
+  comments. A filter on approvalState always excludes comments.
   """
   appNodes(appRef: ID!, filter: NodeFilter, limit: Int): [Node!]!
 
@@ -19131,8 +19047,8 @@ type Query {
   specBacklinksPage: an unreadable and a missing memory answer alike, and an encrypted readable one refuses with
   SPEC_CORPUS_ENCRYPTED_UNSUPPORTED. A readable memory with no live spec at loc answers NODE_NOT_FOUND (a deleted spec
   and a never-written loc alike). Over 300 specs it refuses with SPEC_DOCUMENT_TOO_LARGE and extensions.cap, and never
-  returns part of the document. Reads only: nothing is stored, approved or minted. The render time is the only part of
-  the text that differs between two calls over the same specs, approval and mint state, includes, caller access and
+  returns part of the document. Reads only: nothing is stored or approved. The render time is the only part of
+  the text that differs between two calls over the same specs, approval state, includes, caller access and
   portal origin. No MCP tool offers this.
   """
   specDocument(loc: String!, memoryRef: ID!): SpecDocument!
@@ -19143,7 +19059,7 @@ type Query {
   a missing loc or a placeholder; edges to a placeholder or to a deleted spec of the corpus; edges
   into another memory whose target is a placeholder or deleted there, and every edge into a memory
   the caller cannot read (named only by the target id, whatever its state); and pending edges (field
-  pendingEdge) whose target is not a written node yet. Minting refuses while any remain. One page at
+  pendingEdge) whose target is not a written node yet. One page at
   a time, in a stable order: text references by node id, then field (name, description, abstract,
   content), then position; then edges in four groups, each by id: edges to a placeholder spec of
   this memory, edges into another memory, edges to a deleted spec of this memory, and pending edges.
@@ -21368,6 +21284,18 @@ type SearchScopeInfo {
   source: String!
 }
 
+"""
+One named, owner-scoped secret — the general secret store (#677).
+Polymorphic owner (user | org | app). The value is encrypted at rest and
+WRITE-ONLY: no field here ever returns it — kind + metadata are the
+inspectable half (you can see THAT a secret exists and, for
+webfetch-auth, WHERE it applies, without decrypting). A bare name
+resolves at run time via the CSS cascade, most-specific-first:
+user -> org. An App-owned secret is NEVER in that cascade: no run
+resolves it (hrn:node:hadronmemory.com:specs:cor:sec:020:01). An App
+secret keeps its values as versions: every store adds one
+(hrn:node:hadronmemory.com:specs:cor:sec:010:03).
+"""
 type Secret {
   createdAt: DateTime!
   createdBy: String
@@ -22728,48 +22656,6 @@ enum SortDirection {
   desc
 }
 
-"""
-#1448 — the mint report. blockers must all be gone for a mint to succeed.
-staleAbstracts are listed separately, over every node in this mint's scope
-(a minted, unchanged node is not counted; spec validate audits the whole
-memory); they block only when staleAbstractsBlock is true. openQuestions
-never block.
-"""
-type SpecCorpusMintReport {
-  blockers: [SpecMintFinding!]!
-  dryRun: Boolean!
-  memoryId: ID!
-
-  """
-  #1591 — the locs of NEW nodes this call minted, or would mint on a dry run, ordered by loc.
-  """
-  mintLocs: [String!]!
-
-  """
-  True when this call stamped nodes in its mint scope; false for a dry run or an empty scope.
-  """
-  minted: Boolean!
-
-  """#1591 — how many nodes this call minted (0 on a dry run or refusal)."""
-  mintedCount: Int!
-  openQuestions: [SpecOpenQuestionGroup!]!
-
-  """
-  #1612 — the locs of already-minted nodes this call re-minted (edited since, or minted with no recorded revision), or would on a dry run, ordered by loc. A re-mint keeps the first mint's time and minter.
-  """
-  remintLocs: [String!]!
-
-  """#1612 — how many of mintedCount were re-mints."""
-  remintedCount: Int!
-  staleAbstracts: [SpecMintFinding!]!
-  staleAbstractsBlock: Boolean!
-
-  """
-  #1607 — nodes in mintLocs with open discussion: a WARNING, never a blocker (hrn:node:hadronmemory.com:specs:cor:dmo:110:07). Ordered by loc.
-  """
-  unresolvedFeedback: [UnresolvedFeedback!]!
-}
-
 """#1302 — a Feature's specs as one document (see Query.specDocument)."""
 type SpecDocument {
   """
@@ -22802,7 +22688,6 @@ type SpecDocumentEntry {
   content: String
   isPlaceholder: Boolean!
   loc: String!
-  mintStatus: NodeMintStatus!
   name: String!
   revision: Int!
   urn: String!
@@ -22847,65 +22732,6 @@ enum SpecLintRule {
 enum SpecLintSeverity {
   ERROR
   WARNING
-}
-
-"""
-#1448 — one item in a mint report. loc is where it was found; targetLoc the cited spec, for a reference.
-"""
-type SpecMintFinding {
-  kind: SpecMintFindingKind!
-  loc: String!
-  message: String!
-  rule: String
-  targetLoc: String
-}
-
-"""#1448 — why the mint report lists an item."""
-enum SpecMintFindingKind {
-  """
-  #1591 — an edge, live pending edge or text citation (a prefixed node URN) into another memory's node that is not minted yet (targetLoc is its URN).
-  """
-  CITES_UNMINTED
-
-  """
-  A structural lint error (rule: nodetype-info | tag-spec | serialization-leak | duplicate-loc).
-  """
-  LINT
-
-  """#1591 — the node's current revision is not approved."""
-  NOT_APPROVED
-
-  """A reserved citation with no spec written yet."""
-  PLACEHOLDER
-
-  """An abstract written for an earlier body."""
-  STALE_ABSTRACT
-
-  """
-  #1591 — the approved revision's text changed outside the revision system, so it no longer matches its approval hash. Re-approve it.
-  """
-  TAMPERED
-
-  """
-  A reference to a spec that does not exist, or to a placeholder (rule: MISSING | PLACEHOLDER).
-  """
-  UNRESOLVED_REFERENCE
-}
-
-"""
-#1448 — one open question in the corpus (report-only, never blocks minting).
-"""
-type SpecOpenQuestion {
-  loc: String!
-  question: String!
-}
-
-"""
-#1448 — open questions grouped by who decides; decider null means unassigned.
-"""
-type SpecOpenQuestionGroup {
-  decider: String
-  questions: [SpecOpenQuestion!]!
 }
 
 """
@@ -23008,11 +22834,10 @@ enum SpecRewriteStatus {
 }
 
 """
-Replace text in explicit unminted nodes of one memory. A dry run returns
-a plan; apply must present that exact plan and refuses if any selected row,
-protection, match, or mint state changed. A minted target node is refused,
-even when other nodes in the memory are unminted. Other governed kinds and
-protected addresses are skipped; ordinary nodes need not carry the spec role.
+Replace text in explicit nodes of one memory. A dry run returns a plan;
+apply must present that exact plan and refuses if any selected row,
+protection, or match changed. Other governed kinds and protected addresses
+are skipped; ordinary nodes need not carry the spec role.
 Generic replacement keeps its governed-node protections.
 """
 input SpecSearchReplaceInput {
@@ -24314,7 +24139,7 @@ type UninstallAgentFromAppPayload {
 }
 
 """
-#1607 — a node with open feedback, reported as a WARNING by mint and approval reports, never a blocker (hrn:node:hadronmemory.com:specs:cor:dmo:110:07).
+#1607 — a node with open feedback, reported as a WARNING by approval reports, never a blocker (hrn:node:hadronmemory.com:specs:cor:dmo:110:07).
 """
 type UnresolvedFeedback {
   loc: String!

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -90,6 +91,8 @@ var localOnlySliceA = []string{
 // #2578, Wolfgang's stop, hadron-cli
 // findings:host-command-help-harness-must-sandbox).
 var expectedRefusalsSliceA = map[string]string{
+	"hadron team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3784)",
+	"hadron team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3790)",
 	"hadron team host settings-check --config /etc/hadron/host.yaml":                                    "reports drift on a machine with no Claude Code settings; the page documents it in its exit codes (5 drift)",
 	"hadron team host settings-check --config host.yaml --json":                                         "reports drift on a machine with no Claude Code settings; the page documents it in its exit codes (5 drift)",
 	"hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees":         "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
@@ -514,6 +517,13 @@ func TestSliceAHelpExamplesAreWired1054(t *testing.T) {
 							res.Outcome = fmt.Sprintf("reached the server (%s); then: %s", strings.Join(sent, ", "), msg)
 						case strings.Contains(msg, "without --yes"):
 							res.Outcome = "asks for confirmation (refused without a terminal, as documented)"
+						case runtime.GOOS != "linux" && strings.HasPrefix(ex, "hadron team host move ") && strings.Contains(msg, "team host move needs Linux"):
+							// The page's "Needs: Linux" line documents this refusal; off Linux it comes before any
+							// other outcome (the macOS test boundary, cli#3848).
+							if expected {
+								used["refusal "+ex] = true
+							}
+							res.Outcome = "refused off Linux before any request, as the page's Needs line documents: " + msg
 						case expected:
 							used["refusal "+ex] = true
 							res.Outcome = "refused before any request, as the example documents: " + msg + " (" + expectedRefusalsSliceA[ex] + ")"

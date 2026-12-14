@@ -234,6 +234,10 @@ func authoredWriteField(field string) bool {
 		// cli#2189: a qa-engineer or coordinator worker links through its session.
 		"linkDefectToPullRequest",
 		"recordReviewVerdict", "recordReadyCall",
+		// cli#3764: the withdrawal is judged and recorded as whoever sends it.
+		// Without the session a bound worker's call was the holder's, and the
+		// App-manager arm admitted what the worker's role would not.
+		"withdrawReviewVerdict",
 		// cli#3653: the ask is the one question write that records its actor
 		// (Question.askedBy names the worker behind it); answer and retract
 		// stay without a session, as the server's decider gates admit people.

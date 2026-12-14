@@ -33,6 +33,9 @@ type Frame struct {
 	Identity, Family, Draft, Screen string
 	State                           State
 	Empty                           bool
+	// Hold, when set, names why this terminal may not be typed into at all,
+	// draft or not (cli#3880: "plan-mode"). No key is sent.
+	Hold string
 }
 type Request struct {
 	Sender, Message, Attempt string
@@ -57,6 +60,12 @@ type Engine struct {
 	Clear   func(context.Context, string) error
 	Submit  func(context.Context, string) error
 	Locked  func(string, func(func() bool) Result) Result
+	// Claim, if set, runs before the last reads that precede any key, so
+	// whatever it locks out cannot change the composer between those reads and
+	// the send. An error sends no key.
+	Claim func(context.Context) error
+	// BeforeClear, if set, runs before the clear. An error sends no key.
+	BeforeClear func(context.Context, string) error
 }
 
 // Validate bounds both fake-clock work and real calls. No CLI override weakens stability.
@@ -128,6 +137,9 @@ func (e *Engine) Run(ctx context.Context, q Request, o Options) Result {
 			if err != nil || f.Identity != first.Identity || f.Family != first.Family || !owned() {
 				return result(HeldUnknown, "waiting", "identity-changed")
 			}
+			if f.Hold != "" {
+				return result(HeldUnknown, "waiting", f.Hold)
+			}
 			if f.State == Unknown {
 				return result(HeldUnknown, "waiting", "screen-unknown")
 			}
@@ -177,15 +189,24 @@ func (e *Engine) send(ctx, parent context.Context, q Request, o Options, before 
 	valid := func(f Frame) bool {
 		return f.Identity == before.Identity && f.Family == before.Family && f.State == Idle && owned()
 	}
+	if e.Claim != nil && e.Claim(ctx) != nil {
+		return Result{Outcome: HeldBusy, Phase: "preflight", Reason: "delivery-busy"}
+	}
 	f, err := e.Observe(ctx)
 	if ctx.Err() != nil {
 		return Result{Outcome: HeldBusy, Phase: "preflight", Reason: "cancelled"}
+	}
+	if err == nil && f.Hold != "" {
+		return hold(f.Hold)
 	}
 	if err != nil || !valid(f) || f.Draft != draft || (draft == "" && !f.Empty) {
 		return hold("pre-send-changed")
 	}
 	mutated := false
 	if draft != "" {
+		if e.BeforeClear != nil && e.BeforeClear(ctx, draft) != nil {
+			return hold("draft-clear-not-recorded")
+		}
 		mutated = true // even a failed call may have cleared some bytes
 		if e.Clear(ctx, draft) != nil {
 			return uncertain("clear-unconfirmed")

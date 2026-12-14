@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"os/exec"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // loginTimeout bounds the whole browser dance. 15 minutes is a CLI engineering
@@ -298,15 +298,19 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenEndpoint, strings.NewReader(form.Encode()))
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, tokenEndpoint)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return nil, exitcode.Newf(exitcode.Error, "token exchange failed: %v", err)
+		return nil, exitcode.Newf(exitcode.Error, "token exchange failed: %v", urlsec.RedactErr(err, tokenEndpoint))
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, oversized, rerr := api.ReadBoundedBody(resp.Body)
+	if rerr != nil || oversized {
+		// Never classify or echo a partial or oversized body (cli#3882).
+		return nil, tokenBodyFailure(resp.StatusCode, rerr)
+	}
 	if resp.StatusCode != http.StatusOK {
 		if limited := tokenRateLimit(resp.StatusCode, resp.Header, body); limited != nil {
 			return nil, limited
@@ -402,4 +406,17 @@ func isInvalidGrant(body []byte) bool {
 		Error string `json:"error"`
 	}
 	return json.Unmarshal(body, &e) == nil && e.Error == "invalid_grant"
+}
+
+// tokenBodyFailure is the error for a token-endpoint body that could not be
+// read whole: the status stays, the bytes never print (cli#3882).
+func tokenBodyFailure(status int, rerr error) error {
+	note := api.OversizedBodyNote
+	if rerr != nil {
+		note = api.UnreadableBodyNote
+	}
+	if status == http.StatusOK {
+		return exitcode.Newf(exitcode.Error, "token response could not be used (%s)", note)
+	}
+	return exitcode.Newf(exitcode.Error, "token exchange returned HTTP %d (%s)", status, note)
 }

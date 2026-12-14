@@ -31,6 +31,21 @@ import (
 // The runner has no retry. Do not use orcaterm.Client.Send: it may retry an ambiguous send.
 var pushRunner = func() orcaterm.Runner { return orcaterm.Exec("orca", 5*time.Second) }
 
+// The engine's clock, variables only so a test can pass the draft waits.
+var (
+	pushNow   = time.Now
+	pushSleep = func(ctx context.Context, d time.Duration) error {
+		timer := time.NewTimer(d)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-timer.C:
+			return nil
+		}
+	}
+)
+
 func newCmdTeamPush(f *cmdutil.Factory) *cobra.Command {
 	var text, file string
 	var seq int
@@ -47,8 +62,15 @@ draft is being typed, the command waits at least 30s and the draft must stay
 byte-for-byte unchanged for at least 30s (overlapping intervals, not their sum).
 The captured draft is then cleared and re-sent once, labelled as unfinished and
 not submitted by the author, in the SAME input as your message. If the command
-cannot prove how to clear that interface, it holds and sends nothing. It needs
-fresh on-screen evidence that this attempt's turn started; an accepted send
+cannot prove how to clear that interface, it holds and sends nothing. A draft
+that is the host poller's own delivery line is first noted in the recipient
+worktree's git directory: if Orca then does not take the input carrying it, the
+poller delivers it again. If that note cannot be written, nothing is sent.
+The poller and push take turns at that terminal, whatever its input holds: while
+the poller is acting on it, push waits up to five seconds, then holds with reason
+delivery-busy (exit 10) and nothing sent. Where push cannot write that git
+directory it takes no turn, even if the poller can write there and takes one.
+It needs fresh on-screen evidence that this attempt's turn started; an accepted send
 receipt alone is not confirmation. It never resends and never presses Enter again.
 
 Exit codes specific to push: 0 sent; 9 sent with a draft included (SUCCESS, NEVER
@@ -141,21 +163,39 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 		if err != nil {
 			return exitcode.Newf(exitcode.Error, "push lock directory unavailable")
 		}
-		e := guardedpush.Engine{Now: time.Now, Sleep: func(ctx context.Context, d time.Duration) error {
-			timer := time.NewTimer(d)
-			defer timer.Stop()
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-timer.C:
-				return nil
+		// The composer is claimed from before the last reads to the submit, on
+		// every push that sends a key, so the poller cannot act in between. A
+		// held delivery line this push erases stays due until Orca has taken the
+		// input that carries it (cli#3822).
+		var arrived, release func()
+		done := func() {
+			if release != nil {
+				release()
+				release = nil
 			}
-		}, Observe: func(ctx context.Context) (guardedpush.Frame, error) {
+		}
+		defer done()
+		e := guardedpush.Engine{Claim: func(ctx context.Context) error {
+			var err error
+			release, err = claimComposer(ctx, a.worktree)
+			return err
+		}, BeforeClear: func(_ context.Context, draft string) error {
+			var err error
+			arrived, err = delivery.NotePushErase(a.worktree, draft)
+			return err
+		}, Now: pushNow, Sleep: pushSleep, Observe: func(ctx context.Context) (guardedpush.Frame, error) {
 			if !pushSenderCurrent(ctx, client, f, b) {
 				return guardedpush.Frame{}, errPushUnknown
 			}
 			return a.observe(ctx)
-		}, Clear: a.clear, Submit: a.submit, Locked: func(id string, work func(func() bool) guardedpush.Result) guardedpush.Result {
+		}, Clear: a.clear, Submit: func(ctx context.Context, text string) error {
+			err := a.submit(ctx, text)
+			if err == nil && arrived != nil {
+				arrived()
+			}
+			done() // the confirming reads need no claim
+			return err
+		}, Locked: func(id string, work func(func() bool) guardedpush.Result) guardedpush.Result {
 			var r guardedpush.Result
 			sum := sha256.Sum256([]byte(strings.SplitN(id, "\x00", 2)[0]))
 			err := delivery.WithWorkerLock(filepath.Join(cfg, "hadron", "team-push"), hex.EncodeToString(sum[:]), func(owned func() bool) error { r = work(owned); return nil })
@@ -209,6 +249,25 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 	return cmd
 }
 
+// claimComposer waits a little for a delivery pass to let the composer go.
+// Where this process can make no claim, nil: push goes on without one, and
+// clearing the poller's line is refused because no note can be stored. A poller
+// that can write there when push cannot is not kept out.
+func claimComposer(ctx context.Context, worktree string) (func(), error) {
+	deadline := pushNow().Add(5 * time.Second)
+	for {
+		release, err := delivery.ClaimComposer(worktree)
+		switch {
+		case err == nil:
+			return release, nil
+		case !errors.Is(err, delivery.ErrBusy):
+			return nil, nil
+		case !pushNow().Before(deadline) || pushSleep(ctx, 250*time.Millisecond) != nil:
+			return nil, err
+		}
+	}
+}
+
 var errPushUnknown = errors.New("push observation unavailable")
 
 func pushSession(ctx context.Context, c graphql.Client, b *binding) bool {
@@ -237,10 +296,11 @@ func pushBinding(ctx context.Context, dir string) (*binding, error) {
 // Terminal metadata and binding/session authority are freshly read on EVERY observation.
 // Missing booleans, malformed drafts and ambiguous candidates never prove permission to type.
 type pushTerminal struct {
-	run    orcaterm.Runner
-	verify func(context.Context, string, string) (string, error)
-	handle string
-	now    func() time.Time // the clock; nil is time.Now
+	run      orcaterm.Runner
+	verify   func(context.Context, string, string) (string, error)
+	handle   string
+	worktree string
+	now      func() time.Time // the clock; nil is time.Now
 }
 
 func (a *pushTerminal) clock() time.Time {
@@ -308,13 +368,16 @@ func (a *pushTerminal) observe(ctx context.Context) (guardedpush.Frame, error) {
 		if strings.ContainsRune(draft, utf8.RuneError) {
 			return guardedpush.Frame{}, errPushUnknown
 		}
-		// A lifted usage limit's placeholder is no draft (cli#3406).
+		// A lifted usage limit's placeholder (cli#3406) and the resend hint under
+		// a harness 529 (cli#3750) are no draft. The idle proof reads the draft
+		// Orca reported, before the lift: the 529 reading is keyed on it (cli#3756).
 		now := a.clock()
+		reported := draft
 		if orcaterm.LiftedPlaceholderDraft(sc.Tail, draft, family, now) {
 			draft = ""
 		}
 		state := guardedpush.Unknown
-		live, _ := orcaterm.IdleProofAt(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail}, family, now)
+		live, _ := orcaterm.IdleProofAt(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail, Draft: reported}, family, now)
 		if live == orcaterm.Idle {
 			state = guardedpush.Idle
 		}
@@ -323,7 +386,10 @@ func (a *pushTerminal) observe(ctx context.Context) (guardedpush.Frame, error) {
 		}
 		composer, _ := orcaterm.ReadComposer(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail, Draft: draft}, family)
 		f = guardedpush.Frame{Identity: t.Handle + "\x00" + t.WorktreePath + "\x00" + session, Family: family, Draft: draft, Screen: strings.Join(sc.Tail, "\n"), State: state, Empty: draft == "" && composer == orcaterm.ComposerEmpty}
-		a.handle = t.Handle
+		if orcaterm.InPlanMode(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail}, family) {
+			f.Hold = delivery.HoldPlanMode
+		}
+		a.handle, a.worktree = t.Handle, t.WorktreePath
 	}
 	if count != 1 {
 		return guardedpush.Frame{}, errPushUnknown

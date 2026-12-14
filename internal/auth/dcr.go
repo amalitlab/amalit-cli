@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // registerClient performs RFC 7591 dynamic client registration. The
@@ -28,15 +28,23 @@ func registerClient(ctx context.Context, httpClient *http.Client, registrationEn
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, registrationEndpoint, bytes.NewReader(payload))
 	if err != nil {
-		return "", err
+		return "", urlsec.RedactErr(err, registrationEndpoint)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Error, "client registration failed: %v", err)
+		return "", exitcode.Newf(exitcode.Error, "client registration failed: %v", urlsec.RedactErr(err, registrationEndpoint))
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, oversized, rerr := api.ReadBoundedBody(resp.Body)
+	if rerr != nil || oversized {
+		// Never classify or echo a partial or oversized body (cli#3882).
+		note := api.OversizedBodyNote
+		if rerr != nil {
+			note = api.UnreadableBodyNote
+		}
+		return "", exitcode.Newf(exitcode.Error, "client registration returned HTTP %d (%s)", resp.StatusCode, note)
+	}
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
 		if fault := api.PlainHTTPInternalFault(resp.Header, body); fault != nil {
 			return "", fault

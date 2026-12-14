@@ -143,6 +143,12 @@ func unstubbedDefault(op string) (string, bool) {
 	switch op {
 	case "GetAppSelfJoin":
 		return `{"data":{"app":{"selfJoin":null}}}`, true
+	// cli#3787: the roster's and `worker get`'s terminal label reads the host
+	// context beside the report (setup source, registrations, sweep runs, sweep
+	// mode). Unstubbed, the viewer is refused all four, for which the label
+	// keeps today's text; the tests of that rule stage them.
+	case "TeamHostSetup", "HostRegistrations", "HostSweepRuns", "GetAppSweepMode":
+		return `{"errors":[{"message":"refused","extensions":{"code":"PERMISSION_DENIED"}}]}`, true
 	// C9 optional side read: an unstubbed legacy server has no S3 lifecycle.
 	// Modern lifecycle tests supply their explicit response.
 	case "GetAgentLifecycle":
@@ -203,11 +209,17 @@ func unstubbedDefault(op string) (string, bool) {
 	case "NodeLiveRevisions":
 		// `node get`'s Node.revision read (#715, hadron-server#1339).
 		return `{"errors":[{"message":"Cannot query field \"revision\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
-	case "SpecCorpusState":
-		// `spec describe`'s corpus-state read (hadron-server#1447, cli#777),
-		// answered as a server that predates draft corpora — describe then
-		// omits the state. Tests of the state stub it.
-		return `{"errors":[{"message":"Cannot query field \"corpusState\" on type \"Memory\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	case "SpecMemory":
+		// The spec reads' memory-exists probe (#799).
+		return memoryExistsJSON, true
+	case "SpecPlaceholderScan":
+		// Answered as a server that predates the placeholder marker, so tests
+		// that are not about placeholders see no marks and no reference report.
+		// Tests of either stub it.
+		return `{"errors":[{"message":"Cannot query field \"isPlaceholder\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	case "SearchReplaceInSpecNodes":
+		// Likewise a server without the spec replace door.
+		return `{"errors":[{"message":"Cannot query field \"searchReplaceInSpecNodes\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetWorkerRetireAdvisory":
 		// `team worker retire`'s advisory read (cli#494), answered as a server
 		// that predates Worker.continuity: the advisory degrades to

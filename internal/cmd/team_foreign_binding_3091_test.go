@@ -37,6 +37,7 @@ func run3091(t *testing.T, invoker, optIn string, argv ...string) (*[]attnCall, 
 	r := runTeamTaskFactory(t, map[string]string{
 		"AgentTaskStart":        `{"data":{"startAgentTask":{"id":"task1","status":"STARTED"}}}`,
 		"PRVerdict":             `{"data":{"recordReviewVerdict":{"task":{"id":"t1","handle":"AT0.7","status":"STARTED"},"action":{"code":"review.verdict","state":"WITHHELD","taskLoc":null,"taskUrn":null}}}}`,
+		"PRWithdraw":            `{"data":{"withdrawReviewVerdict":{"task":{"id":"t1","handle":"AT0.7","status":"FINISHED"},"action":{"code":"review.verdict.withdrawn","state":"WITHHELD","taskLoc":null,"taskUrn":null}}}}`,
 		"TeamDefaultChannel":    `{"data":{"app":{"id":"capp100000000000000000000","defaultChannel":{"id":"ch1"}}}}`,
 		"MarkOwnTeamChatRead":   markReadJSON,
 		"CreateTeamChatMessage": `{"data":{"createTeamChatMessage":{"id":"m1","seq":1,"body":"hello","createdAt":"2026-11-24T00:00:00Z"}}}`,
@@ -48,7 +49,7 @@ func run3091(t *testing.T, invoker, optIn string, argv ...string) (*[]attnCall, 
 
 func sessionsSent3091(calls *[]attnCall) (n int, foreign bool) {
 	for _, c := range *calls {
-		if c.Op == "AgentTaskStart" || c.Op == "PRVerdict" || c.Op == "MarkOwnTeamChatRead" || c.Op == "CreateTeamChatMessage" || c.Op == "EndTeamSession" {
+		if c.Op == "AgentTaskStart" || c.Op == "PRVerdict" || c.Op == "PRWithdraw" || c.Op == "MarkOwnTeamChatRead" || c.Op == "CreateTeamChatMessage" || c.Op == "EndTeamSession" {
 			n++
 			if c.Session == "s-new" || strings.Contains(fmt.Sprint(c.Vars), "s-new") {
 				foreign = true
@@ -61,6 +62,7 @@ func sessionsSent3091(calls *[]attnCall) (n int, foreign bool) {
 var cmds3091 = map[string][]string{
 	"task start":  {"team", "task", "start", "task1"},
 	"pr verdict":  {"coding", "pr", "verdict", "task1", "--head", prHead1664, "--verdict", "APPROVE"},
+	"pr withdraw": {"coding", "pr", "withdraw", "task1", "--head", prHead1664},
 	"mark-read":   {"team", "chat", "mark-read", "--through", "5"},
 	"chat post":   {"team", "chat", "post", "hello"},
 	"session end": {"team", "session", "end"},

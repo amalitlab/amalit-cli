@@ -56,7 +56,7 @@ func TestTeamRegister1577WireAndJSON(t *testing.T) {
 		if err = json.Unmarshal(page["entries"], &rows); err != nil {
 			t.Fatal(err)
 		}
-		if len(rows) != 3 || len(rows[2]) != 8 || rows[2]["code"] != "b.unmapped" || rows[2]["taskLoc"] != nil {
+		if len(rows) != 3 || len(rows[2]) != 7 || rows[2]["code"] != "b.unmapped" || rows[2]["taskLoc"] != nil {
 			t.Fatalf("rows %s", out)
 		}
 	}

@@ -1,0 +1,49 @@
+{
+ "ok": true,
+ "result": {
+  "terminal": {
+   "source": "screen",
+   "tail": [
+    " ▐▛███▛█   Claude Code v2.1.346",
+    "▝▜██████▀  Sonnet 5.5 · Claude Team",
+    " ▝▝   ▝▝   ~/scratch/tmp/surv",
+    "",
+    "▎ Build your own apps and agents on the Claude API. Get started at https://clau.de/api-start",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "● How is Claude doing this session? (optional)",
+    "  1: Bad    2: Fine   3: Good   0: Dismiss",
+    "                                                                                                    ◐ medium · /effort",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+    "❯",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+    "",
+    "  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents"
+   ]
+  }
+ }
+}

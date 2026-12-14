@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
@@ -26,10 +27,21 @@ type hostDoctorEnv struct {
 	IsDir        func(path string) bool
 	// Setup is the one existing assignments read; nil without --host.
 	Setup func(hostID string) (hostSetupDTO, error)
+	// DaemonScopes lists the running orca-daemon scopes, asked with an
+	// environment; nil off Linux, where nothing relaunches. Pollers and
+	// ShellEnv are whose environment is asked (host_doctor_bus.go).
+	DaemonScopes func(ctx context.Context, env []string) ([]byte, error)
+	Pollers      func() ([]hostPollerProcess, error)
+	ShellEnv     []string
 }
 
+// DoctorProcRoot is where doctor and `host move` look for running host pollers.
+// Exported for the command tests, which must not judge the pollers of their own
+// machine.
+var DoctorProcRoot = "/proc"
+
 var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEnv {
-	return hostDoctorEnv{
+	env := hostDoctorEnv{
 		Facts:        hostfacts.New(nil),
 		AccountsPath: hostfacts.AccountsPath,
 		IsDir: func(p string) bool {
@@ -41,6 +53,11 @@ var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEn
 			return d, err
 		},
 	}
+	if runtime.GOOS == "linux" {
+		env.DaemonScopes, env.ShellEnv = listDaemonScopes, os.Environ()
+		env.Pollers = func() ([]hostPollerProcess, error) { return runningHostPollers(DoctorProcRoot) }
+	}
+	return env
 }
 
 // The reasons a doctor run checked no worker (doctorDTO.WorkersNotChecked).
@@ -333,6 +350,25 @@ func buildHostDoctor(ctx context.Context, env hostDoctorEnv, hostID string, with
 	}
 	d.Facts = append(d.Facts, sf)
 
+	// 7. What a relaunch must prove and a host's setup decides (cli#3783).
+	// Asked only of a machine whose Orca answered: without it there is nothing
+	// to relaunch, and the exit is already 10.
+	switch {
+	case env.DaemonScopes == nil:
+	case !orcaUp:
+		for _, fact := range []string{factUserBus, factDaemonScope} {
+			d.Facts = append(d.Facts, doctorFact{Fact: fact, Status: "UNKNOWN", Reason: doctorStr("not checked: Orca did not answer"), Needed: true})
+		}
+	default:
+		bus, scope := doctorRelaunchFacts(ctx, env)
+		for _, f := range []doctorFact{bus, scope} {
+			if f.Status == "MISSING" {
+				problems++
+			}
+			d.Facts = append(d.Facts, f)
+		}
+	}
+
 	code := 0
 	switch {
 	case unreachable:
@@ -608,6 +644,12 @@ It reports:
   state directory     where hadron keeps this host's own state: $XDG_STATE_HOME/hadron, else ~/.local/state/hadron.
                       It must be on disk; on tmpfs (memory that is emptied at reboot) it is reported missing.
   accounts file       optional, below.
+  user bus            Linux, when Orca answers: whether ` + "`systemctl --user`" + ` can connect, asked with the bus variables of each running
+                      ` + "`team host run`" + ` of this user; with none running, of this shell. A poller run as a system unit
+                      has no bus unless the unit sets XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS. When the running
+                      processes cannot be listed, this line and the next read unknown.
+  orca daemon scope   Linux: exactly one running orca-daemon-*.scope of this user. Without either of these two the
+                      poller cannot relaunch an agent (RELAUNCH_UNPROVEN_USER_BUS, …_DAEMON_SCOPE).
 
 The accounts file is ` + "`~/.config/hadron/accounts.yaml`" + ` (in the Hadron config directory on Linux and macOS, mode 0600). It
 names extra accounts a worker can run under:
@@ -635,7 +677,8 @@ not take its setup from the platform it says so and checks no worker.
 
 Exit 0: everything checked is fine; without --host that is the machine's own facts only, and the last line says no
 workers were checked. Exit 5: something is missing (a worker's workdir, account or program, a broken accounts-file
-entry or a refused file, a state directory on tmpfs); a program no assigned worker runs by default is informational.
+entry or a refused file, a state directory on tmpfs, no user bus,
+or not exactly one orca-daemon scope); a program no assigned worker runs by default is informational.
 Exit 10: Orca is not on this machine or did not answer, which dominates exit 5. --json prints the whole report at
 exit 0, 5 and 10, with workersChecked saying whether any worker was checked and, when none was, workersNotChecked
 saying why ("no --host", "host-sourced setup" or "read failed"). If the assignments read fails, the local lines are

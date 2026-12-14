@@ -18,6 +18,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // uploadTimeout bounds the presigned PUT. Matched to the download timeout:
@@ -189,7 +190,7 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 
 	req, err := http.NewRequestWithContext(cmd.Context(), http.MethodPut, b.PutUrl, fh)
 	if err != nil {
-		return exitcode.Newf(exitcode.Error, "build upload request: %v", err)
+		return exitcode.Newf(exitcode.Error, "build upload request: %v", urlsec.RedactErr(err, b.PutUrl))
 	}
 	// ContentLength must be set explicitly: an *os.File is not one of the body
 	// types net/http can length-detect, and a chunked PUT breaks the signature.
@@ -206,12 +207,12 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 	}
 	resp, err := (&http.Client{Timeout: uploadTimeout}).Do(req)
 	if err != nil {
-		return exitcode.Newf(exitcode.Error, "upload: %v", err)
+		return exitcode.Newf(exitcode.Error, "upload: %v", urlsec.RedactErr(err, b.PutUrl))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		body, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 512)
+		note, fault := storageErrorNote(resp.Header, resp.Body)
 		if fault != nil {
 			return fault
 		}
@@ -219,8 +220,7 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 		if resp.StatusCode == http.StatusForbidden {
 			hint = fmt.Sprintf(" (the presigned upload expired at %s — re-run)", b.ExpiresAt)
 		}
-		return exitcode.Newf(exitcode.Error, "upload rejected by storage: %s%s\n%s",
-			resp.Status, hint, strings.TrimSpace(string(body)))
+		return exitcode.Newf(exitcode.Error, "%s", withStorageNote("upload rejected by storage: "+storageStatus(resp.StatusCode)+hint, note))
 	}
 	return nil
 }
