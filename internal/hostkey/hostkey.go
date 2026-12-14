@@ -146,6 +146,9 @@ func endpoint(server string) string {
 	return scheme + "://" + host + strings.TrimRight(u.EscapedPath(), "/") + query
 }
 
+// SameEndpoint says two server URLs name one place a request goes.
+func SameEndpoint(a, b string) bool { return endpoint(a) == endpoint(b) }
+
 // shown is server as a message names it: no userinfo, and no query or fragment, either of which can carry a
 // secret.
 func shown(server string) string {

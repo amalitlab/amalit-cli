@@ -133,6 +133,9 @@ type SourceDeps struct {
 	Hold func(ctx context.Context, sessionID string) (release func(context.Context) error, err error)
 	// UnassignTarget undoes Assign when nothing was stopped, before release.
 	UnassignTarget func(context.Context) error
+	// TargetWasAssigned: the target had the worker before this run. Then
+	// there is nothing of this run's to undo, and the hold stays with it.
+	TargetWasAssigned func() bool
 }
 
 // Report is the worker's one stored terminal report: whichever host sent the
@@ -351,6 +354,9 @@ func holdAndStop(ctx context.Context, b Binding, d SourceDeps) error {
 		return d.WaitIdle(ctx, b.Dir)
 	}
 	if err := untouched(); err != nil {
+		if d.TargetWasAssigned != nil && d.TargetWasAssigned() {
+			return errors.Join(err, refuse(Conflict, "the target had the worker before this run, so its assignment and the hold were left"))
+		}
 		// The run's own context may be what ended it.
 		undo := context.WithoutCancel(ctx)
 		if uerr := d.UnassignTarget(undo); uerr != nil {

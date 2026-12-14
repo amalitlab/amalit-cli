@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -21,13 +22,13 @@ import (
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/auth"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/config"
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostcred"
 	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/hadron-memory/hadron-cli/internal/hostkey"
 	"github.com/hadron-memory/hadron-cli/internal/hostmove"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
@@ -58,7 +59,7 @@ func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client,
 		return nil, "", exitcode.New(exitcode.Error, err)
 	}
 	for _, e := range entries {
-		if e.HostID == hostID && e.AppID == appID && auth.Host(e.Server) == auth.Host(server) {
+		if e.HostID == hostID && e.AppID == appID && hostkey.SameEndpoint(e.Server, server) {
 			client, err := api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 			return client, e.Server, err
 		}
@@ -221,7 +222,9 @@ func (m *hostMover) unassignTarget(ctx context.Context) error {
 	return nil
 }
 
-// release clears the leave-alone mark this command set, and no other.
+// release clears the leave-alone mark this command set, and no other. The
+// server has no conditional clear, so a mark somebody writes between the read
+// and the write here is cleared with it.
 func (m *hostMover) release(ctx context.Context, sessionID string) error {
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
@@ -238,11 +241,13 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 // source assignment. The target accepts only a report stored after it began.
 func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 	dir := m.cfg.WorktreePath(m.assignment.workdir)
-	deadline := time.Now().Add(m.o.reportFor)
+	// --report-for bounds the calls as well as the pauses between them.
+	bounded, cancel := context.WithTimeout(ctx, m.o.reportFor)
+	defer cancel()
 	_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "reporting that no agent runs here until the target run takes over (up to %s); keep this running\n", m.o.reportFor)
 	var last error
 	for {
-		taken, err := m.reportOnce(ctx, dir)
+		taken, err := m.reportOnce(bounded, dir)
 		var refusal *hostmove.Error
 		switch {
 		case errors.As(err, &refusal):
@@ -251,16 +256,16 @@ func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 			m.unbindSource(ctx, dir)
 			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "✓ the target run has taken the worker over\n")
 			return nil
-		case err != nil && (last == nil || last.Error() != err.Error()):
+		case err != nil && bounded.Err() == nil && (last == nil || last.Error() != err.Error()):
 			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the report did not go through, trying again: %s\n", output.SafeLine(err.Error(), 300))
 		}
 		last = err
-		if !time.Now().Before(deadline) {
-			return exitcode.Newf(exitcode.Conflict, "no target run took the worker over within %s; the agent here stays stopped", m.o.reportFor)
-		}
 		select {
-		case <-ctx.Done():
-			return exitcode.Newf(exitcode.Cancelled, "stopped reporting before a target run took over")
+		case <-bounded.Done():
+			if ctx.Err() != nil {
+				return exitcode.Newf(exitcode.Cancelled, "stopped reporting before a target run took over")
+			}
+			return exitcode.Newf(exitcode.Conflict, "no target run took the worker over within %s; the agent here stays stopped", m.o.reportFor)
 		case <-time.After(hostMoveReportEvery):
 		}
 	}
@@ -397,5 +402,11 @@ func (m *hostMover) scopeFlags() string {
 	if m.hostClient == nil {
 		return ""
 	}
-	return " --app " + cmdutil.ShellQuote(output.SafeCell(m.row.AppId)) + " --server " + cmdutil.ShellQuote(output.SafeCell(m.server))
+	flags := " --app " + cmdutil.ShellQuote(output.SafeCell(m.row.AppId))
+	// Userinfo, a query or a fragment can carry a secret, and a URL with them
+	// cut off names another endpoint: print no --server then.
+	if u, err := url.Parse(m.server); err == nil && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" {
+		flags += " --server " + cmdutil.ShellQuote(output.SafeCell(m.server))
+	}
+	return flags
 }

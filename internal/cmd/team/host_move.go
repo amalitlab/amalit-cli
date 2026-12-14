@@ -330,6 +330,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		deps := m.sourceDeps()
 		if joined {
 			deps.Hold, deps.UnassignTarget = m.hold, m.unassignTarget
+			deps.TargetWasAssigned = func() bool { return m.targetWasAssigned }
 			var stop func()
 			ctx, deps.Confirm, stop = interruptible(ctx, deps.Confirm)
 			defer stop()
@@ -488,6 +489,8 @@ type hostMover struct {
 	sessionID string
 	// held: this run holds the worker and has not released it.
 	held bool
+	// targetWasAssigned: --to already had the worker before this run wrote.
+	targetWasAssigned bool
 
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment
@@ -721,6 +724,7 @@ func (m *hostMover) preflight(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	m.targetWasAssigned = there != nil
 	// A repeat run after the unassign has only the target's record to copy.
 	if m.assignment == nil {
 		m.assignment = there
