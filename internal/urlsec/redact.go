@@ -1,8 +1,10 @@
 package urlsec
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"strings"
 
@@ -47,13 +49,31 @@ func IsPlain(raw string) bool {
 	return err == nil && u.Host != "" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
 }
 
+// withheld stands for a cause RedactErr will not print.
+const withheld = "the request failed (the cause is withheld: it can quote a URL)"
+
 // RedactErr is err with any *url.Error's quoted URL removed: net/http wraps a
 // transport failure as `Get "<url>": cause`, which prints the whole URL. The
-// cause is kept and the URL is named through Redact.
+// URL is named through Redact. The cause is printed only when it is a kind
+// that cannot quote one (a timeout, a cancellation, a dial or DNS failure,
+// which name an address and not a URL); anything else, such as a malformed
+// redirect Location the client quotes whole, prints as withheld text.
 func RedactErr(err error, raw string) error {
 	var ue *url.Error
-	if errors.As(err, &ue) {
+	if !errors.As(err, &ue) {
+		return err
+	}
+	switch {
+	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
 		return fmt.Errorf("%s: %w", Redact(raw), ue.Err)
 	}
-	return err
+	var oe *net.OpError
+	if errors.As(ue.Err, &oe) {
+		return fmt.Errorf("%s: %s", Redact(raw), oe.Error())
+	}
+	var de *net.DNSError
+	if errors.As(ue.Err, &de) {
+		return fmt.Errorf("%s: %s", Redact(raw), de.Error())
+	}
+	return fmt.Errorf("%s: %s", Redact(raw), withheld)
 }

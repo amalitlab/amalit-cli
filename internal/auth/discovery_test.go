@@ -171,3 +171,19 @@ func TestDiscoverTransportAndParseErrorsPrintNoSecret(t *testing.T) {
 		}
 	}
 }
+
+// cli#3823 (BLIND F4, LOCAL F1 at 0eda1e02): the client quotes a malformed
+// redirect Location whole inside the *url.Error cause.
+func TestDiscoverRedirectLocationParseErrorPrintsNoSecret(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", "http://u:S3CRET@host:bad/?x=S3CRET")
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer srv.Close()
+	if _, err := Discover(context.Background(), srv.URL, srv.Client()); err == nil || strings.Contains(err.Error(), "S3CRET") {
+		t.Fatalf("Discover leaks or succeeded: %v", err)
+	}
+	if _, err := DiscoverResource(context.Background(), srv.URL, srv.Client()); err == nil || strings.Contains(err.Error(), "S3CRET") {
+		t.Fatalf("DiscoverResource leaks or succeeded: %v", err)
+	}
+}
