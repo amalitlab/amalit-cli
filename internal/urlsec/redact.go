@@ -120,13 +120,25 @@ func safeCause(cause error, trusted []error, host string) string {
 
 // opText prints a dial failure from its parts, never from OpError.Error() or
 // its wrapped error's text, which could carry anything: the operation, the
-// network, and the system errno when there is one, else reason.
+// network, and the system errno when there is one, else reason. Op and Net are
+// plain strings the error supplies, so only the values Go sets are printed: an
+// unknown operation reads "network" and an unknown network is left out.
 func opText(oe *net.OpError, reason string) string {
+	label := "network"
+	switch oe.Op {
+	case "accept", "close", "dial", "listen", "local error", "proxyconnect", "read", "readfrom",
+		"remote error", "set", "socks bind", "socks connect", "write", "writeto":
+		label = oe.Op
+	}
+	switch oe.Net {
+	case "tcp", "tcp4", "tcp6", "udp", "udp4", "udp6", "ip", "ip4", "ip6", "unix", "unixgram", "unixpacket":
+		label += " " + oe.Net
+	}
 	var errno syscall.Errno
 	if errors.As(oe.Err, &errno) {
 		reason = errno.Error()
 	}
-	return oe.Op + " " + oe.Net + ": " + reason
+	return label + ": " + reason
 }
 
 // net/http's timeout texts. Its error types are unexported, so the text is what
