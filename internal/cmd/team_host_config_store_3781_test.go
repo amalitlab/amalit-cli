@@ -330,3 +330,24 @@ func TestHostConfig3781AProbeThatFails(t *testing.T) {
 		})
 	}
 }
+
+// The same App under two spellings of one server is several, even when one of the two keys cannot be asked.
+func TestHostConfig3781SeveralWhenOneKeyCannotBeAsked(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "Bearer hk_down" {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		_, _ = io.WriteString(w, `{"data":{"myApp":{"id":"`+app3781+`","urn":"hrn:app:acme.com:eng-team","name":"eng","appType":"TEAM","description":null}}}`)
+	}))
+	t.Cleanup(srv.Close)
+	u, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := with3781(t, []hostcred.Entry{
+		{Server: "http://localhost:" + u.Port(), AppID: app3781, HostID: "h1", Key: "hk_up"},
+		{Server: "http://LOCALHOST:" + u.Port(), AppID: app3781, HostID: "h2", Key: "hk_down"},
+	}, "team", "host", "run", "--once", "--config", config3781(t, "acme.com:eng-team", ""), "--server", "http://localhost:"+u.Port())
+	assertRefused3781(t, err, out, exitcode.AuthRequired, nil, "more than one")
+}

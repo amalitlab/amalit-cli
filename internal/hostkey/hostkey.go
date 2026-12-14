@@ -137,11 +137,7 @@ func match(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, serv
 	found := []hostcred.Entry{}
 	app := strings.TrimSpace(cfg.App)
 	if cmdutil.IsAppID(app) {
-		for _, e := range here {
-			if e.AppID == app {
-				found = append(found, e)
-			}
-		}
+		found = entriesOf(here, app)
 	} else {
 		urn, err := cmdutil.CanonicalAppRef("app in the host config", app)
 		if err != nil {
@@ -162,6 +158,11 @@ func match(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, serv
 		if len(found) == 0 && failed != nil {
 			return hostcred.Entry{}, failed
 		}
+		// A second entry for the matched App id (the server spelled two ways) makes it several, whether or
+		// not its key could be asked.
+		if len(found) > 0 {
+			found = entriesOf(here, found[0].AppID)
+		}
 	}
 	switch len(found) {
 	case 0:
@@ -174,6 +175,17 @@ func match(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, serv
 		ids = append(ids, output.SafeCell(e.HostID)+" at "+output.SafeCell(e.Server))
 	}
 	return refuse("more than one stored credential matches (hosts %s), so none is chosen", strings.Join(ids, ", "))
+}
+
+// entriesOf is the entries whose App id is app.
+func entriesOf(entries []hostcred.Entry, app string) []hostcred.Entry {
+	out := []hostcred.Entry{}
+	for _, e := range entries {
+		if e.AppID == app {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // keyIsFor asks e's server, with e's key alone, whether the key is for the App urn names. A key the server
@@ -190,7 +202,7 @@ func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn str
 			return false, nil
 		default:
 			// Fixed text: a server message is not echoed beside a key.
-			return false, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App id `hadron team host show` prints", noKey, output.SafeCell(auth.Host(e.Server)), output.SafeCell(e.HostID))
+			return false, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, output.SafeCell(auth.Host(e.Server)), output.SafeCell(e.HostID))
 		}
 	}
 	if resp == nil || resp.MyApp == nil {

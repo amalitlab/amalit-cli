@@ -328,7 +328,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			if limit <= 0 {
 				limit = healthStatusDeadline(len(names))
 			}
-			raw, code, err := read(withHealthStatusTimeout(c.Context(), limit), configPath, cfg)
+			raw, code, err := read(withHealthStatusServer(withHealthStatusTimeout(c.Context(), limit), f.ServerFlag), configPath, cfg)
 			if code == 10 {
 				return exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host; nothing written")
 			}

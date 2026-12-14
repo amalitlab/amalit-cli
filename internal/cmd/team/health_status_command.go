@@ -67,6 +67,14 @@ type errHealthStatusOverflow struct{}
 
 func (errHealthStatusOverflow) Error() string { return "terminal status output exceeds the limit" }
 
+type healthStatusServerKey struct{}
+
+// withHealthStatusServer carries the sweep's --server to the status child, which resolves its own key: a host
+// file with no server line reads the stored key of that server (cli#3781).
+func withHealthStatusServer(ctx context.Context, server string) context.Context {
+	return context.WithValue(ctx, healthStatusServerKey{}, server)
+}
+
 // The status command's --config boundary is a separately gated dependency
 // of #1181. Only its JSON leaves this subprocess; never inspect its screen or
 // diagnostics, or pass a key value through argv/environment.
@@ -96,7 +104,11 @@ func runHealthStatusCommandEnv(ctx context.Context, bin, path string, env []stri
 	// deadline after an overflow was recorded is never named an overflow (#1383).
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	cmd := exec.CommandContext(ctx, bin, "orca", "terminal", "status", "--all", "--json", "--config", abs)
+	args := []string{"orca", "terminal", "status", "--all", "--json", "--config", abs}
+	if server, _ := ctx.Value(healthStatusServerKey{}).(string); server != "" {
+		args = append(args, "--server", server)
+	}
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = env
 	out := healthStatusBuffer{onOverflow: func() { cancel(errHealthStatusOverflow{}) }}
 	cmd.Stdout = &out

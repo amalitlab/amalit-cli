@@ -78,3 +78,23 @@ func TestConfigPollerScrubsEveryStoredKey3781(t *testing.T) {
 		t.Fatal("another host's key is not scrubbed")
 	}
 }
+
+// The status child resolves its own key, so it is told the server the sweep was given.
+func TestHealthStatusChildIsToldTheServer3781(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake child is a shell script")
+	}
+	bin := filepath.Join(t.TempDir(), "hadron")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\necho \"$@\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for server, want := range map[string]bool{"https://hadron.example": true, "": false} {
+		out, _, err := runHealthStatusCommandEnv(withHealthStatusServer(context.Background(), server), bin, "host.yaml", os.Environ())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(out), "--server "+server); got != want {
+			t.Errorf("server %q: child args %q", server, out)
+		}
+	}
+}
