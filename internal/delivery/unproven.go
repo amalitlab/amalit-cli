@@ -1,6 +1,7 @@
 package delivery
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,8 +43,8 @@ func wakeTyping(reasons []WakeReason) unprovenTyping {
 // deliverer erases itself never arrived, and is dropped.
 //
 // Entries are never aged out: a stranded line may sit in a composer for hours.
-// There is at most one line in a composer, and it is settled or dropped before
-// another goes in, so the file stays small. Callers hold the worker's lock.
+// A line is settled or dropped before another goes in, and the same typing is
+// held once, so the file stays small. Callers hold the worker's lock.
 type Unproven struct {
 	Dir string
 
@@ -88,8 +89,12 @@ func (s *Unproven) list(workerID string) ([]unprovenTyping, error) {
 	return append(out, s.mem[workerID]...), nil
 }
 
-// add remembers t. It is kept in memory when it cannot be written.
+// add remembers t, once: an Enter-only send of the same line, which never
+// reports a turn, adds nothing. It is kept in memory when it cannot be written.
 func (s *Unproven) add(workerID string, t unprovenTyping) {
+	if have, err := s.list(workerID); err == nil && holds(have, t) {
+		return
+	}
 	if s.write(workerID, t) == nil {
 		return
 	}
@@ -134,6 +139,14 @@ func (s *Unproven) write(workerID string, t unprovenTyping) error {
 	delete(s.mem, workerID)
 	delete(s.void, workerID)
 	return nil
+}
+
+func holds(have []unprovenTyping, t unprovenTyping) bool {
+	want, err := json.Marshal(t)
+	return err == nil && slices.ContainsFunc(have, func(h unprovenTyping) bool {
+		got, err := json.Marshal(h)
+		return err == nil && bytes.Equal(got, want)
+	})
 }
 
 func writeSync(f *os.File, data []byte) error {

@@ -189,14 +189,17 @@ once the composer emptied the same wake or batch was typed again.
   screen settles nothing): the ranges become confirmed records and the reasons
   `typed` wake records, then the file is removed. The ordinary reconcile paths
   then ack, and a newer batch or wake types only what was not carried.
-- **Dropped** when the deliverer itself clears the line to type a newer one:
-  that line is proven never to have arrived, so it stays due.
+- **Dropped** once Orca takes the deliverer's own backspaces, clearing the
+  line to type a newer one: that line never arrived, so it stays due. Refused
+  backspaces, or ones whose receipt is lost, keep the memory.
 - **Never aged out.** A stranded line may sit in a composer for hours.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,
   `records-unwritable`). A damaged file is left for a person to remove.
-- **Crash window:** a poller that dies between the send returning and the write
-  has no memory of the line.
+- **Crash window:** the write follows the send's return, and an observed send
+  waits for submission first: a poller killed in that time has no memory of a
+  line Orca may already hold. The in-memory fallback ends with the process, a
+  one-shot `team chat post` included.
 - **Accepted cost:** a line that was in fact erased, by a person or with a
   closed terminal, is acked unseen, and for mentions the read mark moves.
 
