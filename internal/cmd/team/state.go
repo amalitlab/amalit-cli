@@ -523,6 +523,11 @@ func withBindingLock(ctx context.Context, fn func(cacheHandle) error) error {
 func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 	h := cacheHandle{loc: loc}
 	if loc.plain {
+		// The cache is created BY NAME in the working directory below, so the
+		// location must be that name; a comment alone is not a check (#3898).
+		if filepath.Base(loc.dir) != plainDirCacheName {
+			return fmt.Errorf("the session binding cache %s is not named %s: a plain directory's cache is only created by that name in the working directory", loc.dir, plainDirCacheName)
+		}
 		beforeCacheCreate(loc.dir)
 		// The cache is created and secured through a handle on the working
 		// directory itself ("."), never through loc.dir's path: locateBinding
@@ -532,12 +537,12 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 		// "." is the directory this process is in.
 		cwd, err := os.Open(".")
 		if err != nil {
-			return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+			return cwdHandleError(err)
 		}
 		defer func() { _ = cwd.Close() }()
 		cwdRoot, err := os.OpenRoot(".")
 		if err != nil {
-			return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+			return cwdHandleError(err)
 		}
 		defer func() { _ = cwdRoot.Close() }()
 		name := plainDirCacheName // loc.dir is <working directory>/plainDirCacheName (locateBinding)
@@ -548,6 +553,9 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 			return exitcode.Newf(exitcode.Usage, "the session binding cache %s is a symbolic link: it must be a real directory, so nothing is written through it (remove the link, then start again)", loc.dir)
 		}
 		if err := mkdirCache(cwdRoot, name); err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return cwdHandleError(err)
+			}
 			return fmt.Errorf("creating the session binding cache %s: %w", loc.dir, err)
 		}
 		// Mkdir leaves an existing directory as it was, so a bind
@@ -578,6 +586,23 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 	}
 	defer func() { _ = unlockFile(f) }()
 	return fn(h)
+}
+
+// cwdHandleError is the working-directory refusal for a failure to open or
+// use the handle on ".". Opening a directory needs read permission on it, so a
+// directory with write and search only (mode 0300) is refused here, and the
+// message says so (before #3886 the cache was created by path there, #3898 F1);
+// a directory deleted after locateBinding's last check gives "no such file",
+// which is the same deleted-or-moved working directory locateBinding names
+// (F2).
+func cwdHandleError(err error) error {
+	switch {
+	case errors.Is(err, fs.ErrPermission):
+		return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: the session binding cache is created through a handle on it, which needs read permission on the directory (add read permission, or run from a readable directory): %w", err)
+	case errors.Is(err, fs.ErrNotExist):
+		return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: it no longer exists (deleted or moved): %w", err)
+	}
+	return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
 }
 
 // cacheHandle is the binding cache directory a lock is held in. For a plain

@@ -28,7 +28,14 @@ var openatCache = unix.Openat
 // symlink that stays inside the root even with O_NOFOLLOW, so the no-follow
 // open is an openat on cwd's descriptor. display names the cache in errors.
 func secureCacheDir(cwd *os.File, cwdRoot *os.Root, name, display string) (*os.Root, error) {
-	fd, err := openatCache(int(cwd.Fd()), name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
+	var fd int
+	var err error
+	for { // os.OpenFile retries an interrupted open; the raw call must too (#3898 F4)
+		fd, err = openatCache(int(cwd.Fd()), name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
+		if err != unix.EINTR { //nolint:errorlint // unix.Openat returns the bare Errno
+			break
+		}
+	}
 	if err != nil {
 		return nil, fmt.Errorf("the session binding cache %s must be a real directory (not a symbolic link): %w", display, err)
 	}
