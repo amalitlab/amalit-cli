@@ -231,11 +231,13 @@ record written from it then is.
     stops delivery (`records-unwritable`), or every later line would be marked
     and typed again.
   - **Limits:** a poller from before this change takes no lock and reads no
-    note; where the lock cannot be made, neither side takes it; if both the
-    write that marks a note arrived and its removal fail, the line is typed
-    again; a worktree served by two state directories marks only the one that
-    reads the note first; an accepted submit that never reaches the agent is
-    acked unseen, as the deliverer's own would be.
+    note; where the lock cannot be made, the side that cannot goes on without it,
+    so a push that cannot write there while the poller can (another user, a
+    sandbox) is not kept apart from it; if both the write that marks a note
+    arrived and its removal fail, the line is typed again; a worktree served by
+    two state directories marks only the one that reads the note first; an
+    accepted submit that never reaches the agent is acked unseen, as the
+    deliverer's own would be.
 - **The retype relies on send order, which Orca gives only for acknowledged
   sends** (cli#3825; read from the Linux host runtime `0.1.0+aa83c17d7ca1`, not
   from a live terminal or a macOS host). The clear is a plain send: no

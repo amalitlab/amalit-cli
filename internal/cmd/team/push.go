@@ -249,8 +249,9 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 }
 
 // claimComposer waits a little for a delivery pass to let the composer go.
-// Where no claim can be made at all, nil: the poller claims nothing there
-// either, and clearing its line is refused because no note can be stored.
+// Where this process can make no claim, nil: push goes on without one, and
+// clearing the poller's line is refused because no note can be stored. A poller
+// that can write there when push cannot is not kept out.
 func claimComposer(ctx context.Context, worktree string) (func(), error) {
 	deadline := pushNow().Add(5 * time.Second)
 	for {
