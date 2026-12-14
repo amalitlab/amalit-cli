@@ -198,7 +198,7 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 	if resp.StatusCode != http.StatusOK {
 		// The presigned URL is short-TTL; an expired one is the likeliest
 		// non-2xx and is worth naming, since retrying just works.
-		note, fault := storageErrorDetail(resp.Header, resp.Body)
+		note, fault := storageErrorNote(resp.Header, resp.Body)
 		// A stalled or failed error-body read comes back as an unreadable-body
 		// note, not an error, so an interrupt that lands while the body stalls
 		// must be recognised here, before the status failure.

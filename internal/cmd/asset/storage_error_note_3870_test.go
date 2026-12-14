@@ -11,7 +11,7 @@ import (
 )
 
 // The oversize note stays on its own line after the status line, byte for byte
-// (cli#3870: the newline moved out of storageErrorDetail into the caller).
+// (cli#3870: the newline moved out of storageErrorNote into the caller).
 func TestStorageOversizeNoteLayoutIsExact3870(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)

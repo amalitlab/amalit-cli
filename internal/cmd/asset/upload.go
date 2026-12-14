@@ -212,7 +212,7 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		note, fault := storageErrorDetail(resp.Header, resp.Body)
+		note, fault := storageErrorNote(resp.Header, resp.Body)
 		if fault != nil {
 			return fault
 		}
