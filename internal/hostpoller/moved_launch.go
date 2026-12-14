@@ -22,7 +22,7 @@ func MovedLaunchSpec(c *Config, ref, workerID, dir string) (OrcaLaunchSpec, erro
 	if !ok {
 		return OrcaLaunchSpec{}, fmt.Errorf("--config's launcher_profile names an account that is not in account_profiles")
 	}
-	spec, err := orcaProfileLaunchSpec(ref, w, dir, "", "", *w.Profile, account, Bind{})
+	spec, err := orcaProfileLaunchSpec(ref, launchedFor{}, w, dir, "", "", *w.Profile, account, Bind{})
 	if err != nil {
 		return OrcaLaunchSpec{}, err
 	}

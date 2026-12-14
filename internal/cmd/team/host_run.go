@@ -454,7 +454,7 @@ AGENTLESS SESSION END: a short-lived worker that finished its task
 without ending its session is closed only on the strict process census (the
 one recovery uses). worker.end for a stop_on_end: always worker with no live
 agent reports FAILED leading AGENT_ABSENT when the census proves its
-worktrees empty; the periodic pass (below: typed launch_via: orca, APPLY)
+worktrees empty; the periodic pass (below: Linux, APPLY)
 asks the server to end the session of a worker whose desired state is
 STOPPED/NO_OPEN_TASK, after a fresh matching read. An error, an unproven
 census, an agent, a leave-alone, paused or long-lived worker never ends one.
@@ -474,16 +474,32 @@ with no uncommitted changes. The stop is in this host's log only (event
 session-ended-stop). An agent this host did not launch, or launched before a
 restart, is never stopped this way.
 
-PERIODIC RECOVERY (Linux, typed launch_via: orca only) preserves an open
-session whose agent vanished. It requires APPLY and current RUNNING desired
-state, matching worker/session/App/server/worktree identity, two consecutive
-proven-absent process sweeps, exactly one running own-user orca-daemon scope
-and a successful terminal list. Missing systemd proof or either readiness
-check refuses RELAUNCH_UNPROVEN. Readiness is rechecked before spending each
-attempt; the persistent limit is three per worker per rolling hour. Restart
-preserves that budget but requires two fresh absence observations. A proven
-context-reset exit instead uses its own cap of 12 per worker per rolling hour;
-past it the local reason is RELAUNCH_RESET_LIMITED, reported as CAP_REACHED.
+PERIODIC RECOVERY (Linux) preserves an open session whose agent vanished.
+The running poller does it, with no --config as well as with a host file.
+A host that takes its workers from the platform needs no host file and no
+launch_via: every worker it is given launches through Orca. With --config,
+a worker needs a launcher_profile (launch_via: orca, or left empty). The
+host relaunches it, not the platform: the platform's own starts are for a
+worker with no live session.
+
+It needs all of:
+  - the App's sweep mode APPLY and current RUNNING desired state
+  - matching worker/session/App/server/worktree identity
+  - two consecutive proven-absent process sweeps (a proven context-reset
+    exit needs no second one)
+  - a systemd user bus (` + "`systemctl --user`" + `) that shows exactly one
+    running own-user orca-daemon scope
+  - a successful ` + "`orca terminal list`" + `
+A missing proof refuses with a code naming it: RELAUNCH_UNPROVEN_USER_BUS
+(no bus for systemctl --user; a poller run as a system unit must set
+XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS), _SYSTEMD, _DAEMON_SCOPE,
+_TERMINAL_LIST, _HOST_READ, _JOURNAL, _WORKTREE, _BINDING or _PROCESS. Its
+event line is written once, then only when it changes. Readiness is rechecked
+before spending each attempt; the persistent limit is three per worker per
+rolling hour. Restart preserves that budget but requires two fresh absence
+observations. A proven context-reset exit instead uses its own cap of 12 per
+worker per rolling hour; past it the local reason is RELAUNCH_RESET_LIMITED,
+reported as CAP_REACHED.
 Launch uses the profile and a fresh recover prompt, never --resume or session
 start. Only its own pinned process can pass verification or be stopped on
 failure.
@@ -866,9 +882,18 @@ type hostDeliveryWorkerDTO struct {
 	ResolvedBy       string `json:"resolvedBy"`
 	// LastFor says whether the last event was a batch's or a wake's.
 	LastFor string `json:"lastFor"`
-	// TicksUnacked counts tick and task reasons typed and confirmed whose
-	// ack has not landed: never retyped, acked when the proof allows.
+	// TicksUnacked, TasksUnacked and StopsUnacked count, by kind, the reasons
+	// typed and confirmed whose ack has not landed: never retyped, acked when
+	// the proof allows.
 	TicksUnacked int `json:"ticksUnacked"`
+	TasksUnacked int `json:"tasksUnacked"`
+	StopsUnacked int `json:"stopsUnacked"`
+	// ConfirmedUnackedUnavailable and TypedUnackedUnavailable say the store
+	// behind those counts could not be listed (cli#3795): the counts above
+	// are then 0 and mean nothing. The first covers ConfirmedUnacked, the
+	// second the three typed counts, which one store holds.
+	ConfirmedUnackedUnavailable bool `json:"confirmedUnackedUnavailable"`
+	TypedUnackedUnavailable     bool `json:"typedUnackedUnavailable"`
 	// Unreported: the last event was a hold the server was not told about
 	// (cli#940): no server hold, alarm or escalation exists for it.
 	Unreported bool `json:"unreported"`
@@ -957,18 +982,25 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		if ns := w.NoScreen; ns != nil && now.Sub(w.At) <= delivery.NoScreenGap {
 			row.NoScreen = &hostNoScreenDTO{Terminal: shaped(safeTerminal, ns.Terminal), Since: ns.Since.UTC().Format(time.RFC3339), Pending: ns.Pending}
 		}
-		if list, err := recs.List(id); err == nil {
-			row.ConfirmedUnacked = len(list)
-		}
+		confirmed, err := recs.List(id)
+		row.ConfirmedUnacked, row.ConfirmedUnackedUnavailable = len(confirmed), err != nil
 		row.LastFor = "batch"
 		if w.Wake {
 			row.LastFor = "wake"
 		}
-		if list, err := wakes.List(id); err == nil {
-			for _, r := range list {
-				if r.State == delivery.WakeTyped {
-					row.TicksUnacked++
-				}
+		typed, err := wakes.List(id)
+		row.TypedUnackedUnavailable = err != nil
+		for _, r := range typed {
+			if r.State != delivery.WakeTyped {
+				continue
+			}
+			switch r.Kind() {
+			case delivery.WakeTick:
+				row.TicksUnacked++
+			case delivery.WakeTask:
+				row.TasksUnacked++
+			case delivery.WakeStop:
+				row.StopsUnacked++
 			}
 		}
 		d.Workers = append(d.Workers, row)
@@ -1024,9 +1056,20 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 		if wk.NotRevisited {
 			held += ", NOT RE-EVALUATED recently: no newer local delivery event, so the hold shown may be stale (its cause is not known from this record)"
 		}
-		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %d, ticks typed-unacked %d, resolved by %s\n",
-			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held, wk.ConfirmedUnacked, wk.TicksUnacked, orDash(wk.ResolvedBy))
+		confirmed, typed := wk.ConfirmedUnackedUnavailable, wk.TypedUnackedUnavailable
+		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %s, ticks typed-unacked %s, tasks typed-unacked %s, stops typed-unacked %s, resolved by %s\n",
+			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held,
+			countText(wk.ConfirmedUnacked, confirmed), countText(wk.TicksUnacked, typed), countText(wk.TasksUnacked, typed), countText(wk.StopsUnacked, typed), orDash(wk.ResolvedBy))
 	}
+}
+
+// countText is a count as `team host status` prints it: a store that could not
+// be listed has no number (cli#3795).
+func countText(n int, unavailable bool) string {
+	if unavailable {
+		return "unavailable"
+	}
+	return strconv.Itoa(n)
 }
 
 func orDash(s string) string {

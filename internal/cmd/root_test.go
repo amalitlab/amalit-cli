@@ -143,6 +143,12 @@ func unstubbedDefault(op string) (string, bool) {
 	switch op {
 	case "GetAppSelfJoin":
 		return `{"data":{"app":{"selfJoin":null}}}`, true
+	// cli#3787: the roster's and `worker get`'s terminal label reads the host
+	// context beside the report (setup source, registrations, sweep runs, sweep
+	// mode). Unstubbed, the viewer is refused all four, for which the label
+	// keeps today's text; the tests of that rule stage them.
+	case "TeamHostSetup", "HostRegistrations", "HostSweepRuns", "GetAppSweepMode":
+		return `{"errors":[{"message":"refused","extensions":{"code":"PERMISSION_DENIED"}}]}`, true
 	// C9 optional side read: an unstubbed legacy server has no S3 lifecycle.
 	// Modern lifecycle tests supply their explicit response.
 	case "GetAgentLifecycle":
