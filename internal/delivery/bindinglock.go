@@ -47,17 +47,19 @@ const moveLockFileName = "hadron-host-move.lock"
 // ErrMoveLockBusy: another move run holds the worktree.
 var ErrMoveLockBusy = errors.New("another `team host move` is launching in this worktree")
 
-// moveProbeGrace is how long LockMove waits out a holder before refusing. A
-// move run holds the lock for minutes; MoveLockHeld holds it (shared) only for
+// moveLockWait is how long LockMove retries a held lock before refusing,
+// whoever holds it (hadron-cli#3809). MoveLockHeld holds it (shared) only for
 // the instant of its test, so a move that meets the probe waits it out instead
-// of being refused as if another move ran (hadron-cli#3809). The grace is
-// generous for a loaded host; a real concurrent move is refused after it.
-var moveProbeGrace = 2 * time.Second
+// of being refused as if another move ran. Against another move run, which
+// holds the lock for minutes, it is refused after the wait, or takes the lock
+// if that run released it within the wait (the same as starting after it).
+var moveLockWait = 2 * time.Second
 
-// LockMove takes the worktree's host-move lock, waiting only moveProbeGrace:
-// long enough to outlast a MoveLockHeld probe, never another move run.
+// LockMove takes the worktree's host-move lock, retrying for at most
+// moveLockWait: long enough to outlast a MoveLockHeld probe; a move run still
+// holding the lock after it is refused with ErrMoveLockBusy.
 func LockMove(worktree string) (release func(), err error) {
-	release, err = lockInBindingDir(worktree, moveLockFileName, moveProbeGrace)
+	release, err = lockInBindingDir(worktree, moveLockFileName, moveLockWait)
 	if errors.Is(err, ErrBindingLockBusy) {
 		return nil, ErrMoveLockBusy
 	}
@@ -78,7 +80,7 @@ var moveProbeHook func()
 // test creates nothing (a missing location or file is simply not held) and
 // keeps nothing: it takes a shared lock without waiting and drops it at once.
 // That instant is the only time it can collide with a move, which LockMove
-// waits out (moveProbeGrace). A worktree with no binding location has no
+// waits out (moveLockWait). A worktree with no binding location has no
 // move lock. An unusable location is an error, so the caller fails closed.
 func MoveLockHeld(worktree string) (bool, error) {
 	dir, state := bindingDir(worktree)
@@ -105,7 +107,9 @@ func MoveLockHeld(worktree string) (bool, error) {
 		return false, err
 	}
 	defer func() { _ = f.Close() }() // closing drops the shared lock
-	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
+	if info, err := f.Stat(); err != nil {
+		return false, fmt.Errorf("reading the host-move lock's file type: %w", err)
+	} else if !info.Mode().IsRegular() {
 		return false, errors.New("the host-move lock is not a regular file, so it was not read")
 	}
 	ok, err := tryLockShared(f)

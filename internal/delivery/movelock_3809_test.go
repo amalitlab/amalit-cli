@@ -62,9 +62,9 @@ func TestMoveLockHeldKeepsNoLock3809(t *testing.T) {
 	}
 	release() // leave the file
 	mustHeld(t, tree, false, "released")
-	old := moveProbeGrace
-	moveProbeGrace = 0 // must not need any grace: nothing is held now
-	t.Cleanup(func() { moveProbeGrace = old })
+	old := moveLockWait
+	moveLockWait = 0 // must not need any grace: nothing is held now
+	t.Cleanup(func() { moveLockWait = old })
 	release, err = LockMove(tree)
 	if err != nil {
 		t.Fatalf("a move after the probe must take the lock: %v", err)
@@ -113,9 +113,9 @@ func TestLockMoveOutlastsTheProbe3809(t *testing.T) {
 		t.Fatalf("a move that met the probe must wait it out, got: %v", err)
 	}
 
-	old := moveProbeGrace
-	moveProbeGrace = 50 * time.Millisecond
-	t.Cleanup(func() { moveProbeGrace = old })
+	old := moveLockWait
+	moveLockWait = 50 * time.Millisecond
+	t.Cleanup(func() { moveLockWait = old })
 	release, err = LockMove(tree)
 	if err != nil {
 		t.Fatal(err)
@@ -146,4 +146,46 @@ func TestMoveLockHeldPlainAndNone3809(t *testing.T) {
 	mustHeld(t, plain, false, "released in a plain directory")
 
 	mustHeld(t, filepath.Join(t.TempDir(), "absent"), false, "no binding location")
+}
+
+// A linked Git worktree (a .git pointer file) resolves the same lock for the
+// move and the probe; a pointer that cannot be read, or that names nothing, is
+// an error so the start fails closed (PR #3824 BLIND F5 at 7e498bce).
+func TestMoveLockHeldLinkedWorktree3809(t *testing.T) {
+	tree, gitdir := t.TempDir(), filepath.Join(t.TempDir(), "worktrees", "w")
+	if err := os.MkdirAll(gitdir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	pointer := filepath.Join(tree, ".git")
+	if err := os.WriteFile(pointer, []byte("gitdir: "+gitdir+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	release, err := LockMove(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(filepath.Join(gitdir, moveLockFileName)); err != nil {
+		t.Fatalf("the move lock lives in the pointed-to git dir: %v", err)
+	}
+	mustHeld(t, tree, true, "a move holds a linked worktree's lock")
+	release()
+	mustHeld(t, tree, false, "released in a linked worktree")
+
+	if err := os.WriteFile(pointer, []byte("gitdir: "+filepath.Join(tree, "nowhere")+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := MoveLockHeld(tree); err == nil {
+		t.Error("a pointer naming no directory must be an error")
+	}
+
+	if os.Geteuid() == 0 {
+		t.Skip("root reads a mode-000 pointer")
+	}
+	if err := os.Chmod(pointer, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(pointer, 0o600) })
+	if _, err := MoveLockHeld(tree); err == nil {
+		t.Error("an unreadable pointer must be an error")
+	}
 }
