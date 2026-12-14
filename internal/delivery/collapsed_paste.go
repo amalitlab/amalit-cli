@@ -21,7 +21,7 @@ import (
 // its own line. Any other is a person's.
 var collapsedPaste = map[string]*regexp.Regexp{
 	"claude": regexp.MustCompile(`^\[Pasted text #\d+\]$`),
-	"codex":  regexp.MustCompile(`^\[Pasted Content \d+ chars\](?: #\d+)?$`),
+	"codex":  regexp.MustCompile(`^\[Pasted Content \d+ chars\]$`),
 }
 
 // pasteMemo is the placeholder one worker's line collapsed to. It holds no

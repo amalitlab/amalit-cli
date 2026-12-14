@@ -256,8 +256,9 @@ record written from it then is.
   line is typed. **Limits:** a poller that dies before the confirming read, or a
   read that lags the paste, leaves a placeholder nothing recognises, which is
   held as a draft. `team push` does not recognise it either, and treats it as a
-  person's draft. An agent restarted inside the same terminal numbers from 1
-  again, so a person's paste could match if it appeared between two reads.
+  person's draft. A person's paste that drew the very same placeholder on the
+  same terminal between two reads would be taken as ours: whether a restarted
+  agent numbers its pastes from 1 again is not checked.
 - **Never aged out.** A stranded line may sit in a composer for hours.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,
