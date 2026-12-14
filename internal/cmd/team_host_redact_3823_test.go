@@ -220,9 +220,13 @@ func TestHostJoinLeave3851QueryAndFragmentAreDropped(t *testing.T) {
 		}
 		r.assertNoTail3851(t)
 	}
-	// A query rides on every request, so the full join and leave run too.
-	for _, asJSON := range []bool{false, true} {
-		tail := "/?sig=" + secretTail3851
+	// The full join and leave run for both, in text and JSON: net/http drops a
+	// fragment from the request, so the success output is the part to check.
+	for _, c := range []struct {
+		tail   string
+		asJSON bool
+	}{{"/?sig=" + secretTail3851, false}, {"/?sig=" + secretTail3851, true}, {"/#" + secretTail3851, false}, {"/#" + secretTail3851, true}} {
+		tail, asJSON := c.tail, c.asJSON
 		s := tailSrv3851(newSrv3239(t, nil), tail)
 		args := []string{"team", "host", "join", "--app", "acme.com:eng", "--label", "Box"}
 		if asJSON {
