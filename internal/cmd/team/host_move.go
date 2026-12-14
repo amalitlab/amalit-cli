@@ -113,13 +113,16 @@ worker.end.
 
 Run it twice, once on each host, with that host's own --config.
 
-1. ON THE --from HOST (no --receipt). In order: creates the worktree on the
-   target; removes the source assignment and assigns the target; waits until
-   the source agent is idle; stops it; and checks that no agent is left in the
-   worktree. Only then does it print a receipt.
+1. ON THE --from HOST (no --receipt). In order: waits until the source agent
+   is idle; creates the worktree on the target; assigns the target and removes
+   the source assignment; waits for a new report from this host; checks the
+   agent is still idle and stops it; and checks that no agent is left in the
+   worktree. Only then does it print a receipt. An agent that is not idle
+   before the first write changes nothing.
 2. ON THE --to HOST, with --receipt. Launches the worker's agent in the target
    worktree, which resumes its own session, and waits until the worktree is
-   bound to it.
+   bound to it. Only one such run works in a worktree at a time. A worktree
+   already bound to the session succeeds only while an agent runs in it.
 
 The second run launches nothing without the first run's receipt, and waits
 for a new terminal report from the source host saying no agent runs there
@@ -128,7 +131,9 @@ So the source host's health sweep must be running and its host.yaml must still
 list the worker; the first run checks a report arrives before it changes
 anything.
 
-A run that fails keeps what it already did and is safe to run again. A target
+A run that fails keeps what it already did and is safe to run again; a source
+run that failed after removing the source assignment names the --from-workdir
+to add. A target
 run that launched the agent but saw no binding in time still prints its --json
 record ("launched": true) before it exits 5.
 
@@ -136,11 +141,12 @@ Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
 registered with the App; the worker listed in each host's --config, with a
 launcher_profile on the target; and App management for the assignment writes.
-The --from host must run ` + "`team host run`" + ` with --config. One that takes its
-workers from the platform (no --config) is refused before anything changes: it
-stops reporting a worker once unassigned, so a worker cannot be moved off it.
-This is judged from the --config poller's state file and this user's running
-pollers.
+Each run's --config must be the one its host is registered with, as --from or
+--to. The --from host must run ` + "`team host run`" + ` with --config. One that takes
+its workers from the platform (no --config) stops reporting a worker once
+unassigned, so a worker cannot be moved off it: it is refused before anything
+changes, judged from the --config poller's state file and this user's running
+pollers, and no agent is stopped unless a report arrives after the unassign.
 The source agent is stopped only when it is proven idle: every agent terminal
 in its worktree idle with an empty composer, and every agent process there the
 foreground process of one of those Orca terminals. An agent started outside
@@ -155,9 +161,9 @@ already register --workdir, and --branch then defaults to
 <worker name>/<last part of --workdir>.
 
 Exit codes: 2 usage (including no --yes off a terminal); 4 not found, or this
-is not the host the worker runs on; 5 the platform or a host is not in a state
-the move can act on (agent busy or still running, session ended); 1 a step
-failed.`,
+is not the host named; 5 the platform or a host is not in a state the move can
+act on (agent busy or still running, session ended); 6 the prompt was declined;
+1 a step failed.`,
 		Example: `  # on orca1, the host the worker leaves
   hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
     --repo hadron-memory/hadron-cli --receipt-out jonas-move.json
@@ -276,7 +282,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 			}
 		}
 		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. Now, on host %s:\n  hadron team host move %s --from %s --to %s --config <that host's host.yaml> --receipt '%s'\n",
+			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. Now, on host %s:\n  hadron team host move %s --from %s --to %s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses)\n",
 				o.to, row.Id, o.from, o.to, data)
 			return err
 		})
@@ -392,7 +398,12 @@ type hostMover struct {
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment
 	targetHasTree bool
-	confirm       func(context.Context) error
+	// sourceWorkdir is the source assignment's worktree, read before the move.
+	sourceWorkdir string
+	// moved is set once the source assignment is removed.
+	moved   bool
+	launch  hostpoller.OrcaLaunchSpec
+	confirm func(context.Context) error
 }
 
 type moveAssignment struct {
@@ -438,11 +449,16 @@ func (m *hostMover) session(ctx context.Context, id string) (hostmove.Session, e
 	return out, nil
 }
 
-func (m *hostMover) sourceTree() (string, error) {
-	token := m.o.fromWorkdir
-	if m.assignment != nil && token == "" {
-		token = m.assignment.workdir
+// sourceToken is the worktree's name on the source host.
+func (m *hostMover) sourceToken() string {
+	if m.o.fromWorkdir == "" {
+		return m.sourceWorkdir
 	}
+	return m.o.fromWorkdir
+}
+
+func (m *hostMover) sourceTree() (string, error) {
+	token := m.sourceToken()
 	if token == "" {
 		return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host; if an earlier run removed it, name the source worktree with --from-workdir")
 	}
@@ -457,6 +473,9 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 				return hostmove.Binding{}, err
 			}
 			m.assignment = a
+			if a != nil {
+				m.sourceWorkdir = a.workdir
+			}
 			dir, err := m.sourceTree()
 			if err != nil {
 				return hostmove.Binding{}, err
@@ -473,6 +492,7 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 			if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.from, Worker: m.row.Id}); err != nil {
 				return api.MapErrorKeepingCode(err)
 			}
+			m.moved = true
 			return nil
 		},
 		Assign: func(ctx context.Context) error {
@@ -499,10 +519,14 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 			}
 			return false, nil
 		},
-		WaitIdle: m.waitIdle,
-		Stop:     hostMoveStop,
-		Census:   hostMoveCensus,
-		Now:      func() string { return time.Now().UTC().Format(time.RFC3339) },
+		SourceReports: m.sourceReports,
+		WaitIdle:      m.waitIdle,
+		Stop:          hostMoveStop,
+		Census:        hostMoveCensus,
+		Now:           func() string { return time.Now().UTC().Format(time.RFC3339) },
+		Rerun: func() string {
+			return "the source assignment is removed, so run this again with --from-workdir " + m.sourceToken()
+		},
 	}
 }
 
@@ -625,10 +649,11 @@ func (m *hostMover) preflight(ctx context.Context) error {
 	return exitcode.Newf(exitcode.NotFound, "the target host is not registered with the App (see `hadron team host list`)")
 }
 
-// sourceReports proves, before the first write, that the source host reports
-// this worker: without that the target could never show the agent is gone, and
-// would refuse after it was stopped. A repeat run whose assignment has already
-// moved skips it.
+// sourceReports waits for a new report from the source host: without one the
+// target could never show the agent is gone, and would refuse after it was
+// stopped. It is asked before the first write, and again once the source is
+// unassigned and before its agent is stopped, on a repeat run too: a host that
+// takes its workers from the platform stops reporting exactly then.
 func (m *hostMover) sourceReports(ctx context.Context) error {
 	deadline := m.reportClock()
 	_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "waiting for a terminal report from host %s\n", m.o.from)
@@ -736,7 +761,11 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 		}
 		select {
 		case <-ctx.Done():
-			return exitcode.Newf(exitcode.Conflict, "the source agent was not proven idle within %s (a busy or unreadable terminal, a draft, or an agent process outside the worktree's Orca terminals), so it was not stopped; the assignment has moved, run this again when it is idle", m.o.idleTimeout)
+			state := "nothing was changed, run this again when it is idle"
+			if m.moved {
+				state = "the assignment has moved"
+			}
+			return exitcode.Newf(exitcode.Conflict, "the source agent was not proven idle within %s (a busy or unreadable terminal, a draft, or an agent process outside the worktree's Orca terminals), so it was not stopped; %s", m.o.idleTimeout, state)
 		case <-time.After(hostMovePoll):
 		}
 	}
@@ -781,6 +810,37 @@ func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) ([]strin
 func (m *hostMover) targetDeps() hostmove.TargetDeps {
 	reportDeadline := m.reportClock()
 	return hostmove.TargetDeps{
+		Here: func(context.Context) error {
+			state, err := hostpoller.LoadState(m.cfg.StateFile)
+			if err != nil {
+				return exitcode.Newf(exitcode.Error, "the --config poller's state file did not load: %v", err)
+			}
+			if state.RegisteredHostID() != m.o.to {
+				return exitcode.Newf(exitcode.NotFound, "the --config poller has not registered as --to (its state file names another host or none): run this on the --to host with the host.yaml its `team host run` uses")
+			}
+			return nil
+		},
+		Lock: func(context.Context) (func(), error) {
+			release, err := delivery.LockMove(m.cfg.WorktreePath(m.assignment.workdir))
+			if errors.Is(err, delivery.ErrMoveLockBusy) {
+				return nil, exitcode.Newf(exitcode.Conflict, "%v: wait for that run to finish", err)
+			}
+			if err != nil {
+				return nil, exitcode.Newf(exitcode.Error, "locking the target worktree: %v", err)
+			}
+			return release, nil
+		},
+		Prepare: func(_ context.Context, dir string) error {
+			server, err := m.f.Server()
+			if err != nil {
+				return err
+			}
+			m.launch, err = hostpoller.MovedLaunchSpec(m.cfg, m.ref, m.row.Id, server, dir)
+			if err != nil {
+				return exitcode.Newf(exitcode.Usage, "%v", err)
+			}
+			return nil
+		},
 		Session: m.session,
 		Assigned: func(ctx context.Context, host string) (bool, error) {
 			_, a, err := m.assignments(ctx, host)
@@ -810,16 +870,8 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			}
 			return nil
 		},
-		Launch: func(ctx context.Context, dir string) error {
-			server, err := m.f.Server()
-			if err != nil {
-				return err
-			}
-			spec, err := hostpoller.MovedLaunchSpec(m.cfg, m.ref, m.row.Id, server, dir)
-			if err != nil {
-				return exitcode.Newf(exitcode.Usage, "%v", err)
-			}
-			if err := hostMoveLaunch(ctx, m.cfg, spec); err != nil {
+		Launch: func(ctx context.Context, _ string) error {
+			if err := hostMoveLaunch(ctx, m.cfg, m.launch); err != nil {
 				return exitcode.Newf(exitcode.Error, "launching the agent failed: %v; run this again", err)
 			}
 			return nil

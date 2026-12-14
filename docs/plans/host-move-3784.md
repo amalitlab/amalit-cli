@@ -17,27 +17,42 @@ that is already open. So the one command has two halves, chosen by
    an open session (this is what proves the machine is the source); the command
    does not run inside that agent; the App's staffing source is SERVER; the
    source runs from `--config`, not from the platform; the target host is live
-   and registers the worker; a terminal report from the source arrives.
+   and registers the worker; a terminal report from the source arrives; and the
+   agent is proven idle (step 4's proof), so a busy one changes nothing.
 2. `worktree.create` on the target (skipped when it already registers the
-   worktree), then unassign the source and assign the target.
-3. Reads the source's desired state: the platform must no longer run the
-   worker there, so no relaunch can bring the agent back.
+   worktree), then assign the target and **then** unassign the source. An
+   assignment that fails leaves the source assigned, so the same command
+   finishes the move; the other order left the worker on neither host.
+3. Reads the source's desired state (the platform must no longer run the worker
+   there, so no relaunch can bring the agent back), and waits for a new terminal
+   report from the source: a host that stops reporting once unassigned keeps its
+   agent.
 4. Waits until every agent terminal in the worktree is idle with an empty
    composer, twice in a row, and every agent process there is the foreground
-process of one of those terminals (the `ORCA_TERMINAL_HANDLE` Orca put in its
-environment), so a screen is never evidence for a process it does not belong
-to; stops the worktree's agent processes; and takes
-   the strict process census the relaunch uses. Only a census of zero prints
-   the receipt.
+   process of one of those terminals (the `ORCA_TERMINAL_HANDLE` Orca put in
+   its environment), so a screen is never evidence for a process it does not
+   belong to; stops the worktree's agent processes; and takes the strict process
+   census the relaunch uses. Only a census of zero prints the receipt.
 
-**Target** (on `--to`): checks the receipt, the still-open session, that the
-source is not assigned again, and that nothing runs or is bound in the target
-worktree; waits for a terminal report from the source, stored after this run
-began, that says no agent runs there; writes a resume claim only if the session
-is no longer live; launches through Orca with the host's own launcher profile,
+A failure after the unassign names the `--from-workdir` a repeat run needs.
+
+**Target** (on `--to`): checks the receipt, that this machine's poller is
+registered as `--to`, the still-open session and the assignments. Then it takes
+a lock on the target worktree (`hadron-host-move.lock` beside the binding, not
+the binding lock, which the launched agent needs) and holds it from the binding
+read until the new binding, so two runs cannot both launch. Under it: a
+worktree already bound to the session succeeds only while an agent runs there;
+otherwise nothing may run or be bound. It builds the launch, waits for a
+terminal report from the source, stored after this run began, that says no agent
+runs there; writes a resume claim only if the session is no longer live;
+launches through Orca with the host's own launcher profile,
 `HADRON_LAUNCHED_WORKER` and `HADRON_LAUNCHED_SERVER` (this CLI's server), so
-the agent's bare `session start` resumes its own session (cli#3785); waits for
-the binding.
+the agent's bare `session start` resumes its own session (cli#3785); and waits
+for the binding.
+
+The lock covers other `team host move` runs. The target's own poller relaunches
+only a worktree that is already bound, and a platform start is refused while the
+session is open (cor:agt:070:08).
 
 The order rule lives in `internal/hostmove`.
 
@@ -47,13 +62,12 @@ A host running `team host run` with no `--config` registers what the platform
 assigns it. Once the worker is unassigned the server refuses that host's report
 (`WORKER_NOT_FOUND`), so the target could never prove the agent gone, after it
 had been stopped. The report read before the writes cannot see this. The source
-run therefore requires both: the `--config` poller's state file names `--from`,
-and no poller of this user runs without `--config`. Moving a worker off such a
-host is cli#3790.
-
-Not caught: a host that moved to the platform, keeps its old state file, and
-whose platform poller is stopped or runs as another user. Such a run stops the
-agent and the target then refuses for lack of a report.
+run therefore requires, before any write, that the `--config` poller's state
+file names `--from` and that no poller of this user runs without `--config`.
+A host those two facts miss (moved to the platform, old state file kept, its
+platform poller stopped or another user's) is caught after the unassign: no new
+report arrives, so nothing is stopped, though the assignment has moved. Moving a
+worker off such a host is cli#3790.
 
 ## What the receipt proves, and what it does not
 

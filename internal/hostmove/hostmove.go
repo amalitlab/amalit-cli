@@ -17,6 +17,7 @@ package hostmove
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 )
 
@@ -91,17 +92,27 @@ type SourceDeps struct {
 	// Confirm asks the person, once nothing is known that would refuse.
 	Confirm        func(context.Context) error
 	CreateWorktree func(context.Context) error
-	Unassign       func(context.Context) error
-	Assign         func(context.Context) error
+	// Assign puts the worker on the target; Unassign then takes it off the
+	// source. In that order a failure between them leaves the source assigned,
+	// so the same run can be made again.
+	Assign   func(context.Context) error
+	Unassign func(context.Context) error
 	// SourceStillRuns reports whether the source host's desired state still
 	// has the platform running the worker there.
 	SourceStillRuns func(context.Context) (bool, error)
+	// SourceReports returns once the source host has sent a new terminal
+	// report for the worker. It is asked after the unassign: a host that stops
+	// reporting then could never show the target that its agent is gone.
+	SourceReports func(context.Context) error
 	// WaitIdle returns once the source agent is proven idle, or errs.
 	WaitIdle func(ctx context.Context, dir string) error
 	Stop     func(ctx context.Context, dir string) error
 	// Census counts the agents in dir; an incomplete read is an error.
 	Census func(ctx context.Context, dir string) (int, error)
 	Now    func() string
+	// Rerun says how to finish a run that failed after the unassign, where the
+	// source worktree can no longer be read from the assignment.
+	Rerun func() string
 }
 
 // Report is the worker's one stored terminal report: whichever host sent the
@@ -113,6 +124,13 @@ type Report struct {
 
 // TargetDeps is what the target half reads and does.
 type TargetDeps struct {
+	// Here refuses when this machine is not registered as the target host.
+	Here func(context.Context) error
+	// Lock holds every other move run out of the target worktree until
+	// release, and refuses when one holds it.
+	Lock func(context.Context) (release func(), err error)
+	// Prepare builds the launch, so one that cannot be built writes nothing.
+	Prepare func(ctx context.Context, dir string) error
 	Session func(ctx context.Context, sessionID string) (Session, error)
 	// Assigned reports whether the App's record puts the worker on host.
 	Assigned func(ctx context.Context, host string) (bool, error)
@@ -203,10 +221,11 @@ func NextReport(ctx context.Context, host string, read func(context.Context) (*R
 	}
 }
 
-// Source runs steps 1 to 3 on the host the worker leaves. Everything that can
-// be refused is refused before the first write. A failure after a write
-// leaves what was done in place and issues no receipt; every write is safe to
-// repeat, so the remedy is to run the same command again.
+// Source runs steps 1 to 3 on the host the worker leaves. A move that is known
+// not to finish, a busy agent among them, is refused before the first write. A
+// failure after a write leaves what was done in place and issues no receipt;
+// every write is safe to repeat, so the remedy is to run the command again
+// (with d.Rerun's addition once the source is unassigned).
 func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
 	var none Receipt
 	b, err := d.Binding(ctx)
@@ -228,34 +247,57 @@ func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
 	if inside {
 		return none, refuse(Usage, "this command runs inside the agent it would stop; run it from a shell outside that worktree")
 	}
-	for _, step := range []func(context.Context) error{d.Preflight, d.Confirm, d.CreateWorktree, d.Unassign, d.Assign} {
+	for _, step := range []func(context.Context) error{d.Preflight, d.Confirm} {
 		if err := step(ctx); err != nil {
 			return none, err
 		}
 	}
+	// Proven idle before anything is written, and again before the stop.
+	if err := d.WaitIdle(ctx, b.Dir); err != nil {
+		return none, err
+	}
+	for _, step := range []func(context.Context) error{d.CreateWorktree, d.Assign, d.Unassign} {
+		if err := step(ctx); err != nil {
+			return none, err
+		}
+	}
+	if err := stopSource(ctx, b.Dir, d); err != nil {
+		if d.Rerun != nil {
+			err = fmt.Errorf("%w; %s", err, d.Rerun())
+		}
+		return none, err
+	}
+	return Receipt{Version: ReceiptVersion, AppID: m.AppID, WorkerID: m.WorkerID, SessionID: b.SessionID,
+		From: m.From, To: m.To, StoppedAt: d.Now()}, nil
+}
+
+// stopSource stops the unassigned source agent and proves it gone.
+func stopSource(ctx context.Context, dir string, d SourceDeps) error {
 	// The unassign is what keeps the source from bringing the agent back, so it
 	// is read back before anything is stopped.
 	runs, err := d.SourceStillRuns(ctx)
 	if err != nil {
-		return none, err
+		return err
 	}
 	if runs {
-		return none, refuse(Conflict, "the platform still has the source host running this worker after the unassign, so its relaunch could bring the agent back; nothing was stopped")
+		return refuse(Conflict, "the platform still has the source host running this worker after the unassign, so its relaunch could bring the agent back; nothing was stopped")
 	}
-	if err := d.WaitIdle(ctx, b.Dir); err != nil {
-		return none, err
+	if err := d.SourceReports(ctx); err != nil {
+		return fmt.Errorf("%w; nothing was stopped", err)
 	}
-	stopErr := d.Stop(ctx, b.Dir)
+	if err := d.WaitIdle(ctx, dir); err != nil {
+		return err
+	}
+	stopErr := d.Stop(ctx, dir)
 	// The census decides, not the stop's own report.
-	n, err := d.Census(ctx, b.Dir)
+	n, err := d.Census(ctx, dir)
 	if err != nil {
-		return none, errors.Join(stopErr, err)
+		return errors.Join(stopErr, err)
 	}
 	if n != 0 {
-		return none, errors.Join(stopErr, refuse(Conflict, "an agent still runs in the source worktree, so the target must not resume"))
+		return errors.Join(stopErr, refuse(Conflict, "an agent still runs in the source worktree, so the target must not resume"))
 	}
-	return Receipt{Version: ReceiptVersion, AppID: m.AppID, WorkerID: m.WorkerID, SessionID: b.SessionID,
-		From: m.From, To: m.To, StoppedAt: d.Now()}, nil
+	return nil
 }
 
 // Target runs step 4 on the host the worker moves to.
@@ -263,6 +305,9 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	var none Result
 	if r.Version != ReceiptVersion || r.AppID != m.AppID || r.WorkerID != m.WorkerID || r.From != m.From || r.To != m.To || r.SessionID == "" || r.StoppedAt == "" {
 		return none, refuse(Usage, "the receipt is not the source run's receipt for this App, worker, --from and --to")
+	}
+	if err := d.Here(ctx); err != nil {
+		return none, err
 	}
 	if err := openSession(ctx, d.Session, m, r.SessionID); err != nil {
 		return none, err
@@ -283,15 +328,29 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	if !here {
 		return none, refuse(Conflict, "the worker is not assigned to the target host: run the source step again")
 	}
+	// Two runs that both saw an empty worktree would launch two agents, so
+	// everything from the binding read to the new binding is one run's alone.
+	release, err := d.Lock(ctx)
+	if err != nil {
+		return none, err
+	}
+	defer release()
 	dir, bound, err := d.Worktree(ctx)
 	if err != nil {
 		return none, err
 	}
 	if bound != nil {
-		if bound.WorkerID == m.WorkerID && bound.SessionID == r.SessionID {
-			return Result{SessionID: r.SessionID, Dir: dir}, nil
+		if bound.WorkerID != m.WorkerID || bound.SessionID != r.SessionID {
+			return none, refuse(Conflict, "the target worktree is bound to another worker or session")
 		}
-		return none, refuse(Conflict, "the target worktree is bound to another worker or session")
+		n, err := d.Census(ctx, dir)
+		if err != nil {
+			return none, err
+		}
+		if n == 0 {
+			return none, refuse(Conflict, "the target worktree is bound to this session but no agent runs in it: start one there (`team host run` relaunches it in APPLY sweep mode)")
+		}
+		return Result{SessionID: r.SessionID, Dir: dir}, nil
 	}
 	n, err := d.Census(ctx, dir)
 	if err != nil {
@@ -299,6 +358,9 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	}
 	if n != 0 {
 		return none, refuse(Conflict, "an agent already runs in the target worktree and has not bound the session")
+	}
+	if err := d.Prepare(ctx, dir); err != nil {
+		return none, err
 	}
 	if err := d.Confirm(ctx); err != nil {
 		return none, err
@@ -308,7 +370,7 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	}
 	// Read again: a claim is only needed, and only lasts long enough, for a
 	// session the server no longer counts as live.
-	s, err := d.Session(ctx, r.SessionID)
+	s, err := readOpen(ctx, d.Session, m, r.SessionID)
 	if err != nil {
 		return none, err
 	}
@@ -326,15 +388,21 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 }
 
 func openSession(ctx context.Context, read func(context.Context, string) (Session, error), m Move, id string) error {
+	_, err := readOpen(ctx, read, m, id)
+	return err
+}
+
+// readOpen reads a session that is still open and still this worker's.
+func readOpen(ctx context.Context, read func(context.Context, string) (Session, error), m Move, id string) (Session, error) {
 	s, err := read(ctx, id)
 	if err != nil {
-		return err
+		return s, err
 	}
 	if s.Ended {
-		return refuse(Conflict, "the worker's session has ended, so there is nothing to move: start the worker on the target instead")
+		return s, refuse(Conflict, "the worker's session has ended, so there is nothing to move: start the worker on the target instead")
 	}
 	if s.WorkerID != m.WorkerID {
-		return refuse(Conflict, "the session in question belongs to another worker")
+		return s, refuse(Conflict, "the session in question belongs to another worker")
 	}
-	return nil
+	return s, nil
 }
