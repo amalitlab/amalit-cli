@@ -45,10 +45,10 @@ func (h *harness) unprovenBatch(b Batch) {
 	h.wantHold(h.deliver(b), HoldNotSubmitted)
 }
 
-func (h *harness) unprovenWake(w Wake, line string) {
+func (h *harness) unprovenWake(w Wake) {
 	h.t.Helper()
 	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
-	h.show(screen(claudeIdle), holdsLine(line))
+	h.show(screen(claudeIdle), holdsLine(tickLine))
 	if o := h.deliverWake(w); o.Kind != Held || o.Reason != HoldNotSubmitted {
 		h.t.Fatalf("outcome %+v, want held not-submitted", o)
 	}
@@ -88,7 +88,7 @@ func TestAnUnprovenWakeIsNeverTypedAgainOnceTheComposerIsEmpty(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness(t)
 			w := h.wake(tick("tk1", tickAt))
-			h.unprovenWake(w, tickLine)
+			h.unprovenWake(w)
 			if restart {
 				h.restart()
 			}
@@ -108,7 +108,7 @@ func TestAnUnprovenWakeIsNeverTypedAgainOnceTheComposerIsEmpty(t *testing.T) {
 func TestAnUnprovenLineReadAsAForeignDraftThenGoneIsNotTypedAgain(t *testing.T) {
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
-	h.unprovenWake(w, tickLine)
+	h.unprovenWake(w)
 	h.show(foreignDraft)
 	for range 3 {
 		if o := h.deliverWake(w); o.Kind != Held || o.Reason != HoldDraft {
@@ -161,7 +161,7 @@ func TestALaterBatchTypesOnlyWhatTheUnprovenOneDidNotCarry(t *testing.T) {
 
 func TestALaterWakeTypesOnlyTheNewReason(t *testing.T) {
 	h := newHarness(t)
-	h.unprovenWake(h.wake(tick("tk1", tickAt)), tickLine)
+	h.unprovenWake(h.wake(tick("tk1", tickAt)))
 	h.show(screen(claudeIdle))
 	o := h.deliverWake(h.wake(tick("tk1", tickAt), task("ev1", 0, "Fix it")))
 	h.wantSends(2)
@@ -175,7 +175,7 @@ func TestALaterWakeTypesOnlyTheNewReason(t *testing.T) {
 func TestAnotherDeliveryRecordsTheUnprovenLineBeforeTyping(t *testing.T) {
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
-	h.unprovenWake(w, tickLine)
+	h.unprovenWake(w)
 	h.show(screen(claudeIdle))
 	if o := h.deliver(h.batch()); o.Kind != Delivered {
 		t.Fatalf("outcome %+v", o)
@@ -193,7 +193,7 @@ func TestAnotherDeliveryRecordsTheUnprovenLineBeforeTyping(t *testing.T) {
 func TestAnUnprovenLineWeClearedOurselvesIsStillDue(t *testing.T) {
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
-	h.unprovenWake(w, tickLine)
+	h.unprovenWake(w)
 	h.show(holdsLine(tickLine), screen(claudeIdle))
 	b := h.batch()
 	if o := h.deliver(b); o.Kind != Delivered {
@@ -268,7 +268,10 @@ func TestAnUnstorableUnprovenTypingIsRememberedInProcess(t *testing.T) {
 	}
 	h := newHarness(t)
 	dir := filepath.Join(h.state, "delivery", "unproven")
-	if err := os.MkdirAll(dir, 0o500); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o500); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
@@ -284,15 +287,74 @@ func TestAnUnstorableUnprovenTypingIsRememberedInProcess(t *testing.T) {
 // A memory that cannot be read proves nothing either way: nothing is typed.
 func TestAnUnreadableUnprovenMemoryTypesNothing(t *testing.T) {
 	h := newHarness(t)
-	dir := filepath.Join(h.state, "delivery")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "unproven"), nil, 0o600); err != nil {
+	// A directory where the worker's file belongs cannot be read as one.
+	if err := os.MkdirAll(filepath.Join(h.state, "delivery", "unproven", workerID+".json"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unreadable" {
 		t.Fatalf("outcome %+v", o)
 	}
 	h.wantNoSend()
+}
+
+// Another process (team chat post) types unproven while this one remembers an
+// empty screen of a quiet terminal: the record waits for a fresh read.
+func TestARememberedEmptyScreenSettlesNothing(t *testing.T) {
+	h := newHarness(t)
+	h.orca.terms[0].LastOutputAt = "stamp-1"
+	poller, b := h.d, h.batch()
+	h.show(screen(claudeBusy))
+	if o := h.deliver(b); o.Kind != Deferred {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.restart()
+	h.unprovenBatch(b)
+	h.d = poller
+	h.show(foreignDraft)
+	if o := h.deliver(b); o.Kind != Held || o.Reason != HoldDraft {
+		t.Fatalf("outcome %+v", o)
+	}
+	if len(h.records()) != 0 || len(h.server.acks) != 0 {
+		t.Fatalf("settled on a remembered screen: %+v %+v", h.records(), h.server.acks)
+	}
+}
+
+// An unproven line that cannot be recorded yet is kept, and nothing is typed.
+func TestASettleThatCannotBeRecordedTypesNothing(t *testing.T) {
+	h := newHarness(t)
+	b := h.batch()
+	h.unprovenBatch(b)
+	records := filepath.Join(h.state, "delivery", "records")
+	if err := os.WriteFile(records, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// A batch would fail on reading that path before reaching the screen, so
+	// the settle is driven by a wake.
+	h.show(screen(claudeIdle))
+	if o := h.deliverWake(h.wake(tick("tk1", tickAt))); o.Kind != Failed || o.Reason != "records-unwritable" {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.wantSends(1)
+	if err := os.Remove(records); err != nil {
+		t.Fatal(err)
+	}
+	if o := h.deliver(b); o.Kind != Reconciled {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.wantSends(1)
+}
+
+// The Enter that submits the line leaves nothing behind it to settle later.
+func TestASubmittedLineLeavesNothingUnsettled(t *testing.T) {
+	h := newHarness(t)
+	b := h.batch()
+	h.unprovenBatch(b)
+	h.show(holdsLine(b.Text), screen(claudeIdle))
+	if o := h.deliver(b); o.Kind != Delivered {
+		t.Fatalf("outcome %+v", o)
+	}
+	files, _ := filepath.Glob(filepath.Join(h.state, "delivery", "unproven", "*.json"))
+	if len(files) != 0 || len(h.records()) != 0 {
+		t.Fatalf("left behind: %v %+v", files, h.records())
+	}
 }

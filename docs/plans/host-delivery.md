@@ -153,7 +153,7 @@ poller.
 6. **Confirm.** Delivered means `turn_started`, or `input_accepted` plus a
    re-read proving our text left the composer. Anything less holds
    `not-submitted` with no record, and is never re-typed: the next attempt
-   finds our own leftover.
+   finds our own leftover, or an empty composer (see **Unproven typings**).
 7. **Record, then ack.** After the send, every step runs under
    `context.WithoutCancel`, each one bounded: a send can't be undone. The
    record is written even if the lock was lost meanwhile, because it is the
@@ -164,14 +164,38 @@ Holds are reported once per (batch, reason) change, not every poll.
 
 ## Records and reconciliation
 
-- **A record is written only after confirmation**, in state `confirmed`.
-  There is no pending state on disk, so every record is submitted evidence by
-  construction.
+- **A record is written only after confirmation**, in state `confirmed`, so
+  every record is submitted evidence by construction. What was typed without
+  that confirmation is kept apart (**Unproven typings**) and is never acked
+  from.
 - **What it holds:** worker, `batchKey`, ranges (channel id, **incarnation**,
   exact seqs) and the time. It holds no text, no proof and no batch id.
 - **How it's stored:** one 0600 file per batch, in a 0700 directory per
   worker, named by a hash of the ranges and written by atomic rename. Records
   older than 24 h are pruned.
+
+### Unproven typings (cli#3789)
+
+A send Orca accepted, with no proof the agent submitted it, counts as typed
+(`cor:agt:080:12`, `cor:agt:100:05`). Before this, nothing remembered it, so
+once the composer emptied the same wake or batch was typed again.
+
+- **Written** to `delivery/unproven/<worker>.json` (0600) right after an
+  accepted send without `turn_started`, before the confirming read, so it
+  survives a poller restart. It holds ranges and reason keys, no text and no
+  proof. If it cannot be written the process keeps it in memory. A send Orca
+  refused writes nothing and is typed on a later pass.
+- **Settled** when a freshly read composer is proven empty (a remembered
+  screen settles nothing): the ranges become confirmed records and the reasons
+  `typed` wake records, then the file is removed. The ordinary reconcile paths
+  then ack, and a newer batch or wake types only what was not carried.
+- **Dropped** when the deliverer itself clears the line to type a newer one:
+  that line is proven never to have arrived, so it stays due.
+- **Never aged out.** A stranded line may sit in a composer for hours.
+- **Refuses loudly:** a memory that cannot be read, or a settle that cannot be
+  recorded, types nothing (`records-unreadable`, `records-unwritable`).
+- **Accepted cost:** a line that was in fact erased, by a person or with a
+  closed terminal, is acked unseen, and for mentions the read mark moves.
 
 `Reconcile`:
 - **Full cover:** a `batchKey` match with the same messages, or every channel
