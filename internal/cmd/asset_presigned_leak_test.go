@@ -1,7 +1,8 @@
 package cmd
 
 import (
-	"net"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,16 +13,20 @@ import (
 // URLs only (cli#3838).
 const leakSecret = "SYNTHETICSIG0123"
 
-// closedPortURL is a synthetic presigned URL on a port nothing listens on, with
-// a secret in the query, a fragment and userinfo.
+// closedPortURL is a synthetic presigned URL on a server that drops every
+// connection, with a secret in the query, a fragment and userinfo. A server
+// that hangs up is deterministic where a closed port can be taken by another
+// process between the close and the dial.
 func closedPortURL(t *testing.T) string {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := l.Addr().String()
-	_ = l.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err == nil {
+			_ = conn.Close()
+		}
+	}))
+	t.Cleanup(srv.Close)
+	addr := strings.TrimPrefix(srv.URL, "http://")
 	return "http://user:" + leakSecret + "pw@" + addr + "/bucket/key?X-Amz-Signature=" + leakSecret + "#frag" + leakSecret
 }
 

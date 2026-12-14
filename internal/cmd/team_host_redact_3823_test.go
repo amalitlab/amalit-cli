@@ -53,8 +53,8 @@ func TestHostJoin3823AlreadyHeldRefusalDropsUserinfo(t *testing.T) {
 	r := exec3239(t, s, func(dir string) {
 		writeStore3239(t, dir, 0o600, [4]string{s.url, app3239, "box1", key3239})
 	}, "team", "host", "join", "--app", "acme.com:eng")
-	if r.err == nil {
-		t.Fatal("a second join was accepted")
+	if r.err == nil || !strings.Contains(r.err.Error(), "already holds") {
+		t.Fatalf("want the already-holds refusal, got %v", r.err)
 	}
 	r.assertNoSecret3823(t)
 }
@@ -185,5 +185,69 @@ func TestAuthLogoutWithAStoredCredentialDropsUserinfo3823(t *testing.T) {
 	}
 	if strings.Contains(out.String(), secretUser3823) || !strings.Contains(out.String(), "logged_out") {
 		t.Errorf("want logged_out without the secret:\n%s", out.String())
+	}
+}
+
+// cli#3851 item 3: the same pins for a query and a fragment on the server URL.
+const secretTail3851 = "TAIL3851secret"
+
+func tailSrv3851(s *srv3239, tail string) *srv3239 {
+	return &srv3239{t: s.t, url: s.url + tail}
+}
+
+func (r run3239) assertNoTail3851(t *testing.T) {
+	t.Helper()
+	for name, text := range map[string]string{"stdout": r.out, "stderr": r.errOut} {
+		if strings.Contains(text, secretTail3851) {
+			t.Errorf("%s carries the URL's query or fragment:\n%s", name, text)
+		}
+	}
+	if r.err != nil && strings.Contains(r.err.Error(), secretTail3851) {
+		t.Errorf("the error carries the URL's query or fragment: %v", r.err)
+	}
+}
+
+func TestHostJoinLeave3851QueryAndFragmentAreDropped(t *testing.T) {
+	for _, tail := range []string{"/?sig=" + secretTail3851, "/#" + secretTail3851} {
+		// The already-held refusal needs no network, so it runs for both. The
+		// conflict message must be the one reached, or the pin proves nothing.
+		s := tailSrv3851(newSrv3239(t, nil), tail)
+		r := exec3239(t, s, func(dir string) {
+			writeStore3239(t, dir, 0o600, [4]string{s.url, app3239, "box1", key3239})
+		}, "team", "host", "join", "--app", "acme.com:eng")
+		if r.err == nil || !strings.Contains(r.err.Error(), "already holds") {
+			t.Fatalf("tail %q: want the already-holds refusal, got %v", tail, r.err)
+		}
+		r.assertNoTail3851(t)
+	}
+	// The full join and leave run for both, in text and JSON: net/http drops a
+	// fragment from the request, so the success output is the part to check.
+	for _, c := range []struct {
+		tail   string
+		asJSON bool
+	}{{"/?sig=" + secretTail3851, false}, {"/?sig=" + secretTail3851, true}, {"/#" + secretTail3851, false}, {"/#" + secretTail3851, true}} {
+		tail, asJSON := c.tail, c.asJSON
+		s := tailSrv3851(newSrv3239(t, nil), tail)
+		args := []string{"team", "host", "join", "--app", "acme.com:eng", "--label", "Box"}
+		if asJSON {
+			args = append(args, "--json")
+		}
+		r := exec3239(t, s, nil, args...)
+		if r.err != nil {
+			t.Fatalf("join: %v\n%s", r.err, r.errOut)
+		}
+		r.assertNoTail3851(t)
+
+		leave := []string{"team", "host", "leave", "--app", "acme.com:eng", "--yes"}
+		if asJSON {
+			leave = append(leave, "--json")
+		}
+		r = exec3239(t, s, func(dir string) {
+			writeStore3239(t, dir, 0o600, [4]string{s.url, app3239, "box1", key3239})
+		}, leave...)
+		if r.err != nil {
+			t.Fatalf("leave: %v\n%s", r.err, r.errOut)
+		}
+		r.assertNoTail3851(t)
 	}
 }

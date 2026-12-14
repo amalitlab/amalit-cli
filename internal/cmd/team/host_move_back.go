@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -34,6 +33,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/hostmove"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // Test seams: Orca's lists on a joined host, and the pause between its reports.
@@ -565,7 +565,7 @@ func (m *hostMover) appServerFlags(used string) string {
 	// cut off names another endpoint. Without --server the command would act on
 	// the default one, so it gets a placeholder that fails as it stands.
 	server := "<the-server-URL-this-run-used>"
-	if u, err := url.Parse(used); err == nil && used != "" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" {
+	if used != "" && urlsec.IsPlain(used) {
 		server = output.SafeCell(used)
 	}
 	return flags + " --server " + cmdutil.ShellQuote(server)

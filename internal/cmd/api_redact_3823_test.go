@@ -3,6 +3,8 @@ package cmd
 import (
 	"strings"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // cli#3823 (SEC F1 at a3a5083f, Peter's ruling 7698525793): `hadron api` ran
@@ -29,8 +31,10 @@ func TestAPIUnparseableServerPrintsNoPasswordFragment3823(t *testing.T) {
 		if strings.Contains(all, "S3CRET") || strings.Contains(all, "RET") || strings.Contains(all, "tail") {
 			t.Errorf("--server %q leaks a password fragment:\n%s", server, all)
 		}
-		if err == nil || !strings.Contains(all, "invalid server URL") {
-			t.Errorf("--server %q: want an `invalid server URL` refusal, got %v", server, err)
+		// The exact fixed text, per input: a looser match would pass a refusal
+		// that printed a fragment after the prefix (cli#3851).
+		if err == nil || err.Error() != "invalid server URL: "+urlsec.Unreadable {
+			t.Errorf("--server %q: want the fixed refusal text, got %v", server, err)
 		}
 	}
 }
