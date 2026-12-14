@@ -155,7 +155,7 @@ func TestAClearThatCannotBeRememberedIsNotSent(t *testing.T) {
 	}
 }
 
-// A memory held only in this process is marked too.
+// A memory held only in this process is marked too, on disk, before any key.
 func TestAnUnstorableTypingWeClearStaysDue(t *testing.T) {
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
@@ -164,10 +164,14 @@ func TestAnUnstorableTypingWeClearStaysDue(t *testing.T) {
 	}
 	unseal := h.sealUnproven()
 	h.unprovenWake(w)
-	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "unparsable"}}
 	h.show(holdsLine(tickLine))
-	h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
+	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unwritable" {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.wantSends(1) // the mark could not be stored: no key
 	unseal()
+	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "unparsable"}}
+	h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
 	h.show(screen(claudeIdle))
 	if o := h.deliverWake(w); o.Kind != Delivered {
 		t.Fatalf("outcome %+v, want the erased wake typed again", o)

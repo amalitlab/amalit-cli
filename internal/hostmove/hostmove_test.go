@@ -29,6 +29,10 @@ type world struct {
 	busyAt int
 	idles  int
 	held   bool // the target lock
+	// hadTarget: the target had the worker before the source run.
+	hadTarget bool
+	// releaseErr is the state of the context the hold was released under.
+	releaseErr error
 }
 
 func report(host, status, reason, checked, stored string) *Report {
@@ -65,8 +69,17 @@ func (w *world) source() SourceDeps {
 		Preflight:      func(context.Context) error { return w.step("preflight") },
 		Confirm:        func(context.Context) error { return w.step("confirm") },
 		CreateWorktree: func(context.Context) error { return w.step("worktree") },
-		Unassign:       func(context.Context) error { return w.step("unassign") },
-		Assign:         func(context.Context) error { return w.step("assign") },
+		Hold: func(context.Context, string) (func(context.Context) error, error) {
+			return func(ctx context.Context) error {
+				w.releaseErr = ctx.Err()
+				return w.step("release")
+			}, w.step("hold")
+		},
+		UnassignTarget:    func(context.Context) error { return w.step("unassign-target") },
+		TargetWasAssigned: func() bool { return w.hadTarget },
+		ReleaseFailed:     func(error) { w.log = append(w.log, "release-failed") },
+		Unassign:          func(context.Context) error { return w.step("unassign") },
+		Assign:            func(context.Context) error { return w.step("assign") },
 		SourceStillRuns: func(context.Context) (bool, error) {
 			return w.running, w.step("desired")
 		},
@@ -145,7 +158,7 @@ func TestSourceRunsInOrderAndIssuesAReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "preflight confirm idle worktree assign unassign desired reports idle stop census"; joined(w) != want {
+	if want := "preflight confirm idle worktree hold assign unassign desired reports idle stop census release"; joined(w) != want {
 		t.Fatalf("order = %q, want %q", joined(w), want)
 	}
 	want := Receipt{Version: ReceiptVersion, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
@@ -204,6 +217,55 @@ func TestSourceIssuesNoReceiptWhileTheAgentRuns(t *testing.T) {
 		if err == nil || r != (Receipt{}) {
 			t.Fatalf("%s: receipt %+v, err %v", name, r, err)
 		}
+	}
+}
+
+// hadron-cli#3826: the hold lasts from before the assign until the agent is
+// gone, so it stays after any failure that leaves the target assigned.
+func TestSourceHoldOutlivesAFailedRun3826(t *testing.T) {
+	const before = "preflight confirm idle worktree hold"
+	for name, tc := range map[string]struct {
+		edit func(*world)
+		want string
+	}{
+		"hold fails":            {func(w *world) { w.fail = "hold" }, before},
+		"assign fails":          {func(w *world) { w.fail = "assign" }, before + " assign unassign-target release"},
+		"assign, target had it": {func(w *world) { w.fail, w.hadTarget = "assign", true }, before + " assign"},
+		"unassign fails":        {func(w *world) { w.fail = "unassign" }, before + " assign unassign"},
+		"no report":             {func(w *world) { w.fail = "reports" }, before + " assign unassign desired reports"},
+		"busy by the stop":      {func(w *world) { w.busyAt = 2 }, before + " assign unassign desired reports idle"},
+		"stop left an agent":    {func(w *world) { w.stops = false }, before + " assign unassign desired reports idle stop census"},
+	} {
+		w := newWorld()
+		tc.edit(w)
+		if _, err := Source(context.Background(), move, w.source()); err == nil || joined(w) != tc.want {
+			t.Errorf("%s: order %q, want %q (err %v)", name, joined(w), tc.want, err)
+		}
+	}
+}
+
+// The move is done once the agent is gone: a hold that will not clear is said,
+// and the receipt is still issued.
+func TestSourceIssuesTheReceiptWhenTheHoldWillNotClear3826(t *testing.T) {
+	w := newWorld()
+	w.fail = "release"
+	r, err := Source(context.Background(), move, w.source())
+	if err != nil || r.Version != ReceiptVersion || !strings.HasSuffix(joined(w), "census release release-failed") {
+		t.Fatalf("receipt %+v, err %v, order %q", r, err, joined(w))
+	}
+}
+
+func TestSourceReleasesTheHoldAfterTheRunIsInterrupted3826(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	w := newWorld()
+	d := w.source()
+	stop := d.Stop
+	d.Stop = func(ctx context.Context, dir string) error {
+		cancel()
+		return stop(ctx, dir)
+	}
+	if _, err := Source(ctx, move, d); err != nil || !strings.HasSuffix(joined(w), "release") || w.releaseErr != nil {
+		t.Fatalf("err %v, order %q, release context %v", err, joined(w), w.releaseErr)
 	}
 }
 

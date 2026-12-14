@@ -196,17 +196,22 @@ record written from it then is.
   then ack, and a newer batch or wake types only what was not carried. A line
   marked as being erased is not settled: it is dropped, and stays due.
 - **Marked, then erased** (cli#3806). Before the deliverer sends its own
-  backspaces, to type a newer line, it marks the memory on disk. If the mark
-  cannot be stored the backspaces are not sent (`records-unwritable`). So an
+  backspaces, to type a newer line, it replaces the memory with one mark, in a
+  single atomic write; a marked typing is never settled, so nothing else is
+  needed. If that write fails nothing is sent (`records-unwritable`). So an
   empty composer proves nothing about that line, whether the poller died right
   after the backspaces or their receipt was lost.
-- **Dropped** once Orca takes the backspaces: the line never arrived, so it
-  stays due. Refused backspaces, or ones whose receipt is lost, keep the
-  marked memory while the line can be in the composer. A marked line still
+- **Kept until the composer reads empty** (cli#3825). Orca taking the
+  backspaces is not the composer having applied them, so the mark is dropped by
+  the read that shows the composer empty, never by the receipt. Nothing is
+  settled from it: the line never arrived, so it stays due. With nothing held
+  for the line (its receipt was lost) the mark is stored all the same. Refused
+  backspaces, or ones whose receipt is lost, keep it the same way. A marked line still
   shown is never submitted with Enter, even when it is the one being
   delivered: the backspaces may be buffered ahead of it, and Enter reports no
   turn. It is erased again and typed afresh. A file that cannot be removed is
-  emptied in place; if that fails too the mark is still in it.
+  emptied in place; if that fails too the mark is still in it, and the next
+  clear replaces the file.
 - **Erased by `team push`** (cli#3822). Push clears a draft before it sends it
   on quoted, and that draft can be our unsubmitted line. Push does not know the
   poller's state directory or its worker locks, so both use the recipient
@@ -231,10 +236,14 @@ record written from it then is.
     again; a worktree served by two state directories marks only the one that
     reads the note first; an accepted submit that never reaches the agent is
     acked unseen, as the deliverer's own would be.
-- **The retype assumes Orca applies sends to one terminal in order.** That is
-  not verified, and Orca offers no barrier. A clear whose receipt was lost and
-  that landed only after a later read and send could cut into the fresh line.
-  Any line typed after a lost clear has that exposure, this one included.
+- **The retype relies on send order, which Orca gives only for acknowledged
+  sends** (cli#3825; read from the Linux host runtime `0.1.0+aa83c17d7ca1`, not
+  from a live terminal or a macOS host). The clear is a plain send: no
+  per-terminal queue, one write, and the reply follows the handover to the PTY,
+  so a send issued after its receipt lands after it. A clear whose receipt was
+  lost, or whose `orca` process was killed, has no such barrier: were it still
+  to land after a later read and send, it could cut into the fresh line. Any
+  line typed after a lost clear has that exposure, this one included.
 - **The mark covers a poller that dies, not a machine that does.** The file is
   synced and renamed, its directory is not. A power loss takes the composer
   with it, which is the accepted cost below with or without a mark.
@@ -242,8 +251,9 @@ record written from it then is.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,
   `records-unwritable`). A damaged file, `delivery/unproven/<worker>.json`, is
-  left for a person to remove (clearing our own line, to type a different one,
-  removes it too). While that line is the one being delivered, no key is sent.
+  left for a person to remove, unless backspaces go out for our own line (to
+  type a different one, or after `team push`): the mark then replaces it before
+  any key. While that line is the one being delivered, no key is sent.
 - **Crash window:** the write follows the send's return, and an observed send
   waits for submission first: a poller killed in that time has no memory of a
   line Orca may already hold. The in-memory fallback ends with the process, a

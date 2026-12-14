@@ -96,7 +96,9 @@ func TestLockMoveOutlastsTheProbe3809(t *testing.T) {
 		go func() {
 			r, err := LockMove(tree)
 			if err == nil {
-				defer r()
+				// Release before reporting, so the timed LockMove below
+				// never meets this one (hadron-cli#3827 F3).
+				r()
 			}
 			moved <- err
 		}()
@@ -181,6 +183,12 @@ func TestMoveLockHeldLinkedWorktree3809(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads a mode-000 pointer")
 	}
+	// Restore a pointer that names a real git dir first, so the only thing
+	// wrong below is that it cannot be read (hadron-cli#3827 F4).
+	if err := os.WriteFile(pointer, []byte("gitdir: "+gitdir+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mustHeld(t, tree, false, "a readable pointer to the real git dir")
 	if err := os.Chmod(pointer, 0); err != nil {
 		t.Fatal(err)
 	}
