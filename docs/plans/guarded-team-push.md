@@ -26,7 +26,8 @@ submit, so the poller cannot type into the composer in between. This is every
 push, an empty composer included. If a delivery pass keeps the lock for five
 seconds, push holds with `delivery-busy`. Where no lock can be made there (no git
 directory, or one that cannot be written) push goes on without it, as the poller
-does.
+does. A poller that can write there when this push cannot (another user, a
+sandboxed sender) is therefore not kept out.
 
 A draft that opens with one of the deliverer's own prefixes is a delivery line
 the poller typed and may not have submitted. Before clearing it, push notes it

@@ -68,7 +68,8 @@ worktree's git directory: if Orca then does not take the input carrying it, the
 poller delivers it again. If that note cannot be written, nothing is sent.
 The poller and push take turns at that terminal, whatever its input holds: while
 the poller is acting on it, push waits up to five seconds, then holds with reason
-delivery-busy (exit 10) and nothing sent.
+delivery-busy (exit 10) and nothing sent. Where push cannot write that git
+directory it takes no turn, even if the poller can write there and takes one.
 It needs fresh on-screen evidence that this attempt's turn started; an accepted send
 receipt alone is not confirmation. It never resends and never presses Enter again.
 
@@ -249,8 +250,9 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 }
 
 // claimComposer waits a little for a delivery pass to let the composer go.
-// Where no claim can be made at all, nil: the poller claims nothing there
-// either, and clearing its line is refused because no note can be stored.
+// Where this process can make no claim, nil: push goes on without one, and
+// clearing the poller's line is refused because no note can be stored. A poller
+// that can write there when push cannot is not kept out.
 func claimComposer(ctx context.Context, worktree string) (func(), error) {
 	deadline := pushNow().Add(5 * time.Second)
 	for {
