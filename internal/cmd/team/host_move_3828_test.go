@@ -203,3 +203,33 @@ func TestHostMoveHelpStatesTheClearingWindow3828(t *testing.T) {
 		}
 	}
 }
+
+// A repeat run after the unassign has only the target's record, whose family is
+// the target's own: the advice to give up the move does not offer it as the
+// source's.
+func TestHostMoveDoesNotCallTheTargetsFamilyTheSources3828(t *testing.T) {
+	p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+		rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
+	m := newMoveMachine(t)
+	m.bind(t)
+	seamMove(t, m.tree, stepIdle)
+	url := p.serve(t).URL
+	args := []string{"--config", m.config, "--report-timeout", "50ms", "--yes"}
+	_, err := runMove(t, url, args...)
+	if err == nil || !strings.Contains(err.Error(), "--workdir repo/iris --family claude") {
+		t.Fatalf("the source was read, so its family is printed: %v", err)
+	}
+	_, err = runMove(t, url, append(args, "--from-workdir", "repo/iris")...)
+	if err == nil {
+		t.Fatalf("the repeat run succeeded (%s)", p.log())
+	}
+	msg := err.Error()
+	for _, want := range []string{"--workdir repo/iris", "--family '<the-family-it-had-on-the-source>'", "it had there"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("missing %q in: %s", want, msg)
+		}
+	}
+	if strings.Contains(msg, "codex") {
+		t.Errorf("offers the target's family: %s", msg)
+	}
+}
