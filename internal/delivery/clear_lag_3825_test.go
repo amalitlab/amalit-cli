@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
@@ -166,13 +167,26 @@ func TestTheMarkOfATypingNotOnDiskOutlivesTheProcess(t *testing.T) {
 			before := len(h.orca.sends)
 			h.orca.receipts = []orcaterm.Receipt{{Accepted: true}}
 			h.show(holdsLine(b.Text))
+			// A poller that dies during the send must find the mark already.
+			var atSend []unprovenTyping
+			h.orca.onSend = func() {
+				var err error
+				if atSend, err = (&Unproven{Dir: h.d.Unproven.Dir}).list(workerID); err != nil {
+					t.Error(err)
+				}
+			}
 			h.wantHold(h.deliverWake(h.wake(tick("tk1", tickAt))), HoldNotSubmitted)
+			h.orca.onSend = nil
+			if !slices.ContainsFunc(atSend, erasing) {
+				t.Fatalf("no mark on disk when the backspaces went out: %+v", atSend)
+			}
 			h.restart()
 			h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
 			h.wantHold(h.deliver(b), HoldNotSubmitted)
+			h.wantSends(before + 2)
 			for _, s := range h.orca.sends[before:] {
-				if !s.opts.NoEnter {
-					t.Fatalf("sent with Enter a line it had erased: %+v", s)
+				if s.text != ClearKeys(b.Text) || !s.opts.NoEnter {
+					t.Fatalf("want the backspaces only: %+v", s)
 				}
 			}
 			if len(h.server.acks) != 0 {
