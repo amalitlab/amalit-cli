@@ -12,6 +12,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/healthsched"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
 	"github.com/hadron-memory/hadron-cli/internal/hostup"
 	"github.com/spf13/cobra"
 )
@@ -49,8 +50,11 @@ command never starts a second agent directly. The 15-minute health timer and
 health and unreported stop notices. Install creates only the new one-minute
 sweep timer. Managed-daemon preflight is shared with the poller's
 relaunch loop (every worker launches through Orca). A missing daemon scope or
-an unreachable terminal list records ORCA_DOWN skips and queues nothing; unreadable or ambiguous readiness stays
-RELAUNCH_UNPROVEN. The poller reports the first outage once and replays its
+an unreachable terminal list records ORCA_DOWN skips and queues nothing; unreadable or ambiguous readiness
+records a RELAUNCH_UNPROVEN_* code naming the missing proof (_USER_BUS, _SYSTEMD,
+or _DAEMON_SCOPE for several scopes). ORCA_DOWN is what is recorded; for the same
+outage the poller's own line names RELAUNCH_UNPROVEN_DAEMON_SCOPE (no scope) or
+RELAUNCH_UNPROVEN_TERMINAL_LIST, and ` + "`team host doctor`" + ` judges the scope. The poller reports the first outage once and replays its
 token until confirmed, backing off while the server's sweep-run records are
 unavailable; it records only applied/failed passes, so this one-minute
 command records the quiet passes. A failed record does not change the
@@ -109,7 +113,7 @@ refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/h
 			}
 			defer unlock()
 			if err := sweepDaemonReady(cmd.Context(), cfg); err != nil {
-				reason := "RELAUNCH_UNPROVEN"
+				reason := hostrelaunch.ConditionOf(err, hostrelaunch.Unproven)
 				if errors.Is(err, hostpoller.ErrOrcaDown) {
 					reason = "ORCA_DOWN"
 				}

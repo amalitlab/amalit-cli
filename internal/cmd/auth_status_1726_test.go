@@ -428,7 +428,7 @@ func TestAuthWhoamiImpersonationPointerTarget1726(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := out.String(), "Fixture target — IMPERSONATED (read-only), org fixture-org, as Fixture actor, expires 2100-01-01T00:00:00Z\n"; got != want {
+	if got, want := out.String(), "Fixture target — IMPERSONATED (read-only), org fixture-org, as Fixture actor, expires 2100-01-01T00:00:00Z\nhandle: none\nroles: none\n"; got != want {
 		t.Fatalf("pointer target text=%q want=%q", got, want)
 	}
 }
