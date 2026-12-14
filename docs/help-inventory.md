@@ -553,13 +553,13 @@ section between the markers.
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 4f29225ca5ae |  | unread |  |
 | `team grant withdraw` |  |  | y | #1054 | e987968e09de |  | unread |  |
 | `team health` |  |  | n | #1054 | d1b3825cdd4d | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team health install` |  |  | y | #1054 | 7daf7a368a8f | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
+| `team health install` |  |  | y | #1054 | a76bdde1626d |  | unread |  |
 | `team health status` |  |  | y | #1054 | f1bdb3714169 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team health sweep` |  |  | y | #1054 | 9ed6cfabaded |  | unread |  |
+| `team health sweep` |  |  | y | #1054 | b807aedc6f82 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | 0abf43af1049 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team host` |  |  | n | #1054 | d2cc8d700e40 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | deb2fe51383f |  | unread |  |
-| `team host availability` |  |  | y | #1054 | 1ac6c8626087 |  | unread |  |
+| `team host availability` |  |  | y | #1054 | dc270fb6f283 |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | 7b9bfc926e6a |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 75e3a60a14c9 |  | unread |  |
 | `team host import` |  |  | y | #1054 | dec913560d72 |  | unread |  |
@@ -570,14 +570,14 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | a435002b8aa7 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 6525d7a84314 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 0c5db1f2f9f3 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
-| `team host run` |  |  | y | #1054 | 7972586146f6 |  | unread |  |
+| `team host run` |  |  | y | #1054 | 2ef7715a9862 |  | unread |  |
 | `team host set` |  |  | y | #1054 | 82ac123115a2 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 81bca9dfd186 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ced4dce47e88 |  | unread |  |
 | `team host show` |  |  | y | #1054 | d16273fbb8d4 |  | unread |  |
 | `team host status` |  |  | y | #1054 | 9d82c33c16d4 |  | unread |  |
-| `team host sweep` |  |  | y | #1054 | 78a3d3608942 |  | unread |  |
-| `team host sweep install` |  |  | y | #1054 | 847cc4b45005 |  | unread |  |
+| `team host sweep` |  |  | y | #1054 | 91aefa274f27 |  | unread |  |
+| `team host sweep install` |  |  | y | #1054 | a0a2a9fc9c0e |  | unread |  |
 | `team host sweep status` |  |  | y | #1054 | e8fa5ab87211 |  | unread |  |
 | `team host sweep uninstall` |  |  | y | #1054 | 5378961914a6 |  | unread |  |
 | `team host sweep-runs` |  |  | y | #1054 | 7ab708cbdc7f |  | unread |  |
@@ -882,7 +882,7 @@ section between the markers.
 | `orca terminal input` |  |  | y | #1396 | 8ccc1bd060cc |  | unread |  |
 | `orca terminal last-turn` |  |  | y | #1396 | de8c470745b3 |  | unread |  |
 | `orca terminal model-family` |  |  | y | #1396 | 76fb8ca4420a |  | unread |  |
-| `orca terminal status` |  |  | y | #1396 | ad8d66f7983b |  | unread |  |
+| `orca terminal status` |  |  | y | #1396 | 515042241c99 |  | unread |  |
 | `slack` |  |  | y | #1396 | baba7964884b | Cooper | pass | [reassessment](https://github.com/hadron-memory/hadron-cli/issues/1399#issuecomment-7056901601) |
 | `slack connect` |  |  | y | #1396 | 38c56732986c |  | unread |  |
 | `slack disconnect` |  |  | y | #1396 | 9bb536305e5c |  | unread |  |

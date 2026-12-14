@@ -45,7 +45,7 @@ func TestHealthDupeDefaultChild2404(t *testing.T) {
 	if os.Getenv("HADRON_TEST_2404_CHILD") != "1" {
 		t.Skip("only run in the controlled-PATH subprocess")
 	}
-	client, terms := sweepOrcaClient(context.Background(), &hostpoller.Config{})
+	client, terms := sweepOrcaClient(context.Background(), &hostpoller.Config{}, nil)
 	if len(terms) != 0 {
 		t.Fatalf("the unconfigured default must be inert, got %+v", terms)
 	}
@@ -79,7 +79,7 @@ printf '%s' '{"ok":true,"result":{"terminals":[{"handle":"configured-control"}]}
 	t.Setenv("ORDINARY_2404", "keep")
 	cfg := &hostpoller.Config{KeyFile: keyFile}
 	cfg.Delivery.OrcaBin = bin
-	_, terms := sweepOrcaClient(context.Background(), cfg)
+	_, terms := sweepOrcaClient(context.Background(), cfg, []string{key})
 	if len(terms) != 1 || terms[0].Handle != "configured-control" {
 		t.Fatalf("configured binary must execute with scrubbed credentials and ordinary env retained: %+v", terms)
 	}

@@ -49,7 +49,7 @@ func recordSweepRun(ctx context.Context, f *cmdutil.Factory, configPath, app, ho
 	if configPath == "" {
 		return status
 	}
-	cfg, _, server, err := loadHostPoller(f, configPath)
+	cfg, _, server, err := loadHostPoller(ctx, f, configPath)
 	if err != nil {
 		status.Reason = hostLoadFailureCode(err)
 		return status
