@@ -157,7 +157,8 @@ or --report-for passes (exit 5). Run the target step while it does. The target
 run waits for one of those reports, removes the source assignment, clears the
 mark the first run set and launches. A mark someone else set is left as it is.
 A first run that stops nothing (the agent turned busy) removes the target
-assignment again, then its own mark.
+assignment again, then its own mark, unless the target had the worker before
+the run: then the assignment and the mark both stay.
 A target run that fails after removing the assignment is safe to run again on
 the same machine. A move leaves the worker's session binding in the worktree it
 left. A move back from a joined source replaces that binding; a target run
