@@ -319,7 +319,7 @@ WITH --config: the host file, as below (until the file is retired).
 ON A JOINED MACHINE leave key_file out: the key ` + "`hadron team host join`" + `
 stored is used, with no re-keying. Exactly one stored credential must match
 the file's server (server, else --server or the configured one; scheme,
-host, port and path all count), its app
+host, port, path and query all count), its app
 (an id, or a URN: each of that server's stored keys is then asked which App
 it is for) and, once the state file records a host id, that host; none or
 several is exit 3. The key goes to the URL it was issued at. ` + "`host status`" + `,

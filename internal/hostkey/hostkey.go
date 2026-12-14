@@ -125,7 +125,7 @@ func refuse(format string, args ...any) error {
 	return exitcode.Newf(exitcode.AuthRequired, noKey+" and "+format+"; "+recoveryHint, args...)
 }
 
-// endpoint is a server URL as far as it names where a request goes: scheme, host, port and path. The host name
+// endpoint is a server URL as far as it names where a request goes: scheme, host, port, path and query. The host name
 // and the scheme ignore case, a default port and a trailing slash say nothing, and userinfo is left out.
 func endpoint(server string) string {
 	u, err := url.Parse(strings.TrimSpace(server))
@@ -139,7 +139,11 @@ func endpoint(server string) string {
 	case "http":
 		host = strings.TrimSuffix(host, ":80")
 	}
-	return scheme + "://" + host + strings.TrimRight(u.EscapedPath(), "/")
+	query := ""
+	if u.RawQuery != "" {
+		query = "?" + u.RawQuery
+	}
+	return scheme + "://" + host + strings.TrimRight(u.EscapedPath(), "/") + query
 }
 
 // ofApp is the stored entries for server and cfg's App.
@@ -163,22 +167,22 @@ func ofApp(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Config, serv
 		return nil, err
 	}
 	// The store keeps App ids only, so each key of this server says which App it is for.
-	found := []hostcred.Entry{}
-	ids := map[string]bool{}
+	confirmed := map[string]bool{} // App ids some key confirmed for urn
+	answers := make([]probe, len(here))
 	var failed error
-	for _, e := range here {
-		is, err := keyIsFor(ctx, f, e, urn)
-		if err != nil {
+	for i, e := range here {
+		if answers[i], err = keyIsFor(ctx, f, e, urn); err != nil {
 			failed = err
-			continue
 		}
-		if is {
-			ids[e.AppID] = true
+		if answers[i] == isThisApp {
+			confirmed[e.AppID] = true
 		}
 	}
-	// Every entry of a confirmed App id, asked or not: a second one (the server spelled two ways) is several.
-	for _, e := range here {
-		if ids[e.AppID] {
+	// A key that answered as another App is out. One that could not say stays beside a confirmed sibling (the
+	// server spelled two ways), so that two entries are still several.
+	found := []hostcred.Entry{}
+	for i, e := range here {
+		if confirmed[e.AppID] && answers[i] != isAnotherApp {
 			found = append(found, e)
 		}
 	}
@@ -237,27 +241,39 @@ func entriesOf(entries []hostcred.Entry, app string) []hostcred.Entry {
 	return out
 }
 
+// probe is what one stored key answered about the App a URN names.
+type probe int
+
+const (
+	cannotSay probe = iota // refused or unreachable
+	isThisApp
+	isAnotherApp
+)
+
 // keyIsFor asks e's server, with e's key alone, whether the key is for the App urn names. A key the server
-// refuses (revoked) is for no App; a read that could not be made is an error.
-func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn string) (bool, error) {
+// refuses (revoked) cannot say; a read that could not be made is an error too.
+func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn string) (probe, error) {
 	client, err := api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 	if err != nil {
-		return false, err
+		return cannotSay, err
 	}
 	resp, err := gen.MyApp(api.WithoutSession(ctx), client)
 	if err != nil {
 		switch code := exitcode.FromError(api.MapError(err)); code {
 		case exitcode.AuthRequired, exitcode.Forbidden:
-			return false, nil
+			return cannotSay, nil
 		default:
 			// Fixed text: a server message is not echoed beside a key.
-			return false, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, output.SafeCell(endpoint(e.Server)), output.SafeCell(e.HostID))
+			return cannotSay, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, output.SafeCell(endpoint(e.Server)), output.SafeCell(e.HostID))
 		}
 	}
 	// As `host run` with no --config checks a stored key: it answers for its entry's App.
 	if resp == nil || resp.MyApp == nil || resp.MyApp.Id != e.AppID {
-		return false, nil
+		return isAnotherApp, nil
 	}
 	got, err := cmdutil.CanonicalAppRef("the App's URN", resp.MyApp.Urn)
-	return err == nil && got == urn, nil
+	if err != nil || got != urn {
+		return isAnotherApp, nil
+	}
+	return isThisApp, nil
 }

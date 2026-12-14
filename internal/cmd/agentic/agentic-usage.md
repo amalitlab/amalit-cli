@@ -834,7 +834,7 @@ hadron agentic-usage                                 # prints this doc
 `availability`, the health sweep and its status read, `orca terminal status --config`) uses the file's `key_file`
 when it names one (an unreadable one is refused, never replaced). With none it uses the key `team host join`
 stored, so a joined machine needs no re-keying: exactly one stored credential matching the file's server (`server`,
-else `--server` or the configured one; scheme, host, port and path all count), its `app` (an id, or a URN, checked by asking each of that server's stored
+else `--server` or the configured one; scheme, host, port, path and query all count), its `app` (an id, or a URN, checked by asking each of that server's stored
 keys which App it is for) and the host id the state file records, if any. None or several is exit 3 naming
 `team host join` and `key_file`; a server that cannot be asked keeps its own exit code. Never `HADRON_TOKEN`, the
 token store or an environment variable. The key is sent to the URL it was issued at, and `host run` on it holds the
