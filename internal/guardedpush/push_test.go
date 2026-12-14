@@ -23,7 +23,7 @@ type fake struct {
 }
 
 func harness() (*fake, *Engine) {
-	f := &fake{now: time.Unix(1, 0), frame: Frame{Identity: "terminal/session", Family: "claude", State: Idle, Empty: true}, confirm: true}
+	f := &fake{now: time.Unix(1, 0), frame: Frame{Identity: "terminal/session", Family: "claude", State: Idle, Empty: true, EmptyProvable: true}, confirm: true}
 	e := &Engine{Now: func() time.Time { return f.now }, Sleep: func(ctx context.Context, d time.Duration) error { f.now = f.now.Add(d); return ctx.Err() }, Observe: func(context.Context) (Frame, error) {
 		f.reads++
 		if f.observe != nil {

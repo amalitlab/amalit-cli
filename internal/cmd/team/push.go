@@ -62,7 +62,9 @@ draft is being typed, the command waits at least 30s and the draft must stay
 byte-for-byte unchanged for at least 30s (overlapping intervals, not their sum).
 The captured draft is then cleared and re-sent once, labelled as unfinished and
 not submitted by the author, in the SAME input as your message. If the command
-cannot prove how to clear that interface, it holds and sends nothing. A draft
+cannot prove how to clear that interface, or the screen is one on which an empty
+input could not be proven once cleared (an unrecognized footer row), it holds and
+sends nothing, and the draft stays where it is. A draft
 that is the host poller's own delivery line is first noted in the recipient
 worktree's git directory: if Orca then does not take the input carrying it, the
 poller delivers it again. If that note cannot be written, nothing is sent.
@@ -386,6 +388,7 @@ func (a *pushTerminal) observe(ctx context.Context) (guardedpush.Frame, error) {
 		}
 		composer, _ := orcaterm.ReadComposer(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail, Draft: draft}, family)
 		f = guardedpush.Frame{Identity: t.Handle + "\x00" + t.WorktreePath + "\x00" + session, Family: family, Draft: draft, Screen: strings.Join(sc.Tail, "\n"), State: state, Empty: draft == "" && composer == orcaterm.ComposerEmpty}
+		f.EmptyProvable = orcaterm.EmptyProvable(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail}, family)
 		if orcaterm.InPlanMode(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail}, family) {
 			f.Hold = delivery.HoldPlanMode
 		}
