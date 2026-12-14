@@ -226,10 +226,10 @@ func (s *Unproven) keepMark(workerID string) error {
 	if _, err := s.list(workerID); err == nil {
 		return nil
 	}
-	if err := s.drop(workerID); err != nil {
-		return err
-	}
-	return s.write(workerID, erasedMark)
+	err := s.drop(workerID)
+	// add holds it in memory when it cannot be stored.
+	s.add(workerID, erasedMark)
+	return err
 }
 
 func holds(have []unprovenTyping, t unprovenTyping) bool {
