@@ -6,6 +6,7 @@ package team
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -280,7 +281,41 @@ func TestHostMoveConfigSourceInterruptedBeforeTheHold3826(t *testing.T) {
 	}
 }
 
-// The mark names the target, so a move of the same session to another host does
+// An unfinished move leaves its target assigned and held. A move of the same
+// session to another host is refused before it touches an assignment: with both
+// assigned, whoever cleared the mark would free two targets.
+func TestHostMoveRefusesWhileAnotherMoveHoldsTheSession3826(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, others: []string{"m2"}, failUnassigns: 1}
+	srv := platform.serve(t)
+	source := newMoveMachine(t)
+	source.bind(t)
+	procs := seamMove(t, source.tree, stepIdle)
+	if _, err := runMove(t, srv.URL, "--config", source.config, "--yes"); err == nil || !platform.held || !platform.assigned["m1"] {
+		t.Fatalf("the first run was to fail with m1 assigned and held: %v (%s)", err, platform.log())
+	}
+	hold, before := platform.heldReason, len(platform.writes())
+	receiptPath := filepath.Join(t.TempDir(), "r.json")
+	_, err := runMove(t, srv.URL, "--config", source.config, "--to", "m2", "--yes", "--receipt-out", receiptPath)
+	if exitcode.FromError(err) != exitcode.Conflict {
+		t.Fatalf("the second move was not refused: %v (%s)", err, platform.log())
+	}
+	for _, say := range []string{"to host m1 for session s1", "`hadron team worker leave-alone wkr1 --off"} {
+		if !strings.Contains(err.Error(), say) {
+			t.Errorf("the refusal does not say %q: %v", say, err)
+		}
+	}
+	if got := platform.writes()[before:]; len(got) != 0 || platform.assigned["m2"] || platform.heldReason != hold || len(procs.stopped) != 0 {
+		t.Errorf("writes %v, m2 %v, reason %q, stopped %v", got, platform.assigned["m2"], platform.heldReason, procs.stopped)
+	}
+	if _, serr := os.Stat(receiptPath); !errors.Is(serr, os.ErrNotExist) {
+		t.Errorf("a receipt was written: %v", serr)
+	}
+	// The same move again takes its own hold up and finishes.
+	if _, err := runMove(t, srv.URL, "--config", source.config, "--yes"); err != nil || platform.held {
+		t.Fatalf("rerun: %v held %v (%s)", err, platform.held, platform.log())
+	}
+}
+
 // not take an unfinished move's hold as its own and clear it.
 func TestHostMoveKeepsTheHoldOfAMoveToAnotherTarget3826(t *testing.T) {
 	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}

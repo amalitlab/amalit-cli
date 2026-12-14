@@ -65,6 +65,10 @@ type movePlatform struct {
 	onTerminalRead func()
 	// ignoresHold keeps the desired state running a held worker.
 	ignoresHold bool
+	// failUnassigns is how many unassign writes the server refuses first.
+	failUnassigns int
+	// others are further registered target hosts.
+	others []string
 	// unlisted leaves orca1 out of the registrations.
 	unlisted bool
 	// onReport runs, under mu, on each source report sent.
@@ -170,6 +174,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				return fmt.Sprintf(`{"hostId":%q,"label":%q,"pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}`, id, id, !p.offline, trees)
 			}
 			items := []string{row("m1", trees)}
+			for _, id := range p.others {
+				items = append(items, row(id, trees))
+			}
 			if p.joined && !p.unlisted {
 				items = append(items, row("orca1", []byte(`["repo/iris"]`)))
 			}
@@ -215,6 +222,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		case "HostOperationsWithReason", "HostOperations":
 			data = `{"hostOperations":{"items":[` + moveOp("SUCCEEDED") + `],"hasNextPage":false,"endCursor":null}}`
 		case "TeamHostUnassign":
+			if p.failUnassigns > 0 {
+				p.failUnassigns--
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"the assignment was not removed"}]}`)
+				return
+			}
 			p.assigned[host] = false
 			if in, ok := body.Variables["input"].(map[string]any); ok {
 				p.assigned[fmt.Sprint(in["hostId"])] = false
