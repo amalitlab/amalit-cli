@@ -65,8 +65,9 @@ not submitted by the author, in the SAME input as your message. If the command
 cannot prove how to clear that interface, it holds and sends nothing. A draft
 that is the host poller's own delivery line is first noted in the recipient
 worktree's git directory: if Orca then does not take the input carrying it, the
-poller delivers it again. While the poller is acting on that terminal, or if the
-note cannot be written, nothing is sent.
+poller delivers it again. If that note cannot be written, nothing is sent.
+The poller and push take turns at that terminal: while the poller is acting on it,
+push waits up to five seconds, then holds with nothing sent.
 It needs fresh on-screen evidence that this attempt's turn started; an accepted send
 receipt alone is not confirmation. It never resends and never presses Enter again.
 
@@ -160,9 +161,10 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 		if err != nil {
 			return exitcode.Newf(exitcode.Error, "push lock directory unavailable")
 		}
-		// A held delivery line this push erases stays due until Orca has taken
-		// the input that carries it. The composer is claimed from before the
-		// last read to the submit, so the poller cannot act in between (cli#3822).
+		// The composer is claimed from before the last reads to the submit, on
+		// every push that sends a key, so the poller cannot act in between. A
+		// held delivery line this push erases stays due until Orca has taken the
+		// input that carries it (cli#3822).
 		var arrived, release func()
 		done := func() {
 			if release != nil {
@@ -171,10 +173,7 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 			}
 		}
 		defer done()
-		e := guardedpush.Engine{Claim: func(ctx context.Context, draft string) error {
-			if !delivery.OwnLine(draft) {
-				return nil
-			}
+		e := guardedpush.Engine{Claim: func(ctx context.Context) error {
 			var err error
 			release, err = claimComposer(ctx, a.worktree)
 			return err
@@ -249,8 +248,8 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 }
 
 // claimComposer waits a little for a delivery pass to let the composer go.
-// Where no claim can be made at all, nil: the note cannot be stored there
-// either, so the clear is refused.
+// Where no claim can be made at all, nil: the poller claims nothing there
+// either, and clearing its line is refused because no note can be stored.
 func claimComposer(ctx context.Context, worktree string) (func(), error) {
 	deadline := pushNow().Add(5 * time.Second)
 	for {
