@@ -49,8 +49,8 @@ func TestCodexCollapsedTurnReadsIdle3881(t *testing.T) {
 	}
 }
 
-// While the answer streams Codex draws no `Working` row, so nothing but the
-// missing header holds these.
+// While the answer streams Codex draws no `Working` row. The turn has no header
+// yet, and the footer offers the interrupt.
 func TestStreamingCodexAnswerIsNotIdle3881(t *testing.T) {
 	for _, name := range []string{"streaming-paragraphs", "streaming-list"} {
 		t.Run(name, func(t *testing.T) {
@@ -161,6 +161,33 @@ func TestCodexCollapsedTurnUnderTheAllowanceNotice3881(t *testing.T) {
 	for name, tail := range map[string][]string{
 		"blank-separated from the composer": slices.Insert(slices.Clone(base), at, notice, ""),
 		"above the answer":                  slices.Insert(slices.Clone(base), at-2, notice),
+	} {
+		if live, reason := IdleProof(tail, "codex"); live == Idle {
+			t.Errorf("%s: IdleProof = idle %q, want it held", name, reason)
+		}
+	}
+}
+
+// The frame right after a submission: Codex draws the prompt's echo as the
+// composer clears, before any `Working` row, so an earlier turn's header no
+// longer reaches the composer.
+func TestJustSubmittedCodexPromptIsNotIdle3881(t *testing.T) {
+	for _, name := range []string{"submitted-no-working-row", "submitted-first-prompt"} {
+		t.Run(name, func(t *testing.T) {
+			if live, reason := IdleProof(collapsedScreen(t, name).Tail, "codex"); live == Idle {
+				t.Errorf("IdleProof = idle %q, want it held", reason)
+			}
+		})
+	}
+}
+
+// A capture cut off at the composer shows no footer to say the turn is over.
+func TestCodexCollapsedTurnWithNoFooterHolds3881(t *testing.T) {
+	base := collapsedScreen(t, "command-one-word").Tail
+	at := lastPromptLine(base)
+	for name, tail := range map[string][]string{
+		"nothing below the composer": base[:at+1],
+		"only blank rows below":      slices.Concat(base[:at+1], []string{"", "  "}),
 	} {
 		if live, reason := IdleProof(tail, "codex"); live == Idle {
 			t.Errorf("%s: IdleProof = idle %q, want it held", name, reason)

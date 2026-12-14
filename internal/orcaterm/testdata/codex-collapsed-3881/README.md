@@ -11,6 +11,8 @@ worktree with no worker bound: Codex CLI 0.174.0 on orca1. Verbatim except
 | `command-paragraphs-tip` | idle, a three-paragraph answer |
 | `no-command` | idle, after a turn that ran nothing: `Worked for` is BELOW the answer |
 | `streaming-paragraphs`, `streaming-list` | the answer is still streaming: **no `Working` row**, no header for this turn, `esc to interrupt` in the footer |
+| `submitted-no-working-row` | a new prompt just submitted under a completed turn: its echo is drawn, no `Working` row yet |
+| `submitted-first-prompt` | the same, for a session's first prompt |
 | `long-answer-header-off-screen` | idle, but the header has scrolled off, so it holds |
 
 A turn that ran a command draws `▸ Worked for 3s • 7:44 PM` ABOVE its answer

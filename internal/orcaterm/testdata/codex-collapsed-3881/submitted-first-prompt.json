@@ -1,0 +1,56 @@
+{
+ "id": "scratch",
+ "ok": true,
+ "result": {
+  "terminal": {
+   "handle": "term_00000000-0000-0000-0000-000000000000",
+   "status": "running",
+   "tail": [
+    "  >_ OpenAI Codex (v0.174.0)",
+    "     ~/orca/workspaces/hadron-cli/judy-scratch-3881",
+    "  permissions: YOLO mode",
+    "› Run the shell command: ls — then reply with only the word listed.",
+    "› Ask Codex to do anything",
+    "  GPT-6.1 Terra medium · ~/orca/workspaces/hadron-cli/judy-scratch-3881",
+    "  ← for agents · ? for shortcuts"
+   ],
+   "truncated": false,
+   "limited": false,
+   "oldestCursor": "0",
+   "nextCursor": "1",
+   "latestCursor": "1",
+   "returnedLineCount": 7,
+   "tailRows": [
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 53
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 94
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    }
+   ],
+   "source": "screen"
+  }
+ }
+}
