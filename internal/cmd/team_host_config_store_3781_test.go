@@ -364,7 +364,7 @@ func (f roundTrip3781) RoundTrip(r *http.Request) (*http.Response, error) { retu
 
 // The key goes to the URL it was issued at, so a file that names another scheme or path names another server.
 func TestHostConfig3781AnotherSchemeOrPathIsAnotherServer(t *testing.T) {
-	for _, stored := range []string{"http://hadron.example", "https://hadron.example/other", "https://hadron.example:8443"} {
+	for _, stored := range []string{"http://hadron.example", "https://hadron.example/other", "https://hadron.example:8443", "https://hadron.example?tenant=b"} {
 		f, out := testFactory(t)
 		f.HTTPClient = &http.Client{Transport: roundTrip3781(func(r *http.Request) (*http.Response, error) {
 			t.Errorf("a key was sent to %s", r.URL)
@@ -420,4 +420,48 @@ func TestHostConfig3781TheProbesAppIDMustBeTheEntrys(t *testing.T) {
 	out, err := with3781(t, []hostcred.Entry{{Server: srv.URL, AppID: other3781, HostID: "h1", Key: "hk_odd"}},
 		"team", "host", "run", "--once", "--config", config3781(t, "acme.com:eng-team", ""), "--server", srv.URL)
 	assertRefused3781(t, err, out, exitcode.AuthRequired, calls(), "team host join")
+}
+
+// A key that answers as another App is not this App's entry, whatever a sibling of the same App id answered.
+func TestHostConfig3781ARejectedSiblingIsNotChosen(t *testing.T) {
+	for saved, key := range map[string]string{"": "hk_right", "h2": ""} {
+		t.Run("saved="+saved, func(t *testing.T) {
+			srv, calls := srv3781(t, map[string]string{"hk_right": "hrn:app:acme.com:eng-team", "hk_wrong": "hrn:app:acme.com:other"})
+			to, err := url.Parse(srv.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg := config3781(t, "acme.com:eng-team", "")
+			if saved != "" {
+				if err := os.WriteFile(filepath.Join(filepath.Dir(cfg), "hadron-host-state.json"), []byte(`{"hostId":"`+saved+`"}`), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			f, out := testFactory(t)
+			f.HTTPClient = &http.Client{Transport: roundTrip3781(func(r *http.Request) (*http.Response, error) {
+				r = r.Clone(r.Context())
+				r.URL.Scheme, r.URL.Host, r.Host = to.Scheme, to.Host, to.Host
+				return http.DefaultTransport.RoundTrip(r)
+			})}
+			got, err := exec3781(t, func() {
+				store3781(t,
+					hostcred.Entry{Server: "https://hadron.example", AppID: app3781, HostID: "h1", Key: "hk_right"},
+					hostcred.Entry{Server: "https://HADRON.example/", AppID: app3781, HostID: "h2", Key: "hk_wrong"})
+			}, f, out, "team", "host", "run", "--once", "--config", cfg, "--server", "https://hadron.example")
+			used := []call3781{}
+			for _, c := range calls() {
+				if c.op != "MyApp" {
+					used = append(used, c)
+				}
+			}
+			if key == "" {
+				assertRefused3781(t, err, got, exitcode.AuthRequired, used, "h2", "state")
+				return
+			}
+			if err != nil {
+				t.Fatalf("%v\n%s", err, got)
+			}
+			assertOnly3781(t, calls(), key)
+		})
+	}
 }
