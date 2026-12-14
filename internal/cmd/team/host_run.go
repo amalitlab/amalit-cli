@@ -915,6 +915,12 @@ type hostDeliveryWorkerDTO struct {
 	TicksUnacked int `json:"ticksUnacked"`
 	TasksUnacked int `json:"tasksUnacked"`
 	StopsUnacked int `json:"stopsUnacked"`
+	// ConfirmedUnackedUnavailable and TypedUnackedUnavailable say the store
+	// behind those counts could not be listed (cli#3795): the counts above
+	// are then 0 and mean nothing. The first covers ConfirmedUnacked, the
+	// second the three typed counts, which one store holds.
+	ConfirmedUnackedUnavailable bool `json:"confirmedUnackedUnavailable"`
+	TypedUnackedUnavailable     bool `json:"typedUnackedUnavailable"`
 	// Unreported: the last event was a hold the server was not told about
 	// (cli#940): no server hold, alarm or escalation exists for it.
 	Unreported bool `json:"unreported"`
@@ -1003,26 +1009,25 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		if ns := w.NoScreen; ns != nil && now.Sub(w.At) <= delivery.NoScreenGap {
 			row.NoScreen = &hostNoScreenDTO{Terminal: shaped(safeTerminal, ns.Terminal), Since: ns.Since.UTC().Format(time.RFC3339), Pending: ns.Pending}
 		}
-		if list, err := recs.List(id); err == nil {
-			row.ConfirmedUnacked = len(list)
-		}
+		confirmed, err := recs.List(id)
+		row.ConfirmedUnacked, row.ConfirmedUnackedUnavailable = len(confirmed), err != nil
 		row.LastFor = "batch"
 		if w.Wake {
 			row.LastFor = "wake"
 		}
-		if list, err := wakes.List(id); err == nil {
-			for _, r := range list {
-				if r.State != delivery.WakeTyped {
-					continue
-				}
-				switch r.Kind() {
-				case delivery.WakeTick:
-					row.TicksUnacked++
-				case delivery.WakeTask:
-					row.TasksUnacked++
-				case delivery.WakeStop:
-					row.StopsUnacked++
-				}
+		typed, err := wakes.List(id)
+		row.TypedUnackedUnavailable = err != nil
+		for _, r := range typed {
+			if r.State != delivery.WakeTyped {
+				continue
+			}
+			switch r.Kind() {
+			case delivery.WakeTick:
+				row.TicksUnacked++
+			case delivery.WakeTask:
+				row.TasksUnacked++
+			case delivery.WakeStop:
+				row.StopsUnacked++
 			}
 		}
 		d.Workers = append(d.Workers, row)
@@ -1078,9 +1083,20 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 		if wk.NotRevisited {
 			held += ", NOT RE-EVALUATED recently: no newer local delivery event, so the hold shown may be stale (its cause is not known from this record)"
 		}
-		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %d, ticks typed-unacked %d, tasks typed-unacked %d, stops typed-unacked %d, resolved by %s\n",
-			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held, wk.ConfirmedUnacked, wk.TicksUnacked, wk.TasksUnacked, wk.StopsUnacked, orDash(wk.ResolvedBy))
+		confirmed, typed := wk.ConfirmedUnackedUnavailable, wk.TypedUnackedUnavailable
+		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %s, ticks typed-unacked %s, tasks typed-unacked %s, stops typed-unacked %s, resolved by %s\n",
+			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held,
+			countText(wk.ConfirmedUnacked, confirmed), countText(wk.TicksUnacked, typed), countText(wk.TasksUnacked, typed), countText(wk.StopsUnacked, typed), orDash(wk.ResolvedBy))
 	}
+}
+
+// countText is a count as `team host status` prints it: a store that could not
+// be listed has no number (cli#3795).
+func countText(n int, unavailable bool) string {
+	if unavailable {
+		return "unavailable"
+	}
+	return strconv.Itoa(n)
 }
 
 func orDash(s string) string {
