@@ -113,6 +113,10 @@ func TestHostMoveRefusalRestoresARemovedSource3835(t *testing.T) {
 	if unassign < 0 || assign < unassign || off < assign {
 		t.Errorf("want unassign m1, assign orca1, then the mark: %v", err)
 	}
+	// An unquoted <...> pasted into a shell is a redirection.
+	if !strings.Contains(msg, "--family '<the-family-it-had-there>'") {
+		t.Errorf("the family placeholder is not quoted: %v", err)
+	}
 	if got := w.platform.writes()[before:]; len(got) != 0 {
 		t.Errorf("writes %v", got)
 	}
@@ -145,24 +149,121 @@ func TestHostMoveRefusalWithTheTargetAssignedToo3835(t *testing.T) {
 	}
 }
 
-// The preflight's read is minutes old at the hold, so it is read again there.
-func TestHostMoveRefusesAMoveThatAppearedWhileWaiting3835(t *testing.T) {
-	w := newBackWorld(t)
-	w.platform.joined, w.platform.others = false, []string{"m2"}
-	const other = "held by `team host move` off host orca1 to host m2 for session s1 (hadron-cli#3826)"
-	run := orcaRunner
+// afterIdleWait runs change once, when the source run first looks at the source
+// agent's terminals: after the preflight and before any write.
+func afterIdleWait(change func()) {
+	run, done := orcaRunner, false
 	orcaRunner = func(bin string) orcaterm.Runner {
-		w.platform.mu.Lock()
-		w.platform.held, w.platform.heldReason, w.platform.assigned["m2"] = true, other, true
-		w.platform.mu.Unlock()
+		if !done {
+			done = true
+			change()
+		}
 		return run(bin)
 	}
-	_, err := w.run("--config", w.source.config, "--yes")
+}
+
+// competingMove is another move's mark and target, as its source run leaves them.
+func competingMove(p *movePlatform, reason string) {
+	p.held, p.heldReason, p.assigned["m2"] = true, reason, true
+}
+
+const (
+	otherConfigMove = "held by `team host move` off host orca1 to host m2 for session s1 (hadron-cli#3826); the source run clears it once the agent is stopped"
+	otherJoinedMove = "held by `team host move` off host orca1 for session s1 (hadron-cli#3790); the target run clears it"
+)
+
+// The preflight's look is minutes old after the idle wait, so it is taken again
+// before the worktree is created and again at the hold.
+func TestHostMoveRefusesAMoveThatAppearedWhileWaiting3835(t *testing.T) {
+	for name, c := range map[string]struct {
+		joined, newTree bool
+	}{
+		"config source":                   {},
+		"config source, worktree to make": {newTree: true},
+		"joined source":                   {joined: true},
+		"joined source, worktree to make": {joined: true, newTree: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			w.platform.joined, w.platform.others = c.joined, []string{"m2"}
+			reason, args := otherConfigMove, []string{"--config", w.source.config, "--yes"}
+			if c.joined {
+				reason, args = otherJoinedMove, []string{"--yes", "--report-for", "50ms"}
+			}
+			if c.newTree {
+				args = append(args, "--workdir", "repo/new", "--repo", "repo")
+			}
+			afterIdleWait(func() {
+				w.platform.mu.Lock()
+				defer w.platform.mu.Unlock()
+				competingMove(w.platform, reason)
+			})
+			_, err := w.run(args...)
+			if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "host m2") {
+				t.Fatalf("not refused: %v (%s)", err, w.platform.log())
+			}
+			if got := w.platform.writes(); len(got) != 0 || w.platform.heldReason != reason {
+				t.Errorf("writes %v, reason %q", got, w.platform.heldReason)
+			}
+		})
+	}
+}
+
+// The mark the hold takes up is the one it judged: a move that marks between
+// two reads must not pass the check and then be taken as this run's own.
+func TestHostMoveJudgesTheMarkItTakesUp3835(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.others = []string{"m2"}
+	armed := false
+	afterIdleWait(func() { armed = true })
+	w.platform.onHold = func() {
+		if armed {
+			armed = false
+			competingMove(w.platform, otherJoinedMove)
+		}
+	}
+	_, err := w.run("--yes", "--report-for", "50ms")
 	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "host m2") {
 		t.Fatalf("not refused: %v (%s)", err, w.platform.log())
 	}
-	if w.platform.assigned["m1"] || !w.platform.held || w.platform.heldReason != other {
-		t.Errorf("m1 %v, held %v, reason %q", w.platform.assigned["m1"], w.platform.held, w.platform.heldReason)
+	if got := w.platform.writes(); len(got) != 0 || !w.platform.held {
+		t.Errorf("writes %v, held %v", got, w.platform.held)
+	}
+}
+
+// With two other hosts and neither --to, moving on to one of them needs the
+// other taken off first.
+func TestHostMoveRefusalWithTwoOtherHosts3835(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.joined, w.platform.others = false, []string{"m2", "m3"}
+	w.platform.assigned["m2"], w.platform.assigned["m3"] = true, true
+	w.platform.held, w.platform.heldReason = true, otherConfigMove
+	_, err := w.run("--config", w.source.config, "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict {
+		t.Fatalf("not refused: %v (%s)", err, w.platform.log())
+	}
+	msg := err.Error()
+	for _, say := range []string{"hosts m2, m3", "keep one of them", "--to <that-host>", "host unassign wkr1 --host m2", "host unassign wkr1 --host m3"} {
+		if !strings.Contains(msg, say) {
+			t.Errorf("the refusal does not say %q: %v", say, err)
+		}
+	}
+	if strings.Contains(msg, "its own --to") {
+		t.Errorf("it advises a move that would be refused: %v", err)
+	}
+}
+
+// A read the check needs that fails ends the run before any write.
+func TestHostMoveCheckReadFailureWritesNothing3835(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.joined, w.platform.others = false, []string{"m2"}
+	competingMove(w.platform, otherConfigMove)
+	w.platform.failAllHosts = true
+	if _, err := w.run("--config", w.source.config, "--yes"); err == nil || !strings.Contains(err.Error(), "every host's rows were not read") {
+		t.Fatalf("err %v (%s)", err, w.platform.log())
+	}
+	if got := w.platform.writes(); len(got) != 0 {
+		t.Errorf("writes %v", got)
 	}
 }
 
