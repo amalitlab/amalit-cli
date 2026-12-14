@@ -194,3 +194,31 @@ func TestCodexCollapsedTurnWithNoFooterHolds3881(t *testing.T) {
 		}
 	}
 }
+
+// Only the idle footer says the turn is over: `? for shortcuts` in its place,
+// and nothing else under the composer that is not footer.
+func TestCodexCollapsedTurnNeedsTheIdleFooter3881(t *testing.T) {
+	base := collapsedScreen(t, "command-one-word").Tail
+	at := lastPromptLine(base)
+	status := base[at+1]
+	for name, below := range map[string][]string{
+		"the status row alone":          {status},
+		"a footer cut short":            {status, "  ← for agents"},
+		"a half-drawn hint":             {status, "  ← for agents · ? for short"},
+		"an unrelated row":              {"trailing output"},
+		"an unrelated row and the hint": {"trailing output", "  ? for shortcuts"},
+	} {
+		if live, reason := IdleProof(slices.Concat(base[:at+1], below), "codex"); live == Idle {
+			t.Errorf("%s: IdleProof = idle %q, want it held", name, reason)
+		}
+	}
+	for name, below := range map[string][]string{
+		"the bare hint":   {status, "  ? for shortcuts"},
+		"context left":    {status, "  62% context left · ? for shortcuts"},
+		"the default row": {status, "  [default]", "  ← for agents · ? for shortcuts      ⚠ 1 warning · f2 to view"},
+	} {
+		if live, reason := IdleProof(slices.Concat(base[:at+1], below), "codex"); live != Idle {
+			t.Errorf("%s: IdleProof = %q %q, want idle", name, live, reason)
+		}
+	}
+}
