@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -118,8 +119,35 @@ func TestRedactErrKeepsClassificationAndWithholdsOtherCauses(t *testing.T) {
 		t.Fatalf("a trusted cause was dropped: %v", got)
 	}
 	// A dial failure prints its address and reason.
-	op := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+	op := &net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}
 	if got := RedactErr(&url.Error{Op: "Get", URL: "http://h.example", Err: op}, "http://h.example"); !strings.Contains(got.Error(), "connection refused") {
 		t.Fatalf("a dial failure was dropped: %v", got)
+	}
+}
+
+func TestIsPlainRejectsAPathHoldingAnAt(t *testing.T) {
+	for _, raw := range []string{"https://user:123/S3CRET@host.example", "https://user:123/p%40ss@host.example"} {
+		if IsPlain(raw) {
+			t.Errorf("IsPlain(%q) = true", raw)
+		}
+	}
+}
+
+func TestRedactNamesNoDelimiterTrailer(t *testing.T) {
+	for _, raw := range []string{
+		"https://user:123?x@host.example/S3CRET", "https://user:123#S3CRET@host.example",
+		"https://user:123/S3CRET@host.example", "https://user:123/p%40S3CRET@host.example",
+	} {
+		if got := Redact(raw); strings.Contains(got, "S3CRET") {
+			t.Errorf("Redact(%q) = %q", raw, got)
+		}
+	}
+}
+
+func TestRedactErrDialCauseIsPrintedFromItsParts(t *testing.T) {
+	op := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("proxy said http://u:S3CRET@h/")}
+	got := RedactErr(&url.Error{Op: "Get", URL: "http://h.example", Err: op}, "http://h.example")
+	if strings.Contains(got.Error(), "S3CRET") {
+		t.Fatalf("leaks: %v", got)
 	}
 }

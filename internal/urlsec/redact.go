@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/url"
 	"strings"
+	"syscall"
 
 	"github.com/hadron-memory/hadron-cli/internal/output"
 )
@@ -47,7 +48,7 @@ func RedactURL(u *url.URL) string {
 // do so when it is plain, since a redacted URL names another endpoint.
 func IsPlain(raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	return err == nil && u.Host != "" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
+	return err == nil && u.Host != "" && !strings.Contains(u.Path, "@") && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
 }
 
 // withheld stands for a cause RedactErr will not print.
@@ -95,9 +96,16 @@ func safeCause(cause error, trusted []error) string {
 	if errors.Is(cause, context.DeadlineExceeded) || errors.Is(cause, context.Canceled) {
 		return cause.Error()
 	}
+	// A dial failure is printed from its parts, never from OpError.Error() or its
+	// wrapped error's text, which could carry anything: the operation, the
+	// network, and the system errno when there is one.
 	var oe *net.OpError
 	if errors.As(cause, &oe) {
-		return oe.Error()
+		var errno syscall.Errno
+		if errors.As(oe.Err, &errno) {
+			return oe.Op + " " + oe.Net + ": " + errno.Error()
+		}
+		return oe.Op + " " + oe.Net + ": network error"
 	}
 	var de *net.DNSError
 	if errors.As(cause, &de) {
