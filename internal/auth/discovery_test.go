@@ -148,3 +148,26 @@ func TestDiscoverMissingEndpointsPrintsNoQuery(t *testing.T) {
 		t.Fatalf("want an error without the query, got %v", err)
 	}
 }
+
+// cli#3823 (SEC F1): a transport or request-parse failure printed Go's
+// *url.Error, which quotes the whole URL.
+func TestDiscoverTransportAndParseErrorsPrintNoSecret(t *testing.T) {
+	for _, raw := range []string{
+		"http://u:S3CRET@127.0.0.1:1/?k=S3CRET",
+		"http://S3CRET@127.0.0.1:1",
+		"http://127.0.0.1:1/#S3CRET",
+		"http://u:S3CRET@127.0.0.1:1/%zz",
+	} {
+		_, err := Discover(context.Background(), raw, http.DefaultClient)
+		if err == nil {
+			t.Fatalf("Discover(%q) succeeded", raw)
+		}
+		if strings.Contains(err.Error(), "S3CRET") {
+			t.Errorf("Discover(%q) leaks: %v", raw, err)
+		}
+		_, err = DiscoverResource(context.Background(), raw, http.DefaultClient)
+		if err == nil || strings.Contains(err.Error(), "S3CRET") {
+			t.Errorf("DiscoverResource(%q) leaks or succeeded: %v", raw, err)
+		}
+	}
+}

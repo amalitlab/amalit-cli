@@ -1,0 +1,17 @@
+package auth
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestLoginInstallCommandNeverRepeatsASecretURL3823(t *testing.T) {
+	if got := loginInstallCommand("https://hadron.example"); !strings.Contains(got, "--server https://hadron.example") {
+		t.Errorf("a plain URL must be repeated: %s", got)
+	}
+	for _, raw := range []string{"https://u:S3CRET@h.example", "https://h.example/?k=S3CRET", "https://h.example/#S3CRET"} {
+		if got := loginInstallCommand(raw); strings.Contains(got, "S3CRET") {
+			t.Errorf("loginInstallCommand(%q) leaks: %s", raw, got)
+		}
+	}
+}

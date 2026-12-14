@@ -1,6 +1,8 @@
 package urlsec
 
 import (
+	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 
@@ -35,4 +37,23 @@ func RedactURL(u *url.URL) string {
 		out += " (with a query or fragment)"
 	}
 	return output.SafeCell(out)
+}
+
+// IsPlain reports whether raw carries nothing Redact would drop: a host, and
+// no userinfo, query or fragment. A command hint that repeats the URL may only
+// do so when it is plain, since a redacted URL names another endpoint.
+func IsPlain(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	return err == nil && u.Host != "" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
+}
+
+// RedactErr is err with any *url.Error's quoted URL removed: net/http wraps a
+// transport failure as `Get "<url>": cause`, which prints the whole URL. The
+// cause is kept and the URL is named through Redact.
+func RedactErr(err error, raw string) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return fmt.Errorf("%s: %w", Redact(raw), ue.Err)
+	}
+	return err
 }

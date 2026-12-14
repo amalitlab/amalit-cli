@@ -1,6 +1,8 @@
 package urlsec
 
 import (
+	"errors"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -52,5 +54,37 @@ func TestRedactURLNil(t *testing.T) {
 	u, _ := url.Parse("https://h.example/p?q=1")
 	if got := RedactURL(u); strings.Contains(got, "q=1") {
 		t.Fatalf("leaks query: %q", got)
+	}
+}
+
+func TestIsPlain(t *testing.T) {
+	for raw, want := range map[string]bool{
+		"https://h.example":       true,
+		"http://localhost:8080/x": true,
+		"https://u:p@h.example":   false,
+		"https://u@h.example":     false,
+		"https://h.example/?k=1":  false,
+		"https://h.example/?":     false,
+		"https://h.example/#frag": false,
+		"bob:hunter2@h.example":   false,
+		"":                        false,
+	} {
+		if got := IsPlain(raw); got != want {
+			t.Errorf("IsPlain(%q) = %v, want %v", raw, got, want)
+		}
+	}
+}
+
+func TestRedactErrNamesNoURL(t *testing.T) {
+	_, err := http.Get("http://u:S3CRET@127.0.0.1:1/?k=S3CRET")
+	if err == nil {
+		t.Skip("connection unexpectedly succeeded")
+	}
+	got := RedactErr(err, "http://u:S3CRET@127.0.0.1:1/?k=S3CRET").Error()
+	if strings.Contains(got, "S3CRET") {
+		t.Fatalf("leaks: %s", got)
+	}
+	if plain := errors.New("x"); RedactErr(plain, "h") != plain {
+		t.Fatal("a non-URL error must pass through")
 	}
 }

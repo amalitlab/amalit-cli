@@ -34,11 +34,11 @@ func DiscoverResource(ctx context.Context, serverURL string, httpClient *http.Cl
 	url := strings.TrimRight(serverURL, "/") + "/.well-known/oauth-protected-resource"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return "", err
+		return "", urlsec.RedactErr(err, serverURL)
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery failed: %v", err)
+		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery failed: %v", urlsec.RedactErr(err, serverURL))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
@@ -64,11 +64,11 @@ func Discover(ctx context.Context, serverURL string, httpClient *http.Client) (*
 	url := strings.TrimRight(serverURL, "/") + "/.well-known/oauth-authorization-server"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, serverURL)
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery failed: %v", err)
+		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery failed: %v", urlsec.RedactErr(err, serverURL))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
