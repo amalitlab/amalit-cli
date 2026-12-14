@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"os"
 	"path/filepath"
 	"slices"
@@ -841,5 +842,22 @@ func TestHostMoveBackGoesOnOnceAReportIsStored3790(t *testing.T) {
 	// one stops at two reads.
 	if stale != 2 || reads < 3 || len(w.procs.launched) != 1 {
 		t.Fatalf("%d reads, %d of the old report, launched %v", reads, stale, w.procs.launched)
+	}
+}
+
+// cli#3851 item 1: the placeholder rule is urlsec.IsPlain, so a URL holding an
+// "@" after a delimiter (a password with an unencoded "/") is not printed. The
+// old inline check looked only at userinfo, query and fragment.
+func TestAppServerFlagsUsesTheSharedPlainCheck3851(t *testing.T) {
+	m := &hostMover{row: gen.WorkerFields{AppId: "app1"}}
+	const placeholder = " --app app1 --server '<the-server-URL-this-run-used>'"
+	for _, used := range []string{"https://user:123/hunter2@host.example", "https://host.example/p?x=hunter2@h", "https://h.example/#hunter2@h", ""} {
+		got := m.appServerFlags(used)
+		if got != placeholder {
+			t.Errorf("appServerFlags(%q) = %q, want the placeholder", used, got)
+		}
+	}
+	if got := m.appServerFlags("https://host.example"); !strings.Contains(got, "https://host.example") {
+		t.Errorf("a plain URL must print: %q", got)
 	}
 }

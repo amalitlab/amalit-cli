@@ -94,6 +94,12 @@ func safeCause(cause error, trusted []error) string {
 	if errors.Is(cause, context.DeadlineExceeded) || errors.Is(cause, context.Canceled) {
 		return cause.Error()
 	}
+	// A lookup failure arrives wrapped in a *net.OpError, so it is checked first:
+	// the OpError branch below would otherwise hide that the name did not resolve.
+	var de *net.DNSError
+	if errors.As(cause, &de) {
+		return de.Error()
+	}
 	// A dial failure is printed from its parts, never from OpError.Error() or its
 	// wrapped error's text, which could carry anything: the operation, the
 	// network, and the system errno when there is one.
@@ -104,10 +110,6 @@ func safeCause(cause error, trusted []error) string {
 			return oe.Op + " " + oe.Net + ": " + errno.Error()
 		}
 		return oe.Op + " " + oe.Net + ": network error"
-	}
-	var de *net.DNSError
-	if errors.As(cause, &de) {
-		return de.Error()
 	}
 	return withheld
 }
