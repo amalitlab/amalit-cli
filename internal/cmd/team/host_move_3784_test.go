@@ -37,6 +37,7 @@ type movePlatform struct {
 	live     bool
 	trees    []string // the target registration's worktrees
 	terminal string   // source status; "" is dark, "silent" is no source report
+	offline  bool     // the target host has not checked in
 	reports  int
 }
 
@@ -108,7 +109,7 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			data = fmt.Sprintf(`{"session":{"id":"s1","startedAt":"x","endedAt":null,"isLive":%t}}`, p.live)
 		case "HostRegistrationsPage":
 			trees, _ := json.Marshal(p.trees)
-			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[{"hostId":"m1","label":"m1","pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":true,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}],"total":1,"hasMore":false}}`, trees)
+			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[{"hostId":"m1","label":"m1","pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}],"total":1,"hasMore":false}}`, !p.offline, trees)
 		case "IssueHostOperation":
 			data = `{"issueHostOperation":` + moveOp("ISSUED") + `}`
 		case "HostOperationsWithReason", "HostOperations":
@@ -315,8 +316,10 @@ func TestHostMoveRefusesBeforeAnyWrite3784(t *testing.T) {
 		"staffing source HOST":    {platform: func(p *movePlatform) { p.source = "HOST" }, args: []string{"--yes"}, code: exitcode.Conflict, says: "not SERVER"},
 		"session ended":           {platform: func(p *movePlatform) { p.ended = true }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has ended"},
 		"not the source machine":  {args: []string{"--yes"}, unbound: true, code: exitcode.NotFound, says: "not the host it runs on"},
-		"no tree and no --repo":   {args: []string{"--yes"}, code: exitcode.Usage, says: "--repo"},
+		"no tree and no --repo":   {args: []string{"--yes"}, code: exitcode.Usage, says: "does not register the worktree yet"},
 		"no --yes off a terminal": {code: exitcode.Usage, says: "--yes"},
+		"target host not live":    {platform: func(p *movePlatform) { p.offline, p.trees = true, []string{"repo/iris"} }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has not checked in"},
+		"--to is --from":          {args: []string{"--yes", "--to", "orca1"}, code: exitcode.Usage, says: "name the same host"},
 		"workdir not from --repo": {args: []string{"--yes", "--repo", "o/other", "--workdir", "repo/new"}, code: exitcode.Usage, says: "--workdir"},
 	} {
 		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true}
@@ -385,6 +388,49 @@ func TestHostMoveNeedsTheSourceHostsOwnReport3784(t *testing.T) {
 		if exitcode.FromError(err) != exitcode.Conflict || len(procs.launched) != 0 || len(platform.writes()) != 0 {
 			t.Fatalf("%s: err %v launched %d", terminal, err, len(procs.launched))
 		}
+	}
+}
+
+// One idle read is not proof: an agent that is idle once and busy on the next
+// read is never stopped.
+func TestHostMoveNeedsTwoIdleReads3784(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}}
+	srv := platform.serve(t)
+	source := newMoveMachine(t)
+	source.bind(t)
+	procs := seamMove(t, source.tree, stepIdle)
+	idle, busy := &fakeOrcaRunner{tree: source.tree, screen: stepIdle}, &fakeOrcaRunner{tree: source.tree, screen: stepBusy}
+	var mu sync.Mutex
+	reads := 0
+	orcaRunner = func(string) orcaterm.Runner {
+		return func(ctx context.Context, argv []string) orcaterm.Result {
+			mu.Lock()
+			defer mu.Unlock()
+			if strings.Join(argv[:2], " ") == "terminal read" {
+				if reads++; reads%2 == 0 {
+					return busy.run(ctx, argv)
+				}
+			}
+			return idle.run(ctx, argv)
+		}
+	}
+	_, err := runMove(t, srv.URL, "--config", source.config, "--idle-timeout", "50ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(procs.stopped) != 0 {
+		t.Fatalf("err %v stopped %v after %d reads", err, procs.stopped, reads)
+	}
+}
+
+// The census that proves the agent is gone is Linux-only.
+func TestHostMoveRefusesOffLinux3784(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}}
+	srv := platform.serve(t)
+	source := newMoveMachine(t)
+	source.bind(t)
+	procs := seamMove(t, source.tree, stepIdle)
+	hostMovePlatform = "darwin"
+	_, err := runMove(t, srv.URL, "--config", source.config, "--yes")
+	if exitcode.FromError(err) != exitcode.Usage || !strings.Contains(err.Error(), "needs Linux") || platform.log() != "" || len(procs.stopped) != 0 {
+		t.Fatalf("err %v log %q stopped %v", err, platform.log(), procs.stopped)
 	}
 }
 
