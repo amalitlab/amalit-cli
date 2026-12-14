@@ -12,9 +12,10 @@ import (
 
 // hadron-cli#3876: the working directory is replaced at the last moment,
 // after locateBinding's final check and before the plain-directory cache is
-// created. The replacement at the old path must get no cache: the bind is
-// refused as a working-directory error, or the cache is created in the
-// directory the process is really in, wherever it was moved.
+// created. The replacement at the old path must get no cache, and the cache is
+// created in the directory the process is really in, wherever it was moved
+// (the outcome on Linux and on macOS; a refusal of every such bind is a
+// regression, hadron-cli#3898 F5).
 func TestCacheHandle3876ReplacementAfterTheLastCheckGetsNoCache(t *testing.T) {
 	fakeGit(t, "fatal: not a git repository (or any of the parent directories): .git")
 	root := t.TempDir()
@@ -47,12 +48,11 @@ func TestCacheHandle3876ReplacementAfterTheLastCheckGetsNoCache(t *testing.T) {
 		t.Fatalf("the replacement at the old path must get no cache: %v (bind error: %v)", serr, err)
 	}
 	if err != nil {
-		assertCwdUsageError(t, true, err, "")
-		return
+		t.Fatalf("a working directory that was only moved still exists: the bind must succeed in it, not be refused: %v", err)
 	}
 	st, serr := os.Lstat(filepath.Join(movedTo, plainDirCacheName))
 	if serr != nil || !st.IsDir() {
-		t.Fatalf("a bind that succeeds must create the cache in the real working directory %s: %v", movedTo, serr)
+		t.Fatalf("the bind must create the cache in the real working directory %s: %v", movedTo, serr)
 	}
 	b, rerr := readBindingAt(filepath.Join(movedTo, plainDirCacheName, bindingFileName))
 	if rerr != nil || b == nil || b.WorkerName != "Iris" {

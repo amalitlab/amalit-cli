@@ -10,6 +10,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// openatCache is unix.Openat; a test replaces it to make the open fail the way
+// an interrupted system call does (hadron-cli#3898).
+var openatCache = unix.Openat
+
 // secureCacheDir makes the plain directory's cache owner-only through a
 // handle opened WITHOUT following a symlink, and returns an os.Root on that
 // same directory (proved by file identity) for every later access. A symlink
@@ -24,7 +28,7 @@ import (
 // symlink that stays inside the root even with O_NOFOLLOW, so the no-follow
 // open is an openat on cwd's descriptor. display names the cache in errors.
 func secureCacheDir(cwd *os.File, cwdRoot *os.Root, name, display string) (*os.Root, error) {
-	fd, err := unix.Openat(int(cwd.Fd()), name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
+	fd, err := openatCache(int(cwd.Fd()), name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
 	if err != nil {
 		return nil, fmt.Errorf("the session binding cache %s must be a real directory (not a symbolic link): %w", display, err)
 	}
