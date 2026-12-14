@@ -397,8 +397,9 @@ func TestAnErasedLineStaysDueWhenItsMemoryCannotBeRemoved(t *testing.T) {
 	}
 }
 
-// A clear that is not proven leaves the line counted as typed.
-func TestAnUnprovenClearKeepsTheMemory(t *testing.T) {
+// Once Orca takes the backspaces the line is erased, even if the screen still
+// shows it on the read right after.
+func TestALineStillShownAfterAnAcceptedClearStaysDue(t *testing.T) {
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
 	h.unprovenWake(w)
@@ -406,10 +407,39 @@ func TestAnUnprovenClearKeepsTheMemory(t *testing.T) {
 	h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
 	h.wantSends(2) // the line and the backspaces
 	h.show(screen(claudeIdle))
+	if o := h.deliverWake(w); o.Kind != Delivered {
+		t.Fatalf("the erased wake must be typed again: %+v", o)
+	}
+}
+
+// Backspaces Orca refused erased nothing.
+func TestARefusedClearKeepsTheMemory(t *testing.T) {
+	h := newHarness(t)
+	w := h.wake(tick("tk1", tickAt))
+	h.unprovenWake(w)
+	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "terminal_handle_stale"}}
+	h.show(holdsLine(tickLine))
+	h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
+	h.show(screen(claudeIdle))
 	if o := h.deliverWake(w); o.Kind != Reconciled {
 		t.Fatalf("outcome %+v", o)
 	}
 	h.wantSends(2)
+}
+
+// A line that stays stuck is sent Enter every pass: it is remembered once.
+func TestAStuckLineIsRememberedOnce(t *testing.T) {
+	h := newHarness(t)
+	b := h.batch()
+	h.unprovenBatch(b)
+	for range 5 {
+		h.orca.receipts = []orcaterm.Receipt{{Accepted: true}}
+		h.show(holdsLine(b.Text))
+		h.wantHold(h.deliver(b), HoldNotSubmitted)
+	}
+	if got, err := h.d.Unproven.list(workerID); err != nil || len(got) != 1 {
+		t.Fatalf("list %+v (%v), want 1", got, err)
+	}
 }
 
 // A damaged file proves nothing was never typed: nothing is typed.
