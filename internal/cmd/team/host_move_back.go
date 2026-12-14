@@ -230,6 +230,11 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		code = exitcode.Cancelled
 	}
+	// That refusal says how to go on itself: the advice below takes the target's
+	// assignment off, and there is none.
+	if errors.Is(err, hostmove.ErrNoAssignmentLeft) {
+		return exitcode.New(code, err)
+	}
 	if m.clearsOwnHold {
 		scope := m.ownScopeFlags()
 		// The mark comes off last: a failed assignment then leaves the worker held.

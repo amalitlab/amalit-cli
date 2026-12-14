@@ -145,7 +145,9 @@ Clearing a mark takes a read and then a write, so a mark anyone writes
 between a run's read of the mark and its clear is cleared too. Likewise the
 source run reads the target's own assignment again before it touches the
 source, and stops if that was removed or changed; removing or changing the
-target's assignment after that read is not seen.
+target's assignment after that read is not seen. A run that stops on a removal
+clears its mark only while the source is still assigned; otherwise the mark
+stays and the message says how to restore the assignment under it.
 
 The second run launches nothing without the first run's receipt, and waits
 for a new terminal report from the source host saying no agent runs there
@@ -172,7 +174,9 @@ run waits for one of those reports, removes the source assignment, clears the
 mark the first run set and launches. A mark someone else set is left as it is.
 A first run that stops nothing (the agent turned busy) removes the target
 assignment again, then its own mark, unless the target had the worker before
-the run: then the assignment and the mark both stay.
+the run: then the assignment and the mark both stay. Should that assignment be
+removed during the run, the run stops and, the source being still assigned,
+clears its mark.
 A target run that fails after removing the assignment is safe to run again on
 the same machine. A move leaves the worker's session binding in the worktree it
 left. A move back from a joined source replaces that binding; a target run
@@ -649,7 +653,7 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 					return err
 				}
 				if now == nil {
-					return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped: run this again (if the source is no longer assigned either, assign the worker to the target first)", hostmove.ErrTargetRemoved)
+					return m.targetRemoved(ctx, own)
 				}
 				if !reflect.DeepEqual(now, own) {
 					return exitcode.Newf(exitcode.Conflict, "the target's assignment was changed while this run was under way, so nothing was stopped: run this again, which reads it afresh")
@@ -690,6 +694,22 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 			return "the source assignment is removed, so run this again with --from-workdir " + m.sourceToken()
 		},
 	}
+}
+
+// targetRemoved says what a source run does once the target's assignment, own,
+// is gone. An earlier run may have removed the source's and left its agent
+// running, and then the hold has to stay.
+func (m *hostMover) targetRemoved(ctx context.Context, own *moveAssignment) error {
+	_, source, err := m.assignments(ctx, m.o.from)
+	if err == nil && source != nil {
+		return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped: run this again, which assigns it with the source's settings", hostmove.ErrTargetRemoved)
+	}
+	scope, again := m.scopeFlags(), ""
+	if m.clearsOwnHold {
+		scope, again = m.ownScopeFlags(), ", then run this again with --from-workdir "+cmdutil.ShellQuote(output.SafeCell(m.sourceToken()))
+	}
+	return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped and the worker stays marked leave-alone, as an agent may still run on the source: assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)%s",
+		hostmove.ErrNoAssignmentLeft, m.o.to, m.row.Id, m.o.to, cmdutil.ShellQuote(output.SafeCell(own.workdir)), cmdutil.ShellQuote(output.SafeCell(own.family)), scope, again)
 }
 
 func (m *hostMover) terminalReport(ctx context.Context) (*hostmove.Report, error) {

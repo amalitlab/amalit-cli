@@ -184,8 +184,10 @@ a second write that can fail or never run.
 
 Writing nothing means the run depends on an assignment read before the
 confirmation prompt, so `Assign` reads it again, before the skip and before the
-`--workdir` write. Removed: the run stops and clears its own mark, since the
-target has nothing that could relaunch the worker. Changed in any field: it stops
+`--workdir` write. Removed with the source still assigned: the run stops and
+clears its own mark. Removed with no source assignment (an earlier run removed it
+and did not stop the agent): the mark stays, or the next assignment would launch
+a second agent. Changed in any field: it stops
 and keeps the mark, as for any target that already had the worker. A removal or
 change after that second read is not seen; closing that needs a conditional
 write on the server.
