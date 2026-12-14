@@ -3,7 +3,8 @@ package team
 // `team host run|status` — the host poller (hadron-cli#831, cor:agt:070):
 // the host's own side of host operations. It authenticates with an App key
 // carrying host:operate for ONE host (cor:agt:070:04), read from the host
-// configuration's key_file — never from HADRON_TOKEN or the token store,
+// configuration's key_file, or with none from the joined host's stored
+// credential (internal/hostkey) — never from HADRON_TOKEN or the token store,
 // which the agents it launches use as their holder's own credential, and
 // never from an environment variable. The poller never puts the key in a
 // launched agent's environment, argv or files: worker.start hands it the
@@ -37,6 +38,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostkey"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
 	"github.com/hadron-memory/hadron-cli/internal/output"
@@ -251,29 +253,31 @@ func writeHostConfigWarnings(w io.Writer, cfg *hostpoller.Config) {
 // loadHostPoller reads the configuration and the key, and builds the client
 // the poller uses: the host key only, and no session header (a session on a
 // host call is refused APP_KEY_SESSION_BOUND).
-func loadHostPoller(f *cmdutil.Factory, path string) (*hostpoller.Config, string, *hostServer, error) {
+func loadHostPoller(ctx context.Context, f *cmdutil.Factory, path string) (*hostpoller.Config, hostkey.Key, *hostServer, error) {
+	none := hostkey.Key{}
 	if strings.TrimSpace(path) == "" {
-		return nil, "", nil, exitcode.Newf(exitcode.Usage, "--config is required: the host configuration file")
+		return nil, none, nil, exitcode.Newf(exitcode.Usage, "--config is required: the host configuration file")
 	}
 	cfg, err := hostpoller.LoadConfig(path)
 	if err != nil {
-		return nil, "", nil, exitcode.New(exitcode.Usage, err)
+		return nil, none, nil, exitcode.New(exitcode.Usage, err)
 	}
-	key, err := cfg.ReadHostKey()
+	key, err := hostkey.Resolve(ctx, f, cfg)
 	if err != nil {
-		return nil, "", nil, exitcode.New(exitcode.AuthRequired, err)
+		return nil, none, nil, err
 	}
-	server := cfg.Server
-	if server == "" {
-		if server, err = f.Server(); err != nil {
-			return nil, "", nil, err
-		}
-	}
-	client, err := api.NewClient(server, key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
+	client, err := api.NewClient(key.Server, key.Value, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 	if err != nil {
-		return nil, "", nil, err
+		return nil, none, nil, err
 	}
-	return cfg, key, &hostServer{client: client, app: cfg.App, serverURL: server}, nil
+	return cfg, key, &hostServer{client: client, app: cfg.App, serverURL: key.Server}, nil
+}
+
+// newConfigPoller is `host run --config`'s poller: it scrubs from a launched agent every key hostkey named.
+func newConfigPoller(cfg *hostpoller.Config, srv *hostServer, state *hostpoller.State, key hostkey.Key, emit func(hostpoller.Event)) *hostpoller.Poller {
+	p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key.Value, emit)
+	p.SetScrubKeys(key.Scrub)
+	return p
 }
 
 func newCmdTeamHostRun(f *cmdutil.Factory) *cobra.Command {
@@ -312,7 +316,19 @@ is retried with backoff, except under --once.
 
 WITH --config: the host file, as below (until the file is retired).
 
-QUICKSTART — the smallest working setup is four steps:
+ON A JOINED MACHINE leave key_file out: the key ` + "`hadron team host join`" + `
+stored is used, with no re-keying. Exactly one stored credential must match
+the file's server (server, else --server or the configured one; scheme,
+host, port, path and query all count), its app
+(an id, or a URN: each of that server's stored keys is then asked which App
+it is for) and, once the state file records a host id, that host; none or
+several is exit 3. The key goes to the URL it was issued at. ` + "`host status`" + `,
+` + "`host availability`" + `, the health sweep and ` + "`orca terminal status --config`" + `
+resolve it the same way. A key_file, when set, always wins, and one that
+cannot be read is refused. A poller on a stored key holds the host's run
+lock, so a second ` + "`host run`" + ` of that host is exit 5.
+
+QUICKSTART — with a key of your own, the smallest working setup is four steps:
 
 1. Mint the host's key (writes a 0600 file; that file is key_file below):
    hadron app key create <app-ref> --out /etc/hadron/host.key
@@ -527,13 +543,15 @@ Non-Linux hosts close no unidentified tab. No old terminal is reused.
 
 
 THE HOST KEY is never put in a launched agent's environment, argv or files.
-It is read only from key_file, which must be mode 0600 or tighter — never
-from HADRON_TOKEN, the token store, or any environment variable. The agent
+It is read only from key_file, which must be mode 0600 or tighter, or with no
+key_file from the host credential store (0600) — never from HADRON_TOKEN, the
+token store, or any environment variable. The agent
 gets the parent environment minus HADRON_TOKEN, HADRON_HOST_KEY,
 HADRON_LAUNCH_GRANT and any variable carrying the key, plus its own grant,
 and binds on its holder's own stored token. An agent running as the SAME OS
 user as the poller can still read key_file itself: run the poller as its own
-user, with key_file readable by that user only, to close that.
+user, with key_file (or the credential store) readable by that user only, to
+close that.
 
 WHERE AN OCCUPANT IS NAMED (Linux /proc; without /proc, as on macOS and
 Windows, none are named), its
@@ -564,6 +582,7 @@ The configuration (YAML):
   label: orca1                      # default: hostname
   poll_interval_seconds: 30
   key_file: /etc/hadron/host.key    # an App key with host:operate, mode 0600
+                                    # leave out on a joined machine
   worktrees_root: /srv/worktrees
   state_file: /var/lib/hadron/host-state.json   # default: beside the config
   repos:
@@ -673,9 +692,17 @@ per line; --json prints each as a JSON object.`,
 				// No --config: run from the platform (hadron-cli#3237). With it, the path below is unchanged.
 				return runPlatformHosts(cmd, f, once)
 			}
-			cfg, key, srv, err := loadHostPoller(f, configPath)
+			cfg, key, srv, err := loadHostPoller(cmd.Context(), f, configPath)
 			if err != nil {
 				return err
+			}
+			// A stored key is a joined host's: one poller per host, as with no --config.
+			if key.Stored != nil {
+				lk, err := lockHostRun(*key.Stored)
+				if err != nil {
+					return err
+				}
+				defer func() { _ = lk.Unlock() }()
 			}
 			writeHostConfigWarnings(f.IOStreams.ErrOut, cfg)
 			// Only implemented declarations avoid the unsupported warning
@@ -692,7 +719,7 @@ per line; --json prints each as a JSON object.`,
 				return exitcode.Newf(exitcode.Usage, "%s: %v", configPath, err)
 			}
 			emit := hostEventPrinter(f)
-			p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key, emit)
+			p := newConfigPoller(cfg, srv, state, key, emit)
 			if cfg.Delivery.Enabled {
 				wireDelivery(p, cfg, srv, emit)
 			}
@@ -1121,7 +1148,7 @@ wake for that worker, or the poller stopped or its reads failed). Codes only: no
 proof.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, _, srv, err := loadHostPoller(f, configPath)
+			cfg, _, srv, err := loadHostPoller(cmd.Context(), f, configPath)
 			if err != nil {
 				return err
 			}

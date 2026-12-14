@@ -119,7 +119,7 @@ never remove a worktree after a failed end).
 
 ## Key custody (cor:agt:070:04, Holger #10761 option A)
 
-- **The host key comes from `key_file` only.**
+- **The host key comes from `key_file`, or with none from the joined host's stored credential (cli#3781).**
   - The file must be mode 0600 or tighter; a group or world bit refuses.
   - It never comes from `HADRON_TOKEN` or the token store. Those are the
     holder's own credential, which the launched agent binds on.

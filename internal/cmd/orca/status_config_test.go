@@ -20,6 +20,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/config"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostcred"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	"github.com/hadron-memory/hadron-cli/internal/output"
@@ -70,6 +71,8 @@ type hostRig struct {
 func newHostRig(t *testing.T) *hostRig {
 	t.Helper()
 	h := &hostRig{rig: newRig(t)}
+	// A config with no key_file reads the host credential store (cli#3781): never the developer's.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	h.env.OrcaExec = func(bin string) orcaterm.Runner {
 		h.bins = append(h.bins, bin)
 		return h.orca.run
@@ -575,5 +578,91 @@ func TestDefaultHostReadsRecordsTheHostKey1624(t *testing.T) {
 	}
 	if !f.Credentials().Only(api.CredentialHostKey) || f.Credentials().Only(api.CredentialStoredUser) {
 		t.Error("the host-key request must be recorded as a host key, not the stored login")
+	}
+}
+
+// hadron-cli#3781: with no key_file, the joined host's stored key answers, sent to the server it was issued at.
+func TestStatusConfigUsesTheStoredHostKey3781(t *testing.T) {
+	h := newHostRig(t)
+	const app = "0123456789abcdef0123456789abcdef"
+	store, err := hostcred.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = store.Put(hostcred.Entry{Server: "https://hadron.example", AppID: app, HostID: "h1", Key: sentinelKey})
+	store.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(t.TempDir(), "host.yaml")
+	cfg := "server: HTTPS://HADRON.example:443/\napp: " + app + "\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\n"
+	if err := os.WriteFile(p, []byte(hostyaml.Supervised(cfg)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.reads.workers = []Worker{{ID: "w_i", Name: "Iris"}}
+	code, out := h.run(t, true, "--all", "--config", p)
+	if code != 0 || len(h.keys) != 1 || h.keys[0] != sentinelKey {
+		t.Fatalf("exit %d, %d reads, out %s", code, len(h.keys), out)
+	}
+	// Another spelling of one endpoint matches; the key goes to the URL it was issued at.
+	if got := h.hostCfg[0].Server; got != "https://hadron.example" {
+		t.Errorf("the key is sent to %q", got)
+	}
+	if strings.Contains(out, sentinelKey) {
+		t.Errorf("key in output: %s", out)
+	}
+}
+
+// hadron-cli#3781: with a stored key, another host's stored key is kept from the Orca child too.
+func TestStatusConfigOrcaChildGetsNoStoredKey3781(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell fake")
+	}
+	dir := t.TempDir()
+	log := filepath.Join(dir, "child.log")
+	bin := fakeOrcaScript(t, dir, log)
+	srv, _ := newHostGraph(t, map[string]string{
+		"Workers": `{"data":{"workers":{"total":1,"items":[{"id":"w_i","name":"Iris","retiredAt":null}]}}}`,
+	})
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("OTHER_HOSTS_KEY_COPY", "prefix-hk_OTHER_HOST_3781")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HADRON_APP", "")
+	const app = "0123456789abcdef0123456789abcdef"
+	store, err := hostcred.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []hostcred.Entry{
+		{Server: srv.URL, AppID: app, HostID: "h1", Key: sentinelKey},
+		{Server: "https://elsewhere.example", AppID: app, HostID: "h2", Key: "hk_OTHER_HOST_3781"},
+	} {
+		if err := store.Put(e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store.Unlock()
+	cfg := filepath.Join(dir, "host.yaml")
+	raw := "app: " + app + "\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\ndelivery:\n  orca_bin: " + bin + "\n"
+	if err := os.WriteFile(cfg, []byte(hostyaml.Supervised(raw)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	io, _, _ := output.Test()
+	out := &strings.Builder{}
+	io.Out, io.ErrOut = output.Tracked(out), out
+	f := &cmdutil.Factory{IOStreams: io, ConfigFn: config.Load, HTTPClient: srv.Client(), JSON: true, ServerFlag: srv.URL}
+	cmd := newCmdStatus(f, Env{Now: func() time.Time { return clock }, BoundAt: func(context.Context, string) (Bound, bool) { return Bound{}, false }})
+	cmd.SetArgs([]string{"--all", "--config", cfg})
+	cmd.SetOut(out)
+	cmd.SetErr(out)
+	if err := cmd.ExecuteContext(context.Background()); err != nil {
+		t.Fatalf("exit %d: %v\n%s", exitcode.FromError(err), err, out.String())
+	}
+	child, err := os.ReadFile(log) // #nosec G304 — the test's own temp file
+	if err != nil {
+		t.Fatalf("the configured orca_bin never ran: %v", err)
+	}
+	if strings.Contains(string(child), "hk_OTHER_HOST_3781") {
+		t.Fatal("another host's stored key reached the Orca child")
 	}
 }

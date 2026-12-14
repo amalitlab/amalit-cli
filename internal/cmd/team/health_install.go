@@ -6,7 +6,7 @@ package team
 //   <abs hadron> team health sweep --dry-run=false --config <abs host.yaml>
 // in a systemd user timer, a crontab line or a launchd agent — the scheduled
 // sweep applies the duplicate fixes (#2027). The host key is never read,
-// written or passed on argv: it stays in the 0600 key file the sweep reads.
+// written or passed on argv: it stays in the 0600 key file (key_file or the credential store) the sweep reads.
 // Scheduler calls go through healthsched's injected Runner.
 
 import (
@@ -92,8 +92,9 @@ evenly, such as 5m, 15m, 1h or 6h).
 The entry carries your current PATH, because schedulers start jobs with a
 minimal one, and install refuses (exit 2) when neither delivery.orca_bin in the
 host config nor that PATH resolves orca: the sweep could only fail unattended.
-The host key is never written into the entry; it stays in the 0600 key file the
-sweep reads.
+The host key is never written into the entry; it stays in the 0600 file the
+sweep reads (key_file, or the credential store of a joined host). The entry
+carries PATH only: a machine joined under XDG_CONFIG_HOME needs key_file.
 
 Installing again changes nothing; a new --interval updates the entry. One entry
 exists per user: another --config is refused until "team health uninstall".

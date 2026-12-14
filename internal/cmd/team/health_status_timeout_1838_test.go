@@ -303,7 +303,11 @@ func sweepStoresN(t *testing.T, n int, mk func(rows, dir string) healthStatusRea
 	var deadline time.Duration
 	inner := mk("["+strings.Join(rows, ",")+"]", dir)
 	stubNoTabs(t)
+	f.ServerFlag = srv.URL
 	c := newCmdTeamHealthWithReader(f, func(ctx context.Context, p string, cfg *hostpoller.Config) ([]byte, int, error) {
+		if got, _ := ctx.Value(healthStatusServerKey{}).(string); got != srv.URL {
+			t.Errorf("the status read was not told the sweep's --server: %q (cli#3781)", got)
+		}
 		deadline = healthStatusTimeout(ctx)
 		return inner(ctx, p, cfg)
 	})

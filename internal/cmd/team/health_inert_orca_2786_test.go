@@ -323,7 +323,7 @@ func TestHealthDupeDefaultChild2786(t *testing.T) {
 	if os.Getenv("HADRON_TEST_2786_CHILD") != "1" {
 		t.Skip("only run in the controlled-PATH subprocess")
 	}
-	client, terms := sweepOrcaClient(context.Background(), &hostpoller.Config{})
+	client, terms := sweepOrcaClient(context.Background(), &hostpoller.Config{}, nil)
 	if len(terms) != 0 {
 		t.Fatalf("the unconfigured default must be inert, got %+v", terms)
 	}

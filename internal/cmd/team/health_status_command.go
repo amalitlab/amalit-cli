@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/hadron-memory/hadron-cli/internal/hostkey"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 )
 
@@ -66,6 +67,14 @@ type errHealthStatusOverflow struct{}
 
 func (errHealthStatusOverflow) Error() string { return "terminal status output exceeds the limit" }
 
+type healthStatusServerKey struct{}
+
+// withHealthStatusServer carries the sweep's --server to the status child, which resolves its own key: a host
+// file with no server line reads the stored key of that server (cli#3781).
+func withHealthStatusServer(ctx context.Context, server string) context.Context {
+	return context.WithValue(ctx, healthStatusServerKey{}, server)
+}
+
 // The status command's --config boundary is a separately gated dependency
 // of #1181. Only its JSON leaves this subprocess; never inspect its screen or
 // diagnostics, or pass a key value through argv/environment.
@@ -74,11 +83,12 @@ func readHealthStatusCommand(ctx context.Context, path string, cfg *hostpoller.C
 	if err != nil {
 		return nil, 1, errors.New("status executable unavailable")
 	}
-	key, err := cfg.ReadHostKey()
+	// The child resolves its own key from the same config; only the scrub is needed here.
+	keys, err := hostkey.ScrubKeys(cfg)
 	if err != nil {
 		return nil, 3, errors.New("host key unavailable")
 	}
-	return runHealthStatusCommandEnv(ctx, bin, path, hostpoller.ScrubbedEnv(os.Environ(), key))
+	return runHealthStatusCommandEnv(ctx, bin, path, hostkey.Scrubbed(os.Environ(), keys))
 }
 
 func runHealthStatusCommandEnv(ctx context.Context, bin, path string, env []string) ([]byte, int, error) {
@@ -94,7 +104,11 @@ func runHealthStatusCommandEnv(ctx context.Context, bin, path string, env []stri
 	// deadline after an overflow was recorded is never named an overflow (#1383).
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	cmd := exec.CommandContext(ctx, bin, "orca", "terminal", "status", "--all", "--json", "--config", abs)
+	args := []string{"orca", "terminal", "status", "--all", "--json", "--config", abs}
+	if server, _ := ctx.Value(healthStatusServerKey{}).(string); server != "" {
+		args = append(args, "--server", server)
+	}
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = env
 	out := healthStatusBuffer{onOverflow: func() { cancel(errHealthStatusOverflow{}) }}
 	cmd.Stdout = &out
