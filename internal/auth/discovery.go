@@ -46,10 +46,12 @@ func DiscoverResource(ctx context.Context, serverURL string, httpClient *http.Cl
 		return "", nil
 	}
 	if resp.StatusCode != http.StatusOK {
-		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); errors.Is(fault, api.ErrPlainFaultBodyUnreadable) {
-			return "", exitcode.Newf(exitcode.Error, "protected-resource discovery at %s returned HTTP %d (the error response body could not be read)", urlsec.Redact(url), resp.StatusCode)
-		} else if fault != nil {
-			return "", fault
+		_, rerr := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0)
+		switch {
+		case errors.Is(rerr, api.ErrPlainFaultBodyUnreadable):
+			return "", exitcode.Newf(exitcode.Error, "protected-resource discovery at %s returned HTTP %d (%s)", urlsec.Redact(url), resp.StatusCode, api.UnreadableBodyNote)
+		case rerr != nil:
+			return "", rerr
 		}
 		return "", exitcode.Newf(exitcode.Error, "protected-resource discovery at %s returned HTTP %d", urlsec.Redact(url), resp.StatusCode)
 	}
@@ -75,10 +77,12 @@ func Discover(ctx context.Context, serverURL string, httpClient *http.Client) (*
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		if _, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0); errors.Is(fault, api.ErrPlainFaultBodyUnreadable) {
-			return nil, exitcode.Newf(exitcode.Error, "OAuth discovery at %s returned HTTP %d (the error response body could not be read)", urlsec.Redact(url), resp.StatusCode)
-		} else if fault != nil {
-			return nil, fault
+		_, rerr := api.ReadPlainHTTPFault(resp.Header, resp.Body, 0)
+		switch {
+		case errors.Is(rerr, api.ErrPlainFaultBodyUnreadable):
+			return nil, exitcode.Newf(exitcode.Error, "OAuth discovery at %s returned HTTP %d (%s)", urlsec.Redact(url), resp.StatusCode, api.UnreadableBodyNote)
+		case rerr != nil:
+			return nil, rerr
 		}
 		return nil, exitcode.Newf(exitcode.Error, "OAuth discovery at %s returned HTTP %d", urlsec.Redact(url), resp.StatusCode)
 	}

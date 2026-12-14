@@ -199,8 +199,9 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 		// The presigned URL is short-TTL; an expired one is the likeliest
 		// non-2xx and is worth naming, since retrying just works.
 		note, fault := storageErrorDetail(resp.Header, resp.Body)
-		// The fault read swallows a read error, so an interrupt that lands
-		// while the error body stalls must be recognised here.
+		// A stalled or failed error-body read comes back as an unreadable-body
+		// note, not an error, so an interrupt that lands while the body stalls
+		// must be recognised here, before the status failure.
 		if cmd.Context().Err() != nil {
 			return 0, exitcode.Newf(exitcode.Cancelled, "interrupted")
 		}

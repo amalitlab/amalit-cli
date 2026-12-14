@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
 // truncatedFault3868 promises more bytes than it sends, then drops the
@@ -37,6 +39,9 @@ func TestDiscoverUnreadableErrorBodyKeepsStatus3868(t *testing.T) {
 			err := call()
 			if err == nil {
 				t.Fatal("expected an error")
+			}
+			if exitcode.FromError(err) != exitcode.Error {
+				t.Errorf("want exit code Error, got %d", exitcode.FromError(err))
 			}
 			msg := err.Error()
 			if !strings.Contains(msg, "HTTP 500") || !strings.Contains(msg, "could not be read") {

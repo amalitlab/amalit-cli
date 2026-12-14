@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
@@ -37,7 +36,15 @@ func registerClient(ctx context.Context, httpClient *http.Client, registrationEn
 		return "", exitcode.Newf(exitcode.Error, "client registration failed: %v", urlsec.RedactErr(err, registrationEndpoint))
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, oversized, rerr := api.ReadBoundedBody(resp.Body)
+	if rerr != nil || oversized {
+		// Never classify or echo a partial or oversized body (cli#3882).
+		note := api.OversizedBodyNote
+		if rerr != nil {
+			note = api.UnreadableBodyNote
+		}
+		return "", exitcode.Newf(exitcode.Error, "client registration returned HTTP %d (%s)", resp.StatusCode, note)
+	}
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
 		if fault := api.PlainHTTPInternalFault(resp.Header, body); fault != nil {
 			return "", fault

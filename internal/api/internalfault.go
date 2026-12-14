@@ -150,7 +150,27 @@ const OversizedBodyNote = "(response body too large to show)"
 // ErrPlainFaultBodyUnreadable is what the plain-HTTP fault readers return when
 // reading the body failed. Callers keep their own status diagnostic and may add
 // a note; the underlying read error is never carried (cli#3868).
-var ErrPlainFaultBodyUnreadable error = exitcode.New(exitcode.Error, errors.New("the error response body could not be read"))
+var ErrPlainFaultBodyUnreadable error = exitcode.New(exitcode.Error, errors.New(UnreadableBodyNote))
+
+// UnreadableBodyNote is the fixed text that stands in for an error response
+// body whose read failed (cli#3882).
+const UnreadableBodyNote = "the error response body could not be read"
+
+// ReadBoundedBody reads a plain HTTP body, at most plainFaultReadCap bytes. A
+// body over the cap returns (nil, true, nil): no prefix is handed back, since
+// any prefix could be fault text. A failed read returns
+// ErrPlainFaultBodyUnreadable and no bytes (the underlying error is dropped, as
+// it can quote a URL).
+func ReadBoundedBody(r io.Reader) (body []byte, oversized bool, err error) {
+	body, rerr := io.ReadAll(io.LimitReader(r, plainFaultReadCap+1))
+	if rerr != nil {
+		return nil, false, ErrPlainFaultBodyUnreadable
+	}
+	if len(body) > plainFaultReadCap {
+		return nil, true, nil
+	}
+	return body, false, nil
+}
 
 // ReadPlainHTTPFault reads a non-2xx plain HTTP body (bounded) and returns the
 // leading bytes for the caller's own diagnostic (at most keep bytes) and the
@@ -172,14 +192,13 @@ func ReadPlainHTTPFault(h http.Header, r io.Reader, keep int) ([]byte, error) {
 // CanonicalRequestUUID so a storage-supplied id prints only when it is a UUID
 // (Hadron's own are), never a signature-shaped string (cli#3855).
 func ReadPlainHTTPFaultWith(h http.Header, r io.Reader, keep int, sanitize func(string) string) ([]byte, error) {
-	body, err := io.ReadAll(io.LimitReader(r, plainFaultReadCap+1))
+	// Bytes that arrived before a failed read are not a whole body: they are
+	// neither classified nor echoed, and the error text is dropped for a fixed one.
+	body, oversized, err := ReadBoundedBody(r)
 	if err != nil {
-		// Bytes that arrived before a failed read are not a whole body: they
-		// are neither classified nor echoed, and the error text (a transport
-		// error can quote a URL) is dropped for a fixed one.
-		return nil, ErrPlainFaultBodyUnreadable
+		return nil, err
 	}
-	if len(body) > plainFaultReadCap {
+	if oversized {
 		return []byte(OversizedBodyNote), nil
 	}
 	if fault := plainHTTPInternalFault(h, body, sanitize); fault != nil {
