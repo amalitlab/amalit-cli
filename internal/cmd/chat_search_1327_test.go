@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
@@ -70,7 +71,7 @@ func runSearch(t *testing.T, s searchSurface, response string, extra ...string) 
 	if raw := captured[s.op]; raw != nil {
 		_ = json.Unmarshal(raw, &vars)
 	}
-	return vars, strings.ReplaceAll(out.String(), srv.URL, "SRV"), f.IOStreams.ErrOut.(*strings.Builder).String(), err
+	return vars, strings.ReplaceAll(strings.ReplaceAll(out.String(), cmdutil.ShellQuote(srv.URL), "SRV"), srv.URL, "SRV"), f.IOStreams.ErrOut.(*strings.Builder).String(), err
 }
 
 func TestC1327SearchRequestAndRendering(t *testing.T) {
@@ -290,7 +291,7 @@ func TestC1327TeamHintOmitsAppWhenOnlyBound(t *testing.T) {
 	if n := len(stopCalls(calls, "TeamChatSearch")); n != 1 {
 		t.Fatalf("search calls %d", n)
 	}
-	want := "hadron team chat read --server " + srv.URL + " --since 141 --limit 1"
+	want := "hadron team chat read --server " + cmdutil.ShellQuote(srv.URL) + " --since 141 --limit 1"
 	if !strings.Contains(out.String(), want) || strings.Contains(out.String(), "--app") {
 		t.Errorf("hint %q want %q without --app", out.String(), want)
 	}

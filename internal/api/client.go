@@ -22,6 +22,7 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/output"
 	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
@@ -43,7 +44,12 @@ func RequireSecureURL(serverURL, token string) error {
 	}
 	u, err := url.Parse(serverURL)
 	if err != nil {
-		return err
+		// *url.Error quotes the whole URL, query and userinfo included.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return fmt.Errorf("invalid server URL: %w", err)
 	}
 	if schemeIsSecure(u) {
 		return nil
@@ -54,7 +60,21 @@ func RequireSecureURL(serverURL, token string) error {
 	}
 	return exitcode.Newf(exitcode.Usage,
 		"refusing to send credentials to %s over %s — use https, or set %s=1 for a trusted local/self-hosted server",
-		serverURL, scheme, EnvAllowHTTP)
+		redactedURL(u), scheme, EnvAllowHTTP)
+}
+
+// redactedURL is u as an error message may show it: scheme, host and path
+// only. A query, fragment or user:password@ can carry a secret (cli#3808), so
+// they are dropped and a query or fragment is named, not printed.
+func redactedURL(u *url.URL) string {
+	out := u.Scheme + "://" + u.Host + u.EscapedPath()
+	if u.Scheme == "" && u.Host == "" {
+		out = u.EscapedPath()
+	}
+	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		out += " (with a query or fragment)"
+	}
+	return output.SafeCell(out)
 }
 
 // URLIsSecure is schemeIsSecure for a caller outside this package: the same

@@ -60,7 +60,9 @@ reads as a dash, and a stale report from a host that runs no sweep (no recorded
 sweep run, or the App's sweepMode is OFF) reads "no sweep", never stale. A
 fresh report is never hidden by "no sweep" (that label replaces stale only;
 a report from a host the worker left is a dash whatever its age). Both rules are display only and are skipped, with
-today's label kept, when the host reads they need fail or are withheld; neither
+today's label kept, when a host read they need fails or is refused; a sweepMode
+the viewer may not read (null, no error) is withheld, not failed: a withheld sweepMode is not OFF,
+and it does not stop an empty run history from reading "no sweep". Neither rule
 changes the stored report, and --json carries it as sent.
 --json carries the whole object (host, status, prompt, reason, lastTurnAt,
 checkedAt, reportedAt, stale). It is stored and advisory: it decides nothing.

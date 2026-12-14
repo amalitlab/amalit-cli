@@ -560,14 +560,14 @@ section between the markers.
 | `team host` |  |  | n | #1054 | b6ae99aa8056 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | deb2fe51383f |  | unread |  |
 | `team host availability` |  |  | y | #1054 | dc270fb6f283 |  | unread |  |
-| `team host doctor` |  |  | y | #1054 | 7b9bfc926e6a |  | unread |  |
+| `team host doctor` |  |  | y | #1054 | d089807e2f19 |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 75e3a60a14c9 |  | unread |  |
 | `team host import` |  |  | y | #1054 | dec913560d72 |  | unread |  |
 | `team host issue` |  |  | y | #1054 | 76d1ecad5fd3 |  | unread |  |
 | `team host join` |  |  | y | #1054 | b253640c56a5 |  | unread |  |
 | `team host leave` |  |  | y | #1054 | 8f496c36763a |  | unread |  |
 | `team host list` | ls |  | y | #1054 | b76b099a3746 |  | unread |  |
-| `team host move` |  |  | y | #1054 | 220bc682160f |  | unread |  |
+| `team host move` |  |  | y | #1054 | ea2e88ad8ed6 |  | unread |  |
 | `team host ops` |  |  | y | #1054 | a435002b8aa7 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 6525d7a84314 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 0c5db1f2f9f3 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
@@ -603,7 +603,7 @@ section between the markers.
 | `team role-lists` |  |  | n | #1054 | a4fd15d98f3a |  | unread |  |
 | `team role-lists get` |  |  | n | #1054 | b0cd1272978d |  | unread |  |
 | `team role-lists set` |  |  | y | #1054 | db861bc216ee |  | unread |  |
-| `team roster` |  |  | n | #1054 | 2853fa83f762 |  | unread |  |
+| `team roster` |  |  | n | #1054 | 778770926a61 |  | unread |  |
 | `team router` |  |  | n | #1054 | 126f5e26e347 |  | unread |  |
 | `team router loop` |  |  | n | #1054 | eb7d402d5194 |  | unread |  |
 | `team router poll` |  |  | n | #1054 | f4dba7c31087 |  | unread |  |
@@ -688,7 +688,7 @@ section between the markers.
 | `team worker change-agent` |  |  | y | #1054 | 39a1b59930dc |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | a5272c7ca28d |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | bf492824353c |  | unread |  |
-| `team worker get` |  |  | y | #1054 | 8ba7dc82ef5b |  | unread |  |
+| `team worker get` |  |  | y | #1054 | 340f21c70366 |  | unread |  |
 | `team worker held` |  |  | y | #1054 | 0473a1c6a70e |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | 5e374e052dfe |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | e7047796bd62 |  | unread |  |
