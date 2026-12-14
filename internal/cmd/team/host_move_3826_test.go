@@ -178,6 +178,11 @@ func TestHostMoveFailedSourceRunKeepsTheMarkUntilRerun3826(t *testing.T) {
 			t.Errorf("the error does not say %q: %v", say, err)
 		}
 	}
+	// Clearing the mark is the last step of giving up, so a failed assignment
+	// leaves the worker held.
+	if assign, off := strings.Index(err.Error(), "team host assign"), strings.Index(err.Error(), "leave-alone wkr1 --off"); assign < 0 || off < assign {
+		t.Errorf("the mark is cleared before the source is assigned again: %v", err)
+	}
 	platform.mu.Lock()
 	platform.deafAfterUnassign, platform.terminal = false, ""
 	platform.mu.Unlock()
@@ -272,5 +277,32 @@ func TestHostMoveConfigSourceInterruptedBeforeTheHold3826(t *testing.T) {
 	}
 	if err = <-done; exitcode.FromError(err) != exitcode.Cancelled || len(platform.writes()) != 0 {
 		t.Fatalf("err %v writes %v", err, platform.writes())
+	}
+}
+
+// The mark names the target, so a move of the same session to another host does
+// not take an unfinished move's hold as its own and clear it.
+func TestHostMoveKeepsTheHoldOfAMoveToAnotherTarget3826(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
+	srv := platform.serve(t)
+	source := newMoveMachine(t)
+	source.bind(t)
+	seamMove(t, source.tree, stepIdle)
+	if _, err := runMove(t, srv.URL, "--config", source.config, "--yes", "--report-timeout", "50ms"); err == nil {
+		t.Fatal("the first run was to fail")
+	}
+	// The same hold, as an unfinished move to host m2 would have written it.
+	platform.mu.Lock()
+	other := strings.Replace(platform.heldReason, "to host m1", "to host m2", 1)
+	if other == platform.heldReason {
+		t.Errorf("the mark does not name the target: %q", other)
+	}
+	platform.heldReason, platform.deafAfterUnassign, platform.terminal = other, false, ""
+	platform.mu.Unlock()
+	if _, err := runMove(t, srv.URL, "--config", source.config, "--from-workdir", "repo/iris", "--yes"); err != nil {
+		t.Fatalf("source: %v (%s)", err, platform.log())
+	}
+	if !platform.held || platform.heldReason != other {
+		t.Fatalf("the other move's hold was cleared or replaced: held %v reason %q", platform.held, platform.heldReason)
 	}
 }
