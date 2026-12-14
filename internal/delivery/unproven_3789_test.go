@@ -358,3 +358,103 @@ func TestASubmittedLineLeavesNothingUnsettled(t *testing.T) {
 		t.Fatalf("left behind: %v %+v", files, h.records())
 	}
 }
+
+func (h *harness) unprovenFile() string {
+	return filepath.Join(h.state, "delivery", "unproven", workerID+".json")
+}
+
+// sealUnproven stops the memory's directory taking writes or removals.
+func (h *harness) sealUnproven() (unseal func()) {
+	h.t.Helper()
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		h.t.Skip("needs a directory the test cannot write")
+	}
+	dir := filepath.Dir(h.unprovenFile())
+	if err := os.Chmod(dir, 0o500); err != nil {
+		h.t.Fatal(err)
+	}
+	unseal = func() { _ = os.Chmod(dir, 0o700) }
+	h.t.Cleanup(unseal)
+	return unseal
+}
+
+// A line we erased stays due even when its file cannot be removed.
+func TestAnErasedLineStaysDueWhenItsMemoryCannotBeRemoved(t *testing.T) {
+	h := newHarness(t)
+	w := h.wake(tick("tk1", tickAt))
+	h.unprovenWake(w)
+	unseal := h.sealUnproven()
+	h.show(holdsLine(tickLine), screen(claudeIdle))
+	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unwritable" {
+		t.Fatalf("outcome %+v", o)
+	}
+	unseal()
+	h.show(screen(claudeIdle))
+	if o := h.deliverWake(w); o.Kind != Delivered {
+		t.Fatalf("the erased wake must be typed again: %+v", o)
+	}
+}
+
+// A clear that is not proven leaves the line counted as typed.
+func TestAnUnprovenClearKeepsTheMemory(t *testing.T) {
+	h := newHarness(t)
+	w := h.wake(tick("tk1", tickAt))
+	h.unprovenWake(w)
+	h.show(holdsLine(tickLine))
+	h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
+	h.wantSends(2) // the line and the backspaces
+	h.show(screen(claudeIdle))
+	if o := h.deliverWake(w); o.Kind != Reconciled {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.wantSends(2)
+}
+
+// A damaged file proves nothing was never typed: nothing is typed.
+func TestADamagedUnprovenMemoryTypesNothing(t *testing.T) {
+	h := newHarness(t)
+	h.unprovenBatch(h.batch())
+	if err := os.WriteFile(h.unprovenFile(), []byte(`[{"ranges":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.show(screen(claudeIdle))
+	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unreadable" {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.wantSends(1)
+}
+
+// A settle that runs late never moves an acked wake record back to typed.
+func TestASettleNeverDowngradesAnAckedWakeRecord(t *testing.T) {
+	h := newHarness(t)
+	w := h.wake(tick("tk1", tickAt))
+	h.unprovenWake(w)
+	key := w.Reasons[0].Key()
+	if err := h.d.WakeRecords.Typed(workerID, w.Reasons, h.now); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.d.WakeRecords.Acked(workerID, []string{key}, h.now); err != nil {
+		t.Fatal(err)
+	}
+	h.show(screen(claudeIdle))
+	if o := h.deliver(h.batch()); o.Kind != Delivered {
+		t.Fatalf("outcome %+v", o)
+	}
+	h.wantWakeRecord(key, WakeAcked)
+}
+
+// A typing held in memory is not held twice once the file takes it.
+func TestAnUnprovenTypingIsListedOnce(t *testing.T) {
+	h := newHarness(t)
+	if err := os.MkdirAll(filepath.Dir(h.unprovenFile()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	unseal := h.sealUnproven()
+	h.d.Unproven.add(workerID, unprovenTyping{BatchKey: "a"})
+	unseal()
+	h.d.Unproven.add(workerID, unprovenTyping{BatchKey: "b"})
+	got, err := h.d.Unproven.list(workerID)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("list %+v (%v), want 2", got, err)
+	}
+}
