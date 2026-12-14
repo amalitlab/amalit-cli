@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -34,6 +35,7 @@ type composer3822 struct {
 	mode      string
 	sends     []string
 	entered   bool // the submit has been made
+	unclaimed bool // no lock can be made in the worktree
 }
 
 func (c *composer3822) tail() []string {
@@ -162,7 +164,7 @@ func (r *rig3822) orca(_ context.Context, args []string) orcaterm.Result {
 	case "read":
 		// The confirming reads hold no claim: a delivery pass is not kept out
 		// for the whole confirmation.
-		if c.entered {
+		if c.entered && !c.unclaimed {
 			release, err := delivery.ClaimComposer(r.worktree)
 			if err != nil {
 				r.t.Errorf("the composer is still claimed after the submit: %v", err)
@@ -337,5 +339,68 @@ func TestAPushWaitsOutADeliveryPassAndThenHolds(t *testing.T) {
 	code, out := r.push("sent-with-draft")
 	if code != 10 || !strings.Contains(out, "delivery-busy") || len(r.c.sends) != 0 {
 		t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+	}
+}
+
+// The claim is not only for the poller's own line: a push onto an empty composer
+// or over a person's draft sends input too, and the poller must not type into the
+// same composer between push's last read and its send.
+func TestEveryPushSendHoldsTheComposerClaim(t *testing.T) {
+	for name, c := range map[string]struct {
+		draft string
+		want  int
+	}{
+		"empty composer": {draft: "", want: 0},
+		"person's draft": {draft: "half a thought", want: 9},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig3822(t)
+			r.c.draft = c.draft
+			// The fake's sends fail the test if the composer is not claimed.
+			if code, out := r.push(""); code != c.want || len(r.c.sends) == 0 {
+				t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+			}
+		})
+		t.Run(name+", a delivery pass has it", func(t *testing.T) {
+			r := newRig3822(t)
+			r.c.draft = c.draft
+			release, err := delivery.ClaimComposer(r.worktree)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer release()
+			if code, out := r.push(""); code != 10 || !strings.Contains(out, "delivery-busy") || len(r.c.sends) != 0 {
+				t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+			}
+		})
+	}
+}
+
+// Where the lock cannot be made, the poller claims nothing either, and a push
+// that has nothing to note goes on without it rather than hold for good.
+func TestAPushGoesOnWhereNoComposerLockCanBeMade(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs a directory the test cannot write to")
+	}
+	for name, c := range map[string]struct {
+		draft string
+		want  int
+	}{
+		"empty composer": {draft: "", want: 0},
+		"person's draft": {draft: "half a thought", want: 9},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig3822(t)
+			r.c.draft = c.draft
+			r.c.unclaimed = true
+			dir := filepath.Join(r.worktree, ".git")
+			if err := os.Chmod(dir, 0o500); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+			if code, out := r.push(""); code != c.want || len(r.c.sends) == 0 {
+				t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+			}
+		})
 	}
 }
