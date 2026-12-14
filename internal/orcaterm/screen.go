@@ -514,6 +514,12 @@ var (
 // unrecognized and hold a send. Chrome only, never evidence, and Codex only.
 var codexWeeklyLowAllowanceNotice = regexp.MustCompile(`^⚠ Heads up, you have less than \d{1,3}% of your weekly limit left\. Run /status for a breakdown\.$`)
 
+// claudeAutoCompactRow is Claude Code's context hint, drawn right-aligned on the
+// row directly above the composer once the context runs low (cli#3899). Chrome
+// only, never evidence: it is skipped, so the marker above it is still what has
+// to prove the turn completed. One closed shape, and Claude only.
+var claudeAutoCompactRow = regexp.MustCompile(`^(?:100|[1-9]?\d)% until auto-compact$`)
+
 // claudeSurveySkip flags the survey's two rows, and only as the ordered pair
 // (question, then its answer row directly below) on a Claude screen: either row
 // alone, or the pair reversed, is not the survey and is judged like any line.
@@ -676,6 +682,14 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 			if k == len(window)-1 && codexWeeklyLowAllowanceNotice.MatchString(l) && at > 0 && codexWeeklyLowAllowanceNotice.MatchString(squash(lines[at-1])) {
 				skip[k] = true
 			}
+		}
+	}
+	if family == "claude" {
+		// Adjacency is checked on the screen's own row above the composer: the
+		// window drops blank rows, so the same text anywhere else is output
+		// and is judged like any line (as for Codex's notice, #3770).
+		if n := len(window) - 1; n >= 0 && claudeAutoCompactRow.MatchString(window[n]) && at > 0 && claudeAutoCompactRow.MatchString(squash(lines[at-1])) {
+			skip[n] = true
 		}
 	}
 	i := len(window) - 1
