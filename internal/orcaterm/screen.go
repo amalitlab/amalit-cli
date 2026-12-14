@@ -658,6 +658,9 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 				return Idle, "fresh-launch", ""
 			}
 		}
+		if matchesCodexCollapsedTurn(lines, at) {
+			return Idle, "completed-turn", ""
+		}
 	}
 	skip := recapBlockSkip(raw)
 	for k, v := range claudeSurveySkip(window, family) {
@@ -720,6 +723,70 @@ func codexSplash(lines []string, at int) (above []string, ok bool) {
 // draws above the splash.
 func isFreshCodexLaunch(above []string) bool {
 	return len(above) == 2 && codexSplashHeader.MatchString(above[0]) && codexSplashPath.MatchString(above[1])
+}
+
+// A Codex turn that ran a command folds its work into a header ABOVE the answer
+// once it completes (cli#3881, captured on 0.174.0): the header, the answer's
+// block, at most one tip row (and the allowance warning), then the composer. The newest row is then the
+// answer, which is no marker. While an answer streams Codex draws no `Working`
+// row and no header for that turn, so only this exact shape counts, and any
+// other row holds. Rows are matched as drawn: the header and the answer's
+// first row start at column 0, the rest of the answer is indented.
+var (
+	codexWorkHeader = regexp.MustCompile(`^▸ Worked for (<1s|(\d+h )?(\d+m )?\d+s) • \d{1,2}:\d{2}( [AP]M)?$`)
+	codexTipRow     = regexp.MustCompile(`^  └ Tip: `)
+)
+
+// matchesCodexCollapsedTurn reports whether the rows around the composer at
+// `at` are laid out as a completed turn in that shape. The answer may be taller
+// than idleProof's window; the walk ends at its first row.
+//
+// The layout alone does not say the turn is the latest one. It must also see no
+// prompt echo under the header, and the idle footer below the composer. Codex
+// 0.174.0 adds a submitted prompt's echo in the handler that clears the
+// composer, before the turn starts (input_submission.rs), so a redrawn frame
+// shows it before any `Working` row.
+//
+// A frame not yet redrawn after a submission is the earlier idle screen, and
+// looks idle to this as to every other marker. Delivery bounds what that costs:
+// it types only into a composer it separately reads as empty, holds the
+// composer claim from that read to the receipt, and already types into a busy
+// agent, which queues the line, once the busy-delay cap passes.
+func matchesCodexCollapsedTurn(lines []string, at int) bool {
+	// `? for shortcuts` is the idle footer's; a running turn's says `esc to
+	// interrupt` there, and a capture cut off at the composer has neither.
+	// An interrupt offered anywhere below vetoes the hint beside it.
+	below := lines[at+1:]
+	idle := func(l string) bool { return strings.Contains(l, "? for shortcuts") }
+	running := func(l string) bool { return strings.Contains(l, "to interrupt") }
+	if !codexFooterOnly(below) || !slices.ContainsFunc(below, idle) || slices.ContainsFunc(below, running) {
+		return false
+	}
+	end := at
+	if end > 0 && codexWeeklyLowAllowanceNotice.MatchString(squash(lines[end-1])) {
+		end--
+	}
+	var above []string
+	for _, l := range lines[:end] {
+		if l = strings.TrimRight(l, " "); l != "" {
+			above = append(above, l)
+		}
+	}
+	i := len(above) - 1
+	if i >= 0 && codexTipRow.MatchString(above[i]) {
+		i--
+	}
+	for ; i >= 0; i-- {
+		if strings.HasPrefix(above[i], "• ") {
+			return i > 0 && codexWorkHeader.MatchString(above[i-1])
+		}
+		// Indented rows continue the answer, except a tool's own rows.
+		s := squash(above[i])
+		if !strings.HasPrefix(above[i], "  ") || strings.HasPrefix(s, "▸ ") || strings.HasPrefix(s, "└ ") {
+			return false
+		}
+	}
+	return false
 }
 
 // runningTurn reports a squashed line that only a turn in progress draws.

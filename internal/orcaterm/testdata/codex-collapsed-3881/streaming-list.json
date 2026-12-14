@@ -1,0 +1,171 @@
+{
+ "id": "scratch",
+ "ok": true,
+ "result": {
+  "terminal": {
+   "handle": "term_00000000-0000-0000-0000-000000000000",
+   "status": "running",
+   "tail": [
+    "▸ Worked for 5s • 7:39 PM",
+    "• listed",
+    "› Run the shell command: cat listed — then write a bulleted list of the numbers 1 to 80 with their English names, one",
+    "  per line.",
+    "• I’ll read the file, then list the numbers.",
+    "    ▸ Read listed",
+    "• • 1: one",
+    "  • 2: two",
+    "  • 3: three",
+    "  • 4: four",
+    "  • 5: five",
+    "  • 6: six",
+    "  • 7: seven",
+    "  • 8: eight",
+    "  • 9: nine",
+    "  • 10: ten",
+    "  • 11: eleven",
+    "  • 12: twelve",
+    "  • 13: thirteen",
+    "  • 14: fourteen",
+    "  • 15: fifteen",
+    "  • 16: sixteen",
+    "  • 17: seventeen",
+    "  • 18: eighteen",
+    "  • 19: nineteen",
+    "  • 20: twenty",
+    "  • 21: twenty-one",
+    "› Ask Codex to do anything",
+    "  GPT-6.1 Terra medium · ~/orca/workspaces/hadron-cli/judy-scratch-3881 · Run ls command",
+    "  ← for agents · esc to interrupt"
+   ],
+   "truncated": true,
+   "limited": false,
+   "oldestCursor": "0",
+   "nextCursor": "1",
+   "latestCursor": "1",
+   "returnedLineCount": 30,
+   "tailRows": [
+    {
+     "wrapped": false,
+     "trailingSpaces": 95
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 3
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 109
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 103
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 94
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    }
+   ],
+   "source": "screen"
+  }
+ }
+}
