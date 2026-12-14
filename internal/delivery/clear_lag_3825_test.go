@@ -130,3 +130,70 @@ func TestAMarkIsStoredAfterAMemoryThatCouldNotBeRemoved(t *testing.T) {
 		t.Fatalf("want the clear only: %+v", sent)
 	}
 }
+
+// The mark is on disk before the backspaces go out, wherever the typing it
+// marks was held: a restarted poller must find it (blind review of #3839).
+func TestTheMarkOfATypingNotOnDiskOutlivesTheProcess(t *testing.T) {
+	for name, hold := range map[string]func(*harness) Batch{
+		"held in memory only": func(h *harness) Batch {
+			if err := os.MkdirAll(h.d.Unproven.Dir, 0o700); err != nil {
+				h.t.Fatal(err)
+			}
+			unseal := h.sealUnproven()
+			b := h.batch()
+			h.unprovenBatch(b)
+			unseal()
+			return b
+		},
+		"held in memory over a file this process no longer reads": func(h *harness) Batch {
+			h.unprovenWake(h.wake(tick("tk0", tickAt)))
+			var unseal func()
+			h.orca.onSend = func() { unseal = h.sealUnproven() }
+			h.show(holdsLine(tickLine), screen(claudeIdle))
+			if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unwritable" {
+				h.t.Fatalf("outcome %+v", o)
+			}
+			h.orca.onSend = nil
+			b := h.batch()
+			h.unprovenBatch(b)
+			unseal()
+			return b
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			b := hold(h)
+			before := len(h.orca.sends)
+			h.orca.receipts = []orcaterm.Receipt{{Accepted: true}}
+			h.show(holdsLine(b.Text))
+			h.wantHold(h.deliverWake(h.wake(tick("tk1", tickAt))), HoldNotSubmitted)
+			h.restart()
+			h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
+			h.wantHold(h.deliver(b), HoldNotSubmitted)
+			for _, s := range h.orca.sends[before:] {
+				if !s.opts.NoEnter {
+					t.Fatalf("sent with Enter a line it had erased: %+v", s)
+				}
+			}
+			if len(h.server.acks) != 0 {
+				t.Fatalf("acked a line it had erased: %+v", h.server.acks)
+			}
+			h.typedAgain(b)
+		})
+	}
+}
+
+// A damaged file is replaced before the backspaces, so a clear whose receipt is
+// lost leaves nothing that stops the next delivery.
+func TestADamagedMemoryDoesNotStopDeliveryAfterALostClear(t *testing.T) {
+	h := newHarness(t)
+	h.unprovenWake(h.wake(tick("tk1", tickAt)))
+	if err := os.WriteFile(h.unprovenFile(), []byte(`[{"ranges":`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b := h.batch()
+	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "unparsable"}}
+	h.show(holdsLine(tickLine))
+	h.wantHold(h.deliver(b), HoldNotSubmitted)
+	h.typedAgain(b)
+}
