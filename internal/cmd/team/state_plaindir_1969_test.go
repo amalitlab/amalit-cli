@@ -10,11 +10,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // cli#1969 F3 (Gloria's BLIND F3 on #1968): a deleted working directory is
 // reported as such, not as "not inside a git worktree".
 func TestPlainDir1969DeletedWorkingDirectoryIsNamed(t *testing.T) {
+	testplatform.SkipForIssue(t, "darwin", "hadron-cli#3860", "os.Getwd returns a deleted directory's old path on macOS")
 	fakeGit(t, "fatal: not a git repository (or any of the parent directories): .git")
 	dir := t.TempDir()
 	t.Chdir(dir)
@@ -56,6 +59,7 @@ func TestPlainDir1969BindTightensAnExistingCacheDirectory(t *testing.T) {
 // directory ("Unable to read current working directory"). With the REAL git,
 // the deleted cwd must still be named.
 func TestPlainDir1969DeletedWorkingDirectoryIsNamedUnderRealGit(t *testing.T) {
+	testplatform.SkipForIssue(t, "darwin", "hadron-cli#3860", "os.Getwd returns a deleted directory's old path on macOS")
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git binary")
 	}

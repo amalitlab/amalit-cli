@@ -5,7 +5,9 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -67,8 +69,19 @@ or unknown asset exits 4.`,
 				return err
 			}
 
-			resp, err := gen.AssetDownloadUrl(cmd.Context(), client, ref.ID, nil)
+			// Ctrl-C becomes a context cancel, so the transfer unwinds through
+			// downloadToFile's deferred removal of the .part file instead of
+			// the process dying with it in place (#3854). Same convention as
+			// team chat wait.
+			ctx, stopSignals := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
+			defer stopSignals()
+			cmd.SetContext(ctx)
+
+			resp, err := gen.AssetDownloadUrl(ctx, client, ref.ID, nil)
 			if err != nil {
+				if ctx.Err() != nil {
+					return exitcode.Newf(exitcode.Cancelled, "interrupted")
+				}
 				return downloadScanError(err)
 			}
 			d := resp.AssetDownloadUrl
@@ -175,6 +188,9 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 	}
 	resp, err := (&http.Client{Timeout: downloadTimeout}).Do(req)
 	if err != nil {
+		if cmd.Context().Err() != nil {
+			return 0, exitcode.Newf(exitcode.Cancelled, "interrupted")
+		}
 		return 0, exitcode.Newf(exitcode.Error, "download: %v", urlsec.RedactErr(err, url))
 	}
 	defer func() { _ = resp.Body.Close() }()
@@ -183,6 +199,11 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 		// The presigned URL is short-TTL; an expired one is the likeliest
 		// non-2xx and is worth naming, since retrying just works.
 		detail, fault := storageErrorDetail(resp.Header, resp.Body)
+		// The fault read swallows a read error, so an interrupt that lands
+		// while the error body stalls must be recognised here.
+		if cmd.Context().Err() != nil {
+			return 0, exitcode.Newf(exitcode.Cancelled, "interrupted")
+		}
 		if fault != nil {
 			return 0, fault
 		}
@@ -194,6 +215,9 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 	}
 	n, err := io.Copy(w, resp.Body)
 	if err != nil {
+		if cmd.Context().Err() != nil {
+			return n, exitcode.Newf(exitcode.Cancelled, "interrupted")
+		}
 		return n, exitcode.Newf(exitcode.Error, "write asset bytes: %v", err)
 	}
 	return n, nil

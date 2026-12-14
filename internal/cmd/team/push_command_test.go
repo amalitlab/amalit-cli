@@ -21,6 +21,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // Command-level GraphQL and Orca transports are fakes. Only the disposable git binding directory is real.
@@ -29,8 +30,7 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("HADRON_TOKEN", "hdr_user_FAKE_PRIVATE_KEY")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			cache := t.TempDir()
-			t.Setenv("XDG_CACHE_HOME", cache)
+			cache := testplatform.IsolateUserCache(t)
 			senderDir := t.TempDir()
 			t.Setenv(GitDirEnv, senderDir)
 			target := t.TempDir()

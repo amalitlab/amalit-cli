@@ -25,6 +25,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostcred"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 const app3781 = "0123456789abcdef0123456789abcdef"
@@ -164,6 +165,7 @@ func assertRefused3781(t *testing.T, err error, out string, code int, calls []ca
 }
 
 func TestHostConfig3781RunsOnTheStoredKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	t.Setenv("HADRON_HOST_KEY", "hk_env")
 	for _, argv := range [][]string{{"run", "--once"}, {"status"}} {
 		t.Run(argv[0], func(t *testing.T) {
@@ -185,6 +187,7 @@ func TestHostConfig3781RunsOnTheStoredKey(t *testing.T) {
 // A config that names the App by URN, as the help's example does: the store keeps ids, so each same-server key
 // says which App it is, and only the matching one is used.
 func TestHostConfig3781MatchesAnAppURN(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	srv, calls := srv3781(t, map[string]string{"hk_stored": "hrn:app:acme.com:eng-team", "hk_other": "hrn:app:acme.com:ops"})
 	for _, spelling := range []string{"hrn:app:acme.com:eng-team", "acme.com:eng-team"} {
 		out, err := with3781(t, []hostcred.Entry{
@@ -206,6 +209,7 @@ func TestHostConfig3781MatchesAnAppURN(t *testing.T) {
 }
 
 func TestHostConfig3781TheConfigsServerDecides(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	srv, calls := srv3781(t, nil)
 	cfg := config3781(t, app3781, "server: "+srv.URL+"\n")
 	out, err := with3781(t, []hostcred.Entry{{Server: srv.URL, AppID: app3781, HostID: "h1", Key: "hk_stored"}},
@@ -254,6 +258,7 @@ func TestHostConfig3781RefusesSeveralMatches(t *testing.T) {
 
 // The saved state names the host this file has been running: another host's key would act as that other host.
 func TestHostConfig3781HeldToTheSavedHost(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	for saved, wantErr := range map[string]bool{"h1": false, "h9": true} {
 		t.Run(saved, func(t *testing.T) {
 			srv, calls := srv3781(t, nil)
@@ -276,6 +281,7 @@ func TestHostConfig3781HeldToTheSavedHost(t *testing.T) {
 }
 
 func TestHostConfig3781KeyFileWins(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	srv, calls := srv3781(t, nil)
 	stored := []hostcred.Entry{{Server: srv.URL, AppID: app3781, HostID: "h1", Key: "hk_stored"}}
 	key := filepath.Join(t.TempDir(), "host.key")
@@ -380,6 +386,7 @@ func TestHostConfig3781AnotherSchemeOrPathIsAnotherServer(t *testing.T) {
 
 // The saved host picks among several entries for one server and App.
 func TestHostConfig3781TheSavedHostPicksOne(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	for saved, key := range map[string]string{"h1": "hk_one", "h2": "hk_two", "h9": ""} {
 		t.Run(saved, func(t *testing.T) {
 			srv, calls := srv3781(t, nil)
@@ -425,6 +432,7 @@ func TestHostConfig3781TheProbesAppIDMustBeTheEntrys(t *testing.T) {
 
 // A key that answers as another App is not this App's entry, whatever a sibling of the same App id answered.
 func TestHostConfig3781ARejectedSiblingIsNotChosen(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	for saved, key := range map[string]string{"": "hk_right", "h2": ""} {
 		t.Run("saved="+saved, func(t *testing.T) {
 			srv, calls := srv3781(t, map[string]string{"hk_right": "hrn:app:acme.com:eng-team", "hk_wrong": "hrn:app:acme.com:other"})

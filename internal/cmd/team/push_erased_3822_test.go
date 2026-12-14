@@ -20,6 +20,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // cli#3822: a delivery line that `team push` erases and that does not reach the
@@ -95,7 +96,7 @@ func newRig3822(t *testing.T) *rig3822 {
 	t.Helper()
 	t.Setenv("HADRON_TOKEN", "hdr_user_FAKE")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	testplatform.IsolateUserCache(t)
 	senderDir := t.TempDir()
 	t.Setenv(GitDirEnv, senderDir)
 	target := t.TempDir()
@@ -162,6 +163,14 @@ func (r *rig3822) orca(_ context.Context, args []string) orcaterm.Result {
 	case "list":
 		return envelope(map[string]any{"terminals": []any{map[string]any{"handle": "terminal", "worktreePath": r.worktree, "agentIdentity": "claude", "connected": true, "writable": true}}})
 	case "read":
+		// Something is typed between the claim and the read that follows it.
+		if c.mode == "typed-under-claim" {
+			if release, err := delivery.ClaimComposer(r.worktree); err != nil {
+				c.draft = "typed since"
+			} else {
+				release()
+			}
+		}
 		// The confirming reads hold no claim: a delivery pass is not kept out
 		// for the whole confirmation.
 		if c.entered && !c.unclaimed {
@@ -376,8 +385,8 @@ func TestEveryPushSendHoldsTheComposerClaim(t *testing.T) {
 	}
 }
 
-// Where the lock cannot be made, the poller claims nothing either, and a push
-// that has nothing to note goes on without it rather than hold for good.
+// Where push cannot make the lock, a push that has nothing to note goes on
+// without it rather than hold for good.
 func TestAPushGoesOnWhereNoComposerLockCanBeMade(t *testing.T) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("needs a directory the test cannot write to")
@@ -401,6 +410,35 @@ func TestAPushGoesOnWhereNoComposerLockCanBeMade(t *testing.T) {
 			if code, out := r.push(""); code != c.want || len(r.c.sends) == 0 {
 				t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
 			}
+		})
+	}
+}
+
+// However a push ends once it holds the claim, the claim is given back: a lock
+// left held would keep the poller off that composer while this process lives.
+func TestAPushThatStopsUnderTheClaimGivesItBack(t *testing.T) {
+	for mode, c := range map[string]struct {
+		draft  string
+		want   int
+		reason string
+	}{
+		"typed-under-claim":  {want: 11, reason: "pre-send-changed"},
+		"clear-unconfirmed":  {draft: "half a thought", want: 12, reason: "clear-unconfirmed"},
+		"clear-not-empty":    {draft: "half a thought", want: 12, reason: "clear-not-empty"},
+		"send-unconfirmed":   {want: 12, reason: "send-unconfirmed"},
+		"turn-not-confirmed": {want: 12, reason: "turn-not-confirmed"},
+	} {
+		t.Run(mode, func(t *testing.T) {
+			r := newRig3822(t)
+			r.c.draft = c.draft
+			if code, out := r.push(mode); code != c.want || !strings.Contains(out, c.reason) {
+				t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+			}
+			release, err := delivery.ClaimComposer(r.worktree)
+			if err != nil {
+				t.Fatalf("the composer is still claimed after the push: %v", err)
+			}
+			release()
 		})
 	}
 }

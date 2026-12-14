@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/testplatform"
 )
 
 // writeRawList writes the fake orca's terminal listing from raw row JSON, for
@@ -49,6 +51,7 @@ var (
 // signals it (killed inside the pause read, after the census). The failed stop
 // is an alert row, never a fix row, never "applied", and nothing is signalled.
 func TestHealth2343StopFailedIsAnAlertNotAFix(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.spawnAgent(t, "codex", true)
 	w.spawnAgent(t, "claude", false)
@@ -111,6 +114,7 @@ func TestHealth2343CloseFailedIsAnAlertNotAFix(t *testing.T) {
 // sweep fails closed to report-only: the wildcard skip row, the fix listed and
 // not applied, no signal sent, and the sweep itself does not fail.
 func TestHealth2343UnreadablePauseFailsClosedToReportOnly(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.pauseFails = true
 	w.spawnAgent(t, "codex", true)
@@ -203,6 +207,7 @@ func TestHealth2343SymlinkedWorktreeMatchesByResolvedPath(t *testing.T) {
 		}
 	})
 	t.Run("worktrees_root is a symlink", func(t *testing.T) {
+		testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 		w := health2027Setup(t)
 		rootLink := filepath.Join(w.dir, "wt-root-link")
 		if err := os.Symlink(filepath.Join(w.dir, "wt-root"), rootLink); err != nil {
@@ -238,6 +243,7 @@ func TestHealth2343SymlinkedWorktreeMatchesByResolvedPath(t *testing.T) {
 // A failing notice post: the fixes stand (the stray is stopped and the receipt
 // says applied), the sweep still succeeds, and stderr carries the one note.
 func TestHealth2343FailingNoticePostKeepsTheFixes(t *testing.T) {
+	testplatform.RequireLinux(t, duplicateCensusNeedsProc)
 	w := health2027Setup(t)
 	w.chatFails = true
 	w.spawnAgent(t, "codex", true)
