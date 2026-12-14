@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
 // A storage error body can quote the presigned URL, or the signature on its own
@@ -245,9 +247,48 @@ func TestAssetGetStorageUnreadableErrorBody3868(t *testing.T) {
 	if err == nil {
 		t.Fatal("a non-200 from storage must fail the download")
 	}
+	if exitCodeFor(err) != exitcode.Error {
+		t.Errorf("want exit code Error, got %d", exitCodeFor(err))
+	}
 	msg := err.Error()
 	if !strings.Contains(msg, "download failed: 403") || !strings.Contains(msg, "could not be read") {
 		t.Errorf("want the status line plus the unreadable note, got %q", msg)
+	}
+	if !strings.Contains(msg, "may have expired") {
+		t.Errorf("the 403 expiry hint must survive an unreadable body, got %q", msg)
+	}
+	if strings.Contains(msg, "4f0e1c2a") || strings.Contains(msg, "unexpected EOF") || strings.Contains(msg, "internal error") {
+		t.Errorf("a partial body or the read error leaked: %q", msg)
+	}
+}
+
+// The same for upload: an unreadable storage error body keeps the status line
+// and the 403 expiry hint, is never classified, and the exit code stays Error
+// (cli#3882).
+func TestAssetUploadStorageUnreadableErrorBody3882(t *testing.T) {
+	store := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "500")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"code":"INTERNAL_SERVER_ERROR","requestId":"4f0e1c2a-8b3d-4a6e-9c1f-2d3e4f5a6b7c"}`))
+	}))
+	defer store.Close()
+	begin := `{"data":{"beginAssetUploadV2":{"uploadId":"up1","putUrl":"` + store.URL + `/bucket/key",` +
+		`"putHeaders":[],"storageKey":"k","maxSizeBytes":10485760,` +
+		`"allowedMimeType":"image/png","expiresAt":"2026-08-06T01:00:00Z"}}}`
+	gql := fakeGraphQL(t, map[string]string{"GetMemory": assetMemoryResp, "BeginAssetUpload": begin})
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"asset", "upload", writeTempFile(t, "logo.png", "PNGDATA"), "-m", "acme.com::kb", "--server", gql.URL})
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("a non-2xx from storage must fail the upload")
+	}
+	if exitCodeFor(err) != exitcode.Error {
+		t.Errorf("want exit code Error, got %d", exitCodeFor(err))
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "upload rejected by storage: 403") || !strings.Contains(msg, "could not be read") || !strings.Contains(msg, "expired at") {
+		t.Errorf("want the status line, the expiry hint and the unreadable note, got %q", msg)
 	}
 	if strings.Contains(msg, "4f0e1c2a") || strings.Contains(msg, "unexpected EOF") || strings.Contains(msg, "internal error") {
 		t.Errorf("a partial body or the read error leaked: %q", msg)
