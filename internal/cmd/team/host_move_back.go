@@ -155,6 +155,12 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 	}
 	if !marked {
 		if err := m.setLeaveAlone(ctx, true, &mine); err != nil {
+			// The write may have landed with its reply lost, or with this
+			// run interrupted: release clears only a mark that is ours.
+			if uerr := m.release(context.WithoutCancel(ctx), sessionID); uerr != nil {
+				m.held = true
+				return nil, errors.Join(err, uerr)
+			}
 			return nil, err
 		}
 	} else if reason != mine {
