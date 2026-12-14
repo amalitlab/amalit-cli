@@ -685,7 +685,8 @@ func TestHostMoveBackKeepsATargetAssignmentItDidNotMake3790(t *testing.T) {
 		t.Fatalf("err %v stopped %v", err, w.procs.stopped)
 	}
 	wantUndo(t, err)
-	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile"; got != want || !w.platform.assigned["m1"] || !w.platform.held {
+	// Nothing of the target's is written, its settings included (hadron-cli#3828).
+	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true)"; got != want || !w.platform.assigned["m1"] || !w.platform.held {
 		t.Fatalf("writes = %q, want %q", got, want)
 	}
 }
@@ -792,7 +793,13 @@ func TestHostMoveBackFailedAssign3790(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := newBackWorld(t)
 			w.platform.assigned["m1"], w.platform.failAssigns, w.platform.loseAssigns = c.already, c.fail, c.lose
-			_, err := w.run("--yes")
+			// A target that had the worker is written only where --workdir
+			// moves it (hadron-cli#3828).
+			if c.already {
+				w.platform.rows = map[string]map[string]any{"m1": {"workdir": "repo/old", "family": "claude"}}
+			}
+			// --report-for bounds a source run that wrongly gets as far as reporting.
+			_, err := w.run("--workdir", "repo/iris", "--report-for", "50ms", "--yes")
 			if err == nil || len(w.procs.stopped) != 0 {
 				t.Fatalf("err %v stopped %v", err, w.procs.stopped)
 			}
@@ -827,7 +834,9 @@ func TestHostMoveBackGoesOnOnceAReportIsStored3790(t *testing.T) {
 	if _, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes"); err != nil {
 		t.Fatalf("%v (%v)", err, w.ops())
 	}
-	if stale != 2 || len(w.procs.launched) != 1 {
-		t.Fatalf("read the old report %d times, launched %v", stale, w.procs.launched)
+	// Two reads of the old report, then the new one: a run that took the old
+	// one stops at two reads.
+	if stale != 2 || reads < 3 || len(w.procs.launched) != 1 {
+		t.Fatalf("%d reads, %d of the old report, launched %v", reads, stale, w.procs.launched)
 	}
 }

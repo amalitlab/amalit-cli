@@ -41,7 +41,8 @@ var (
 )
 
 // holdReason is the leave-alone reason this run writes. A mark is cleared only
-// when it reads exactly this, so a person's mark is never touched. A --config
+// when it reads exactly this, so a person's mark is left as it is, except one
+// written between release's read and its clear (hadron-server#6429). A --config
 // source's reason names the worker's move (from, to, session), so a repeat of
 // the same move takes its hold up again and a move to another host does not.
 func (m *hostMover) holdReason(sessionID string) string {
@@ -70,11 +71,17 @@ func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client,
 	if err != nil {
 		return nil, "", exitcode.New(exitcode.Error, err)
 	}
+	otherServer := false
 	for _, e := range entries {
 		if e.HostID == hostID && e.AppID == appID && hostkey.SameEndpoint(e.Server, server) {
 			client, err := api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 			return client, e.Server, err
 		}
+		otherServer = otherServer || e.HostID == hostID && e.AppID == appID
+	}
+	// Neither URL is printed: userinfo, a query or a fragment can carry a secret.
+	if otherServer {
+		return nil, "", exitcode.Newf(exitcode.NotFound, "this machine's host credential for --from in this App is for another server than the one this run uses, so it was not sent: pass --server with the server `team host join` was run against")
 	}
 	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for --from in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml")
 }

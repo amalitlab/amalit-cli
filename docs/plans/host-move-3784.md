@@ -172,6 +172,19 @@ the stop lifts the hold; the run does not read it again. The server has no
 conditional clear, so a mark written between the run's read and its clear is
 cleared with it (hadron-server#6429; hadron-cli#3832 makes this command use it).
 
+## A target that already had the worker (cli#3828)
+
+Its assignment is its own: family, model, effort, account profile and worktree.
+The source run writes nothing over it, so there is nothing to put back when the
+run gives up, and a successful move keeps it too. The one exception is a
+`--workdir` that names another worktree: that is written with the target's own
+profile (a replace clears every profile field it is not sent, so all are sent),
+and it stays if the run fails. Restoring after the fact was not chosen: it needs
+a second write that can fail or never run.
+
+A host credential for `--from` stored for another server is refused naming
+`--server`. Fixed text: neither URL is printed.
+
 ## What the receipt proves, and what it does not
 
 The receipt is what the source run observed at `stoppedAt`; it is not signed,

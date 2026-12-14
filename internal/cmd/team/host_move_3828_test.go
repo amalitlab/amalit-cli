@@ -44,11 +44,28 @@ func TestHostMoveKeepsTheTargetsOwnSettings3828(t *testing.T) {
 			}
 		})
 	}
+	// With no --workdir the target's own worktree is the move's, not the
+	// source's.
+	t.Run("another worktree name on the target", func(t *testing.T) {
+		own := ownSettings()
+		own["workdir"] = "repo/other"
+		p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+			rows: map[string]map[string]any{"m1": own}, live: true, trees: []string{"repo/other"}}
+		m := newMoveMachine(t)
+		m.bind(t)
+		seamMove(t, m.tree, stepIdle)
+		if _, err := runMove(t, p.serve(t).URL, "--config", m.config, "--yes"); err != nil {
+			t.Fatalf("%v (%s)", err, p.log())
+		}
+		if p.rows["m1"]["workdir"] != "repo/other" || p.rows["m1"]["model"] != "gpt-5" {
+			t.Errorf("m1 = %v", p.rows["m1"])
+		}
+	})
 	t.Run("joined source", func(t *testing.T) {
 		w := newBackWorld(t)
 		w.platform.assigned["m1"], w.platform.ignoresHold = true, true
 		w.platform.rows = map[string]map[string]any{"m1": ownSettings()}
-		_, err := w.run("--yes")
+		_, err := w.run("--report-for", "50ms", "--yes")
 		if err == nil || len(w.procs.stopped) != 0 {
 			t.Fatalf("err %v stopped %v", err, w.procs.stopped)
 		}
