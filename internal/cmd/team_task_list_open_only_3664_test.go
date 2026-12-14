@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // openOnlyApp3664 serves the roster, no alarms, a status-honouring task list
@@ -221,6 +222,8 @@ func TestTeamListStatusRowsEqualTheFullRead3664(t *testing.T) {
 	}
 	// No --status reads everything (finished rows are wanted); show the open
 	// ones by taking the same rows out of the unfiltered answer.
+	// Put the two reads in different seconds (hadron-cli#3801).
+	time.Sleep(1100 * time.Millisecond)
 	b, err := full.run(t, "team", "task", "list", "--team=worker:Marco", "--json")
 	if err != nil {
 		t.Fatal(err)
