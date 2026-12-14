@@ -5,6 +5,7 @@ package team
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,10 +14,11 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
-// assertWorkingDirRefusal3860 pins the refusal a deleted working directory
-// gets: the cli#1969 F3 message, exit code Usage, and never errNoWorktree
-// (readers fall back on that as if there were simply no worktree).
-func assertWorkingDirRefusal3860(t *testing.T, writable bool, err error) {
+// assertCwdUsageError pins the refusal a working directory that is gone
+// gets: the cli#1969 F3 message, exit code Usage as the user sees it, never
+// errNoWorktree (readers fall back on that as if there were simply no
+// worktree), and, when want is set, the text that shows which check refused.
+func assertCwdUsageError(t *testing.T, writable bool, err error, want string) {
 	t.Helper()
 	if err == nil || !strings.Contains(err.Error(), "cannot determine the working directory") {
 		t.Fatalf("writable=%v: a deleted cwd must be named as such: %v", writable, err)
@@ -26,6 +28,9 @@ func assertWorkingDirRefusal3860(t *testing.T, writable bool, err error) {
 	}
 	if code := exitcode.FromError(err); code != exitcode.Usage {
 		t.Fatalf("writable=%v: exit code %d, want Usage (%d): %v", writable, code, exitcode.Usage, err)
+	}
+	if want != "" && !strings.Contains(err.Error(), want) {
+		t.Fatalf("writable=%v: want the refusal to say %q: %v", writable, want, err)
 	}
 }
 
@@ -56,7 +61,7 @@ func TestDeletedCwd3860RecreatedAtTheSamePathIsStillDeleted(t *testing.T) {
 	deletedAndRecreatedCwd3860(t)
 	for _, writable := range []bool{false, true} {
 		_, err := locateBinding(context.Background(), writable)
-		assertWorkingDirRefusal3860(t, writable, err)
+		assertCwdUsageError(t, writable, err, "")
 	}
 }
 
@@ -78,7 +83,7 @@ func TestDeletedCwd3860BindingWriteCreatesNoCache(t *testing.T) {
 				}
 			}
 			_, err := writeBinding(context.Background(), &binding{SessionID: "s1", WorkerID: "wkr1", WorkerName: "Iris"})
-			assertWorkingDirRefusal3860(t, true, err)
+			assertCwdUsageError(t, true, err, "")
 			if _, serr := os.Lstat(filepath.Join(cwd, plainDirCacheName)); !errors.Is(serr, os.ErrNotExist) {
 				t.Fatalf("no cache may be created under the old path: %v", serr)
 			}
@@ -160,15 +165,100 @@ func TestDeletedCwd3860MacOSGetwdModel(t *testing.T) {
 				}
 			}
 			macOSGetwd3860(t, cwd)
+			// Each case must be refused by its own check (Jane's BLIND F3).
+			want := map[bool]string{false: "no longer exists", true: "now names a different directory"}[recreate]
 			for _, writable := range []bool{false, true} {
 				_, err := locateBinding(context.Background(), writable)
-				assertWorkingDirRefusal3860(t, writable, err)
+				assertCwdUsageError(t, writable, err, want)
 			}
 			_, err := writeBinding(context.Background(), &binding{SessionID: "s1", WorkerID: "wkr1", WorkerName: "Iris"})
-			assertWorkingDirRefusal3860(t, true, err)
+			assertCwdUsageError(t, true, err, want)
 			if _, serr := os.Lstat(filepath.Join(cwd, plainDirCacheName)); !errors.Is(serr, os.ErrNotExist) {
 				t.Fatalf("no cache may be created under the old path: %v", serr)
 			}
 		})
+	}
+}
+
+// replaceCwdDuringGit3860 makes the injected git call move the working
+// directory away and create a different directory at its old path, the
+// window between the first working-directory check and the cache's
+// placement (Jane's BLIND F1). It returns the old path and where the real
+// working directory went.
+func replaceCwdDuringGit3860(t *testing.T) (oldPath, movedTo string) {
+	t.Helper()
+	root := t.TempDir()
+	oldPath = filepath.Join(root, "cwd")
+	movedTo = filepath.Join(root, "moved")
+	if err := os.Mkdir(oldPath, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(oldPath)
+	t.Setenv(GitDirEnv, "")
+	t.Cleanup(SetGitDirRunner(func(context.Context) ([]byte, []byte, error) {
+		if _, err := os.Stat(movedTo); err != nil {
+			if err := os.Rename(oldPath, movedTo); err != nil {
+				t.Error(err)
+			}
+			if err := os.Mkdir(oldPath, 0o700); err != nil {
+				t.Error(err)
+			}
+		}
+		return nil, []byte("fatal: not a git repository (or any of the parent directories): .git\n"), errors.New("exit status 128")
+	}))
+	return oldPath, movedTo
+}
+
+// hadron-cli#3860, Jane's BLIND F1: a directory that replaces the working
+// directory while git runs never gets the cache. With getwd answering the old
+// path (macOS), the second check refuses; with the real getwd the cache goes
+// in the directory the process is really in, wherever it moved.
+func TestDeletedCwd3860ReplacedDuringGitGetsNoCache(t *testing.T) {
+	t.Run("macos-getwd", func(t *testing.T) {
+		oldPath, _ := replaceCwdDuringGit3860(t)
+		macOSGetwd3860(t, oldPath)
+		_, err := writeBinding(context.Background(), &binding{SessionID: "s1", WorkerID: "wkr1", WorkerName: "Iris"})
+		assertCwdUsageError(t, true, err, "now names a different directory")
+		if _, serr := os.Lstat(filepath.Join(oldPath, plainDirCacheName)); !errors.Is(serr, os.ErrNotExist) {
+			t.Fatalf("the replacement directory must get no cache: %v", serr)
+		}
+	})
+	t.Run("real-getwd", func(t *testing.T) {
+		oldPath, movedTo := replaceCwdDuringGit3860(t)
+		loc, err := locateBinding(context.Background(), true)
+		if err == nil && !sameDir3860(t, filepath.Dir(loc.dir), movedTo) {
+			t.Fatalf("the cache must go in the real working directory (%s), not the replacement: %+v", movedTo, loc)
+		}
+		if _, serr := os.Lstat(filepath.Join(oldPath, plainDirCacheName)); !errors.Is(serr, os.ErrNotExist) {
+			t.Fatalf("the replacement directory must get no cache: %v", serr)
+		}
+	})
+}
+
+// hadron-cli#3860, Jane's BLIND F2: a path that cannot be looked up for
+// another reason (here, permission) is reported with that reason, not as a
+// deleted directory.
+func TestDeletedCwd3860InaccessiblePathIsNotCalledDeleted(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores directory permissions")
+	}
+	fakeGit(t, "fatal: not a git repository (or any of the parent directories): .git")
+	t.Chdir(t.TempDir())
+	locked := filepath.Join(t.TempDir(), "locked")
+	if err := os.Mkdir(locked, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(locked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o700) }) // #nosec G302 — restore so TempDir cleanup can remove it
+	macOSGetwd3860(t, filepath.Join(locked, "cwd"))
+	_, err := locateBinding(context.Background(), false)
+	assertCwdUsageError(t, false, err, "")
+	if !errors.Is(err, fs.ErrPermission) {
+		t.Fatalf("the lookup's own error must be kept: %v", err)
+	}
+	if strings.Contains(err.Error(), "deleted") || strings.Contains(err.Error(), "no longer exists") {
+		t.Fatalf("a permission failure is not a deleted directory: %v", err)
 	}
 }
