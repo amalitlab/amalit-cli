@@ -64,7 +64,7 @@ func TestAssetGetInterruptLeavesNoPartFile3854(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("asset get ignored the interrupt")
 	}
-	if got := exitcode.FromError(err); got != exitcode.Cancelled {
+	if got := exitCodeFor(err); got != exitcode.Cancelled {
 		t.Errorf("exit code = %d, want Cancelled (%d); err = %v", got, exitcode.Cancelled, err)
 	}
 	entries, _ := os.ReadDir(dir)
