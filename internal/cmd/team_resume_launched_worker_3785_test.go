@@ -122,10 +122,12 @@ func TestLaunchSignalForAnotherServerIsIgnored3785(t *testing.T) {
 		launch  func(string) string
 		cliPath string
 	}{
-		"another server":       {func(string) string { return "https://other.invalid" }, ""},
-		"no server":            {noServer3785, ""},
-		"path differs in case": {func(f string) string { return f + "/Prod" }, "/prod"},
-		"path differs":         {func(f string) string { return f + "/a" }, "/b"},
+		"another server":         {func(string) string { return "https://other.invalid" }, ""},
+		"no server":              {noServer3785, ""},
+		"path differs in case":   {func(f string) string { return f + "/Prod" }, "/prod"},
+		"path differs":           {func(f string) string { return f + "/a" }, "/b"},
+		"encoded trailing slash": {func(f string) string { return f + "/prod%2F" }, "/prod"},
+		"encoded slash on cli":   {func(f string) string { return f + "/prod" }, "/prod%2F"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			teamGitDir(t)

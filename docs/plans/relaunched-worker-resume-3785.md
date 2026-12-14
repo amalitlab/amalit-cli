@@ -22,9 +22,11 @@ pick one. The relaunch knew the worker; nothing passed that on.
   poller started from a launched agent's shell never hands its own agent's identity to a child.
 - **`session start` with no worker named and no grant (`session_resume.go`).**
   - With no binding that carries a worker id, the launched worker is sent as `expectedWorkerRef`,
-    but **only when `HADRON_LAUNCHED_SERVER` names the server this command talks to** (case- and
-    trailing-slash-insensitive). Every process in the agent's tree inherits the pair, and a QA run
-    against a disposable stack from that shell is not this launch, so it gets the plain call.
+    but **only when `HADRON_LAUNCHED_SERVER` names the server this command talks to**. Only the
+    scheme and host compare case-insensitively, and only literal trailing slashes are ignored; the
+    path, query and fragment, an encoded slash (`%2F`) included, must match exactly. Every process
+    in the agent's tree inherits the pair, and a QA run against a disposable stack from that shell
+    is not this launch, so it gets the plain call.
   - A binding for one worker and a launch for another refuse before any request (exit 2), naming both.
   - A `WORKER_MISMATCH` refusal for a launched worker says the worker came from the launch
     (`launchedMismatchRefusal`), not "this worktree was last bound to", since no binding exists.
@@ -43,8 +45,8 @@ would change a ruled rule (a launch binds a new session; never forced).
 - The server finds a session that is **live, or holds a resume claim**. One quiet past its liveness
   window with no claim is not found that way. A dormant session cannot be resumed at all
   (`cor:agt:020:13`).
-- The server match is a string comparison of the poller's resolved server URL and the CLI's. A
-  spelling difference beyond case and a trailing slash falls back to the plain call (lists), never
-  to a wrong narrowing.
+- The server match compares the poller's resolved server URL and the CLI's. A spelling difference
+  beyond scheme or host case and a literal trailing slash falls back to the plain call (lists),
+  never to a wrong narrowing.
 - The `HADRON_LAUNCHED_SERVER` empty check is defensive. It decides nothing while the CLI resolves a
   server, so no test can isolate it.
