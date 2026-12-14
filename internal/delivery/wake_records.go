@@ -32,10 +32,14 @@ type WakeRecord struct {
 	At       time.Time `json:"at"`
 }
 
-// Kind is the reason kind the record's key names, in WakeReason.Key's forms,
-// or "" for any other key.
+// Kind is the reason kind the record's key names, in WakeReason.Key's forms
+// (prefix, colon, identity), or "" for any other key.
 func (r WakeRecord) Kind() WakeKind {
-	switch prefix, _, _ := strings.Cut(r.Key, ":"); prefix {
+	prefix, id, _ := strings.Cut(r.Key, ":")
+	if id == "" {
+		return ""
+	}
+	switch prefix {
 	case "tick":
 		return WakeTick
 	case "task":
