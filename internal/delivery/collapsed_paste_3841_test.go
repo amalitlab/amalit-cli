@@ -1,10 +1,12 @@
 package delivery
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 )
@@ -15,7 +17,8 @@ import (
 
 const (
 	claudePaste = "[Pasted text #3]"
-	codexPaste  = "[Pasted Content 1201 chars]"
+	// One Backspace, the whole placeholder.
+	pasteClear = "\x7f"
 )
 
 func (h *harness) longBatch(seqs ...int) Batch {
@@ -59,6 +62,9 @@ func TestACollapsedCodexLineIsOurs(t *testing.T) {
 	h.orca.terms[0].AgentIdentity = ptr("codex")
 	h.r.TUI = "codex"
 	b := h.longBatch()
+	b.Text += " — é 😀"
+	// Codex counts code points, neither bytes nor UTF-16 units.
+	codexPaste := fmt.Sprintf("[Pasted Content %d chars]", utf8.RuneCountInString(b.Text))
 	shown := &orcaterm.Screen{Source: "screen", Tail: codexIdle, Draft: codexPaste}
 	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
 	h.show(screen(codexIdle), shown)
@@ -82,7 +88,7 @@ func TestAnOlderCollapsedLineIsClearedBeforeTheNewOne(t *testing.T) {
 		t.Fatalf("outcome %+v, want delivered", o)
 	}
 	h.wantSends(3)
-	if s := h.orca.sends[1]; s.text != ClearKeys(claudePaste) || !s.opts.NoEnter {
+	if s := h.orca.sends[1]; s.text != pasteClear || !s.opts.NoEnter {
 		t.Fatalf("second send %+v, want the placeholder's clear", s)
 	}
 	if s := h.orca.sends[2]; s.text != next.Text {
@@ -122,6 +128,12 @@ func TestAPasteWeDidNotSeeAfterTypingIsSomeoneElses(t *testing.T) {
 			h.collapsed(b, claudePaste)
 			h.orca.terms[0].Handle = "term_k"
 			h.orca.screens["term_k"] = []*orcaterm.Screen{holdsLine(claudePaste)}
+			return holdsLine(claudePaste)
+		},
+		"text added, then taken away again": func(h *harness, b Batch) *orcaterm.Screen {
+			h.collapsed(b, claudePaste)
+			h.show(holdsLine(claudePaste + " and more"))
+			h.deliver(b)
 			return holdsLine(claudePaste)
 		},
 		"the composer read empty in between": func(h *harness, b Batch) *orcaterm.Screen {
@@ -202,6 +214,84 @@ func TestAnUnreadableConfirmingReadAdoptsNothing(t *testing.T) {
 	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
 	h.show(screen(claudeIdle), nil)
 	h.wantHold(h.deliver(h.longBatch()), HoldNotSubmitted)
+	h.show(holdsLine(claudePaste))
+	if o := h.deliver(h.longBatch()); o.Kind != Held || o.Reason != HoldDraft {
+		t.Fatalf("outcome %+v, want held draft", o)
+	}
+	h.wantSends(1)
+}
+
+// wantForeign: the placeholder is held as a draft, and no key goes out.
+func (h *harness) wantForeign(b Batch, shown *orcaterm.Screen) {
+	h.t.Helper()
+	before := len(h.orca.sends)
+	h.show(shown)
+	if o := h.deliver(b); o.Kind != Held || o.Reason != HoldDraft {
+		h.t.Fatalf("outcome %+v, want held draft", o)
+	}
+	h.wantSends(before)
+}
+
+func TestACodexPlaceholderOfAnotherLengthIsNotAdopted(t *testing.T) {
+	h := newHarness(t)
+	h.orca.terms[0].AgentIdentity = ptr("codex")
+	h.r.TUI = "codex"
+	b := h.longBatch()
+	other := &orcaterm.Screen{Source: "screen", Tail: codexIdle, Draft: fmt.Sprintf("[Pasted Content %d chars]", utf8.RuneCountInString(b.Text)+1)}
+	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
+	h.show(screen(codexIdle), other)
+	h.wantHold(h.deliver(b), HoldNotSubmitted)
+	h.wantForeign(b, other)
+}
+
+func TestAPlaceholderOnAnUnusableScreenIsNotAdopted(t *testing.T) {
+	h := newHarness(t)
+	b := h.longBatch()
+	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
+	h.show(screen(claudeIdle), &orcaterm.Screen{Source: "scrollback", Draft: claudePaste})
+	h.wantHold(h.deliver(b), HoldNotSubmitted)
+	h.wantForeign(b, holdsLine(claudePaste))
+}
+
+// Whatever the receipt says, a collapsed line is delivered only once the
+// composer is read empty.
+func TestACollapsedLineIsConfirmedEvenWhenTheReceiptSaysTurnStarted(t *testing.T) {
+	h := newHarness(t)
+	b := h.longBatch()
+	h.collapsed(b, claudePaste)
+	h.orca.receipts = []orcaterm.Receipt{{Accepted: true, TurnStarted: true}}
+	h.show(holdsLine(claudePaste))
+	h.wantHold(h.deliver(b), HoldNotSubmitted)
+}
+
+func TestASubmittedPlaceholderIsForgottenAtOnce(t *testing.T) {
+	for name, restart := range map[string]bool{"same process": false, "after a poller restart": true} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			b := h.longBatch(5)
+			h.collapsed(b, claudePaste)
+			h.show(holdsLine(claudePaste), screen(claudeIdle))
+			if o := h.deliver(b); o.Kind != Delivered {
+				t.Fatalf("outcome %+v, want delivered", o)
+			}
+			if restart {
+				h.restart()
+			}
+			h.wantForeign(h.longBatch(5, 6), holdsLine(claudePaste))
+		})
+	}
+}
+
+func TestAPlaceholderForgottenFromAFileThatCannotBeRemovedStaysForgotten(t *testing.T) {
+	h := newHarness(t)
+	b := h.longBatch()
+	h.collapsed(b, claudePaste)
+	unseal := h.sealUnproven()
+	defer unseal()
+	h.show(foreignDraft)
+	h.deliver(b)
+	h.restart()
+	h.wantForeign(b, holdsLine(claudePaste))
 }
 
 func TestTheCollapsedLineMemoryHoldsNoText(t *testing.T) {
