@@ -3,7 +3,6 @@ package urlsec
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
 	"net/url"
 	"strings"
@@ -31,7 +30,9 @@ func Redact(raw string) string {
 
 // RedactURL is Redact for an already-parsed URL (a redirect target, say).
 func RedactURL(u *url.URL) string {
-	if u == nil || u.Host == "" {
+	// A password holding an unencoded "/" ends the authority early and lands the
+	// rest, "@host" included, in the path (cli#3823).
+	if u == nil || u.Host == "" || strings.Contains(u.Path, "@") {
 		return Unreadable
 	}
 	out := strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + u.EscapedPath()
@@ -52,28 +53,55 @@ func IsPlain(raw string) bool {
 // withheld stands for a cause RedactErr will not print.
 const withheld = "the request failed (the cause is withheld: it can quote a URL)"
 
-// RedactErr is err with any *url.Error's quoted URL removed: net/http wraps a
-// transport failure as `Get "<url>": cause`, which prints the whole URL. The
-// URL is named through Redact. The cause is printed only when it is a kind
-// that cannot quote one (a timeout, a cancellation, a dial or DNS failure,
-// which name an address and not a URL); anything else, such as a malformed
-// redirect Location the client quotes whole, prints as withheld text.
-func RedactErr(err error, raw string) error {
+// redactedErr prints redacted text and keeps err reachable through Unwrap, so
+// errors.Is and errors.As (a timeout, a cancellation, a typed refusal) still
+// classify it while Error never quotes the URL.
+type redactedErr struct {
+	msg string
+	err error
+}
+
+func (e *redactedErr) Error() string { return e.msg }
+func (e *redactedErr) Unwrap() error { return e.err }
+
+// RedactErr is err for a message: a *url.Error, which net/http wraps around a
+// transport failure as `Get "<url>": cause`, prints the whole URL and may quote
+// one inside the cause (a malformed redirect Location, a bad port). The result
+// names the URL through Redact and prints the cause only when it is a kind that
+// cannot quote one (a timeout, a cancellation, a dial or DNS failure, or an
+// error the caller trusts because it built it); anything else prints as
+// withheld text. A URL Redact calls unreadable gets the withheld text only,
+// since its parse error can quote the password. errors.Is and errors.As still
+// see the original error. An error that is not a *url.Error is returned as is.
+func RedactErr(err error, raw string, trusted ...error) error {
 	var ue *url.Error
 	if !errors.As(err, &ue) {
 		return err
 	}
-	switch {
-	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
-		return fmt.Errorf("%s: %w", Redact(raw), ue.Err)
+	named := Redact(raw)
+	cause := withheld
+	if named != Unreadable {
+		cause = safeCause(ue.Err, trusted)
+	}
+	return &redactedErr{msg: named + ": " + cause, err: err}
+}
+
+func safeCause(cause error, trusted []error) string {
+	for _, t := range trusted {
+		if errors.Is(cause, t) {
+			return cause.Error()
+		}
+	}
+	if errors.Is(cause, context.DeadlineExceeded) || errors.Is(cause, context.Canceled) {
+		return cause.Error()
 	}
 	var oe *net.OpError
-	if errors.As(ue.Err, &oe) {
-		return fmt.Errorf("%s: %s", Redact(raw), oe.Error())
+	if errors.As(cause, &oe) {
+		return oe.Error()
 	}
 	var de *net.DNSError
-	if errors.As(ue.Err, &de) {
-		return fmt.Errorf("%s: %s", Redact(raw), de.Error())
+	if errors.As(cause, &de) {
+		return de.Error()
 	}
-	return fmt.Errorf("%s: %s", Redact(raw), withheld)
+	return withheld
 }

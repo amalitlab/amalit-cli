@@ -196,3 +196,26 @@ func TestServerInfoJSONURLDropsUserinfo(t *testing.T) {
 		t.Errorf("the output no longer names the queried server %q:\n%s", gql.URL, out.String())
 	}
 }
+
+// cli#3823 (LOCAL F3 at cb7bef4b): the mismatch warning compares the raw
+// values, so a requested server with a query that equals the reported baseUrl
+// is the same server, not a proxy misconfiguration.
+func TestServerInfoMatchingQueryDrawsNoMismatchWarning3823(t *testing.T) {
+	var base string
+	gql, _ := captureGraphQLFunc(t, func(string) string {
+		return `{"data":{"serverInfo":{"version":"0.10.0","baseUrl":"` + base + `"}}}`
+	})
+	base = gql.URL + "?q=1"
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"server-info", "--server", base})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if strings.Contains(out.String(), "different base url") {
+		t.Errorf("a matching base url drew the mismatch warning:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "base url:") {
+		t.Errorf("the base url line is missing:\n%s", out.String())
+	}
+}

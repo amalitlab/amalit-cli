@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // capabilitiesNow is the clock the cache ages by (injectable for tests).
@@ -66,7 +68,7 @@ func Capabilities(ctx context.Context, baseURL string) (map[string]bool, error) 
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, baseURL)
 	}
 	// No Authorization header: the endpoint is readable before sign-in by
 	// design, and sending the token to an unauthenticated route would leak
@@ -76,7 +78,7 @@ func Capabilities(ctx context.Context, baseURL string) (map[string]bool, error) 
 	}
 	resp, err := capabilitiesHTTP.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, baseURL, ErrRedirectPolicy)
 	}
 	defer resp.Body.Close()
 	switch resp.StatusCode {

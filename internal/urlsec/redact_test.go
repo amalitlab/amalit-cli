@@ -2,6 +2,7 @@ package urlsec
 
 import (
 	"errors"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -86,5 +87,39 @@ func TestRedactErrNamesNoURL(t *testing.T) {
 	}
 	if plain := errors.New("x"); RedactErr(plain, "h") != plain {
 		t.Fatal("a non-URL error must pass through")
+	}
+}
+
+func TestRedactUnencodedSlashPasswordPrintsFixedText(t *testing.T) {
+	// "user:123/ss@host" parses with host "user:123" and the rest in the path.
+	if got := Redact("https://user:123/S3CRET@host.example"); got != Unreadable || strings.Contains(got, "S3CRET") {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestRedactErrKeepsClassificationAndWithholdsOtherCauses(t *testing.T) {
+	inner := errors.New(`failed to parse Location header "http://u:S3CRET@h:bad/": invalid port`)
+	err := &url.Error{Op: "Get", URL: "http://u:S3CRET@h.example/?k=S3CRET", Err: inner}
+	got := RedactErr(err, "http://u:S3CRET@h.example/?k=S3CRET")
+	if strings.Contains(got.Error(), "S3CRET") {
+		t.Fatalf("leaks: %v", got)
+	}
+	var ue *url.Error
+	if !errors.As(got, &ue) || !errors.Is(got, inner) {
+		t.Fatal("the original error must stay reachable for classification")
+	}
+	// An unreadable URL gets the fixed text even for a safe-looking cause.
+	if got := RedactErr(err, "https://user:123/S3CRET@h"); strings.Contains(got.Error(), "S3CRET") || !strings.Contains(got.Error(), withheld) {
+		t.Fatalf("unreadable URL: %v", got)
+	}
+	// A cause the caller built is printed.
+	own := errors.New("refused: our own words")
+	if got := RedactErr(&url.Error{Op: "Get", URL: "http://h.example", Err: own}, "http://h.example", own); !strings.Contains(got.Error(), "our own words") {
+		t.Fatalf("a trusted cause was dropped: %v", got)
+	}
+	// A dial failure prints its address and reason.
+	op := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+	if got := RedactErr(&url.Error{Op: "Get", URL: "http://h.example", Err: op}, "http://h.example"); !strings.Contains(got.Error(), "connection refused") {
+		t.Fatalf("a dial failure was dropped: %v", got)
 	}
 }

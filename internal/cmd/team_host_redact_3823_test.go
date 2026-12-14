@@ -7,6 +7,8 @@ package cmd
 import (
 	"strings"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/auth/store"
 )
 
 const secretUser3823 = "TOKEN3823secret"
@@ -146,5 +148,42 @@ func TestServerInfo3823BaseURLDropsUserinfo(t *testing.T) {
 		if !strings.Contains(out.String(), "srv.example") {
 			t.Errorf("server-info lost the base url host:\n%s", out.String())
 		}
+	}
+}
+
+// Peter's ruling 7696112992, items 2 and 5.
+func TestAuthPasskeyCommandsPrintNoServerSecret3823(t *testing.T) {
+	for _, sub := range [][]string{{"auth", "passkey", "list"}, {"auth", "passkey", "revoke-page"}} {
+		f, out := testFactory(t)
+		errOut := &strings.Builder{}
+		f.IOStreams.ErrOut = errOut
+		root := NewRootCmd(f)
+		root.SetArgs(append(sub, "--server", "http://"+secretUser3823+"@127.0.0.1:1/?k="+secretUser3823))
+		err := root.Execute()
+		all := out.String() + errOut.String()
+		if err != nil {
+			all += err.Error()
+		}
+		if err == nil || strings.Contains(all, secretUser3823) {
+			t.Errorf("%v: want a refusal that names no secret, got err=%v\n%s", sub, err, all)
+		}
+	}
+}
+
+func TestAuthLogoutWithAStoredCredentialDropsUserinfo3823(t *testing.T) {
+	f, out := testFactory(t)
+	host := "127.0.0.1:9"
+	// logout purges the real backends, so the credential goes into the file
+	// backend under the test's isolated config home.
+	if err := (store.File{}).Set(host, "hdr_user_stored3823"); err != nil {
+		t.Fatal(err)
+	}
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"auth", "logout", "--json", "--server", "http://" + secretUser3823 + "@" + host + "/?k=" + secretUser3823})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("logout: %v", err)
+	}
+	if strings.Contains(out.String(), secretUser3823) || !strings.Contains(out.String(), "logged_out") {
+		t.Errorf("want logged_out without the secret:\n%s", out.String())
 	}
 }

@@ -287,7 +287,9 @@ func (d *bearerDoer) Do(req *http.Request) (*http.Response, error) {
 	}
 	resp, err := d.inner.Do(req)
 	if err != nil {
-		return resp, err
+		// The *url.Error quotes the request URL, and its cause can quote a
+		// redirect Location (cli#3823).
+		return resp, urlsec.RedactErr(err, req.URL.String(), ErrRedirectPolicy)
 	}
 	if hc, ok := req.Context().Value(headerCaptureKey{}).(*headerCapture); ok {
 		hc.h = resp.Header.Clone()
