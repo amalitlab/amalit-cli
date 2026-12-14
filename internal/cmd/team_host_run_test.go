@@ -527,6 +527,9 @@ type hostDeliveryStatus struct {
 			TasksUnacked *int `json:"tasksUnacked"`
 			StopsUnacked *int `json:"stopsUnacked"`
 			Unreported   bool `json:"unreported"`
+			// cli#3795: pointers, so an absent flag is not read as false.
+			ConfirmedUnackedUnavailable *bool `json:"confirmedUnackedUnavailable"`
+			TypedUnackedUnavailable     *bool `json:"typedUnackedUnavailable"`
 			// cli#1178.
 			LastAgeSeconds *int64  `json:"lastAgeSeconds"`
 			HeldSince      *string `json:"heldSince"`
