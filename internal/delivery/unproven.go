@@ -149,11 +149,6 @@ func (s *Unproven) store(path string, typings []unprovenTyping) error {
 	if err != nil {
 		return err
 	}
-	return s.replace(path, data)
-}
-
-// replace writes data as the whole of path, a file in Dir.
-func (s *Unproven) replace(path string, data []byte) error {
 	if err := os.MkdirAll(s.Dir, 0o700); err != nil {
 		return err
 	}

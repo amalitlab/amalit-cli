@@ -247,22 +247,18 @@ record written from it then is.
   with it, which is the accepted cost below with or without a mark.
 - **A collapsed line** (cli#3841). Through Orca, Claude Code 2.1.346 shows a
   line of 801 characters or more as `[Pasted text #N]`, and Codex 0.174.0 one
-  of 1001 or more as `[Pasted Content N chars]` (N counts code points), in the
-  `draft` field, with none of its text. When the confirming read after a typing
-  send shows such a placeholder on a usable screen (Codex's N must be the
-  line's length), it is stored in `delivery/unproven/<worker>.paste.json` with
-  the terminal and the line's SHA-256. That exact placeholder on that terminal
-  is our own leftover: Enter submits it whole, confirmed by a read whatever the
-  receipt says, or one Backspace removes it. It is forgotten by the first read
-  of the composer that shows anything else, so before another line is typed
-  too; a memory that cannot be cleared stops delivery
-  (`records-unwritable`). **Limits:** this is weaker evidence than the prefix,
-  because Orca gives a draft no identity. A person's paste that draws the very
-  same placeholder on the same terminal between two reads is taken as ours:
-  Claude numbers from 1 again when restarted (not on `/clear`), and a Codex
-  placeholder says only the length. A poller that dies before the confirming
-  read, or a read that lags the paste, leaves a placeholder nothing recognises,
-  held as a draft. `team push` does not recognise it either.
+  of 1001 or more as `[Pasted Content N chars]`, in the `draft` field, with none
+  of its text. When the confirming read after a typing send shows such a
+  placeholder, it is stored in `delivery/unproven/<worker>.paste.json` with the
+  terminal and the line's SHA-256. That exact placeholder on that terminal is
+  our own leftover: Enter submits it whole, or one Backspace removes it. It is
+  forgotten once the line is submitted, as soon as a read shows a composer
+  without it, and before another line is typed. **Limits:** a poller that dies before the confirming read, or a
+  read that lags the paste, leaves a placeholder nothing recognises, which is
+  held as a draft. `team push` does not recognise it either, and treats it as a
+  person's draft. A person's paste that drew the very same placeholder on the
+  same terminal between two reads would be taken as ours: whether a restarted
+  agent numbers its pastes from 1 again is not checked.
 - **Never aged out.** A stranded line may sit in a composer for hours.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,

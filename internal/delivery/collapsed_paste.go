@@ -9,10 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
-	"unicode/utf8"
-
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"strings"
 )
 
 // A composer shows a long pasted line as a placeholder that carries none of its
@@ -21,32 +18,10 @@ import (
 // Backspace removes the whole placeholder, and Enter alone submits the whole
 // line. The deliverer remembers the placeholder it reads right after typing
 // into a proven-empty composer, and takes that exact one, on that terminal, as
-// its own line until a read of the composer shows anything else.
-//
-// This is weaker evidence than a prefix: Orca gives a draft no identity. A
-// Codex placeholder says only the length, and Claude numbers from 1 again when
-// it is restarted, so a person's paste that drew the same text on the same
-// terminal between two reads would be taken as ours.
-var (
-	claudePasteShape = regexp.MustCompile(`^\[Pasted text #\d+\]$`)
-	// codexPasteShape's number is the line's length in code points.
-	codexPasteShape = regexp.MustCompile(`^\[Pasted Content (\d+) chars\]$`)
-)
-
-// pasteClear removes a whole placeholder.
-const pasteClear = "\x7f"
-
-// collapsedLine says draft is what line, typed into family's composer, may
-// have collapsed to.
-func collapsedLine(family, draft, line string) bool {
-	switch family {
-	case "claude":
-		return claudePasteShape.MatchString(draft)
-	case "codex":
-		m := codexPasteShape.FindStringSubmatch(draft)
-		return m != nil && m[1] == strconv.Itoa(utf8.RuneCountInString(line))
-	}
-	return false
+// its own line. Any other is a person's.
+var collapsedPaste = map[string]*regexp.Regexp{
+	"claude": regexp.MustCompile(`^\[Pasted text #\d+\]$`),
+	"codex":  regexp.MustCompile(`^\[Pasted Content \d+ chars\]$`),
 }
 
 // pasteMemo is the placeholder one worker's line collapsed to. It holds no
@@ -62,7 +37,8 @@ func lineDigest(text string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// ownPaste says draft, on terminal, is the placeholder remembered.
+// ownPaste says draft, on terminal, is the placeholder remembered for the
+// worker.
 func (m pasteMemo) ownPaste(terminal, draft string) bool {
 	return m.Paste != "" && m.Terminal == terminal && m.Paste == draft
 }
@@ -74,8 +50,7 @@ func (s *Unproven) pastePath(workerID string) (string, error) {
 	return filepath.Join(s.Dir, workerID+".paste.json"), nil
 }
 
-// notePaste remembers m, in this process even when it cannot be written. The
-// file is replaced whole.
+// notePaste remembers m, in this process even when it cannot be written.
 func (s *Unproven) notePaste(workerID string, m pasteMemo) {
 	path, err := s.pastePath(workerID)
 	if err != nil {
@@ -87,9 +62,11 @@ func (s *Unproven) notePaste(workerID string, m pasteMemo) {
 		s.pastes = map[string]pasteMemo{}
 	}
 	s.pastes[workerID] = m
-	if data, err := json.Marshal(m); err == nil {
-		_ = s.replace(path, data)
+	data, err := json.Marshal(m)
+	if err != nil || os.MkdirAll(s.Dir, 0o700) != nil {
+		return
 	}
+	_ = os.WriteFile(path, data, 0o600)
 }
 
 // paste is what notePaste last remembered, zero when nothing or unreadable: the
@@ -112,43 +89,39 @@ func (s *Unproven) paste(workerID string) pasteMemo {
 	return m
 }
 
-// forgetPaste drops the memory. A file that cannot be removed is emptied where
-// it is; an error means the old memory is still on disk, and only this process
-// ignores it.
-func (s *Unproven) forgetPaste(workerID string) error {
+// forgetPaste drops the memory: the composer was read without that
+// placeholder, or another line is about to be typed. A file that cannot be
+// removed stays forgotten by this process.
+func (s *Unproven) forgetPaste(workerID string) {
 	path, err := s.pastePath(workerID)
 	if err != nil {
-		return err
+		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	err = os.Remove(path)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		err = os.WriteFile(path, []byte("{}"), 0o600)
-	} else {
-		err = nil
-	}
-	if err == nil {
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
 		delete(s.pastes, workerID)
-		return nil
+		return
 	}
 	if s.pastes == nil {
 		s.pastes = map[string]pasteMemo{}
 	}
 	s.pastes[workerID] = pasteMemo{}
-	return err
 }
 
-// forgetChangedPaste drops the memory once a read of the composer on terminal
-// shows anything but that placeholder: one that reads the same later is a
-// person's. A read that shows no composer (unreadable, unrecognized, a
-// question) says nothing about it.
-func (d *Deliverer) forgetChangedPaste(workerID, terminal string, state orcaterm.Composer, sc *orcaterm.Screen) error {
-	if state == orcaterm.ComposerUnknown || state == orcaterm.ComposerQuestion {
-		return nil
+// forgetChangedPaste forgets the placeholder once a read shows a composer
+// that no longer holds it: a later one that reads the same is a person's.
+func (d *Deliverer) forgetChangedPaste(workerID, draft string) {
+	if m := d.Unproven.paste(workerID); m.Paste != "" && !strings.Contains(draft, m.Paste) {
+		d.Unproven.forgetPaste(workerID)
 	}
-	if m := d.Unproven.paste(workerID); m.Paste != "" && !m.ownPaste(terminal, sc.Draft) {
-		return d.Unproven.forgetPaste(workerID)
+}
+
+// notePaste records the placeholder sc shows, if it shows one, as the line just
+// typed on terminal.
+func (d *Deliverer) notePaste(workerID, terminal, family, draft, line string) {
+	if re := collapsedPaste[family]; re != nil && re.MatchString(draft) {
+		d.Unproven.notePaste(workerID, pasteMemo{Terminal: terminal, Paste: draft, LineDigest: lineDigest(line)})
 	}
-	return nil
 }

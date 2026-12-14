@@ -563,10 +563,12 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	// A collapsed line reads as a draft: it is ours only when it is the very
 	// placeholder our typing left (cli#3841).
 	var paste pasteMemo
-	if m := d.Unproven.paste(r.WorkerID); state == orcaterm.ComposerDraft && m.ownPaste(term.Handle, sc.Draft) {
-		state, leftover, paste = orcaterm.ComposerOwn, sc.Draft, m
-	} else if err := d.forgetChangedPaste(r.WorkerID, term.Handle, state, sc); err != nil {
-		return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
+	if state == orcaterm.ComposerDraft || state == orcaterm.ComposerEmpty {
+		if m := d.Unproven.paste(r.WorkerID); state == orcaterm.ComposerDraft && m.ownPaste(term.Handle, sc.Draft) {
+			state, leftover, paste = orcaterm.ComposerOwn, sc.Draft, m
+		} else {
+			d.forgetChangedPaste(r.WorkerID, sc.Draft)
+		}
 	}
 	switch state {
 	case orcaterm.ComposerEmpty:
@@ -618,14 +620,8 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 				return "", l.hold(HoldNotSubmitted, term.Handle), false
 			}
 			enterOnly = true
-		} else {
-			keys := ClearKeys(leftover)
-			if paste.Paste != "" {
-				keys = pasteClear
-			}
-			if o, cleared := d.clearOwn(ctx, l, r.WorkerID, term.Handle, family, keys, stillOwner); !cleared {
-				return "", o, false
-			}
+		} else if o, cleared := d.clearOwn(ctx, l, r.WorkerID, term.Handle, family, leftover, stillOwner); !cleared {
+			return "", o, false
 		}
 	default:
 		return "", l.hold(HoldScreenUnknown, term.Handle), false
@@ -654,35 +650,33 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	// Past this point a send may have happened, and a send cannot be undone:
 	// the rest finishes even while stopping, each step bounded.
 	fin := context.WithoutCancel(ctx)
+	if !enterOnly {
+		d.Unproven.forgetPaste(r.WorkerID)
+	}
 	rc := d.Orca.Send(fin, term.Handle, l.text, orcaterm.SendOptions{Interrupt: l.interrupt, EnterOnly: enterOnly})
 	d.forgetScreen(term.Handle)
 	if !rc.Accepted {
 		return "", l.hold(HoldNotSubmitted, term.Handle), false
 	}
-	// A collapsed line is ours on the placeholder alone, so its Enter is
-	// always confirmed by a read.
-	if !rc.TurnStarted || (enterOnly && paste.Paste != "") {
+	if !rc.TurnStarted {
 		// Remembered before the confirming read, which can take a whole call
 		// bound: a poller that dies here must not type the line again.
 		d.Unproven.add(r.WorkerID, l.typing)
 		after := d.Orca.ReadScreen(fin, term.Handle)
-		st, _ := orcaterm.ReadComposer(after, family, OwnPrefixes...)
-		// Only the send that typed the line says which placeholder is ours,
-		// and only on a usable read (a draft is judged on no other).
-		if !enterOnly && st == orcaterm.ComposerDraft && collapsedLine(family, after.Draft, l.text) {
-			d.Unproven.notePaste(r.WorkerID, pasteMemo{Terminal: term.Handle, Paste: after.Draft, LineDigest: lineDigest(l.text)})
-		} else if enterOnly {
-			// A failure here is met again before any later line is typed.
-			_ = d.forgetChangedPaste(r.WorkerID, term.Handle, st, after)
-		}
-		if st != orcaterm.ComposerEmpty {
+		if st, _ := orcaterm.ReadComposer(after, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
 			// Accepted but not provably submitted: no record, never re-typed.
 			// The next attempt finds our own leftover, or an empty composer.
+			// Only the send that typed the line says which placeholder is ours.
+			if !enterOnly && st == orcaterm.ComposerDraft {
+				d.notePaste(r.WorkerID, term.Handle, family, after.Draft, l.text)
+			}
 			return "", l.hold(HoldNotSubmitted, term.Handle), false
 		}
 	}
 	// Submitted: the composer holds nothing of ours, so whatever was unproven
-	// is settled too. A failure keeps it for the next empty composer.
+	// is settled too. A failure keeps it for the next empty composer. The
+	// placeholder is forgotten: one that reads the same later is a person's.
+	d.Unproven.forgetPaste(r.WorkerID)
 	if pending, err := d.Unproven.list(r.WorkerID); err == nil && len(pending) > 0 {
 		_ = d.settle(r.WorkerID, pending, d.Now())
 	}
@@ -697,24 +691,20 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 // composer empty: Orca taking them is not the composer having applied them, and
 // a line still shown must not be submitted with Enter (cli#3825). So too for a
 // clear Orca did not confirm. An empty composer then drops it unrecorded.
-func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, family, keys string, stillOwner func() bool) (Outcome, bool) {
-	if !d.Caps.Clear[family] || keys == "" || !stillOwner() {
+func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
+	if !d.Caps.Clear[family] || leftover == "" || !stillOwner() {
 		return l.hold(HoldNotSubmitted, handle), false
 	}
 	if err := d.Unproven.markErasing(workerID); err != nil {
 		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
 	}
-	rc := d.Orca.Send(ctx, handle, keys, orcaterm.SendOptions{NoEnter: true})
+	rc := d.Orca.Send(ctx, handle, ClearKeys(leftover), orcaterm.SendOptions{NoEnter: true})
 	d.forgetScreen(handle)
 	if !rc.Accepted {
 		return l.hold(HoldNotSubmitted, handle), false
 	}
 	sc := d.Orca.ReadScreen(ctx, handle)
-	st, _ := orcaterm.ReadComposer(sc, family, OwnPrefixes...)
-	if err := d.forgetChangedPaste(workerID, handle, st, sc); err != nil {
-		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
-	}
-	if st != orcaterm.ComposerEmpty {
+	if st, _ := orcaterm.ReadComposer(sc, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
 		return l.hold(HoldNotSubmitted, handle), false
 	}
 	if err := d.Unproven.drop(workerID); err != nil {
