@@ -1,0 +1,694 @@
+package team
+
+// `team host move` (hadron-cli#3784): move a worker with an open session to
+// another host and resume that same session there. The order rule and every
+// refusal live in internal/hostmove; this file is what each step does on the
+// platform and on the machine. Every request is the signed-in person's, sent
+// without the worker session, as for the other manager writes.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/Khan/genqlient/graphql"
+	"github.com/spf13/cobra"
+
+	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostmove"
+	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/hadron-memory/hadron-cli/internal/output"
+)
+
+// hostMoveDTO is move's --json. receipt is null on the target half.
+type hostMoveDTO struct {
+	Phase     string            `json:"phase"`
+	WorkerID  string            `json:"workerId"`
+	SessionID string            `json:"sessionId"`
+	From      string            `json:"from"`
+	To        string            `json:"to"`
+	Receipt   *hostmove.Receipt `json:"receipt"`
+	Worktree  *string           `json:"worktree"`
+	Launched  bool              `json:"launched"`
+}
+
+// Test seams: the parts of a move that touch this machine's processes and Orca.
+var (
+	hostMovePlatform = runtime.GOOS
+	hostMoveCensus   = func(ctx context.Context, dir string) (int, error) {
+		o, err := hostpoller.ProbeWorktreeAgents(ctx, dir)
+		if err != nil {
+			return 0, err
+		}
+		return len(o.PIDs), nil
+	}
+	hostMoveCallerInside = func(dir string) (bool, error) { return callerRunsIn(dir) }
+	hostMoveStop         = func(ctx context.Context, dir string) error {
+		stops, err := hostpoller.ExecHost{}.StopAgents(ctx, dir, func() (func(), bool) {
+			release, lerr := delivery.LockBinding(dir, 5*time.Second)
+			if lerr != nil {
+				return nil, false
+			}
+			return release, true
+		})
+		if err != nil {
+			return err
+		}
+		for _, s := range stops {
+			if !s.Stopped {
+				return fmt.Errorf("an agent process in the worktree was not stopped: %s", output.SafeLine(s.Detail, 300))
+			}
+		}
+		return nil
+	}
+	hostMoveLaunch = func(ctx context.Context, cfg *hostpoller.Config, spec hostpoller.OrcaLaunchSpec) error {
+		_, err := orcaLaunchFunc(cfg)(ctx, spec)
+		return err
+	}
+	hostMovePoll = 2 * time.Second
+)
+
+type hostMoveOptions struct {
+	from, to, config, workdir, fromWorkdir string
+	repo, baseBranch, branch, receipt      string
+	receiptOut                             string
+	idleTimeout, bindTimeout, opTimeout    time.Duration
+	yes                                    bool
+}
+
+func newCmdTeamHostMove(f *cmdutil.Factory) *cobra.Command {
+	var o hostMoveOptions
+	cmd := &cobra.Command{
+		Use:   "move <worker> --from <host-id> --to <host-id> --config <host.yaml> [--receipt <file|json>]",
+		Short: "Move a worker with an open session to another host",
+		Long: `Move a worker to another host and resume the SAME worker session there.
+The worker is never ended or restarted: this issues no worker.start and no
+worker.end.
+
+Run it twice, once on each host, with that host's own --config.
+
+1. ON THE --from HOST (no --receipt). In order: creates the worktree on the
+   target; removes the source assignment and assigns the target; waits until
+   the source agent is idle; stops it; and checks that no agent is left in the
+   worktree. Only then does it print a receipt.
+2. ON THE --to HOST, with --receipt. Launches the worker's agent in the target
+   worktree, which resumes its own session, and waits until the worktree is
+   bound to it.
+
+The second run launches nothing without the first run's receipt, so the two
+agents never run together. The receipt is what the source run observed; the
+target host cannot look at the source host itself.
+
+A run that fails keeps what it already did and is safe to run again.
+
+Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
+assignment would not stop the source from running the worker); both hosts
+joined to the App; the worker listed in each host's --config, with a
+launcher_profile on the target; and App management for the assignment writes.
+The session must be open. A session no longer live is given a resume claim
+just before the launch; it lasts 60 seconds, so if the agent binds later than
+that, write another (` + "`hadron team session resume-claim --session <id>`" + `).
+
+--repo is needed to create the target worktree when the target host does not
+already register --workdir, and --branch then defaults to
+<worker name>/<last part of --workdir>.
+
+Exit codes: 2 usage (including no --yes off a terminal); 4 not found, or this
+is not the host the worker runs on; 5 the platform or a host is not in a state
+the move can act on (agent busy or still running, session ended); 1 a step
+failed.`,
+		Example: `  # on orca1, the host the worker leaves
+  hadron team host move Jonas --from orca1 --to m1 --config ~/.config/hadron/host.yaml \
+    --repo hadron-memory/hadron-cli --receipt-out jonas-move.json
+  # copy jonas-move.json to m1, then on m1
+  hadron team host move Jonas --from orca1 --to m1 --config ~/.config/hadron/host.yaml --receipt jonas-move.json`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runHostMove(cmd, f, strings.TrimSpace(args[0]), o)
+		},
+	}
+	fl := cmd.Flags()
+	fl.StringVar(&o.from, "from", "", "id of the host the worker leaves (required)")
+	fl.StringVar(&o.to, "to", "", "id of the host the worker moves to (required)")
+	fl.StringVar(&o.config, "config", "", "this machine's host.yaml (required)")
+	fl.StringVar(&o.workdir, "workdir", "", "worktree name on the target (default: the name on the source)")
+	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, if its assignment is already removed")
+	fl.StringVar(&o.repo, "repo", "", "repo to create the target worktree from (source run)")
+	fl.StringVar(&o.baseBranch, "base-branch", "main", "branch the target worktree starts from (source run)")
+	fl.StringVar(&o.branch, "branch", "", "branch of the target worktree (source run; default <worker name>/<name>)")
+	fl.StringVar(&o.receipt, "receipt", "", "the source run's receipt, as a file or its JSON (target run)")
+	fl.StringVar(&o.receiptOut, "receipt-out", "", "also write the receipt to this file (source run)")
+	fl.DurationVar(&o.idleTimeout, "idle-timeout", 10*time.Minute, "how long to wait for the source agent to be idle")
+	fl.DurationVar(&o.opTimeout, "timeout", 2*time.Minute, "how long to wait for the target host to create the worktree")
+	fl.DurationVar(&o.bindTimeout, "bind-timeout", 3*time.Minute, "how long to wait for the launched agent to resume the session")
+	fl.BoolVarP(&o.yes, "yes", "y", false, "do not ask before stopping the source agent or launching")
+	return cmd
+}
+
+func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hostMoveOptions) error {
+	o.from, o.to = strings.TrimSpace(o.from), strings.TrimSpace(o.to)
+	o.workdir, o.fromWorkdir = strings.TrimSpace(o.workdir), strings.TrimSpace(o.fromWorkdir)
+	switch {
+	case workerRef == "":
+		return exitcode.Newf(exitcode.Usage, "worker reference is empty")
+	case o.from == "" || o.to == "" || strings.TrimSpace(o.config) == "":
+		return exitcode.Newf(exitcode.Usage, "--from, --to and --config are required")
+	case !hostSetupHostIDRe.MatchString(o.from) || !hostSetupHostIDRe.MatchString(o.to):
+		return exitcode.Newf(exitcode.Usage, "--from and --to are %s; the values given are not shown", hostIDRule)
+	case o.from == o.to:
+		return exitcode.Newf(exitcode.Usage, "--from and --to name the same host")
+	}
+	for flag, v := range map[string]string{"--workdir": o.workdir, "--from-workdir": o.fromWorkdir} {
+		if v != "" && !hostSetupToken(v) {
+			return exitcode.Newf(exitcode.Usage, "%s is %s; the value given is not shown", flag, hostSetupTokenRule)
+		}
+	}
+	for flag, v := range map[string]time.Duration{"--idle-timeout": o.idleTimeout, "--timeout": o.opTimeout, "--bind-timeout": o.bindTimeout} {
+		if v <= 0 {
+			return exitcode.Newf(exitcode.Usage, "%s must be a positive duration", flag)
+		}
+	}
+	var receipt *hostmove.Receipt
+	if cmd.Flags().Changed("receipt") {
+		r, err := readMoveReceipt(o.receipt)
+		if err != nil {
+			return err
+		}
+		receipt = &r
+	}
+	if hostMovePlatform != "linux" {
+		return exitcode.Newf(exitcode.Usage, "team host move needs Linux: it proves with a process census that no agent runs in a worktree")
+	}
+	cfg, err := hostpoller.LoadConfig(o.config)
+	if err != nil {
+		return exitcode.Newf(exitcode.Usage, "--config did not load: %v", err)
+	}
+	scope, client, err := hostSetupScope(cmd, f)
+	if err != nil {
+		return err
+	}
+	ctx := api.WithoutSession(cmd.Context())
+	row, err := resolveWorker(ctx, client, scope.Ref, workerRef)
+	if err != nil {
+		return err
+	}
+	m := &hostMover{f: f, o: o, cfg: cfg, client: client, appRef: scope.Ref, row: row}
+	ref, worker, ok := configWorker(cfg, row)
+	if !ok {
+		return exitcode.Newf(exitcode.NotFound, "--config lists no entry for this worker (by id, URN or name), so this host cannot run it")
+	}
+	m.ref, m.worker = ref, worker
+	move := hostmove.Move{AppID: row.AppId, WorkerID: row.Id, From: o.from, To: o.to}
+	half := "stop its agent on this host"
+	if receipt != nil {
+		half = "launch its agent on this host"
+	}
+	if err := cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.Name, 64), o.from, o.to, half)); err != nil {
+		return err
+	}
+	dto := hostMoveDTO{WorkerID: row.Id, From: o.from, To: o.to}
+	if receipt == nil {
+		r, err := hostmove.Source(ctx, move, m.sourceDeps())
+		if err != nil {
+			return moveError(err)
+		}
+		dto.Phase, dto.SessionID, dto.Receipt = "source", r.SessionID, &r
+		data, err := json.Marshal(r)
+		if err != nil {
+			return exitcode.Newf(exitcode.Error, "encoding the receipt: %v", err)
+		}
+		if o.receiptOut != "" {
+			if err := os.WriteFile(o.receiptOut, append(data, '\n'), 0o600); err != nil {
+				// The move is done this far: the receipt must still reach the person.
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: the receipt was not written to --receipt-out (%v); it is in the output below\n", err)
+			}
+		}
+		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. Now, on host %s:\n  hadron team host move %s --from %s --to %s --config <that host's host.yaml> --receipt '%s'\n",
+				o.to, row.Id, o.from, o.to, data)
+			return err
+		})
+	}
+	res, err := hostmove.Target(ctx, move, *receipt, m.targetDeps())
+	if err != nil {
+		return moveError(err)
+	}
+	dto.Phase, dto.SessionID, dto.Worktree, dto.Launched = "target", res.SessionID, &res.Dir, res.Launched
+	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+		verb := "launched and resumed"
+		if !res.Launched {
+			verb = "already resumed"
+		}
+		_, err := fmt.Fprintf(w, "✓ %s session %s in %s on host %s\n", verb, res.SessionID, res.Dir, o.to)
+		return err
+	})
+}
+
+// moveError gives hostmove's refusals their exit codes; anything else already
+// carries one, or is a failed step.
+func moveError(err error) error {
+	var refusal *hostmove.Error
+	if !errors.As(err, &refusal) {
+		var coded *exitcode.CodedError
+		if errors.As(err, &coded) {
+			return err
+		}
+		return exitcode.New(exitcode.Error, err)
+	}
+	code := exitcode.Conflict
+	switch refusal.Kind {
+	case hostmove.Usage:
+		code = exitcode.Usage
+	case hostmove.NotHere:
+		code = exitcode.NotFound
+	}
+	return exitcode.New(code, err)
+}
+
+func readMoveReceipt(v string) (hostmove.Receipt, error) {
+	var r hostmove.Receipt
+	data := []byte(strings.TrimSpace(v))
+	if len(data) == 0 {
+		return r, exitcode.Newf(exitcode.Usage, "--receipt is empty")
+	}
+	if data[0] != '{' {
+		raw, err := os.ReadFile(v) // #nosec G304 — the path the caller named
+		if err != nil {
+			return r, exitcode.Newf(exitcode.Usage, "reading --receipt: %v", err)
+		}
+		data = raw
+	}
+	if err := json.Unmarshal(data, &r); err != nil {
+		return r, exitcode.Newf(exitcode.Usage, "--receipt is not a move receipt: %v", err)
+	}
+	return r, nil
+}
+
+// configWorker is the host.yaml entry that names this worker.
+func configWorker(cfg *hostpoller.Config, row gen.WorkerFields) (string, hostpoller.WorkerConfig, bool) {
+	for ref, w := range cfg.Workers {
+		if ref == row.Id || strings.EqualFold(ref, row.Name) || (row.Urn != nil && strings.EqualFold(ref, *row.Urn)) {
+			return ref, w, true
+		}
+	}
+	return "", hostpoller.WorkerConfig{}, false
+}
+
+// callerRunsIn reports whether this process or any ancestor of it works in dir:
+// a move run by the agent it is about to stop would end half way.
+func callerRunsIn(dir string) (bool, error) {
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return false, err
+	}
+	for pid := os.Getpid(); pid > 1; {
+		cwd, err := os.Readlink(fmt.Sprintf("/proc/%d/cwd", pid))
+		if err == nil && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator))) {
+			return true, nil
+		}
+		stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid)) // #nosec G304
+		if err != nil {
+			return false, err
+		}
+		fields := strings.Fields(string(stat[strings.LastIndexByte(string(stat), ')')+1:]))
+		if len(fields) < 2 {
+			return false, fmt.Errorf("unreadable /proc/%d/stat", pid)
+		}
+		if _, err := fmt.Sscan(fields[1], &pid); err != nil {
+			return false, err
+		}
+	}
+	return false, nil
+}
+
+type hostMover struct {
+	f      *cmdutil.Factory
+	o      hostMoveOptions
+	cfg    *hostpoller.Config
+	client graphql.Client
+	appRef string
+	row    gen.WorkerFields
+	ref    string
+	worker hostpoller.WorkerConfig
+
+	// Read by the source preflight and used by the writes after it.
+	assignment    *moveAssignment
+	targetHasTree bool
+}
+
+type moveAssignment struct {
+	workdir, family        string
+	model, effort, account *string
+}
+
+func (m *hostMover) assignments(ctx context.Context, host string) (string, *moveAssignment, error) {
+	r, err := gen.TeamHostSetupWithProfile(ctx, m.client, m.appRef, &host)
+	if err != nil {
+		return "", nil, api.MapError(err)
+	}
+	if r == nil || r.HostSetup == nil {
+		return "", nil, exitcode.Newf(exitcode.Error, "the server answered without a host setup")
+	}
+	for _, a := range r.HostSetup.Assignments {
+		if a != nil && a.HostId == host && a.WorkerId == m.row.Id {
+			return string(r.HostSetup.Source), &moveAssignment{workdir: a.Workdir, family: a.Family, model: a.Model, effort: a.Effort, account: a.AccountProfile}, nil
+		}
+	}
+	return string(r.HostSetup.Source), nil, nil
+}
+
+func (m *hostMover) session(ctx context.Context, id string) (hostmove.Session, error) {
+	s, err := gen.GetTeamSession(ctx, m.client, id)
+	if err != nil {
+		return hostmove.Session{}, api.MapError(err)
+	}
+	if s == nil || s.Session == nil {
+		return hostmove.Session{}, exitcode.Newf(exitcode.NotFound, "the worker session was not found, or is not visible to you")
+	}
+	live, err := gen.GetBoundSessionLiveness(ctx, m.client, id)
+	if err != nil {
+		return hostmove.Session{}, api.MapError(err)
+	}
+	if live == nil || live.Session == nil {
+		return hostmove.Session{}, exitcode.Newf(exitcode.NotFound, "the worker session was not found, or is not visible to you")
+	}
+	out := hostmove.Session{Ended: s.Session.EndedAt != nil, Live: live.Session.IsLive}
+	if s.Session.WorkerId != nil {
+		out.WorkerID = *s.Session.WorkerId
+	}
+	return out, nil
+}
+
+func (m *hostMover) sourceTree() (string, error) {
+	token := m.o.fromWorkdir
+	if m.assignment != nil && token == "" {
+		token = m.assignment.workdir
+	}
+	if token == "" {
+		return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host; if an earlier run removed it, name the source worktree with --from-workdir")
+	}
+	return m.cfg.WorktreePath(token), nil
+}
+
+func (m *hostMover) sourceDeps() hostmove.SourceDeps {
+	return hostmove.SourceDeps{
+		Binding: func(ctx context.Context) (hostmove.Binding, error) {
+			_, a, err := m.assignments(ctx, m.o.from)
+			if err != nil {
+				return hostmove.Binding{}, err
+			}
+			m.assignment = a
+			dir, err := m.sourceTree()
+			if err != nil {
+				return hostmove.Binding{}, err
+			}
+			b := delivery.WorktreeBindingIdentity(dir)
+			return hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
+		},
+		Session:        m.session,
+		CallerInside:   func(_ context.Context, dir string) (bool, error) { return hostMoveCallerInside(dir) },
+		Preflight:      m.preflight,
+		CreateWorktree: m.createWorktree,
+		Unassign: func(ctx context.Context) error {
+			if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.from, Worker: m.row.Id}); err != nil {
+				return api.MapErrorKeepingCode(err)
+			}
+			return nil
+		},
+		Assign: func(ctx context.Context) error {
+			a, replace := m.assignment, true
+			_, err := gen.TeamHostAssignWithProfile(ctx, m.client, &gen.AssignHostWorkerInput{AppRef: m.appRef, HostId: m.o.to, Worker: m.row.Id,
+				Workdir: m.o.workdir, Family: a.family, Model: a.model, Effort: a.effort, AccountProfile: a.account, Replace: &replace})
+			if err != nil {
+				return api.MapErrorKeepingCode(err)
+			}
+			return nil
+		},
+		SourceStillRuns: func(ctx context.Context) (bool, error) {
+			r, err := gen.HostDesiredState(ctx, m.client, m.appRef, m.o.from)
+			if err != nil {
+				return false, api.MapError(err)
+			}
+			if r == nil || r.HostDesiredState == nil || r.HostDesiredState.HostId != m.o.from {
+				return false, exitcode.Newf(exitcode.Error, "the server answered without the source host's desired state")
+			}
+			for _, w := range r.HostDesiredState.Workers {
+				if w != nil && w.WorkerId == m.row.Id && w.Desired != nil && string(*w.Desired) == "RUNNING" {
+					return true, nil
+				}
+			}
+			return false, nil
+		},
+		WaitIdle: m.waitIdle,
+		Stop:     hostMoveStop,
+		Census:   hostMoveCensus,
+		Now:      func() string { return time.Now().UTC().Format(time.RFC3339) },
+	}
+}
+
+// preflight reads what the writes need and refuses a move that could not
+// finish, before the first of them.
+func (m *hostMover) preflight(ctx context.Context) error {
+	source, _, err := m.assignments(ctx, m.o.from)
+	if err != nil {
+		return err
+	}
+	if source != string(gen.HostSetupSourceServer) {
+		return exitcode.Newf(exitcode.Conflict, "the App's staffing source is not SERVER, so removing the source assignment would not stop the source host running the worker; nothing was changed")
+	}
+	_, there, err := m.assignments(ctx, m.o.to)
+	if err != nil {
+		return err
+	}
+	// A repeat run after the unassign has only the target's record to copy.
+	if m.assignment == nil {
+		m.assignment = there
+	}
+	if m.assignment == nil {
+		return exitcode.Newf(exitcode.NotFound, "the worker is assigned to neither host, so there is no assignment to move")
+	}
+	if m.o.workdir == "" {
+		m.o.workdir = m.assignment.workdir
+	}
+	hosts, _, err := readAllHosts(ctx, m.client, m.appRef)
+	if err != nil {
+		return err
+	}
+	for _, h := range hosts {
+		if h.HostID != m.o.to {
+			continue
+		}
+		if !h.Live {
+			return exitcode.Newf(exitcode.Conflict, "the target host has not checked in lately, so nothing was changed: start its poller")
+		}
+		for _, w := range h.Workers {
+			if w.WorkerID == m.row.Id {
+				m.targetHasTree = slices.Contains(w.Worktrees, m.o.workdir)
+				if !m.targetHasTree && strings.TrimSpace(m.o.repo) == "" {
+					return exitcode.Newf(exitcode.Usage, "the target host does not register the worktree yet: pass --repo (and --branch if the default is wrong) so it can be created")
+				}
+				return nil
+			}
+		}
+		return exitcode.Newf(exitcode.Conflict, "the target host does not register this worker, so nothing was changed: add the worker to its host.yaml")
+	}
+	return exitcode.Newf(exitcode.NotFound, "the target host is not registered with the App (see `hadron team host list`)")
+}
+
+func (m *hostMover) createWorktree(ctx context.Context) error {
+	if m.targetHasTree {
+		return nil
+	}
+	repo, label := strings.TrimSpace(m.o.repo), path.Base(m.o.workdir)
+	// The host names the new tree from the repo and the label; a --workdir it
+	// could not produce would be assigned and never exist.
+	if m.o.workdir != path.Base(repo)+"/"+label && m.o.workdir != repo+"/"+label {
+		return exitcode.Newf(exitcode.Usage, "--workdir must be <repo name>/<name> for the repo given by --repo")
+	}
+	branch := strings.TrimSpace(m.o.branch)
+	if branch == "" {
+		branch = strings.ToLower(m.row.Name) + "/" + label
+	}
+	raw, err := json.Marshal(map[string]string{"repo": repo, "baseBranch": m.o.baseBranch, "branchName": branch, "label": label})
+	if err != nil {
+		return err
+	}
+	args := json.RawMessage(raw)
+	resp, err := gen.IssueHostOperation(ctx, m.client, &gen.IssueHostOperationInput{AppRef: m.appRef, HostId: m.o.to, Worker: m.row.Id, Type: "worktree.create", Args: &args})
+	if err != nil {
+		return api.MapErrorKeepingCode(err)
+	}
+	if resp == nil || resp.IssueHostOperation == nil {
+		return exitcode.Newf(exitcode.Error, "server returned no host operation")
+	}
+	return m.awaitOperation(ctx, resp.IssueHostOperation.Id)
+}
+
+func (m *hostMover) awaitOperation(ctx context.Context, id string) error {
+	ctx, cancel := context.WithTimeout(ctx, m.o.opTimeout)
+	defer cancel()
+	host, worker := m.o.to, m.row.Id
+	for {
+		page, err := readHostOperations(ctx, m.client, m.appRef, &host, nil, &worker, nil, nil)
+		if err != nil {
+			return err
+		}
+		for _, op := range page.Items {
+			if op.ID != id {
+				continue
+			}
+			switch gen.HostOperationStatus(op.Status) {
+			case gen.HostOperationStatusSucceeded:
+				return nil
+			case gen.HostOperationStatusFailed:
+				return exitcode.Newf(exitcode.Error, "the target host could not create the worktree (operation %s); see `hadron team host ops --worker %s`", id, m.row.Id)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return exitcode.Newf(exitcode.Conflict, "the target host has not finished creating the worktree (operation %s); nothing else was changed, run this again", id)
+		case <-time.After(hostMovePoll):
+		}
+	}
+}
+
+// waitIdle returns once every agent terminal in dir shows an idle agent with an
+// empty composer, on two reads in a row. An agent with no readable Orca
+// terminal can not be proven idle, and is never stopped.
+func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
+	n, err := hostMoveCensus(ctx, dir)
+	if err != nil || n == 0 {
+		return err // nothing runs there: an earlier run already stopped it
+	}
+	bin := m.cfg.OrcaLaunch.OrcaBin
+	if bin == "" {
+		bin = m.cfg.Delivery.OrcaBin
+	}
+	if bin == "" {
+		bin = "orca"
+	}
+	orca := orcaterm.NewClient(orcaRunner(bin))
+	ctx, cancel := context.WithTimeout(ctx, m.o.idleTimeout)
+	defer cancel()
+	quiet := 0
+	for {
+		idle, err := agentsIdle(ctx, orca, dir)
+		if err != nil {
+			return err
+		}
+		if quiet++; !idle {
+			quiet = 0
+		}
+		if quiet >= 2 {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return exitcode.Newf(exitcode.Conflict, "the source agent was not proven idle within %s, so it was not stopped; the assignment has moved, run this again when it is idle", m.o.idleTimeout)
+		case <-time.After(hostMovePoll):
+		}
+	}
+}
+
+func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) (bool, error) {
+	terms, err := orca.List(ctx)
+	if err != nil {
+		return false, exitcode.Newf(exitcode.Conflict, "Orca's terminals could not be listed, so the source agent can not be proven idle: %v", err)
+	}
+	want, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return false, err
+	}
+	agents := 0
+	for _, t := range terms {
+		got, err := filepath.EvalSymlinks(t.WorktreePath)
+		if err != nil || got != want {
+			continue
+		}
+		sc := orca.ReadScreen(ctx, t.Handle)
+		family := orcaterm.ScreenAgentFamily(sc)
+		if family == "" {
+			family = t.Identity()
+		}
+		if family == "" {
+			continue // a shell
+		}
+		agents++
+		if state, _ := orcaterm.ReadComposer(sc, family); state != orcaterm.ComposerEmpty {
+			return false, nil
+		}
+		if live, _ := orcaterm.IdleProofAt(sc, family, time.Now()); live != orcaterm.Idle {
+			return false, nil
+		}
+	}
+	return agents > 0, nil
+}
+
+func (m *hostMover) targetDeps() hostmove.TargetDeps {
+	return hostmove.TargetDeps{
+		Session: m.session,
+		Assigned: func(ctx context.Context, host string) (bool, error) {
+			_, a, err := m.assignments(ctx, host)
+			if host == m.o.to && a != nil {
+				m.assignment = a
+			}
+			return a != nil, err
+		},
+		Worktree: func(context.Context) (string, *hostmove.Binding, error) {
+			dir := m.cfg.WorktreePath(m.assignment.workdir)
+			if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+				return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree is not on this machine; run this on the --to host with its own --config")
+			}
+			b := delivery.WorktreeBindingIdentity(dir)
+			if b.WorkerID == "" && b.SessionID == "" {
+				return dir, nil, nil
+			}
+			return dir, &hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
+		},
+		Census: hostMoveCensus,
+		ResumeClaim: func(ctx context.Context, id string) error {
+			if _, err := gen.CreateResumeClaim(ctx, m.client, id); err != nil {
+				return api.MapError(err)
+			}
+			return nil
+		},
+		Launch: func(ctx context.Context, dir string) error {
+			spec, err := hostpoller.MovedLaunchSpec(m.cfg, m.ref, m.row.Id, dir)
+			if err != nil {
+				return exitcode.Newf(exitcode.Usage, "%v", err)
+			}
+			if err := hostMoveLaunch(ctx, m.cfg, spec); err != nil {
+				return exitcode.Newf(exitcode.Error, "launching the agent failed: %v; run this again", err)
+			}
+			return nil
+		},
+		AwaitBinding: func(ctx context.Context, dir, sessionID string) error {
+			ctx, cancel := context.WithTimeout(ctx, m.o.bindTimeout)
+			defer cancel()
+			for {
+				if b := delivery.WorktreeBindingIdentity(dir); b.SessionID == sessionID && b.WorkerID == m.row.Id {
+					return nil
+				}
+				select {
+				case <-ctx.Done():
+					return exitcode.Newf(exitcode.Conflict, "the agent was launched but has not resumed session %s within %s: read its terminal. If the session is no longer live, write a claim (`hadron team session resume-claim --session %s`) and have it run `hadron team session start`", sessionID, m.o.bindTimeout, sessionID)
+				case <-time.After(hostMovePoll):
+				}
+			}
+		},
+	}
+}
