@@ -36,6 +36,7 @@ type backWorld struct {
 	source   moveMachine // only its tree is used: the joined host has no host.yaml
 	target   moveMachine
 	procs    *moveProcs
+	text     bool // run without --json
 }
 
 func newBackWorld(t *testing.T) *backWorld {
@@ -90,7 +91,7 @@ func (w *backWorld) run(args ...string) (string, error) {
 }
 
 func (w *backWorld) runWith(streams *output.IOStreams, out *bytes.Buffer, args ...string) (string, error) {
-	f := &cmdutil.Factory{IOStreams: streams, ServerFlag: w.url, AppFlag: "hrn:app:example.com:team", JSON: true}
+	f := &cmdutil.Factory{IOStreams: streams, ServerFlag: w.url, AppFlag: "hrn:app:example.com:team", JSON: !w.text}
 	c := newCmdTeamHostMove(f)
 	c.SetArgs(append([]string{moveWorkerURN, "--from", "orca1", "--to", "m1"}, args...))
 	c.SetContext(context.Background())
@@ -604,5 +605,50 @@ func TestHostMoveBackRefusesAReceiptOfTheWrongVersion3790(t *testing.T) {
 	_, err := w.run("--config", w.target.config, "--receipt", receipt, "--yes")
 	if exitcode.FromError(err) != exitcode.Usage || len(w.platform.writes()) != 0 {
 		t.Fatalf("err %v", err)
+	}
+}
+
+type refusingWriter struct{}
+
+func (refusingWriter) Write([]byte) (int, error) { return 0, errors.New("output closed") }
+
+// A receipt that cannot be printed ends the run before it reports anything, so
+// it says what it left, like every other early end.
+func TestHostMoveBackSourceWhoseOutputFailsSaysHowToUndo3790(t *testing.T) {
+	for name, text := range map[string]bool{"json": false, "text": true} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			w.text = text
+			streams, out, _ := output.Test()
+			streams.Out = refusingWriter{}
+			_, err := w.runWith(streams, out, "--report-for", "20ms", "--yes")
+			if err == nil || !strings.Contains(err.Error(), "output closed") || len(w.procs.stopped) != 1 {
+				t.Fatalf("err %v stopped %v", err, w.procs.stopped)
+			}
+			wantUndo(t, err)
+		})
+	}
+}
+
+// The commands a source run prints work from a shell with no binding: each
+// names the App and server this run used.
+func TestHostMoveBackCommandsNameTheAppAndServer3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.text = true
+	out, err := w.run("--report-for", "20ms", "--yes")
+	if err == nil {
+		t.Fatal("no error")
+	}
+	scope := " --app hrn:app:example.com:team --server " + cmdutil.ShellQuote(w.url)
+	for _, want := range []string{
+		"team host unassign wkr1 --host m1" + scope,
+		"team worker leave-alone wkr1 --off" + scope,
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in: %v", want, err)
+		}
+	}
+	if want := "team host move wkr1 --from orca1 --to m1" + scope + " --config host.yaml --receipt "; !strings.Contains(out, want) {
+		t.Errorf("missing %q in: %s", want, out)
 	}
 }

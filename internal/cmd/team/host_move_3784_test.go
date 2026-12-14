@@ -663,3 +663,29 @@ func TestCallerRunsInSeesItsOwnWorkingDirectory3784(t *testing.T) {
 		t.Fatalf("in = %v, %v", in, err)
 	}
 }
+
+// Moving back onto a host-file machine finds the binding the earlier move left.
+// The refusal names the file, and removing it is enough.
+func TestHostMoveBackOntoAHostFileHostNamesTheStaleBinding3790(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true}
+	srv := platform.serve(t)
+	target := newMoveMachine(t)
+	target.registered(t, "m1")
+	target.bind(t)
+	procs := seamMove(t, target.tree, stepIdle)
+	procs.agents = 0
+	procs.bindAs = func() { target.bind(t) }
+	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Add(-time.Minute).Format(time.RFC3339))
+
+	_, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes")
+	path := filepath.Join(target.tree, ".git", "hadron-team-session.json")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "remove "+cmdutil.ShellQuote(path)) || len(procs.launched) != 0 {
+		t.Fatalf("err %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes"); err != nil || len(procs.launched) != 1 {
+		t.Fatalf("after removing it: %v (%s)", err, platform.log())
+	}
+}
