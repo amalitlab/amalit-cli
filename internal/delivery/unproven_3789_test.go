@@ -297,27 +297,32 @@ func TestAnUnreadableUnprovenMemoryTypesNothing(t *testing.T) {
 	h.wantNoSend()
 }
 
-// Another process (team chat post) types unproven while this one remembers an
-// empty screen of a quiet terminal: the record waits for a fresh read.
+// A remembered screen never records an unproven line. The poller remembers this
+// quiet terminal showing an empty composer; another process (a team chat post)
+// then types the batch without proof, and the composer now holds a draft, with
+// Orca's output stamp unmoved. Without the fresh-read guard the poller reads
+// nothing, records the batch from its memory and acknowledges it.
 func TestARememberedEmptyScreenSettlesNothing(t *testing.T) {
 	h := newHarness(t)
 	h.orca.terms[0].LastOutputAt = "stamp-1"
 	poller, b := h.d, h.batch()
-	h.show(screen(claudeBusy))
+
+	h.show(screen(claudeBusy)) // empty composer, agent working
 	if o := h.deliver(b); o.Kind != Deferred {
 		t.Fatalf("outcome %+v", o)
 	}
-	h.restart()
+
+	h.restart() // the other process, over the same state directory
 	h.unprovenBatch(b)
+
 	h.d = poller
-	// The poller's next pass reads its remembered screen first, an empty
-	// composer. Only the fresh read after it shows this draft.
 	h.show(foreignDraft)
-	if o := h.deliver(b); o.Kind != Held || o.Reason != HoldDraft {
-		t.Fatalf("outcome %+v", o)
-	}
+	o := h.deliver(b)
 	if len(h.records()) != 0 || len(h.server.acks) != 0 {
 		t.Fatalf("settled on a remembered screen: %+v %+v", h.records(), h.server.acks)
+	}
+	if reads := h.orca.reads["term_j"]; reads != 1 || o.Reason != HoldDraft {
+		t.Fatalf("want one fresh read that holds the draft: reads %d, outcome %+v", reads, o)
 	}
 }
 
@@ -488,5 +493,22 @@ func TestAnUnprovenTypingIsListedOnce(t *testing.T) {
 	got, err := h.d.Unproven.list(workerID)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("list %+v (%v), want 2", got, err)
+	}
+}
+
+// Nor does it come back after a restart: a file that cannot be removed is
+// emptied where it is.
+func TestAnErasedLineStaysDueAfterARestartWhenItsMemoryCannotBeRemoved(t *testing.T) {
+	h := newHarness(t)
+	w := h.wake(tick("tk1", tickAt))
+	h.unprovenWake(w)
+	unseal := h.sealUnproven()
+	h.show(holdsLine(tickLine), screen(claudeIdle))
+	h.deliver(h.batch())
+	h.restart()
+	unseal()
+	h.show(screen(claudeIdle))
+	if o := h.deliverWake(w); o.Kind != Delivered {
+		t.Fatalf("the erased wake must be typed again: %+v", o)
 	}
 }
