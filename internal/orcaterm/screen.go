@@ -32,7 +32,12 @@ var (
 	// border on its own: see titledTop.
 	titledRule = regexp.MustCompile(`^(?:─{3,} | )[^\s─].* ─+` + jsSpace + `*$`)
 	bareClaude = regexp.MustCompile(`^❯` + jsSpace + `*$`)
-	leadSpace  = regexp.MustCompile(`^` + jsSpace + `*`)
+	// claudeTryHint is the composer line of a Claude Code session that has had
+	// no prompt yet: a dim example, `❯ Try "fix lint errors"` (cli#3852). Orca
+	// keeps dim text in the tail and reports no draft for it, while typed text
+	// is blanked from the tail and reported as the draft.
+	claudeTryHint = regexp.MustCompile(`^❯` + jsSpace + `Try "[^"]+"` + jsSpace + `*$`)
+	leadSpace     = regexp.MustCompile(`^` + jsSpace + `*`)
 )
 
 // squash collapses whitespace (NBSP included) to single spaces and trims.
@@ -197,6 +202,20 @@ func lastPromptLine(lines []string) int {
 //
 // Anything unrecognized is NOT empty.
 func PromptLineIsEmpty(lines []string, family string) bool {
+	return emptyPrompt(lines, family, bareClaude)
+}
+
+// showsTryHint reports a Claude composer that holds only the dim example hint
+// (cli#3852): PromptLineIsEmpty's proof with the hint in the bare `❯`'s place,
+// and no draft. Text a person typed in that shape arrives as the draft, so the
+// draft check is part of the proof, never left to the caller.
+func showsTryHint(sc *Screen, family string) bool {
+	return family == "claude" && sc.Draft == "" && emptyPrompt(sc.Tail, family, claudeTryHint)
+}
+
+// emptyPrompt is PromptLineIsEmpty with the pattern Claude's first box line
+// must match.
+func emptyPrompt(lines []string, family string, claudeLine *regexp.Regexp) bool {
 	switch family {
 	case "claude":
 		rules := ruleIndexes(lines)
@@ -205,7 +224,7 @@ func PromptLineIsEmpty(lines []string, family string) bool {
 		}
 		closing := rules[len(rules)-1]
 		box := lines[rules[len(rules)-2]+1 : closing]
-		if len(box) == 0 || !bareClaude.MatchString(box[0]) {
+		if len(box) == 0 || !claudeLine.MatchString(box[0]) {
 			return false
 		}
 		for _, l := range box[1:] {
@@ -328,7 +347,7 @@ func ReadComposer(sc *Screen, family string, ownPrefixes ...string) (state Compo
 		}
 		return ComposerDraft, ""
 	}
-	if PromptLineIsEmpty(sc.Tail, family) {
+	if PromptLineIsEmpty(sc.Tail, family) || showsTryHint(sc, family) {
 		return ComposerEmpty, ""
 	}
 	if isQuestion(sc.Tail) {
