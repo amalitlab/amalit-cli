@@ -47,6 +47,7 @@ type fakeOrca struct {
 	receipts []orcaterm.Receipt
 	listErr  error
 	onSend   func()
+	onRead   func()
 }
 
 func (f *fakeOrca) List(context.Context) ([]orcaterm.Terminal, error) {
@@ -56,6 +57,9 @@ func (f *fakeOrca) List(context.Context) ([]orcaterm.Terminal, error) {
 func (f *fakeOrca) ReadScreen(ctx context.Context, handle string) *orcaterm.Screen {
 	if ctx.Err() != nil {
 		return nil // a cancelled read fails, as a real call would
+	}
+	if hook := f.onRead; hook != nil {
+		hook()
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
