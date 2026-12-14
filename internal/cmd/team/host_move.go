@@ -28,12 +28,14 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
 	"github.com/hadron-memory/hadron-cli/internal/hostmove"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	"github.com/hadron-memory/hadron-cli/internal/output"
 )
+
+// A --from host that takes its workers from the platform (no --config there) is
+// hadron-cli#3790; host_move_back.go holds what only that case does.
 
 // hostMoveDTO is move's --json. receipt is null on the target half.
 type hostMoveDTO struct {
@@ -99,20 +101,22 @@ type hostMoveOptions struct {
 	repo, baseBranch, branch, receipt      string
 	receiptOut                             string
 	idleTimeout, bindTimeout, opTimeout    time.Duration
-	reportTimeout                          time.Duration
+	reportTimeout, reportFor               time.Duration
 	yes                                    bool
 }
 
 func newCmdTeamHostMove(f *cmdutil.Factory) *cobra.Command {
 	var o hostMoveOptions
 	cmd := &cobra.Command{
-		Use:   "move <worker> --from <host-id> --to <host-id> --config <host.yaml> [--receipt <file|json>]",
+		Use:   "move <worker> --from <host-id> --to <host-id> [--config <host.yaml>] [--receipt <file|json>]",
 		Short: "Move a worker with an open session to another host",
 		Long: `Move a worker to another host and resume the SAME worker session there.
 The worker is never ended or restarted: this issues no worker.start and no
 worker.end.
 
-Run it twice, once on each host, with that host's own --config.
+Run it twice, once on each host, with that host's own --config. A --from host
+that takes its workers from the platform (` + "`team host run`" + ` with no --config)
+has none: leave --config out there (see JOINED SOURCE below).
 
 1. ON THE --from HOST (no --receipt). In order: waits until the source agent
    is idle; creates the worktree on the target; assigns the target and removes
@@ -138,16 +142,30 @@ to add. A target
 run that launched the agent but saw no binding in time still prints its --json
 record ("launched": true) before it exits 5.
 
+JOINED SOURCE (--from run without --config). Such a host's report is refused
+once it is unassigned, so the order differs. This machine must hold the host
+credential ` + "`team host join`" + ` stored for --from. The first run creates the
+target worktree, assigns the target, marks the worker leave-alone so the
+source relaunches nothing, stops the idle agent, proves none is left, prints the
+receipt (--json: its one document) and then KEEPS RUNNING: it reports the empty
+worktree with the host's key until the worker is no longer assigned to --from,
+or --report-for passes (exit 5). Run the target step while it does. The target
+run waits for one of those reports, removes the source assignment, clears the
+mark the first run set and launches. A mark someone else set is left as it is.
+A target run that fails after removing the assignment is safe to run again on
+the same machine. If the first run ends without a takeover, run it again, or
+undo with ` + "`team worker leave-alone <worker> --off`" + `.
+
 Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
-registered with the App; the worker listed in each host's --config, with a
-launcher_profile on the target; and App management for the assignment writes.
-Each run's --config must be the one its host is registered with, as --from or
---to. The --from host must run ` + "`team host run`" + ` with --config. One that takes
-its workers from the platform (no --config) stops reporting a worker once
-unassigned, so a worker cannot be moved off it: it is refused before anything
-changes, judged from the --config poller's state file and this user's running
-pollers, and no agent is stopped unless a report arrives after the unassign.
+registered with the App; the worker listed in each --config given, with a
+launcher_profile on the target; and App management for the assignment and
+leave-alone writes.
+A --config given must be the one its host is registered with, as --from or
+--to. A --from run with --config is refused before anything changes when the
+host takes its workers from the platform (judged from the --config poller's
+state file and this user's running pollers): run it without --config. With
+--config, no agent is stopped unless a report arrives after the unassign.
 The source agent is stopped only when it is proven idle: every agent terminal
 in its worktree idle with an empty composer, and every agent process there the
 foreground process of one of those Orca terminals. An agent started outside
@@ -169,7 +187,12 @@ act on (agent busy or still running, session ended); 6 the prompt was declined;
   hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
     --repo hadron-memory/hadron-cli --receipt-out jonas-move.json
   # copy jonas-move.json to m1, then on m1
-  hadron team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json`,
+  hadron team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json
+  # back again: m1 takes its workers from the platform, so no --config there
+  hadron team host move Jonas --from m1 --to orca1 --repo hadron-memory/hadron-cli \
+    --receipt-out jonas-back.json
+  # while that runs, on orca1
+  hadron team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runHostMove(cmd, f, strings.TrimSpace(args[0]), o)
@@ -178,7 +201,7 @@ act on (agent busy or still running, session ended); 6 the prompt was declined;
 	fl := cmd.Flags()
 	fl.StringVar(&o.from, "from", "", "id of the host the worker leaves (required)")
 	fl.StringVar(&o.to, "to", "", "id of the host the worker moves to (required)")
-	fl.StringVar(&o.config, "config", "", "this machine's host.yaml (required)")
+	fl.StringVar(&o.config, "config", "", "this machine's host.yaml; leave it out only on a --from host that runs without one")
 	fl.StringVar(&o.workdir, "workdir", "", "worktree name on the target (default: the name on the source)")
 	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, if its assignment is already removed")
 	fl.StringVar(&o.repo, "repo", "", "repo to create the target worktree from (source run)")
@@ -188,6 +211,7 @@ act on (agent busy or still running, session ended); 6 the prompt was declined;
 	fl.StringVar(&o.receiptOut, "receipt-out", "", "also write the receipt to this file (source run)")
 	fl.DurationVar(&o.idleTimeout, "idle-timeout", 10*time.Minute, "how long to wait for the source agent to be idle")
 	fl.DurationVar(&o.reportTimeout, "report-timeout", 5*time.Minute, "how long to wait for a new terminal report from the source host")
+	fl.DurationVar(&o.reportFor, "report-for", 30*time.Minute, "how long a source run without --config reports while waiting for the target run")
 	fl.DurationVar(&o.opTimeout, "timeout", 2*time.Minute, "how long to wait for the target host to create the worktree")
 	fl.DurationVar(&o.bindTimeout, "bind-timeout", 3*time.Minute, "how long to wait for the launched agent to resume the session")
 	fl.BoolVarP(&o.yes, "yes", "y", false, "do not ask before stopping the source agent or launching")
@@ -200,8 +224,8 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 	switch {
 	case workerRef == "":
 		return exitcode.Newf(exitcode.Usage, "worker reference is empty")
-	case o.from == "" || o.to == "" || strings.TrimSpace(o.config) == "":
-		return exitcode.Newf(exitcode.Usage, "--from, --to and --config are required")
+	case o.from == "" || o.to == "":
+		return exitcode.Newf(exitcode.Usage, "--from and --to are required")
 	case !hostSetupHostIDRe.MatchString(o.from) || !hostSetupHostIDRe.MatchString(o.to):
 		return exitcode.Newf(exitcode.Usage, "--from and --to are %s; the values given are not shown", hostIDRule)
 	case o.from == o.to:
@@ -212,13 +236,13 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 			return exitcode.Newf(exitcode.Usage, "%s is %s; the value given is not shown", flag, hostSetupTokenRule)
 		}
 	}
-	for flag, v := range map[string]time.Duration{"--idle-timeout": o.idleTimeout, "--timeout": o.opTimeout, "--bind-timeout": o.bindTimeout, "--report-timeout": o.reportTimeout} {
+	for flag, v := range map[string]time.Duration{"--idle-timeout": o.idleTimeout, "--timeout": o.opTimeout, "--bind-timeout": o.bindTimeout, "--report-timeout": o.reportTimeout, "--report-for": o.reportFor} {
 		if v <= 0 {
 			return exitcode.Newf(exitcode.Usage, "%s must be a positive duration", flag)
 		}
 	}
 	// `--workdir="$VAR"` with VAR unset must not mean "the default".
-	for _, flag := range []string{"workdir", "from-workdir", "repo", "branch", "base-branch", "receipt-out"} {
+	for _, flag := range []string{"config", "workdir", "from-workdir", "repo", "branch", "base-branch", "receipt-out"} {
 		if v, err := cmd.Flags().GetString(flag); err == nil && cmd.Flags().Changed(flag) && strings.TrimSpace(v) == "" {
 			return exitcode.Newf(exitcode.Usage, "--%s was given empty (an unset variable?); leave it out for the default", flag)
 		}
@@ -231,12 +255,25 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		}
 		receipt = &r
 	}
+	// joined: the source half on a host that has no host.yaml.
+	joined := receipt == nil && strings.TrimSpace(o.config) == ""
+	switch {
+	case receipt != nil && strings.TrimSpace(o.config) == "":
+		return exitcode.Newf(exitcode.Usage, "--config is required with --receipt: the target host's host.yaml")
+	case !joined && cmd.Flags().Changed("report-for"):
+		return exitcode.Newf(exitcode.Usage, "--report-for is for the source run without --config, the only one that keeps reporting")
+	case joined && o.fromWorkdir != "":
+		return exitcode.Newf(exitcode.Usage, "--from-workdir does not apply to a source run without --config: its assignment stays, and names the worktree")
+	}
 	if hostMovePlatform != "linux" {
 		return exitcode.Newf(exitcode.Usage, "team host move needs Linux: it proves with a process census that no agent runs in a worktree")
 	}
-	cfg, err := hostpoller.LoadConfig(o.config)
-	if err != nil {
-		return exitcode.Newf(exitcode.Usage, "--config did not load: %v", err)
+	var cfg *hostpoller.Config
+	var err error
+	if !joined {
+		if cfg, err = hostpoller.LoadConfig(o.config); err != nil {
+			return exitcode.Newf(exitcode.Usage, "--config did not load: %v", err)
+		}
 	}
 	scope, client, err := hostSetupScope(cmd, f)
 	if err != nil {
@@ -248,15 +285,26 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		return err
 	}
 	m := &hostMover{f: f, o: o, cfg: cfg, client: client, appRef: scope.Ref, row: row}
-	ref, worker, ok := configWorker(cfg, row)
-	if !ok {
-		return exitcode.Newf(exitcode.NotFound, "--config lists no entry for this worker (by id, URN or name), so this host cannot run it")
+	if joined {
+		if m.hostClient, err = joinedHostClient(f, row.AppId, o.from); err != nil {
+			return err
+		}
+	} else {
+		ref, worker, ok := configWorker(cfg, row)
+		if !ok {
+			return exitcode.Newf(exitcode.NotFound, "--config lists no entry for this worker (by id, URN or name), so this host cannot run it")
+		}
+		m.ref, m.worker = ref, worker
 	}
-	m.ref, m.worker = ref, worker
 	move := hostmove.Move{AppID: row.AppId, WorkerID: row.Id, From: o.from, To: o.to}
 	half := "create its worktree there, move its assignment and stop its agent on this host"
 	if receipt != nil {
 		half = "launch its agent on this host"
+		if receipt.SourceAssigned {
+			half = "remove its assignment to the source host and launch its agent on this host"
+		}
+	} else if joined {
+		half = "create its worktree there, assign it, hold it leave-alone here and stop its agent on this host"
 	}
 	m.confirm = func(context.Context) error {
 		return cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.Name, 64), o.from, o.to, half))
@@ -267,7 +315,11 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 	}
 	dto := hostMoveDTO{WorkerID: row.Id, From: o.from, To: o.to}
 	if receipt == nil {
-		r, err := hostmove.Source(ctx, move, m.sourceDeps())
+		deps := m.sourceDeps()
+		if joined {
+			deps.Hold = m.hold
+		}
+		r, err := hostmove.Source(ctx, move, deps)
 		if err != nil {
 			return moveError(err)
 		}
@@ -282,13 +334,25 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: the receipt was not written to --receipt-out (%v); it is in the output below\n", err)
 			}
 		}
-		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. Now, on host %s:\n  hadron team host move %s --from %s --to %s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses)\n",
-				o.to, row.Id, o.from, o.to, data)
+		if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			now := "Now"
+			if joined {
+				now = "While this command keeps running"
+			}
+			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. %s, on host %s:\n  hadron team host move %s --from %s --to %s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses)\n",
+				now, o.to, row.Id, o.from, o.to, data)
 			return err
-		})
+		}); err != nil {
+			return err
+		}
+		if joined {
+			if err := m.reportUntilTaken(ctx); err != nil {
+				return moveError(err)
+			}
+		}
+		return nil
 	}
-	res, err := hostmove.Target(ctx, move, *receipt, m.targetDeps())
+	res, err := hostmove.Target(ctx, move, *receipt, m.targetDeps(*receipt))
 	dto.Phase, dto.SessionID, dto.Worktree, dto.Launched = "target", res.SessionID, &res.Dir, res.Launched
 	if err != nil {
 		// The agent runs even though it never bound: a --json caller keeps the record.
@@ -395,6 +459,8 @@ type hostMover struct {
 	row    gen.WorkerFields
 	ref    string
 	worker hostpoller.WorkerConfig
+	// hostClient speaks with the joined source host's own key; nil otherwise.
+	hostClient graphql.Client
 
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment
@@ -461,7 +527,13 @@ func (m *hostMover) sourceToken() string {
 func (m *hostMover) sourceTree() (string, error) {
 	token := m.sourceToken()
 	if token == "" {
+		if m.hostClient != nil {
+			return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host, so there is nothing to move off it")
+		}
 		return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host; if an earlier run removed it, name the source worktree with --from-workdir")
+	}
+	if m.hostClient != nil {
+		return "", nil // Orca names the tree: joinedTree
 	}
 	return m.cfg.WorktreePath(token), nil
 }
@@ -480,6 +552,11 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 			dir, err := m.sourceTree()
 			if err != nil {
 				return hostmove.Binding{}, err
+			}
+			if m.hostClient != nil {
+				if dir, err = m.joinedTree(ctx); err != nil {
+					return hostmove.Binding{}, err
+				}
 			}
 			b := delivery.WorktreeBindingIdentity(dir)
 			return hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
@@ -579,7 +656,7 @@ func (m *hostMover) waitReport(ctx context.Context, deadline time.Time) error {
 // still arrives then. Both local facts are needed: the --config poller saved --from as its own host id, and
 // no poller here runs without --config (a host moved to the platform keeps its old state file).
 func (m *hostMover) sourceRunsFromConfig() error {
-	const why = "a host that takes its workers from the platform stops reporting a worker once it is unassigned, so the target could never prove the agent gone; nothing was changed"
+	const why = "a host that takes its workers from the platform stops reporting a worker once it is unassigned: move off it by running this without --config; nothing was changed"
 	state, err := hostpoller.LoadState(m.cfg.StateFile)
 	if err != nil {
 		return exitcode.Newf(exitcode.Error, "the --config poller's state file did not load: %v", err)
@@ -596,8 +673,11 @@ func (m *hostMover) sourceRunsFromConfig() error {
 // preflight reads what the writes need and refuses a move that could not
 // finish, before the first of them.
 func (m *hostMover) preflight(ctx context.Context) error {
-	if err := m.sourceRunsFromConfig(); err != nil {
-		return err
+	joined := m.hostClient != nil
+	if !joined {
+		if err := m.sourceRunsFromConfig(); err != nil {
+			return err
+		}
 	}
 	source, onSource, err := m.assignments(ctx, m.o.from)
 	if err != nil {
@@ -624,6 +704,11 @@ func (m *hostMover) preflight(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if joined {
+		if err := m.sourceCanReport(ctx, hosts); err != nil {
+			return err
+		}
+	}
 	for _, h := range hosts {
 		if h.HostID != m.o.to {
 			continue
@@ -633,7 +718,7 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		}
 		for _, w := range h.Workers {
 			if w.WorkerID == m.row.Id {
-				if onSource != nil {
+				if onSource != nil && !joined {
 					if err := m.sourceReports(ctx); err != nil {
 						return err
 					}
@@ -808,9 +893,9 @@ func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) ([]strin
 	return handles, nil
 }
 
-func (m *hostMover) targetDeps() hostmove.TargetDeps {
+func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
 	reportDeadline := m.reportClock()
-	return hostmove.TargetDeps{
+	d := hostmove.TargetDeps{
 		Here: func(context.Context) error {
 			state, err := hostpoller.LoadState(m.cfg.StateFile)
 			if err != nil {
@@ -892,15 +977,8 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			}
 		},
 	}
-}
-
-// Seams of the reverse move (cli#3790); the stubs make its pins fail, not fail to compile.
-var (
-	hostMoveFacts       = func() *hostfacts.Facts { return hostfacts.New(nil) }
-	hostMoveReportEvery = 10 * time.Second
-)
-
-// backHoldReason is the leave-alone reason this command writes, matched exactly before it clears a mark.
-func backHoldReason(from, sessionID string) string {
-	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
+	if r.SourceAssigned {
+		m.takeOverDeps(&d)
+	}
+	return d
 }
