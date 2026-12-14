@@ -35,6 +35,10 @@ type hostDoctorEnv struct {
 	ShellEnv     []string
 }
 
+// DoctorProcRoot is where doctor looks for running host pollers. Exported for
+// the command tests, which must not judge the pollers of their own machine.
+var DoctorProcRoot = "/proc"
+
 var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEnv {
 	env := hostDoctorEnv{
 		Facts:        hostfacts.New(nil),
@@ -50,7 +54,7 @@ var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEn
 	}
 	if runtime.GOOS == "linux" {
 		env.DaemonScopes, env.ShellEnv = listDaemonScopes, os.Environ()
-		env.Pollers = func() []hostPollerProcess { return runningHostPollers("/proc") }
+		env.Pollers = func() []hostPollerProcess { return runningHostPollers(DoctorProcRoot) }
 	}
 	return env
 }

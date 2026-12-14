@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
@@ -65,6 +66,10 @@ func newDoctorHost3236(t *testing.T, withOrca bool, programs ...string) *doctorH
 			t.Fatal(err)
 		}
 	}
+	// No running poller of this machine is part of the fixture (cli#3783).
+	procRoot, was := filepath.Join(root, "proc"), team.DoctorProcRoot
+	team.DoctorProcRoot = procRoot
+	t.Cleanup(func() { team.DoctorProcRoot = was })
 	t.Setenv("HOME", h.home)
 	t.Setenv("PATH", h.bin)
 	t.Setenv("XDG_CONFIG_HOME", h.cfg)

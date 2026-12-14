@@ -103,3 +103,15 @@ func TestFailedHostReadIsNamedOnce3783(t *testing.T) {
 	passes3783(t, f, 3)
 	wantLines3783(t, *lines, " RELAUNCH_UNPROVEN_HOST_READ")
 }
+
+// A host-wide outage ends every worker's episode: after it each is named anew.
+func TestAHostOutageReopensEveryWorkersEpisode3783(t *testing.T) {
+	p := &Poller{}
+	if !p.sayUnproven("w", "s", hostrelaunch.UnprovenBinding) || p.sayUnproven("w", "s", hostrelaunch.UnprovenBinding) {
+		t.Fatal("a worker's proof is said once")
+	}
+	p.logHostUnproven(hostrelaunch.UnprovenUserBus)
+	if !p.sayUnproven("w", "s", hostrelaunch.UnprovenBinding) {
+		t.Fatal("after a host outage the worker's missing proof is news")
+	}
+}

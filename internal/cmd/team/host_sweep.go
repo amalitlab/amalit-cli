@@ -51,7 +51,9 @@ sweep timer. Managed-daemon preflight is shared with the poller's
 relaunch loop (every worker launches through Orca). A missing daemon scope or
 an unreachable terminal list records ORCA_DOWN skips and queues nothing; unreadable or ambiguous readiness
 records a RELAUNCH_UNPROVEN_* code naming the missing proof (_USER_BUS, _SYSTEMD,
-_DAEMON_SCOPE). The poller reports the first outage once and replays its
+or _DAEMON_SCOPE for several scopes). ORCA_DOWN is what is recorded; for the same
+outage the poller's own line names RELAUNCH_UNPROVEN_DAEMON_SCOPE (no scope) or
+RELAUNCH_UNPROVEN_TERMINAL_LIST, and ` + "`team host doctor`" + ` judges the scope. The poller reports the first outage once and replays its
 token until confirmed, backing off while the server's sweep-run records are
 unavailable; it records only applied/failed passes, so this one-minute
 command records the quiet passes. A failed record does not change the

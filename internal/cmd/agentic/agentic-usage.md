@@ -5071,7 +5071,10 @@ tick; lock conflicts exit5 without service restart (RestartPreventExitStatus=2 5
 Missing records remain visible to the stale
 alarm. The failure logger is resolved from PATH at install time. Missing scope/unreachable
 list is ORCA_DOWN; unreadable or ambiguous proof is RELAUNCH_UNPROVEN_USER_BUS,
-_SYSTEMD or _DAEMON_SCOPE (cli#3783). The sweep queues nothing in either case and
+_SYSTEMD or _DAEMON_SCOPE (several scopes) (cli#3783). ORCA_DOWN is what is
+recorded; for the same outage the poller's own line names
+RELAUNCH_UNPROVEN_DAEMON_SCOPE (no scope) or RELAUNCH_UNPROVEN_TERMINAL_LIST,
+and `team host doctor` judges the scope. The sweep queues nothing in either case and
 records skipped metadata on every run. The poller owns the
 first failed outage report and persistent replay token. Only applied/failed
 C5 passes write S10; empty, OBSERVE and skip-only passes write nothing. The

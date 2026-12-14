@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
@@ -47,6 +48,8 @@ func TestDoctorFlagsAPollerWithNoUserBus3783(t *testing.T) {
 	if err := os.Unsetenv("DBUS_SESSION_BUS_ADDRESS"); err != nil {
 		t.Fatal(err)
 	}
+	// This one reads a real process from the real /proc.
+	team.DoctorProcRoot = "/proc"
 	pid := pollerWithoutBus3783(t)
 
 	out, code, _ := doctor3236(t, nil, "--json")
@@ -103,5 +106,19 @@ func TestDoctorTestsDoNotReadThisMachinesPollers3783(t *testing.T) {
 
 	if out, code, _ := doctor3236(t, nil, "--json"); code != 0 {
 		t.Fatalf("exit %d: the fixture read a process of this machine\n%s", code, out)
+	}
+}
+
+// With no Orca the two facts are UNKNOWN and the exit stays Orca's own 10.
+func TestDoctorWithoutOrcaDoesNotJudgeTheRelaunchFacts3783(t *testing.T) {
+	newDoctorHost3236(t, false, "claude")
+	out, code, _ := doctor3236(t, nil, "--json")
+	if code != exitcode.OrcaUnreachable {
+		t.Fatalf("exit %d, want 10\n%s", code, out)
+	}
+	for _, name := range []string{"user bus", "orca daemon scope"} {
+		if f := facts3783(t, out)[name]; f["status"] != "UNKNOWN" {
+			t.Errorf("%s = %v", name, f)
+		}
 	}
 }
