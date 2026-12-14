@@ -19,6 +19,28 @@ import (
 	"errors"
 )
 
+// Kind says what sort of refusal an Error is, so the command picks its exit code.
+type Kind int
+
+const (
+	// Usage: the command was run or given something wrong.
+	Usage Kind = iota + 1
+	// NotHere: this machine does not hold what the half needs.
+	NotHere
+	// Conflict: the platform or the host is not in a state the move can act on.
+	Conflict
+)
+
+// Error is a refusal of this package's own.
+type Error struct {
+	Kind Kind
+	Msg  string
+}
+
+func (e *Error) Error() string { return e.Msg }
+
+func refuse(k Kind, msg string) error { return &Error{Kind: k, Msg: msg} }
+
 // ReceiptVersion is the shape of Receipt this CLI writes and accepts.
 const ReceiptVersion = 1
 
@@ -103,10 +125,133 @@ type Result struct {
 	Launched bool
 }
 
-var errNotBuilt = errors.New("hostmove: not built")
-
-// Source runs steps 1 to 3 on the host the worker leaves.
-func Source(context.Context, Move, SourceDeps) (Receipt, error) { return Receipt{}, errNotBuilt }
+// Source runs steps 1 to 3 on the host the worker leaves. Everything that can
+// be refused is refused before the first write. A failure after a write
+// leaves what was done in place and issues no receipt; every write is safe to
+// repeat, so the remedy is to run the same command again.
+func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
+	var none Receipt
+	b, err := d.Binding(ctx)
+	if err != nil {
+		return none, err
+	}
+	// The binding is what proves this is the host the worker leaves: a census
+	// that finds no agent on some other machine would prove nothing.
+	if b.WorkerID != m.WorkerID || b.SessionID == "" {
+		return none, refuse(NotHere, "the worktree here is not bound to this worker's session, so this is not the host it runs on (or name its worktree)")
+	}
+	if err := openSession(ctx, d.Session, m, b.SessionID); err != nil {
+		return none, err
+	}
+	inside, err := d.CallerInside(ctx, b.Dir)
+	if err != nil {
+		return none, err
+	}
+	if inside {
+		return none, refuse(Usage, "this command runs inside the agent it would stop; run it from a shell outside that worktree")
+	}
+	for _, step := range []func(context.Context) error{d.Preflight, d.CreateWorktree, d.Unassign, d.Assign} {
+		if err := step(ctx); err != nil {
+			return none, err
+		}
+	}
+	// The unassign is what keeps the source from bringing the agent back, so it
+	// is read back before anything is stopped.
+	runs, err := d.SourceStillRuns(ctx)
+	if err != nil {
+		return none, err
+	}
+	if runs {
+		return none, refuse(Conflict, "the platform still has the source host running this worker after the unassign, so its relaunch could bring the agent back; nothing was stopped")
+	}
+	if err := d.WaitIdle(ctx, b.Dir); err != nil {
+		return none, err
+	}
+	stopErr := d.Stop(ctx, b.Dir)
+	// The census decides, not the stop's own report.
+	n, err := d.Census(ctx, b.Dir)
+	if err != nil {
+		return none, errors.Join(stopErr, err)
+	}
+	if n != 0 {
+		return none, errors.Join(stopErr, refuse(Conflict, "an agent still runs in the source worktree, so the target must not resume"))
+	}
+	return Receipt{Version: ReceiptVersion, AppID: m.AppID, WorkerID: m.WorkerID, SessionID: b.SessionID,
+		From: m.From, To: m.To, StoppedAt: d.Now()}, nil
+}
 
 // Target runs step 4 on the host the worker moves to.
-func Target(context.Context, Move, Receipt, TargetDeps) (Result, error) { return Result{}, errNotBuilt }
+func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error) {
+	var none Result
+	if r.Version != ReceiptVersion || r.AppID != m.AppID || r.WorkerID != m.WorkerID || r.From != m.From || r.To != m.To || r.SessionID == "" || r.StoppedAt == "" {
+		return none, refuse(Usage, "the receipt is not the source run's receipt for this App, worker, --from and --to")
+	}
+	if err := openSession(ctx, d.Session, m, r.SessionID); err != nil {
+		return none, err
+	}
+	// A receipt outlives its move. If the worker was since put back on the
+	// source, an agent may run there again.
+	back, err := d.Assigned(ctx, m.From)
+	if err != nil {
+		return none, err
+	}
+	if back {
+		return none, refuse(Conflict, "the worker is still assigned to the source host (or was put back): run the source step again")
+	}
+	here, err := d.Assigned(ctx, m.To)
+	if err != nil {
+		return none, err
+	}
+	if !here {
+		return none, refuse(Conflict, "the worker is not assigned to the target host: run the source step again")
+	}
+	dir, bound, err := d.Worktree(ctx)
+	if err != nil {
+		return none, err
+	}
+	if bound != nil {
+		if bound.WorkerID == m.WorkerID && bound.SessionID == r.SessionID {
+			return Result{SessionID: r.SessionID, Dir: dir}, nil
+		}
+		return none, refuse(Conflict, "the target worktree is bound to another worker or session")
+	}
+	n, err := d.Census(ctx, dir)
+	if err != nil {
+		return none, err
+	}
+	if n != 0 {
+		return none, refuse(Conflict, "an agent already runs in the target worktree and has not bound the session")
+	}
+	// Read again: a claim is only needed, and only lasts long enough, for a
+	// session the server no longer counts as live.
+	s, err := d.Session(ctx, r.SessionID)
+	if err != nil {
+		return none, err
+	}
+	if !s.Live {
+		if err := d.ResumeClaim(ctx, r.SessionID); err != nil {
+			return none, err
+		}
+	}
+	if err := d.Launch(ctx, dir); err != nil {
+		return none, err
+	}
+	if err := d.AwaitBinding(ctx, dir, r.SessionID); err != nil {
+		return none, err
+	}
+	return Result{SessionID: r.SessionID, Dir: dir, Launched: true}, nil
+}
+
+func openSession(ctx context.Context, read func(context.Context, string) (Session, error), m Move, id string) error {
+	s, err := read(ctx, id)
+	if err != nil {
+		return err
+	}
+	if s.Ended {
+		return refuse(Conflict, "the worker's session has ended, so there is nothing to move: start the worker on the target instead")
+	}
+	if s.WorkerID != m.WorkerID {
+		return refuse(Conflict, "the session in question belongs to another worker")
+	}
+	return nil
+}
