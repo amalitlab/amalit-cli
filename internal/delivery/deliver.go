@@ -578,7 +578,20 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 			ev.needFresh = true
 			return "", Outcome{}, false
 		}
-		if orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text) && !d.marked(r.WorkerID) {
+		current := orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text)
+		var pending []unprovenTyping
+		if current {
+			// Unread, the memory cannot say whether backspaces are on the
+			// way for this line: no key is sent.
+			var err error
+			if pending, err = d.Unproven.list(r.WorkerID); err != nil {
+				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unreadable", Terminal: term.Handle}), false
+			}
+		}
+		// A line we set out to erase is not submitted with Enter: the
+		// backspaces may be buffered ahead of it, and Enter reports no turn.
+		// It is erased again and typed afresh (cli#3806).
+		if current && !slices.ContainsFunc(pending, erasing) {
 			// Our current text is already typed: submit it, never retype.
 			if !d.Caps.EnterOnly[family] {
 				return "", l.hold(HoldNotSubmitted, term.Handle), false
@@ -636,15 +649,6 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 		_ = d.settle(r.WorkerID, pending, d.Now())
 	}
 	return term.Handle, Outcome{}, true
-}
-
-// marked says whether a line in the composer may have backspaces on the way:
-// Enter could then submit nothing, and reports no turn to tell. Such a line is
-// erased and typed afresh (cli#3806). A memory that cannot be read says the
-// same.
-func (d *Deliverer) marked(workerID string) bool {
-	pending, err := d.Unproven.list(workerID)
-	return err != nil || slices.ContainsFunc(pending, erasing)
 }
 
 // clearOwn empties a composer holding our own OLDER leftover with

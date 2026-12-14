@@ -207,6 +207,10 @@ record written from it then is.
   delivered: the backspaces may be buffered ahead of it, and Enter reports no
   turn. It is erased again and typed afresh. A file that cannot be removed is
   emptied in place; if that fails too the mark is still in it.
+- **The retype assumes Orca applies sends to one terminal in order.** That is
+  not verified, and Orca offers no barrier. A clear whose receipt was lost and
+  that landed only after a later read and send could cut into the fresh line.
+  Any line typed after a lost clear has that exposure, this one included.
 - **The mark covers a poller that dies, not a machine that does.** The file is
   synced and renamed, its directory is not. A power loss takes the composer
   with it, which is the accepted cost below with or without a mark.
@@ -214,8 +218,8 @@ record written from it then is.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,
   `records-unwritable`). A damaged file, `delivery/unproven/<worker>.json`, is
-  left for a person to remove (clearing our own line from the composer removes
-  it too).
+  left for a person to remove (clearing our own line, to type a different one,
+  removes it too). While that line is the one being delivered, no key is sent.
 - **Crash window:** the write follows the send's return, and an observed send
   waits for submission first: a poller killed in that time has no memory of a
   line Orca may already hold. The in-memory fallback ends with the process, a
