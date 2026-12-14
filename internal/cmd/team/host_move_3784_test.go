@@ -354,12 +354,22 @@ func (m moveMachine) bind(t *testing.T) {
 }
 
 type moveProcs struct {
+	// mu guards the fields the fakes write on the source run's goroutine while
+	// the test goroutine reads them (cli#3834); read stopped through stoppedDirs.
+	mu     sync.Mutex
 	agents int
 	// platformPollers are running `team host run` processes with no --config.
 	platformPollers []int
 	stopped         []string
 	launched        []hostpoller.OrcaLaunchSpec
 	bindAs          func()
+}
+
+// stoppedDirs is a copy of stopped, read under the fakes' lock.
+func (p *moveProcs) stoppedDirs() []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]string(nil), p.stopped...)
 }
 
 func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
@@ -373,12 +383,18 @@ func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
 	})
 	hostMovePlatform, hostMovePoll = "linux", time.Millisecond
 	hostMovePlatformPollers = func() ([]int, error) { return p.platformPollers, nil }
-	hostMoveCensus = func(context.Context, string) (int, error) { return p.agents, nil }
+	hostMoveCensus = func(context.Context, string) (int, error) {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return p.agents, nil
+	}
 	hostMoveCallerInside = func(string) (bool, error) { return false, nil }
 	hostMoveOwners = func(context.Context, string) ([]hostpoller.AgentTerminal, error) {
 		return []hostpoller.AgentTerminal{{PID: 7, Handle: "term_iris"}}, nil
 	}
 	hostMoveStop = func(_ context.Context, dir string) error {
+		p.mu.Lock()
+		defer p.mu.Unlock()
 		p.stopped, p.agents = append(p.stopped, dir), 0
 		return nil
 	}
