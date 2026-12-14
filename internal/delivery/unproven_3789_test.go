@@ -390,11 +390,13 @@ func TestAnErasedLineStaysDueWhenItsMemoryCannotBeRemoved(t *testing.T) {
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
 	h.unprovenWake(w)
-	unseal := h.sealUnproven()
+	var unseal func()
+	h.orca.onSend = func() { unseal = h.sealUnproven() }
 	h.show(holdsLine(tickLine), screen(claudeIdle))
 	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unwritable" {
 		t.Fatalf("outcome %+v", o)
 	}
+	h.orca.onSend = nil
 	unseal()
 	h.show(screen(claudeIdle))
 	if o := h.deliverWake(w); o.Kind != Delivered {
@@ -417,7 +419,8 @@ func TestALineStillShownAfterAnAcceptedClearStaysDue(t *testing.T) {
 	}
 }
 
-// Backspaces Orca refused erased nothing.
+// Refused backspaces keep the memory while the line can be in the composer.
+// Once it is empty, a line we sent backspaces for stays due (cli#3806).
 func TestARefusedClearKeepsTheMemory(t *testing.T) {
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
@@ -425,11 +428,16 @@ func TestARefusedClearKeepsTheMemory(t *testing.T) {
 	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "terminal_handle_stale"}}
 	h.show(holdsLine(tickLine))
 	h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
+	h.show(foreignDraft)
+	h.wantHold(h.deliver(h.batch()), HoldDraft)
+	if got, err := h.d.Unproven.list(workerID); err != nil || len(got) != 1 {
+		t.Fatalf("list %+v (%v), want 1", got, err)
+	}
 	h.show(screen(claudeIdle))
-	if o := h.deliverWake(w); o.Kind != Reconciled {
+	if o := h.deliverWake(w); o.Kind != Delivered {
 		t.Fatalf("outcome %+v", o)
 	}
-	h.wantSends(2)
+	h.wantSends(3)
 }
 
 // A line that stays stuck is sent Enter every pass: it is remembered once.
@@ -502,7 +510,8 @@ func TestAnErasedLineStaysDueAfterARestartWhenItsMemoryCannotBeRemoved(t *testin
 	h := newHarness(t)
 	w := h.wake(tick("tk1", tickAt))
 	h.unprovenWake(w)
-	unseal := h.sealUnproven()
+	var unseal func()
+	h.orca.onSend = func() { unseal = h.sealUnproven() }
 	h.show(holdsLine(tickLine), screen(claudeIdle))
 	// The removal really failed, and left the file in place and empty.
 	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unwritable" {
@@ -511,6 +520,7 @@ func TestAnErasedLineStaysDueAfterARestartWhenItsMemoryCannotBeRemoved(t *testin
 	if data, err := os.ReadFile(h.unprovenFile()); err != nil || string(data) != "[]" {
 		t.Fatalf("file %q (%v), want []", data, err)
 	}
+	h.orca.onSend = nil
 	h.restart()
 	unseal()
 	h.show(screen(claudeIdle))
