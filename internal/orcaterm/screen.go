@@ -518,7 +518,7 @@ var codexWeeklyLowAllowanceNotice = regexp.MustCompile(`^⚠ Heads up, you have 
 // row directly above the composer once the context runs low (cli#3899). Chrome
 // only, never evidence: it is skipped, so the marker above it is still what has
 // to prove the turn completed. One closed shape, and Claude only.
-var claudeAutoCompactRow = regexp.MustCompile(`^\d{1,3}% until auto-compact$`)
+var claudeAutoCompactRow = regexp.MustCompile(`^(?:100|[1-9]?\d)% until auto-compact$`)
 
 // claudeSurveySkip flags the survey's two rows, and only as the ordered pair
 // (question, then its answer row directly below) on a Claude screen: either row
