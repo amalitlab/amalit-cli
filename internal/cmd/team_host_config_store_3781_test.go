@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -332,22 +333,31 @@ func TestHostConfig3781AProbeThatFails(t *testing.T) {
 }
 
 // The same App under two spellings of one server is several, even when one of the two keys cannot be asked.
+// No name is resolved: the transport answers for both spellings.
 func TestHostConfig3781SeveralWhenOneKeyCannotBeAsked(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") == "Bearer hk_down" {
-			w.WriteHeader(http.StatusBadGateway)
-			return
+	f, out := testFactory(t)
+	asked := []string{}
+	f.HTTPClient = &http.Client{Transport: roundTrip3781(func(r *http.Request) (*http.Response, error) {
+		auth := r.Header.Get("Authorization")
+		asked = append(asked, auth)
+		status, body := http.StatusOK, `{"data":{"myApp":{"id":"`+app3781+`","urn":"hrn:app:acme.com:eng-team","name":"eng","appType":"TEAM","description":null}}}`
+		if auth == "Bearer hk_down" {
+			status, body = http.StatusBadGateway, "bad gateway"
 		}
-		_, _ = io.WriteString(w, `{"data":{"myApp":{"id":"`+app3781+`","urn":"hrn:app:acme.com:eng-team","name":"eng","appType":"TEAM","description":null}}}`)
-	}))
-	t.Cleanup(srv.Close)
-	u, err := url.Parse(srv.URL)
-	if err != nil {
-		t.Fatal(err)
+		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}},
+			Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+	})}
+	got, err := exec3781(t, func() {
+		store3781(t,
+			hostcred.Entry{Server: "https://hadron.example", AppID: app3781, HostID: "h1", Key: "hk_up"},
+			hostcred.Entry{Server: "https://HADRON.example", AppID: app3781, HostID: "h2", Key: "hk_down"})
+	}, f, out, "team", "host", "run", "--once", "--config", config3781(t, "acme.com:eng-team", ""), "--server", "https://hadron.example")
+	assertRefused3781(t, err, got, exitcode.AuthRequired, nil, "more than one")
+	if want := []string{"Bearer hk_up", "Bearer hk_down"}; !slices.Equal(asked, want) {
+		t.Errorf("keys sent: %v, want each asked once: %v", asked, want)
 	}
-	out, err := with3781(t, []hostcred.Entry{
-		{Server: "http://localhost:" + u.Port(), AppID: app3781, HostID: "h1", Key: "hk_up"},
-		{Server: "http://LOCALHOST:" + u.Port(), AppID: app3781, HostID: "h2", Key: "hk_down"},
-	}, "team", "host", "run", "--once", "--config", config3781(t, "acme.com:eng-team", ""), "--server", "http://localhost:"+u.Port())
-	assertRefused3781(t, err, out, exitcode.AuthRequired, nil, "more than one")
 }
+
+type roundTrip3781 func(*http.Request) (*http.Response, error)
+
+func (f roundTrip3781) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
