@@ -1,4 +1,4 @@
-# `team host move`: an open-session worker to another host (cli#3784)
+# `team host move`: an open-session worker to another host (cli#3784, cli#3790)
 
 Design as built. Gate and spec FIT: hadron-cli#3784. No server change, no new
 host operation type, no `worker.start`, no `worker.end`
@@ -58,18 +58,55 @@ session is open (cor:agt:070:08).
 
 The order rule lives in `internal/hostmove`.
 
-## A platform-run source is refused
+## A platform-run source is refused with `--config`
 
 A host running `team host run` with no `--config` registers what the platform
 assigns it. Once the worker is unassigned the server refuses that host's report
-(`WORKER_NOT_FOUND`), so the target could never prove the agent gone, after it
-had been stopped. The report read before the writes cannot see this. The source
-run therefore requires, before any write, that the `--config` poller's state
-file names `--from` and that no poller of this user runs without `--config`.
-A host those two facts miss (moved to the platform, old state file kept, its
-platform poller stopped or another user's) is caught after the unassign: no new
-report arrives, so nothing is stopped, though the assignment has moved. Moving a
-worker off such a host is cli#3790.
+(`WORKER_NOT_FOUND`), so the order above could never prove the agent gone. A
+source run with `--config` therefore requires, before any write, that the
+`--config` poller's state file names `--from` and that no poller of this user
+runs without `--config`. A host those two facts miss is caught after the
+unassign: no new report arrives, so nothing is stopped, though the assignment
+has moved. Such a host is moved off by running the source half without
+`--config`.
+
+## Moving off a platform-run host (cli#3790)
+
+The source half has no `host.yaml`. The stored host credential for `--from`
+says this machine is that host; the worktree comes from the assignment and
+Orca's lists, built as a platform poll builds it.
+
+A platform poller sends no terminal report for an idle worker (only
+`team health sweep`, which needs `--config`, a relaunch repair and
+`no_screen` send one), so the source half sends them itself.
+
+1. `worktree.create` on the target, then mark the worker leave-alone, then
+   assign the target. The mark comes first because a target that kept a binding
+   from an earlier move would relaunch the worker as soon as it is assigned.
+2. Read back that the source's desired state no longer runs the worker, prove
+   the agent idle, stop it, take the census, print the receipt (version 2).
+3. Keep running: every few seconds take the census again and report
+   `dark`/`no_agent` with the host key, until the worker is no longer assigned
+   to the source. Then remove the source's own binding.
+4. The target half waits for one of those reports stored after it began, saves
+   the accepted receipt beside its poller's state, unassigns the source,
+   removes a binding left in its worktree, clears the mark and launches.
+
+The mark is cleared only while its reason reads exactly as this command wrote
+it. A failure before the stop unassigns the target and then clears the mark; a
+failure after it leaves both, so neither host relaunches.
+
+A source run that ends early with the worker still held (timeout, Ctrl-C, a
+failed step) exits with the two commands that give the worker back, the
+target's assignment first. A report refused `WORKER_NOT_FOUND` after the source
+assignment is gone is the normal end; any other refusal ends the run.
+
+The saved receipt is what lets the target run again after the unassign, when
+the source can report no more. It is removed once the agent has bound.
+
+Not covered: a target that takes its workers from the platform (the target half
+needs `--config`, as before). If the source run is interrupted before it sees
+the takeover, its binding stays; remove it before moving the worker back there.
 
 ## What the receipt proves, and what it does not
 

@@ -186,7 +186,7 @@ already register --workdir, and --branch then defaults to
 
 Exit codes: 2 usage (including no --yes off a terminal); 4 not found, or this
 is not the host named; 5 the platform or a host is not in a state the move can
-act on (agent busy or still running, session ended); 6 the prompt was declined;
+act on (agent busy or still running, session ended); 6 the prompt was declined, or a --from run without --config was interrupted;
 1 a step failed.`,
 		Example: `  # on orca1, the host the worker leaves
   hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
@@ -323,9 +323,15 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		deps := m.sourceDeps()
 		if joined {
 			deps.Hold, deps.UnassignTarget = m.hold, m.unassignTarget
+			var stop func()
+			ctx, deps.Confirm, stop = interruptible(ctx, deps.Confirm)
+			defer stop()
 		}
 		r, err := hostmove.Source(ctx, move, deps)
 		if err != nil {
+			if m.held {
+				return m.endedEarly(ctx, moveError(err))
+			}
 			return moveError(err)
 		}
 		dto.Phase, dto.SessionID, dto.Receipt = "source", r.SessionID, &r
@@ -352,7 +358,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		}
 		if joined {
 			if err := m.reportUntilTaken(ctx); err != nil {
-				return moveError(err)
+				return m.endedEarly(ctx, moveError(err))
 			}
 		}
 		return nil
@@ -468,6 +474,8 @@ type hostMover struct {
 	hostClient graphql.Client
 	// sessionID is the moved session, known to a joined source once held.
 	sessionID string
+	// held: this run holds the worker and has not released it.
+	held bool
 
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment

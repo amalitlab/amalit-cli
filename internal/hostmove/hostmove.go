@@ -130,9 +130,9 @@ type SourceDeps struct {
 	// keeps the platform from relaunching the worker on any host; release undoes
 	// only what this command set. With Hold, Unassign and SourceReports are not
 	// used.
+	Hold func(ctx context.Context, sessionID string) (release func(context.Context) error, err error)
 	// UnassignTarget undoes Assign when nothing was stopped, before release.
 	UnassignTarget func(context.Context) error
-	Hold func(ctx context.Context, sessionID string) (release func(context.Context) error, err error)
 }
 
 // Report is the worker's one stored terminal report: whichever host sent the

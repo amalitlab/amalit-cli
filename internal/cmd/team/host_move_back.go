@@ -12,7 +12,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"github.com/Khan/genqlient/graphql"
@@ -158,7 +160,49 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 	} else if reason != mine {
 		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker was already marked leave-alone; that mark is left as it is\n")
 	}
-	return func(ctx context.Context) error { return m.release(ctx, sessionID) }, nil
+	m.held = true
+	return func(ctx context.Context) error {
+		err := m.release(ctx, sessionID)
+		m.held = err != nil
+		return err
+	}, nil
+}
+
+// interruptible makes Ctrl-C end the run through its context, so it can say
+// what it left behind. It starts only once confirm has passed: the prompt does
+// not read the context, so an interrupt there must still kill the process.
+func interruptible(parent context.Context, confirm func(context.Context) error) (context.Context, func(context.Context) error, func()) {
+	ctx, cancel := context.WithCancel(parent)
+	signals := make(chan os.Signal, 1)
+	start := func(ctx context.Context) error {
+		if err := confirm(ctx); err != nil {
+			return err
+		}
+		signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+		go func() {
+			select {
+			case <-signals:
+				cancel()
+			case <-ctx.Done():
+			}
+		}()
+		return nil
+	}
+	return ctx, start, func() {
+		signal.Stop(signals)
+		cancel()
+	}
+}
+
+// endedEarly adds, to the error of a source run that stops with the worker still
+// held, the hold it left and how to continue or undo. The target's assignment
+// goes first: with the mark off and both hosts assigned, each could relaunch.
+func (m *hostMover) endedEarly(ctx context.Context, err error) error {
+	code := exitcode.FromError(err)
+	if ctx.Err() != nil {
+		code = exitcode.Cancelled
+	}
+	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s`, then `hadron team worker leave-alone %s --off` (leave a mark somebody else set)", err, m.row.Id, m.o.to, m.row.Id)
 }
 
 func (m *hostMover) unassignTarget(ctx context.Context) error {
@@ -186,9 +230,6 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 	dir := m.cfg.WorktreePath(m.assignment.workdir)
 	deadline := time.Now().Add(m.o.reportFor)
-	// The target's assignment goes first: with the mark off and both hosts
-	// assigned, each could relaunch the worker.
-	undo := fmt.Sprintf("run this again, or give the worker back: `hadron team host unassign %s --host %s`, then `hadron team worker leave-alone %s --off`", m.row.Id, m.o.to, m.row.Id)
 	_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "reporting that no agent runs here until the target run takes over (up to %s); keep this running\n", m.o.reportFor)
 	var last error
 	for {
@@ -196,7 +237,7 @@ func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 		var refusal *hostmove.Error
 		switch {
 		case errors.As(err, &refusal):
-			return fmt.Errorf("%w; %s", err, undo)
+			return err
 		case taken:
 			m.unbindSource(ctx, dir)
 			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "✓ the target run has taken the worker over\n")
@@ -206,11 +247,11 @@ func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 		}
 		last = err
 		if !time.Now().Before(deadline) {
-			return exitcode.Newf(exitcode.Conflict, "no target run took the worker over within %s; the agent here stays stopped and the worker held: %s", m.o.reportFor, undo)
+			return exitcode.Newf(exitcode.Conflict, "no target run took the worker over within %s; the agent here stays stopped", m.o.reportFor)
 		}
 		select {
 		case <-ctx.Done():
-			return exitcode.Newf(exitcode.Cancelled, "stopped reporting before a target run took over; %s", undo)
+			return exitcode.Newf(exitcode.Cancelled, "stopped reporting before a target run took over")
 		case <-time.After(hostMoveReportEvery):
 		}
 	}
@@ -230,7 +271,7 @@ func (m *hostMover) unbindSource(ctx context.Context, dir string) {
 }
 
 // reportOnce sends one report, or says the source is already unassigned. A
-// refusal (*hostmove.Error) ends the reporting; any other error is retried.
+// *hostmove.Error ends the reporting; any other error is retried.
 func (m *hostMover) reportOnce(ctx context.Context, dir string) (taken bool, err error) {
 	_, a, err := m.assignments(ctx, m.o.from)
 	if err != nil {
@@ -256,11 +297,21 @@ func (m *hostMover) reportOnce(ctx context.Context, dir string) (taken bool, err
 		return false, errors.New("the server did not confirm the report")
 	}
 	for _, r := range resp.SetHostWorkerTerminals.Refused {
-		if r != nil {
-			// WORKER_NOT_FOUND is expected once the target unassigned between
-			// the read above and this write; the next read says so.
-			return false, fmt.Errorf("the report was refused: %s", output.SafeLine(r.Code, 64))
+		if r == nil {
+			continue
 		}
+		// WORKER_NOT_FOUND is how a report that crossed with the target's
+		// unassign ends, so read the assignment again before calling it one.
+		if r.Code == "WORKER_NOT_FOUND" {
+			_, a, err := m.assignments(ctx, m.o.from)
+			if err != nil {
+				return false, err
+			}
+			if a == nil {
+				return true, nil
+			}
+		}
+		return false, &hostmove.Error{Kind: hostmove.Conflict, Msg: "the report was refused, so the target could not resume: " + output.SafeLine(r.Code, 64)}
 	}
 	return false, nil
 }
