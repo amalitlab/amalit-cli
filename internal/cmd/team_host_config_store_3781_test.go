@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/gofrs/flock"
@@ -469,16 +470,21 @@ func TestHostConfig3781ARejectedSiblingIsNotChosen(t *testing.T) {
 // A query is part of which server it is, and is never printed: it can carry a secret.
 func TestHostConfig3781TheQueryIsNotPrinted(t *testing.T) {
 	const server = "https://hadron.example?token=SECRET_QUERY_3781"
-	for name, stored := range map[string]string{
-		"no match":    "https://hadron.example",
-		"probe fails": server,
-		"several":     server,
-		"not https":   "http://hadron.example?token=SECRET_QUERY_3781",
+	// Each case names the refusal it is about: any other error would omit the query too, and prove nothing.
+	for name, tc := range map[string]struct{ stored, says string }{
+		"no match":    {"https://hadron.example", "this machine stores no host credential for"},
+		"no app":      {server, "is for the config's App"},
+		"probe fails": {server, "which App the stored key of host h1 is for failed"},
+		"several":     {server, "more than one stored credential matches"},
+		"not https":   {"http://hadron.example?token=SECRET_QUERY_3781", "refusing to send the stored key of host h1"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			app, asked := "acme.com:eng-team", server
+			app, asked, stored := "acme.com:eng-team", server, tc.stored
 			stored2 := []hostcred.Entry{{Server: stored, AppID: app3781, HostID: "h1", Key: "hk_stored"}}
 			switch name {
+			case "no app":
+				app = app3781
+				stored2[0].AppID = other3781
 			case "several":
 				app = app3781
 				stored2 = append(stored2, hostcred.Entry{Server: "https://HADRON.example?token=SECRET_QUERY_3781", AppID: app3781, HostID: "h2", Key: "hk_two"})
@@ -486,12 +492,22 @@ func TestHostConfig3781TheQueryIsNotPrinted(t *testing.T) {
 				asked = stored
 			}
 			f, out := testFactory(t)
-			f.HTTPClient = &http.Client{Transport: roundTrip3781(func(*http.Request) (*http.Response, error) { return nil, io.EOF })}
+			var sent atomic.Int32
+			f.HTTPClient = &http.Client{Transport: roundTrip3781(func(*http.Request) (*http.Response, error) {
+				sent.Add(1)
+				return nil, io.EOF
+			})}
 			got, err := exec3781(t, func() {
 				store3781(t, stored2...)
 			}, f, out, "team", "host", "run", "--once", "--config", config3781(t, app, ""), "--server", asked)
 			if err == nil {
 				t.Fatal("ran")
+			}
+			if !strings.Contains(err.Error(), tc.says) {
+				t.Fatalf("want the refusal saying %q, got: %v\n%s", tc.says, err, got)
+			}
+			if name == "probe fails" && sent.Load() == 0 {
+				t.Error("the probe never reached the transport")
 			}
 			if strings.Contains(err.Error()+got, "SECRET_QUERY_3781") {
 				t.Errorf("the query was printed: %v\n%s", err, got)
