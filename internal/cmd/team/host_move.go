@@ -152,11 +152,14 @@ worktree with the host's key until the worker is no longer assigned to --from,
 or --report-for passes (exit 5). Run the target step while it does. The target
 run waits for one of those reports, removes the source assignment, clears the
 mark the first run set and launches. A mark someone else set is left as it is.
+A first run that stops nothing (the agent turned busy) removes the target
+assignment again, then its own mark.
 A target run that fails after removing the assignment is safe to run again on
 the same machine. A move leaves the worker's session binding in the worktree it
 left; a move back onto it replaces that binding, and the joined source removes
 its own once the target has taken over. If the first run ends without a takeover, run it again, or
-undo with ` + "`team worker leave-alone <worker> --off`" + `.
+give the worker back with ` + "`team host unassign <worker> --host <to>`" + ` and only
+then ` + "`team worker leave-alone <worker> --off`" + `.
 
 Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
@@ -319,7 +322,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 	if receipt == nil {
 		deps := m.sourceDeps()
 		if joined {
-			deps.Hold = m.hold
+			deps.Hold, deps.UnassignTarget = m.hold, m.unassignTarget
 		}
 		r, err := hostmove.Source(ctx, move, deps)
 		if err != nil {
@@ -852,8 +855,11 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 		select {
 		case <-ctx.Done():
 			state := "nothing was changed, run this again when it is idle"
-			if m.moved {
+			switch {
+			case m.moved:
 				state = "the assignment has moved"
+			case m.sessionID != "":
+				state = "run this again when it is idle"
 			}
 			return exitcode.Newf(exitcode.Conflict, "the source agent was not proven idle within %s (a busy or unreadable terminal, a draft, or an agent process outside the worktree's Orca terminals), so it was not stopped; %s", m.o.idleTimeout, state)
 		case <-time.After(hostMovePoll):

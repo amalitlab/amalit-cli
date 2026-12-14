@@ -130,6 +130,8 @@ type SourceDeps struct {
 	// keeps the platform from relaunching the worker on any host; release undoes
 	// only what this command set. With Hold, Unassign and SourceReports are not
 	// used.
+	// UnassignTarget undoes Assign when nothing was stopped, before release.
+	UnassignTarget func(context.Context) error
 	Hold func(ctx context.Context, sessionID string) (release func(context.Context) error, err error)
 }
 
@@ -324,8 +326,10 @@ func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
 // holdAndStop holds the worker, assigns the target and stops the agent on a
 // source that stays assigned. The hold comes first: a target that kept a binding
 // from an earlier move would otherwise relaunch the worker as soon as it is
-// assigned, beside the agent still running here. A failure before the stop releases the hold: with the agent untouched
-// it would only strand the worker. After the stop the hold stays.
+// assigned, beside the agent still running here. A failure before the stop takes
+// the target's assignment off again and releases the hold: with the agent
+// untouched both would only strand the worker. In that order, for the reason the
+// hold came first. After the stop both stay.
 func holdAndStop(ctx context.Context, b Binding, d SourceDeps) error {
 	release, err := d.Hold(ctx, b.SessionID)
 	if err != nil {
@@ -346,7 +350,11 @@ func holdAndStop(ctx context.Context, b Binding, d SourceDeps) error {
 	}
 	if err := untouched(); err != nil {
 		// The run's own context may be what ended it.
-		return errors.Join(err, release(context.WithoutCancel(ctx)))
+		undo := context.WithoutCancel(ctx)
+		if uerr := d.UnassignTarget(undo); uerr != nil {
+			return errors.Join(err, uerr, refuse(Conflict, "the target's assignment could not be removed, so the worker stays marked leave-alone and neither host relaunches it: run this again"))
+		}
+		return errors.Join(err, release(undo))
 	}
 	return stopAndCensus(ctx, b.Dir, d)
 }

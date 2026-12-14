@@ -161,6 +161,13 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 	return func(ctx context.Context) error { return m.release(ctx, sessionID) }, nil
 }
 
+func (m *hostMover) unassignTarget(ctx context.Context) error {
+	if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.to, Worker: m.row.Id}); err != nil {
+		return api.MapErrorKeepingCode(err)
+	}
+	return nil
+}
+
 // release clears the leave-alone mark this command set, and no other.
 func (m *hostMover) release(ctx context.Context, sessionID string) error {
 	marked, reason, err := m.leaveAlone(ctx)
@@ -179,7 +186,9 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 	dir := m.cfg.WorktreePath(m.assignment.workdir)
 	deadline := time.Now().Add(m.o.reportFor)
-	undo := fmt.Sprintf("run this again, or undo the move with `hadron team worker leave-alone %s --off`", m.row.Id)
+	// The target's assignment goes first: with the mark off and both hosts
+	// assigned, each could relaunch the worker.
+	undo := fmt.Sprintf("run this again, or give the worker back: `hadron team host unassign %s --host %s`, then `hadron team worker leave-alone %s --off`", m.row.Id, m.o.to, m.row.Id)
 	_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "reporting that no agent runs here until the target run takes over (up to %s); keep this running\n", m.o.reportFor)
 	var last error
 	for {
