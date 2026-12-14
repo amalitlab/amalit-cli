@@ -9,7 +9,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/api"
 )
 
-// storageErrorDetail reads a non-2xx object-storage response and returns the
+// storageErrorNote reads a non-2xx object-storage response and returns the
 // internal-fault error when the body is one, otherwise a note (no leading
 // newline; withStorageNote joins it) that may follow the status line. A request
 // id in a fault envelope prints only when it is a canonical UUID, since this
@@ -20,7 +20,7 @@ import (
 // <SignatureProvided>), and redacting URL forms would miss the bare one
 // (cli#3855). The one thing echoed is api.OversizedBodyNote, a fixed string
 // standing in for a body too large to read (cli#898).
-func storageErrorDetail(h http.Header, r io.Reader) (string, error) {
+func storageErrorNote(h http.Header, r io.Reader) (string, error) {
 	body, fault := api.ReadPlainHTTPFaultWith(h, r, 0, api.CanonicalRequestUUID)
 	if errors.Is(fault, api.ErrPlainFaultBodyUnreadable) {
 		// Keep the status line and hint; say only that the body was unreadable.
