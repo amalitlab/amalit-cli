@@ -36,6 +36,27 @@ var ErrBindingLockBusy = errors.New("the worktree's session binding is being wri
 // locks are opened under normal OS permissions. An unreadable .git pointer
 // is an error: nothing can be said about who writes there.
 func LockBinding(worktree string, wait time.Duration) (release func(), err error) {
+	return lockInBindingDir(worktree, bindingLockFileName, wait)
+}
+
+// moveLockFileName is held by one `team host move` target run over a worktree
+// from its binding read until the agent it launched has bound. It is not the
+// binding lock: that agent takes the binding lock to write the binding.
+const moveLockFileName = "hadron-host-move.lock"
+
+// ErrMoveLockBusy: another move run holds the worktree.
+var ErrMoveLockBusy = errors.New("another `team host move` is launching in this worktree")
+
+// LockMove takes the worktree's host-move lock without waiting.
+func LockMove(worktree string) (release func(), err error) {
+	release, err = lockInBindingDir(worktree, moveLockFileName, 0)
+	if errors.Is(err, ErrBindingLockBusy) {
+		return nil, ErrMoveLockBusy
+	}
+	return release, err
+}
+
+func lockInBindingDir(worktree, name string, wait time.Duration) (release func(), err error) {
 	dir, state := bindingDir(worktree)
 	var beforeCreate func() error
 	switch state {
@@ -77,7 +98,7 @@ func LockBinding(worktree string, wait time.Duration) (release func(), err error
 	if lockOpenHook != nil {
 		lockOpenHook(dir)
 	}
-	f, err := openLockFile(dir, bindingLockFileName, beforeCreate)
+	f, err := openLockFile(dir, name, beforeCreate)
 	if err != nil {
 		return nil, err
 	}
@@ -121,4 +142,4 @@ func refusesAttributes(attrs uint32) error {
 // may be removed only while every user of the lock stays stopped for the whole
 // deletion, since a user that locked the old inode would not exclude one that
 // locks a new file (#2327).
-const LockUsersHint = "every lock user (the hadron team session commands, chat reads, watermarks and mark-read that check or write the binding, and the host poller's stop and relaunch paths) stays stopped for the whole deletion"
+const LockUsersHint = "every lock user (the hadron team session commands, chat reads, watermarks and mark-read that check or write the binding, the host poller's stop and relaunch paths, and team host move's stop) stays stopped for the whole deletion"

@@ -3,6 +3,7 @@
 package team
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -37,6 +38,31 @@ func TestRunningHostPollersReadsOnlyPollers3783(t *testing.T) {
 	if len(got) != 2 || got[0].PID != 2 || got[1].PID != 3 || got[1].Env != nil ||
 		!slices.Equal(got[0].Env, []string{"A=1", "XDG_RUNTIME_DIR=/r"}) {
 		t.Fatalf("pollers = %+v", got)
+	}
+}
+
+// cli#3784: host move refuses on a poller that runs from the platform, told apart by its command line.
+func TestRunningHostPollersMarksOneWithNoConfig3784(t *testing.T) {
+	proc := t.TempDir()
+	for pid, cmdline := range map[int]string{
+		2: "hadron\x00team\x00host\x00run\x00",
+		3: "hadron\x00team\x00host\x00run\x00--config\x00/h.yaml\x00",
+		4: "hadron\x00team\x00host\x00run\x00--config=/h.yaml\x00",
+	} {
+		dir := filepath.Join(proc, strconv.Itoa(pid))
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "cmdline"), []byte(cmdline), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := map[int]bool{}
+	for _, p := range runningHostPollers(proc) {
+		got[p.PID] = p.NoConfig
+	}
+	if want := map[int]bool{2: true, 3: false, 4: false}; !maps.Equal(got, want) {
+		t.Fatalf("NoConfig = %v, want %v", got, want)
 	}
 }
 

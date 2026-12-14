@@ -19,6 +19,7 @@ import (
 // Each entry is a non-test source file that takes the lock, directly or
 // through its wrapper, and the user the hint must cover for it.
 var lockUserFiles2327 = map[string]string{
+	"internal/cmd/team/host_move.go":             "move",    // hostMoveStop: delivery.LockBinding
 	"internal/cmd/team/state.go":                 "session", // withBindingLock/At, updateBinding, clearBinding, recordChatWatermark, bindingIsSession
 	"internal/cmd/team/session.go":               "session", // updateBinding, clearBinding
 	"internal/cmd/team/session_reset_context.go": "session", // withBindingLockAt

@@ -388,6 +388,7 @@ with ` + "`hadron app key scope grant <key-id> host:operate --host-id <host>`" +
 	cmd.AddCommand(newCmdTeamHostLs(f))
 	cmd.AddCommand(newCmdTeamHostOps(f))
 	cmd.AddCommand(newCmdTeamHostIssue(f))
+	cmd.AddCommand(newCmdTeamHostMove(f))
 	cmd.AddCommand(newCmdTeamHostRun(f))
 	cmd.AddCommand(newCmdTeamHostAvailability(f))
 	cmd.AddCommand(newCmdTeamHostStatus(f))
