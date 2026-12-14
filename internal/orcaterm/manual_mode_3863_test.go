@@ -1,7 +1,7 @@
 package orcaterm
 
 import (
-	"encoding/json"
+	"context"
 	"os"
 	"slices"
 	"strings"
@@ -15,19 +15,14 @@ func manualScreen(t *testing.T, name string) *Screen {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var r struct {
-		Result struct {
-			Terminal struct {
-				Source, Draft string
-				Tail          []string
-			}
-		}
+	// The capture is read the way production reads it.
+	sc := NewClient(func(context.Context, []string) Result {
+		return Result{Stdout: string(b)}
+	}).ReadScreen(context.Background(), "term_capture")
+	if sc == nil {
+		t.Fatalf("capture %s did not decode", name)
 	}
-	if err := json.Unmarshal(b, &r); err != nil {
-		t.Fatal(err)
-	}
-	s := r.Result.Terminal
-	return &Screen{Source: s.Source, Tail: s.Tail, Draft: s.Draft}
+	return sc
 }
 
 // cli#3863: an empty composer over manual mode's footer is empty, and idle
@@ -51,25 +46,51 @@ func TestManualModeEmptyComposerIsIdle3863(t *testing.T) {
 	}
 }
 
-// The footer is under an empty box here too, but what sits above it is not a
-// finished turn: the composer reads empty and the idle proof is as before.
-func TestManualModeEraseNoticeStaysUnproven3863(t *testing.T) {
-	sc := manualScreen(t, "manual-after-erase")
-	if got, _ := ReadComposerAt(sc, "claude", time.Now()); got != ComposerEmpty {
-		t.Errorf("ReadComposerAt = %q, want empty", got)
+// An empty composer that delivery still holds, because what sits above the box
+// is no finished turn: Claude's erase notice, and the auto-mode notice left
+// behind by cycling back to manual mode. The footer is read; the idle proof is
+// what it is under any other footer.
+func TestManualModeNoticeAboveTheBoxStaysUnproven3863(t *testing.T) {
+	now := time.Now()
+	for _, name := range []string{"manual-after-erase", "manual-cycled"} {
+		t.Run(name, func(t *testing.T) {
+			sc := manualScreen(t, name)
+			if got, _ := ReadComposerAt(sc, "claude", now); got != ComposerEmpty {
+				t.Errorf("ReadComposerAt = %q, want empty", got)
+			}
+			if got, reason := IdleProofAt(sc, "claude", now); got != Unknown || reason != "unrecognized-chrome" {
+				t.Errorf("IdleProofAt = %q (%s), want unknown (unrecognized-chrome)", got, reason)
+			}
+			obs := Classify(Terminal{Connected: true, Writable: true}, sc, now)
+			if obs.Status != "locked" || obs.Prompt != "empty" || obs.Reason != "unrecognized" {
+				t.Errorf("Classify = %s/%s/%s, want locked/empty/unrecognized", obs.Status, obs.Prompt, obs.Reason)
+			}
+		})
 	}
 }
 
+// Each held screen is held for its own reason, not because the footer went
+// unread. The permission prompt replaces the box, so it has no footer.
 func TestManualModeRunningTurnStaysHeld3863(t *testing.T) {
 	now := time.Now()
-	for _, name := range []string{"manual-thinking", "manual-working", "permission"} {
+	for name, want := range map[string]struct {
+		live           Liveness
+		why            string
+		status, prompt string
+	}{
+		"manual-thinking": {Busy, "running-turn", "busy", "empty"},
+		"manual-working":  {Unknown, "unrecognized-chrome", "locked", "empty"},
+		"manual-typed":    {Idle, "completed-turn", "locked", "not_empty"},
+		"permission":      {Unknown, "no-prompt-box", "locked", "menu"},
+	} {
 		t.Run(name, func(t *testing.T) {
 			sc := manualScreen(t, name)
-			if got, _ := IdleProofAt(sc, "claude", now); got == Idle {
-				t.Error("IdleProofAt = idle, want it held")
+			if got, why := IdleProofAt(sc, "claude", now); got != want.live || why != want.why {
+				t.Errorf("IdleProofAt = %q (%s), want %q (%s)", got, why, want.live, want.why)
 			}
-			if obs := Classify(Terminal{Connected: true, Writable: true}, sc, now); obs.Status == "idle" {
-				t.Errorf("Classify = %s/%s/%s, want it held", obs.Status, obs.Prompt, obs.Reason)
+			obs := Classify(Terminal{Connected: true, Writable: true}, sc, now)
+			if string(obs.Status) != want.status || string(obs.Prompt) != want.prompt {
+				t.Errorf("Classify = %s/%s/%s, want %s/%s", obs.Status, obs.Prompt, obs.Reason, want.status, want.prompt)
 			}
 		})
 	}
@@ -92,7 +113,7 @@ func TestNearManualFooterStaysHeld3863(t *testing.T) {
 		"text after the mode":    footer("  ⏸ manual mode on trailing"),
 		"mode off":               footer("  ⏸ manual mode off"),
 		"an unknown paused mode": footer("  ⏸ something else on"),
-		"plan mode":              footer("  ⏸ plan mode on (shift+tab to cycle) · ← 1 agent"),
+		"plan mode":              manualScreen(t, "plan-mode"),
 		"uncaptured cycle hint":  footer("  ⏸ manual mode on (shift+tab to cycle)"),
 		"words before the mode":  footer("  the ⏸ manual mode on"),
 	}

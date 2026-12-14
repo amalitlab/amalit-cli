@@ -15,9 +15,13 @@ zeroed. `promptSuggestionEnabled` was off except for `manual-hint`.
 | `manual-typed` | typed, not sent (Orca `draft` holds the text) | `⏸ manual mode on` |
 | `manual-thinking` | a turn running | `⏸ manual mode on · esc to interrupt · ← 1 agent` |
 | `manual-working` | a turn's first moment, its hook running | the same |
+| `manual-cycled` | cycled with Shift-Tab through the other modes and back | the same |
+| `plan-mode` | plan mode, after a turn | `⏸ plan mode on (shift+tab to cycle) · ← 1 agent` |
 | `permission` | a permission prompt, which replaces the box | none |
 
-No `(shift+tab to cycle)` was drawn in manual mode, fresh or after cycling back
-to it from the other modes, so the closed shape does not take it. Plan mode
-draws `⏸ plan mode on (shift+tab to cycle)`; it is not recognized (out of
-scope for cli#3863).
+No `(shift+tab to cycle)` is drawn in manual mode (`manual-fresh`,
+`manual-cycled`), so the closed shape does not take it. Plan mode is not
+recognized (out of scope for cli#3863).
+
+`manual-after-erase` and `manual-cycled` have a notice above the box, so they
+read empty but not idle, as they do under any other footer.

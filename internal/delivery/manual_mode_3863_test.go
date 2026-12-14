@@ -1,7 +1,7 @@
 package delivery
 
 import (
-	"encoding/json"
+	"context"
 	"os"
 	"testing"
 
@@ -14,19 +14,14 @@ func manualScreen3863(t *testing.T, name string) *orcaterm.Screen {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var r struct {
-		Result struct {
-			Terminal struct {
-				Source, Draft string
-				Tail          []string
-			}
-		}
+	// The capture is read the way production reads it.
+	sc := orcaterm.NewClient(func(context.Context, []string) orcaterm.Result {
+		return orcaterm.Result{Stdout: string(b)}
+	}).ReadScreen(context.Background(), "term_capture")
+	if sc == nil {
+		t.Fatalf("capture %s did not decode", name)
 	}
-	if err := json.Unmarshal(b, &r); err != nil {
-		t.Fatal(err)
-	}
-	s := r.Result.Terminal
-	return &orcaterm.Screen{Source: s.Source, Tail: s.Tail, Draft: s.Draft}
+	return sc
 }
 
 // cli#3863: a worker in manual mode with an empty composer is delivered to.
@@ -43,16 +38,26 @@ func TestDeliversInManualMode3863(t *testing.T) {
 	}
 }
 
-// Typed text, a running turn and a permission prompt still hold in that mode.
+// Typed text, a running turn, a permission prompt and a notice above the box
+// still hold in that mode, each for its own reason.
 func TestManualModeHoldsStillHold3863(t *testing.T) {
-	for _, name := range []string{"manual-typed", "manual-thinking", "manual-working", "permission"} {
+	for name, want := range map[string]struct {
+		kind   Kind
+		reason string
+	}{
+		"manual-typed":       {Held, HoldDraft},
+		"manual-thinking":    {Deferred, "busy"},
+		"manual-working":     {Deferred, "busy"},
+		"permission":         {Held, "question"},
+		"manual-after-erase": {Deferred, "busy"},
+		"manual-cycled":      {Deferred, "busy"},
+	} {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness(t)
 			h.orca.screens["term_j"] = []*orcaterm.Screen{manualScreen3863(t, name)}
 			o := h.deliver(h.batch())
-			t.Logf("outcome %+v holds %+v", o, h.server.holds)
-			if o.Kind == Delivered {
-				t.Errorf("outcome %+v, want it held", o)
+			if o.Kind != want.kind || o.Reason != want.reason {
+				t.Errorf("outcome %+v, want %s/%s", o, want.kind, want.reason)
 			}
 			h.wantNoSend()
 		})
