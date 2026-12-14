@@ -361,3 +361,63 @@ func TestHostConfig3781SeveralWhenOneKeyCannotBeAsked(t *testing.T) {
 type roundTrip3781 func(*http.Request) (*http.Response, error)
 
 func (f roundTrip3781) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// The key goes to the URL it was issued at, so a file that names another scheme or path names another server.
+func TestHostConfig3781AnotherSchemeOrPathIsAnotherServer(t *testing.T) {
+	for _, stored := range []string{"http://hadron.example", "https://hadron.example/other", "https://hadron.example:8443"} {
+		f, out := testFactory(t)
+		f.HTTPClient = &http.Client{Transport: roundTrip3781(func(r *http.Request) (*http.Response, error) {
+			t.Errorf("a key was sent to %s", r.URL)
+			return nil, io.EOF
+		})}
+		got, err := exec3781(t, func() {
+			store3781(t, hostcred.Entry{Server: stored, AppID: app3781, HostID: "h1", Key: "hk_stored"})
+		}, f, out, "team", "host", "run", "--once", "--config", config3781(t, app3781, "server: https://hadron.example\n"))
+		assertRefused3781(t, err, got, exitcode.AuthRequired, nil, "team host join", "https://hadron.example")
+	}
+}
+
+// The saved host picks among several entries for one server and App.
+func TestHostConfig3781TheSavedHostPicksOne(t *testing.T) {
+	for saved, key := range map[string]string{"h1": "hk_one", "h2": "hk_two", "h9": ""} {
+		t.Run(saved, func(t *testing.T) {
+			srv, calls := srv3781(t, nil)
+			to, err := url.Parse(srv.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg := config3781(t, app3781, "")
+			if err := os.WriteFile(filepath.Join(filepath.Dir(cfg), "hadron-host-state.json"), []byte(`{"hostId":"`+saved+`"}`), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			f, out := testFactory(t)
+			f.HTTPClient = &http.Client{Transport: roundTrip3781(func(r *http.Request) (*http.Response, error) {
+				r = r.Clone(r.Context())
+				r.URL.Scheme, r.URL.Host, r.Host = to.Scheme, to.Host, to.Host
+				return http.DefaultTransport.RoundTrip(r)
+			})}
+			// One server spelled two ways (the host name's case), which the store keeps as two entries.
+			got, err := exec3781(t, func() {
+				store3781(t,
+					hostcred.Entry{Server: "https://hadron.example", AppID: app3781, HostID: "h1", Key: "hk_one"},
+					hostcred.Entry{Server: "https://HADRON.example/", AppID: app3781, HostID: "h2", Key: "hk_two"})
+			}, f, out, "team", "host", "run", "--once", "--config", cfg, "--server", "https://hadron.example")
+			if key == "" {
+				assertRefused3781(t, err, got, exitcode.AuthRequired, calls(), "h9", "state")
+				return
+			}
+			if err != nil {
+				t.Fatalf("%v\n%s", err, got)
+			}
+			assertOnly3781(t, calls(), key)
+		})
+	}
+}
+
+// A key that answers with the config's URN but another App id than its entry is not that App's entry.
+func TestHostConfig3781TheProbesAppIDMustBeTheEntrys(t *testing.T) {
+	srv, calls := srv3781(t, map[string]string{"hk_odd": "hrn:app:acme.com:eng-team"})
+	out, err := with3781(t, []hostcred.Entry{{Server: srv.URL, AppID: other3781, HostID: "h1", Key: "hk_odd"}},
+		"team", "host", "run", "--once", "--config", config3781(t, "acme.com:eng-team", ""), "--server", srv.URL)
+	assertRefused3781(t, err, out, exitcode.AuthRequired, calls(), "team host join")
+}
