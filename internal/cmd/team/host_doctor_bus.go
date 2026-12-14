@@ -23,6 +23,8 @@ import (
 type hostPollerProcess struct {
 	PID int
 	Env []string
+	// NoConfig is a poller that runs from the platform: its command line names no --config.
+	NoConfig bool
 }
 
 // runningHostPollers scans proc for this user's `hadron … team host run`.
@@ -42,7 +44,9 @@ func runningHostPollers(proc string) []hostPollerProcess {
 		if err != nil || !isHostPollerCmdline(string(raw)) || !ownedByThisUser(dir) {
 			continue
 		}
-		p := hostPollerProcess{PID: pid}
+		p := hostPollerProcess{PID: pid, NoConfig: !slices.ContainsFunc(strings.Split(string(raw), "\x00"), func(a string) bool {
+			return a == "--config" || strings.HasPrefix(a, "--config=")
+		})}
 		if env, err := os.ReadFile(filepath.Join(dir, "environ")); err == nil {
 			p.Env = strings.Split(strings.TrimRight(string(env), "\x00"), "\x00")
 		}

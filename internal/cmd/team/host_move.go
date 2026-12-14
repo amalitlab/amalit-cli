@@ -50,8 +50,16 @@ type hostMoveDTO struct {
 var (
 	hostMovePlatform = runtime.GOOS
 	// hostMovePlatformPollers are this user's running `team host run` with no --config.
-	hostMovePlatformPollers = func() []int { return nil }
-	hostMoveCensus          = func(ctx context.Context, dir string) (int, error) {
+	hostMovePlatformPollers = func() []int {
+		pids := []int{}
+		for _, p := range runningHostPollers("/proc") {
+			if p.NoConfig {
+				pids = append(pids, p.PID)
+			}
+		}
+		return pids
+	}
+	hostMoveCensus = func(ctx context.Context, dir string) (int, error) {
 		o, err := hostpoller.ProbeWorktreeAgents(ctx, dir)
 		if err != nil {
 			return 0, err
@@ -128,6 +136,9 @@ Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
 joined to the App; the worker listed in each host's --config, with a
 launcher_profile on the target; and App management for the assignment writes.
+The --from host must run ` + "`team host run`" + ` with --config. One that takes its
+workers from the platform (no --config) is refused before anything changes: it
+stops reporting a worker once unassigned, so a worker cannot be moved off it.
 The source agent is stopped only when it is proven idle: every agent terminal
 in its worktree idle with an empty composer, and every agent process there the
 foreground process of one of those Orca terminals. An agent started outside
@@ -535,9 +546,32 @@ func (m *hostMover) waitReport(ctx context.Context, deadline time.Time) error {
 	}
 }
 
+// sourceRunsFromConfig refuses a source host that may run from the platform. Such a host's registration
+// follows its assignments, so after the unassign the server refuses its report (WORKER_NOT_FOUND) and the
+// target could never prove the agent gone. The source report read before the writes cannot see this: it
+// still arrives then. Both local facts are needed: the --config poller saved --from as its own host id, and
+// no poller here runs without --config (a host moved to the platform keeps its old state file).
+func (m *hostMover) sourceRunsFromConfig() error {
+	const why = "a host that takes its workers from the platform stops reporting a worker once it is unassigned, so the target could never prove the agent gone; nothing was changed"
+	state, err := hostpoller.LoadState(m.cfg.StateFile)
+	if err != nil {
+		return exitcode.Newf(exitcode.Error, "the --config poller's state file did not load: %v", err)
+	}
+	if got := state.RegisteredHostID(); got != m.o.from {
+		return exitcode.Newf(exitcode.Conflict, "the --config poller has not registered as --from (its state file names another host or none): pass the host.yaml this host's `team host run` uses. %s", why)
+	}
+	if pids := hostMovePlatformPollers(); len(pids) > 0 {
+		return exitcode.Newf(exitcode.Conflict, "a `team host run` with no --config is running here (pid %d): %s", pids[0], why)
+	}
+	return nil
+}
+
 // preflight reads what the writes need and refuses a move that could not
 // finish, before the first of them.
 func (m *hostMover) preflight(ctx context.Context) error {
+	if err := m.sourceRunsFromConfig(); err != nil {
+		return err
+	}
 	source, onSource, err := m.assignments(ctx, m.o.from)
 	if err != nil {
 		return err

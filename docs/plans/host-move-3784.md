@@ -16,7 +16,8 @@ that is already open. So the one command has two halves, chosen by
 1. Checks, all before any write: the worktree here is bound to this worker and
    an open session (this is what proves the machine is the source); the command
    does not run inside that agent; the App's staffing source is SERVER; the
-   target host is live and registers the worker.
+   source runs from `--config`, not from the platform; the target host is live
+   and registers the worker; a terminal report from the source arrives.
 2. `worktree.create` on the target (skipped when it already registers the
    worktree), then unassign the source and assign the target.
 3. Reads the source's desired state: the platform must no longer run the
@@ -31,18 +32,29 @@ to; stops the worktree's agent processes; and takes
 
 **Target** (on `--to`): checks the receipt, the still-open session, that the
 source is not assigned again, and that nothing runs or is bound in the target
-worktree; writes a resume claim only if the session is no longer live;
-launches through Orca with the host's own launcher profile and
-`HADRON_LAUNCHED_WORKER`, so the agent's bare `session start` resumes its own
-session (cli#3785); waits for the binding.
+worktree; waits for a terminal report from the source, stored after this run
+began, that says no agent runs there; writes a resume claim only if the session
+is no longer live; launches through Orca with the host's own launcher profile,
+`HADRON_LAUNCHED_WORKER` and `HADRON_LAUNCHED_SERVER` (this CLI's server), so
+the agent's bare `session start` resumes its own session (cli#3785); waits for
+the binding.
 
 The order rule lives in `internal/hostmove`.
 
+## A platform-run source is refused
+
+A host running `team host run` with no `--config` registers what the platform
+assigns it. Once the worker is unassigned the server refuses that host's report
+(`WORKER_NOT_FOUND`), so the target could never prove the agent gone, after it
+had been stopped. The report read before the writes cannot see this. The source
+run therefore requires both: the `--config` poller's state file names `--from`,
+and no poller on the machine runs without `--config`. Moving a worker off such a
+host is cli#3790.
+
 ## What the receipt proves, and what it does not
 
-The target host cannot observe the source host. The receipt is what the source
-run observed at `stoppedAt`; it is not signed, so a hand-written one would be
-believed. An agent started by hand on the source after the stop is not seen.
+The receipt is what the source run observed at `stoppedAt`; it is not signed,
+so the target also requires the source's own later report before it launches. An agent started by hand on the source after the stop is not seen.
 The source keeps its worktree and binding, so the move can be undone by
 assigning the worker back.
 
