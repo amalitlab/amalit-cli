@@ -105,6 +105,9 @@ type Outcome struct {
 	// Code is the server's error code behind a failed ack (cli#3300): a
 	// KnownCode or empty, never message text.
 	Code string
+	// resettle: an unproven typing was just recorded, so the delivery starts
+	// again from its records (cli#3789). Never returned to a caller.
+	resettle bool
 }
 
 // Event is one line of what delivery did, for the operator.
@@ -162,6 +165,10 @@ type Deliverer struct {
 	// acknowledged once all its TICK and TASK reasons are typed. Off, C1
 	// acknowledges only a proof with no MENTION reason and no channels.
 	AckMixed bool
+	// Unproven remembers the lines typed without proof of submission
+	// (cli#3789). Required, like Records and WakeRecords: New, the only
+	// constructor delivery uses, sets all three.
+	Unproven *Unproven
 	// StopDrops is the dropped-halt outbox (hadron-cli#1629). nil records
 	// nothing, and a drop is then logged as unrecorded.
 	StopDrops *StopOutbox
@@ -261,6 +268,7 @@ func New(server Server, orca Terminals, stateDir string) *Deliverer {
 		Server: server, Orca: orca,
 		Records:     &Records{Dir: filepath.Join(stateDir, "delivery", "records")},
 		WakeRecords: &WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")},
+		Unproven:    &Unproven{Dir: filepath.Join(stateDir, "delivery", "unproven")},
 		StopDrops:   &StopOutbox{Dir: StopOutboxDir(stateDir)},
 		LockDir:     filepath.Join(stateDir, "delivery", "locks"),
 		Bound:       BoundWorker, Now: time.Now, Budget: DefaultBudget,
@@ -366,10 +374,16 @@ func (d *Deliverer) deliverLocked(ctx context.Context, b Batch, r Recipient, sti
 
 	l := line{
 		text: b.Text, interrupt: b.Interrupt, busyDeadline: b.BusyDeadline,
-		emit: func(o Outcome) Outcome { return d.emit(b, r, o) },
-		hold: func(reason, terminal string) Outcome { return d.hold(ctx, b, r, reason, terminal) },
+		typing: unprovenTyping{BatchKey: b.BatchKey, Ranges: b.Ranges},
+		emit:   func(o Outcome) Outcome { return d.emit(b, r, o) },
+		hold:   func(reason, terminal string) Outcome { return d.hold(ctx, b, r, reason, terminal) },
 	}
 	handle, o, ok := d.typeLine(ctx, l, &r, stillOwner)
+	// Once only: settle drops the memory before it asks for this, and fails
+	// otherwise.
+	if o.resettle {
+		return d.deliverLocked(ctx, b, r, stillOwner)
+	}
 	if !ok {
 		return o
 	}
@@ -484,6 +498,9 @@ func (d *Deliverer) reconcile(ctx context.Context, b Batch, r Recipient) (o Outc
 type line struct {
 	text      string
 	interrupt bool
+	// typing is what the text carries, remembered when its submission is not
+	// proven.
+	typing unprovenTyping
 	// busyDeadline is when a working or unproven agent stops deferring the
 	// line. deadlineRequired: a zero one holds as timing-unavailable rather
 	// than typing at once.
@@ -534,6 +551,23 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	enterOnly := false
 	switch state {
 	case orcaterm.ComposerEmpty:
+		// A line typed earlier without proof has left the composer: it counts
+		// as typed, so it is recorded before anything else is typed
+		// (cli#3789).
+		pending, err := d.Unproven.list(r.WorkerID)
+		if err != nil {
+			return "", l.emit(Outcome{Kind: Failed, Reason: "records-unreadable", Terminal: term.Handle}), false
+		}
+		if len(pending) > 0 {
+			if ev.usedCache {
+				ev.needFresh = true
+				return "", Outcome{}, false
+			}
+			if err := d.settle(r.WorkerID, pending, d.Now()); err != nil {
+				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
+			}
+			return "", Outcome{resettle: true}, false
+		}
 	case orcaterm.ComposerDraft:
 		return "", l.hold(HoldDraft, term.Handle), false
 	case orcaterm.ComposerQuestion:
@@ -549,7 +583,7 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 				return "", l.hold(HoldNotSubmitted, term.Handle), false
 			}
 			enterOnly = true
-		} else if o, cleared := d.clearOwn(ctx, l, term.Handle, family, leftover, stillOwner); !cleared {
+		} else if o, cleared := d.clearOwn(ctx, l, r.WorkerID, term.Handle, family, leftover, stillOwner); !cleared {
 			return "", o, false
 		}
 	default:
@@ -585,12 +619,20 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 		return "", l.hold(HoldNotSubmitted, term.Handle), false
 	}
 	if !rc.TurnStarted {
+		// Remembered before the confirming read, which can take a whole call
+		// bound: a poller that dies here must not type the line again.
+		d.Unproven.add(r.WorkerID, l.typing)
 		after := d.Orca.ReadScreen(fin, term.Handle)
 		if st, _ := orcaterm.ReadComposer(after, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
 			// Accepted but not provably submitted: no record, never re-typed.
-			// The next attempt finds our own leftover.
+			// The next attempt finds our own leftover, or an empty composer.
 			return "", l.hold(HoldNotSubmitted, term.Handle), false
 		}
+	}
+	// Submitted: the composer holds nothing of ours, so whatever was unproven
+	// is settled too. A failure keeps it for the next empty composer.
+	if pending, err := d.Unproven.list(r.WorkerID); err == nil && len(pending) > 0 {
+		_ = d.settle(r.WorkerID, pending, d.Now())
 	}
 	return term.Handle, Outcome{}, true
 }
@@ -598,8 +640,10 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 // clearOwn empties a composer holding our own OLDER leftover with
 // ClearKeys, and re-reads to prove it empty. Orca has no clear operation
 // (hadron-cli:findings:orca-terminal-has-no-clear-operation); a family whose
-// clear is not proven holds instead.
-func (d *Deliverer) clearOwn(ctx context.Context, l line, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
+// clear is not proven holds instead. Once Orca takes the backspaces the line
+// is erased and never arrived, so it is no longer counted as typed, whether or
+// not the next read already shows that.
+func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
 	if !d.Caps.Clear[family] || leftover == "" || !stillOwner() {
 		return l.hold(HoldNotSubmitted, handle), false
 	}
@@ -607,6 +651,9 @@ func (d *Deliverer) clearOwn(ctx context.Context, l line, handle, family, leftov
 	d.forgetScreen(handle)
 	if !rc.Accepted {
 		return l.hold(HoldNotSubmitted, handle), false
+	}
+	if err := d.Unproven.drop(workerID); err != nil {
+		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
 	}
 	sc := d.Orca.ReadScreen(ctx, handle)
 	if st, _ := orcaterm.ReadComposer(sc, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {

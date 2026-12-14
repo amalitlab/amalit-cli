@@ -735,6 +735,7 @@ var holdGloss = map[string]string{
 	"no-terminal":              "it has no terminal on this host",
 	"malformed-wake":           "the server's wake for it could not be read",
 	"records-unreadable":       "this host could not read its delivery records",
+	"records-unwritable":       "this host could not write its delivery records",
 }
 
 func holdText(code string) string {
