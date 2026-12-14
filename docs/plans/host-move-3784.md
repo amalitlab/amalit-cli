@@ -53,8 +53,19 @@ the agent's bare `session start` resumes its own session (cli#3785); and waits
 for the binding.
 
 The lock covers other `team host move` runs. The target's own poller relaunches
-only a worktree that is already bound, and a platform start is refused while the
-session is open (cor:agt:070:08).
+only a worktree that is already bound. A platform start for an assignment is
+refused while the session is open (cor:agt:070:08, V16, built in hadron-server's
+`launch.ts`). A manager's own `worker.start` (cor:agt:070:05) is refused by the
+server only while the session is live; the target's poller also refuses it
+while the move lock is held (cli#3809), reporting the start failed with a reason
+that names the move, so the manager starts again after the move. That poller
+tests the kernel lock, not the file (the file stays after every move): it takes
+a shared lock without waiting and drops it at once, creating and keeping
+nothing, and a move that meets that instant waits it out (`LockMove` waits two
+seconds before refusing). Two starts are still not covered: a start by hand,
+which no lock refuses, and a manager's start whose poller read the lock just
+before this run took it, which can still enter the target between that read and
+its launch.
 
 The order rule lives in `internal/hostmove`.
 
