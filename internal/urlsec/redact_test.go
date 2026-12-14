@@ -274,3 +274,21 @@ func TestRedactErrTimedOutLookupPrintsOnlyFixedText(t *testing.T) {
 		t.Errorf("trailing dot: %q", got)
 	}
 }
+
+// The host comparison tolerates a trailing dot on either side and nothing else.
+func TestRedactErrDNSHostComparison(t *testing.T) {
+	for _, c := range []struct {
+		urlHost, name string
+		want          bool
+	}{
+		{"h.example.", "h.example", true}, {"h.example", "h.example.", true}, {"H.Example", "h.example", true},
+		{"h.example", "other.example", false}, {"h.example", "", false},
+	} {
+		raw := "http://" + c.urlHost + "/k"
+		de := &net.DNSError{Err: "no such host", Name: c.name, IsNotFound: true}
+		got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: de}, raw).Error()
+		if named := strings.Contains(got, "lookup "+strings.ToLower(c.urlHost)+":"); named != c.want {
+			t.Errorf("%+v: %q", c, got)
+		}
+	}
+}
