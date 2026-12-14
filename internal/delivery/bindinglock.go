@@ -47,13 +47,71 @@ const moveLockFileName = "hadron-host-move.lock"
 // ErrMoveLockBusy: another move run holds the worktree.
 var ErrMoveLockBusy = errors.New("another `team host move` is launching in this worktree")
 
-// LockMove takes the worktree's host-move lock without waiting.
+// moveProbeGrace is how long LockMove waits out a holder before refusing. A
+// move run holds the lock for minutes; MoveLockHeld holds it (shared) only for
+// the instant of its test, so a move that meets the probe waits it out instead
+// of being refused as if another move ran (hadron-cli#3809). The grace is
+// generous for a loaded host; a real concurrent move is refused after it.
+var moveProbeGrace = 2 * time.Second
+
+// LockMove takes the worktree's host-move lock, waiting only moveProbeGrace:
+// long enough to outlast a MoveLockHeld probe, never another move run.
 func LockMove(worktree string) (release func(), err error) {
-	release, err = lockInBindingDir(worktree, moveLockFileName, 0)
+	release, err = lockInBindingDir(worktree, moveLockFileName, moveProbeGrace)
 	if errors.Is(err, ErrBindingLockBusy) {
 		return nil, ErrMoveLockBusy
 	}
 	return release, err
+}
+
+// moveProbeHook runs while MoveLockHeld holds its shared test lock; a test
+// starts a LockMove there.
+var moveProbeHook func()
+
+// MoveLockHeld reports whether a `team host move` run holds the worktree's
+// host-move lock (hadron-cli#3809). Held means the kernel lock: the lock file
+// stays on disk after every move, so a file nobody locks is not held. The
+// test creates nothing (a missing location or file is simply not held) and
+// keeps nothing: it takes a shared lock without waiting and drops it at once.
+// That instant is the only time it can collide with a move, which LockMove
+// waits out (moveProbeGrace). A worktree with no binding location has no
+// move lock. An unusable location is an error, so the caller fails closed.
+func MoveLockHeld(worktree string) (bool, error) {
+	dir, state := bindingDir(worktree)
+	switch state {
+	case bindingDirNone:
+		return false, nil
+	case bindingDirUnusable:
+		return false, errors.New("the worktree's .git pointer cannot be read")
+	case bindingDirPlain:
+		dir = filepath.Join(worktree, plainCacheName)
+	}
+	info, err := os.Lstat(dir)
+	if errors.Is(err, os.ErrNotExist) && state == bindingDirPlain {
+		return false, nil // no cache yet: no move has locked here
+	}
+	if err != nil || !info.IsDir() {
+		return false, errors.New("the session binding location is not a plain directory (a link or a file?), so the host-move lock was not read")
+	}
+	f, err := openExistingLockFile(dir, moveLockFileName)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = f.Close() }() // closing drops the shared lock
+	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
+		return false, errors.New("the host-move lock is not a regular file, so it was not read")
+	}
+	ok, err := tryLockShared(f)
+	if err != nil {
+		return false, fmt.Errorf("reading the host-move lock: %w", err)
+	}
+	if ok && moveProbeHook != nil {
+		moveProbeHook()
+	}
+	return !ok, nil
 }
 
 func lockInBindingDir(worktree, name string, wait time.Duration) (release func(), err error) {

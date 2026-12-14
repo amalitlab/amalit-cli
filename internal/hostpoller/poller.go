@@ -229,6 +229,9 @@ type Poller struct {
 	// lockBinding takes a worktree's session-binding lock, waiting at most the
 	// given time (hadron-cli#2068).
 	lockBinding func(path string, wait time.Duration) (func(), error)
+	// moveLockHeld reports whether a `team host move` holds a worktree's
+	// host-move lock, without keeping it (hadron-cli#3809).
+	moveLockHeld func(path string) (bool, error)
 	// agentCensus is the strict process census of one worktree (the one C5
 	// proves absence with, cli#2060); the agentless end (cli#2201) asks it
 	// before it says no agent runs. A seam so a test can answer it.
@@ -323,18 +326,19 @@ type Poller struct {
 func New(cfg *Config, server Server, host Host, state *State, key string, emit func(Event)) *Poller {
 	return &Poller{
 		startCfg: cfg, server: server, host: host, state: state, key: key, emit: emit,
-		now:         time.Now,
-		sleep:       sleepCtx,
-		bound:       delivery.WorktreeBinding,
-		lockBinding: delivery.LockBinding,
-		agentCensus: probeRelaunchWorktree,
-		BindPoll:    5 * time.Second,
-		inFlight:    map[string]bool{},
-		tails:       map[string]chan struct{}{},
-		workerRefs:  map[string]string{},
-		agents:      map[string]Agent{},
-		agentTrees:  map[string]string{},
-		agentIDs:    map[string]ProcessIdentity{},
+		now:          time.Now,
+		sleep:        sleepCtx,
+		bound:        delivery.WorktreeBinding,
+		lockBinding:  delivery.LockBinding,
+		moveLockHeld: delivery.MoveLockHeld,
+		agentCensus:  probeRelaunchWorktree,
+		BindPoll:     5 * time.Second,
+		inFlight:     map[string]bool{},
+		tails:        map[string]chan struct{}{},
+		workerRefs:   map[string]string{},
+		agents:       map[string]Agent{},
+		agentTrees:   map[string]string{},
+		agentIDs:     map[string]ProcessIdentity{},
 
 		agentSessions: map[string]string{},
 	}
