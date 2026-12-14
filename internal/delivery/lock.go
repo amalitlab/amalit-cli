@@ -137,11 +137,21 @@ func checkWorkerID(id string) error {
 // stillOwner, re-checked before every send and every write, so a deliverer
 // that somehow lost the lock stops instead of acting alongside another.
 func WithWorkerLock(dir, workerID string, fn func(stillOwner func() bool) error) error {
-	if err := checkWorkerID(workerID); err != nil {
+	release, stillOwner, err := acquireWorkerLock(dir, workerID)
+	if err != nil {
 		return err
 	}
+	defer release()
+	return fn(stillOwner)
+}
+
+// acquireWorkerLock is WithWorkerLock for a holder that releases it itself.
+func acquireWorkerLock(dir, workerID string) (release func(), stillOwner func() bool, err error) {
+	if err := checkWorkerID(workerID); err != nil {
+		return nil, nil, err
+	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
+		return nil, nil, err
 	}
 	lock := filepath.Join(dir, workerID+".lock")
 	mine := ownRecord()
@@ -159,21 +169,20 @@ func WithWorkerLock(dir, workerID string, fn func(stillOwner func() bool) error)
 	for attempt := 0; !acquired && attempt < 2; attempt++ {
 		judged := readOwner(lock)
 		if lockHolderAlive(lock, judged) || !breakStaleLock(lock, judged) {
-			return ErrBusy
+			return nil, nil, ErrBusy
 		}
 		acquired = acquire()
 	}
 	if !acquired {
-		return ErrBusy
+		return nil, nil, ErrBusy
 	}
-	stillOwner := func() bool {
+	stillOwner = func() bool {
 		o := readOwner(lock)
 		return o != nil && *o == mine
 	}
-	defer func() {
+	return func() {
 		if stillOwner() {
 			_ = os.RemoveAll(lock)
 		}
-	}()
-	return fn(stillOwner)
+	}, stillOwner, nil
 }

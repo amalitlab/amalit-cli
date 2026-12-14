@@ -65,7 +65,8 @@ not submitted by the author, in the SAME input as your message. If the command
 cannot prove how to clear that interface, it holds and sends nothing. A draft
 that is the host poller's own delivery line is first noted in the recipient
 worktree's git directory: if Orca then does not take the input carrying it, the
-poller delivers it again; if the note cannot be written, nothing is sent.
+poller delivers it again. While the poller is acting on that terminal, or if the
+note cannot be written, nothing is sent.
 It needs fresh on-screen evidence that this attempt's turn started; an accepted send
 receipt alone is not confirmation. It never resends and never presses Enter again.
 
@@ -160,16 +161,26 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 			return exitcode.Newf(exitcode.Error, "push lock directory unavailable")
 		}
 		// A held delivery line this push erases stays due until Orca has taken
-		// the input that carries it (cli#3822).
-		var arrived, abandoned func()
-		defer func() {
-			if abandoned != nil {
-				abandoned()
+		// the input that carries it. The composer is claimed from before the
+		// last read to the submit, so the poller cannot act in between (cli#3822).
+		var arrived, release func()
+		done := func() {
+			if release != nil {
+				release()
+				release = nil
 			}
-		}()
-		e := guardedpush.Engine{BeforeClear: func(_ context.Context, draft string) error {
+		}
+		defer done()
+		e := guardedpush.Engine{Claim: func(ctx context.Context, draft string) error {
+			if !delivery.OwnLine(draft) {
+				return nil
+			}
 			var err error
-			arrived, abandoned, err = delivery.NotePushErase(a.worktree, draft)
+			release, err = claimComposer(ctx, a.worktree)
+			return err
+		}, BeforeClear: func(_ context.Context, draft string) error {
+			var err error
+			arrived, err = delivery.NotePushErase(a.worktree, draft)
 			return err
 		}, Now: pushNow, Sleep: pushSleep, Observe: func(ctx context.Context) (guardedpush.Frame, error) {
 			if !pushSenderCurrent(ctx, client, f, b) {
@@ -180,8 +191,8 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 			err := a.submit(ctx, text)
 			if err == nil && arrived != nil {
 				arrived()
-				abandoned = nil
 			}
+			done() // the confirming reads need no claim
 			return err
 		}, Locked: func(id string, work func(func() bool) guardedpush.Result) guardedpush.Result {
 			var r guardedpush.Result
@@ -235,6 +246,24 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 	cmd.Flags().DurationVar(&o.Confirm, "confirm-timeout", o.Confirm, "fresh screen confirmation deadline")
 	cmd.Flags().DurationVar(&o.Poll, "poll-interval", o.Poll, "observation interval")
 	return cmd
+}
+
+// claimComposer waits a little for a delivery pass to let the composer go.
+// Where no claim can be made at all, nil: the note cannot be stored there
+// either, so the clear is refused.
+func claimComposer(ctx context.Context, worktree string) (func(), error) {
+	deadline := pushNow().Add(5 * time.Second)
+	for {
+		release, err := delivery.ClaimComposer(worktree)
+		switch {
+		case err == nil:
+			return release, nil
+		case !errors.Is(err, delivery.ErrBusy):
+			return nil, nil
+		case !pushNow().Before(deadline) || pushSleep(ctx, 250*time.Millisecond) != nil:
+			return nil, err
+		}
+	}
 }
 
 var errPushUnknown = errors.New("push observation unavailable")

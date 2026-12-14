@@ -33,6 +33,7 @@ type composer3822 struct {
 	submitted string // what a push got to the agent
 	mode      string
 	sends     []string
+	entered   bool // the submit has been made
 }
 
 func (c *composer3822) tail() []string {
@@ -159,6 +160,16 @@ func (r *rig3822) orca(_ context.Context, args []string) orcaterm.Result {
 	case "list":
 		return envelope(map[string]any{"terminals": []any{map[string]any{"handle": "terminal", "worktreePath": r.worktree, "agentIdentity": "claude", "connected": true, "writable": true}}})
 	case "read":
+		// The confirming reads hold no claim: a delivery pass is not kept out
+		// for the whole confirmation.
+		if c.entered {
+			release, err := delivery.ClaimComposer(r.worktree)
+			if err != nil {
+				r.t.Errorf("the composer is still claimed after the submit: %v", err)
+			} else {
+				release()
+			}
+		}
 		return envelope(map[string]any{"terminal": map[string]any{"source": "screen", "tail": c.tail(), "draft": c.draft}})
 	}
 	text, enter := "", false
@@ -171,6 +182,11 @@ func (r *rig3822) orca(_ context.Context, args []string) orcaterm.Result {
 		}
 	}
 	c.sends = append(c.sends, text)
+	// Held from the clear to the submit: no delivery pass can act between.
+	if release, err := delivery.ClaimComposer(r.worktree); err == nil {
+		release()
+		r.t.Error("the composer was not claimed during a send")
+	}
 	accepted := orcaterm.Result{Stdout: `{"ok":true,"result":{"send":{"accepted":true}}}`}
 	if !enter { // the clear
 		switch c.mode {
@@ -186,6 +202,7 @@ func (r *rig3822) orca(_ context.Context, args []string) orcaterm.Result {
 		}
 		return accepted
 	}
+	c.entered = true
 	switch c.mode {
 	case "send-unconfirmed":
 		return orcaterm.Result{Code: 1}
@@ -304,6 +321,21 @@ func TestAPushThatCannotNoteTheEraseSendsNothing(t *testing.T) {
 	}
 	code, out := r.push("sent-with-draft")
 	if code != 11 || !strings.Contains(out, "draft-clear-not-recorded") || len(r.c.sends) != 0 {
+		t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
+	}
+}
+
+// While a delivery pass holds the composer, a push sends no key.
+func TestAPushWaitsOutADeliveryPassAndThenHolds(t *testing.T) {
+	r := newRig3822(t)
+	r.strand()
+	release, err := delivery.ClaimComposer(r.worktree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	code, out := r.push("sent-with-draft")
+	if code != 10 || !strings.Contains(out, "delivery-busy") || len(r.c.sends) != 0 {
 		t.Fatalf("push: exit %d sends %q %s", code, r.c.sends, out)
 	}
 }
