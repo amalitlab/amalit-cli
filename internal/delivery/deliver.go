@@ -665,10 +665,10 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 // ClearKeys, and re-reads to prove it empty. Orca has no clear operation
 // (hadron-cli:findings:orca-terminal-has-no-clear-operation); a family whose
 // clear is not proven holds instead. The line is marked as being erased before
-// the backspaces go out (cli#3806). Once Orca takes them the line is erased and
-// never arrived, so it is no longer counted as typed, whether or not the next
-// read already shows that. A clear Orca did not confirm keeps the memory, which
-// an empty composer then drops unrecorded.
+// the backspaces go out (cli#3806), and the mark is kept until a read shows the
+// composer empty: Orca taking them is not the composer having applied them, and
+// a line still shown must not be submitted with Enter (cli#3825). So too for a
+// clear Orca did not confirm. An empty composer then drops it unrecorded.
 func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
 	if !d.Caps.Clear[family] || leftover == "" || !stillOwner() {
 		return l.hold(HoldNotSubmitted, handle), false
@@ -681,12 +681,12 @@ func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, fami
 	if !rc.Accepted {
 		return l.hold(HoldNotSubmitted, handle), false
 	}
-	if err := d.Unproven.drop(workerID); err != nil {
-		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
-	}
 	sc := d.Orca.ReadScreen(ctx, handle)
 	if st, _ := orcaterm.ReadComposer(sc, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
 		return l.hold(HoldNotSubmitted, handle), false
+	}
+	if err := d.Unproven.drop(workerID); err != nil {
+		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
 	}
 	return Outcome{}, true
 }

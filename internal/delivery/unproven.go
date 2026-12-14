@@ -161,10 +161,14 @@ func (s *Unproven) store(path string, typings []unprovenTyping) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-// markErasing marks every unsettled typing of the worker, before the deliverer
-// sends the backspaces that erase the line. An error means the mark is not
-// stored, so they must not be sent, and nothing is marked. A file that does not
-// parse is left as it is: nothing is ever settled from it, and the drop after the clear removes it.
+// erasedMark remembers only that backspaces went out for a line.
+var erasedMark = unprovenTyping{Erasing: true}
+
+// markErasing replaces the worker's memory with erasedMark, on disk and in this
+// process, before the deliverer sends the backspaces that erase the line. A
+// marked typing is never settled, so nothing else in it is needed; and the line
+// may be one nothing remembers (cli#3825). An error means the mark is not
+// stored, so the backspaces must not be sent, and nothing is changed.
 func (s *Unproven) markErasing(workerID string) error {
 	path, err := s.path(workerID)
 	if err != nil {
@@ -172,34 +176,12 @@ func (s *Unproven) markErasing(workerID string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.void[workerID] {
-		if err := s.markFile(path); err != nil {
-			return err
-		}
-	}
-	for i := range s.mem[workerID] {
-		s.mem[workerID][i].Erasing = true
-	}
-	return nil
-}
-
-// markFile marks what is stored at path.
-func (s *Unproven) markFile(path string) error {
-	data, err := os.ReadFile(path) // #nosec G304 — our own state directory
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
+	if err := s.store(path, []unprovenTyping{erasedMark}); err != nil {
 		return err
 	}
-	var have []unprovenTyping
-	if json.Unmarshal(data, &have) != nil || len(have) == 0 {
-		return nil
-	}
-	for i := range have {
-		have[i].Erasing = true
-	}
-	return s.store(path, have)
+	delete(s.mem, workerID)
+	delete(s.void, workerID)
+	return nil
 }
 
 func holds(have []unprovenTyping, t unprovenTyping) bool {
