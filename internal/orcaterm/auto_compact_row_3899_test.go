@@ -77,8 +77,17 @@ func TestAutoCompactRowOnlySkipsTheExactRowAboveTheComposer3899(t *testing.T) {
 	}
 }
 
+// Adjacency is read on the screen's own rows: a blank row between the hint and
+// the composer means it is not the row directly above it.
+func TestAutoCompactRowMustBeDirectlyAboveTheComposer3899(t *testing.T) {
+	sc := fix([]string{turnDone3899, compactRow3899("1%", true), "", rule, "❯ ", rule, "  ⏵⏵ bypass permissions on"})
+	if live, _ := IdleProof(sc.Tail, "claude"); live == Idle {
+		t.Fatal("a hint with a blank row before the composer must not read idle")
+	}
+}
+
 func TestAutoCompactRowIsClaudeOnly3899(t *testing.T) {
-	sc := compactScreen3899(turnDone3899, compactRow3899("1%", true))
+	sc := fix([]string{"  Worked for 1m 34s • 4:24 AM", compactRow3899("1%", true), "› Ask Codex to do anything", "  GPT-6.1 Terra medium · ~/work/repo · Session title"})
 	if live, _ := IdleProof(sc.Tail, "codex"); live == Idle {
 		t.Fatal("a codex screen must not use the claude row")
 	}
