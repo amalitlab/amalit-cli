@@ -87,6 +87,7 @@ type hostMoveOptions struct {
 	repo, baseBranch, branch, receipt      string
 	receiptOut                             string
 	idleTimeout, bindTimeout, opTimeout    time.Duration
+	reportTimeout                          time.Duration
 	yes                                    bool
 }
 
@@ -109,9 +110,12 @@ Run it twice, once on each host, with that host's own --config.
    worktree, which resumes its own session, and waits until the worktree is
    bound to it.
 
-The second run launches nothing without the first run's receipt, so the two
-agents never run together. The receipt is what the source run observed; the
-target host cannot look at the source host itself.
+The second run launches nothing without the first run's receipt, and waits
+for a new terminal report from the source host saying no agent runs there
+(--report-timeout). A report that shows an agent, or none in time, refuses.
+So the source host's health sweep must be running and its host.yaml must still
+list the worker; the first run checks a report arrives before it changes
+anything.
 
 A run that fails keeps what it already did and is safe to run again.
 
@@ -153,6 +157,7 @@ failed.`,
 	fl.StringVar(&o.receipt, "receipt", "", "the source run's receipt, as a file or its JSON (target run)")
 	fl.StringVar(&o.receiptOut, "receipt-out", "", "also write the receipt to this file (source run)")
 	fl.DurationVar(&o.idleTimeout, "idle-timeout", 10*time.Minute, "how long to wait for the source agent to be idle")
+	fl.DurationVar(&o.reportTimeout, "report-timeout", 5*time.Minute, "how long to wait for a new terminal report from the source host")
 	fl.DurationVar(&o.opTimeout, "timeout", 2*time.Minute, "how long to wait for the target host to create the worktree")
 	fl.DurationVar(&o.bindTimeout, "bind-timeout", 3*time.Minute, "how long to wait for the launched agent to resume the session")
 	fl.BoolVarP(&o.yes, "yes", "y", false, "do not ask before stopping the source agent or launching")
@@ -177,7 +182,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 			return exitcode.Newf(exitcode.Usage, "%s is %s; the value given is not shown", flag, hostSetupTokenRule)
 		}
 	}
-	for flag, v := range map[string]time.Duration{"--idle-timeout": o.idleTimeout, "--timeout": o.opTimeout, "--bind-timeout": o.bindTimeout} {
+	for flag, v := range map[string]time.Duration{"--idle-timeout": o.idleTimeout, "--timeout": o.opTimeout, "--bind-timeout": o.bindTimeout, "--report-timeout": o.reportTimeout} {
 		if v <= 0 {
 			return exitcode.Newf(exitcode.Usage, "%s must be a positive duration", flag)
 		}
@@ -460,10 +465,52 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 	}
 }
 
+func (m *hostMover) terminalReport(ctx context.Context) (*hostmove.Report, error) {
+	r, err := gen.GetWorkerTerminal(ctx, m.client, m.row.Id)
+	if err != nil {
+		return nil, api.MapError(err)
+	}
+	if r == nil || r.Worker == nil || r.Worker.Terminal == nil {
+		return nil, nil
+	}
+	t := r.Worker.Terminal
+	out := &hostmove.Report{Status: string(t.Status), CheckedAt: t.CheckedAt, ReportedAt: t.ReportedAt}
+	if t.Host != nil {
+		out.Host = t.Host.Id
+	}
+	if t.Reason != nil {
+		out.Reason = string(*t.Reason)
+	}
+	return out, nil
+}
+
+// reportClock starts --report-timeout at the first wait, not at the command's start.
+func (m *hostMover) reportClock() func() time.Time {
+	var at time.Time
+	return func() time.Time {
+		if at.IsZero() {
+			at = time.Now().Add(m.o.reportTimeout)
+		}
+		return at
+	}
+}
+
+func (m *hostMover) waitReport(ctx context.Context, deadline time.Time) error {
+	if !time.Now().Before(deadline) {
+		return context.DeadlineExceeded
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(hostMovePoll):
+		return nil
+	}
+}
+
 // preflight reads what the writes need and refuses a move that could not
 // finish, before the first of them.
 func (m *hostMover) preflight(ctx context.Context) error {
-	source, _, err := m.assignments(ctx, m.o.from)
+	source, onSource, err := m.assignments(ctx, m.o.from)
 	if err != nil {
 		return err
 	}
@@ -497,6 +544,11 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		}
 		for _, w := range h.Workers {
 			if w.WorkerID == m.row.Id {
+				if onSource != nil {
+					if err := m.sourceReports(ctx); err != nil {
+						return err
+					}
+				}
 				m.targetHasTree = slices.Contains(w.Worktrees, m.o.workdir)
 				if !m.targetHasTree && strings.TrimSpace(m.o.repo) == "" {
 					return exitcode.Newf(exitcode.Usage, "the target host does not register the worktree yet: pass --repo (and --branch if the default is wrong) so it can be created")
@@ -507,6 +559,19 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		return exitcode.Newf(exitcode.Conflict, "the target host does not register this worker, so nothing was changed: add the worker to its host.yaml")
 	}
 	return exitcode.Newf(exitcode.NotFound, "the target host is not registered with the App (see `hadron team host list`)")
+}
+
+// sourceReports proves, before the first write, that the source host reports
+// this worker: without that the target could never show the agent is gone, and
+// would refuse after it was stopped. A repeat run whose assignment has already
+// moved skips it.
+func (m *hostMover) sourceReports(ctx context.Context) error {
+	deadline := m.reportClock()
+	_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "waiting for a terminal report from host %s\n", m.o.from)
+	_, err := hostmove.NextReport(ctx, m.o.from, m.terminalReport,
+		func(ctx context.Context) error { return m.waitReport(ctx, deadline()) },
+		func(hostmove.Report) bool { return true })
+	return err
 }
 
 func (m *hostMover) createWorktree(ctx context.Context) error {
@@ -639,6 +704,7 @@ func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) (bool, e
 }
 
 func (m *hostMover) targetDeps() hostmove.TargetDeps {
+	reportDeadline := m.reportClock()
 	return hostmove.TargetDeps{
 		Session: m.session,
 		Assigned: func(ctx context.Context, host string) (bool, error) {
@@ -660,6 +726,8 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			return dir, &hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
 		},
 		Census: hostMoveCensus,
+		Report: m.terminalReport,
+		Wait:   func(ctx context.Context) error { return m.waitReport(ctx, reportDeadline()) },
 		ResumeClaim: func(ctx context.Context, id string) error {
 			if _, err := gen.CreateResumeClaim(ctx, m.client, id); err != nil {
 				return api.MapError(err)

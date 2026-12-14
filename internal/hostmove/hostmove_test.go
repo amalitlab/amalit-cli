@@ -24,6 +24,7 @@ type world struct {
 	fail     string    // step that errs
 	reports  []*Report // successive reads; the last repeats
 	reads    int
+	waits    int
 }
 
 func report(host, status, reason, checked, stored string) *Report {
@@ -95,7 +96,7 @@ func (w *world) target() TargetDeps {
 			return r, nil
 		},
 		Wait: func(context.Context) error {
-			if w.reads > 10 {
+			if w.waits++; w.waits > 10 {
 				return context.DeadlineExceeded
 			}
 			return nil

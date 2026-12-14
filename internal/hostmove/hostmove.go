@@ -17,9 +17,8 @@ package hostmove
 import (
 	"context"
 	"errors"
+	"time"
 )
-
-var errNotBuilt = errors.New("hostmove: not built")
 
 // Kind says what sort of refusal an Error is, so the command picks its exit code.
 type Kind int
@@ -138,10 +137,67 @@ type Result struct {
 	Launched bool
 }
 
+// AgentPresent reports whether a terminal status shows an agent, as the
+// server's AGENT_PRESENT_STATUSES does.
+func AgentPresent(status string) bool {
+	return status == "busy" || status == "idle" || status == "locked"
+}
+
+func agentAbsent(r Report) bool {
+	return r.Status == "dark" && (r.Reason == "no_terminal" || r.Reason == "bare_shell" || r.Reason == "no_agent")
+}
+
+// sourceQuiet is the half of the order rule the target cannot see for itself:
+// the source host must say, after this run began, that no agent runs there.
+func sourceQuiet(ctx context.Context, m Move, r Receipt, d TargetDeps) error {
+	stopped, err := time.Parse(time.RFC3339, r.StoppedAt)
+	if err != nil {
+		return refuse(Usage, "the receipt's stop time is not a time")
+	}
+	got, err := NextReport(ctx, m.From, d.Report, d.Wait, func(rep Report) bool {
+		if AgentPresent(rep.Status) {
+			return true
+		}
+		checked, err := time.Parse(time.RFC3339, rep.CheckedAt)
+		return err == nil && agentAbsent(rep) && !checked.Before(stopped)
+	})
+	if err != nil {
+		return err
+	}
+	if AgentPresent(got.Status) {
+		return refuse(Conflict, "an agent runs on the source host again, so the target must not resume: run the source step again")
+	}
+	return nil
+}
+
 // NextReport waits for a report sent by host, stored after this call began,
 // that accept takes. A report already stored says nothing about now.
 func NextReport(ctx context.Context, host string, read func(context.Context) (*Report, error), wait func(context.Context) error, accept func(Report) bool) (Report, error) {
-	return Report{}, errNotBuilt
+	first, err := read(ctx)
+	if err != nil {
+		return Report{}, err
+	}
+	var stored time.Time
+	if first != nil {
+		if stored, err = time.Parse(time.RFC3339, first.ReportedAt); err != nil {
+			return Report{}, refuse(Conflict, "the worker's stored terminal report has no readable time")
+		}
+	}
+	for {
+		if err := wait(ctx); err != nil {
+			return Report{}, refuse(Conflict, "no report from the source host saying what runs there arrived in time: check that its health sweep runs (`hadron team host sweep status`) and that its host.yaml still lists the worker")
+		}
+		r, err := read(ctx)
+		if err != nil {
+			return Report{}, err
+		}
+		if r == nil || r.Host != host {
+			continue
+		}
+		if at, err := time.Parse(time.RFC3339, r.ReportedAt); err == nil && at.After(stored) && accept(*r) {
+			return *r, nil
+		}
+	}
 }
 
 // Source runs steps 1 to 3 on the host the worker leaves. Everything that can
@@ -240,6 +296,9 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	}
 	if n != 0 {
 		return none, refuse(Conflict, "an agent already runs in the target worktree and has not bound the session")
+	}
+	if err := sourceQuiet(ctx, m, r, d); err != nil {
+		return none, err
 	}
 	// Read again: a claim is only needed, and only lasts long enough, for a
 	// session the server no longer counts as live.

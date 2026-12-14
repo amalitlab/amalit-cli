@@ -36,6 +36,8 @@ type movePlatform struct {
 	ended    bool
 	live     bool
 	trees    []string // the target registration's worktrees
+	terminal string   // source status; "" is dark, "silent" is no source report
+	reports  int
 }
 
 func (p *movePlatform) log() string {
@@ -76,6 +78,18 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		host, _ := body.Variables["hostId"].(string)
 		var data string
 		switch body.OperationName {
+		case "GetWorkerTerminal":
+			p.reports++
+			host, status, reason := "orca1", "dark", `"bare_shell"`
+			switch p.terminal {
+			case "silent":
+				host = "m1"
+			case "idle":
+				status, reason = "idle", "null"
+			}
+			// Each read is a newer report, as a running sweep stores them.
+			at := time.Now().UTC().Add(time.Duration(p.reports) * time.Second).Format(time.RFC3339)
+			data = fmt.Sprintf(`{"worker":{"terminal":{"host":{"id":%q,"label":%q},"status":%q,"prompt":"unknown","reason":%s,"lastTurnAt":null,"checkedAt":%q,"reportedAt":%q}}}`, host, host, status, reason, at, at)
 		case "GetWorker":
 			data = `{"worker":{"id":"wkr1","urn":"` + moveWorkerURN + `","name":"Iris","slug":"iris","appId":"app1","agentId":"a1"}}`
 		case "TeamHostSetupWithProfile":
@@ -344,6 +358,33 @@ func TestHostMoveTargetClaimsForALapsedSessionAndRefusesWithoutAReceipt3784(t *t
 	}
 	if strings.Join(platform.writes(), " ") != "CreateResumeClaim" || len(procs.launched) != 1 {
 		t.Fatalf("writes %v launched %d", platform.writes(), len(procs.launched))
+	}
+}
+
+// Acceptance 3 on the wire: no source report before the first write, and a
+// source report showing an agent on the target run.
+func TestHostMoveNeedsTheSourceHostsOwnReport3784(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, terminal: "silent"}
+	srv := platform.serve(t)
+	source := newMoveMachine(t)
+	source.bind(t)
+	procs := seamMove(t, source.tree, stepIdle)
+	_, err := runMove(t, srv.URL, "--config", source.config, "--report-timeout", "20ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(platform.writes()) != 0 || len(procs.stopped) != 0 {
+		t.Fatalf("err %v writes %v stopped %v", err, platform.writes(), procs.stopped)
+	}
+
+	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Format(time.RFC3339))
+	for _, terminal := range []string{"silent", "idle"} {
+		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true, terminal: terminal}
+		srv := platform.serve(t)
+		target := newMoveMachine(t)
+		procs := seamMove(t, target.tree, stepIdle)
+		procs.agents = 0
+		_, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--report-timeout", "20ms", "--yes")
+		if exitcode.FromError(err) != exitcode.Conflict || len(procs.launched) != 0 || len(platform.writes()) != 0 {
+			t.Fatalf("%s: err %v launched %d", terminal, err, len(procs.launched))
+		}
 	}
 }
 
