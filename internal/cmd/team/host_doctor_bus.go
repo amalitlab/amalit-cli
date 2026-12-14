@@ -88,7 +88,7 @@ const (
 // doctorRelaunchFacts is the "user bus" and "orca daemon scope" facts.
 func doctorRelaunchFacts(ctx context.Context, env hostDoctorEnv) (bus, scope doctorFact) {
 	bus = doctorFact{Fact: factUserBus, Status: "FOUND", Needed: true}
-	scope = doctorFact{Fact: factDaemonScope, Status: "UNKNOWN", Needed: true, Reason: doctorStr("no user bus to ask")}
+	scope = doctorFact{Fact: factDaemonScope, Status: "UNKNOWN", Needed: true}
 
 	pollers := env.Pollers()
 	type subject struct {
@@ -108,24 +108,29 @@ func doctorRelaunchFacts(ctx context.Context, env hostDoctorEnv) (bus, scope doc
 		subjects = append(subjects, subject{"this shell (no host poller of this user is running)", env.ShellEnv})
 	}
 
-	// proven answered; unanswered failed for another reason, which shows
-	// neither a working bus nor a missing one.
+	// Each poller's scope is judged on its own: one good listing hides no
+	// other's missing or unknown answer. proven answered; unanswered failed for
+	// another reason, which shows neither a working bus nor a missing one.
 	proven, without, unanswered := []string{}, []string{}, []string{}
-	var raw []byte
-	var listErr error
+	wrongCount, listErrs, value := []string{}, []string{}, ""
 	for _, s := range subjects {
 		bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
 		out, err := env.DaemonScopes(bounded, s.env)
 		cancel()
-		if hostrelaunch.ConditionOf(err, "") == hostrelaunch.UnprovenUserBus {
+		switch {
+		case hostrelaunch.ConditionOf(err, "") == hostrelaunch.UnprovenUserBus:
 			without = append(without, s.name)
-			continue
+		case err != nil:
+			unanswered = append(unanswered, s.name)
+			listErrs = append(listErrs, s.name+": "+err.Error())
+		default:
+			proven = append(proven, s.name)
+			if oneRunningDaemonScope(string(out)) {
+				value = strings.Fields(string(out))[0]
+			} else {
+				wrongCount = append(wrongCount, s.name)
+			}
 		}
-		if err != nil {
-			unanswered, listErr = append(unanswered, s.name), err
-			continue
-		}
-		proven, raw = append(proven, s.name), out
 	}
 
 	switch {
@@ -144,18 +149,21 @@ func doctorRelaunchFacts(ctx context.Context, env hostDoctorEnv) (bus, scope doc
 	}
 
 	switch {
-	case listErr != nil:
+	case len(listErrs) > 0:
 		scope.Status = "MISSING"
-		scope.Reason = doctorStr("the user scopes could not be listed: " + listErr.Error())
+		scope.Reason = doctorStr("the user scopes could not be listed by " + strings.Join(listErrs, "; "))
 		scope.Fix = doctorStr("make `systemctl --user list-units` work for this user (relaunch needs systemd user units)")
-	case len(proven) == 0: // no bus to ask
-	case !oneRunningDaemonScope(string(raw)):
+	case len(wrongCount) > 0:
 		scope.Status = "MISSING"
-		scope.Reason = doctorStr("relaunch needs exactly one running orca-daemon-*.scope of this user")
+		scope.Reason = doctorStr("relaunch needs exactly one running orca-daemon-*.scope of this user; not so as seen by " + strings.Join(wrongCount, ", "))
 		scope.Fix = doctorStr("run one Orca daemon as this user: `systemctl --user list-units 'orca-daemon-*.scope'` shows what runs now")
+	case len(unread) > 0:
+		scope.Reason = doctorStr("the environment of " + strings.Join(unread, ", ") + " could not be read")
+	case len(without) > 0:
+		scope.Reason = doctorStr("no user bus to ask in " + strings.Join(without, ", "))
 	default:
 		scope.Status, scope.Reason = "FOUND", nil
-		scope.Value = doctorStr(strings.Fields(string(raw))[0])
+		scope.Value = doctorStr(value)
 	}
 	return bus, scope
 }

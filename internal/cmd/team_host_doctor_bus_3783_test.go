@@ -93,3 +93,15 @@ func TestDoctorRequiresExactlyOneDaemonScope3783(t *testing.T) {
 		})
 	}
 }
+
+// A doctor test judges its fixture, never the pollers of the machine it runs on.
+func TestDoctorTestsDoNotReadThisMachinesPollers3783(t *testing.T) {
+	h := newDoctorHost3236(t, true, "claude", "codex")
+	writeSystemctl3236(t, h.bin, "#!/bin/sh\nif [ -z \"$XDG_RUNTIME_DIR$DBUS_SESSION_BUS_ADDRESS\" ]; then echo 'Failed to connect to bus: No medium found' >&2; exit 1; fi\necho 'orca-daemon-one.scope loaded active running Orca'\n")
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	pollerWithoutBus3783(t)
+
+	if out, code, _ := doctor3236(t, nil, "--json"); code != 0 {
+		t.Fatalf("exit %d: the fixture read a process of this machine\n%s", code, out)
+	}
+}

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"slices"
 	"strings"
 	"time"
 
@@ -95,14 +94,22 @@ func oneRunningDaemonScope(raw string) bool {
 }
 
 // listDaemonScopes is systemd's list of running orca-daemon scopes, asked with
-// env. A failure for want of a user bus says so: the poller run as a system
-// unit has none unless its unit sets it.
+// env. Only systemctl saying it cannot reach a bus is a missing user bus (the
+// poller run as a system unit has none unless its unit sets it); any other
+// failure leaves the bus unproven either way. Its first line travels along.
 func listDaemonScopes(ctx context.Context, env []string) ([]byte, error) {
 	c := exec.CommandContext(ctx, "systemctl", "--user", "list-units", "orca-daemon-*.scope", "--state=running", "--no-legend", "--plain", "--no-pager")
 	c.Env = env
 	out, err := c.Output()
 	var exit *exec.ExitError
-	if errors.As(err, &exit) && (!hasUserBusEnv(env) || busRefusal(string(exit.Stderr))) {
+	if !errors.As(err, &exit) {
+		return out, err
+	}
+	said, _, _ := strings.Cut(strings.TrimSpace(string(exit.Stderr)), "\n")
+	if said != "" {
+		err = fmt.Errorf("%w: %s", err, said)
+	}
+	if busRefusal(said) {
 		return nil, &hostrelaunch.MissingProof{Condition: hostrelaunch.UnprovenUserBus, Err: fmt.Errorf("no user bus: %w", err)}
 	}
 	return out, err
@@ -110,16 +117,6 @@ func listDaemonScopes(ctx context.Context, env []string) ([]byte, error) {
 
 // userBusVars are the two variables systemctl --user finds its bus through.
 var userBusVars = []string{"XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"}
-
-func hasUserBusEnv(env []string) bool {
-	for _, kv := range env {
-		name, value, _ := strings.Cut(kv, "=")
-		if value != "" && slices.Contains(userBusVars, name) {
-			return true
-		}
-	}
-	return false
-}
 
 // busRefusal matches systemctl's "Failed to connect to bus" and its newer
 // "Failed to connect to user scope bus".
