@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
@@ -100,5 +101,35 @@ func TestSecureRedirectGuard(t *testing.T) {
 	via := make([]*http.Request, 10)
 	if err := c.CheckRedirect(mustReq("https://srv.hadronmemory.com/graphql"), via); err == nil {
 		t.Error("should stop after 10 redirects")
+	}
+}
+
+// The refusal names the server so the operator can find it, but a query,
+// fragment or user:password@ on that URL can carry a secret: none of them is
+// printed (cli#3808). Scheme, host and path stay readable.
+func TestRequireSecureURLRedactsQueryFragmentAndUserinfo(t *testing.T) {
+	t.Setenv(EnvAllowHTTP, "")
+	err := RequireSecureURL("http://bob:hunter2@srv.example.com:8080/graphql?token=SECRETQ#SECRETF", "hdr_user_x")
+	if err == nil {
+		t.Fatal("RequireSecureURL = nil, want a refusal")
+	}
+	msg := err.Error()
+	for _, leak := range []string{"SECRETQ", "SECRETF", "hunter2", "bob", "token="} {
+		if strings.Contains(msg, leak) {
+			t.Errorf("message leaks %q: %s", leak, msg)
+		}
+	}
+	for _, want := range []string{"http://srv.example.com:8080/graphql", "over http", EnvAllowHTTP, "(with a query or fragment)"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("message missing %q: %s", want, msg)
+		}
+	}
+	if got := exitcode.FromError(err); got != exitcode.Usage {
+		t.Errorf("exit code = %d, want Usage", got)
+	}
+	// A bare ftp URL keeps its scheme in the message and prints no marker.
+	err = RequireSecureURL("ftp://srv.example.com/x", "hdr_user_x")
+	if err == nil || strings.Contains(err.Error(), "with a query") || !strings.Contains(err.Error(), "ftp://srv.example.com/x over ftp") {
+		t.Errorf("plain ftp refusal = %v", err)
 	}
 }
