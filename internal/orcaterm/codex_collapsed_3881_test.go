@@ -148,3 +148,22 @@ func TestCodexWorkHeaderDoesNotProveAClaudeScreen3881(t *testing.T) {
 		t.Error("IdleProof = idle for claude, want it unproven")
 	}
 }
+
+// The low-allowance warning (cli#3767) keeps its one place, directly above the
+// composer; anywhere else it is output.
+func TestCodexCollapsedTurnUnderTheAllowanceNotice3881(t *testing.T) {
+	const notice = "⚠ Heads up, you have less than 5% of your weekly limit left. Run /status for a breakdown."
+	base := collapsedScreen(t, "command-one-word-tip").Tail
+	at := lastPromptLine(base)
+	if live, reason := IdleProof(slices.Insert(slices.Clone(base), at, notice), "codex"); live != Idle {
+		t.Errorf("above the composer: IdleProof = %q %q, want idle", live, reason)
+	}
+	for name, tail := range map[string][]string{
+		"blank-separated from the composer": slices.Insert(slices.Clone(base), at, notice, ""),
+		"above the answer":                  slices.Insert(slices.Clone(base), at-2, notice),
+	} {
+		if live, reason := IdleProof(tail, "codex"); live == Idle {
+			t.Errorf("%s: IdleProof = idle %q, want it held", name, reason)
+		}
+	}
+}
