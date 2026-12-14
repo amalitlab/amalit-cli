@@ -44,7 +44,9 @@ read until the new binding, so two runs cannot both launch. Under it: a
 worktree already bound to the session succeeds only while an agent runs there;
 otherwise nothing may run or be bound. It builds the launch, waits for a
 terminal report from the source, stored after this run began, that says no agent
-runs there; writes a resume claim only if the session is no longer live;
+runs there; reads the worktree again, because that wait can take minutes and
+something may have been started there by hand; writes a resume claim only if
+the session is no longer live;
 launches through Orca with the host's own launcher profile,
 `HADRON_LAUNCHED_WORKER` and `HADRON_LAUNCHED_SERVER` (this CLI's server), so
 the agent's bare `session start` resumes its own session (cli#3785); and waits

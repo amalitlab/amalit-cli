@@ -236,7 +236,7 @@ func TestTargetLaunchesAndAwaitsTheSameSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if joined(w) != "census confirm launch await" || res != (Result{SessionID: "s1", Dir: "/dst/wt", Launched: true}) {
+	if joined(w) != "census confirm census launch await" || res != (Result{SessionID: "s1", Dir: "/dst/wt", Launched: true}) {
 		t.Fatalf("%q %+v", joined(w), res)
 	}
 }
@@ -247,7 +247,7 @@ func TestTargetClaimsOnlyForASessionNoLongerLive(t *testing.T) {
 	if _, err := Target(context.Background(), move, receipt(), w.target()); err != nil {
 		t.Fatal(err)
 	}
-	if joined(w) != "census confirm claim launch await" {
+	if joined(w) != "census confirm census claim launch await" {
 		t.Fatalf("%q", joined(w))
 	}
 }

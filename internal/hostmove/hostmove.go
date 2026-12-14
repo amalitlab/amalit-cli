@@ -300,6 +300,22 @@ func stopSource(ctx context.Context, dir string, d SourceDeps) error {
 	return nil
 }
 
+// stillEmpty refuses a target worktree that gained a binding or an agent.
+func stillEmpty(ctx context.Context, d TargetDeps) error {
+	dir, bound, err := d.Worktree(ctx)
+	if err != nil {
+		return err
+	}
+	n, err := d.Census(ctx, dir)
+	if err != nil {
+		return err
+	}
+	if bound != nil || n != 0 {
+		return refuse(Conflict, "a binding or an agent appeared in the target worktree while this run waited, so nothing was launched: run this again")
+	}
+	return nil
+}
+
 // Target runs step 4 on the host the worker moves to.
 func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error) {
 	var none Result
@@ -366,6 +382,11 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 		return none, err
 	}
 	if err := sourceQuiet(ctx, m, r, d); err != nil {
+		return none, err
+	}
+	// The wait above can take minutes, and the lock holds out only other move
+	// runs: something may have been started here by hand.
+	if err := stillEmpty(ctx, d); err != nil {
 		return none, err
 	}
 	// Read again: a claim is only needed, and only lasts long enough, for a
