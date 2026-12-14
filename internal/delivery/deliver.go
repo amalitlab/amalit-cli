@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -563,7 +564,7 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 				ev.needFresh = true
 				return "", Outcome{}, false
 			}
-			if err := d.settle(r.WorkerID, pending, d.Now()); err != nil {
+			if err := d.settle(r.WorkerID, settleable(pending), d.Now()); err != nil {
 				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
 			}
 			return "", Outcome{resettle: true}, false
@@ -577,7 +578,20 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 			ev.needFresh = true
 			return "", Outcome{}, false
 		}
-		if orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text) {
+		current := orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text)
+		var pending []unprovenTyping
+		if current {
+			// Unread, the memory cannot say whether backspaces are on the
+			// way for this line: no key is sent.
+			var err error
+			if pending, err = d.Unproven.list(r.WorkerID); err != nil {
+				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unreadable", Terminal: term.Handle}), false
+			}
+		}
+		// A line we set out to erase is not submitted with Enter: the
+		// backspaces may be buffered ahead of it, and Enter reports no turn.
+		// It is erased again and typed afresh (cli#3806).
+		if current && !slices.ContainsFunc(pending, erasing) {
 			// Our current text is already typed: submit it, never retype.
 			if !d.Caps.EnterOnly[family] {
 				return "", l.hold(HoldNotSubmitted, term.Handle), false
@@ -640,12 +654,17 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 // clearOwn empties a composer holding our own OLDER leftover with
 // ClearKeys, and re-reads to prove it empty. Orca has no clear operation
 // (hadron-cli:findings:orca-terminal-has-no-clear-operation); a family whose
-// clear is not proven holds instead. Once Orca takes the backspaces the line
-// is erased and never arrived, so it is no longer counted as typed, whether or
-// not the next read already shows that.
+// clear is not proven holds instead. The line is marked as being erased before
+// the backspaces go out (cli#3806). Once Orca takes them the line is erased and
+// never arrived, so it is no longer counted as typed, whether or not the next
+// read already shows that. A clear Orca did not confirm keeps the memory, which
+// an empty composer then drops unrecorded.
 func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
 	if !d.Caps.Clear[family] || leftover == "" || !stillOwner() {
 		return l.hold(HoldNotSubmitted, handle), false
+	}
+	if err := d.Unproven.markErasing(workerID); err != nil {
+		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
 	}
 	rc := d.Orca.Send(ctx, handle, ClearKeys(leftover), orcaterm.SendOptions{NoEnter: true})
 	d.forgetScreen(handle)

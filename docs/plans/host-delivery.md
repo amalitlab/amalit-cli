@@ -180,6 +180,11 @@ A send Orca accepted, with no proof the agent submitted it, counts as typed
 (`cor:agt:080:12`, `cor:agt:100:05`). Before this, nothing remembered it, so
 once the composer emptied the same wake or batch was typed again.
 
+It is not yet delivered: it holds with no record (step 6). It becomes
+confirmed once our text has left the composer after Orca accepted it, and not
+by the deliverer's own hand. The memory below is never acked from; only the
+record written from it then is.
+
 - **Written** to `delivery/unproven/<worker>.json` (0600) right after an
   accepted send without `turn_started`, before the confirming read, so it
   survives a poller restart. It holds ranges and reason keys, no text and no
@@ -188,24 +193,41 @@ once the composer emptied the same wake or batch was typed again.
 - **Settled** when a freshly read composer is proven empty (a remembered
   screen settles nothing): the ranges become confirmed records and the reasons
   `typed` wake records, then the file is removed. The ordinary reconcile paths
-  then ack, and a newer batch or wake types only what was not carried.
-- **Dropped** once Orca takes the deliverer's own backspaces, clearing the
-  line to type a newer one: that line never arrived, so it stays due. Refused
-  backspaces, or ones whose receipt is lost, keep the memory. A file that
-  cannot be removed is emptied in place; if that fails too, only the running
-  process ignores it, and a restart acks the erased line unseen.
+  then ack, and a newer batch or wake types only what was not carried. A line
+  marked as being erased is not settled: it is dropped, and stays due.
+- **Marked, then erased** (cli#3806). Before the deliverer sends its own
+  backspaces, to type a newer line, it marks the memory on disk. If the mark
+  cannot be stored the backspaces are not sent (`records-unwritable`). So an
+  empty composer proves nothing about that line, whether the poller died right
+  after the backspaces or their receipt was lost.
+- **Dropped** once Orca takes the backspaces: the line never arrived, so it
+  stays due. Refused backspaces, or ones whose receipt is lost, keep the
+  marked memory while the line can be in the composer. A marked line still
+  shown is never submitted with Enter, even when it is the one being
+  delivered: the backspaces may be buffered ahead of it, and Enter reports no
+  turn. It is erased again and typed afresh. A file that cannot be removed is
+  emptied in place; if that fails too the mark is still in it.
+- **The retype assumes Orca applies sends to one terminal in order.** That is
+  not verified, and Orca offers no barrier. A clear whose receipt was lost and
+  that landed only after a later read and send could cut into the fresh line.
+  Any line typed after a lost clear has that exposure, this one included.
+- **The mark covers a poller that dies, not a machine that does.** The file is
+  synced and renamed, its directory is not. A power loss takes the composer
+  with it, which is the accepted cost below with or without a mark.
 - **Never aged out.** A stranded line may sit in a composer for hours.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,
   `records-unwritable`). A damaged file, `delivery/unproven/<worker>.json`, is
-  left for a person to remove (clearing our own line from the composer removes
-  it too).
+  left for a person to remove (clearing our own line, to type a different one,
+  removes it too). While that line is the one being delivered, no key is sent.
 - **Crash window:** the write follows the send's return, and an observed send
   waits for submission first: a poller killed in that time has no memory of a
   line Orca may already hold. The in-memory fallback ends with the process, a
   one-shot `team chat post` included.
 - **Accepted cost:** a line that was in fact erased, by a person or with a
-  closed terminal, is acked unseen, and for mentions the read mark moves.
+  closed terminal, is acked unseen, and for mentions the read mark moves. A
+  line a person or the agent submits between the deliverer's clear and its next
+  look reads as erased: it is typed again, and seen twice.
 
 `Reconcile`:
 - **Full cover:** a `batchKey` match with the same messages, or every channel
