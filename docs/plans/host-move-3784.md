@@ -53,8 +53,28 @@ the agent's bare `session start` resumes its own session (cli#3785); and waits
 for the binding.
 
 The lock covers other `team host move` runs. The target's own poller relaunches
-only a worktree that is already bound, and a platform start is refused while the
-session is open (cor:agt:070:08).
+only a worktree that is already bound. A platform start for an assignment is
+refused while the session is open (cor:agt:070:08, V16, built in hadron-server's
+`launch.ts`). A manager's own `worker.start` (cor:agt:070:05) is refused by the
+server only while the session is live; the target's poller also refuses it
+while the move lock is held (cli#3809), reporting the start failed with a reason
+that names the move, so the manager starts again after the move. That poller
+tests the kernel lock, not the file (the file stays after every move): it takes
+a shared lock without waiting and drops it at once, creating and keeping
+nothing. A move that meets that instant waits for it: `LockMove` retries for up
+to two seconds before refusing, so a probe stalled longer than that (a
+suspended poller) makes the move refuse with its usual "another `team host
+move`" message, and the move is run again; nothing launches twice. The same
+bounded wait means a second move run is refused only after two seconds, or
+takes the lock if the first run released it within them, which is the same as
+starting after it. Two starts are still not covered: a start by hand,
+which no lock refuses, and a manager's start whose poller read the lock before
+this run took it. That start can still enter the target between its read and
+its launch, and the gap is not an instant: after the read the poller checks its
+own agents, runs the occupancy scan, resets the workspace for a worker with
+`reset_on_start` (a git fetch and checkout) and only then launches through Orca.
+A guard held through the launch would change the lock's contract and the
+move's own sequence, and is left out of cli#3809 by decision.
 
 The order rule lives in `internal/hostmove`.
 
