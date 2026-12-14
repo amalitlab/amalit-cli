@@ -1,0 +1,373 @@
+package team
+
+// The reverse move (hadron-cli#3790): the worker leaves a host that takes its
+// workers from the platform (`team host run` with no --config). Such a host's
+// report is refused once it is unassigned, so the source run holds the worker
+// leave-alone, stops its agent and keeps reporting, and the target run removes
+// the source assignment only after one of those reports.
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostcred"
+	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/hadron-memory/hadron-cli/internal/output"
+)
+
+// backWorld is a joined source (orca1) with no host.yaml and a host.yaml
+// target (m1), against one platform.
+type backWorld struct {
+	platform *movePlatform
+	url      string
+	source   moveMachine // only its tree is used: the joined host has no host.yaml
+	target   moveMachine
+	procs    *moveProcs
+}
+
+func newBackWorld(t *testing.T) *backWorld {
+	t.Helper()
+	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "HADRON_CONFIG_DIR"} {
+		t.Setenv(env, t.TempDir())
+	}
+	t.Setenv("HADRON_TOKEN", "tok")
+	w := &backWorld{platform: &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, joined: true, trees: []string{"repo/iris"}}}
+	w.url = w.platform.serve(t).URL
+	w.source, w.target = newMoveMachine(t), newMoveMachine(t)
+	w.source.bind(t)
+	w.target.registered(t, "m1")
+	w.procs = seamMove(t, w.source.tree, stepIdle)
+
+	store, err := hostcred.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Put(hostcred.Entry{Server: w.url, AppID: "app1", HostID: "orca1", Key: "hdr_app_joinedhostkey"}); err != nil {
+		t.Fatal(err)
+	}
+	store.Unlock()
+
+	of, oe := hostMoveFacts, hostMoveReportEvery
+	t.Cleanup(func() { hostMoveFacts, hostMoveReportEvery = of, oe })
+	hostMoveReportEvery = time.Millisecond
+	repoDir := filepath.Dir(w.source.tree)
+	hostMoveFacts = func() *hostfacts.Facts {
+		f := hostfacts.New(func(_ context.Context, argv []string) orcaterm.Result {
+			var result string
+			switch strings.Join(argv[:2], " ") {
+			case "repo list":
+				result = fmt.Sprintf(`{"repos":[{"id":"r1","path":%q,"displayName":"repo"}]}`, repoDir)
+			case "worktree list":
+				result = fmt.Sprintf(`{"worktrees":[{"id":"w1","repoId":"r1","path":%q}]}`, w.source.tree)
+			default:
+				return orcaterm.Result{Code: 1}
+			}
+			return orcaterm.Result{Stdout: `{"ok":true,"result":` + result + `}`}
+		})
+		f.LookPath = func(string) (string, error) { return "/usr/bin/orca", nil }
+		return f
+	}
+	return w
+}
+
+// run is runMove without its own environment, so two runs can be under way.
+func (w *backWorld) run(args ...string) (string, error) {
+	streams, out, _ := output.Test()
+	return w.runWith(streams, out, args...)
+}
+
+func (w *backWorld) runWith(streams *output.IOStreams, out *bytes.Buffer, args ...string) (string, error) {
+	f := &cmdutil.Factory{IOStreams: streams, ServerFlag: w.url, AppFlag: "hrn:app:example.com:team", JSON: true}
+	c := newCmdTeamHostMove(f)
+	c.SetArgs(append([]string{moveWorkerURN, "--from", "orca1", "--to", "m1"}, args...))
+	c.SetContext(context.Background())
+	c.SilenceUsage, c.SilenceErrors = true, true
+	err := c.Execute()
+	return out.String(), err
+}
+
+func (w *backWorld) ops() []string {
+	w.platform.mu.Lock()
+	defer w.platform.mu.Unlock()
+	return slices.Clone(w.platform.ops)
+}
+
+// receipt is a source run's receipt for this move, written by hand for a test
+// of the target half alone.
+func backReceipt() string {
+	return fmt.Sprintf(`{"version":2,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q,"sourceAssigned":true}`, time.Now().UTC().Add(-time.Minute).Format(time.RFC3339))
+}
+
+func TestHostMoveBackFromAJoinedHost3790(t *testing.T) {
+	w := newBackWorld(t)
+	receiptPath := filepath.Join(t.TempDir(), "r.json")
+	type result struct {
+		out string
+		err error
+	}
+	source := make(chan result, 1)
+	go func() {
+		out, err := w.run("--receipt-out", receiptPath, "--yes")
+		source <- result{out, err}
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if _, err := os.Stat(receiptPath); err == nil {
+			break
+		}
+		select {
+		case r := <-source:
+			t.Fatalf("the source run ended before printing a receipt: %v (%v)", r.err, w.ops())
+		case <-time.After(time.Millisecond):
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no receipt: %v", w.ops())
+		}
+	}
+	// Nothing has removed the source assignment: the source still reports.
+	if got, want := strings.Join(w.platform.writes(), " "), "TeamHostAssignWithProfile SetWorkerLeaveAlone(true)"; got != want {
+		t.Fatalf("source writes = %q, want %q", got, want)
+	}
+	if len(w.procs.stopped) != 1 || w.procs.stopped[0] != w.source.tree {
+		t.Fatalf("stopped = %v", w.procs.stopped)
+	}
+
+	before := len(w.ops())
+	w.procs.bindAs = func() { w.target.bind(t) }
+	out, err := w.run("--config", w.target.config, "--receipt", receiptPath, "--yes")
+	if err != nil {
+		t.Fatalf("target: %v (%v)", err, w.ops())
+	}
+	var src result
+	select {
+	case src = <-source:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("the source run did not end after the takeover: %v", w.ops())
+	}
+	if src.err != nil {
+		t.Fatalf("source: %v", src.err)
+	}
+	var dto map[string]any
+	if err := json.Unmarshal([]byte(src.out), &dto); err != nil {
+		t.Fatalf("source --json is not one document: %v (%s)", err, src.out)
+	}
+	receipt, _ := dto["receipt"].(map[string]any)
+	if dto["phase"] != "source" || receipt["sessionId"] != "s1" || receipt["sourceAssigned"] != true {
+		t.Fatalf("source dto = %s", src.out)
+	}
+
+	// The unassign follows a source report sent while the target run waited.
+	ops := w.ops()
+	unassign := slices.Index(ops, "TeamHostUnassign")
+	if unassign < before || !slices.Contains(ops[before:unassign], "HealthSweepSetTerminals") {
+		t.Fatalf("unassigned without a report during the target run: %v", ops[before:])
+	}
+	release := slices.Index(ops, "SetWorkerLeaveAlone(false)")
+	if release < unassign || w.platform.held {
+		t.Fatalf("the hold must be cleared, after the unassign: %v", ops)
+	}
+	for _, key := range w.platform.sentKeys {
+		if key != "Bearer hdr_app_joinedhostkey" {
+			t.Fatalf("a report was not sent with the host key")
+		}
+	}
+	if len(w.procs.launched) != 1 || w.procs.launched[0].Dir != w.target.tree || !strings.Contains(out, `"sessionId": "s1"`) || !strings.Contains(out, `"launched": true`) {
+		t.Fatalf("launched %v out %s", w.procs.launched, out)
+	}
+}
+
+// With no source run reporting, the target removes nothing and launches nothing.
+func TestHostMoveBackNeverUnassignsWithoutTheSourceReport3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.assigned["m1"], w.platform.held, w.procs.agents = true, true, 0
+	_, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--report-timeout", "20ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "source step") || len(w.platform.writes()) != 0 || len(w.procs.launched) != 0 {
+		t.Fatalf("err %v writes %v", err, w.platform.writes())
+	}
+}
+
+// A mark a person had set is theirs: neither run changes it.
+func TestHostMoveBackKeepsAPersonsLeaveAlone3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.held, w.platform.heldReason = true, "I am working on it"
+	_, err := w.run("--config", "", "--yes")
+	if exitcode.FromError(err) != exitcode.Usage {
+		t.Fatalf("an empty --config is an unset variable, not a joined host: %v", err)
+	}
+	_, err = w.run("--report-for", "20ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(w.procs.stopped) != 1 {
+		t.Fatalf("err %v stopped %v", err, w.procs.stopped)
+	}
+	if got := strings.Join(w.platform.writes(), " "); got != "TeamHostAssignWithProfile" || !w.platform.held {
+		t.Fatalf("writes = %q", got)
+	}
+
+	// The target half, against that mark.
+	w.platform.assigned["m1"] = true
+	w.platform.ops = nil
+	reportAsSource(t, w)
+	w.procs.bindAs = func() { w.target.bind(t) }
+	if _, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes"); err != nil {
+		t.Fatalf("%v (%v)", err, w.ops())
+	}
+	if got := strings.Join(w.platform.writes(), " "); got != "TeamHostUnassign" || w.platform.heldReason != "I am working on it" || !w.platform.held {
+		t.Fatalf("writes = %q held %t %q", got, w.platform.held, w.platform.heldReason)
+	}
+}
+
+// reportAsSource stands in for a still-running source run.
+func reportAsSource(t *testing.T, w *backWorld) {
+	t.Helper()
+	done := make(chan struct{})
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		for {
+			select {
+			case <-done:
+				return
+			case <-time.After(time.Millisecond):
+				w.platform.mu.Lock()
+				if w.platform.assigned["orca1"] {
+					w.platform.sent++
+				}
+				w.platform.mu.Unlock()
+			}
+		}
+	}()
+	t.Cleanup(func() { close(done); <-stopped })
+}
+
+// A target run that failed after the unassign finishes when run again: the
+// source can report no more, so the accepted proof is kept on the target.
+func TestHostMoveBackRepeatsAfterAFailedLaunch3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.assigned["m1"], w.platform.held, w.procs.agents = true, true, 0
+	w.platform.heldReason = backHoldReason("orca1", "s1")
+	reportAsSource(t, w)
+	receipt := backReceipt()
+	launch := hostMoveLaunch
+	hostMoveLaunch = func(context.Context, *hostpoller.Config, hostpoller.OrcaLaunchSpec) error {
+		return errors.New("orca refused")
+	}
+	if _, err := w.run("--config", w.target.config, "--receipt", receipt, "--yes"); exitcode.FromError(err) != exitcode.Error {
+		t.Fatalf("err %v (%v)", err, w.ops())
+	}
+	if w.platform.assigned["orca1"] || w.platform.held {
+		t.Fatalf("assigned %v held %t", w.platform.assigned, w.platform.held)
+	}
+	hostMoveLaunch = launch
+	w.procs.bindAs = func() { w.target.bind(t) }
+	w.platform.ops = nil
+	if _, err := w.run("--config", w.target.config, "--receipt", receipt, "--yes"); err != nil {
+		t.Fatalf("again: %v (%v)", err, w.ops())
+	}
+	if len(w.platform.writes()) != 0 || len(w.procs.launched) != 1 {
+		t.Fatalf("writes %v launched %d", w.platform.writes(), len(w.procs.launched))
+	}
+}
+
+// Another receipt, or a source unassigned by something else, is not that proof.
+func TestHostMoveBackNeedsItsOwnProofOnceUnassigned3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.assigned, w.procs.agents = map[string]bool{"m1": true}, 0
+	_, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(w.procs.launched) != 0 || len(w.platform.writes()) != 0 {
+		t.Fatalf("err %v writes %v", err, w.platform.writes())
+	}
+}
+
+func TestHostMoveBackRefusesBeforeAnyWrite3790(t *testing.T) {
+	for name, tc := range map[string]struct {
+		arrange func(*testing.T, *backWorld)
+		args    []string
+		code    int
+		says    string
+	}{
+		"staffing source HOST": {arrange: func(_ *testing.T, w *backWorld) { w.platform.source = "HOST" }, code: exitcode.Conflict, says: "not SERVER"},
+		"no host credential": {arrange: func(t *testing.T, _ *backWorld) {
+			path, err := hostcred.Path()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Remove(path); err != nil {
+				t.Fatal(err)
+			}
+		}, code: exitcode.NotFound, says: "host credential"},
+		"not the source machine": {arrange: func(t *testing.T, w *backWorld) {
+			if err := os.Remove(filepath.Join(w.source.tree, ".git", "hadron-team-session.json")); err != nil {
+				t.Fatal(err)
+			}
+		}, code: exitcode.NotFound, says: "not the host it runs on"},
+		"--from-workdir": {args: []string{"--from-workdir", "repo/iris"}, code: exitcode.Usage, says: "--from-workdir"},
+		"--report-for 0": {args: []string{"--report-for", "0s"}, code: exitcode.Usage, says: "--report-for"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newBackWorld(t)
+			if tc.arrange != nil {
+				tc.arrange(t, w)
+			}
+			_, err := w.run(append([]string{"--yes"}, tc.args...)...)
+			if err == nil || exitcode.FromError(err) != tc.code || !strings.Contains(err.Error(), tc.says) {
+				t.Fatalf("exit %d err %v", exitcode.FromError(err), err)
+			}
+			if len(w.platform.writes()) != 0 || len(w.procs.stopped) != 0 {
+				t.Fatalf("wrote %v, stopped %v", w.platform.writes(), w.procs.stopped)
+			}
+		})
+	}
+}
+
+// --report-for belongs to the run that reports: a source with no --config.
+func TestHostMoveBackRefusesReportForElsewhere3790(t *testing.T) {
+	w := newBackWorld(t)
+	for _, args := range [][]string{
+		{"--config", w.source.config, "--report-for", "1m", "--yes"},
+		{"--config", w.target.config, "--receipt", backReceipt(), "--report-for", "1m", "--yes"},
+		{"--receipt", backReceipt(), "--yes"},
+	} {
+		if _, err := w.run(args...); exitcode.FromError(err) != exitcode.Usage {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+	if len(w.ops()) != 0 {
+		t.Fatalf("asked %v", w.ops())
+	}
+}
+
+// A run that fails before the agent is stopped leaves no mark behind.
+func TestHostMoveBackReleasesItsHoldWhenNothingWasStopped3790(t *testing.T) {
+	w := newBackWorld(t)
+	idle, busy := &fakeOrcaRunner{tree: w.source.tree, screen: stepIdle}, &fakeOrcaRunner{tree: w.source.tree, screen: stepBusy}
+	orcaRunner = func(string) orcaterm.Runner {
+		return func(ctx context.Context, argv []string) orcaterm.Result {
+			w.platform.mu.Lock()
+			held := w.platform.held
+			w.platform.mu.Unlock()
+			if held {
+				return busy.run(ctx, argv)
+			}
+			return idle.run(ctx, argv)
+		}
+	}
+	_, err := w.run("--idle-timeout", "50ms", "--yes")
+	if exitcode.FromError(err) != exitcode.Conflict || len(w.procs.stopped) != 0 {
+		t.Fatalf("err %v stopped %v", err, w.procs.stopped)
+	}
+	if got, want := strings.Join(w.platform.writes(), " "), "TeamHostAssignWithProfile SetWorkerLeaveAlone(true) SetWorkerLeaveAlone(false)"; got != want {
+		t.Fatalf("writes = %q, want %q", got, want)
+	}
+}

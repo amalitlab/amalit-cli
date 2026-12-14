@@ -45,6 +45,14 @@ type movePlatform struct {
 	failAssigns int
 	// deafAfterUnassign: the source's reports stop once it is unassigned.
 	deafAfterUnassign bool
+
+	// joined: orca1 runs from the platform (cli#3790), so the only reports it
+	// sends for the worker are the ones the move itself sends.
+	joined     bool
+	held       bool   // the worker's leave-alone mark
+	heldReason string // and its reason
+	sent       int    // source reports stored
+	sentKeys   []string
 }
 
 func (p *movePlatform) log() string {
@@ -59,7 +67,8 @@ func (p *movePlatform) writes() []string {
 	out := []string{}
 	for _, op := range p.ops {
 		switch op {
-		case "IssueHostOperation", "TeamHostUnassign", "TeamHostAssignWithProfile", "CreateResumeClaim":
+		case "IssueHostOperation", "TeamHostUnassign", "TeamHostAssignWithProfile", "CreateResumeClaim",
+			"SetWorkerLeaveAlone(true)", "SetWorkerLeaveAlone(false)":
 			out = append(out, op)
 		}
 	}
@@ -79,6 +88,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		defer p.mu.Unlock()
 		p.ops = append(p.ops, body.OperationName)
 		p.vars[body.OperationName] = body.Variables
+		if body.OperationName == "HealthSweepSetTerminals" {
+			p.sentKeys = append(p.sentKeys, r.Header.Get("Authorization"))
+		}
 		if h := r.Header.Get("X-Hadron-Session"); h != "" {
 			t.Errorf("%s carried a worker session", body.OperationName)
 		}
@@ -93,6 +105,17 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				host = "m1"
 			case "idle":
 				status, reason = "idle", "null"
+			}
+			if p.joined {
+				// One stored report: the source run's last, else the target's own.
+				host, reason = "m1", `"no_terminal"`
+				at := "2026-01-01T00:00:00Z"
+				if p.sent > 0 {
+					host, reason = "orca1", `"no_agent"`
+					at = time.Now().UTC().Add(time.Duration(p.sent) * time.Second).Format(time.RFC3339)
+				}
+				data = fmt.Sprintf(`{"worker":{"terminal":{"host":{"id":%q,"label":%q},"status":"dark","prompt":"unknown","reason":%s,"lastTurnAt":null,"checkedAt":%q,"reportedAt":%q}}}`, host, host, reason, at, at)
+				break
 			}
 			// Each read is a newer report, as a running sweep stores them.
 			at := time.Now().UTC().Add(time.Duration(p.reports) * time.Second).Format(time.RFC3339)
@@ -115,7 +138,34 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			data = fmt.Sprintf(`{"session":{"id":"s1","startedAt":"x","endedAt":null,"isLive":%t}}`, p.live)
 		case "HostRegistrationsPage":
 			trees, _ := json.Marshal(p.trees)
-			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[{"hostId":"m1","label":"m1","pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}],"total":1,"hasMore":false}}`, !p.offline, trees)
+			row := func(id string, trees []byte) string {
+				return fmt.Sprintf(`{"hostId":%q,"label":%q,"pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}`, id, id, !p.offline, trees)
+			}
+			items := []string{row("m1", trees)}
+			if p.joined {
+				items = append(items, row("orca1", []byte(`["repo/iris"]`)))
+			}
+			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[%s],"total":%d,"hasMore":false}}`, strings.Join(items, ","), len(items))
+		case "HealthSweepSetTerminals":
+			if p.assigned["orca1"] {
+				p.sent++
+				data = `{"setHostWorkerTerminals":{"stored":[{"id":"wkr1","urn":"` + moveWorkerURN + `"}],"refused":[]}}`
+			} else {
+				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"WORKER_NOT_FOUND"}]}}`
+			}
+		case "GetWorkerLeaveAlone":
+			reason := "null"
+			if p.held {
+				raw, _ := json.Marshal(p.heldReason)
+				reason = string(raw)
+			}
+			data = fmt.Sprintf(`{"worker":{"id":"wkr1","leaveAlone":%t,"leaveAloneReason":%s,"leaveAloneBy":null,"leaveAloneAt":null}}`, p.held, reason)
+		case "SetWorkerLeaveAlone":
+			in, _ := body.Variables["input"].(map[string]any)
+			p.held, _ = in["leaveAlone"].(bool)
+			p.heldReason, _ = in["reason"].(string)
+			p.ops[len(p.ops)-1] += fmt.Sprintf("(%t)", p.held)
+			data = fmt.Sprintf(`{"setWorkerLeaveAlone":{"workerId":"wkr1","leaveAlone":%t,"reason":null,"by":null,"at":null}}`, p.held)
 		case "IssueHostOperation":
 			data = `{"issueHostOperation":` + moveOp("ISSUED") + `}`
 		case "HostOperationsWithReason", "HostOperations":
@@ -143,6 +193,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			rows := "[]"
 			if p.assigned[host] {
 				rows = `[{"workerId":"wkr1","name":"Iris","desired":"RUNNING","reason":"LONG_LIVED","worktrees":["repo/iris"]}]`
+				if p.held {
+					rows = `[{"workerId":"wkr1","name":"Iris","desired":null,"reason":"LEAVE_ALONE","worktrees":["repo/iris"]}]`
+				}
 			}
 			data = fmt.Sprintf(`{"hostDesiredState":{"hostId":%q,"sweepMode":"APPLY","workers":%s}}`, host, rows)
 		case "CreateResumeClaim":

@@ -28,6 +28,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
 	"github.com/hadron-memory/hadron-cli/internal/hostmove"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
@@ -891,4 +892,15 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			}
 		},
 	}
+}
+
+// Seams of the reverse move (cli#3790); the stubs make its pins fail, not fail to compile.
+var (
+	hostMoveFacts       = func() *hostfacts.Facts { return hostfacts.New(nil) }
+	hostMoveReportEvery = 10 * time.Second
+)
+
+// backHoldReason is the leave-alone reason this command writes, matched exactly before it clears a mark.
+func backHoldReason(from, sessionID string) string {
+	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
 }
