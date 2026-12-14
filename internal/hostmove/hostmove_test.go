@@ -399,3 +399,25 @@ func TestSourceSaysHowToRunAgainOnlyOnceUnassigned(t *testing.T) {
 		}
 	}
 }
+
+// The wait for the source's report can take minutes, so the worktree is read
+// again just before the launch.
+func TestTargetRechecksItsWorktreeAfterTheSourceReport(t *testing.T) {
+	for name, appear := range map[string]func(*world){
+		"an agent appeared":  func(w *world) { w.agents = 1 },
+		"a binding appeared": func(w *world) { w.bound = &Binding{WorkerID: "w2", SessionID: "s9"} },
+	} {
+		w := newWorld()
+		w.agents, w.session.Live = 0, false
+		d := w.target()
+		read := d.Report
+		d.Report = func(ctx context.Context) (*Report, error) {
+			appear(w)
+			return read(ctx)
+		}
+		_, err := Target(context.Background(), move, receipt(), d)
+		if err == nil || strings.Contains(joined(w), "launch") || strings.Contains(joined(w), "claim") {
+			t.Fatalf("%s: err %v, did %q", name, err, joined(w))
+		}
+	}
+}
