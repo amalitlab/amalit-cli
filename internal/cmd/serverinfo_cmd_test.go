@@ -179,3 +179,20 @@ func TestServerInfoRejectsArgs(t *testing.T) {
 		t.Errorf("error should classify as a usage error (exit %d), got %v", exitcode.Usage, err)
 	}
 }
+
+// cli#3823: the --json url named the server whole, userinfo included.
+func TestServerInfoJSONURLDropsUserinfo(t *testing.T) {
+	gql, _ := captureGraphQL(t, map[string]string{"ServerInfo": serverInfoJSON})
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"server-info", "--json", "--server", strings.Replace(gql.URL, "http://", "http://TOKEN3823@", 1)})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if strings.Contains(out.String(), "TOKEN3823") {
+		t.Errorf("the output carries the URL's userinfo:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), gql.URL) {
+		t.Errorf("the output no longer names the queried server %q:\n%s", gql.URL, out.String())
+	}
+}

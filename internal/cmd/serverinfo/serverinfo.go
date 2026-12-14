@@ -124,7 +124,7 @@ version, with no network.`,
 				return exitcode.Newf(exitcode.Error, "server returned no serverInfo — is %s a hadron-server?", urlsec.Redact(server))
 			}
 			dto := serverInfoDTO{
-				URL:           server,
+				URL:           urlsec.Redact(server),
 				Version:       resp.ServerInfo.Version,
 				BaseURL:       resp.ServerInfo.BaseUrl,
 				Authenticated: authenticated,

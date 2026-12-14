@@ -252,7 +252,7 @@ key elsewhere), 7 answer lost, 8 not permitted.`,
 			held, wasHeld := store.Find(server, appID)
 			if wasHeld {
 				if !replace {
-					return exitcode.Newf(exitcode.Conflict, "this machine already holds host %s for this App on %s; `hadron team host join --replace` re-keys it, `hadron team host leave` gives it up", output.SafeCell(held.HostID), output.SafeCell(server))
+					return exitcode.Newf(exitcode.Conflict, "this machine already holds host %s for this App on %s; `hadron team host join --replace` re-keys it, `hadron team host leave` gives it up", output.SafeCell(held.HostID), urlsec.Redact(server))
 				}
 				if hostID != "" && hostID != held.HostID {
 					return exitcode.Newf(exitcode.Conflict, "this machine holds host %s for this App; --replace re-keys that host only: run `hadron team host leave` before joining as another", output.SafeCell(held.HostID))
@@ -290,7 +290,7 @@ key elsewhere), 7 answer lost, 8 not permitted.`,
 			appLabel := lazyAppLabel(cmd.Context(), f, scope)
 			// replaced: this machine held an entry for the host and the new key replaced it (hadron-cli#3288 F3). With
 			// nothing held, --replace still re-keys on the server, but nothing here was replaced.
-			d := hostJoinDTO{Server: server, AppID: appID, HostID: host.HostId, Label: host.Label, Replaced: wasHeld,
+			d := hostJoinDTO{Server: urlsec.Redact(server), AppID: appID, HostID: host.HostId, Label: host.Label, Replaced: wasHeld,
 				Next: []string{
 					fmt.Sprintf("hadron team host show %s --app %s", host.HostId, scope.Ref),
 					fmt.Sprintf("hadron team host assign <worker> --host %s --app %s", host.HostId, scope.Ref),
@@ -303,7 +303,7 @@ key elsewhere), 7 answer lost, 8 not permitted.`,
 				case replace:
 					verb = "re-keyed (the host's other keys are revoked; this machine held none)"
 				}
-				if _, err := fmt.Fprintf(w, "✓ %s as host %s (%s) of App %s on %s; its key is stored in %s\nnext:\n", verb, output.SafeCell(d.HostID), output.SafeCell(d.Label), appLabel(), output.SafeCell(server), output.SafeCell(store.Path())); err != nil {
+				if _, err := fmt.Fprintf(w, "✓ %s as host %s (%s) of App %s on %s; its key is stored in %s\nnext:\n", verb, output.SafeCell(d.HostID), output.SafeCell(d.Label), appLabel(), urlsec.Redact(server), output.SafeCell(store.Path())); err != nil {
 					return err
 				}
 				for _, n := range d.Next {
@@ -370,7 +370,7 @@ sessions, 7 server unreachable or answer lost, 8 not permitted.`,
 				return err
 			}
 			ctx := personCtx(cmd.Context())
-			d := hostLeaveDTO{Server: server, AppID: appID, HostID: entry.HostID}
+			d := hostLeaveDTO{Server: urlsec.Redact(server), AppID: appID, HostID: entry.HostID}
 			resp, err := gen.RemoveAgentTeamHost(ctx, client, scope.Ref, entry.HostID, nil)
 			switch {
 			case err != nil && api.HasErrorCode(err, "HOST_NOT_FOUND"):
@@ -411,7 +411,7 @@ sessions, 7 server unreachable or answer lost, 8 not permitted.`,
 					return err
 				}
 				if d.RemovedOnServer {
-					_, err := fmt.Fprintf(w, "✓ removed host %s from the App on %s and deleted its stored key\n", output.SafeCell(d.HostID), output.SafeCell(server))
+					_, err := fmt.Fprintf(w, "✓ removed host %s from the App on %s and deleted its stored key\n", output.SafeCell(d.HostID), urlsec.Redact(server))
 					return err
 				}
 				_, err := fmt.Fprintf(w, "✓ the server had no host %s any more and refuses its key; deleted the stored key\n", output.SafeCell(d.HostID))
