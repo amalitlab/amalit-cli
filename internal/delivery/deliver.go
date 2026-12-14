@@ -683,9 +683,6 @@ func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, fami
 	}
 	sc := d.Orca.ReadScreen(ctx, handle)
 	if st, _ := orcaterm.ReadComposer(sc, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
-		if err := d.Unproven.keepMark(workerID); err != nil {
-			return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
-		}
 		return l.hold(HoldNotSubmitted, handle), false
 	}
 	if err := d.Unproven.drop(workerID); err != nil {

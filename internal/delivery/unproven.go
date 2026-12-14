@@ -161,16 +161,14 @@ func (s *Unproven) store(path string, typings []unprovenTyping) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-// erasedMark remembers only that backspaces went out for a line. It carries
-// nothing to settle.
+// erasedMark remembers only that backspaces went out for a line.
 var erasedMark = unprovenTyping{Erasing: true}
 
-// markErasing marks every unsettled typing of the worker, before the deliverer
-// sends the backspaces that erase the line. With none held it stores a bare
-// mark, as the line may be one nothing remembers (cli#3825). An error means the
-// mark is not stored, so they must not be sent, and nothing is marked. A file
-// that does not parse is left as it is: nothing is ever settled from it, and
-// keepMark or the drop after the clear removes it.
+// markErasing replaces the worker's memory with erasedMark, on disk and in this
+// process, before the deliverer sends the backspaces that erase the line. A
+// marked typing is never settled, so nothing else in it is needed; and the line
+// may be one nothing remembers (cli#3825). An error means the mark is not
+// stored, so the backspaces must not be sent, and nothing is changed.
 func (s *Unproven) markErasing(workerID string) error {
 	path, err := s.path(workerID)
 	if err != nil {
@@ -178,58 +176,12 @@ func (s *Unproven) markErasing(workerID string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	switch {
-	case !s.void[workerID]:
-		if err := s.markFile(path, len(s.mem[workerID]) == 0); err != nil {
-			return err
-		}
-	case len(s.mem[workerID]) == 0:
-		if err := s.store(path, []unprovenTyping{erasedMark}); err != nil {
-			return err
-		}
-		delete(s.void, workerID)
-	}
-	for i := range s.mem[workerID] {
-		s.mem[workerID][i].Erasing = true
-	}
-	return nil
-}
-
-// markFile marks what is stored at path, storing a bare mark where nothing is
-// stored and bare says nothing else is held.
-func (s *Unproven) markFile(path string, bare bool) error {
-	data, err := os.ReadFile(path) // #nosec G304 — our own state directory
-	var have []unprovenTyping
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-	case err != nil:
+	if err := s.store(path, []unprovenTyping{erasedMark}); err != nil {
 		return err
-	case json.Unmarshal(data, &have) != nil:
-		return nil
 	}
-	if len(have) == 0 {
-		if !bare {
-			return nil
-		}
-		have = []unprovenTyping{erasedMark}
-	}
-	for i := range have {
-		have[i].Erasing = true
-	}
-	return s.store(path, have)
-}
-
-// keepMark keeps the mark readable while the erased line can still be shown: a
-// file that does not parse is replaced by a bare one, or the composer, once
-// empty, could never be typed into.
-func (s *Unproven) keepMark(workerID string) error {
-	if _, err := s.list(workerID); err == nil {
-		return nil
-	}
-	err := s.drop(workerID)
-	// add holds it in memory when it cannot be stored.
-	s.add(workerID, erasedMark)
-	return err
+	delete(s.mem, workerID)
+	delete(s.void, workerID)
+	return nil
 }
 
 func holds(have []unprovenTyping, t unprovenTyping) bool {
