@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -287,6 +288,10 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 	spec := procs.launched[0]
 	if spec.Dir != target.tree || !strings.Contains(strings.Join(spec.Env, "\n"), "HADRON_LAUNCHED_WORKER=wkr1") || strings.Contains(strings.Join(spec.Env, "\n"), "HADRON_LAUNCH_GRANT") {
 		t.Fatalf("spec = %+v", spec)
+	}
+	// cli#3785: the agent honours the worker id only beside the server it was launched on.
+	if !slices.Contains(spec.Env, "HADRON_LAUNCHED_SERVER="+srv.URL) {
+		t.Fatalf("env = %q", spec.Env)
 	}
 	if !strings.Contains(spec.Prompt, "hadron team session start") || !strings.Contains(spec.Prompt, "do not pass --as") {
 		t.Fatalf("prompt = %q", spec.Prompt)
