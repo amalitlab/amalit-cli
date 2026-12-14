@@ -63,9 +63,11 @@ var codexPlaceholders = map[string]bool{"Ask Codex to do anything": true}
 // text varies ("bypass permissions on", "auto mode on"). With a background
 // shell running the line drops the "(shift+tab to cycle)" hint ("⏵⏵ bypass
 // permissions on · 1 shell", cli#1155), so the hint is optional and the mode
-// text must still end in " on". If Claude Code reshapes the line, every
-// Claude worker holds: fail closed.
-var claudeModeFooter = regexp.MustCompile(`^⏵⏵ [^·\s][^·]* on(?: \(shift\+tab to cycle\))?(?: · .+)?$`)
+// text must still end in " on". Manual mode draws its own line, `⏸ manual
+// mode on`, with the same trailing segments and no hint (cli#3863); no other
+// `⏸` mode is accepted. If Claude Code reshapes the line, every Claude worker
+// holds: fail closed.
+var claudeModeFooter = regexp.MustCompile(`^(?:⏵⏵ [^·\s][^·]* on(?: \(shift\+tab to cycle\))?|⏸ manual mode on)(?: · .+)?$`)
 
 // claudeBelowNotice is the transient one-line notices Claude Code draws under
 // an empty composer, next to or in place of the mode footer: the post-update

@@ -7,5 +7,4 @@ empty composer and as idle: `team host run`, `team push`, and
 `orca terminal status` and `input` treat such a session as ready.
 
 Text you type is still held, the hint's own words included. No command, flag or
-`--json` shape changes. Claude Code's manual mode (`⏸ manual mode on`) is still
-not recognized, with or without the hint.
+`--json` shape changes.

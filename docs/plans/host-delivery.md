@@ -499,7 +499,8 @@ What it changed:
   after start, and three of twelve live workers in a fleet read. Every other
   empty Claude composer read `screen-unknown`. The rule is now ONE footer line
   matching the permission-mode line (`⏵⏵ … (shift+tab to cycle)`, any
-  trailing ` · ` segments, such as a `PR #435` badge). Orca blanks a
+  trailing ` · ` segments, such as a `PR #435` badge; manual mode draws
+  `⏸ manual mode on` instead, accepted since cli#3863). Orca blanks a
   composer's text in the screen tail and reports it as the `draft` field
   (both families), so a Claude empty composer rests on Orca reporting no
   draft; Codex keeps its independent placeholder proof.
