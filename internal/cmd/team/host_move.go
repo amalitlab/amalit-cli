@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -132,10 +133,21 @@ has none: leave --config out there (see JOINED SOURCE below).
    leave-alone, so no host relaunches it. The run then clears its own mark; a
    mark someone else set is left as it is. A run that fails after assigning the
    target keeps the mark: run it again.
+   A target that already had the worker keeps its own assignment: its family,
+   model, effort, account profile and worktree. Only --workdir changes its
+   worktree, and that change stays if the run fails.
 2. ON THE --to HOST, with --receipt. Launches the worker's agent in the target
    worktree, which resumes its own session, and waits until the worktree is
    bound to it. Only one such run works in a worktree at a time. A worktree
    already bound to the session succeeds only while an agent runs in it.
+
+Clearing a mark takes a read and then a write, so a mark anyone writes
+between a run's read of the mark and its clear is cleared too. Likewise the
+source run reads the target's own assignment again before it touches the
+source, and stops if that was removed or changed; removing or changing the
+target's assignment after that read is not seen. A run that stops on a removal
+clears its mark only while the source is still assigned; otherwise the mark
+stays and the message says how to restore the assignment under it.
 
 The second run launches nothing without the first run's receipt, and waits
 for a new terminal report from the source host saying no agent runs there
@@ -162,7 +174,9 @@ run waits for one of those reports, removes the source assignment, clears the
 mark the first run set and launches. A mark someone else set is left as it is.
 A first run that stops nothing (the agent turned busy) removes the target
 assignment again, then its own mark, unless the target had the worker before
-the run: then the assignment and the mark both stay.
+the run: then the assignment and the mark both stay. Should that assignment be
+removed during the run, the run stops and, the source being still assigned,
+clears its mark.
 A target run that fails after removing the assignment is safe to run again on
 the same machine. A move leaves the worker's session binding in the worktree it
 left. A move back from a joined source replaces that binding; a target run
@@ -219,7 +233,7 @@ act on (agent busy or still running, session ended); 6 the prompt was declined, 
 	fl.StringVar(&o.from, "from", "", "id of the host the worker leaves (required)")
 	fl.StringVar(&o.to, "to", "", "id of the host the worker moves to (required)")
 	fl.StringVar(&o.config, "config", "", "this machine's host.yaml; leave it out only on a --from host that runs without one")
-	fl.StringVar(&o.workdir, "workdir", "", "worktree name on the target (default: the name on the source)")
+	fl.StringVar(&o.workdir, "workdir", "", "worktree name on the target (default: the one it already has there, else the name on the source)")
 	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, if its assignment is already removed")
 	fl.StringVar(&o.repo, "repo", "", "repo to create the target worktree from (source run)")
 	fl.StringVar(&o.baseBranch, "base-branch", "main", "branch the target worktree starts from (source run)")
@@ -498,12 +512,16 @@ type hostMover struct {
 	held bool
 	// clearsOwnHold: a --config source run, which releases its hold itself.
 	clearsOwnHold bool
-	// targetWasAssigned: --to already had the worker before this run wrote.
-	targetWasAssigned bool
+	// targetBefore is --to's own assignment, nil where it did not have the
+	// worker before this run wrote.
+	targetBefore *moveAssignment
 
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment
 	targetHasTree bool
+	// assignmentFromTarget: assignment is --to's record, because an earlier
+	// run removed the source's, so it does not say what the source ran.
+	assignmentFromTarget bool
 	// sourceWorkdir is the source assignment's worktree, read before the move.
 	sourceWorkdir string
 	// moved is set once the source assignment is removed.
@@ -608,7 +626,7 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 		Hold:           m.hold,
 		UnassignTarget: m.unassignTarget,
 		TargetWasAssigned: func() bool {
-			return m.targetWasAssigned
+			return m.targetBefore != nil
 		},
 		ReleaseFailed: func(err error) {
 			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the source agent is stopped, but the worker's leave-alone mark was not cleared, so no host relaunches it: clear it with `hadron team worker leave-alone %s --off%s` (%s)\n", m.row.Id, m.ownScopeFlags(), output.SafeLine(err.Error(), 300))
@@ -622,6 +640,29 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 		},
 		Assign: func(ctx context.Context) error {
 			a, replace := m.assignment, true
+			// A target that already had the worker keeps its own settings, so
+			// the source's are never written over them: nothing would put them
+			// back if this run gave up (hadron-cli#3828). Only a --workdir
+			// that moves it is written, with the target's own profile, since a
+			// replace clears whatever it is not sent.
+			if own := m.targetBefore; own != nil {
+				// The preflight's read is minutes old by now, and the source
+				// goes only if the target still holds what was read then.
+				_, now, err := m.assignments(ctx, m.o.to)
+				if err != nil {
+					return err
+				}
+				if now == nil {
+					return m.targetRemoved(ctx, own)
+				}
+				if !reflect.DeepEqual(now, own) {
+					return exitcode.Newf(exitcode.Conflict, "the target's assignment was changed while this run was under way, so nothing was stopped: run this again, which reads it afresh")
+				}
+				if m.o.workdir == own.workdir {
+					return nil
+				}
+				a = own
+			}
 			_, err := gen.TeamHostAssignWithProfile(ctx, m.client, &gen.AssignHostWorkerInput{AppRef: m.appRef, HostId: m.o.to, Worker: m.row.Id,
 				Workdir: m.o.workdir, Family: a.family, Model: a.model, Effort: a.effort, AccountProfile: a.account, Replace: &replace})
 			if err != nil {
@@ -653,6 +694,22 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 			return "the source assignment is removed, so run this again with --from-workdir " + m.sourceToken()
 		},
 	}
+}
+
+// targetRemoved says what a source run does once the target's assignment, own,
+// is gone. An earlier run may have removed the source's and left its agent
+// running, and then the hold has to stay.
+func (m *hostMover) targetRemoved(ctx context.Context, own *moveAssignment) error {
+	_, source, err := m.assignments(ctx, m.o.from)
+	if err == nil && source != nil {
+		return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped: run this again, which assigns it with the source's settings", hostmove.ErrTargetRemoved)
+	}
+	scope, again := m.scopeFlags(), ""
+	if m.clearsOwnHold {
+		scope, again = m.ownScopeFlags(), ", then run this again with --from-workdir "+cmdutil.ShellQuote(output.SafeCell(m.sourceToken()))
+	}
+	return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped and the worker stays marked leave-alone, as an agent may still run on the source: assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)%s",
+		hostmove.ErrNoAssignmentLeft, m.o.to, m.row.Id, m.o.to, cmdutil.ShellQuote(output.SafeCell(own.workdir)), cmdutil.ShellQuote(output.SafeCell(own.family)), scope, again)
 }
 
 func (m *hostMover) terminalReport(ctx context.Context) (*hostmove.Report, error) {
@@ -741,16 +798,19 @@ func (m *hostMover) preflight(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	m.targetWasAssigned = there != nil
+	m.targetBefore = there
 	// A repeat run after the unassign has only the target's record to copy.
 	if m.assignment == nil {
-		m.assignment = there
+		m.assignment, m.assignmentFromTarget = there, there != nil
 	}
 	if m.assignment == nil {
 		return exitcode.Newf(exitcode.NotFound, "the worker is assigned to neither host, so there is no assignment to move")
 	}
 	if m.o.workdir == "" {
 		m.o.workdir = m.assignment.workdir
+		if there != nil {
+			m.o.workdir = there.workdir
+		}
 	}
 	hosts, _, err := readAllHosts(ctx, m.client, m.appRef)
 	if err != nil {

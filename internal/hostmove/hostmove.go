@@ -336,6 +336,14 @@ func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
 	return r, nil
 }
 
+// ErrTargetRemoved and ErrNoAssignmentLeft are Assign's answers when the
+// target's assignment from before this run has since been removed: the first
+// with the source still assigned, the second when that is not confirmed.
+var (
+	ErrTargetRemoved    = errors.New("the target's assignment was removed while this run was under way")
+	ErrNoAssignmentLeft = errors.New("the target's assignment was removed while this run was under way, and the source has no assignment confirmed")
+)
+
 // unassignAndStop moves the assignment of a held source and stops its agent,
 // then releases the hold: with the source unassigned and its agent gone nothing
 // is left to hold back. A failure after the assign keeps the hold, because the
@@ -364,6 +372,16 @@ func unassignAndStop(ctx context.Context, b Binding, d SourceDeps, release func(
 // for a run that has changed nothing else: with the agent untouched both would
 // only strand the worker. In that order, for the reason the hold came first.
 func undoAssign(ctx context.Context, d SourceDeps, release func(context.Context) error, cause error) error {
+	// With the worker back to the source alone, nothing else can relaunch it,
+	// so the hold has nothing to hold back.
+	if errors.Is(cause, ErrTargetRemoved) {
+		return errors.Join(cause, release(context.WithoutCancel(ctx)))
+	}
+	// With neither, only the hold keeps the next assignment from launching a
+	// second agent beside one that may still run on the source.
+	if errors.Is(cause, ErrNoAssignmentLeft) {
+		return cause
+	}
 	if d.TargetWasAssigned != nil && d.TargetWasAssigned() {
 		return errors.Join(cause, refuse(Conflict, "the target had the worker before this run, so its assignment and the hold were left"))
 	}

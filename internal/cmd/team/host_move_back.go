@@ -41,7 +41,8 @@ var (
 )
 
 // holdReason is the leave-alone reason this run writes. A mark is cleared only
-// when it reads exactly this, so a person's mark is never touched. A --config
+// when it reads exactly this, so a person's mark is left as it is, except one
+// written between release's read and its clear (hadron-server#6429). A --config
 // source's reason names the worker's move (from, to, session), so a repeat of
 // the same move takes its hold up again and a move to another host does not.
 func (m *hostMover) holdReason(sessionID string) string {
@@ -70,11 +71,17 @@ func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client,
 	if err != nil {
 		return nil, "", exitcode.New(exitcode.Error, err)
 	}
+	otherServer := false
 	for _, e := range entries {
 		if e.HostID == hostID && e.AppID == appID && hostkey.SameEndpoint(e.Server, server) {
 			client, err := api.NewClient(e.Server, e.Key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 			return client, e.Server, err
 		}
+		otherServer = otherServer || e.HostID == hostID && e.AppID == appID
+	}
+	// Neither URL is printed: userinfo, a query or a fragment can carry a secret.
+	if otherServer {
+		return nil, "", exitcode.Newf(exitcode.NotFound, "this machine's host credential for --from in this App is for another server than the one this run uses, so it was not sent: pass --server with the server `team host join` was run against")
 	}
 	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for --from in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml")
 }
@@ -223,13 +230,24 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		code = exitcode.Cancelled
 	}
+	// That refusal says how to go on itself: the advice below takes the target's
+	// assignment off, and there is none.
+	if errors.Is(err, hostmove.ErrNoAssignmentLeft) {
+		return exitcode.New(code, err)
+	}
 	if m.clearsOwnHold {
 		scope := m.ownScopeFlags()
 		// The mark comes off last: a failed assignment then leaves the worker held.
 		back := ""
 		if m.moved {
-			back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)",
-				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(m.assignment.family)), scope)
+			family, add := m.assignment.family, "add its model, effort and account profile"
+			// The target keeps its own settings, so they are not offered as
+			// what the source ran.
+			if m.assignmentFromTarget {
+				family, add = "<the-family-it-had-on-the-source>", "with the family, model, effort and account profile it had there"
+			}
+			back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (%s)",
+				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(family)), scope, add)
 		}
 		return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, which clears the mark once the agent is stopped. To give up the move instead, take it off the target with `hadron team host unassign %s --host %s%s`%s, and only then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, back, m.row.Id, scope)
 	}
