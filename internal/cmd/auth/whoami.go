@@ -3,6 +3,7 @@ package auth
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -127,12 +128,19 @@ whether this request's credential authenticates without returning a profile.`,
 					if actor == "" {
 						actor = "another admin"
 					}
-					_, err := fmt.Fprintf(w,
-						"%s — IMPERSONATED (read-only), org %s, as %s, expires %s\n",
+					line = fmt.Sprintf("%s — IMPERSONATED (read-only), org %s, as %s, expires %s",
 						line, dto.Impersonation.OrganizationID, actor, dto.Impersonation.ExpiresAt)
-					return err
 				}
-				_, err := fmt.Fprintln(w, line)
+				// Always both lines: "none" says the account has none, where a
+				// missing line would read as not shown (#3791).
+				handle, roles := "none", "none"
+				if dto.Handle != "" {
+					handle = "@" + dto.Handle
+				}
+				if len(dto.Roles) > 0 {
+					roles = strings.Join(dto.Roles, ", ")
+				}
+				_, err := fmt.Fprintf(w, "%s\nhandle: %s\nroles: %s\n", line, handle, roles)
 				return err
 			})
 		},
