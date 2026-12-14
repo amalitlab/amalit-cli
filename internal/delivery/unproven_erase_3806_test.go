@@ -221,8 +221,9 @@ func TestAnErasedLineIsNeverAckedFromAFileThatCannotBeTouched(t *testing.T) {
 	}
 }
 
-// A memory that cannot be read cannot say the line is unmarked: no Enter.
-func TestADamagedMemoryNeverLetsEnterSubmit(t *testing.T) {
+// A memory that cannot be read cannot say the line is unmarked: no keys at all
+// for the line being delivered, neither Enter nor the clear.
+func TestADamagedMemorySendsNoKeysForTheLineItHolds(t *testing.T) {
 	h := newHarness(t)
 	b := h.batch()
 	h.unprovenBatch(b)
@@ -230,11 +231,8 @@ func TestADamagedMemoryNeverLetsEnterSubmit(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.show(holdsLine(b.Text), screen(claudeIdle))
-	if o := h.deliver(b); o.Kind != Delivered {
+	if o := h.deliver(b); o.Kind != Failed || o.Reason != "records-unreadable" {
 		t.Fatalf("outcome %+v", o)
 	}
-	h.wantSends(3)
-	if !h.orca.sends[1].opts.NoEnter {
-		t.Fatalf("want the clear: %+v", h.orca.sends)
-	}
+	h.wantSends(1)
 }
