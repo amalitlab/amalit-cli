@@ -55,9 +55,17 @@ func TestPlanModeIsLockedByName3880(t *testing.T) {
 	})
 }
 
-// A turn running in plan mode is busy, as in every other mode.
+// A turn running in plan mode is busy, as in every other mode. The screen is
+// the captured running turn with plan mode's footer under it.
 func TestPlanModeRunningTurnIsBusy3880(t *testing.T) {
-	obs := Classify(Terminal{Connected: true, Writable: true}, planScreen(t, "  ⏸ plan mode on (shift+tab to cycle) · esc to interrupt"), time.Now())
+	base := manualScreen(t, "manual-thinking")
+	tail := slices.Clone(base.Tail)
+	last := len(tail) - 1
+	if !strings.Contains(tail[last], "manual mode on") {
+		t.Fatalf("fixture's last line is %q", tail[last])
+	}
+	tail[last] = "  ⏸ plan mode on (shift+tab to cycle) · esc to interrupt"
+	obs := Classify(Terminal{Connected: true, Writable: true}, &Screen{Source: base.Source, Tail: tail}, time.Now())
 	if obs.Status != "busy" || obs.Reason != "" {
 		t.Errorf("Classify = %s/%s/%s, want busy", obs.Status, obs.Prompt, obs.Reason)
 	}
@@ -82,5 +90,17 @@ func TestNearPlanFooterIsNotNamed3880(t *testing.T) {
 				t.Errorf("Classify = %s/%s/%s, want no plan_mode", obs.Status, obs.Prompt, obs.Reason)
 			}
 		})
+	}
+}
+
+// InPlanMode is asked directly by delivery and push, so it proves its own
+// input: Claude's screen, read from the screen itself.
+func TestInPlanModeNeedsAClaudeScreen3880(t *testing.T) {
+	sc := planScreen(t, planFooters[0])
+	if !InPlanMode(sc, "claude") {
+		t.Fatal("InPlanMode(captured) = false")
+	}
+	if InPlanMode(sc, "codex") || InPlanMode(&Screen{Tail: sc.Tail}, "claude") {
+		t.Error("InPlanMode = true for another family or an unsourced screen")
 	}
 }

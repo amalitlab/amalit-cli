@@ -558,6 +558,11 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	if err := d.takePushErase(r.WorkerID, term.WorktreePath); err != nil {
 		return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
 	}
+	// cli#3880: plan mode holds before the composer is judged. Our own leftover
+	// there would otherwise get an Enter or backspaces.
+	if orcaterm.InPlanMode(sc, family) {
+		return "", l.hold(HoldPlanMode, term.Handle), false
+	}
 	state, leftover := orcaterm.ReadComposerAt(sc, family, d.Now(), OwnPrefixes...)
 	enterOnly := false
 	// A collapsed line reads as a draft: it is ours only when it is the very

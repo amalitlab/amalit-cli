@@ -18,6 +18,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/terminalstatus"
 	"github.com/spf13/cobra"
 )
 
@@ -133,6 +134,12 @@ func decodeHealthStatus(raw []byte) ([]healthReport, []healthRefusal, error) {
 	out := []healthReport{}
 	invalid := []healthRefusal{}
 	for _, r := range wire {
+		// The server's reason enum has no plan_mode yet (cli#3880), and a value
+		// outside it cannot be sent: the roster gets what it got before.
+		if r.Reason != nil && *r.Reason == string(terminalstatus.PlanMode) {
+			unrecognized := string(terminalstatus.Unrecognized)
+			r.Reason = &unrecognized
+		}
 		code := ""
 		switch {
 		case !healthEnum(gen.AllWorkerTerminalState, r.Status):

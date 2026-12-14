@@ -158,6 +158,7 @@ is older than 30 minutes, the row reads `HELD OVER 30m: no delivery since
 | `screen-unknown` | The screen proves neither an empty composer nor the expected agent (a dialog, another interface, a disconnected or read-only terminal). | Fix the terminal. |
 | `two-agents` | More than one agent terminal is in the worker's worktrees. | Close the extra one. |
 | `binding-mismatch` | The worktree's (or plain directory's) session binding names another worker, or none. | Rebind the right worker there. |
+| `plan-mode` | Claude Code is in plan mode. Held on purpose, so a message does not start a turn in the middle of planning. | Nothing: it is delivered once plan mode ends. |
 | `no-terminal-record` | A plain-directory worker's `.hadron-team/terminal.json` is missing, unreadable or has no handle. | Relaunch the worker; the launch writes it. |
 | `terminal-stale` | The recorded terminal is not listed, not connected, not writable or not an agent. | Relaunch the worker; the launch rewrites the record. |
 | `terminal-claimed` | Another registered worker's `terminal.json` names the same terminal while that file's `wrapperPid` may still be running, or the poller has no view of the other workers' directories. | Fix the record that is wrong (a copied file); a record whose wrapper is gone stops counting by itself. |

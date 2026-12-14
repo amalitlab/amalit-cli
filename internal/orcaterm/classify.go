@@ -116,6 +116,15 @@ func Classify(t Terminal, sc *Screen, now time.Time) Observation {
 			obs.Status, obs.Reason = ts.Busy, ""
 		}
 	}
+	// cli#3880: a plan-mode session is held by name. A running turn there is
+	// busy, as in any other mode.
+	if InPlanMode(sc, family) {
+		if live == Busy {
+			obs.Status, obs.Reason = ts.Busy, ""
+		} else {
+			obs.Reason = ts.PlanMode
+		}
+	}
 	obs.LastTurnAt = LastTurnAt(sc, family, now)
 	if obs.Reason == ts.Unrecognized {
 		if line := UnmatchedLine(sc.Tail, family); line != "" {

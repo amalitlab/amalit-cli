@@ -48,7 +48,9 @@ func TestPushHoldsInPlanMode3880(t *testing.T) {
 				Sleep:   func(_ context.Context, d time.Duration) error { now = now.Add(d); return nil },
 				Clear:   func(context.Context, string) error { keys++; return nil },
 				Submit:  func(context.Context, string) error { keys++; return nil },
-				Locked:  func(_ string, work func(func() bool) guardedpush.Result) guardedpush.Result { return work(func() bool { return true }) },
+				Locked: func(_ string, work func(func() bool) guardedpush.Result) guardedpush.Result {
+					return work(func() bool { return true })
+				},
 			}
 			r := engine.Run(context.Background(), guardedpush.Request{Sender: "Iris", Message: "hello", Attempt: "0123456789abcdef"},
 				guardedpush.Options{Wait: 5 * time.Minute, DraftWait: time.Minute, Stable: 30 * time.Second, Confirm: 10 * time.Second, Poll: 5 * time.Second})

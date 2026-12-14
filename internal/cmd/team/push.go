@@ -386,6 +386,9 @@ func (a *pushTerminal) observe(ctx context.Context) (guardedpush.Frame, error) {
 		}
 		composer, _ := orcaterm.ReadComposer(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail, Draft: draft}, family)
 		f = guardedpush.Frame{Identity: t.Handle + "\x00" + t.WorktreePath + "\x00" + session, Family: family, Draft: draft, Screen: strings.Join(sc.Tail, "\n"), State: state, Empty: draft == "" && composer == orcaterm.ComposerEmpty}
+		if orcaterm.InPlanMode(&orcaterm.Screen{Source: sc.Source, Tail: sc.Tail}, family) {
+			f.Hold = delivery.HoldPlanMode
+		}
 		a.handle, a.worktree = t.Handle, t.WorktreePath
 	}
 	if count != 1 {
