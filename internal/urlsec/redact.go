@@ -98,8 +98,13 @@ func safeCause(cause error, trusted []error, host string) string {
 	if errors.As(cause, &de) {
 		return dnsText(de, host)
 	}
-	if errors.Is(cause, context.DeadlineExceeded) || errors.Is(cause, context.Canceled) {
-		return cause.Error()
+	// errors.Is matches through any wrapper, and a wrapper's text can quote a
+	// URL, so these print fixed text, never cause.Error() (cli#3867).
+	if errors.Is(cause, context.DeadlineExceeded) {
+		return context.DeadlineExceeded.Error()
+	}
+	if errors.Is(cause, context.Canceled) {
+		return context.Canceled.Error()
 	}
 	// A dial failure is printed from its parts, never from OpError.Error() or its
 	// wrapped error's text, which could carry anything: the operation, the
