@@ -5184,7 +5184,7 @@ registered worktree, or no session named is never "absent".
   the report is as before, with the census result in the reason, and never
   leads with `AGENT_ABSENT`. A worker without `stop_on_end: always` is never
   reported absent.
-- the periodic pass of `host run` (typed `launch_via: orca`, APPLY only): a row
+- the periodic pass of `host run` (Linux, APPLY only): a row
   that reads desired STOPPED, reason NO_OPEN_TASK, with an open session and
   exactly one worktree, is censused; empty, and a fresh desired-state read
   that still matches (APPLY, same worker and session), it calls
@@ -5202,7 +5202,7 @@ STOP AFTER AN AGENT-ENDED SESSION (hadron-cli#2980; spec cor:agt:050:10, with
 Holger's ruling A of 2026-11-30 for an opt-in long-lived worker). `worker.end`
 stops a `stop_on_end: always` worker only while its session is still open; when
 the agent ends its own session no `worker.end` follows. The same periodic pass
-(typed `launch_via: orca`, APPLY only) then stops the agent this host launched
+(Linux, APPLY only) then stops the agent this host launched
 for a `stop_on_end: always` worker whose row has no open session, only when ALL
 hold, each unknown counting as no: (1) cwd: the agent runs in the worker's one
 desired worktree, for the session this host recorded it serving, and the
@@ -5230,11 +5230,17 @@ credential, and the proof and the host-key call are the poller's): it reports
 such a worker as skipped `AGENTLESS_SESSION` (action `session.end`) instead of
 `IN_SYNC`.
 
-With typed `launch_via: orca` profiles, the Linux poller's periodic pass may
-recover that same open session after two consecutive proven-absent sweeps.
-It requires matching App/server/worker/session/worktree bindings, fresh
-RUNNING desired state under APPLY, a strict process census, and exactly one
-running own-user `orca-daemon-*.scope` plus a successful terminal list.
+The Linux poller's periodic pass may
+recover that same open session after two consecutive proven-absent sweeps
+(a proven context-reset exit needs no second one). It does so with no
+`--config` as well as with a host file: a platform host needs no host file and
+no `launch_via`, since every worker it is given launches through Orca; with
+`--config` a worker needs a `launcher_profile` (`launch_via: orca`, or left
+empty). The host relaunches it, not the platform: the platform's own starts are
+for a worker with no live session. It requires matching App/server/worker/session/worktree bindings, fresh
+RUNNING desired state under APPLY, a strict process census, and a systemd user
+bus (`systemctl --user`) showing exactly one running own-user
+`orca-daemon-*.scope`, plus a successful terminal list.
 Missing systemd proof, a failed list, or zero/multiple scopes refuses
 `RELAUNCH_UNPROVEN`, spending no launch attempt. The daemon is checked again
 before each attempt. At most three attempts per worker per rolling hour are
