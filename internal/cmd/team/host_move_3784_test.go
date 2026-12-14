@@ -57,6 +57,8 @@ type movePlatform struct {
 	// removes the source assignment, as a takeover between read and write does.
 	refuseCode string
 	crossed    bool
+	// lostMarkReply stores the leave-alone mark and then fails the request.
+	lostMarkReply bool
 }
 
 func (p *movePlatform) log() string {
@@ -174,6 +176,10 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			p.held, _ = in["leaveAlone"].(bool)
 			p.heldReason, _ = in["reason"].(string)
 			p.ops[len(p.ops)-1] += fmt.Sprintf("(%t)", p.held)
+			if p.lostMarkReply && p.held {
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			}
 			data = fmt.Sprintf(`{"setWorkerLeaveAlone":{"workerId":"wkr1","leaveAlone":%t,"reason":null,"by":null,"at":null}}`, p.held)
 		case "IssueHostOperation":
 			data = `{"issueHostOperation":` + moveOp("ISSUED") + `}`

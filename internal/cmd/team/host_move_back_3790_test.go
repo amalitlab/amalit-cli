@@ -485,3 +485,16 @@ func TestHostMoveBackReportRefusals3790(t *testing.T) {
 		})
 	}
 }
+
+// A mark whose reply was lost is still ours to take off: nothing else has
+// happened yet.
+func TestHostMoveBackUndoesAMarkWhoseReplyWasLost3790(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.lostMarkReply = true
+	if _, err := w.run("--yes"); err == nil {
+		t.Fatal("no error")
+	}
+	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) SetWorkerLeaveAlone(false)"; got != want || w.platform.held || len(w.procs.stopped) != 0 {
+		t.Fatalf("writes = %q held %t stopped %v", got, w.platform.held, w.procs.stopped)
+	}
+}
