@@ -3712,7 +3712,18 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   untouched and no binding is written (run `start` in that worker's own
   worktree, or `start --as <worker>`); `--json`'s `error.extensions` carries
   `code`, `reason`, `picked`, `expectedWorkerId/Name`, `foundWorkerId/Name`
-  and `foundSource` (CLAIM|LIVE_SESSION), exactly as the server sent them. A resume refuses `--repo`, `--branch`, `--reports-to`, `-m` and
+  and `foundSource` (CLAIM|LIVE_SESSION), exactly as the server sent them.
+  With no binding file, a host-relaunched agent sends the worker it was
+  relaunched for instead (cli#3785): a relaunch under an open session by the
+  poller (`team host run`) sets that worker's id in `HADRON_LAUNCHED_WORKER`
+  and its server in `HADRON_LAUNCHED_SERVER` (a `worker.start` sets neither;
+  its grant names the worker), so a relaunched or moved worker binds its own
+  claim or live session (one quiet past its liveness window with no claim is
+  not found) instead of a `CHOOSE` list. The pair counts only when the CLI's
+  server is that server, and is ignored against any other. A mismatch refuses
+  as above and says the worker came from the launch. A person's shell has no
+  such variables, so a hand start still lists. A binding for one worker and a
+  relaunch for another refuse before anything is sent (exit 2). A resume refuses `--repo`, `--branch`, `--reports-to`, `-m` and
   `--force` (exit 2), refuses over a worktree still bound to a live session
   (exit 5) and where git fails for any reason other than "not a git
   repository" (exit 2), all BEFORE any claim is spent. A plain directory

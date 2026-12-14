@@ -984,7 +984,15 @@ resume is refused (exit 5, RESUME_REFUSED, reason WORKER_MISMATCH) and
 spends nothing: that worker's item
 is untouched, no binding is written; run start in that worker's own worktree,
 or start --as <worker>. Any other refused resume (exit 5, RESUME_REFUSED) has
-spent its claim.
+spent its claim. With no binding file, an agent the host poller relaunched
+sends the worker it was relaunched for instead: a relaunch under an open
+session sets that worker's id in HADRON_LAUNCHED_WORKER and its server in
+HADRON_LAUNCHED_SERVER, so a relaunched or moved worker binds its own claim
+or live session rather than listing yours. The pair counts only against that
+server; against any other it is ignored. A session quiet past its liveness
+window with no claim is not found that way. A person's own shell has no such
+variables, so a hand start still lists. A binding for one worker and a
+relaunch for another refuse before anything is sent (exit 2).
 --tool, --host, --model, --transcript, --description and --family ride along.
 --repo, --branch, --reports-to, -m, --force, --agent, --customer, --language,
 --parent-session, --previous-session, --plan, --pr-number and --type do not

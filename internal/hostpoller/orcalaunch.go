@@ -817,7 +817,7 @@ func (p *Poller) orcaLaunchSpec(ref string, w WorkerConfig, dir, grant, taskID s
 	}
 	if run.Account != nil && run.Profile.Family != "" {
 		// Resolved for this start (AccountResolving): launch exactly what was checked.
-		return orcaProfileLaunchSpec(ref, w, dir, grant, taskID, run.Profile, *run.Account, run.Bind)
+		return orcaProfileLaunchSpec(ref, launchedFor{}, w, dir, grant, taskID, run.Profile, *run.Account, run.Bind)
 	}
 	prof, acct, ok, err := p.profiles.Profile(ref)
 	if err != nil {
@@ -829,13 +829,18 @@ func (p *Poller) orcaLaunchSpec(ref string, w WorkerConfig, dir, grant, taskID s
 	if run.Profile.Family != "" {
 		prof = run.Profile // the start's settings, resolved against this very profile
 	}
-	return orcaProfileLaunchSpec(ref, w, dir, grant, taskID, prof, acct, run.Bind)
+	return orcaProfileLaunchSpec(ref, launchedFor{}, w, dir, grant, taskID, prof, acct, run.Bind)
 }
+
+// launchedFor is the worker and server a relaunch under a still-open session
+// was made for (hadron-cli#3785). worker.start passes the zero value: its
+// grant names the worker, and its server is the one the grant is redeemed on.
+type launchedFor struct{ WorkerID, Server string }
 
 // orcaProfileLaunchSpec is the shared builder with an immutable typed snapshot.
 // C5 prepares that snapshot without IO, then calls this only after claiming
 // its attempt. Normal worker.start uses this through orcaLaunchSpec too.
-func orcaProfileLaunchSpec(ref string, w WorkerConfig, dir, grant, taskID string, prof LauncherProfile, acct AccountProfile, bind Bind) (OrcaLaunchSpec, error) {
+func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir, grant, taskID string, prof LauncherProfile, acct AccountProfile, bind Bind) (OrcaLaunchSpec, error) {
 	argv, err := LaunchArgv(prof, acct)
 	if err != nil {
 		return OrcaLaunchSpec{}, err
@@ -846,6 +851,12 @@ func orcaProfileLaunchSpec(ref string, w WorkerConfig, dir, grant, taskID string
 	var env []string
 	if grant != "" {
 		env = append(env, launchGrantEnvVar+"="+grant)
+	}
+	if launched.WorkerID != "" && launched.Server != "" {
+		// #3785: a relaunch carries no grant, so nothing else tells the agent which worker it is. Its bare
+		// `session start` in a worktree with no binding sends this worker as the expected one, and only
+		// against this server: a QA run against a disposable stack from the same shell is not this launch.
+		env = append(env, LaunchedWorkerEnvVar+"="+launched.WorkerID, LaunchedServerEnvVar+"="+launched.Server)
 	}
 	env = append(env,
 		"TMPDIR="+w.DiskTmp,
