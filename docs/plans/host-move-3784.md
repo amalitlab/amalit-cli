@@ -182,6 +182,14 @@ profile (a replace clears every profile field it is not sent, so all are sent),
 and it stays if the run fails. Restoring after the fact was not chosen: it needs
 a second write that can fail or never run.
 
+Writing nothing means the run depends on an assignment read before the
+confirmation prompt, so `Assign` reads it again, before the skip and before the
+`--workdir` write. Removed: the run stops and clears its own mark, since the
+target has nothing that could relaunch the worker. Changed in any field: it stops
+and keeps the mark, as for any target that already had the worker. A removal or
+change after that second read is not seen; closing that needs a conditional
+write on the server.
+
 A host credential for `--from` stored for another server is refused naming
 `--server`. Fixed text: neither URL is printed.
 

@@ -136,6 +136,13 @@ func TestHostMoveRereadsTheTargetsAssignment3828(t *testing.T) {
 			if w := strings.Join(p.writes(), " "); strings.Contains(w, "TeamHostAssignWithProfile") || strings.Contains(w, "TeamHostUnassign") {
 				t.Errorf("wrote %s", w)
 			}
+			want := "was changed while this run was under way"
+			if !c.held {
+				want = "was removed while this run was under way"
+			}
+			if msg := err.Error(); !strings.Contains(msg, want) || strings.Contains(msg, "is marked leave-alone") != c.held {
+				t.Errorf("message: %s", msg)
+			}
 			// With no target left nothing can relaunch, so the mark comes off.
 			if p.held != c.held {
 				t.Errorf("held = %t, want %t: %v", p.held, c.held, err)

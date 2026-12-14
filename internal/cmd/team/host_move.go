@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -141,7 +142,10 @@ has none: leave --config out there (see JOINED SOURCE below).
    already bound to the session succeeds only while an agent runs in it.
 
 Clearing a mark takes a read and then a write, so a mark anyone writes
-between a run's read of the mark and its clear is cleared too.
+between a run's read of the mark and its clear is cleared too. Likewise the
+source run reads the target's own assignment again before it touches the
+source, and stops if that was removed or changed; removing or changing the
+target's assignment after that read is not seen.
 
 The second run launches nothing without the first run's receipt, and waits
 for a new terminal report from the source host saying no agent runs there
@@ -635,6 +639,18 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 			// that moves it is written, with the target's own profile, since a
 			// replace clears whatever it is not sent.
 			if own := m.targetBefore; own != nil {
+				// The preflight's read is minutes old by now, and the source
+				// goes only if the target still holds what was read then.
+				_, now, err := m.assignments(ctx, m.o.to)
+				if err != nil {
+					return err
+				}
+				if now == nil {
+					return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped: run this again (if the source is no longer assigned either, assign the worker to the target first)", hostmove.ErrTargetRemoved)
+				}
+				if !reflect.DeepEqual(now, own) {
+					return exitcode.Newf(exitcode.Conflict, "the target's assignment was changed while this run was under way, so nothing was stopped: run this again, which reads it afresh")
+				}
 				if m.o.workdir == own.workdir {
 					return nil
 				}
