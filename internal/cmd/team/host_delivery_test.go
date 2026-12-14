@@ -21,19 +21,23 @@ type deliveryCall struct {
 	vars              map[string]json.RawMessage
 }
 
-// deliveryFake answers each operation from a queue of bodies, in order.
-func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func() []deliveryCall) {
-	t.Helper()
-	var mu sync.Mutex
-	var calls []deliveryCall
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// deliveryReporter is the part of *testing.T the fake reports through, so a
+// test can watch what the fake would have failed the test with.
+type deliveryReporter interface {
+	Errorf(format string, args ...any)
+	Logf(format string, args ...any)
+}
+
+// deliveryHandler answers each operation from a queue of bodies, in order.
+func deliveryHandler(t deliveryReporter, mu *sync.Mutex, calls *[]deliveryCall, bodies map[string][]string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			OperationName string                     `json:"operationName"`
 			Variables     map[string]json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		mu.Lock()
-		calls = append(calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables})
+		*calls = append(*calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables})
 		q := bodies[body.OperationName]
 		resp := `{"errors":[{"message":"unexpected"}]}`
 		if len(q) > 0 {
@@ -44,7 +48,15 @@ func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func()
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(resp))
-	}))
+	})
+}
+
+// deliveryFake answers each operation from a queue of bodies, in order.
+func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func() []deliveryCall) {
+	t.Helper()
+	var mu sync.Mutex
+	var calls []deliveryCall
+	srv := httptest.NewServer(deliveryHandler(t, &mu, &calls, bodies))
 	t.Cleanup(srv.Close)
 	client, err := api.NewClient(srv.URL, "hk_host_key", srv.Client())
 	if err != nil {
