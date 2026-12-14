@@ -624,7 +624,7 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 				return Idle, "fresh-launch", ""
 			}
 		}
-		if codexCollapsedTurn(lines, at) {
+		if matchesCodexCollapsedTurn(lines, at) {
 			return Idle, "completed-turn", ""
 		}
 	}
@@ -703,15 +703,27 @@ var (
 	codexTipRow     = regexp.MustCompile(`^  └ Tip: `)
 )
 
-// codexCollapsedTurn reports whether the rows above the composer at `at` are a
-// completed turn in that shape. The answer may be taller than idleProof's
-// window; the walk ends at its first row.
-func codexCollapsedTurn(lines []string, at int) bool {
-	// The footer of a turn still running offers the interrupt.
+// matchesCodexCollapsedTurn reports whether the rows around the composer at
+// `at` are laid out as a completed turn in that shape. The answer may be taller
+// than idleProof's window; the walk ends at its first row.
+//
+// The layout alone does not say the turn is the latest one. Two things it must
+// also see: no prompt echo under the header (Codex draws it as the composer
+// clears, before any `Working` row), and a footer below the composer that does
+// not offer the interrupt. A frame not yet redrawn after a submission looks
+// idle here, as it does to every other marker.
+func matchesCodexCollapsedTurn(lines []string, at int) bool {
+	footer := false
 	for _, l := range lines[at+1:] {
+		// The footer of a turn still running offers the interrupt.
 		if strings.Contains(l, "to interrupt") {
 			return false
 		}
+		footer = footer || squash(l) != ""
+	}
+	// A capture cut off at the composer cannot say.
+	if !footer {
+		return false
 	}
 	end := at
 	if end > 0 && codexWeeklyLowAllowanceNotice.MatchString(squash(lines[end-1])) {
