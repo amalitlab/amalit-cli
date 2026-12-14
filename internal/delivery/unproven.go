@@ -66,7 +66,8 @@ func (s *Unproven) path(workerID string) (string, error) {
 
 // list is the worker's unsettled typings. An error means the memory could not
 // be read, never that it is empty: that includes a file that does not parse,
-// which a person has to remove.
+// which a person has to remove. It takes mu itself, so add and write call it
+// without holding mu.
 func (s *Unproven) list(workerID string) ([]unprovenTyping, error) {
 	path, err := s.path(workerID)
 	if err != nil {
@@ -157,8 +158,9 @@ func writeSync(f *os.File, data []byte) error {
 }
 
 // drop forgets every unsettled typing of the worker, whether or not the file
-// can be removed: a line proven erased must not later be settled as typed. The
-// error still says the file is there.
+// can be removed: a line proven erased must not later be settled as typed, by
+// this process or the next. A file that cannot be removed is emptied where it
+// is. The error still says it is there.
 func (s *Unproven) drop(workerID string) error {
 	path, err := s.path(workerID)
 	if err != nil {
@@ -167,6 +169,11 @@ func (s *Unproven) drop(workerID string) error {
 	err = os.Remove(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		err = nil
+	}
+	if err != nil {
+		// Writing to the file needs no permission on its directory. If this
+		// fails too, only this process is protected, by void.
+		_ = os.WriteFile(path, []byte("[]"), 0o600)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

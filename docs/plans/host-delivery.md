@@ -191,11 +191,15 @@ once the composer emptied the same wake or batch was typed again.
   then ack, and a newer batch or wake types only what was not carried.
 - **Dropped** once Orca takes the deliverer's own backspaces, clearing the
   line to type a newer one: that line never arrived, so it stays due. Refused
-  backspaces, or ones whose receipt is lost, keep the memory.
+  backspaces, or ones whose receipt is lost, keep the memory. A file that
+  cannot be removed is emptied in place; if that fails too, only the running
+  process ignores it, and a restart acks the erased line unseen.
 - **Never aged out.** A stranded line may sit in a composer for hours.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,
-  `records-unwritable`). A damaged file is left for a person to remove.
+  `records-unwritable`). A damaged file, `delivery/unproven/<worker>.json`, is
+  left for a person to remove (clearing our own line from the composer removes
+  it too).
 - **Crash window:** the write follows the send's return, and an observed send
   waits for submission first: a poller killed in that time has no memory of a
   line Orca may already hold. The in-memory fallback ends with the process, a

@@ -166,7 +166,8 @@ type Deliverer struct {
 	// acknowledges only a proof with no MENTION reason and no channels.
 	AckMixed bool
 	// Unproven remembers the lines typed without proof of submission
-	// (cli#3789).
+	// (cli#3789). Required, like Records and WakeRecords: New, the only
+	// constructor delivery uses, sets all three.
 	Unproven *Unproven
 	// StopDrops is the dropped-halt outbox (hadron-cli#1629). nil records
 	// nothing, and a drop is then logged as unrecorded.
