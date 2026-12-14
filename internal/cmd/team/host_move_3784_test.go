@@ -390,7 +390,7 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 	if err != nil {
 		t.Fatalf("source: %v (%s)", err, platform.log())
 	}
-	if got, want := strings.Join(platform.writes(), " "), "IssueHostOperation TeamHostAssignWithProfile TeamHostUnassign"; got != want {
+	if got, want := strings.Join(platform.writes(), " "), "IssueHostOperation SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want {
 		t.Fatalf("writes = %q, want %q", got, want)
 	}
 	create, _ := platform.vars["IssueHostOperation"]["input"].(map[string]any)

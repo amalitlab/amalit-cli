@@ -142,6 +142,33 @@ Not covered: a target that takes its workers from the platform (the target half
 needs `--config`, as before). If the source run is interrupted before it sees
 the takeover, its binding stays; remove it before moving the worker back there.
 
+## The hold on a `--config` source (cli#3826)
+
+The source run assigns the target before it stops the source agent. From that
+assignment on, the target's repair relaunch wants the worker there, and a
+binding an earlier move left in the target worktree is enough for it to start
+an agent beside the running one. So the `--config` source now holds the worker
+leave-alone before the assignment, as the joined source does, and clears its
+own mark once the census finds no agent.
+
+- The source run clears the mark, not the target run: the source is by then
+  unassigned and its agent gone, so there is nothing left to hold back. The
+  receipt and the target half do not change, and an older target CLI works.
+- The other candidate, stopping the agent before assigning the target, would
+  leave the worker assigned nowhere between the two writes, and the assignment
+  a repeat run copies would be gone.
+- A failure of the assignment itself is undone and the mark cleared, unless the
+  target had the worker before the run. Any later failure keeps the mark: the
+  agent may still run and the target is assigned.
+- The mark's reason names this run, and only a mark reading exactly that is
+  cleared. The joined path's reason is unchanged, because its two runs may be
+  different CLI versions.
+- A mark that will not clear after the stop is named on stderr; the receipt is
+  still printed, since the move can go on.
+
+A person who clears the mark while the source run is between the assignment and
+the stop lifts the hold; the run does not read it again.
+
 ## What the receipt proves, and what it does not
 
 The receipt is what the source run observed at `stoppedAt`; it is not signed,

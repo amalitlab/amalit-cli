@@ -40,8 +40,18 @@ var (
 	hostMoveReportEvery = 10 * time.Second
 )
 
-// backHoldReason is the leave-alone reason this command writes. A mark is
-// cleared only when it reads exactly this, so a person's mark is never touched.
+// holdReason is the leave-alone reason this run writes. A mark is cleared only
+// when it reads exactly this, so a person's mark is never touched.
+func (m *hostMover) holdReason(sessionID string) string {
+	if m.clearsOwnHold {
+		return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, sessionID)
+	}
+	return backHoldReason(m.o.from, sessionID)
+}
+
+// backHoldReason is the mark of a source that stays assigned, which the target
+// run clears. Its text is matched exactly, so changing it strands a move whose
+// two runs use different CLI versions.
 func backHoldReason(from, sessionID string) string {
 	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
 }
@@ -151,7 +161,7 @@ func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason *string) 
 // marked is already held, and their mark is not replaced.
 func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Context) error, error) {
 	m.sessionID = sessionID
-	mine := backHoldReason(m.o.from, sessionID)
+	mine := m.holdReason(sessionID)
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
 		return nil, err
@@ -211,6 +221,15 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		code = exitcode.Cancelled
 	}
+	if m.clearsOwnHold {
+		scope := m.ownScopeFlags()
+		back := ""
+		if m.moved {
+			back = fmt.Sprintf(", and assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)",
+				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(m.assignment.family)), scope)
+		}
+		return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, which clears the mark once the agent is stopped. To give up the move instead, take it off the target with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)%s", err, m.row.Id, m.o.to, scope, m.row.Id, scope, back)
+	}
 	scope := m.scopeFlags()
 	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)
 }
@@ -230,7 +249,7 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 	if err != nil {
 		return err
 	}
-	if !marked || reason != backHoldReason(m.o.from, sessionID) {
+	if !marked || reason != m.holdReason(sessionID) {
 		return nil
 	}
 	return m.setLeaveAlone(ctx, false, nil)
@@ -402,13 +421,27 @@ func (m *hostMover) scopeFlags() string {
 	if m.hostClient == nil {
 		return ""
 	}
+	return m.appServerFlags(m.server)
+}
+
+// ownScopeFlags is scopeFlags for a --config source, whose server is the one
+// this run was told to use.
+func (m *hostMover) ownScopeFlags() string {
+	server, err := m.f.Server()
+	if err != nil {
+		server = ""
+	}
+	return m.appServerFlags(server)
+}
+
+func (m *hostMover) appServerFlags(used string) string {
 	flags := " --app " + cmdutil.ShellQuote(output.SafeCell(m.row.AppId))
 	// Userinfo, a query or a fragment can carry a secret, and a URL with them
 	// cut off names another endpoint. Without --server the command would act on
 	// the default one, so it gets a placeholder that fails as it stands.
 	server := "<the-server-URL-this-run-used>"
-	if u, err := url.Parse(m.server); err == nil && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" {
-		server = output.SafeCell(m.server)
+	if u, err := url.Parse(used); err == nil && used != "" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" {
+		server = output.SafeCell(used)
 	}
 	return flags + " --server " + cmdutil.ShellQuote(server)
 }

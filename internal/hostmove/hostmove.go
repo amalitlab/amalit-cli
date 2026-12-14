@@ -10,11 +10,14 @@
 // step 4 cannot run before step 3 (the source must stop before the target
 // resumes, or two agents drive one session).
 //
+// Either source half holds the worker before it assigns the target, so no host
+// relaunches it while the source agent may still run (hadron-cli#3826). A source
+// with a host.yaml then unassigns, stops the agent and releases the hold.
+//
 // A source that takes its workers from the platform is refused its report once
 // it is unassigned (hadron-cli#3790). There the source half never unassigns: it
-// holds the worker so no host relaunches it, assigns the target, stops the agent
-// and keeps reporting, and the target half unassigns only after one of those
-// reports.
+// stops the agent and keeps reporting, and the target half unassigns only after
+// one of those reports, and releases the hold.
 //
 // It adds no host operation type and never calls worker.start or worker.end
 // (cor:agt:070:03, cor:agt:020:03).
@@ -126,16 +129,21 @@ type SourceDeps struct {
 	// Rerun says how to finish a run that failed after the unassign, where the
 	// source worktree can no longer be read from the assignment.
 	Rerun func() string
-	// Hold is set for a source that must stay assigned (hadron-cli#3790). It
-	// keeps the platform from relaunching the worker on any host; release undoes
-	// only what this command set. With Hold, Unassign and SourceReports are not
-	// used.
+	// Hold keeps the platform from relaunching the worker on any host; release
+	// undoes only what this command set.
 	Hold func(ctx context.Context, sessionID string) (release func(context.Context) error, err error)
 	// UnassignTarget undoes Assign when nothing was stopped, before release.
 	UnassignTarget func(context.Context) error
 	// TargetWasAssigned: the target had the worker before this run. Then
 	// there is nothing of this run's to undo, and the hold stays with it.
 	TargetWasAssigned func() bool
+	// StaysAssigned is set for a source that must stay assigned
+	// (hadron-cli#3790). The hold then lasts until the target run releases it,
+	// and Unassign and SourceReports are not used.
+	StaysAssigned bool
+	// ReleaseFailed reports a hold that could not be released after the agent
+	// was stopped. The move is done, so the receipt is still issued.
+	ReleaseFailed func(error)
 }
 
 // Report is the worker's one stored terminal report: whichever host sent the
@@ -303,43 +311,74 @@ func Source(ctx context.Context, m Move, d SourceDeps) (Receipt, error) {
 	if err := d.WaitIdle(ctx, b.Dir); err != nil {
 		return none, err
 	}
-	writes := []func(context.Context) error{d.CreateWorktree}
-	if d.Hold == nil {
-		writes = append(writes, d.Assign, d.Unassign)
-	}
-	for _, step := range writes {
-		if err := step(ctx); err != nil {
-			return none, err
-		}
+	if err := d.CreateWorktree(ctx); err != nil {
+		return none, err
 	}
 	r := Receipt{Version: ReceiptVersion, AppID: m.AppID, WorkerID: m.WorkerID, SessionID: b.SessionID, From: m.From, To: m.To}
-	if d.Hold != nil {
-		if err := holdAndStop(ctx, b, d); err != nil {
+	// The hold comes before the assign: a target that kept a binding from an
+	// earlier move would otherwise relaunch the worker as soon as it is
+	// assigned, beside the agent still running here (hadron-cli#3826).
+	release, err := d.Hold(ctx, b.SessionID)
+	if err != nil {
+		return none, err
+	}
+	if d.StaysAssigned {
+		if err := holdAndStop(ctx, b, d, release); err != nil {
 			return none, err
 		}
 		r.Version, r.SourceAssigned = ReceiptVersionHeld, true
-	} else if err := stopSource(ctx, b.Dir, d); err != nil {
-		if d.Rerun != nil {
-			err = fmt.Errorf("%w; %s", err, d.Rerun())
+	} else {
+		if err := unassignAndStop(ctx, b, d, release); err != nil {
+			return none, err
 		}
-		return none, err
 	}
 	r.StoppedAt = d.Now()
 	return r, nil
 }
 
-// holdAndStop holds the worker, assigns the target and stops the agent on a
-// source that stays assigned. The hold comes first: a target that kept a binding
-// from an earlier move would otherwise relaunch the worker as soon as it is
-// assigned, beside the agent still running here. A failure before the stop takes
-// the target's assignment off again and releases the hold: with the agent
-// untouched both would only strand the worker. In that order, for the reason the
-// hold came first. After the stop both stay.
-func holdAndStop(ctx context.Context, b Binding, d SourceDeps) error {
-	release, err := d.Hold(ctx, b.SessionID)
-	if err != nil {
+// unassignAndStop moves the assignment of a held source and stops its agent,
+// then releases the hold: with the source unassigned and its agent gone nothing
+// is left to hold back. A failure after the assign keeps the hold, because the
+// agent may still run and the target is assigned.
+func unassignAndStop(ctx context.Context, b Binding, d SourceDeps, release func(context.Context) error) error {
+	if err := d.Assign(ctx); err != nil {
+		return undoAssign(ctx, d, release, err)
+	}
+	if err := d.Unassign(ctx); err != nil {
 		return err
 	}
+	if err := stopSource(ctx, b.Dir, d); err != nil {
+		if d.Rerun != nil {
+			err = fmt.Errorf("%w; %s", err, d.Rerun())
+		}
+		return err
+	}
+	// The run's own context may have ended since the stop.
+	if err := release(context.WithoutCancel(ctx)); err != nil {
+		d.ReleaseFailed(err)
+	}
+	return nil
+}
+
+// undoAssign takes the target's assignment off again and releases the hold,
+// for a run that has changed nothing else: with the agent untouched both would
+// only strand the worker. In that order, for the reason the hold came first.
+func undoAssign(ctx context.Context, d SourceDeps, release func(context.Context) error, cause error) error {
+	if d.TargetWasAssigned != nil && d.TargetWasAssigned() {
+		return errors.Join(cause, refuse(Conflict, "the target had the worker before this run, so its assignment and the hold were left"))
+	}
+	// The run's own context may be what ended it.
+	undo := context.WithoutCancel(ctx)
+	if err := d.UnassignTarget(undo); err != nil {
+		return errors.Join(cause, err, refuse(Conflict, "the target's assignment could not be removed, so the worker stays marked leave-alone and neither host relaunches it: run this again"))
+	}
+	return errors.Join(cause, release(undo))
+}
+
+// holdAndStop assigns the target and stops the agent on a held source that
+// stays assigned. A failure before the stop is undone; after it the assignment
+// and the hold both stay.
+func holdAndStop(ctx context.Context, b Binding, d SourceDeps, release func(context.Context) error) error {
 	untouched := func() error {
 		if err := d.Assign(ctx); err != nil {
 			return err
@@ -354,15 +393,7 @@ func holdAndStop(ctx context.Context, b Binding, d SourceDeps) error {
 		return d.WaitIdle(ctx, b.Dir)
 	}
 	if err := untouched(); err != nil {
-		if d.TargetWasAssigned != nil && d.TargetWasAssigned() {
-			return errors.Join(err, refuse(Conflict, "the target had the worker before this run, so its assignment and the hold were left"))
-		}
-		// The run's own context may be what ended it.
-		undo := context.WithoutCancel(ctx)
-		if uerr := d.UnassignTarget(undo); uerr != nil {
-			return errors.Join(err, uerr, refuse(Conflict, "the target's assignment could not be removed, so the worker stays marked leave-alone and neither host relaunches it: run this again"))
-		}
-		return errors.Join(err, release(undo))
+		return undoAssign(ctx, d, release, err)
 	}
 	return stopAndCensus(ctx, b.Dir, d)
 }
