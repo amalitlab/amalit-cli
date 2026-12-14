@@ -378,6 +378,8 @@ func (d *Deliverer) deliverLocked(ctx context.Context, b Batch, r Recipient, sti
 		hold:   func(reason, terminal string) Outcome { return d.hold(ctx, b, r, reason, terminal) },
 	}
 	handle, o, ok := d.typeLine(ctx, l, &r, stillOwner)
+	// Once only: settle drops the memory before it asks for this, and fails
+	// otherwise.
 	if o.resettle {
 		return d.deliverLocked(ctx, b, r, stillOwner)
 	}

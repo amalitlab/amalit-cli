@@ -310,6 +310,8 @@ func TestARememberedEmptyScreenSettlesNothing(t *testing.T) {
 	h.restart()
 	h.unprovenBatch(b)
 	h.d = poller
+	// The poller's next pass reads its remembered screen first, an empty
+	// composer. Only the fresh read after it shows this draft.
 	h.show(foreignDraft)
 	if o := h.deliver(b); o.Kind != Held || o.Reason != HoldDraft {
 		t.Fatalf("outcome %+v", o)

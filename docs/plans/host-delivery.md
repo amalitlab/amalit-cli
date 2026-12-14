@@ -192,8 +192,11 @@ once the composer emptied the same wake or batch was typed again.
 - **Dropped** when the deliverer itself clears the line to type a newer one:
   that line is proven never to have arrived, so it stays due.
 - **Never aged out.** A stranded line may sit in a composer for hours.
-- **Refuses loudly:** a memory that cannot be read, or a settle that cannot be
-  recorded, types nothing (`records-unreadable`, `records-unwritable`).
+- **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
+  cannot be recorded, types nothing (`records-unreadable`,
+  `records-unwritable`). A damaged file is left for a person to remove.
+- **Crash window:** a poller that dies between the send returning and the write
+  has no memory of the line.
 - **Accepted cost:** a line that was in fact erased, by a person or with a
   closed terminal, is acked unseen, and for mentions the read mark moves.
 

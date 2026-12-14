@@ -3,6 +3,7 @@ package delivery
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -50,6 +51,9 @@ type Unproven struct {
 	// mem holds what could not be written: this process still will not type it
 	// again.
 	mem map[string][]unprovenTyping
+	// void marks a dropped file that could not be removed: it is not read again
+	// by this process.
+	void map[string]bool
 }
 
 func (s *Unproven) path(workerID string) (string, error) {
@@ -60,25 +64,27 @@ func (s *Unproven) path(workerID string) (string, error) {
 }
 
 // list is the worker's unsettled typings. An error means the memory could not
-// be read, never that it is empty. A file that does not parse is ignored, as
-// Records.List does.
+// be read, never that it is empty: that includes a file that does not parse,
+// which a person has to remove.
 func (s *Unproven) list(workerID string) ([]unprovenTyping, error) {
 	path, err := s.path(workerID)
 	if err != nil {
 		return nil, err
 	}
-	var out []unprovenTyping
-	data, err := os.ReadFile(path) // #nosec G304 — our own state directory
-	switch {
-	case err == nil:
-		if json.Unmarshal(data, &out) != nil {
-			out = nil
-		}
-	case !errors.Is(err, fs.ErrNotExist):
-		return nil, err
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	var out []unprovenTyping
+	if !s.void[workerID] {
+		data, err := os.ReadFile(path) // #nosec G304 — our own state directory
+		switch {
+		case err == nil:
+			if err := json.Unmarshal(data, &out); err != nil {
+				return nil, fmt.Errorf("unproven memory %s: %w", path, err)
+			}
+		case !errors.Is(err, fs.ErrNotExist):
+			return nil, err
+		}
+	}
 	return append(out, s.mem[workerID]...), nil
 }
 
@@ -119,7 +125,15 @@ func (s *Unproven) write(workerID string, t unprovenTyping) error {
 	if err := errors.Join(tmp.Chmod(0o600), writeSync(tmp, data), tmp.Close()); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		return err
+	}
+	// The file now holds everything list returned.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.mem, workerID)
+	delete(s.void, workerID)
+	return nil
 }
 
 func writeSync(f *os.File, data []byte) error {
@@ -129,26 +143,42 @@ func writeSync(f *os.File, data []byte) error {
 	return f.Sync()
 }
 
-// drop forgets every unsettled typing of the worker.
+// drop forgets every unsettled typing of the worker, whether or not the file
+// can be removed: a line proven erased must not later be settled as typed. The
+// error still says the file is there.
 func (s *Unproven) drop(workerID string) error {
 	path, err := s.path(workerID)
 	if err != nil {
 		return err
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+	err = os.Remove(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		err = nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.mem, workerID)
-	return nil
+	if err == nil {
+		delete(s.void, workerID)
+		return nil
+	}
+	if s.void == nil {
+		s.void = map[string]bool{}
+	}
+	s.void[workerID] = true
+	return err
 }
 
 // settle records what each unsettled typing carried, exactly as a confirmed
 // send would have, and forgets them. The caller has proven the composer empty.
 // The ack follows from the records, by the ordinary reconcile paths. On an
-// error they are kept, and settled again later.
+// error before the drop they are kept, and settled again later. A wake record
+// already acked is left so: a settle that runs late must not move it back.
 func (d *Deliverer) settle(workerID string, typings []unprovenTyping, at time.Time) error {
+	recs, err := d.WakeRecords.List(workerID)
+	if err != nil {
+		return err
+	}
 	for _, t := range typings {
 		if len(t.Ranges) > 0 {
 			if err := d.Records.Put(Batch{WorkerID: workerID, BatchKey: t.BatchKey, Ranges: slices.Clone(t.Ranges)}, at); err != nil {
@@ -156,7 +186,7 @@ func (d *Deliverer) settle(workerID string, typings []unprovenTyping, at time.Ti
 			}
 		}
 		for _, rec := range t.Reasons {
-			if rec.Key == "" {
+			if rec.Key == "" || recs[rec.Key].State == WakeAcked {
 				continue
 			}
 			rec.State, rec.WorkerID, rec.At = WakeTyped, workerID, at.UTC()
