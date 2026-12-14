@@ -154,7 +154,7 @@ is older than 30 minutes, the row reads `HELD OVER 30m: no delivery since
 |---|---|---|
 | `draft` | Someone else's text is in the composer. | The human sends or clears it. Delivery never types over it. |
 | `question` | The agent is asking a question (a menu or prompt). | The human answers it. |
-| `not-submitted` | Orca refused the send, or accepted it with no proof the agent submitted it. | Nothing to clear. No record is kept, so the next pass sends a fresh request. If the line is still in the composer, the next pass submits it with Enter alone and never retypes it. If a newer line arrives, the old one is cleared first. A worker that stays here is a terminal problem: check the screen. |
+| `not-submitted` | Orca refused the send, or accepted it with no proof the agent submitted it. | Nothing to clear. A refused send is sent again on a later pass. An accepted one counts as typed: while the line is still in the composer the next pass submits it with Enter alone, and once the composer is empty it is acknowledged without being typed again, even if the line was erased. If a newer line arrives while the old one is still there, the old one is cleared first and stays due. A worker that stays here is a terminal problem: check the screen. |
 | `screen-unknown` | The screen proves neither an empty composer nor the expected agent (a dialog, another interface, a disconnected or read-only terminal). | Fix the terminal. |
 | `two-agents` | More than one agent terminal is in the worker's worktrees. | Close the extra one. |
 | `binding-mismatch` | The worktree's (or plain directory's) session binding names another worker, or none. | Rebind the right worker there. |
