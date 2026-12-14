@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -35,6 +36,10 @@ type movePlatform struct {
 	vars     map[string]map[string]any
 	source   string          // hostSetup source
 	assigned map[string]bool // host id -> assigned
+	// rows holds what a host's assignment says where it is not the default:
+	// what the test seeded, or what the last assign sent. As the server does, a
+	// replace keeps nothing it was not sent (hadron-cli#3828).
+	rows     map[string]map[string]any
 	ended    bool
 	live     bool
 	trees    []string // the target registration's worktrees
@@ -45,6 +50,8 @@ type movePlatform struct {
 	failAssigns int
 	// loseAssigns is how many assign writes take effect but lose their reply.
 	loseAssigns int
+	// refuseUnassign: the server refuses every unassign.
+	refuseUnassign bool
 	// deafAfterUnassign: the source's reports stop once it is unassigned.
 	deafAfterUnassign bool
 
@@ -67,6 +74,9 @@ type movePlatform struct {
 	ignoresHold bool
 	// unlisted leaves orca1 out of the registrations.
 	unlisted bool
+	// onHold runs, under mu, on each read of the leave-alone mark: the first is
+	// after the preflight's reads and before the assign.
+	onHold func()
 	// onReport runs, under mu, on each source report sent.
 	onReport func()
 	// refuseHostKey rejects the joined host's key.
@@ -153,7 +163,8 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		case "TeamHostSetupWithProfile":
 			rows := "[]"
 			if p.assigned[host] {
-				rows = fmt.Sprintf(`[{"id":"as-%s","hostId":%q,"workerId":"wkr1","worker":{"name":"Iris"},"workdir":"repo/iris","family":"claude","model":"opus","effort":"high","accountProfile":"acct","createdAt":"x","updatedAt":"x"}]`, host, host)
+				raw, _ := json.Marshal([]map[string]any{p.row(host)})
+				rows = string(raw)
 			}
 			data = fmt.Sprintf(`{"hostSetup":{"source":%q,"assignments":%s}}`, p.source, rows)
 		case "GetTeamSession":
@@ -194,6 +205,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"WORKER_NOT_FOUND"}]}}`
 			}
 		case "GetWorkerLeaveAlone":
+			if p.onHold != nil {
+				p.onHold()
+			}
 			reason := "null"
 			if p.held {
 				raw, _ := json.Marshal(p.heldReason)
@@ -215,6 +229,11 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		case "HostOperationsWithReason", "HostOperations":
 			data = `{"hostOperations":{"items":[` + moveOp("SUCCEEDED") + `],"hasNextPage":false,"endCursor":null}}`
 		case "TeamHostUnassign":
+			if p.refuseUnassign {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"the assignment was not removed"}]}`)
+				return
+			}
 			p.assigned[host] = false
 			if in, ok := body.Variables["input"].(map[string]any); ok {
 				p.assigned[fmt.Sprint(in["hostId"])] = false
@@ -231,7 +250,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				_, _ = io.WriteString(w, `{"errors":[{"message":"the assignment was not written"}]}`)
 				return
 			}
-			p.assigned[fmt.Sprint(in["hostId"])] = true
+			to := fmt.Sprint(in["hostId"])
+			p.assigned[to] = true
+			if p.rows == nil {
+				p.rows = map[string]map[string]any{}
+			}
+			p.rows[to] = map[string]any{"workdir": in["workdir"], "family": in["family"], "model": in["model"], "effort": in["effort"], "accountProfile": in["accountProfile"]}
 			if p.loseAssigns > 0 {
 				p.loseAssigns--
 				w.Header().Set("Content-Type", "application/json")
@@ -273,6 +297,17 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 	}))
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+// row is a host's assignment as the server returns it.
+func (p *movePlatform) row(host string) map[string]any {
+	set, ok := p.rows[host]
+	if !ok {
+		set = map[string]any{"workdir": "repo/iris", "family": "claude", "model": "opus", "effort": "high", "accountProfile": "acct"}
+	}
+	row := map[string]any{"id": "as-" + host, "hostId": host, "workerId": "wkr1", "worker": map[string]any{"name": "Iris"}, "createdAt": "x", "updatedAt": "x"}
+	maps.Copy(row, set)
+	return row
 }
 
 func moveOp(status string) string {
