@@ -145,15 +145,17 @@ record ("launched": true) before it exits 5.
 JOINED SOURCE (--from run without --config). Such a host's report is refused
 once it is unassigned, so the order differs. This machine must hold the host
 credential ` + "`team host join`" + ` stored for --from. The first run creates the
-target worktree, assigns the target, marks the worker leave-alone so the
-source relaunches nothing, stops the idle agent, proves none is left, prints the
+target worktree, marks the worker leave-alone so no host relaunches it,
+assigns the target, stops the idle agent, proves none is left, prints the
 receipt (--json: its one document) and then KEEPS RUNNING: it reports the empty
 worktree with the host's key until the worker is no longer assigned to --from,
 or --report-for passes (exit 5). Run the target step while it does. The target
 run waits for one of those reports, removes the source assignment, clears the
 mark the first run set and launches. A mark someone else set is left as it is.
 A target run that fails after removing the assignment is safe to run again on
-the same machine. If the first run ends without a takeover, run it again, or
+the same machine. A move leaves the worker's session binding in the worktree it
+left; a move back onto it replaces that binding, and the joined source removes
+its own once the target has taken over. If the first run ends without a takeover, run it again, or
 undo with ` + "`team worker leave-alone <worker> --off`" + `.
 
 Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
@@ -461,6 +463,8 @@ type hostMover struct {
 	worker hostpoller.WorkerConfig
 	// hostClient speaks with the joined source host's own key; nil otherwise.
 	hostClient graphql.Client
+	// sessionID is the moved session, known to a joined source once held.
+	sessionID string
 
 	// Read by the source preflight and used by the writes after it.
 	assignment    *moveAssignment

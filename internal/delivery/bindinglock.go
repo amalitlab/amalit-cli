@@ -39,6 +39,28 @@ func LockBinding(worktree string, wait time.Duration) (release func(), err error
 	return lockInBindingDir(worktree, bindingLockFileName, wait)
 }
 
+// RemoveBinding removes worktree's session binding while it still names
+// workerID and sessionID, under the binding lock. No binding is no error.
+func RemoveBinding(worktree, workerID, sessionID string) error {
+	release, err := LockBinding(worktree, 5*time.Second)
+	if err != nil {
+		return err
+	}
+	defer release()
+	worker, session := boundIDs(worktree)
+	if worker == "" && session == "" {
+		return nil
+	}
+	if worker != workerID || session != sessionID {
+		return errors.New("the worktree's session binding names another worker or session, so it was left")
+	}
+	dir, state := bindingDir(worktree)
+	if state == bindingDirPlain {
+		dir = filepath.Join(worktree, plainCacheName)
+	}
+	return os.Remove(filepath.Join(dir, bindingFileName))
+}
+
 // moveLockFileName is held by one `team host move` target run over a worktree
 // from its binding read until the agent it launched has bound. It is not the
 // binding lock: that agent takes the binding lock to write the binding.

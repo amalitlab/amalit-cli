@@ -22,6 +22,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/auth"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/config"
+	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostcred"
 	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
@@ -144,6 +145,7 @@ func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason *string) 
 // hold marks the worker leave-alone for the move. A worker somebody else
 // marked is already held, and their mark is not replaced.
 func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Context) error, error) {
+	m.sessionID = sessionID
 	mine := backHoldReason(m.o.from, sessionID)
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
@@ -187,6 +189,7 @@ func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 		case errors.As(err, &refusal):
 			return fmt.Errorf("%w; %s", err, undo)
 		case taken:
+			m.unbindSource(ctx, dir)
 			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "✓ the target run has taken the worker over\n")
 			return nil
 		case err != nil && (last == nil || last.Error() != err.Error()):
@@ -201,6 +204,19 @@ func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 			return exitcode.Newf(exitcode.Cancelled, "stopped reporting before a target run took over; %s", undo)
 		case <-time.After(hostMoveReportEvery):
 		}
+	}
+}
+
+// unbindSource removes this host's binding once the worker has gone: left
+// there, a later move back would let this host's poller relaunch it as soon as
+// it is assigned again. A failure is said and does not fail the move.
+func (m *hostMover) unbindSource(ctx context.Context, dir string) {
+	n, err := hostMoveCensus(ctx, dir)
+	if err == nil && n == 0 {
+		err = delivery.RemoveBinding(dir, m.row.Id, m.sessionID)
+	}
+	if err != nil || n != 0 {
+		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the session binding in %s was left; end any agent there and remove it before moving this worker back\n", output.SafeLine(dir, 300))
 	}
 }
 
@@ -297,4 +313,10 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 		return nil
 	}
 	d.Release = m.release
+	d.Unbind = func(_ context.Context, dir, sessionID string) error {
+		if err := delivery.RemoveBinding(dir, m.row.Id, sessionID); err != nil {
+			return exitcode.Newf(exitcode.Error, "removing the binding an earlier move left in the target worktree: %v; run this again", err)
+		}
+		return nil
+	}
 }
