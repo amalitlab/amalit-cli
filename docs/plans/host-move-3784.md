@@ -170,8 +170,9 @@ own mark once the census finds no agent.
   joined source, release the mark as its own. Any move's mark counts, told by
   its opening words; a person's mark does not. It is checked before the first
   write, before the worktree is asked for, and at the hold, on the same read of
-  the mark the hold takes up. A move that appears after the worktree was asked
-  for leaves that worktree, and no assignment or mark. The server has no
+  the mark the hold takes up. A run refused for a move that appeared after it
+  asked for the worktree leaves that worktree, and has changed no assignment or
+  mark. The server has no
   conditional write, so a move that marks between this run's read and its
   write, or has marked and not yet assigned, is not seen.
 - A mark that will not clear after the stop is named on stderr; the receipt is

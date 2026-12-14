@@ -62,13 +62,8 @@ func backHoldReason(from, sessionID string) string {
 }
 
 // checkConflictingMove is conflictingMove for a write other than the hold:
-// asked before the first write and again before the worktree is asked for. The
-// mark is read only where another host has the worker.
+// asked before the first write and again before the worktree is asked for.
 func (m *hostMover) checkConflictingMove(ctx context.Context) error {
-	held, err := m.holders(ctx)
-	if err != nil || len(held.others) == 0 {
-		return err
-	}
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
 		return err

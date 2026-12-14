@@ -79,9 +79,11 @@ type movePlatform struct {
 	// failAllHosts refuses the read of every host's assignments, failMarkRead
 	// that of the leave-alone mark.
 	failAllHosts, failMarkRead bool
-	// onHold runs, under mu, on each read of the leave-alone mark: the first is
-	// after the preflight's reads and before the assign.
-	onHold func()
+	// onHold runs, under mu, on each read of the leave-alone mark after the
+	// first, which is the preflight's own: so a change it makes lands after the
+	// preflight's reads and before the assign. onPreflightMark runs on the first.
+	onHold, onPreflightMark func()
+	markReads               int
 	// onReport runs, under mu, on each source report sent.
 	onReport func()
 	// refuseHostKey rejects the joined host's key.
@@ -234,8 +236,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				_, _ = io.WriteString(w, `{"errors":[{"message":"the mark was not read"}]}`)
 				return
 			}
-			if p.onHold != nil {
-				p.onHold()
+			p.markReads++
+			if hook := p.onHold; p.markReads > 1 && hook != nil {
+				hook()
+			}
+			if hook := p.onPreflightMark; p.markReads == 1 && hook != nil {
+				hook()
 			}
 			reason := "null"
 			if p.held {

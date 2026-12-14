@@ -135,10 +135,10 @@ has none: leave --config out there (see JOINED SOURCE below).
    target keeps the mark: run it again.
    While a move's mark stands and a host besides --from and --to has the
    worker, a source run is refused (exit 5): finish that move, or take the
-   worker off that host and only then clear the mark. This holds with and
-   without --config. It is checked before the first write and again before
-   later ones, so a move that appears while this run waits can leave behind a
-   worktree this run had already asked for, and no assignment or mark.
+   worker off every other host and only then clear the mark. This holds with
+   and without --config. It is checked before the first write and again before
+   later ones. A run refused late, for a move that appeared while it waited,
+   can have asked for a worktree; it changes no assignment or mark.
    A target that already had the worker keeps its own assignment: its family,
    model, effort, account profile and worktree. Only --workdir changes its
    worktree, and that change stays if the run fails.

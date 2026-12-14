@@ -298,6 +298,7 @@ func TestHostMoveKeepsTheMarkWhenNoAssignmentIsLeft3828(t *testing.T) {
 			t.Fatalf("setup: err %v (%s)", err, p.log())
 		}
 		p.deafAfterUnassign, p.terminal = false, ""
+		p.markReads = 0 // the next run has its own preflight
 		p.onHold = func() { p.assigned["m1"] = false }
 		args = append(args, "--from-workdir", "repo/iris")
 		_, err := runMove(t, url, args...)

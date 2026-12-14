@@ -238,7 +238,7 @@ func TestHostMoveReadsTheAssignmentsAfterTheMark3835(t *testing.T) {
 	w := newBackWorld(t)
 	w.platform.joined, w.platform.others = false, []string{"m2"}
 	w.platform.held, w.platform.heldReason = true, otherConfigMove
-	w.platform.onHold = func() { w.platform.assigned["m2"] = true }
+	w.platform.onPreflightMark = func() { w.platform.assigned["m2"] = true }
 	_, err := w.run("--config", w.source.config, "--yes", "--workdir", "repo/new", "--repo", "repo")
 	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "host m2") {
 		t.Fatalf("not refused: %v (%s)", err, w.platform.log())
