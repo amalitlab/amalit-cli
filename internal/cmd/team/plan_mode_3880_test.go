@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -30,9 +32,26 @@ func TestPushHoldsInPlanMode3880(t *testing.T) {
 	if err = json.Unmarshal(raw, &env); err != nil {
 		t.Fatal(err)
 	}
-	for name, draft := range map[string]string{"empty composer": "", "a draft": "not yet"} {
+	captured := env.Result.Terminal.Tail
+	// The update banner on the footer's own row (not captured in plan mode).
+	banner := slices.Clone(captured)
+	footer := slices.IndexFunc(banner, func(l string) bool { return strings.Contains(l, "plan mode on") })
+	if footer < 0 {
+		t.Fatal("the capture has no plan footer")
+	}
+	// Without its "· …" segments: after one, the banner is just more of it.
+	banner[footer] = "  ⏸ plan mode on (shift+tab to cycle)          ✔ Update installed · /restart to apply"
+	for name, c := range map[string]struct {
+		tail  []string
+		draft string
+	}{
+		"empty composer":         {captured, ""},
+		"a draft":                {captured, "not yet"},
+		"banner, empty composer": {banner, ""},
+		"banner, a draft":        {banner, "not yet"},
+	} {
 		t.Run(name, func(t *testing.T) {
-			screen := map[string]any{"source": env.Result.Terminal.Source, "tail": env.Result.Terminal.Tail, "draft": draft}
+			screen := map[string]any{"source": env.Result.Terminal.Source, "tail": c.tail, "draft": c.draft}
 			a := pushTerminal{now: time.Now, verify: func(context.Context, string, string) (string, error) { return "session", nil },
 				run: func(_ context.Context, args []string) orcaterm.Result {
 					if args[1] == "list" {

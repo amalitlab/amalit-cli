@@ -14,6 +14,12 @@ var planFooters = []string{
 	"  ⏸ plan mode on (shift+tab to cycle) · ← 2 agents",
 	"  ⏸ plan mode on (shift+tab to cycle) · ← for agents",
 	"  ⏸ plan mode on (shift+tab to cycle)",
+	// A notice beside the footer on its row, with no "·" between them. Not
+	// captured in plan mode: the manual and bypass modes' row shape (cli#3769).
+	"  ⏸ plan mode on (shift+tab to cycle)          ✔ Update installed · /restart to apply",
+	"  ⏸ plan mode on (shift+tab to cycle)  ✔ Update installed · Restart to update",
+	"  ⏸ plan mode on          new task? /clear to save 12.3k tokens",
+	"  ⏸ plan mode on (shift+tab to cycle)   ⚠ switched to Opus 4.8 after a flagged message · /model",
 }
 
 // planScreen is the captured plan-mode screen with its footer replaced.
