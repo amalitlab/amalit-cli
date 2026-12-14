@@ -58,13 +58,13 @@ there was nothing to remove (both exit 0). Check with hadron auth status.`,
 			}
 			removed = removed || impRemoved
 			if !removed {
-				dto := map[string]string{"server": server, "status": "no_stored_credential"}
+				dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 					_, err := fmt.Fprintf(w, "no stored credential for %s\n", urlsec.Redact(server))
 					return err
 				})
 			}
-			dto := map[string]string{"server": server, "status": "logged_out"}
+			dto := map[string]string{"server": urlsec.Redact(server), "status": "logged_out"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				_, err := fmt.Fprintf(w, "✓ Logged out of %s\n", urlsec.Redact(server))
 				return err

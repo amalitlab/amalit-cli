@@ -73,3 +73,78 @@ func TestHostLeave3823MessagesAndJSONDropUserinfo(t *testing.T) {
 		r.assertNoSecret3823(t)
 	}
 }
+
+// QA F1/F2 and BLIND at cb7bef4b: auth login (text and JSON) and auth logout
+// (JSON, both outcomes) printed the server whole.
+func TestAuthLogout3823JSONDropsUserinfoQueryAndFragment(t *testing.T) {
+	for _, raw := range []string{
+		"http://" + secretUser3823 + "@127.0.0.1:9",
+		"http://127.0.0.1:9/?key=" + secretUser3823,
+		"http://127.0.0.1:9/#" + secretUser3823,
+	} {
+		for _, asJSON := range []bool{false, true} {
+			f, out := testFactory(t)
+			args := []string{"auth", "logout", "--server", raw}
+			if asJSON {
+				args = append(args, "--json")
+			}
+			root := NewRootCmd(f)
+			root.SetArgs(args)
+			if err := root.Execute(); err != nil {
+				t.Fatalf("logout %s: %v", raw, err)
+			}
+			if strings.Contains(out.String(), secretUser3823) {
+				t.Errorf("logout %s carries the secret:\n%s", raw, out.String())
+			}
+		}
+	}
+}
+
+func TestAuthLoginWithToken3823DropsUserinfoQueryAndFragment(t *testing.T) {
+	gql := fakeGraphQL(t, map[string]string{})
+	for _, suffix := range []string{"", "/?key=" + secretUser3823, "/#" + secretUser3823} {
+		for _, asJSON := range []bool{false, true} {
+			f, out := testFactory(t)
+			f.IOStreams.In = strings.NewReader("hdr_user_login3823\n")
+			raw := strings.Replace(gql.URL, "http://", "http://"+secretUser3823+"@", 1) + suffix
+			args := []string{"auth", "login", "--with-token", "--no-install-skills", "--server", raw}
+			if asJSON {
+				args = append(args, "--json")
+			}
+			root := NewRootCmd(f)
+			root.SetArgs(args)
+			_ = root.Execute()
+			errText := f.IOStreams.ErrOut.(*strings.Builder).String()
+			for name, text := range map[string]string{"stdout": out.String(), "stderr": errText} {
+				if strings.Contains(text, secretUser3823) {
+					t.Errorf("login %s (%s) carries the secret:\n%s", raw, name, text)
+				}
+			}
+			if !strings.Contains(out.String(), "127.0.0.1") {
+				t.Errorf("login %s printed no server:\n%s\n%s", raw, out.String(), errText)
+			}
+		}
+	}
+}
+
+func TestServerInfo3823BaseURLDropsUserinfo(t *testing.T) {
+	gql, _ := captureGraphQL(t, map[string]string{"ServerInfo": `{"data":{"serverInfo":{"version":"0.10.0","baseUrl":"https://` + secretUser3823 + `@srv.example/?k=` + secretUser3823 + `"}}}`})
+	for _, asJSON := range []bool{false, true} {
+		f, out := testFactory(t)
+		args := []string{"server-info", "--server", gql.URL}
+		if asJSON {
+			args = append(args, "--json")
+		}
+		root := NewRootCmd(f)
+		root.SetArgs(args)
+		if err := root.Execute(); err != nil {
+			t.Fatalf("execute: %v", err)
+		}
+		if strings.Contains(out.String(), secretUser3823) {
+			t.Errorf("server-info carries the baseUrl's secret:\n%s", out.String())
+		}
+		if !strings.Contains(out.String(), "srv.example") {
+			t.Errorf("server-info lost the base url host:\n%s", out.String())
+		}
+	}
+}

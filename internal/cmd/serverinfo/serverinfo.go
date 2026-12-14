@@ -123,10 +123,18 @@ version, with no network.`,
 			if resp == nil || resp.ServerInfo == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no serverInfo — is %s a hadron-server?", urlsec.Redact(server))
 			}
+			// The server's own baseUrl is still a URL that may carry userinfo or a
+			// query (cli#3823), so it is redacted for display; the comparison
+			// below uses the raw values.
+			rawBase := resp.ServerInfo.BaseUrl
+			baseShown := rawBase
+			if rawBase != "" {
+				baseShown = urlsec.Redact(rawBase)
+			}
 			dto := serverInfoDTO{
 				URL:           urlsec.Redact(server),
 				Version:       resp.ServerInfo.Version,
-				BaseURL:       resp.ServerInfo.BaseUrl,
+				BaseURL:       baseShown,
 				Authenticated: authenticated,
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -139,7 +147,7 @@ version, with no network.`,
 				if _, err := fmt.Fprintf(w, "  base url: %s\n", dto.BaseURL); err != nil {
 					return err
 				}
-				if dto.BaseURL != "" && !sameServer(dto.BaseURL, dto.URL) {
+				if rawBase != "" && !sameServer(rawBase, server) {
 					if _, err := fmt.Fprintf(w,
 						"  ! the server reports a different base url than the one queried —\n"+
 							"    absolute URLs it emits (OAuth discovery, webhooks) will point at %s\n", dto.BaseURL); err != nil {

@@ -21,6 +21,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
 // browserLogin is the browser OAuth flow, a variable only so a command-level
@@ -163,7 +164,7 @@ only whether the credential authenticates.`,
 				fmt.Fprintf(f.IOStreams.ErrOut, "warning: a prior credential in the other store could not be cleared (%v); run `hadron auth logout` if a stale token may linger\n", err)
 			}
 
-			dto := loginResult{Server: server, TokenStorage: st.Name()}
+			dto := loginResult{Server: urlsec.Redact(server), TokenStorage: st.Name()}
 			// Name the account the token just stored belongs to, read with
 			// THAT token: f.GraphQLClient() would send HADRON_TOKEN or an
 			// impersonation token instead and name the wrong principal.
@@ -175,7 +176,7 @@ only whether the credential authenticates.`,
 			}
 			writeLogin := func() error {
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-					if _, err := fmt.Fprintf(w, "✓ Signed in to %s (token stored in %s)\n", server, st.Name()); err != nil {
+					if _, err := fmt.Fprintf(w, "✓ Signed in to %s (token stored in %s)\n", urlsec.Redact(server), st.Name()); err != nil {
 						return err
 					}
 					if accountLine != "" {
