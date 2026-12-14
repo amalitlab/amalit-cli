@@ -183,3 +183,45 @@ func newMoveCommandForText(t *testing.T, streams *output.IOStreams, server strin
 	c.SilenceUsage, c.SilenceErrors = true, true
 	return c
 }
+
+// A joined host's host.yaml names no key_file (cli#3781). The move takes no
+// host key: every request is the signed-in person's, so both runs go through.
+func TestHostMoveTakesAHostFileWithNoKeyFile3784(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true}
+	srv := platform.serve(t)
+	source, target := newMoveMachine(t), newMoveMachine(t)
+	for _, m := range []moveMachine{source, target} {
+		raw, err := os.ReadFile(m.config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		without := strings.Replace(string(raw), "key_file: key\n", "", 1)
+		if without == string(raw) {
+			t.Fatal("the fixture no longer names key_file")
+		}
+		if err := os.WriteFile(m.config, []byte(without), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Remove(filepath.Join(filepath.Dir(m.config), "key")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	source.bind(t)
+	seamMove(t, source.tree, stepIdle)
+	receipt := filepath.Join(t.TempDir(), "r.json")
+	if _, err := runMove(t, srv.URL, "--config", source.config, "--repo", "owner/repo", "--receipt-out", receipt, "--yes"); err != nil {
+		t.Fatalf("source: %v (%s)", err, platform.log())
+	}
+
+	platform.ops = nil
+	target.registered(t, "m1")
+	procs := seamMove(t, target.tree, stepIdle)
+	procs.agents = 0
+	procs.bindAs = func() { target.bind(t) }
+	if _, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes"); err != nil {
+		t.Fatalf("target: %v (%s)", err, platform.log())
+	}
+	if len(procs.launched) != 1 {
+		t.Fatalf("launched = %v", procs.launched)
+	}
+}
