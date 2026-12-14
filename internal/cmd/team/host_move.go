@@ -585,7 +585,7 @@ func (m *hostMover) sourceTree() (string, error) {
 	token := m.sourceToken()
 	if token == "" {
 		if m.hostClient != nil {
-			return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host, so there is nothing to move off it; if an earlier run removed it and stopped nothing, check the source agent, then clear the leave-alone mark with `hadron team worker leave-alone %s --off%s`", m.row.Id, m.scopeFlags())
+			return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host, so there is nothing to move off it; if an earlier run removed it and stopped nothing, first confirm the source agent is stopped, and only then clear the leave-alone mark with `hadron team worker leave-alone %s --off%s`; if you cannot tell whether it still runs, leave the mark in place", m.row.Id, m.scopeFlags())
 		}
 		return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host; if an earlier run removed it, name the source worktree with --from-workdir")
 	}

@@ -18,7 +18,7 @@ func TestHostMoveJoinedSourceWithNoAssignmentSaysHowToGoOn3845(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 	msg := err.Error()
-	for _, want := range []string{"the worker has no assignment on the source host", "check the source agent", "`hadron team worker leave-alone wkr1 --off --app app1"} {
+	for _, want := range []string{"the worker has no assignment on the source host", "confirm the source agent is stopped", "only then clear the leave-alone mark", "leave the mark in place", "`hadron team worker leave-alone wkr1 --off --app app1"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("missing %q in: %s", want, msg)
 		}
@@ -67,15 +67,30 @@ func TestHostMoveKeepsTheMarkWhenTheSourceReadFailsAfterTheTargetWasRemoved3845(
 func TestHostMoveKeepsTheMarkWhenTheSecondTargetReadFails3845(t *testing.T) {
 	p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
 		rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}}
-	armed := false
+	armed, served, readsBefore := false, 0, 0
 	p.onHold = func() { armed = true }
-	p.failRead = func(op, host string) bool { return armed && op == "TeamHostSetupWithProfile" && host == "m1" }
+	p.failRead = func(op, host string) bool {
+		if op != "TeamHostSetupWithProfile" || host != "m1" {
+			return false
+		}
+		if !armed {
+			readsBefore++
+			return false
+		}
+		served++
+		return true
+	}
 	m := newMoveMachine(t)
 	m.bind(t)
 	procs := seamMove(t, m.tree, stepIdle)
 	_, err := runMove(t, p.serve(t).URL, "--config", m.config, "--yes")
-	if err == nil {
-		t.Fatal("the run succeeded despite the failed read")
+	// The target was read successfully (the preflight), then the injected
+	// failure was served on the re-read, and that error is what the run says.
+	if served != 1 || readsBefore == 0 {
+		t.Fatalf("served %d injected target-read errors after %d good reads (%s)", served, readsBefore, p.log())
+	}
+	if err == nil || !strings.Contains(err.Error(), "the read failed") || !strings.Contains(err.Error(), "its assignment and the hold were left") {
+		t.Fatalf("err %v", err)
 	}
 	if len(procs.stoppedDirs()) != 0 || !p.held || !p.assigned["orca1"] || !p.assigned["m1"] {
 		t.Fatalf("stopped %v held %t assigned %v (%s)", procs.stoppedDirs(), p.held, p.assigned, p.log())
