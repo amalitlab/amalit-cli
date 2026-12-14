@@ -211,27 +211,6 @@ jobs:
           git diff --exit-code -- internal/delivery/bindinglock_windows.go
           if ($LASTEXITCODE -ne 0) { throw 'Mutation source was not restored' }
 
-  # TEMPORARY hadron-cli#3869 probe: removed before the head is frozen.
-  probe-3869:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version-file: go.mod
-      - name: Cache isolation
-        run: go test -v -count=1 ./internal/testplatform/
-      - name: Fixture paths
-        if: always()
-        run: go test -v -count=1 ./internal/hostpoller/hostyaml/
-      - name: Stored key (3781)
-        if: always()
-        run: go test -v -count=1 -run "^TestHostConfig3781RunsOnTheStoredKey$" ./internal/cmd/
-
   lint:
     runs-on: ubuntu-latest
     steps:
