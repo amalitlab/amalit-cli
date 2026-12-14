@@ -399,7 +399,13 @@ func endsIn529ResendHint(sc *Screen, family string) bool {
 // placeholder's cursor cell `R` is no draft; under a harness API 529 the whole
 // phrase "Resend your message to try again" is no draft (`R` is not lifted
 // there). In both the failed turn is over, so a proof that is not Busy reads Idle.
+// The same holds under the dim "Try" hint (cli#3852): the session has had no
+// prompt, so whatever chrome sits above the box is not a running turn.
 func liftedPlaceholderReading(sc *Screen, family string, now time.Time, state Composer, live Liveness) (Composer, Liveness) {
+	// The composer half of the hint is ReadComposer's, which needs no clock.
+	if showsTryHint(sc, family) && live != Busy {
+		live = Idle
+	}
 	if endsIn529ResendHint(sc, family) {
 		// cli#3750: the failed turn is over and the composer is empty; the
 		// "draft" is the harness's own hint. A caller that asks only for

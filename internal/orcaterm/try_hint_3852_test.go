@@ -110,7 +110,26 @@ func TestNearTryHintStaysHeld3852(t *testing.T) {
 // Codex 0.174.0's fresh composer shows the placeholder already known; it has no
 // example hint of its own.
 func TestFreshCodexComposerIsEmpty3852(t *testing.T) {
-	if got, _ := ReadComposer(tryHintScreen(t, "codex-fresh"), "codex"); got != ComposerEmpty {
+	sc := tryHintScreen(t, "codex-fresh")
+	if got, _ := ReadComposer(sc, "codex"); got != ComposerEmpty {
 		t.Errorf("ReadComposer = %q, want empty", got)
+	}
+	// The hint's idle reading is Claude's alone: this screen's splash art
+	// leaves Codex's proof unknown, and this change does not move it.
+	if got, _ := IdleProofAt(sc, "codex", time.Now()); got != Unknown {
+		t.Errorf("IdleProofAt = %q, want unknown", got)
+	}
+}
+
+// A running turn above the box wins over the hint.
+func TestTryHintDoesNotHideARunningTurn3852(t *testing.T) {
+	sc := tryHintScreen(t, "hint-accept-warning")
+	box := slices.IndexFunc(sc.Tail, func(l string) bool { return strings.HasPrefix(l, "❯") })
+	if box < 1 {
+		t.Fatal("no composer line in the fixture")
+	}
+	sc.Tail = slices.Insert(sc.Tail, box-1, "✻ Working… (12s · esc to interrupt)")
+	if got, _ := IdleProofAt(sc, "claude", time.Now()); got != Busy {
+		t.Errorf("IdleProofAt = %q, want busy", got)
 	}
 }
