@@ -231,6 +231,23 @@ func TestHostMoveJudgesTheMarkItTakesUp3835(t *testing.T) {
 	}
 }
 
+// A move marks before it assigns, so a check reads the mark first and the
+// assignments after it: read the other way, an assignment landing between the
+// two is missed and the worktree is asked for.
+func TestHostMoveReadsTheAssignmentsAfterTheMark3835(t *testing.T) {
+	w := newBackWorld(t)
+	w.platform.joined, w.platform.others = false, []string{"m2"}
+	w.platform.held, w.platform.heldReason = true, otherConfigMove
+	w.platform.onHold = func() { w.platform.assigned["m2"] = true }
+	_, err := w.run("--config", w.source.config, "--yes", "--workdir", "repo/new", "--repo", "repo")
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "host m2") {
+		t.Fatalf("not refused: %v (%s)", err, w.platform.log())
+	}
+	if got := w.platform.writes(); len(got) != 0 {
+		t.Errorf("writes %v", got)
+	}
+}
+
 // With two other hosts and neither --to, moving on to one of them needs the
 // other taken off first.
 func TestHostMoveRefusalWithTwoOtherHosts3835(t *testing.T) {
