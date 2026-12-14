@@ -24,7 +24,7 @@ func storageErrorDetail(h http.Header, r io.Reader) (string, error) {
 	body, fault := api.ReadPlainHTTPFaultWith(h, r, 0, api.CanonicalRequestUUID)
 	if errors.Is(fault, api.ErrPlainFaultBodyUnreadable) {
 		// Keep the status line and hint; say only that the body was unreadable.
-		return "\n(the error response body could not be read)", nil
+		return "(the error response body could not be read)", nil
 	}
 	if fault != nil {
 		return "", fault

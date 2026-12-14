@@ -37,3 +37,23 @@ func TestWithStorageNote3870(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// An unreadable error body gets the same single-newline layout as the oversize
+// note (the #3874 note carried its own newline until #3870 moved it out).
+func TestStorageUnreadableNoteLayoutIsExact3870(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "500")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte("short"))
+	}))
+	defer srv.Close()
+	cmd := &cobra.Command{}
+	cmd.SetContext(t.Context())
+	_, err := streamTo(cmd, io.Discard, srv.URL)
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if want := "download failed: 400 Bad Request\n(the error response body could not be read)"; err.Error() != want {
+		t.Errorf("got %q, want %q", err.Error(), want)
+	}
+}
