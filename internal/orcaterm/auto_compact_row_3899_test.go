@@ -25,7 +25,7 @@ func compactScreen3899(rows ...string) *Screen {
 }
 
 func TestAutoCompactRowAboveAnEmptyComposerReadsIdle3899(t *testing.T) {
-	for _, pct := range []string{"1%", "12%", "100%"} {
+	for _, pct := range []string{"0%", "1%", "12%", "99%", "100%"} {
 		for _, aligned := range []bool{true, false} {
 			name := pct + map[bool]string{true: " right-aligned", false: " not aligned"}[aligned]
 			t.Run(name, func(t *testing.T) {
@@ -65,6 +65,9 @@ func TestAutoCompactRowOnlySkipsTheExactRowAboveTheComposer3899(t *testing.T) {
 		"other wording":     {turnDone3899, "  1% until auto-compacting"},
 		"no percentage":     {turnDone3899, "  until auto-compact"},
 		"over 100%":         {turnDone3899, "  1000% until auto-compact"},
+		"101%":              {turnDone3899, compactRow3899("101%", true)},
+		"999%":              {turnDone3899, compactRow3899("999%", false)},
+		"leading zero":      {turnDone3899, compactRow3899("01%", true)},
 		"words before it":   {turnDone3899, "  context 1% until auto-compact"},
 		"not the row above": {turnDone3899, compactRow3899("1%", true), "  some unknown output row"},
 	} {
