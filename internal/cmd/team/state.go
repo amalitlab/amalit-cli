@@ -200,6 +200,11 @@ func mkdirCache(dir string) error {
 // replaces it to swap the directory there.
 var afterCacheSecure = func(string) {}
 
+// beforeCacheCreate is the moment between locateBinding's last working-
+// directory check and the plain-directory cache's creation; a test replaces
+// it to swap the working directory there (hadron-cli#3876).
+var beforeCacheCreate = func(string) {}
+
 // plainDirCacheName is the binding cache's home in a directory that is not a
 // git checkout (cli#1391, ruling 0230 = B): a hidden directory in the
 // directory the command runs from, holding the same binding and lock files a
@@ -518,6 +523,7 @@ func withBindingLock(ctx context.Context, fn func(cacheHandle) error) error {
 func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 	h := cacheHandle{loc: loc}
 	if loc.plain {
+		beforeCacheCreate(loc.dir)
 		// A symlinked cache is refused: MkdirAll accepts it, and the chmod
 		// below would change a shared target's mode (Jibril's BLIND P2 on
 		// #2229). The cache is always the directory itself.

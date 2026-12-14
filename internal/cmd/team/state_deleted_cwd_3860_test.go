@@ -224,10 +224,16 @@ func TestDeletedCwd3860ReplacedDuringGitGetsNoCache(t *testing.T) {
 		}
 	})
 	t.Run("real-getwd", func(t *testing.T) {
+		// hadron-cli#3876 (Jane's F5, George's F1 on #3871): a bind is
+		// attempted, and either it is refused because the path names a
+		// different directory, or the cache is created in the directory the
+		// process is really in. Never in the replacement.
 		oldPath, movedTo := replaceCwdDuringGit3860(t)
-		loc, err := locateBinding(context.Background(), true)
-		if err == nil && !sameDir3860(t, filepath.Dir(loc.dir), movedTo) {
-			t.Fatalf("the cache must go in the real working directory (%s), not the replacement: %+v", movedTo, loc)
+		_, err := writeBinding(context.Background(), &binding{SessionID: "s1", WorkerID: "wkr1", WorkerName: "Iris"})
+		if err != nil {
+			assertCwdUsageError(t, true, err, "now names a different directory")
+		} else if st, serr := os.Lstat(filepath.Join(movedTo, plainDirCacheName)); serr != nil || !st.IsDir() {
+			t.Fatalf("a bind that succeeds must create the cache in the real working directory %s: %v", movedTo, serr)
 		}
 		if _, serr := os.Lstat(filepath.Join(oldPath, plainDirCacheName)); !errors.Is(serr, os.ErrNotExist) {
 			t.Fatalf("the replacement directory must get no cache: %v", serr)
