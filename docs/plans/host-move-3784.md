@@ -68,9 +68,13 @@ move`" message, and the move is run again; nothing launches twice. The same
 bounded wait means a second move run is refused only after two seconds, or
 takes the lock if the first run released it within them, which is the same as
 starting after it. Two starts are still not covered: a start by hand,
-which no lock refuses, and a manager's start whose poller read the lock just
-before this run took it, which can still enter the target between that read and
-its launch.
+which no lock refuses, and a manager's start whose poller read the lock before
+this run took it. That start can still enter the target between its read and
+its launch, and the gap is not an instant: after the read the poller checks its
+own agents, runs the occupancy scan, resets the workspace for a worker with
+`reset_on_start` (a git fetch and checkout) and only then launches through Orca.
+A guard held through the launch would change the lock's contract and the
+move's own sequence, and is left out of cli#3809 by decision.
 
 The order rule lives in `internal/hostmove`.
 
