@@ -81,6 +81,9 @@ or unknown asset exits 4.`,
 
 			resp, err := gen.AssetDownloadUrl(ctx, client, ref.ID, nil)
 			if err != nil {
+				if ctx.Err() != nil {
+					return exitcode.Newf(exitcode.Cancelled, "interrupted")
+				}
 				return downloadScanError(err)
 			}
 			d := resp.AssetDownloadUrl
@@ -198,6 +201,11 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 		// The presigned URL is short-TTL; an expired one is the likeliest
 		// non-2xx and is worth naming, since retrying just works.
 		body, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 512)
+		// The fault read swallows a read error, so an interrupt that lands
+		// while the error body stalls must be recognised here.
+		if cmd.Context().Err() != nil {
+			return 0, exitcode.Newf(exitcode.Cancelled, "interrupted")
+		}
 		if fault != nil {
 			return 0, fault
 		}

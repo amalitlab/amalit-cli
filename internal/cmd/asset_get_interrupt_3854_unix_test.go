@@ -20,6 +20,14 @@ import (
 // The test registers its own SIGINT channel so the unfixed binary survives the
 // signal and the failure is an assertion, not a killed test process.
 func TestAssetGetInterruptLeavesNoPartFile3854(t *testing.T) {
+	for _, status := range []int{http.StatusOK, http.StatusServiceUnavailable} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			assetGetInterrupt3854(t, status)
+		})
+	}
+}
+
+func assetGetInterrupt3854(t *testing.T, status int) {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT)
 	defer signal.Stop(sigs)
@@ -28,7 +36,7 @@ func TestAssetGetInterruptLeavesNoPartFile3854(t *testing.T) {
 	release := make(chan struct{})
 	bytesSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Length", "1000")
-		w.WriteHeader(http.StatusOK)
+		w.WriteHeader(status)
 		_, _ = w.Write([]byte("abc"))
 		w.(http.Flusher).Flush()
 		close(sent)
@@ -45,9 +53,12 @@ func TestAssetGetInterruptLeavesNoPartFile3854(t *testing.T) {
 
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "out.png")
+	if err := os.WriteFile(dest, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"asset", "get", "a1", "-o", dest, "--server", gql.URL})
+	root.SetArgs([]string{"asset", "get", "a1", "-o", dest, "--force", "--server", gql.URL})
 	done := make(chan error, 1)
 	go func() { done <- root.Execute() }()
 
@@ -68,7 +79,10 @@ func TestAssetGetInterruptLeavesNoPartFile3854(t *testing.T) {
 		t.Errorf("exit code = %d, want Cancelled (%d); err = %v", got, exitcode.Cancelled, err)
 	}
 	entries, _ := os.ReadDir(dir)
-	if len(entries) != 0 {
-		t.Errorf("an interrupted download must leave nothing behind; found %v", entries)
+	if len(entries) != 1 || entries[0].Name() != "out.png" {
+		t.Errorf("an interrupted download must leave only the destination; found %v", entries)
+	}
+	if got, _ := os.ReadFile(dest); string(got) != "original" {
+		t.Errorf("the destination must be untouched; got %q", got)
 	}
 }
