@@ -18,7 +18,7 @@ import (
 const (
 	claudePaste = "[Pasted text #3]"
 	// One Backspace, the whole placeholder.
-	pasteClear = "\x7f"
+	oneBackspace = "\x7f"
 )
 
 func (h *harness) longBatch(seqs ...int) Batch {
@@ -88,7 +88,7 @@ func TestAnOlderCollapsedLineIsClearedBeforeTheNewOne(t *testing.T) {
 		t.Fatalf("outcome %+v, want delivered", o)
 	}
 	h.wantSends(3)
-	if s := h.orca.sends[1]; s.text != pasteClear || !s.opts.NoEnter {
+	if s := h.orca.sends[1]; s.text != oneBackspace || !s.opts.NoEnter {
 		t.Fatalf("second send %+v, want the placeholder's clear", s)
 	}
 	if s := h.orca.sends[2]; s.text != next.Text {
