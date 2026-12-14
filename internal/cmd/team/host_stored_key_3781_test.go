@@ -102,3 +102,33 @@ func TestHealthStatusChildIsToldTheServer3781(t *testing.T) {
 		}
 	}
 }
+
+// The sweep hands its duplicate phase the keys it resolved: a variable carrying the host key does not reach Orca.
+func TestHealthSweepDuplicatePhaseIsGivenTheKeys3781(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake orca is a shell script")
+	}
+	w := health2027Setup(t)
+	t.Setenv("CARRIER_3781", "prefix-SYNTHETIC_HOST_KEY_2027")
+	orca := filepath.Join(w.dir, "fake-orca")
+	script, err := os.ReadFile(orca)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Only the duplicate phase reads a terminal's screen.
+	seen := filepath.Join(w.dir, "read-env")
+	logged := strings.Replace(string(script), "#!/bin/sh\n", "#!/bin/sh\nif [ \"$2\" = read ]; then /usr/bin/env > \""+seen+"\"; fi\n", 1)
+	if err := os.WriteFile(orca, []byte(logged), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := w.run(t, false); err != nil {
+		t.Fatalf("sweep failed: %v", err)
+	}
+	env, err := os.ReadFile(seen)
+	if err != nil {
+		t.Fatalf("the duplicate phase read no terminal: %v", err)
+	}
+	if strings.Contains(string(env), "SYNTHETIC_HOST_KEY_2027") {
+		t.Fatal("the host key reached the duplicate phase's Orca child")
+	}
+}
