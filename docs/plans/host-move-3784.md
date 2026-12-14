@@ -161,9 +161,22 @@ own mark once the census finds no agent.
   target had the worker before the run. Any later failure keeps the mark: the
   agent may still run and the target is assigned.
 - The reason names the move (from, to, session), and only a mark reading
-  exactly that is cleared: a repeat of the same move takes its hold up again, a
-  move to another host leaves it. The joined path's reason is unchanged, because
-  its two runs may be different CLI versions.
+  exactly that is cleared: a repeat of the same move takes its hold up again.
+  The joined path's reason is unchanged, because its two runs may be different
+  CLI versions, so it does not name the target.
+- A source run of either kind is refused while a move's mark stands and a host
+  besides --from and --to has the worker (cli#3835). That host is an unfinished
+  move's target. A second move would assign another one beside it and, from a
+  joined source, release the mark as its own. Any move's mark counts, told by
+  its opening words; a person's mark does not. It is checked before the first
+  write, before the worktree is asked for, and at the hold, on the same read of
+  the mark the hold takes up. A run refused for a move that appeared after it
+  asked for the worktree leaves that worktree, and has changed no assignment or
+  mark. With several
+  other hosts holding the worker, all but the one to finish on come off first.
+  The server has no
+  conditional write, so a move that marks between this run's read and its
+  write, or has marked and not yet assigned, is not seen.
 - A mark that will not clear after the stop is named on stderr; the receipt is
   still printed, since the move can go on.
 

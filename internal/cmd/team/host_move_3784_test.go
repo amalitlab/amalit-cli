@@ -74,9 +74,16 @@ type movePlatform struct {
 	ignoresHold bool
 	// unlisted leaves orca1 out of the registrations.
 	unlisted bool
-	// onHold runs, under mu, on each read of the leave-alone mark: the first is
-	// after the preflight's reads and before the assign.
-	onHold func()
+	// others are further registered target hosts.
+	others []string
+	// failAllHosts refuses the read of every host's assignments, failMarkRead
+	// that of the leave-alone mark.
+	failAllHosts, failMarkRead bool
+	// onHold runs, under mu, on each read of the leave-alone mark after the
+	// first, which is the preflight's own: so a change it makes lands after the
+	// preflight's reads and before the assign. onPreflightMark runs on the first.
+	onHold, onPreflightMark func()
+	markReads               int
 	// onReport runs, under mu, on each source report sent.
 	onReport func()
 	// refuseHostKey rejects the joined host's key.
@@ -169,11 +176,19 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		case "GetWorker":
 			data = `{"worker":{"id":"wkr1","urn":"` + moveWorkerURN + `","name":"Iris","slug":"iris","appId":"app1","agentId":"a1"}}`
 		case "TeamHostSetupWithProfile":
-			rows := "[]"
-			if p.assigned[host] {
-				raw, _ := json.Marshal([]map[string]any{p.row(host)})
-				rows = string(raw)
+			if host == "" && p.failAllHosts {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"every host's rows were not read"}]}`)
+				return
 			}
+			// Without a hostId the server answers every host's rows.
+			items := []map[string]any{}
+			for _, id := range slices.Sorted(maps.Keys(p.assigned)) {
+				if p.assigned[id] && (host == "" || id == host) {
+					items = append(items, p.row(id))
+				}
+			}
+			rows, _ := json.Marshal(items)
 			data = fmt.Sprintf(`{"hostSetup":{"source":%q,"assignments":%s}}`, p.source, rows)
 		case "GetTeamSession":
 			ended := "null"
@@ -189,6 +204,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				return fmt.Sprintf(`{"hostId":%q,"label":%q,"pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}`, id, id, !p.offline, trees)
 			}
 			items := []string{row("m1", trees)}
+			for _, id := range p.others {
+				items = append(items, row(id, trees))
+			}
 			if p.joined && !p.unlisted {
 				items = append(items, row("orca1", []byte(`["repo/iris"]`)))
 			}
@@ -213,8 +231,17 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"WORKER_NOT_FOUND"}]}}`
 			}
 		case "GetWorkerLeaveAlone":
-			if p.onHold != nil {
-				p.onHold()
+			if p.failMarkRead {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"errors":[{"message":"the mark was not read"}]}`)
+				return
+			}
+			p.markReads++
+			if hook := p.onHold; p.markReads > 1 && hook != nil {
+				hook()
+			}
+			if hook := p.onPreflightMark; p.markReads == 1 && hook != nil {
+				hook()
 			}
 			reason := "null"
 			if p.held {

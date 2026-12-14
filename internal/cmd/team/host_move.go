@@ -133,6 +133,13 @@ has none: leave --config out there (see JOINED SOURCE below).
    leave-alone, so no host relaunches it. The run then clears its own mark; a
    mark someone else set is left as it is. A run that fails after assigning the
    target keeps the mark: run it again.
+   While a move's mark stands and a host besides --from and --to has the
+   worker, a source run is refused (exit 5): finish that move, or take the
+   worker off every other host and only then clear the mark. With several other
+   hosts, all but the one to finish on come off first. This holds with and
+   without --config. It is checked before the first write and again before
+   later ones. A run refused late, for a move that appeared while it waited,
+   can have asked for a worktree; it changes no assignment or mark.
    A target that already had the worker keeps its own assignment: its family,
    model, effort, account profile and worktree. Only --workdir changes its
    worktree, and that change stays if the run fails.
@@ -794,6 +801,10 @@ func (m *hostMover) preflight(ctx context.Context) error {
 	if source != string(gen.HostSetupSourceServer) {
 		return exitcode.Newf(exitcode.Conflict, "the App's staffing source is not SERVER, so removing the source assignment would not stop the source host running the worker; nothing was changed")
 	}
+	// Before "assigned to neither host" below, which does not say who has it.
+	if err := m.checkConflictingMove(ctx); err != nil {
+		return err
+	}
 	_, there, err := m.assignments(ctx, m.o.to)
 	if err != nil {
 		return err
@@ -880,6 +891,10 @@ func (m *hostMover) createWorktree(ctx context.Context) error {
 		return err
 	}
 	args := json.RawMessage(raw)
+	// The wait for an idle agent can take minutes.
+	if err := m.checkConflictingMove(ctx); err != nil {
+		return err
+	}
 	resp, err := gen.IssueHostOperation(ctx, m.client, &gen.IssueHostOperationInput{AppRef: m.appRef, HostId: m.o.to, Worker: m.row.Id, Type: "worktree.create", Args: &args})
 	if err != nil {
 		return api.MapErrorKeepingCode(err)
