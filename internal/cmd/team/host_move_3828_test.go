@@ -75,20 +75,81 @@ func TestHostMoveKeepsTheTargetsOwnSettings3828(t *testing.T) {
 	})
 	// A --workdir the person named is written, and nothing else of the target's
 	// changes; a replace drops whatever it is not sent.
-	t.Run("a named --workdir", func(t *testing.T) {
-		own := ownSettings()
-		own["model"], own["effort"] = nil, nil
-		p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
-			rows: map[string]map[string]any{"m1": own}, live: true, trees: []string{"repo/other"}}
-		m := newMoveMachine(t)
-		m.bind(t)
-		seamMove(t, m.tree, stepIdle)
-		if _, err := runMove(t, p.serve(t).URL, "--config", m.config, "--workdir", "repo/other", "--yes"); err != nil {
-			t.Fatalf("%v (%s)", err, p.log())
-		}
-		want := map[string]any{"workdir": "repo/other", "family": "codex", "model": nil, "effort": nil, "accountProfile": "team-b"}
-		if !reflect.DeepEqual(p.rows["m1"], want) {
-			t.Errorf("m1 = %v, want %v", p.rows["m1"], want)
+	for name, c := range map[string]struct {
+		unset, refused bool
+	}{
+		"a named --workdir":                          {},
+		"a named --workdir, fields unset":            {unset: true},
+		"a named --workdir stays after a failed run": {refused: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			own, want := ownSettings(), ownSettings()
+			if c.unset {
+				own["model"], own["effort"], want["model"], want["effort"] = nil, nil, nil, nil
+			}
+			want["workdir"] = "repo/other"
+			p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+				rows: map[string]map[string]any{"m1": own}, live: true, trees: []string{"repo/other"}, refuseUnassign: c.refused}
+			m := newMoveMachine(t)
+			m.bind(t)
+			seamMove(t, m.tree, stepIdle)
+			_, err := runMove(t, p.serve(t).URL, "--config", m.config, "--workdir", "repo/other", "--yes")
+			if (err != nil) != c.refused {
+				t.Fatalf("err %v (%s)", err, p.log())
+			}
+			if !reflect.DeepEqual(p.rows["m1"], want) {
+				t.Errorf("m1 = %v, want %v", p.rows["m1"], want)
+			}
+		})
+	}
+}
+
+// The target's assignment is what the run leaves in place, so it is read again
+// before the source is touched: one removed or moved since the preflight stops
+// the run with the source still assigned and its agent running.
+func TestHostMoveRereadsTheTargetsAssignment3828(t *testing.T) {
+	removed := func(p *movePlatform) { p.assigned["m1"] = false }
+	moved := func(p *movePlatform) { p.rows["m1"]["workdir"] = "repo/elsewhere" }
+	reprofiled := func(p *movePlatform) { p.rows["m1"]["accountProfile"] = "team-c" }
+	for name, c := range map[string]struct {
+		change func(*movePlatform)
+		args   []string
+		held   bool
+	}{
+		"removed":                                 {change: removed},
+		"removed, with a --workdir":               {change: removed, args: []string{"--workdir", "repo/other"}},
+		"moved to another worktree":               {change: moved, held: true},
+		"given another account":                   {change: reprofiled, held: true},
+		"given another account, with a --workdir": {change: reprofiled, args: []string{"--workdir", "repo/other"}, held: true},
+	} {
+		t.Run("config source, "+name, func(t *testing.T) {
+			p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
+				rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris", "repo/other"}}
+			p.onHold = func() { c.change(p) }
+			m := newMoveMachine(t)
+			m.bind(t)
+			procs := seamMove(t, m.tree, stepIdle)
+			_, err := runMove(t, p.serve(t).URL, append([]string{"--config", m.config, "--yes"}, c.args...)...)
+			if exitcode.FromError(err) != exitcode.Conflict || len(procs.stopped) != 0 {
+				t.Fatalf("err %v stopped %v (%s)", err, procs.stopped, p.log())
+			}
+			if w := strings.Join(p.writes(), " "); strings.Contains(w, "TeamHostAssignWithProfile") || strings.Contains(w, "TeamHostUnassign") {
+				t.Errorf("wrote %s", w)
+			}
+			// With no target left nothing can relaunch, so the mark comes off.
+			if p.held != c.held {
+				t.Errorf("held = %t, want %t: %v", p.held, c.held, err)
+			}
+		})
+	}
+	t.Run("joined source, removed", func(t *testing.T) {
+		w := newBackWorld(t)
+		w.platform.assigned["m1"] = true
+		w.platform.rows = map[string]map[string]any{"m1": ownSettings()}
+		w.platform.onHold = func() { removed(w.platform) }
+		_, err := w.run("--report-for", "50ms", "--yes")
+		if exitcode.FromError(err) != exitcode.Conflict || len(w.procs.stopped) != 0 || w.platform.held {
+			t.Fatalf("err %v stopped %v held %t", err, w.procs.stopped, w.platform.held)
 		}
 	})
 }
@@ -129,7 +190,7 @@ func TestHostMoveNamesServerForAnotherEndpointsCredential3828(t *testing.T) {
 // another's mark is never lost (hadron-server#6429).
 func TestHostMoveHelpStatesTheClearingWindow3828(t *testing.T) {
 	long := strings.Join(strings.Fields(newCmdTeamHostMove(&cmdutil.Factory{}).Long), " ")
-	for _, want := range []string{"between a run's read of the mark and its clear is cleared too", "A mark someone else set is left as it is"} {
+	for _, want := range []string{"between a run's read of the mark and its clear is cleared too", "A mark someone else set is left as it is", "removing or changing the target's assignment after that read is not seen"} {
 		if !strings.Contains(long, want) {
 			t.Errorf("help lacks %q", want)
 		}

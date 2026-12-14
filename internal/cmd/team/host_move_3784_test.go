@@ -74,6 +74,9 @@ type movePlatform struct {
 	ignoresHold bool
 	// unlisted leaves orca1 out of the registrations.
 	unlisted bool
+	// onHold runs, under mu, when the worker is marked leave-alone: after the
+	// preflight's reads and before the assign.
+	onHold func()
 	// onReport runs, under mu, on each source report sent.
 	onReport func()
 	// refuseHostKey rejects the joined host's key.
@@ -211,6 +214,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 		case "SetWorkerLeaveAlone":
 			in, _ := body.Variables["input"].(map[string]any)
 			p.held, _ = in["leaveAlone"].(bool)
+			if p.held && p.onHold != nil {
+				p.onHold()
+			}
 			p.heldReason, _ = in["reason"].(string)
 			p.ops[len(p.ops)-1] += fmt.Sprintf("(%t)", p.held)
 			if p.lostMarkReply && p.held {
