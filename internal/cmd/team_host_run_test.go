@@ -522,7 +522,7 @@ type hostDeliveryStatus struct {
 			ConfirmedUnacked int     `json:"confirmedUnacked"`
 			ResolvedBy       string  `json:"resolvedBy"`
 			LastFor          string  `json:"lastFor"`
-			TicksUnacked     int     `json:"ticksUnacked"`
+			TicksUnacked     *int    `json:"ticksUnacked"`
 			// cli#3779: pointers, so an absent field is not read as zero.
 			TasksUnacked *int `json:"tasksUnacked"`
 			StopsUnacked *int `json:"stopsUnacked"`
@@ -651,7 +651,7 @@ func TestTeamHostStatusShowsTheWakeFields(t *testing.T) {
 	if d.WakeRead == nil || *d.WakeRead != "budget-exhausted" || d.BudgetExhaustedAt == nil || d.Dormant != 2 || d.Withheld != 3 {
 		t.Fatalf("delivery %+v", d)
 	}
-	if len(d.Workers) != 1 || d.Workers[0].LastFor != "wake" || d.Workers[0].TicksUnacked != 1 {
+	if len(d.Workers) != 1 || d.Workers[0].LastFor != "wake" || d.Workers[0].TicksUnacked == nil || *d.Workers[0].TicksUnacked != 1 {
 		t.Fatalf("workers %+v", d.Workers)
 	}
 	human, err := runHostStatus(t, cfg)

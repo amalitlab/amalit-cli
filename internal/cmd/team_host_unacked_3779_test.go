@@ -58,11 +58,11 @@ func TestTeamHostStatusSplitsTypedUnackedByKind(t *testing.T) {
 				t.Fatalf("workers %+v", d.Workers)
 			}
 			w := d.Workers[0]
-			if w.TasksUnacked == nil || w.StopsUnacked == nil {
-				t.Fatalf("--json lacks tasksUnacked or stopsUnacked: %+v", w)
+			if w.TicksUnacked == nil || w.TasksUnacked == nil || w.StopsUnacked == nil {
+				t.Fatalf("--json lacks ticksUnacked, tasksUnacked or stopsUnacked: %+v", w)
 			}
-			if w.TicksUnacked != c.ticks || *w.TasksUnacked != c.tasks || *w.StopsUnacked != c.stops {
-				t.Errorf("ticks %d, tasks %d, stops %d; want %d, %d, %d", w.TicksUnacked, *w.TasksUnacked, *w.StopsUnacked, c.ticks, c.tasks, c.stops)
+			if *w.TicksUnacked != c.ticks || *w.TasksUnacked != c.tasks || *w.StopsUnacked != c.stops {
+				t.Errorf("ticks %d, tasks %d, stops %d; want %d, %d, %d", *w.TicksUnacked, *w.TasksUnacked, *w.StopsUnacked, c.ticks, c.tasks, c.stops)
 			}
 			human, err := runHostStatus(t, cfg)
 			if err != nil {
