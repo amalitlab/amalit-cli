@@ -504,7 +504,13 @@ func TestAnErasedLineStaysDueAfterARestartWhenItsMemoryCannotBeRemoved(t *testin
 	h.unprovenWake(w)
 	unseal := h.sealUnproven()
 	h.show(holdsLine(tickLine), screen(claudeIdle))
-	h.deliver(h.batch())
+	// The removal really failed, and left the file in place and empty.
+	if o := h.deliver(h.batch()); o.Kind != Failed || o.Reason != "records-unwritable" {
+		t.Fatalf("outcome %+v, want the removal to fail", o)
+	}
+	if data, err := os.ReadFile(h.unprovenFile()); err != nil || string(data) != "[]" {
+		t.Fatalf("file %q (%v), want []", data, err)
+	}
 	h.restart()
 	unseal()
 	h.show(screen(claudeIdle))
