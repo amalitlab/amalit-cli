@@ -13,6 +13,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/build"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
 )
 
@@ -103,8 +104,22 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	// sent as the expected worker so another worker's waiting claim is refused
 	// rather than consumed here. Only a binding that carries a WorkerID can say.
 	var expectedWorker *string
+	// The worker the host relaunched this agent for (cli#3785): with no binding
+	// to say, it is the expected worker, so a relaunched or moved worker binds
+	// its own claim or live session instead of a list of the account's. A
+	// person's hand start has no such variable and still lists.
+	launched := launchedWorkerFor(f)
 	if existing != nil {
 		if id := strings.TrimSpace(existing.WorkerID); id != "" {
+			if launched != "" && launched != id {
+				// Two answers to "which worker is this": resuming either could
+				// bind the wrong one here. Refuse before any request.
+				return exitcode.Newf(exitcode.Usage,
+					"this worktree is bound to worker %s (%s), but this agent was launched for worker %s (%s), so nothing was sent: "+
+						"name the worker you mean with `hadron team session start --as <worker>`, or start from a worktree that worker owns",
+					output.SafeLine(firstNonEmpty(existing.WorkerName, id), 128), output.SafeLine(id, 128),
+					output.SafeLine(launched, 128), hostpoller.LaunchedWorkerEnvVar)
+			}
 			expectedWorker = &id
 		}
 		if err := checkBindingServer(f, existing); err != nil {
@@ -127,6 +142,10 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		if err != nil {
 			return err
 		}
+	}
+	fromLaunch := false
+	if expectedWorker == nil && launched != "" {
+		expectedWorker, fromLaunch = &launched, true
 	}
 	client, err := f.GraphQLClient()
 	if err != nil {
@@ -152,10 +171,17 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	})
 	if err != nil {
 		if m, ok := api.ResumeWorkerMismatch(err); ok {
+			if fromLaunch {
+				return launchedMismatchRefusal(launched, m, err)
+			}
 			return resumeMismatchRefusal(existing, m, err)
 		}
+		whose, sent := "this worktree's own", "the worker this worktree was last bound to"
+		if fromLaunch {
+			whose, sent = "the launched worker's own", "the worker this agent was launched for ("+hostpoller.LaunchedWorkerEnvVar+")"
+		}
 		if expectedWorker != nil && rejectsExpectedWorker(err) {
-			return exitcode.New(exitcode.Usage, &causedRefusal{msg: "this server does not know the expected-worker field expectedWorkerRef (it needs server 0.48.0 or later, hadron-server#5163), so it cannot check that the claim waiting is this worktree's own, " +
+			return exitcode.New(exitcode.Usage, &causedRefusal{msg: "this server does not know the expected-worker field expectedWorkerRef (it needs server 0.48.0 or later, hadron-server#5163), so it cannot check that the claim waiting is " + whose + ", " +
 				"and the resume was not retried without that check. No claim was consumed and nothing was written. " +
 				"Name the worker you mean with `hadron team session start --as <worker>`, or upgrade the server", err: err})
 		}
@@ -163,7 +189,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 			// The real server hides which input it refused (#2087), so the field
 			// cannot be named: say what is known, and why nothing was retried.
 			return exitcode.New(exitcode.Usage, &causedRefusal{msg: "the server refused this resume's input as invalid, naming no field. " + versionSkewClause() +
-				" The resume sends the worker this worktree was last bound to, which needs server 0.48.0 or later, so an older server is the likely cause; the resume was not retried without that check. " +
+				" The resume sends " + sent + ", which needs server 0.48.0 or later, so an older server is the likely cause; the resume was not retried without that check. " +
 				"No claim was consumed and nothing was written. Name the worker you mean with `hadron team session start --as <worker>`, or upgrade `hadron` or the server so they agree", err: err})
 		}
 		return api.MapError(err)
@@ -425,6 +451,52 @@ func resumeMismatchRefusal(existing *binding, m api.ResumeMismatch, raw error) e
 	msg := fmt.Sprintf("%s: %s's %s is untouched (no claim consumed, no session started, ended or changed) and no binding was written. "+
 		"Run `hadron team session start` in %s's own worktree, or name this worktree's worker with `hadron team session start --as <worker>`",
 		lead, found, what, found)
+	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
+}
+
+// launchedWorkerFor is the worker the host poller relaunched this agent for
+// (HADRON_LAUNCHED_WORKER), but only against the server that relaunch was made
+// on (HADRON_LAUNCHED_SERVER). Every process in the agent's tree inherits the
+// pair, so a resume against any other server (a QA run on a disposable stack
+// from the same shell) is not this launch and gets the plain call. Either
+// variable missing or blank means no launch signal.
+func launchedWorkerFor(f *cmdutil.Factory) string {
+	id := strings.TrimSpace(os.Getenv(hostpoller.LaunchedWorkerEnvVar))
+	at := normalizedServer(os.Getenv(hostpoller.LaunchedServerEnvVar))
+	server, _ := f.Server()
+	if id == "" || at == "" || at != normalizedServer(server) {
+		return ""
+	}
+	return id
+}
+
+// normalizedServer compares server URLs as the poller and the CLI spell them:
+// case-insensitive, without surrounding space or a trailing slash.
+func normalizedServer(s string) string {
+	return strings.ToLower(strings.TrimRight(strings.TrimSpace(s), "/"))
+}
+
+// launchedMismatchRefusal is resumeMismatchRefusal for an expected worker that
+// came from the launch (cli#3785), not from a binding: no binding exists here,
+// so it must not say the worktree was bound to anyone.
+func launchedMismatchRefusal(launched string, m api.ResumeMismatch, raw error) error {
+	safe := func(s string) string { return output.SafeLine(s, 128) }
+	expected := safe(firstNonEmpty(m.ExpectedWorkerName, m.ExpectedWorkerID, launched))
+	found := safe(firstNonEmpty(m.FoundWorkerName, m.FoundWorkerID, "another worker of yours"))
+	what := "claim or live session"
+	switch m.FoundSource {
+	case "CLAIM":
+		what = "claim"
+	case "LIVE_SESSION":
+		what = "live session"
+	}
+	verb := "the resume found only " + found + "'s " + what + " waiting"
+	if m.Picked {
+		verb = "the session you picked with --session is " + found + "'s " + what
+	}
+	msg := fmt.Sprintf("this agent was launched for worker %s (%s), but %s, so nothing was resumed: %s's %s is untouched (no claim consumed, no session started, ended or changed) and no binding was written. "+
+		"Run `hadron team session start` in %s's own worktree, or name the worker you mean with `hadron team session start --as <worker>`",
+		expected, hostpoller.LaunchedWorkerEnvVar, verb, found, what, found)
 	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
 }
 

@@ -401,7 +401,7 @@ func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapsho
 			}
 			return hostrelaunch.Prepared{Fingerprint: p.relaunchEpoch + ":" + string(fingerprint), Launch: func(ctx context.Context) (hostrelaunch.Agent, error) {
 				launchedTool = account.Tool
-				spec, e := orcaProfileLaunchSpec(ref, w, t.Worktree, "", "", profile, account, Bind{})
+				spec, e := orcaProfileLaunchSpec(ref, launchedFor{WorkerID: t.WorkerID, Server: t.Server}, w, t.Worktree, "", "", profile, account, Bind{})
 				if e != nil {
 					return nil, e
 				}
