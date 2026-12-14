@@ -745,7 +745,7 @@ func TestHostMoveBackNeverPrintsASecretInTheServerURL3790(t *testing.T) {
 	for name, mangle := range map[string]func(string) string{
 		"query":    func(u string) string { return u + "?token=hunter2" },
 		"userinfo": func(u string) string { return strings.Replace(u, "://", "://me:hunter2@", 1) },
-		"fragment": func(u string) string { return u + "#hunter2" },
+		"fragment": func(u string) string { return u + "/#hunter2" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newBackWorld(t)
