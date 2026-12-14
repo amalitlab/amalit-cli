@@ -136,10 +136,10 @@ is not the host the worker runs on; 5 the platform or a host is not in a state
 the move can act on (agent busy or still running, session ended); 1 a step
 failed.`,
 		Example: `  # on orca1, the host the worker leaves
-  hadron team host move Jonas --from orca1 --to m1 --config ~/.config/hadron/host.yaml \
+  hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
     --repo hadron-memory/hadron-cli --receipt-out jonas-move.json
   # copy jonas-move.json to m1, then on m1
-  hadron team host move Jonas --from orca1 --to m1 --config ~/.config/hadron/host.yaml --receipt jonas-move.json`,
+  hadron team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runHostMove(cmd, f, strings.TrimSpace(args[0]), o)
