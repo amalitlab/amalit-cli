@@ -190,7 +190,7 @@ func streamTo(cmd *cobra.Command, w io.Writer, url string) (int64, error) {
 		if resp.StatusCode == http.StatusForbidden {
 			hint = " (the presigned link may have expired — re-run to mint a new one)"
 		}
-		return 0, exitcode.Newf(exitcode.Error, "download failed: %s%s%s", resp.Status, hint, detail)
+		return 0, exitcode.Newf(exitcode.Error, "download failed: %s%s%s", storageStatus(resp.StatusCode), hint, detail)
 	}
 	n, err := io.Copy(w, resp.Body)
 	if err != nil {

@@ -119,3 +119,81 @@ func TestAssetUploadStorageErrorBodyIsNotPrinted3855(t *testing.T) {
 		}
 	}
 }
+
+// The INTERNAL_SERVER_ERROR envelope is Hadron's, but on a storage response its
+// request id is the storage's to choose: it prints only as a canonical UUID
+// (Hadron's are), so a signature-shaped value never reaches the output. The
+// reason phrase is the storage's too: only the code and Go's standard text print.
+const storageHexSig3855 = "0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9"
+
+func storageFault3855(t *testing.T, mode string) (*httptest.Server, string) {
+	t.Helper()
+	body := `{"code":"INTERNAL_SERVER_ERROR"}`
+	switch mode {
+	case "body requestId":
+		body = `{"code":"INTERNAL_SERVER_ERROR","requestId":"` + storageHexSig3855 + `"}`
+	case "body request_id":
+		body = `{"error":"server_error","request_id":"` + storageHexSig3855 + `"}`
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch mode {
+		case "header":
+			w.Header().Set("X-Request-Id", storageHexSig3855)
+		case "reason phrase":
+			// A custom reason phrase needs the raw connection.
+			c, rw, err := w.(http.Hijacker).Hijack()
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			defer func() { _ = c.Close() }()
+			_, _ = rw.WriteString("HTTP/1.1 403 " + storageHexSig3855 + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+			_ = rw.Flush()
+			return
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, storageHexSig3855
+}
+
+func TestAssetStorageFaultAndReasonPhraseCarryNoSignature3855(t *testing.T) {
+	for _, mode := range []string{"body requestId", "body request_id", "header", "reason phrase"} {
+		for _, jsonFlag := range []bool{false, true} {
+			for _, cmdName := range []string{"get", "upload"} {
+				t.Run(mode+"/"+cmdName+map[bool]string{true: "/json", false: "/text"}[jsonFlag], func(t *testing.T) {
+					store, sig := storageFault3855(t, mode)
+					put := store.URL + "/bucket/key?X-Amz-Signature=" + sig
+					var gql *httptest.Server
+					var args []string
+					if cmdName == "get" {
+						dl := `{"data":{"assetDownloadUrl":{"url":"` + put + `","filename":"one.png","mimeType":"image/png","sizeBytes":7,"expiresAt":"2026-08-06T00:05:00Z"}}}`
+						gql = fakeGraphQL(t, map[string]string{"AssetDownloadUrl": dl})
+						args = []string{"asset", "get", "a1", "-o", filepath.Join(t.TempDir(), "out.png"), "--server", gql.URL}
+					} else {
+						begin := `{"data":{"beginAssetUploadV2":{"uploadId":"up1","putUrl":"` + put +
+							`","putHeaders":[],"storageKey":"k","maxSizeBytes":10485760,` +
+							`"allowedMimeType":"image/png","expiresAt":"2026-08-06T01:00:00Z"}}}`
+						gql = fakeGraphQL(t, map[string]string{"GetMemory": assetMemoryResp, "BeginAssetUpload": begin})
+						args = []string{"asset", "upload", writeTempFile(t, "logo.png", "PNGDATA"), "-m", "acme.com::kb", "--server", gql.URL}
+					}
+					if jsonFlag {
+						args = append(args, "--json")
+					}
+					f, out := testFactory(t)
+					root := NewRootCmd(f)
+					root.SetArgs(args)
+					err := root.Execute()
+					if err == nil {
+						t.Fatal("a non-2xx from storage must fail")
+					}
+					streams := err.Error() + out.String() + f.IOStreams.ErrOut.(*strings.Builder).String()
+					if strings.Contains(streams, sig) {
+						t.Errorf("a storage-supplied value reaches the output: %q", streams)
+					}
+				})
+			}
+		}
+	}
+}

@@ -34,6 +34,19 @@ func SanitizeRequestID(id string) string {
 	return ""
 }
 
+var canonicalUUIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// CanonicalRequestUUID returns id when it is a canonical 36-character UUID, else
+// "". Stricter than SanitizeRequestID on purpose: it is for responses that do
+// not come from Hadron (cli#3855).
+func CanonicalRequestUUID(id string) string {
+	id = strings.TrimSpace(id)
+	if canonicalUUIDPattern.MatchString(id) {
+		return id
+	}
+	return ""
+}
+
 // InternalFaultMessage is the one sentence the CLI writes for an internal
 // fault. There is no blank placeholder when the id is absent.
 func InternalFaultMessage(requestID string) string {
@@ -143,11 +156,19 @@ const OversizedBodyNote = "(response body too large to show)"
 // typed refusal quoting the word), and any prefix could be fault text. The
 // caller gets OversizedBodyNote instead.
 func ReadPlainHTTPFault(h http.Header, r io.Reader, keep int) ([]byte, error) {
+	return ReadPlainHTTPFaultWith(h, r, keep, SanitizeRequestID)
+}
+
+// ReadPlainHTTPFaultWith is ReadPlainHTTPFault with the request-id filter named
+// by the caller. A response from object storage is not Hadron's: pass
+// CanonicalRequestUUID so a storage-supplied id prints only when it is a UUID
+// (Hadron's own are), never a signature-shaped string (cli#3855).
+func ReadPlainHTTPFaultWith(h http.Header, r io.Reader, keep int, sanitize func(string) string) ([]byte, error) {
 	body, _ := io.ReadAll(io.LimitReader(r, plainFaultReadCap+1))
 	if len(body) > plainFaultReadCap {
 		return []byte(OversizedBodyNote), nil
 	}
-	if fault := PlainHTTPInternalFault(h, body); fault != nil {
+	if fault := plainHTTPInternalFault(h, body, sanitize); fault != nil {
 		return nil, fault
 	}
 	if len(body) > keep {
@@ -161,6 +182,10 @@ func ReadPlainHTTPFault(h http.Header, r io.Reader, keep int) ([]byte, error) {
 // server_error with request_id), returns the CLI error for it. nil for
 // every other body: typed refusals and gateway pages keep their own handling.
 func PlainHTTPInternalFault(h http.Header, body []byte) error {
+	return plainHTTPInternalFault(h, body, SanitizeRequestID)
+}
+
+func plainHTTPInternalFault(h http.Header, body []byte, sanitize func(string) string) error {
 	var b map[string]json.RawMessage
 	if json.Unmarshal(body, &b) != nil {
 		return nil
@@ -178,12 +203,12 @@ func PlainHTTPInternalFault(h http.Header, body []byte) error {
 	if str("code") != InternalServerErrorCode && str("error") != "server_error" {
 		return nil
 	}
-	id := SanitizeRequestID(str("requestId"))
+	id := sanitize(str("requestId"))
 	if id == "" {
-		id = SanitizeRequestID(str("request_id"))
+		id = sanitize(str("request_id"))
 	}
 	if id == "" && h != nil {
-		id = SanitizeRequestID(h.Get(requestIDHeader))
+		id = sanitize(h.Get(requestIDHeader))
 	}
 	return NewInternalFaultError(id, nil)
 }
