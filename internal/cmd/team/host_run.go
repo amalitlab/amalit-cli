@@ -478,8 +478,11 @@ PERIODIC RECOVERY (Linux, typed launch_via: orca only) preserves an open
 session whose agent vanished. It requires APPLY and current RUNNING desired
 state, matching worker/session/App/server/worktree identity, two consecutive
 proven-absent process sweeps, exactly one running own-user orca-daemon scope
-and a successful terminal list. Missing systemd proof or either readiness
-check refuses RELAUNCH_UNPROVEN. Readiness is rechecked before spending each
+and a successful terminal list. A missing proof refuses with a code naming
+it: RELAUNCH_UNPROVEN_USER_BUS (no bus for systemctl --user; a poller run as a
+system unit must set XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS), _SYSTEMD,
+_DAEMON_SCOPE, _TERMINAL_LIST, _HOST_READ, _JOURNAL, _WORKTREE, _BINDING or
+_PROCESS. Its event line is written once, then only when it changes. Readiness is rechecked before spending each
 attempt; the persistent limit is three per worker per rolling hour. Restart
 preserves that budget but requires two fresh absence observations. A proven
 context-reset exit instead uses its own cap of 12 per worker per rolling hour;

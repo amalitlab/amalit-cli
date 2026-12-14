@@ -57,6 +57,8 @@ func newDoctorHost3236(t *testing.T, withOrca bool, programs ...string) *doctorH
 		if err := os.WriteFile(filepath.Join(h.bin, "orca"), []byte(script), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		// One running daemon scope behind a user bus (cli#3783).
+		writeSystemctl3236(t, h.bin, "#!/bin/sh\necho 'orca-daemon-one.scope loaded active running Orca'\n")
 	}
 	for _, p := range programs {
 		if err := os.WriteFile(filepath.Join(h.bin, p), []byte("#!/bin/sh\n"), 0o755); err != nil {
@@ -68,6 +70,13 @@ func newDoctorHost3236(t *testing.T, withOrca bool, programs ...string) *doctorH
 	t.Setenv("XDG_CONFIG_HOME", h.cfg)
 	t.Setenv("XDG_STATE_HOME", h.state)
 	return h
+}
+
+func writeSystemctl3236(t *testing.T, bin, script string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(bin, "systemctl"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func (h *doctorHost3236) accounts(t *testing.T, body string, mode os.FileMode) {
