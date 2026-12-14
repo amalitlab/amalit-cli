@@ -17,6 +17,9 @@ func TestDoctorAFailedProcessScanIsUnknownNeverFound3804(t *testing.T) {
 	}
 	newDoctorHost3236(t, true, "claude", "codex", "claude-glm", "claude-kimi")
 	// A file where the process root should be: ReadDir fails, even as root.
+	if err := os.Remove(team.DoctorProcRoot); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(team.DoctorProcRoot, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -47,9 +50,6 @@ func TestDoctorAnEmptyProcessScanJudgesThisShell3804(t *testing.T) {
 		t.Skip("doctor scans processes on Linux only")
 	}
 	newDoctorHost3236(t, true, "claude", "codex", "claude-glm", "claude-kimi")
-	if err := os.MkdirAll(team.DoctorProcRoot, 0o700); err != nil {
-		t.Fatal(err)
-	}
 	out, _, _ := doctor3236(t, nil)
 	if !strings.Contains(out, "user bus: found, in this shell (no host poller of this user is running)") {
 		t.Errorf("%s", out)

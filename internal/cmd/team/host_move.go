@@ -50,14 +50,18 @@ type hostMoveDTO struct {
 var (
 	hostMovePlatform = runtime.GOOS
 	// hostMovePlatformPollers are this user's running `team host run` with no --config.
-	hostMovePlatformPollers = func() []int {
+	hostMovePlatformPollers = func() ([]int, error) {
+		found, err := runningHostPollers(DoctorProcRoot)
+		if err != nil {
+			return nil, err
+		}
 		pids := []int{}
-		for _, p := range runningHostPollers("/proc") {
+		for _, p := range found {
 			if p.NoConfig {
 				pids = append(pids, p.PID)
 			}
 		}
-		return pids
+		return pids, nil
 	}
 	hostMoveCensus = func(ctx context.Context, dir string) (int, error) {
 		o, err := hostpoller.ProbeWorktreeAgents(ctx, dir)
@@ -586,7 +590,11 @@ func (m *hostMover) sourceRunsFromConfig() error {
 	if got := state.RegisteredHostID(); got != m.o.from {
 		return exitcode.Newf(exitcode.Conflict, "the --config poller has not registered as --from (its state file names another host or none): pass the host.yaml this host's `team host run` uses. %s", why)
 	}
-	if pids := hostMovePlatformPollers(); len(pids) > 0 {
+	pids, err := hostMovePlatformPollers()
+	if err != nil {
+		return exitcode.Newf(exitcode.Error, "%v, so a `team host run` with no --config cannot be ruled out: %s", err, why)
+	}
+	if len(pids) > 0 {
 		return exitcode.Newf(exitcode.Conflict, "a `team host run` with no --config is running here (pid %d): %s", pids[0], why)
 	}
 	return nil

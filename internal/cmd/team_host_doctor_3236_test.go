@@ -68,6 +68,9 @@ func newDoctorHost3236(t *testing.T, withOrca bool, programs ...string) *doctorH
 	}
 	// No running poller of this machine is part of the fixture (cli#3783).
 	procRoot, was := filepath.Join(root, "proc"), team.DoctorProcRoot
+	if err := os.Mkdir(procRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	team.DoctorProcRoot = procRoot
 	t.Cleanup(func() { team.DoctorProcRoot = was })
 	t.Setenv("HOME", h.home)
