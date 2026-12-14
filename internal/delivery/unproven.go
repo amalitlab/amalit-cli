@@ -69,6 +69,8 @@ type Unproven struct {
 	// void marks a dropped file that could not be removed: it is not read again
 	// by this process.
 	void map[string]bool
+	// pastes is the placeholder memory (cli#3841), ahead of its file.
+	pastes map[string]pasteMemo
 }
 
 func (s *Unproven) path(workerID string) (string, error) {

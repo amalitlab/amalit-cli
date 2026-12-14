@@ -168,6 +168,42 @@ func TestAPlaceholderAfterAnEnterOnlySendIsNotAdopted(t *testing.T) {
 	h.wantSends(before)
 }
 
+// What the confirming read shows is adopted only when it is a placeholder.
+func TestADraftSeenAfterTypingIsNotAdopted(t *testing.T) {
+	h := newHarness(t)
+	b := h.longBatch()
+	h.collapsed(b, "my half-written question")
+	before := len(h.orca.sends)
+	h.show(foreignDraft)
+	if o := h.deliver(b); o.Kind != Held || o.Reason != HoldDraft {
+		t.Fatalf("outcome %+v, want held draft", o)
+	}
+	h.wantSends(before)
+}
+
+// A later line replaces the memory, even when it did not collapse.
+func TestTypingAnotherLineForgetsThePlaceholder(t *testing.T) {
+	h := newHarness(t)
+	old, next := h.longBatch(5), h.batch(5, 6)
+	h.collapsed(old, claudePaste)
+	h.orca.receipts = []orcaterm.Receipt{{Accepted: true}, unprovenReceipt}
+	h.show(holdsLine(claudePaste), screen(claudeIdle), holdsLine(next.Text))
+	h.wantHold(h.deliver(next), HoldNotSubmitted)
+	before := len(h.orca.sends)
+	h.show(holdsLine(claudePaste))
+	if o := h.deliver(next); o.Kind != Held || o.Reason != HoldDraft {
+		t.Fatalf("outcome %+v, want held draft", o)
+	}
+	h.wantSends(before)
+}
+
+func TestAnUnreadableConfirmingReadAdoptsNothing(t *testing.T) {
+	h := newHarness(t)
+	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
+	h.show(screen(claudeIdle), nil)
+	h.wantHold(h.deliver(h.longBatch()), HoldNotSubmitted)
+}
+
 func TestTheCollapsedLineMemoryHoldsNoText(t *testing.T) {
 	h := newHarness(t)
 	h.collapsed(h.longBatch(), claudePaste)

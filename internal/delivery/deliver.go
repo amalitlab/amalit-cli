@@ -560,6 +560,16 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	}
 	state, leftover := orcaterm.ReadComposerAt(sc, family, d.Now(), OwnPrefixes...)
 	enterOnly := false
+	// A collapsed line reads as a draft: it is ours only when it is the very
+	// placeholder our typing left (cli#3841).
+	var paste pasteMemo
+	if state == orcaterm.ComposerDraft || state == orcaterm.ComposerEmpty {
+		if m := d.Unproven.paste(r.WorkerID); state == orcaterm.ComposerDraft && m.ownPaste(term.Handle, sc.Draft) {
+			state, leftover, paste = orcaterm.ComposerOwn, sc.Draft, m
+		} else {
+			d.forgetOtherPaste(r.WorkerID, sc.Draft)
+		}
+	}
 	switch state {
 	case orcaterm.ComposerEmpty:
 		// A line typed earlier without proof has left the composer: it counts
@@ -589,6 +599,9 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 			return "", Outcome{}, false
 		}
 		current := orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text)
+		if paste.Paste != "" {
+			current = paste.Line == lineDigest(l.text)
+		}
 		var pending []unprovenTyping
 		if current {
 			// Unread, the memory cannot say whether backspaces are on the
@@ -637,6 +650,9 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	// Past this point a send may have happened, and a send cannot be undone:
 	// the rest finishes even while stopping, each step bounded.
 	fin := context.WithoutCancel(ctx)
+	if !enterOnly {
+		d.Unproven.forgetPaste(r.WorkerID)
+	}
 	rc := d.Orca.Send(fin, term.Handle, l.text, orcaterm.SendOptions{Interrupt: l.interrupt, EnterOnly: enterOnly})
 	d.forgetScreen(term.Handle)
 	if !rc.Accepted {
@@ -650,6 +666,10 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 		if st, _ := orcaterm.ReadComposer(after, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
 			// Accepted but not provably submitted: no record, never re-typed.
 			// The next attempt finds our own leftover, or an empty composer.
+			// Only the send that typed the line says which placeholder is ours.
+			if !enterOnly && after != nil {
+				d.notePaste(r.WorkerID, term.Handle, family, after.Draft, l.text)
+			}
 			return "", l.hold(HoldNotSubmitted, term.Handle), false
 		}
 	}

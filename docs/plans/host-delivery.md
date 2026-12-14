@@ -245,6 +245,19 @@ record written from it then is.
 - **The mark covers a poller that dies, not a machine that does.** The file is
   synced and renamed, its directory is not. A power loss takes the composer
   with it, which is the accepted cost below with or without a mark.
+- **A collapsed line** (cli#3841). Through Orca, Claude Code 2.1.346 shows a
+  line of 801 characters or more as `[Pasted text #N]`, and Codex 0.174.0 one
+  of 1001 or more as `[Pasted Content N chars]`, in the `draft` field, with none
+  of its text. When the confirming read after a typing send shows such a
+  placeholder, it is stored in `delivery/unproven/<worker>.paste.json` with the
+  terminal and the line's SHA-256. That exact placeholder on that terminal is
+  our own leftover: Enter submits it whole, or one Backspace removes it. It is
+  forgotten as soon as a read shows a composer without it, and before another
+  line is typed. **Limits:** a poller that dies before the confirming read, or a
+  read that lags the paste, leaves a placeholder nothing recognises, which is
+  held as a draft. `team push` does not recognise it either, and treats it as a
+  person's draft. An agent restarted inside the same terminal numbers from 1
+  again, so a person's paste could match if it appeared between two reads.
 - **Never aged out.** A stranded line may sit in a composer for hours.
 - **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
   cannot be recorded, types nothing (`records-unreadable`,
