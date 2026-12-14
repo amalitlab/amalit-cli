@@ -205,7 +205,7 @@ func (r Runner) guard(ctx context.Context, t Target) (string, error) {
 		return "RELAUNCH_BINDING_UNAVAILABLE", err
 	}
 	if !b.Usable {
-		return Unproven, nil
+		return UnprovenBinding, nil
 	}
 	if b.AppID != t.AppID || b.WorkerID != t.WorkerID || b.SessionID != t.SessionID || b.Server != t.Server {
 		return IdentityChanged, nil
@@ -215,14 +215,14 @@ func (r Runner) guard(ctx context.Context, t Target) (string, error) {
 		if errors.Is(err, ErrCensusUnavailable) {
 			return CensusUnavailable, err
 		}
-		return Unproven, err
+		return ConditionOf(err, UnprovenProcess), err
 	}
 	if !o.Proven {
-		return Unproven, nil
+		return UnprovenProcess, nil
 	}
 	for _, pid := range o.PIDs {
 		if pid <= 0 {
-			return Unproven, nil
+			return UnprovenProcess, nil
 		}
 	}
 	if len(o.PIDs) > 1 {
@@ -384,7 +384,7 @@ func (r Runner) Execute(ctx context.Context, t Target) (out Result, err error) {
 	}
 	if r.BeforeAttempt != nil {
 		if e := r.BeforeAttempt(ctx); e != nil {
-			out.Reason = Unproven
+			out.Reason = ConditionOf(e, Unproven)
 			return out, e
 		}
 	}

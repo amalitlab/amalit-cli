@@ -1,0 +1,49 @@
+//go:build linux
+
+package team
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"testing"
+)
+
+func TestRunningHostPollersReadsOnlyPollers3783(t *testing.T) {
+	proc := t.TempDir()
+	write := func(pid int, cmdline, environ string) {
+		dir := filepath.Join(proc, strconv.Itoa(pid))
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "cmdline"), []byte(cmdline), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if environ != "" {
+			if err := os.WriteFile(filepath.Join(dir, "environ"), []byte(environ), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	write(2, "/usr/local/bin/hadron\x00--server\x00x\x00team\x00host\x00run\x00", "A=1\x00XDG_RUNTIME_DIR=/r\x00")
+	write(3, "hadron\x00team\x00host\x00run\x00", "") // environment unreadable
+	write(4, "hadron\x00team\x00host\x00doctor\x00", "A=1\x00")
+	write(5, "vim\x00team\x00host\x00run\x00", "A=1\x00")
+	write(6, "", "")
+	write(os.Getpid(), "hadron\x00team\x00host\x00run\x00", "A=1\x00")
+
+	got := runningHostPollers(proc)
+	if len(got) != 2 || got[0].PID != 2 || got[1].PID != 3 || got[1].Env != nil ||
+		!slices.Equal(got[0].Env, []string{"A=1", "XDG_RUNTIME_DIR=/r"}) {
+		t.Fatalf("pollers = %+v", got)
+	}
+}
+
+// The poller's bus variables replace the shell's, including by their absence.
+func TestWithBusOfTakesOnlyTheBusFromThePoller3783(t *testing.T) {
+	got := withBusOf([]string{"PATH=/bin", "XDG_RUNTIME_DIR=/shell", "DBUS_SESSION_BUS_ADDRESS=shell"}, []string{"HOME=/h", "XDG_RUNTIME_DIR=/poller"})
+	if want := []string{"PATH=/bin", "XDG_RUNTIME_DIR=/poller"}; !slices.Equal(got, want) {
+		t.Fatalf("env = %v, want %v", got, want)
+	}
+}

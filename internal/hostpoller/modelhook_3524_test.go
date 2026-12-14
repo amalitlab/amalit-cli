@@ -291,7 +291,7 @@ func TestMergeModelHookCreatesAndKeepsAnEmptyFile3524(t *testing.T) {
 }
 
 func TestRelaunchPathWritesTheHookToo3524(t *testing.T) {
-	spec, err := orcaProfileLaunchSpec("iris", WorkerConfig{DiskTmp: t.TempDir()}, "/wt", "", "", claudeProf, claudeAcct, Bind{})
+	spec, err := orcaProfileLaunchSpec("iris", launchedFor{}, WorkerConfig{DiskTmp: t.TempDir()}, "/wt", "", "", claudeProf, claudeAcct, Bind{})
 	if err != nil || spec.ModelHook != (modelHookTarget{root: "/wt", rel: claudeHookRel, worktree: true}) {
 		t.Fatalf("%+v %v", spec.ModelHook, err)
 	}

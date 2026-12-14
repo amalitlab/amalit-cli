@@ -856,8 +856,11 @@ THE FIELDS:
   terminal       the host's latest terminal report: status (busy, idle,
                  locked, dark), reason, its age from checkedAt, the host and
                  the prompt shape; "—" when never reported or not available to
-                 you. --json adds terminal (the whole object, or null). An older
-                 server without it reads as null.
+                 you; also "—" when the report is from a host the worker is no
+                 longer assigned to, and "no sweep" for a stale report from a
+                 host that runs no sweep. --json adds terminal (the whole
+                 object as sent, or null). An older server without it reads
+                 as null.
   quiet age      for NO_SESSION IDLE only: time since lastActiveAt, by this
                  computer's clock, for display only; it never classifies
                  idleness or availability. It truncates (never rounds) to
@@ -1123,7 +1126,11 @@ and every worker's state in ` + "`team roster`" + `.`,
 				}
 				// Always printed: a dash is the documented answer for never
 				// reported, masked or an older server (cli#1375).
-				fmt.Fprintf(out, "  terminal: %s\n", terminalDetail(dto.Terminal, time.Now()))
+				// cli#3787: the same left-host / no-sweep rule as the roster cell;
+				// --json carries the raw report.
+				termNow := time.Now()
+				hostCtx := loadTerminalHostContext(cmd.Context(), client, dto.AppID, []terminalRef{{WorkerID: dto.ID, Terminal: dto.Terminal}}, termNow)
+				fmt.Fprintf(out, "  terminal: %s\n", hostCtx.detail(dto.ID, dto.Terminal, termNow))
 				// Availability provenance (cli#1911): nothing for a null, which
 				// is withheld or no record — never "available", never filled
 				// from `team availability get`.

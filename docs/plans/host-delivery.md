@@ -372,7 +372,12 @@ adds the GraphQL adapter (`internal/cmd/team/host_wakes.go`) and wires it in
   `budgetExhaustedAt` (shown only while the budget is spent), and per worker
   `lastFor` (batch or wake) and `ticksUnacked`, `tasksUnacked` and
   `stopsUnacked`: the `typed` records of each kind, read from the key's prefix
-  (cli#3779; before it `ticksUnacked` counted all of them). No reason key reaches
+  (cli#3779; before it `ticksUnacked` counted all of them). A record store that
+  cannot be listed has no count (cli#3795): `typedUnackedUnavailable` (and, for
+  `confirmedUnacked`, `confirmedUnackedUnavailable`) is true, the number stays 0
+  to keep its type, and the text says `unavailable`. Each store is judged on its
+  own. A single record file that cannot be read or parsed is still left out of
+  the count, as the deliverer leaves it out. No reason key reaches
   status, events or logs: an event's span is reason counts only.
 - **Hold runs (cli#1178):** the snapshot keeps `heldSince` per worker, the
   start of its current run of holds. Later holds, deferrals, skips and errors
