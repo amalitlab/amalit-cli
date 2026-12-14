@@ -563,7 +563,7 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 				ev.needFresh = true
 				return "", Outcome{}, false
 			}
-			if err := d.settle(r.WorkerID, pending, d.Now()); err != nil {
+			if err := d.settle(r.WorkerID, arrived(pending), d.Now()); err != nil {
 				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
 			}
 			return "", Outcome{resettle: true}, false
@@ -640,12 +640,17 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 // clearOwn empties a composer holding our own OLDER leftover with
 // ClearKeys, and re-reads to prove it empty. Orca has no clear operation
 // (hadron-cli:findings:orca-terminal-has-no-clear-operation); a family whose
-// clear is not proven holds instead. Once Orca takes the backspaces the line
-// is erased and never arrived, so it is no longer counted as typed, whether or
-// not the next read already shows that.
+// clear is not proven holds instead. The line is marked as being erased before
+// the backspaces go out (cli#3806). Once Orca takes them the line is erased and
+// never arrived, so it is no longer counted as typed, whether or not the next
+// read already shows that. A clear Orca did not confirm keeps the memory, which
+// an empty composer then drops unrecorded.
 func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
 	if !d.Caps.Clear[family] || leftover == "" || !stillOwner() {
 		return l.hold(HoldNotSubmitted, handle), false
+	}
+	if err := d.Unproven.markErasing(workerID); err != nil {
+		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
 	}
 	rc := d.Orca.Send(ctx, handle, ClearKeys(leftover), orcaterm.SendOptions{NoEnter: true})
 	d.forgetScreen(handle)
