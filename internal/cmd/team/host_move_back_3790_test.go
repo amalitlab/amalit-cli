@@ -333,6 +333,9 @@ func TestHostMoveBackRefusesBeforeAnyWrite3790(t *testing.T) {
 		"credential for another server": {arrange: func(t *testing.T, _ *backWorld) {
 			putJoinedCredential(t, "https://other.example.com", "app1")
 		}, code: exitcode.NotFound, says: "host credential"},
+		"credential for another host": {arrange: func(t *testing.T, w *backWorld) {
+			putCredential(t, w.url, "app1", "m1")
+		}, code: exitcode.NotFound, says: "host credential"},
 		"--from-workdir": {args: []string{"--from-workdir", "repo/iris"}, code: exitcode.Usage, says: "--from-workdir"},
 		"--report-for 0": {args: []string{"--report-for", "0s"}, code: exitcode.Usage, says: "--report-for"},
 	} {
@@ -557,6 +560,11 @@ func TestHostMoveBackStopsNothingWhileThePlatformStillRunsIt3790(t *testing.T) {
 // and App.
 func putJoinedCredential(t *testing.T, server, appID string) {
 	t.Helper()
+	putCredential(t, server, appID, "orca1")
+}
+
+func putCredential(t *testing.T, server, appID, hostID string) {
+	t.Helper()
 	path, err := hostcred.Path()
 	if err != nil {
 		t.Fatal(err)
@@ -569,7 +577,7 @@ func putJoinedCredential(t *testing.T, server, appID string) {
 		t.Fatal(err)
 	}
 	defer store.Unlock()
-	if err := store.Put(hostcred.Entry{Server: server, AppID: appID, HostID: "orca1", Key: "hdr_app_joinedhostkey"}); err != nil {
+	if err := store.Put(hostcred.Entry{Server: server, AppID: appID, HostID: hostID, Key: "hdr_app_joinedhostkey"}); err != nil {
 		t.Fatal(err)
 	}
 }
