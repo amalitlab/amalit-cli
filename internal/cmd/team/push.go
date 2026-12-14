@@ -68,7 +68,8 @@ worktree's git directory: if Orca then does not take the input carrying it, the
 poller delivers it again. If that note cannot be written, nothing is sent.
 The poller and push take turns at that terminal, whatever its input holds: while
 the poller is acting on it, push waits up to five seconds, then holds with reason
-delivery-busy (exit 10) and nothing sent.
+delivery-busy (exit 10) and nothing sent. Where push cannot write that git
+directory it takes no turn, even if the poller can write there and takes one.
 It needs fresh on-screen evidence that this attempt's turn started; an accepted send
 receipt alone is not confirmation. It never resends and never presses Enter again.
 
