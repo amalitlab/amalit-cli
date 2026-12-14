@@ -55,11 +55,11 @@ func subRevokes2789(calls *[]attnCall) int {
 // and names the memory side effect without claiming an outcome for the memory.
 func TestAgentSubscriptionRevokeSendsOneMutationWithTheRefs2789(t *testing.T) {
 	srv, calls := attnServer(t, map[string]string{"RevokeAgentSubscription": subRevoked2789})
-	out, err := runSubRevoke2789(t, srv.URL, "  hrn:agent:acme.com:helper ", "--user", " alice@acme.com ", "--yes", "--json")
+	out, err := runSubRevoke2789(t, srv.URL, "  hrn:agent:acme.com:helper ", "--user", " alice ", "--yes", "--json")
 	if err != nil || len(*calls) != 1 || subRevokes2789(calls) != 1 {
 		t.Fatalf("err=%v ops=%v", err, opsOf2631(calls))
 	}
-	if v := (*calls)[0].Vars; v["agentRef"] != "hrn:agent:acme.com:helper" || v["userRef"] != "alice@acme.com" || len(v) != 2 {
+	if v := (*calls)[0].Vars; v["agentRef"] != "hrn:agent:acme.com:helper" || v["userRef"] != "alice" || len(v) != 2 {
 		t.Fatalf("variables = %v, want exactly the two trimmed refs", v)
 	}
 	var got map[string]any

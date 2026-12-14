@@ -98,8 +98,8 @@ if it has any. The server decides which, when the revoke runs; the CLI does not
 look first and cannot tell you beforehand. The answer does not say which happened:
 check afterwards with 'hadron memory list'. A deleted memory is gone for good.
 
-<agent> is the Agent's ID or URN. --user is the user's ID, email, handle or
-hrn:user:<handle> URN. Only an admin or owner of the Agent's organization can do
+<agent> is the Agent's ID or URN. --user is the user's ID, handle or
+hrn:user:<handle> URN, not an email. Only an admin or owner of the Agent's organization can do
 this; an Agent you cannot read answers exactly as one that does not exist (exit
 4), and nothing says which. The server's refusals keep their exit codes (3 not
 signed in, 8 not permitted, 2 an unusable request).
@@ -125,7 +125,7 @@ with "hadron agent subscription list --org <org>" first (readable only by an adm
 or owner of the organization; an Agent admin who is not one gets an empty list,
 which does not settle it). --json is the grant {agentId,orgId,isActive,createdAt,
 activatedAt,expiresAt,revokedAt}.`,
-		Example: `  hadron agent subscription revoke hrn:agent:acme.com:helper --user alice@acme.com
+		Example: `  hadron agent subscription revoke hrn:agent:acme.com:helper --user alice
   hadron agent subscription revoke hrn:agent:acme.com:helper --user hrn:user:alice --yes --json
   hadron agent subscription revoke hrn:agent:acme.com:helper --org hrn:org:acme.com --yes`,
 		Args: cobra.ExactArgs(1),
@@ -146,7 +146,10 @@ activatedAt,expiresAt,revokedAt}.`,
 				return runOrgRevoke(f, cmd, agentRef, orgRef, yes)
 			}
 			if userRef == "" {
-				return exitcode.Newf(exitcode.Usage, "give --user: the user's ID, email, handle or hrn:user URN")
+				return exitcode.Newf(exitcode.Usage, "give --user: the user's ID, handle or hrn:user URN")
+			}
+			if err := cmdutil.RefuseEmailUserRef(userRef); err != nil {
+				return err
 			}
 			prompt := fmt.Sprintf("Revoke %s's subscription to Agent %s? This also DELETES that user's personal memory for the Agent if it has no nodes (a memory with nodes is kept; the server decides when you confirm). This cannot be undone.", output.SafeCell(userRef), output.SafeCell(agentRef))
 			// Nothing is sent when the answer cannot be asked for, or is no.
@@ -176,7 +179,7 @@ activatedAt,expiresAt,revokedAt}.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&user, "user", "", "revoke this user's subscription: ID, email, handle or hrn:user URN")
+	cmd.Flags().StringVar(&user, "user", "", "revoke this user's subscription: ID, handle or hrn:user URN")
 	cmd.Flags().StringVar(&org, "org", "", "revoke this organization's subscription: id or URN")
 	cmd.Flags().BoolVar(&yes, "yes", false, "revoke without asking (required off a terminal)")
 	return cmd

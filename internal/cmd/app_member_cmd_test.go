@@ -97,7 +97,7 @@ func memberVar(t *testing.T, raw json.RawMessage, key string) any {
 
 // Test 1: every userRef form reaches the server byte-identical.
 func TestAppMemberUserRefPassesThroughUnchanged(t *testing.T) {
-	for _, ref := range []string{"usr1", "Ada@Acme.COM", "Ada", "hrn:user:ada", " ada "} {
+	for _, ref := range []string{"usr1", "Ada", "hrn:user:ada", " ada "} {
 		srv, _, vars := countingGraphQL(t, map[string]string{"EnsureAppMember": ensureMemberResp, "RemoveAppMember": removeMemberResp})
 		for _, verb := range []string{"add", "remove"} {
 			f, _ := testFactory(t)
@@ -223,7 +223,7 @@ func TestAppMemberAddRequiresRole(t *testing.T) {
 func TestAppMemberConfirmation(t *testing.T) {
 	for _, verb := range []string{"add", "remove"} {
 		op := map[string]string{"add": "EnsureAppMember", "remove": "RemoveAppMember"}[verb]
-		base := []string{"app", "member", verb, "--user", "Ada@acme.com", "--app", memberApp}
+		base := []string{"app", "member", verb, "--user", "Ada", "--app", memberApp}
 		if verb == "add" {
 			base = append(base, "--role", "owner")
 		}
@@ -270,7 +270,7 @@ func TestAppMemberConfirmation(t *testing.T) {
 			if err != nil || n != 1 {
 				t.Fatalf("want success + 1 call, got err=%v calls=%d", err, n)
 			}
-			for _, want := range []string{memberApp, `"Ada@acme.com"`} {
+			for _, want := range []string{memberApp, `"Ada"`} {
 				if !strings.Contains(prompt, want) {
 					t.Errorf("prompt must name %s: %q", want, prompt)
 				}
@@ -466,7 +466,7 @@ func TestAppMemberRemoveForbiddenIsNotTranslated(t *testing.T) {
 	srv, _, _ := countingGraphQL(t, map[string]string{"RemoveAppMember": memberGQLError(msg, "UNTYPED_SERVER_ERROR")})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "member", "remove", "--user", "nobody@example.com", "--app", memberApp, "--yes", "--server", srv.URL})
+	root.SetArgs([]string{"app", "member", "remove", "--user", "nobody", "--app", memberApp, "--yes", "--server", srv.URL})
 	err := root.Execute()
 	if err == nil || !strings.Contains(err.Error(), msg) {
 		t.Fatalf("want the Forbidden text verbatim: %v", err)

@@ -2919,8 +2919,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   manage an App's HUMAN members. The App is the root `--app` flag, else the
   active App; there is no positional App, and an explicit blank `--app ""`
   refuses (exit 2) rather than falling back to the active App. `--user` is an
-  id, email, handle or `hrn:user:` URN passed to the server UNCHANGED — never
-  resolved or trimmed client-side. `--role` is required on `add` (no default)
+  id, handle or `hrn:user:` URN passed to the server UNCHANGED — never
+  resolved or trimmed client-side. An email, or a handle written with `@`, is
+  refused (exit 2, nothing sent). `--role` is required on `add` (no default)
   and is a server-owned string, never checked locally: `app member roles`
   prints the roles the App offers (the union of its installed Agents' member
   roles, `cor:dmo:050:04`; change one with `agent update --member-roles`), and
@@ -5783,7 +5784,7 @@ inventory. The report covers caller-visible data only.
   the server decides when the revoke runs, the CLI never looks first and the answer does
   not say which happened, so check with `hadron memory list`. On a terminal it asks, naming
   that; off one it needs `--yes` and sends nothing without it. `<agent>` is an ID or URN,
-  `--user` an ID, email, handle or `hrn:user:` URN. Only an Agent admin/owner may; an
+  `--user` an ID, handle or `hrn:user:` URN (an email is refused, exit 2). Only an Agent admin/owner may; an
   Agent you cannot read answers like an absent one (exit 4). Exit 0: the answer shows the
   subscription ended (`--json` is `{agentId,userId,isActive,createdAt,activatedAt,
   expiresAt,revokedAt,revokedBy}`); 3 not signed in; 8 not permitted; 2 usage (a federated ref, FEDERATION_NOT_SUPPORTED, included: refused before the write); 7 the
@@ -7939,12 +7940,12 @@ no retry. Text prints an `app:` line then `external tasks: exist|none (answer la
 JSON: {appId,exist,reportedAt}; reportedAt is when the latest report that changed the answer
 was made (null until then). A response with no report or no answer exits 1.
 
-`team worker held --user <id|handle|URN|email> [--include-retired] [--limit N]
+`team worker held --user <id|handle|URN> [--include-retired] [--limit N]
 [--offset N]` reads across all readable Apps, oldest casting first. Default 20,
 offset 0; limit 0 counts only. Empty output gives no cause: missing users, no holds
 and unreadable holds are indistinguishable. --app does not narrow this query.
 JSON is {items:[],total:N}; items retain nullable profile/live-session/hold fields.
-No hold is released and no session is changed.
+No hold is released and no session is changed. An email `--user` is refused (exit 2).
 
 hadron team register candidates <code> [--limit N] [--offset N]
 hadron team register pick <code> [--worker <id-or-URN>]
