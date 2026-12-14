@@ -3,7 +3,6 @@ package delivery
 import (
 	"os"
 	"testing"
-	"time"
 
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 )
@@ -11,14 +10,21 @@ import (
 // cli#3806: a line the poller erased was never delivered, so it stays due, also
 // when the poller stops right after the backspaces or their receipt is lost.
 
+// pollerKilled is the panic dieOnSend injects; any other one is a real failure.
+type pollerKilled struct{}
+
 // dieOnSend runs deliver with a poller that dies once Orca has its next send.
 func (h *harness) dieOnSend(deliver func()) {
 	h.t.Helper()
-	h.orca.onSend = func() { panic("poller killed") }
+	h.orca.onSend = func() { panic(pollerKilled{}) }
 	defer func() { h.orca.onSend = nil }()
 	defer func() {
-		if recover() == nil {
+		switch r := recover(); r.(type) {
+		case pollerKilled:
+		case nil:
 			h.t.Fatal("the poller was not killed")
+		default:
+			panic(r)
 		}
 	}()
 	deliver()
@@ -57,64 +63,77 @@ func TestAnErasedLineStaysDue(t *testing.T) {
 	}
 }
 
-// An Enter for a line we have sent backspaces for proves nothing later: an
-// empty composer may be those backspaces landing.
-func TestAnUnprovenEnterAfterALostClearStaysDue(t *testing.T) {
+// A marked line still shown is never submitted with Enter: the backspaces may
+// be buffered ahead of it, and Enter reports no turn. It is erased and typed
+// afresh, by a send whose outcome is observed.
+func TestAMarkedLineStillShownIsErasedAndTypedAfresh(t *testing.T) {
+	for name, mark := range map[string]func(*harness){
+		"the receipt was lost": func(h *harness) {
+			h.orca.receipts = []orcaterm.Receipt{{ErrCode: "unparsable"}}
+			h.show(holdsLine(h.batch().Text))
+			h.deliverWake(h.wake(tick("tk1", tickAt)))
+		},
+		"the poller died before the backspaces": func(h *harness) {
+			if err := h.d.Unproven.markErasing(workerID); err != nil {
+				h.t.Fatal(err)
+			}
+			h.restart()
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			b := h.batch()
+			h.unprovenBatch(b)
+			mark(h)
+			before := len(h.orca.sends)
+			h.show(holdsLine(b.Text), screen(claudeIdle))
+			if o := h.deliver(b); o.Kind != Delivered {
+				t.Fatalf("outcome %+v", o)
+			}
+			sent := h.orca.sends[before:]
+			if len(sent) != 2 || !sent[0].opts.NoEnter || sent[1].text != b.Text || sent[1].opts.EnterOnly {
+				t.Fatalf("want the clear then the line: %+v", sent)
+			}
+			if a := h.ack(-1); a.through != nil || len(h.server.acks) != 1 {
+				t.Fatalf("want one whole ack: %+v", h.server.acks)
+			}
+		})
+	}
+}
+
+// The line typed afresh is a new one: unproven, it counts as typed again.
+func TestALineTypedAfreshAfterAMarkIsNotTypedTwice(t *testing.T) {
 	h := newHarness(t)
 	b := h.batch()
 	h.unprovenBatch(b)
-	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "unparsable"}}
+	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "terminal_handle_stale"}}
 	h.show(holdsLine(b.Text))
 	h.deliverWake(h.wake(tick("tk1", tickAt)))
-	h.orca.receipts = []orcaterm.Receipt{{Accepted: true}}
+	h.orca.receipts = []orcaterm.Receipt{{Accepted: true}, unprovenReceipt}
+	h.show(holdsLine(b.Text), screen(claudeIdle), holdsLine(b.Text))
 	h.wantHold(h.deliver(b), HoldNotSubmitted)
-	if !h.orca.sends[2].opts.EnterOnly {
-		t.Fatalf("want Enter only: %+v", h.orca.sends)
-	}
-	h.show(screen(claudeIdle))
-	if o := h.deliver(b); o.Kind != Delivered {
-		t.Fatalf("outcome %+v, want the batch typed again", o)
-	}
 	h.wantSends(4)
-}
-
-// The mark is on the line in the composer: a later tick rendering the same text,
-// submitted by Enter without proof, is not acked from the empty composer either.
-func TestALaterTickOnAMarkedLineStaysDue(t *testing.T) {
-	h := newHarness(t)
-	h.unprovenWake(h.wake(tick("tk1", tickAt)))
-	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "unparsable"}}
-	h.show(holdsLine(tickLine))
-	h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
-	later := h.wake(tick("tk1", tickAt.Add(time.Minute)))
-	h.orca.receipts = []orcaterm.Receipt{{Accepted: true}}
-	h.show(holdsLine(tickLine))
-	if o := h.deliverWake(later); o.Kind != Held || !h.orca.sends[2].opts.EnterOnly {
-		t.Fatalf("want a held Enter only: %+v %+v", o, h.orca.sends)
-	}
 	h.show(screen(claudeIdle))
-	if o := h.deliverWake(later); o.Kind != Delivered {
-		t.Fatalf("outcome %+v, want the later tick typed again", o)
-	}
-	h.wantSends(4)
-}
-
-// A lost clear that left the line in place: the poller submits it itself and
-// sees it go, so it is delivered and not typed again.
-func TestALineSubmittedAfterALostClearIsDelivered(t *testing.T) {
-	h := newHarness(t)
-	b := h.batch()
-	h.unprovenBatch(b)
-	h.orca.receipts = []orcaterm.Receipt{{ErrCode: "unparsable"}}
-	h.show(holdsLine(b.Text))
-	h.deliverWake(h.wake(tick("tk1", tickAt)))
-	h.show(holdsLine(b.Text), screen(claudeIdle))
-	if o := h.deliver(b); o.Kind != Delivered {
+	if o := h.deliver(b); o.Kind != Reconciled {
 		t.Fatalf("outcome %+v", o)
 	}
-	h.wantSends(3)
-	if a := h.ack(-1); a.through != nil || len(h.server.acks) != 1 {
-		t.Fatalf("want one whole ack: %+v", h.server.acks)
+	h.wantSends(4)
+}
+
+// A mark that could not be stored sends no backspaces, so it marks nothing,
+// in this process either.
+func TestAFailedMarkMarksNothing(t *testing.T) {
+	h := newHarness(t)
+	h.d.Unproven.add(workerID, unprovenTyping{BatchKey: "on-disk"})
+	unseal := h.sealUnproven()
+	h.d.Unproven.add(workerID, unprovenTyping{BatchKey: "in-memory"})
+	if err := h.d.Unproven.markErasing(workerID); err == nil {
+		t.Fatal("the mark was stored in a sealed directory")
+	}
+	unseal()
+	got, err := h.d.Unproven.list(workerID)
+	if err != nil || len(got) != 2 || got[0].Erasing || got[1].Erasing {
+		t.Fatalf("list %+v (%v), want two unmarked", got, err)
 	}
 }
 
