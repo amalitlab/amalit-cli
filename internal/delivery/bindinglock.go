@@ -186,7 +186,13 @@ func lockInBindingDir(worktree, name string, wait time.Duration) (release func()
 	}
 	// Whatever holds the lock must be a real directory, never a link into
 	// somewhere the poller should not create files.
-	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+	info, err := os.Lstat(dir)
+	if err != nil {
+		// Report the failure as itself (permission, I/O, gone): it is not a
+		// not-a-directory refusal (hadron-cli#3837, as the probe since #3827).
+		return nil, fmt.Errorf("the session binding lock was not taken because checking the session binding location failed: %w", err)
+	}
+	if !info.IsDir() {
 		return nil, errors.New("the session binding location is not a plain directory (a link or a file?), so it was not locked")
 	}
 	// The directory was checked above for a clear refusal; the open below does

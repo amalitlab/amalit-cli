@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -61,5 +62,30 @@ func TestLockBindingReportsTheLstatError3837(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "not a plain directory") {
 		t.Errorf("a permission error is not a not-a-directory refusal, got: %v", err)
+	}
+}
+
+// A binding directory that is a symlink keeps the taker's clear
+// not-a-directory refusal (hadron-cli#3837): the no-follow open behind it
+// would also refuse, but with a less direct message.
+func TestLockBindingLinkedGitDirSaysNotAPlainDirectory3837(t *testing.T) {
+	tree, real := t.TempDir(), t.TempDir()
+	if err := os.Symlink(real, filepath.Join(tree, ".git")); err != nil {
+		// ERROR_PRIVILEGE_NOT_HELD: Windows without the symlink privilege.
+		if runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(1314)) {
+			t.Skipf("creating a symlink needs a privilege here: %v", err)
+		}
+		t.Fatal(err)
+	}
+	release, err := LockBinding(tree, 0)
+	if err == nil {
+		release()
+		t.Fatal("a symlinked binding directory must be refused, so the lock fails closed")
+	}
+	if !strings.Contains(err.Error(), "not a plain directory") {
+		t.Errorf("a linked binding directory keeps the not-a-directory message, got: %v", err)
+	}
+	if _, serr := os.Lstat(filepath.Join(real, bindingLockFileName)); !errors.Is(serr, fs.ErrNotExist) {
+		t.Errorf("no lock file may be created through the link (err %v)", serr)
 	}
 }
