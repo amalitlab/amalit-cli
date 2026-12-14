@@ -49,7 +49,9 @@ type hostMoveDTO struct {
 // Test seams: the parts of a move that touch this machine's processes and Orca.
 var (
 	hostMovePlatform = runtime.GOOS
-	hostMoveCensus   = func(ctx context.Context, dir string) (int, error) {
+	// hostMovePlatformPollers are this user's running `team host run` with no --config.
+	hostMovePlatformPollers = func() []int { return nil }
+	hostMoveCensus          = func(ctx context.Context, dir string) (int, error) {
 		o, err := hostpoller.ProbeWorktreeAgents(ctx, dir)
 		if err != nil {
 			return 0, err
@@ -773,7 +775,11 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			return nil
 		},
 		Launch: func(ctx context.Context, dir string) error {
-			spec, err := hostpoller.MovedLaunchSpec(m.cfg, m.ref, m.row.Id, dir)
+			server, err := m.f.Server()
+			if err != nil {
+				return err
+			}
+			spec, err := hostpoller.MovedLaunchSpec(m.cfg, m.ref, m.row.Id, server, dir)
 			if err != nil {
 				return exitcode.Newf(exitcode.Usage, "%v", err)
 			}

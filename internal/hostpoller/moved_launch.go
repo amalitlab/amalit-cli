@@ -11,9 +11,10 @@ func movedPrompt(ref string) string {
 }
 
 // MovedLaunchSpec is the Orca launch of a moved worker in dir: the host's own
-// launcher profile for ref, no launch grant, and the worker's id so the bare
-// `session start` binds that worker's session (hadron-cli#3785).
-func MovedLaunchSpec(c *Config, ref, workerID, dir string) (OrcaLaunchSpec, error) {
+// launcher profile for ref, no launch grant, and the worker's id and this CLI's
+// server so the bare `session start` binds that worker's session, and only
+// against that server (hadron-cli#3785).
+func MovedLaunchSpec(c *Config, ref, workerID, server, dir string) (OrcaLaunchSpec, error) {
 	w, ok := c.Worker(ref)
 	if !ok || !w.launchesViaOrca() || w.Profile == nil {
 		return OrcaLaunchSpec{}, fmt.Errorf("--config has no launcher_profile for this worker")
@@ -22,11 +23,10 @@ func MovedLaunchSpec(c *Config, ref, workerID, dir string) (OrcaLaunchSpec, erro
 	if !ok {
 		return OrcaLaunchSpec{}, fmt.Errorf("--config's launcher_profile names an account that is not in account_profiles")
 	}
-	spec, err := orcaProfileLaunchSpec(ref, launchedFor{}, w, dir, "", "", *w.Profile, account, Bind{})
+	spec, err := orcaProfileLaunchSpec(ref, launchedFor{WorkerID: workerID, Server: server}, w, dir, "", "", *w.Profile, account, Bind{})
 	if err != nil {
 		return OrcaLaunchSpec{}, err
 	}
-	spec.Env = append(spec.Env, "HADRON_LAUNCHED_WORKER="+workerID)
 	spec.Prompt = movedPrompt(ref)
 	return spec, nil
 }

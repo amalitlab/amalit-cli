@@ -166,7 +166,18 @@ func newMoveMachine(t *testing.T) moveMachine {
 			t.Fatal(err)
 		}
 	}
-	return moveMachine{config: filepath.Join(dir, "host.yaml"), tree: tree}
+	m := moveMachine{config: filepath.Join(dir, "host.yaml"), tree: tree}
+	// The poller of this host.yaml saved the id it registered as.
+	m.registered(t, "orca1")
+	return m
+}
+
+func (m moveMachine) registered(t *testing.T, hostID string) {
+	t.Helper()
+	path := filepath.Join(filepath.Dir(m.config), "hadron-host-state.json")
+	if err := os.WriteFile(path, []byte(fmt.Sprintf(`{"hostId":%q}`, hostID)), 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func (m moveMachine) bind(t *testing.T) {
@@ -178,20 +189,25 @@ func (m moveMachine) bind(t *testing.T) {
 }
 
 type moveProcs struct {
-	agents   int
-	stopped  []string
-	launched []hostpoller.OrcaLaunchSpec
-	bindAs   func()
+	agents int
+	// platformPollers are running `team host run` processes with no --config.
+	platformPollers []int
+	stopped         []string
+	launched        []hostpoller.OrcaLaunchSpec
+	bindAs          func()
 }
 
 func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
 	t.Helper()
 	p := &moveProcs{agents: 1}
 	oc, os_, ol, oi, opoll, orun, oplat, oown := hostMoveCensus, hostMoveStop, hostMoveLaunch, hostMoveCallerInside, hostMovePoll, orcaRunner, hostMovePlatform, hostMoveOwners
+	opp := hostMovePlatformPollers
 	t.Cleanup(func() {
 		hostMoveCensus, hostMoveStop, hostMoveLaunch, hostMoveCallerInside, hostMovePoll, orcaRunner, hostMovePlatform, hostMoveOwners = oc, os_, ol, oi, opoll, orun, oplat, oown
+		hostMovePlatformPollers = opp
 	})
 	hostMovePlatform, hostMovePoll = "linux", time.Millisecond
+	hostMovePlatformPollers = func() []int { return p.platformPollers }
 	hostMoveCensus = func(context.Context, string) (int, error) { return p.agents, nil }
 	hostMoveCallerInside = func(string) (bool, error) { return false, nil }
 	hostMoveOwners = func(context.Context, string) ([]hostpoller.AgentTerminal, error) {
@@ -324,8 +340,11 @@ func TestHostMoveRefusesBeforeAnyWrite3784(t *testing.T) {
 		platform func(*movePlatform)
 		args     []string
 		unbound  bool
-		code     int
-		says     string
+		// registeredAs, when set, replaces the host id the --config poller saved.
+		registeredAs   []string
+		platformPoller bool
+		code           int
+		says           string
 	}{
 		"staffing source HOST":    {platform: func(p *movePlatform) { p.source = "HOST" }, args: []string{"--yes"}, code: exitcode.Conflict, says: "not SERVER"},
 		"session ended":           {platform: func(p *movePlatform) { p.ended = true }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has ended"},
@@ -335,6 +354,10 @@ func TestHostMoveRefusesBeforeAnyWrite3784(t *testing.T) {
 		"target host not live":    {platform: func(p *movePlatform) { p.offline, p.trees = true, []string{"repo/iris"} }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has not checked in"},
 		"--to is --from":          {args: []string{"--yes", "--to", "orca1"}, code: exitcode.Usage, says: "name the same host"},
 		"workdir not from --repo": {args: []string{"--yes", "--repo", "o/other", "--workdir", "repo/new"}, code: exitcode.Usage, says: "--workdir"},
+		// cli#3784: a source that runs from the platform may not report the worker once unassigned.
+		"--config never registered":     {args: []string{"--yes"}, registeredAs: []string{""}, code: exitcode.Conflict, says: "--config"},
+		"--config registered elsewhere": {args: []string{"--yes"}, registeredAs: []string{"m9"}, code: exitcode.Conflict, says: "--config"},
+		"a poller with no --config":     {args: []string{"--yes"}, platformPoller: true, code: exitcode.Conflict, says: "no --config"},
 	} {
 		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true}
 		if tc.platform != nil {
@@ -345,7 +368,13 @@ func TestHostMoveRefusesBeforeAnyWrite3784(t *testing.T) {
 		if !tc.unbound {
 			source.bind(t)
 		}
+		if tc.registeredAs != nil {
+			source.registered(t, tc.registeredAs[0])
+		}
 		procs := seamMove(t, source.tree, stepIdle)
+		if tc.platformPoller {
+			procs.platformPollers = []int{4242}
+		}
 		_, err := runMove(t, srv.URL, append([]string{"--config", source.config}, tc.args...)...)
 		if err == nil || exitcode.FromError(err) != tc.code || !strings.Contains(err.Error(), tc.says) {
 			t.Fatalf("%s: exit %d err %v", name, exitcode.FromError(err), err)
