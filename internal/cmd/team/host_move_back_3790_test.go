@@ -142,8 +142,8 @@ func TestHostMoveBackFromAJoinedHost3790(t *testing.T) {
 	if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile"; got != want {
 		t.Fatalf("source writes = %q, want %q", got, want)
 	}
-	if len(w.procs.stopped) != 1 || w.procs.stopped[0] != w.source.tree {
-		t.Fatalf("stopped = %v", w.procs.stopped)
+	if stopped := w.procs.stoppedDirs(); len(stopped) != 1 || stopped[0] != w.source.tree {
+		t.Fatalf("stopped = %v", stopped)
 	}
 
 	before := len(w.ops())
@@ -229,8 +229,11 @@ func TestHostMoveBackKeepsAPersonsLeaveAlone3790(t *testing.T) {
 	}
 
 	// The target half, against that mark.
+	// The fake server may still be answering the source run's last requests.
+	w.platform.mu.Lock()
 	w.platform.assigned["m1"] = true
 	w.platform.ops = nil
+	w.platform.mu.Unlock()
 	reportAsSource(t, w)
 	w.procs.bindAs = func() { w.target.bind(t) }
 	if _, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes"); err != nil {
