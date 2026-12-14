@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -93,3 +94,25 @@ func (e decoratedTimeout) Error() string        { return string(e) }
 func (e decoratedTimeout) Timeout() bool        { return true }
 func (e decoratedTimeout) Temporary() bool      { return true }
 func (e decoratedTimeout) Is(target error) bool { return target == context.DeadlineExceeded }
+
+// OpError.Op and .Net are strings the error supplies: only the labels Go itself
+// sets are printed, on the timeout and the non-timeout branch (cli#3887 F1).
+func TestRedactErrOpErrorPrintsOnlyKnownLabels(t *testing.T) {
+	const raw = "http://h.example/p"
+	for name, tc := range map[string]struct {
+		op   *net.OpError
+		want string
+	}{
+		"marked op, timeout":   {&net.OpError{Op: "S3CRETop", Net: "tcp", Err: context.DeadlineExceeded}, "network tcp: i/o timeout"},
+		"marked net, timeout":  {&net.OpError{Op: "dial", Net: "S3CRETnet", Err: context.DeadlineExceeded}, "dial: i/o timeout"},
+		"marked op and net":    {&net.OpError{Op: "S3CRETop", Net: "S3CRETnet", Err: errors.New("x")}, "network: network error"},
+		"marked with an errno": {&net.OpError{Op: "S3CRETop", Net: "S3CRETnet", Err: syscall.ECONNREFUSED}, "network: connection refused"},
+		"known, proxy":         {&net.OpError{Op: "proxyconnect", Net: "tcp", Err: syscall.ECONNREFUSED}, "proxyconnect tcp: connection refused"},
+		"known, no network":    {&net.OpError{Op: "remote error", Err: errors.New("x")}, "remote error: network error"},
+	} {
+		got := RedactErr(&url.Error{Op: "Get", URL: raw, Err: tc.op}, raw).Error()
+		if want := raw + ": " + tc.want; got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}
