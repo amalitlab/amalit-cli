@@ -411,7 +411,7 @@ func TestPurgeTombstonesTerminalSafeText3557(t *testing.T) {
 // Every server string in the text report is neutralised, not only the ref: notes,
 // leftInPlace lines, the audit id and the kinds (security F1).
 func TestPurgeTombstonesEveryFieldTerminalSafe3557(t *testing.T) {
-	bad := `\u001b[31mX\r\nforged: line‮`
+	bad := `\u001b[31mX\r\nforged: line\u202e`
 	ref := "hrn:agent:acme.com:a"
 	resp := `{"data":{"purgeDeletedAgents":{"applied":true,"auditId":"` + bad + `","leftInPlace":["` + bad + `"],"notes":["` + bad + `"],
 	 "targets":[{"ref":"` + ref + `","agentId":"a1","agentUrn":null,"systemMemoryId":null,"systemMemoryUrn":null,"purgeable":true,"blockers":[],"removes":[{"kind":"` + bad + `","count":1}]}]}}}`
@@ -422,7 +422,7 @@ func TestPurgeTombstonesEveryFieldTerminalSafe3557(t *testing.T) {
 	if !strings.Contains(r.out, "Applied") || !strings.Contains(r.out, "note:") || !strings.Contains(r.out, "left in place:") {
 		t.Fatalf("the report was not rendered:\n%q", r.out)
 	}
-	for _, c := range []string{"\x1b", "\r", "‮"} {
+	for _, c := range []string{"\x1b", "\r", "\u202e"} {
 		if strings.Contains(r.out, c) {
 			t.Errorf("raw %q reached the terminal:\n%q", c, r.out)
 		}
