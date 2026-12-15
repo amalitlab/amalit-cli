@@ -24,8 +24,8 @@ func TestSpecNotAllowedInAgentMemoryIsUsage3961(t *testing.T) {
 		args []string
 		ops  map[string]string
 	}{
-		{"node update", []string{"node", "update", nodeURN, "--tags", "spec"}, map[string]string{
-			"ResolveUrn": resolveNodeJSON, "GetNode": `{"data":{"node":` + nodeDetailJSON + `}}`, "UpdateNode": specNotAllowedRefusal3961()}},
+		{"node update", []string{"node", "update", nodeURN, "--role", "spec"}, map[string]string{
+			"ResolveUrn": resolveNodeJSON, "GetNode": `{"data":{"node":` + nodeDetailJSON + `}}`, "UpdateNode": specNotAllowedRefusal3961(), "UpdateSpecNode": specNotAllowedRefusal3961()}},
 		{"agent clone", []string{"agent", "clone", "source", "--to", "org"}, map[string]string{
 			"CloneAgentWithGrantReport": specNotAllowedRefusal3961()}},
 		{"agent clone legacy", []string{"agent", "clone", "source", "--to", "org"}, map[string]string{
