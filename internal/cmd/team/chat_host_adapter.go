@@ -108,6 +108,9 @@ func preparePostHostDelivery(f *cmdutil.Factory) postHostDeliveryPreparer {
 func newPostHostDeliverer(srv delivery.Server, cfg *hostpoller.Config, state *hostpoller.State) *delivery.Deliverer {
 	d := delivery.New(srv, orcaterm.NewClient(orcaterm.Exec(cfg.Delivery.OrcaBin, orcaterm.CallTimeout)), cfg.DeliveryStateDir())
 	d.Registered = func() delivery.Registered { return cfg.Registered(state) }
+	// cli#3902: the unmatched row is the poller's to keep. This one-shot pass
+	// would start a new episode on every post and replace the poller's entry.
+	d.Unrecognized = nil
 	return d
 }
 

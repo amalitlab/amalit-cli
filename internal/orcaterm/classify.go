@@ -41,6 +41,9 @@ type Observation struct {
 	Detail string
 }
 
+// UnmatchedPrefix opens a Detail that names the unmatched screen row.
+const UnmatchedPrefix = "could not match: "
+
 func held(family string) Observation {
 	return Observation{Status: ts.Locked, Prompt: ts.PromptUnknown, Reason: ts.Unrecognized, Family: family}
 }
@@ -128,7 +131,7 @@ func Classify(t Terminal, sc *Screen, now time.Time) Observation {
 	obs.LastTurnAt = LastTurnAt(sc, family, now)
 	if obs.Reason == ts.Unrecognized {
 		if line := UnmatchedLine(sc.Tail, family); line != "" {
-			obs.Detail = "could not match: " + line
+			obs.Detail = UnmatchedPrefix + line
 		}
 	}
 	return obs
