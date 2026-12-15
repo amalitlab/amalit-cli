@@ -282,7 +282,8 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// so a draft, a new turn, or a burst of output that has already ended
 	// can appear after the first read. The same terminal must still be
 	// bound to the worker and hold an empty input at an idle prompt.
-	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, r, &evidence{})
+	ev := &evidence{seen: map[string]*orcaterm.Screen{}}
+	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, r, ev)
 	// A terminal not found comes back as the zero value, which never has
 	// the handle checked, so the one comparison covers both.
 	if term2.Handle != term.Handle {
@@ -291,15 +292,17 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	if v, ok := stallScreenVerdict(sc2, family2, d.Now()); !ok {
 		return record(v, idle, term.Handle)
 	}
-	// The activity stamp is then taken from a list alone, made AFTER that
-	// screen read, so output that ended during the read shows in it. It
-	// reads no screen: every screen this check reads is judged, and none
-	// is read after the stamp it sends on. Only a change after this list is
-	// left, the one window no sequence of reads closes without an atomic
-	// terminal operation. A change is a final hold; the record already says
-	// nothing is typed twice.
-	term3, ok := d.relist(ctx, term2)
-	if !ok {
+	// The activity stamp is then taken from a list made AFTER that screen
+	// read, so output that ended during the read shows in it. That pass
+	// reads no screen: every screen this check reads is judged, and none is
+	// read after the stamp it sends on. It still runs every other recipient
+	// check (binding, one agent only, a writable row) on the new list. Only
+	// a change after this list is left, the one window no sequence of reads
+	// closes without an atomic terminal operation. A change is a final hold;
+	// the record already says nothing is typed twice.
+	ev.noReads = true
+	term3, _, _, _, _ := d.recipientTerminal(ctx, l, r, ev)
+	if term3.Handle != term.Handle || term3.IncarnationID != term2.IncarnationID {
 		return record(StallHeldUnknown, idle, term.Handle)
 	}
 	last3, ok3 := outputStamp(term3.LastOutputAt)
@@ -324,26 +327,6 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 		return record(StallHeldUnconfirmed, idle, term.Handle)
 	}
 	return record(StallWoken, idle, term.Handle)
-}
-
-// relist lists fresh, reading no screen, and returns t's row when it is
-// still the same process in the same worktree and can still take a line.
-func (d *Deliverer) relist(ctx context.Context, t orcaterm.Terminal) (orcaterm.Terminal, bool) {
-	list := d.Orca.List
-	if fl, ok := d.Orca.(freshLister); ok {
-		list = fl.ListFresh
-	}
-	terms, err := list(ctx)
-	if err != nil {
-		return orcaterm.Terminal{}, false
-	}
-	for _, now := range terms {
-		if now.Handle == t.Handle {
-			return now, now.Connected && now.Writable &&
-				now.WorktreePath == t.WorktreePath && now.IncarnationID == t.IncarnationID
-		}
-	}
-	return orcaterm.Terminal{}, false
 }
 
 // stallScreenVerdict judges one screen: ok is true only for an empty input
