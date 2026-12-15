@@ -48,9 +48,13 @@ type fakeOrca struct {
 	listErr  error
 	onSend   func()
 	onRead   func()
+	onList   func()
 }
 
 func (f *fakeOrca) List(context.Context) ([]orcaterm.Terminal, error) {
+	if hook := f.onList; hook != nil {
+		hook()
+	}
 	return f.terms, f.listErr
 }
 

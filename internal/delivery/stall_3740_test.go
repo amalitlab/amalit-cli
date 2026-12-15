@@ -397,3 +397,38 @@ func TestStallNoScreenReadFollowsTheSendingStamp3740(t *testing.T) {
 		})
 	}
 }
+
+// Who the terminal belongs to is checked again on the last listing, not only
+// its row (LOCAL delta F1 at 20720dd0): a rebound worktree, or a second agent
+// in it, holds. A terminal whose screen this check never read holds too.
+func TestStallRecipientChangedAtTheLastListingTypesNothing3740(t *testing.T) {
+	second := func(h *harness, identity *string) {
+		other := h.orca.terms[0]
+		other.Handle, other.AgentIdentity = "term_two", identity
+		h.orca.terms = append(append([]orcaterm.Terminal{}, h.orca.terms...), other)
+		h.orca.screens["term_two"] = []*orcaterm.Screen{screen(claudeIdle)}
+	}
+	claude := "claude"
+	for name, change := range map[string]func(h *harness){
+		"the worktree is bound to another worker": func(h *harness) { h.bound[h.tree] = "w-other" },
+		"a second agent appears":                  func(h *harness) { second(h, &claude) },
+		"a terminal never read appears":           func(h *harness) { second(h, nil) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			h.quietFor(30 * time.Minute)
+			lists := 0
+			h.orca.onList = func() {
+				lists++
+				if lists == 3 {
+					change(h)
+				}
+			}
+			h.wantVerdict(h.verifyStall("alarm-1", false), StallHeldUnknown, false)
+			h.wantNoSend()
+			if lists != 3 {
+				t.Fatalf("listed %d times", lists)
+			}
+		})
+	}
+}
