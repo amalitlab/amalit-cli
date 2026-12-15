@@ -7,6 +7,7 @@ package team
 // without the worker session, as for the other manager writes.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -34,6 +35,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/hadron-memory/hadron-cli/internal/terminalstatus"
 )
 
 // A --from host that takes its workers from the platform (no --config there) is
@@ -103,7 +105,7 @@ var (
 	hostMovePoll     = 2 * time.Second
 	hostMoveOwners   = hostpoller.WorktreeAgentTerminals
 	// hostMoveAtShell reports whether only its own shell runs in front in a terminal.
-	hostMoveAtShell = func(string) (bool, error) { return false, nil }
+	hostMoveAtShell = hostpoller.TerminalAtShell
 )
 
 type hostMoveOptions struct {
@@ -134,8 +136,11 @@ none: leave --config out there, as a --from host (JOINED SOURCE below) or as a
    so no host relaunches it; assigns the target (one that does not have the
    worker yet is waited for until it registers the worker, and only then given
    the worktree; PLATFORM TARGET below); checks the agent is still idle and
-   stops it; and checks that no agent is left in the worktree. Only then does
-   it print a receipt. An agent that is not idle before the first write changes
+   stops it; checks that no agent is left in the worktree; and closes the
+   stopped agent's terminal if its last screen is still up there, which this
+   host would report as a locked agent. A terminal that shows a shell prompt is
+   left open, and one in which anything but its own shell runs is never closed:
+   the run then fails (exit 5). Only then does it print a receipt. An agent that is not idle before the first write changes
    nothing.
    This host STAYS assigned, with its agent stopped and the mark set, until the
    target run takes over: a host reports only the workers it is assigned, and
@@ -521,6 +526,9 @@ func callerRunsIn(dir string) (bool, error) {
 }
 
 type hostMover struct {
+	// agentTabs are the terminals the source agent was proven idle in.
+	agentTabs []string
+
 	f      *cmdutil.Factory
 	o      hostMoveOptions
 	cfg    *hostpoller.Config
@@ -708,7 +716,9 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 		WaitIdle: m.waitIdle,
 		Stop:     hostMoveStop,
 		Census:   hostMoveCensus,
-		Now:      func() string { return time.Now().UTC().Format(time.RFC3339) },
+
+		ClearStopped: m.clearStopped,
+		Now:          func() string { return time.Now().UTC().Format(time.RFC3339) },
 	}
 }
 
@@ -1028,14 +1038,7 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 	if err != nil || n == 0 {
 		return err // nothing runs there: an earlier run already stopped it
 	}
-	bin := m.cfg.OrcaLaunch.OrcaBin
-	if bin == "" {
-		bin = m.cfg.Delivery.OrcaBin
-	}
-	if bin == "" {
-		bin = "orca"
-	}
-	orca := orcaterm.NewClient(orcaRunner(bin))
+	orca := orcaterm.NewClient(orcaRunner(m.orcaBin()))
 	ctx, cancel := context.WithTimeout(ctx, m.o.idleTimeout)
 	defer cancel()
 	quiet := 0
@@ -1056,6 +1059,7 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 			quiet = 0
 		}
 		if quiet >= 2 {
+			m.agentTabs = handles
 			return nil
 		}
 		select {
@@ -1104,6 +1108,115 @@ func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) ([]strin
 		}
 	}
 	return handles, nil
+}
+
+func (m *hostMover) orcaBin() string {
+	return cmp.Or(m.cfg.OrcaLaunch.OrcaBin, m.cfg.Delivery.OrcaBin, "orca")
+}
+
+// clearReads is how many times clearStopped looks before it gives up, and
+// clearSettled how many it lets a tab settle before closing it: a shell takes a
+// moment to draw its prompt, and Orca to drop the agent it named.
+const (
+	clearReads   = 10
+	clearSettled = 3
+)
+
+// clearStopped closes the terminals in which the stopped agent's screen is
+// still up, with no agent in dir. Such a screen reads locked to the host's
+// health sweep, and the target run refuses a source that reports that
+// (hadron-cli#3903). A tab that went with its agent, or that shows a shell
+// prompt, needs nothing. One in which anything but its own shell may run is
+// never closed.
+func (m *hostMover) clearStopped(ctx context.Context, dir string) error {
+	orca := orcaterm.NewSweepClient(orcaRunner(m.orcaBin()))
+	why := ""
+	for read := 1; ; read++ {
+		left, others, err := m.stoppedScreens(ctx, orca, dir)
+		if err != nil {
+			return err
+		}
+		if len(left) == 0 {
+			for _, h := range others {
+				_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: terminal %s in the source worktree shows neither a shell prompt nor an agent, so it was left; if the target run says an agent runs on the source host, close it\n", output.SafeCell(h))
+			}
+			return nil
+		}
+		if read > clearReads {
+			return exitcode.Newf(exitcode.Conflict, "the stopped agent's screen is still up in terminal %s and something may still run there, so it was not closed and no receipt was written: the source host would report it as a locked agent%s. End what runs there", output.SafeCell(left[0].Handle), why)
+		}
+		if read >= clearSettled {
+			for _, t := range left {
+				err := closeStopped(ctx, orca, dir, t)
+				if errors.Is(err, errAgentReturned) {
+					return exitcode.New(exitcode.Conflict, err)
+				}
+				// A census is refused when a process ends under it; the next
+				// look takes another.
+				if why = ""; err != nil {
+					why = " (" + output.SafeLine(err.Error(), 300) + ")"
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(hostMovePoll):
+		}
+	}
+}
+
+var errAgentReturned = errors.New("an agent runs in the source worktree again, so the target must not resume")
+
+// closeStopped closes t if only its own shell runs there; otherwise the caller
+// looks again. A failed close shows as the terminal still being there.
+func closeStopped(ctx context.Context, orca *orcaterm.Client, dir string, t orcaterm.Terminal) error {
+	if t.Identity() != "" {
+		return nil
+	}
+	if atShell, err := hostMoveAtShell(t.Handle); err != nil || !atShell {
+		return err
+	}
+	// Last, so an agent started since the stop is seen.
+	n, err := hostMoveCensus(ctx, dir)
+	if err != nil {
+		return err
+	}
+	if n != 0 {
+		return errAgentReturned
+	}
+	_ = orca.CloseTerminal(ctx, t.Handle)
+	return nil
+}
+
+// stoppedScreens are dir's terminals that would not be reported as without an
+// agent: those the stopped agent ran in, that show one or that Orca names one in,
+// and the others.
+func (m *hostMover) stoppedScreens(ctx context.Context, orca *orcaterm.Client, dir string) (left []orcaterm.Terminal, others []string, err error) {
+	terms, err := orca.List(ctx)
+	if err != nil {
+		return nil, nil, exitcode.Newf(exitcode.Conflict, "Orca's terminals could not be listed, so it is not known whether the stopped agent's screen is still up: %v", err)
+	}
+	want, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, t := range terms {
+		got, err := filepath.EvalSymlinks(t.WorktreePath)
+		if err != nil || got != want {
+			continue
+		}
+		sc := orca.ReadScreen(ctx, t.Handle)
+		if orcaterm.Classify(t, sc, time.Now()).Status == terminalstatus.Dark {
+			continue
+		}
+		if slices.Contains(m.agentTabs, t.Handle) || t.Identity() != "" || orcaterm.ScreenAgentFamily(sc) != "" {
+			left = append(left, t)
+		} else {
+			others = append(others, t.Handle)
+		}
+	}
+	return left, others, nil
 }
 
 func (m *hostMover) targetDeps() hostmove.TargetDeps {

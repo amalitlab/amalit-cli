@@ -46,3 +46,45 @@ func terminalOwner(stat string, environ []byte) string {
 	}
 	return ""
 }
+
+// TerminalAtShell reports whether the terminal's own shell, and nothing else,
+// runs in its foreground. False when that cannot be shown.
+func TerminalAtShell(handle string) (bool, error) {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return false, err
+	}
+	found := false
+	for _, e := range entries {
+		if _, err := strconv.Atoi(e.Name()); err != nil {
+			continue
+		}
+		proc := "/proc/" + e.Name()
+		environ, eerr := os.ReadFile(proc + "/environ") // #nosec G304
+		stat, serr := os.ReadFile(proc + "/stat")       // #nosec G304
+		if eerr != nil || serr != nil || handle == "" || terminalOwner(string(stat), environ) != handle {
+			continue
+		}
+		if !isTerminalShell(string(stat)) {
+			return false, nil
+		}
+		found = true
+	}
+	return found, nil
+}
+
+// isTerminalShell: a /proc/<pid>/stat line of a shell that leads its session,
+// as the one Orca starts in a terminal does and a script run in it does not.
+func isTerminalShell(stat string) bool {
+	open, end := strings.IndexByte(stat, '('), strings.LastIndexByte(stat, ')')
+	if open < 1 || end < open {
+		return false
+	}
+	switch strings.TrimPrefix(stat[open+1:end], "-") {
+	case "bash", "zsh", "fish", "sh", "dash", "ksh":
+	default:
+		return false
+	}
+	f := strings.Fields(stat[end+1:])
+	return len(f) > 3 && f[3] == strings.TrimSpace(stat[:open])
+}

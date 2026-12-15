@@ -29,7 +29,8 @@ that is already open. So the one command has two halves, chosen by
    process of one of those terminals (the `ORCA_TERMINAL_HANDLE` Orca put in
    its environment), so a screen is never evidence for a process it does not
    belong to; stops the worktree's agent processes; and takes the strict process
-   census the relaunch uses. Only a census of zero prints the receipt.
+   census the relaunch uses. With a census of zero it clears the stopped
+   agent's screen (below) and prints the receipt.
 
 A run that stopped nothing takes its own target assignment off again, then its
 mark. After the stop both stay, for the target run.
@@ -110,6 +111,34 @@ the joined source run itself.
   that restores it; the repeat then replaces the older run's mark with its own,
   since no target run would clear that one. A version 2 receipt of a `--config`
   source reads as a joined source's, so an older target CLI completes it too.
+
+## The stopped agent's tab (cli#3903)
+
+The health sweep judges a terminal by its screen. QA's stand-in agent left its
+idle screen up when it was stopped, the sweep reported `locked/unrecognized`,
+and the target run refused. Real agents, stopped the same way
+(`internal/orcaterm/testdata/stopped-agent-3903`):
+
+| Started by | Stopped by | The tab |
+|---|---|---|
+| the host poller (the agent replaces the shell) | SIGTERM or SIGKILL | gone |
+| typed into a shell, Codex or fullscreen Claude Code | SIGTERM | a shell prompt: `bare_shell` |
+| typed into a shell, inline Claude Code (`tui: default`) | SIGTERM | its screen stays: `locked` |
+| typed into a shell, either | SIGKILL, after 5 s without an answer | its screen stays: `locked` |
+
+So the source run, after a census of zero and before the receipt, closes a
+terminal of the worktree that the agent ran in (step 4's proof names it) or that
+still shows an agent, unless it reads as a shell. It gives the tab three looks
+to settle, and closes it only if Orca names no agent in it, its own shell is the
+foreground process (`/proc`, by the `ORCA_TERMINAL_HANDLE` in its environment),
+and one more census is still zero. Otherwise it looks again, and after ten looks
+fails without a receipt; the worker stays held and assigned, and the run is
+repeated. A background job of that shell ends with the terminal. A terminal that
+shows neither a prompt nor an agent is somebody's own: it is left and named.
+
+The target's rule is unchanged: a source that reports `locked` is refused. The
+sweep's reading is unchanged too, since a screen alone can not tell a dead agent
+from a live one.
 
 ## A platform-run source is refused with `--config`
 

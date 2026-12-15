@@ -162,10 +162,10 @@ func (w *toPlatformWorld) targetRun(t *testing.T, receipt string) string {
 }
 
 // sourceThenTarget runs the source step, and the target step while it runs.
-func (w *toPlatformWorld) sourceThenTarget(t *testing.T, sourceArgs ...string) (targetOut string) {
+func (w *toPlatformWorld) sourceThenTarget(t *testing.T) (targetOut string) {
 	t.Helper()
 	receiptPath := filepath.Join(t.TempDir(), "r.json")
-	args := w.sourceArgs(append([]string{"--repo", "owner/repo", "--receipt-out", receiptPath, "--yes"}, sourceArgs...)...)
+	args := w.sourceArgs("--repo", "owner/repo", "--receipt-out", receiptPath, "--yes")
 	if !w.platform.joined {
 		if _, err := w.run(args...); err != nil {
 			t.Fatalf("source: %v (%s)", err, w.platform.log())

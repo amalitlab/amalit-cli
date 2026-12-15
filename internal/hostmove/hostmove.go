@@ -124,7 +124,11 @@ type SourceDeps struct {
 	Stop     func(ctx context.Context, dir string) error
 	// Census counts the agents in dir; an incomplete read is an error.
 	Census func(ctx context.Context, dir string) (int, error)
-	Now    func() string
+	// ClearStopped leaves dir's terminals so that the source's own reports say
+	// no agent runs there, once the census has found none (hadron-cli#3903).
+	// It refuses while an agent may still run.
+	ClearStopped func(ctx context.Context, dir string) error
+	Now          func() string
 	// Hold keeps the platform from relaunching the worker on any host; release
 	// undoes only what this command set.
 	Hold func(ctx context.Context, sessionID string) (release func(context.Context) error, err error)
@@ -393,7 +397,10 @@ func stopAndCensus(ctx context.Context, dir string, d SourceDeps) error {
 	if n != 0 {
 		return errors.Join(stopErr, refuse(Conflict, "an agent still runs in the source worktree, so the target must not resume"))
 	}
-	return nil
+	if d.ClearStopped == nil {
+		return nil
+	}
+	return d.ClearStopped(ctx, dir)
 }
 
 // stillEmpty refuses a target worktree that gained a binding or an agent. stale

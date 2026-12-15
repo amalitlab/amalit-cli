@@ -7,6 +7,7 @@ package team
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -87,6 +88,25 @@ func TestHostMoveRepeatClosesTheTabAnEarlierRunLeft3903(t *testing.T) {
 	}
 }
 
+// A census refused because a process ended under it is taken again.
+func TestHostMoveTakesARefusedCensusAgainBeforeClosing3903(t *testing.T) {
+	w := newToPlatformWorld(t, false)
+	w.leaveTab(stoppedScreen(t, "claude-killed"), true)
+	census, after := hostMoveCensus, 0
+	hostMoveCensus = func(ctx context.Context, dir string) (int, error) {
+		if len(w.procs.stoppedDirs()) > 0 {
+			if after++; after == 2 {
+				return 0, errors.New("census identity unavailable")
+			}
+		}
+		return census(ctx, dir)
+	}
+	w.sourceThenTarget(t)
+	if got := w.procs.closedTabs(); !slices.Equal(got, []string{closedIris}) || after < 3 {
+		t.Fatalf("closed %q after %d", got, after)
+	}
+}
+
 // Nothing is closed, and no receipt is written, while an agent or anything else
 // may run in the tab.
 func TestHostMoveClosesNoTabSomethingMayRunIn3903(t *testing.T) {
@@ -143,6 +163,16 @@ func TestHostMoveLeavesATabThatShowsNoAgent3903(t *testing.T) {
 	}
 	if !strings.Contains(errOut.String(), "term_iris") {
 		t.Fatalf("the tab is not named: %s", errOut)
+	}
+}
+
+// The terminal the run saw its agent in is closed whatever is left on its screen.
+func TestHostMoveClosesTheAgentsOwnTabWhateverItShows3903(t *testing.T) {
+	w := newToPlatformWorld(t, false)
+	w.leaveTab([]string{"^C^C garbled"}, true)
+	w.sourceThenTarget(t)
+	if got := w.procs.closedTabs(); !slices.Equal(got, []string{closedIris}) {
+		t.Fatalf("closed %q", got)
 	}
 }
 
