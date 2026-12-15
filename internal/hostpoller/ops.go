@@ -531,6 +531,7 @@ func (p *Poller) forgetAgent(op Operation) {
 	delete(p.agentTrees, op.WorkerID)
 	delete(p.agentIDs, op.WorkerID)
 	delete(p.agentSessions, op.WorkerID)
+	delete(p.agentIncarnations, op.WorkerID)
 	p.mu.Unlock()
 	// The confirmed stop ends the launch's hold on its group number too
 	// (it reaps the leader it had kept unreaped); an unconfirmed one
@@ -592,7 +593,16 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 	stop := w.stopsOnEnd(op.IssuedBy)
 	note := ""
 	prompted := false
-	if len(w.End) > 0 {
+	// hadron-cli#3948: a platform host's worker has no end argv and no stop_on_end; its prompt is the built-in
+	// one and its stop follows the lifecycle the platform serves (end_platform.go).
+	platform := p.platformEnd(w)
+	if platform {
+		life := p.endLifecycle(ctx, op.WorkerID)
+		stop = life.stops
+		var typedNote string
+		prompted, typedNote = p.typeBuiltinEnd(ctx, op, ref, w, agent, session, life)
+		note = typedNote + life.note
+	} else if len(w.End) > 0 {
 		dir, resolved := "", true
 		if t, ok := p.agentWorktree(op.WorkerID); ok {
 			dir = p.config().WorktreePath(t)
@@ -615,16 +625,26 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		wait = w.stopWait()
 	}
 	reason := fmt.Sprintf("the session did not end within %s%s", wait, note)
-	if stop && !prompted {
+	if stop && !prompted && !platform {
 		// Nobody was asked to end the session, so there is nothing to wait
 		// for: the stop is immediate.
 		wait = 0
 		reason = "the worker was not asked to end its session" + note
 	}
+	if platform {
+		// Nothing has read the session yet: no claim about it until a fresh read does (zero waits included).
+		reason = fmt.Sprintf("the host did not read whether the session ended within %s%s", wait, note)
+	}
 	var done <-chan struct{}
 	if agent != nil {
 		done = agent.Done()
 	}
+	if platform && !prompted {
+		// A prompt that was not typed asked nobody to end anything, so the agent's exit says nothing about the
+		// session: the full wait, then the fresh read (#3948, ruled by the coordinator on LOCAL F2).
+		done = nil
+	}
+	exited, ranOut := "", false
 	if wait > 0 {
 		timer := time.NewTimer(wait)
 		defer timer.Stop()
@@ -633,10 +653,45 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 			return
 		case <-done:
 			reason = "the agent process exited (" + agent.ExitDetail() + ") without its session ending" + note
+			exited = "the agent process exited (" + agent.ExitDetail() + ")"
+			if platform {
+				// The host has not read the session: no claim about it until the fresh read does.
+				reason = exited + note
+			}
 		case <-timer.C:
+			ranOut = true
+			if platform {
+				reason = fmt.Sprintf("the host did not read whether the session ended within %s%s", wait, note)
+			}
 		}
 	} else if ctx.Err() != nil {
 		return
+	}
+	if platform && stop {
+		// The session is not read from the wait: a fresh read decides (cor:agt:050:10, #3948).
+		d := p.endStopDecision(ctx, op.WorkerID, session)
+		switch d.session {
+		case endSessionEnded:
+			reason = "the session ended" + note
+		case endSessionOpen:
+			if ranOut {
+				reason = fmt.Sprintf("the session did not end within %s%s", wait, note)
+			} else if exited != "" {
+				reason = exited + " without its session ending" + note
+			}
+		case endSessionReplaced:
+			reason = "the worker has another open session than the one this end names" + note
+		case endSessionUnknown:
+			reason = "whether the session ended could not be verified"
+			if exited != "" {
+				reason += "; " + exited
+			}
+			reason += note
+		}
+		if !d.stop {
+			reason += "; its process was left running: " + d.left
+		}
+		stop = d.stop
 	}
 	// cli#2201 C10: a short-lived worker whose end finds no agent. Only the
 	// strict census can say so; its answer is the reason's first word, which
@@ -862,12 +917,20 @@ func (p *Poller) trackAgent(workerID, token string, a Agent, tool ...string) {
 	// exited on its own leaves its session behind, and this launch must not
 	// inherit it (its own start or reset records the one it serves).
 	delete(p.agentSessions, workerID)
+	delete(p.agentIncarnations, workerID)
 	if hasID {
 		p.agentIDs[workerID] = id
 	} else {
 		delete(p.agentIDs, workerID)
 	}
 	p.mu.Unlock()
+	if inc := p.launchIncarnation(a); inc != "" {
+		p.mu.Lock()
+		if p.agents[workerID] == a {
+			p.agentIncarnations[workerID] = inc
+		}
+		p.mu.Unlock()
+	}
 	start := ""
 	if hasID {
 		start = id.StartTime

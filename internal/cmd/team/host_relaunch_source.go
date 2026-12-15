@@ -18,6 +18,7 @@ import (
 type desiredRow interface {
 	GetWorkerId() string
 	GetFamily() string
+	GetLifecycle() gen.AgentLifecycle
 	GetDesired() *gen.DesiredRunState
 	GetReason() gen.DesiredStateReason
 	GetOpenSessionId() *string
@@ -26,7 +27,7 @@ type desiredRow interface {
 
 // rowFromDesired copies one desired row into its hostpoller shape.
 func rowFromDesired(row desiredRow) hostpoller.RelaunchWorker {
-	worker := hostpoller.RelaunchWorker{WorkerID: row.GetWorkerId(), Family: row.GetFamily(), Reason: string(row.GetReason()), Worktrees: append([]string{}, row.GetWorktrees()...)}
+	worker := hostpoller.RelaunchWorker{WorkerID: row.GetWorkerId(), Family: row.GetFamily(), Lifecycle: string(row.GetLifecycle()), Reason: string(row.GetReason()), Worktrees: append([]string{}, row.GetWorktrees()...)}
 	if row.GetDesired() != nil {
 		worker.Desired = string(*row.GetDesired())
 	}

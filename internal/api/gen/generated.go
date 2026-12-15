@@ -68590,6 +68590,8 @@ type HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState struct {
 	WorkerId string `json:"workerId"`
 	// The model family the host registered the worker to run as.
 	Family string `json:"family"`
+	// The lifecycle of the worker's Agent.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// RUNNING or STOPPED; null exactly when reason is LEAVE_ALONE or SWEEP_OFF, where nothing is desired and a reader acts on nothing.
 	Desired *DesiredRunState   `json:"desired"`
 	Reason  DesiredStateReason `json:"reason"`
@@ -68607,6 +68609,11 @@ func (v *HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState) GetWorke
 // GetFamily returns HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState.Family, and is useful for accessing the field via an interface.
 func (v *HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState) GetFamily() string {
 	return v.Family
+}
+
+// GetLifecycle returns HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState.Lifecycle, and is useful for accessing the field via an interface.
+func (v *HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState) GetLifecycle() AgentLifecycle {
+	return v.Lifecycle
 }
 
 // GetDesired returns HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState.Desired, and is useful for accessing the field via an interface.
@@ -68803,6 +68810,8 @@ type HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState struct {
 	WorkerId string `json:"workerId"`
 	// The model family the host registered the worker to run as.
 	Family string `json:"family"`
+	// The lifecycle of the worker's Agent.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// RUNNING or STOPPED; null exactly when reason is LEAVE_ALONE or SWEEP_OFF, where nothing is desired and a reader acts on nothing.
 	Desired *DesiredRunState   `json:"desired"`
 	Reason  DesiredStateReason `json:"reason"`
@@ -68820,6 +68829,11 @@ func (v *HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState) GetWorkerI
 // GetFamily returns HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState.Family, and is useful for accessing the field via an interface.
 func (v *HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState) GetFamily() string {
 	return v.Family
+}
+
+// GetLifecycle returns HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState.Lifecycle, and is useful for accessing the field via an interface.
+func (v *HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState) GetLifecycle() AgentLifecycle {
+	return v.Lifecycle
 }
 
 // GetDesired returns HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState.Desired, and is useful for accessing the field via an interface.
@@ -186797,6 +186811,7 @@ query HostRelaunchSnapshot ($appRef: String!, $hostId: String!) {
 		workers {
 			workerId
 			family
+			lifecycle
 			desired
 			reason
 			openSessionId
@@ -186898,6 +186913,7 @@ query HostRelaunchWorker ($appRef: String!, $hostId: String!, $worker: String!) 
 		workers {
 			workerId
 			family
+			lifecycle
 			desired
 			reason
 			openSessionId
