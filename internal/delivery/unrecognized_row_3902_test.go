@@ -292,3 +292,19 @@ func TestUnrecognizedPassWithoutARow3902(t *testing.T) {
 		t.Fatalf("row %q: the episode was not kept open", got)
 	}
 }
+
+// A wake with no busy deadline on an unproven idle is held for want of it, and
+// the screen it was held on is still the unmatched one.
+func TestUnrecognizedTimingUnavailableHoldKeepsTheRow3902(t *testing.T) {
+	h := newHarness(t)
+	h.wakeServer()
+	h.show3902(odd3902(row3902))
+	o := h.d.DeliverWake(context.Background(), Wake{WorkerID: workerID, Proof: "proof", Reasons: []WakeReason{tick("tk", tickAt)},
+		DeliverAfter: h.now.Add(-time.Minute)}, h.r)
+	if o.Kind != Held || o.Reason != HoldTimingUnavailable {
+		t.Fatalf("outcome %+v", o)
+	}
+	if got := rows3902(h)[workerID].Row; got != row3902 {
+		t.Fatalf("row %q", got)
+	}
+}
