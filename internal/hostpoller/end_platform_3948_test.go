@@ -797,3 +797,20 @@ func TestPlatformEndTypesNothingWhenTheAgentIsGoneBeforeTheSend3948(t *testing.T
 	}
 	e.notTyped(t, e.run(t), "no longer running")
 }
+
+func TestTrackingRecordsNothingWhenTheProcessDiesDuringTheList3948(t *testing.T) {
+	// liveness is checked after the row is read, not before: a death during the list records nothing (LOCAL P2)
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.fx.p.mu.Lock()
+	delete(e.fx.p.agentIncarnations, "id-w-iris")
+	e.fx.p.mu.Unlock()
+	e.terms.incarnations = []string{"inc-7"}
+	e.terms.onList = func(int) { e.agent.dead.Store(true) }
+	e.fx.p.trackAgent("id-w-iris", "tree", e.agent)
+	e.fx.p.mu.Lock()
+	got := e.fx.p.agentIncarnations["id-w-iris"]
+	e.fx.p.mu.Unlock()
+	if got != "" {
+		t.Errorf("recorded %q though the process died during the list", got)
+	}
+}
