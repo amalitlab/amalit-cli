@@ -543,6 +543,9 @@ type hostMover struct {
 	server string
 	// sessionID is the moved session, known to a joined source once held.
 	sessionID string
+	// markAt is when the server says the mark this run set was written: what
+	// its own clear names. Empty where the set's answer was lost.
+	markAt string
 	// held: this run holds the worker and has not released it.
 	held bool
 	// platformTo: a target run on a host that takes its workers from the

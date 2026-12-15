@@ -107390,7 +107390,7 @@ type SetWorkerLeaveAloneInput struct {
 	// removes whatever mark is there; an explicit null is the same as omitting it. Sent with leaveAlone: true it is
 	// BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, so
 	// a mark, a clear and a new mark inside one millisecond share an "at", and a clear naming the first removes the last.
-	ExpectedLeaveAloneAt *string `json:"expectedLeaveAloneAt"`
+	ExpectedLeaveAloneAt *string `json:"expectedLeaveAloneAt,omitempty"`
 	LeaveAlone           bool    `json:"leaveAlone"`
 	// Optional, only when marking: why the sweep leaves this worker alone. At most 500 characters.
 	Reason *string `json:"reason,omitempty"`
@@ -201002,6 +201002,9 @@ mutation SetWorkerLeaveAlone ($input: SetWorkerLeaveAloneInput!, $instruction: A
 
 // Omitted reason is absent, never null. The server validates its bound and
 // whether it is meaningful for this marker change.
+// expectedLeaveAloneAt is sent only on a clear and names the mark it means
+// (hadron-server#6429): an omitted field is an unconditional clear, so a mark
+// must never carry it, not even as null.
 func SetWorkerLeaveAlone(
 	ctx_ context.Context,
 	client_ graphql.Client,
