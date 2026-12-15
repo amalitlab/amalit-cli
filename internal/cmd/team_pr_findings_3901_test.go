@@ -53,9 +53,10 @@ func prBindingReplies3901(op, reply string) map[string]string {
 }
 
 type run3901 struct {
-	out   string
-	calls map[string][]map[string]any
-	err   error
+	out     string
+	calls   map[string][]map[string]any
+	queries map[string]string
+	err     error
 }
 
 // runPR3901 serves each operation's replies in order; the last one repeats.
@@ -63,6 +64,7 @@ func runPR3901(t *testing.T, replies map[string][]string, args ...string) run390
 	t.Helper()
 	var mu sync.Mutex
 	calls := map[string][]map[string]any{}
+	queries := map[string]string{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			_, _ = io.WriteString(w, `{"capabilities":[]}`)
@@ -71,11 +73,13 @@ func runPR3901(t *testing.T, replies map[string][]string, args ...string) run390
 		var body struct {
 			OperationName string         `json:"operationName"`
 			Variables     map[string]any `json:"variables"`
+			Query         string         `json:"query"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		mu.Lock()
 		n := len(calls[body.OperationName])
 		calls[body.OperationName] = append(calls[body.OperationName], body.Variables)
+		queries[body.OperationName] = body.Query
 		mu.Unlock()
 		queue := replies[body.OperationName]
 		if len(queue) == 0 {
@@ -92,7 +96,7 @@ func runPR3901(t *testing.T, replies map[string][]string, args ...string) run390
 	err := root.Execute()
 	mu.Lock()
 	defer mu.Unlock()
-	return run3901{out: out.String(), calls: calls, err: err}
+	return run3901{out: out.String(), calls: calls, queries: queries, err: err}
 }
 
 func readinessArgs3901(extra ...string) []string {
@@ -163,6 +167,10 @@ func TestPRReadinessNamesUndisposedSeatFindings3901(t *testing.T) {
 				}
 			}
 
+			if q := got.queries["PRUndisposedSeats"]; !strings.Contains(q, "unresolvedFindings: true") {
+				t.Fatalf("the list is not narrowed to unresolved findings: %s", q)
+			}
+
 			got = runPR3901(t, first, args("--json")...)
 			if got.err != nil {
 				t.Fatal(got.err)
@@ -213,17 +221,35 @@ func TestPRNotReadyReadsNoFindings3901(t *testing.T) {
 // A failed extra read keeps the verdict and the exit code, and never prints a count.
 func TestPRReadinessCountReadFailureKeepsTheVerdict3901(t *testing.T) {
 	noResult := `{"id":"s1","handle":"AT0.7.1","result":null,"findingDispositions":{"total":0}}`
+	// A scalar the server left out or nulled decodes as zero or false unless the client looks.
+	task := func(findings, dispositions string) string {
+		return `{"id":"s1","handle":"AT0.7.1","result":{"findings":` + findings + `},"findingDispositions":` + dispositions + `}`
+	}
+	page := func(more string) string {
+		return `{"data":{"agentTasksPage":{` + more + `"items":[` + seatOne3901 + `]}}}`
+	}
+	counted := func(findings, dispositions string) map[string][]string {
+		return map[string][]string{"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(false, task(findings, dispositions))}}
+	}
 	cases := map[string]map[string][]string{
-		"build task refused":    {"PRBuildTask": {refusedReply3901}},
-		"build task not shown":  {"PRBuildTask": {`{"data":{"agentTask":null}}`}},
-		"list refused":          {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {refusedReply3901}},
-		"second page refused":   {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(true, seatOne3901), refusedReply3901}},
-		"no page object":        {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {`{"data":{"agentTasksPage":null}}`}},
-		"no items":              {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {`{"data":{"agentTasksPage":{"total":1,"hasMore":false,"items":null}}}`}},
-		"empty page, more left": {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(true)}},
-		"null item":             {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(false, "null")}},
-		"a task with no result": {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(false, noResult)}},
-		"never ends":            {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(true, seatOne3901)}},
+		"build task refused":     {"PRBuildTask": {refusedReply3901}},
+		"build task not shown":   {"PRBuildTask": {`{"data":{"agentTask":null}}`}},
+		"list refused":           {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {refusedReply3901}},
+		"second page refused":    {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(true, seatOne3901), refusedReply3901}},
+		"no page object":         {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {`{"data":{"agentTasksPage":null}}`}},
+		"no items":               {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {`{"data":{"agentTasksPage":{"total":1,"hasMore":false,"items":null}}}`}},
+		"empty page, more left":  {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(true)}},
+		"null item":              {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(false, "null")}},
+		"a task with no result":  {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(false, noResult)}},
+		"never ends":             {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(true, seatOne3901)}},
+		"no findings total":      counted(`{}`, `{"total":0}`),
+		"null findings total":    counted(`{"total":null}`, `{"total":0}`),
+		"no dispositions total":  counted(`{"total":2}`, `{}`),
+		"null dispositions":      counted(`{"total":2}`, `{"total":null}`),
+		"no hasMore":             {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {page("")}},
+		"null hasMore":           {"PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {page(`"hasMore":null,`)}},
+		"build task without id":  {"PRBuildTask": {`{"data":{"agentTask":{"appId":"app-id"}}}`}, "PRUndisposedSeats": {noneReply3901}},
+		"build task without app": {"PRBuildTask": {`{"data":{"agentTask":{"id":"build-id"}}}`}, "PRUndisposedSeats": {noneReply3901}},
 	}
 	for name, extra := range cases {
 		for _, verb := range []string{"readiness", "ready"} {
@@ -293,5 +319,13 @@ func TestPRReadinessDoesNotRepeatAnEmptyPage3901(t *testing.T) {
 	got := runPR3901(t, replies, readinessArgs3901()...)
 	if got.err != nil || len(got.calls["PRUndisposedSeats"]) != 1 {
 		t.Fatalf("%v %d requests", got.err, len(got.calls["PRUndisposedSeats"]))
+	}
+}
+
+// A refused ready call records nothing, so it reads no findings.
+func TestPRRefusedReadyReadsNoFindings3901(t *testing.T) {
+	got := runPR3901(t, map[string][]string{"PRReady": {refusedReply3901}}, readyArgs3901()...)
+	if got.err == nil || len(got.calls) != 1 || len(noticeLines3901(got.out)) != 0 {
+		t.Fatalf("%v %v %q", got.err, got.calls, got.out)
 	}
 }
