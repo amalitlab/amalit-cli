@@ -1,6 +1,7 @@
 package piihook
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -117,15 +118,20 @@ type List struct {
 
 // paths are the paths of c to record under l, and whether there is anything to
 // record at all: a listed tool that names no path is recorded without one. A
-// call that names several files gives one path each, once.
-func (l List) paths(c Call, pathOf func(string) string) (paths []string, record bool) {
+// call that names several files gives one path each, once. unchecked is how many
+// it did not get to before ctx ended.
+func (l List) paths(ctx context.Context, c Call, pathOf func(string) string) (paths []string, record bool, unchecked int) {
 	tool := slices.Contains(l.Entries, Entry{Kind: "TOOL", Pattern: c.Tool})
-	for _, raw := range c.Paths {
+	for i, raw := range c.Paths {
+		if ctx.Err() != nil {
+			unchecked = len(c.Paths) - i
+			break
+		}
 		p := pathOf(raw)
 		listed := tool || slices.ContainsFunc(l.Entries, func(e Entry) bool { return e.Kind == "PATH" && MatchPath(e.Pattern, p) })
 		if listed && !slices.Contains(paths, p) {
 			paths = append(paths, p)
 		}
 	}
-	return paths, tool || len(paths) > 0
+	return paths, tool || len(paths) > 0, unchecked
 }

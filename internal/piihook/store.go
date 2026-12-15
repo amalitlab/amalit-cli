@@ -27,6 +27,7 @@ const (
 
 // cache is the list last read, and the notices already given.
 type cache struct {
+	Server    string            `json:"server"`
 	AppID     string            `json:"appId"`
 	SessionID string            `json:"sessionId"`
 	List      *List             `json:"list"`
@@ -38,6 +39,7 @@ type cache struct {
 // queue is what could not be posted. At is when the access was recorded here;
 // it bounds the retry and is never sent.
 type queue struct {
+	Server   string    `json:"server"`
 	AppID    string    `json:"appId"`
 	WorkerID string    `json:"workerId"`
 	NextID   int       `json:"nextId"`
@@ -162,9 +164,13 @@ func (s store) changeCache(ctx context.Context, fn func(*cache)) {
 func (s store) changeQueue(ctx context.Context, fn func(*queue)) error {
 	return s.locked(ctx, func() error {
 		var q queue
-		if s.read(queueFile, &q) != nil {
+		if err := s.read(queueFile, &q); err != nil {
+			var io *fs.PathError
+			if errors.As(err, &io) {
+				return err // it may be readable the next time
+			}
 			q = queue{}
-			s.log("the queue file was unreadable and was discarded")
+			s.log("the queue file was damaged and was discarded")
 		}
 		fn(&q)
 		if q.empty() {

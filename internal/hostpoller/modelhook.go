@@ -261,7 +261,7 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 		}
 	}
 	groups, _ := hooks[h.event].([]any)
-	if hasToolHook(groups, h.command) {
+	if hasToolHook(groups, h) {
 		return nil, false, nil
 	}
 	entry := map[string]any{"type": "command", "command": h.command}
@@ -280,13 +280,17 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 	return out.Bytes(), true, nil
 }
 
-// hasToolHook reports whether a group already runs the command.
-func hasToolHook(groups []any, command string) bool {
+// hasToolHook reports whether a group already runs h for every tool. A matcher
+// limits a PreToolUse group to some tools; a Stop group has none.
+func hasToolHook(groups []any, h toolHook) bool {
 	for _, g := range groups {
 		group, _ := g.(map[string]any)
+		if m, ok := group["matcher"]; ok && h.event == "PreToolUse" && m != "" && m != "*" {
+			continue
+		}
 		list, _ := group["hooks"].([]any)
-		for _, h := range list {
-			if hook, _ := h.(map[string]any); hook["command"] == command {
+		for _, v := range list {
+			if hook, _ := v.(map[string]any); hook["command"] == h.command {
 				return true
 			}
 		}

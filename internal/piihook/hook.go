@@ -90,7 +90,10 @@ func (h *Hook) Record(ctx context.Context, c Call) {
 	case list.Revision == 0:
 		s.notice(ctx, h.SessionID, "no-list", "this App has no personal-data access list; nothing is recorded")
 	default:
-		paths, record := list.paths(c, func(p string) string { return PathOf(h.Root, c.Cwd, p) })
+		paths, record, unchecked := list.paths(ctx, c, func(p string) string { return PathOf(h.Root, c.Cwd, p) })
+		if unchecked > 0 {
+			s.log("%d path(s) were not checked: the time for one call was over", unchecked)
+		}
 		if record && len(paths) == 0 {
 			paths = []string{""}
 		}
@@ -109,14 +112,15 @@ func (h *Hook) Record(ctx context.Context, c Call) {
 func (h *Hook) list(ctx context.Context, s store) *List {
 	c, now := s.readCache(), h.Now()
 	var last *List
-	if c.AppID == h.AppID {
+	mine := c.Server == h.Server && c.AppID == h.AppID
+	if mine {
 		last = c.List
 	}
 	age := now.Sub(c.FetchedAt)
 	if last != nil && c.SessionID == h.SessionID && age >= 0 && age < ListPoll {
 		return last
 	}
-	if wait := c.RetryAt.Sub(now); c.AppID == h.AppID && wait > 0 && wait <= listRetry {
+	if wait := c.RetryAt.Sub(now); mine && wait > 0 && wait <= listRetry {
 		return last
 	}
 	rctx, cancel := context.WithTimeout(ctx, requestTimeout)
@@ -124,8 +128,8 @@ func (h *Hook) list(ctx context.Context, s store) *List {
 	got, err := h.List(rctx)
 	if err != nil {
 		s.changeCache(ctx, func(c *cache) {
-			if c.AppID != h.AppID {
-				*c = cache{AppID: h.AppID, Notices: c.Notices}
+			if c.Server != h.Server || c.AppID != h.AppID {
+				*c = cache{Server: h.Server, AppID: h.AppID, Notices: c.Notices}
 			}
 			c.RetryAt = now.Add(listRetry)
 		})
@@ -139,7 +143,7 @@ func (h *Hook) list(ctx context.Context, s store) *List {
 		return last
 	}
 	s.changeCache(ctx, func(c *cache) {
-		c.AppID, c.SessionID, c.List, c.FetchedAt, c.RetryAt = h.AppID, h.SessionID, &got, now, time.Time{}
+		c.Server, c.AppID, c.SessionID, c.List, c.FetchedAt, c.RetryAt = h.Server, h.AppID, h.SessionID, &got, now, time.Time{}
 	})
 	return &got
 }
@@ -152,15 +156,20 @@ func refusal(err error) *Refusal {
 	return &Refusal{Code: "no answer", Retry: true}
 }
 
-// queue changes the queue of this App and worker. One another App or worker
-// left in the same worktree is dropped: its rows are not this session's to send.
+// owns reports whether the queue is of this server, App and worker.
+func (h *Hook) owns(q *queue) bool {
+	return q.Server == h.Server && q.AppID == h.AppID && q.WorkerID == h.WorkerID
+}
+
+// queue changes the queue of this server, App and worker. One another left in
+// the same worktree is dropped: its rows are not this session's to send.
 func (h *Hook) queue(ctx context.Context, s store, fn func(*queue)) error {
 	return s.changeQueue(ctx, func(q *queue) {
-		if (q.AppID != h.AppID || q.WorkerID != h.WorkerID) && !q.empty() {
-			s.log("dropped %d unsent row(s) of another App or worker", len(q.Rows))
+		if !h.owns(q) && !q.empty() {
+			s.log("dropped %d unsent row(s) of another App, worker or server", len(q.Rows))
 			*q = queue{}
 		}
-		q.AppID, q.WorkerID = h.AppID, h.WorkerID
+		q.Server, q.AppID, q.WorkerID = h.Server, h.AppID, h.WorkerID
 		if n := q.trim(h.Now()); n > 0 {
 			s.log("dropped %d unsent row(s): over %s old or over %d rows", n, MissedRowRetryWindow, maxQueuedRows)
 		}
@@ -175,14 +184,17 @@ func (q *queue) waits(now time.Time) bool {
 	return wait > 0 && wait <= 24*time.Hour
 }
 
-// failed notes a failed post and when to try next.
+// failed notes a failed post and when to try next: never sooner than a parallel
+// call was told to wait.
 func (q *queue) failed(r *Refusal, now time.Time) {
 	wait := min(firstBackoff<<min(q.Failures, 10), maxBackoff)
 	if r.After > 0 {
 		wait = min(r.After, 24*time.Hour)
 	}
 	q.Failures++
-	q.RetryAt = now.Add(wait)
+	if next := now.Add(wait); !q.waits(now) || next.After(q.RetryAt) {
+		q.RetryAt = next
+	}
 }
 
 // save is queue for what already happened, so it does not end with the run's
@@ -201,7 +213,7 @@ func (h *Hook) post(ctx context.Context, s store, rows []Row) {
 	var missed []miss
 	var down *Refusal // the failure after which this run sends no more rows
 	var q queue
-	waits := s.read(queueFile, &q) == nil && q.AppID == h.AppID && q.WorkerID == h.WorkerID && q.waits(h.Now())
+	waits := s.read(queueFile, &q) == nil && h.owns(&q) && q.waits(h.Now())
 	for _, row := range rows {
 		m := miss{at: h.Now(), row: row, retry: true}
 		if !waits && down == nil {
@@ -301,7 +313,12 @@ func (h *Hook) drain(ctx context.Context, s store) {
 			}
 			s.log("%s was refused (%s) and dropped", what, r.Code)
 		}
-		if h.save(ctx, s, func(q *queue) { sent(q); q.Failures, q.RetryAt = 0, time.Time{} }) != nil {
+		if h.save(ctx, s, func(now *queue) {
+			sent(now)
+			if now.RetryAt.Equal(q.RetryAt) { // else a parallel call failed meanwhile
+				now.Failures, now.RetryAt = 0, time.Time{}
+			}
+		}) != nil {
 			return
 		}
 	}

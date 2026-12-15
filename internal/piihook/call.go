@@ -86,9 +86,19 @@ func ParseCall(tool string, payload []byte) (Call, error) {
 }
 
 // patchPaths are the files a Codex patch names in its headers. Every content
-// line of a patch starts with a space, + or -, so it cannot be one.
+// line of a patch starts with a space, + or -, so it cannot be one. A shell
+// command can hold other text around the patch, which is never read as a path.
 func patchPaths(patch string) (paths []string) {
+	in := false
 	for line := range strings.Lines(patch) {
+		if strings.TrimSpace(line) == "*** Begin Patch" {
+			in = true
+		} else if strings.TrimRight(line, " \t\r\n") == "*** End Patch" {
+			in = false
+		}
+		if !in {
+			continue
+		}
 		for _, header := range []string{"*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: "} {
 			if p, ok := strings.CutPrefix(line, header); ok {
 				if p = strings.TrimSpace(p); p != "" {

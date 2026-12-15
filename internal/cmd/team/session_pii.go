@@ -87,7 +87,7 @@ func recordPIIAccess(ctx context.Context, f *cmdutil.Factory, tool string, in io
 		}
 	}
 	call, err := piihook.ParseCall(tool, payload)
-	dir, b := piiBinding(ctx)
+	dir, plain, b := piiBinding(ctx)
 	switch {
 	case err != nil:
 		piihook.Notice(dir, "", "payload", "a pre-tool payload could not be read; that call was not checked")
@@ -99,16 +99,18 @@ func recordPIIAccess(ctx context.Context, f *cmdutil.Factory, tool string, in io
 		piihook.Notice(dir, b.SessionID, "server", "this worktree's session was started on another server than the current one; nothing is recorded")
 		return
 	}
-	root, err := worktreeRoot(ctx)
+	root, err := worktreeRoot(ctx, plain)
 	if err != nil {
+		piihook.Notice(dir, b.SessionID, "root", "this worktree's root could not be found; tool calls are not checked until it can be")
 		return
 	}
 	if call.Cwd == "" {
 		call.Cwd = root
 	}
 	client, clientErr := f.GraphQLClient()
+	server, _ := f.Server()
 	hook := piihook.Hook{
-		Dir: dir, Root: root, AppID: b.AppID, WorkerID: b.WorkerID, SessionID: b.SessionID,
+		Dir: dir, Root: root, Server: server, AppID: b.AppID, WorkerID: b.WorkerID, SessionID: b.SessionID,
 		Harness: piiHarness(tool), Now: time.Now,
 		List: func(ctx context.Context) (piihook.List, error) {
 			if clientErr != nil {
@@ -135,8 +137,12 @@ func recordPIIAccess(ctx context.Context, f *cmdutil.Factory, tool string, in io
 			return &piihook.Refusal{Code: "no credential", Retry: true}
 		}
 		entry.SessionId = &session
-		if _, err := gen.RecordPiiAccess(api.WithSession(ctx, session), client, b.AppID, &entry); err != nil {
+		resp, err := gen.RecordPiiAccess(api.WithSession(ctx, session), client, b.AppID, &entry)
+		if err != nil {
 			return piiRefusal(err)
+		}
+		if resp.RecordPiiAccess == nil || resp.RecordPiiAccess.Id == "" {
+			return &piihook.Refusal{Code: "no receipt", Retry: true}
 		}
 		return nil
 	}
@@ -158,8 +164,9 @@ func recordPIIAccess(ctx context.Context, f *cmdutil.Factory, tool string, in io
 const piiTime = "2006-01-02T15:04:05.000Z07:00"
 
 // piiBinding is the bound session of the current directory and the directory
-// of its file. With none, the directory is where the notice goes.
-func piiBinding(ctx context.Context) (dir string, b *binding) {
+// of its file. With none, the directory is where the notice goes. plain says
+// that git is not what names the root.
+func piiBinding(ctx context.Context) (dir string, plain bool, b *binding) {
 	loc, err := locateBinding(ctx, false)
 	if err != nil {
 		// A plain directory with no session has nowhere of its own.
@@ -167,26 +174,29 @@ func piiBinding(ctx context.Context) (dir string, b *binding) {
 			err = os.MkdirAll(dir, 0o700)
 		}
 		if err != nil {
-			return "", nil
+			return "", false, nil
 		}
-		return dir, nil
+		return dir, false, nil
 	}
 	b, err = readBindingAt(filepath.Join(loc.dir, bindingFileName))
 	if err != nil || b == nil || b.SessionID == "" || b.AppID == "" {
-		return loc.dir, nil
+		return loc.dir, false, nil
 	}
-	return loc.dir, b
+	return loc.dir, loc.plain || os.Getenv(GitDirEnv) != "", b
 }
 
-// worktreeRoot is the current directory's worktree, or the directory itself
-// when it is in none (a plain directory can be bound too).
-func worktreeRoot(ctx context.Context) (string, error) {
-	if out, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output(); err == nil {
-		if root := strings.TrimSpace(string(out)); root != "" {
-			return filepath.FromSlash(root), nil
-		}
+// worktreeRoot is the current directory's worktree, or for a plain one the
+// directory itself (that can be bound too). Git failing in a worktree is an
+// error: paths judged from a directory that is not the root would be wrong.
+func worktreeRoot(ctx context.Context, plain bool) (string, error) {
+	out, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output()
+	if root := strings.TrimSpace(string(out)); err == nil && root != "" {
+		return filepath.FromSlash(root), nil
 	}
-	return os.Getwd()
+	if plain {
+		return os.Getwd()
+	}
+	return "", errors.New("git named no worktree root")
 }
 
 var harnessRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,31}$`)
@@ -300,7 +310,8 @@ the hook with /hooks straight after you run this.`,
 				if codexHome != "" {
 					return exitcode.Newf(exitcode.Usage, "--codex-home is for --tool codex")
 				}
-				root, err = worktreeRoot(ctx)
+				_, plain, _ := piiBinding(ctx)
+				root, err = worktreeRoot(ctx, plain)
 			case "codex":
 				root, err = codexHomeDir(codexHome)
 			default:

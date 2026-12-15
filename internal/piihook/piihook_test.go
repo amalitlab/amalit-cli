@@ -538,6 +538,34 @@ func TestOneRunIsBoundedWhileTheFilesAreLocked(t *testing.T) {
 	}
 }
 
+// After one failure nothing more is sent in that call, nor by the next ones
+// while the queue waits.
+func TestAFailureStopsTheRequests(t *testing.T) {
+	f := newFake(t)
+	calls := 0
+	f.Access = func(context.Context, Row) error { calls++; return errors.New("down") }
+	f.Record(context.Background(), Call{Tool: "apply_patch", Cwd: "/wt", Paths: []string{"d/1", "d/2", "d/3"}})
+	f.read("d/4")
+	if q := f.stored(t); calls != 1 || len(q.Rows) != 4 {
+		t.Fatalf("%d requests, %d rows queued", calls, len(q.Rows))
+	}
+}
+
+func TestALockWaitEndsWithTheRun(t *testing.T) {
+	f := newFake(t)
+	lk := flock.New(filepath.Join(f.Dir, lockFile))
+	if err := lk.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lk.Unlock() }()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	start := time.Now()
+	if err := (store{dir: f.Dir, now: f.Now}).locked(ctx, func() error { return nil }); err == nil || time.Since(start) > lockWait/2 {
+		t.Fatalf("%v after %v", err, time.Since(start))
+	}
+}
+
 func TestTheLogStartsAgainWhenLong(t *testing.T) {
 	f := newFake(t)
 	name := filepath.Join(f.Dir, logFile)
