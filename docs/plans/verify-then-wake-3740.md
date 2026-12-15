@@ -26,7 +26,7 @@ When the host poller (`team host run`) reads a due TASK wake whose reason is an 
 Each verdict is recorded once per alarm event under `<state>/delivery/stalls` (mode 0600). It holds codes and numbers only, never terminal text.
 
 - A `SENDING` record is written before the send. An interrupted send therefore reads back as `HELD_UNCONFIRMED` and is never retyped.
-- The screen is read again after that record and before the send, and must still be an empty input at an idle prompt. A draft, our own leftover or a new turn that appeared in between is a final hold, and nothing is typed.
+- The terminal is listed fresh and its screen read again after that record and before the send. It must be the same terminal, still bound to the worker, an empty input at an idle prompt, and quiet past the window by its *current* activity stamp. A draft, our own leftover, a new turn, or output that began and ended in between is a final hold (`NOT_STALLED` for recent output), and nothing is typed.
 - Only a started turn counts as woken. An accepted send with no turn, even with an empty input, is `HELD_UNCONFIRMED`.
 - A non-finite or out-of-range `lastOutputAt` is no proof of age (`HELD_UNKNOWN`).
 - A draft in the input is a hold. It is never cleared.

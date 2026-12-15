@@ -278,3 +278,49 @@ func TestStallLockLostBeforeTheSendTypesNothing3740(t *testing.T) {
 		})
 	}
 }
+
+// Activity that began and ended after the first listing: the idle age is
+// taken again at the send boundary (LOCAL delta F1). The screen alone, idle
+// and empty, would have sent the line.
+func TestStallRecentActivityAtTheSendBoundaryIsNotStalled3740(t *testing.T) {
+	h := newHarness(t)
+	h.quietFor(30 * time.Minute)
+	reads := 0
+	h.orca.onRead = func() {
+		reads++
+		if reads == 1 {
+			h.quietFor(30 * time.Second)
+		}
+	}
+	h.wantVerdict(h.verifyStall("alarm-1", false), StallNotStalled, false)
+	h.wantNoSend()
+	h.wantStallRecord(StallNotStalled)
+}
+
+// The terminal behind the worker changed between the two listings, or its
+// stamp went missing: nothing typed.
+func TestStallTerminalChangedAtTheSendBoundaryTypesNothing3740(t *testing.T) {
+	for name, change := range map[string]func(h *harness){
+		"another handle": func(h *harness) {
+			h.orca.screens["term_other"] = []*orcaterm.Screen{screen(claudeIdle)}
+			h.orca.terms[0].Handle = "term_other"
+		},
+		"terminal gone": func(h *harness) { h.orca.terms = nil },
+		"stamp gone":    func(h *harness) { h.orca.terms[0].LastOutputAt = "" },
+		"stamp NaN":     func(h *harness) { h.orca.terms[0].LastOutputAt = "NaN" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			h.quietFor(30 * time.Minute)
+			reads := 0
+			h.orca.onRead = func() {
+				reads++
+				if reads == 1 {
+					change(h)
+				}
+			}
+			h.wantVerdict(h.verifyStall("alarm-1", false), StallHeldUnknown, false)
+			h.wantNoSend()
+		})
+	}
+}

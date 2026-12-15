@@ -277,12 +277,28 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	if _, err := record(stallSending, idle, term.Handle); err != nil {
 		return StallResult{}, err
 	}
-	// The screen is read again at the send boundary: the lock fences other
-	// deliveries, not a person or the agent, so a draft or a new turn can
-	// appear after the first read. A change is a final hold; the record
-	// already says nothing is typed twice.
-	if v, ok := stallScreenVerdict(d.Orca.ReadScreen(ctx, term.Handle), family, d.Now()); !ok {
+	// The terminal is listed and its screen read again at the send
+	// boundary: the lock fences other deliveries, not a person or the agent,
+	// so a draft, a new turn, or a burst of output that has already ended
+	// can appear after the first read. The same terminal must still be
+	// bound to the worker, hold an empty input at an idle prompt, and have
+	// been quiet past the window by its CURRENT activity stamp. A change is
+	// a final hold; the record already says nothing is typed twice.
+	// A terminal not found comes back as the zero value, which never has
+	// the handle checked, so the one comparison covers both.
+	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, r, &evidence{})
+	if term2.Handle != term.Handle {
+		return record(StallHeldUnknown, idle, term.Handle)
+	}
+	if v, ok := stallScreenVerdict(sc2, family2, d.Now()); !ok {
 		return record(v, idle, term.Handle)
+	}
+	last2, ok2 := outputStamp(term2.LastOutputAt)
+	if !ok2 {
+		return record(StallHeldUnknown, idle, term.Handle)
+	}
+	if idle2 := d.Now().Sub(last2); idle2 <= c.Window {
+		return record(StallNotStalled, max(idle2, 0), term.Handle)
 	}
 	if !stillOwner() || ctx.Err() != nil {
 		// Nothing was typed, and SENDING stays: the next pass reads it as
