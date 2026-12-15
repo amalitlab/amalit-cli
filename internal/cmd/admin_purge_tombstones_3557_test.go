@@ -236,7 +236,7 @@ func TestPurgeTombstonesIdAndURNOfOneAgentReportOnce3557(t *testing.T) {
 		if r.err != nil || r.out == "" {
 			t.Errorf("apply=%v: a valid one-target report for two names was refused: %v", apply, r.err)
 		}
-		if !strings.Contains(r.errOut, "2 distinct refs were supplied and 1 targets reported") || !strings.Contains(r.errOut, "same Agent") {
+		if !strings.Contains(r.errOut, "targets reported: 1 (distinct refs supplied: 2)") || !strings.Contains(r.errOut, "same Agent") {
 			t.Errorf("apply=%v: no note on stderr about the merged refs: %q", apply, r.errOut)
 		}
 	}
