@@ -207,6 +207,51 @@ func TestParallelCallsLoseNothingAndSendNothingTwice(t *testing.T) {
 	}
 }
 
+// Accesses missed while a gap row is being sent belong to the next gap row,
+// with their own first and last times, or to the same one when it did not arrive.
+func TestAccessesMissedWhileAGapRowIsSentKeepTheirOwnTimes(t *testing.T) {
+	for _, arrives := range []bool{true, false} {
+		f := newFake(t)
+		start := f.at
+		f.err = errors.New("down")
+		f.read("d/a")
+		f.pass(time.Hour, nil)
+		send, during := f.Gap, true
+		f.Gap = func(ctx context.Context, g Gap) error {
+			if !during {
+				return send(ctx, g)
+			}
+			during = false
+			for range 2 {
+				f.pass(time.Minute, errors.New("down"))
+				f.read("d/b") // another hook run; this one holds the drain lock
+			}
+			f.pass(0, nil)
+			if !arrives {
+				return errors.New("down")
+			}
+			return send(ctx, g)
+		}
+		f.read("x")
+		f.pass(time.Hour, nil)
+		f.read("x")
+		first, last := start.Add(time.Hour+time.Minute), start.Add(time.Hour+2*time.Minute)
+		want := []Gap{{SessionID: "s1", Harness: "claude", Count: 3, First: start, Last: last}}
+		if arrives {
+			want = []Gap{
+				{SessionID: "s1", Harness: "claude", Count: 1, First: start, Last: start},
+				{SessionID: "s1", Harness: "claude", Count: 2, First: first, Last: last},
+			}
+		}
+		if !reflect.DeepEqual(f.gaps, want) {
+			t.Errorf("arrives %v: gaps %v, want %v", arrives, f.gaps, want)
+		}
+		if _, err := os.Stat(filepath.Join(f.Dir, queueFile)); !os.IsNotExist(err) {
+			t.Errorf("arrives %v: the queue file is still there: %v", arrives, err)
+		}
+	}
+}
+
 func TestTheQueueKeepsTheNewestThousandRows(t *testing.T) {
 	f := newFake(t)
 	f.err = errors.New("down")
