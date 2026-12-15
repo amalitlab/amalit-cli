@@ -113,7 +113,13 @@ type SourceDeps struct {
 	// so the same run can be made again.
 	Assign   func(context.Context) error
 	Unassign func(context.Context) error
-	// Placed: hadron-cli#3903 (pins only; not yet called).
+	// Placed returns once the target host registers the worker after Assign,
+	// with its worktree there (hadron-cli#3903). Under a server-held setup a
+	// host registers only what it is assigned, and only from its next
+	// check-in, so a target that did not have the worker before the run
+	// can be waited for only after the assignment. A failure is undone like
+	// a failed Assign. Nil, or a nil return at once, when the preflight
+	// already found the worker registered there.
 	Placed func(context.Context) error
 	// SourceStillRuns reports whether the source host's desired state still
 	// has the platform running the worker there.
@@ -351,7 +357,7 @@ var (
 // is left to hold back. A failure after the assign keeps the hold, because the
 // agent may still run and the target is assigned.
 func unassignAndStop(ctx context.Context, b Binding, d SourceDeps, release func(context.Context) error) error {
-	if err := d.Assign(ctx); err != nil {
+	if err := assignPlaced(ctx, d); err != nil {
 		return undoAssign(ctx, d, release, err)
 	}
 	if err := d.Unassign(ctx); err != nil {
@@ -368,6 +374,17 @@ func unassignAndStop(ctx context.Context, b Binding, d SourceDeps, release func(
 		d.ReleaseFailed(err)
 	}
 	return nil
+}
+
+// assignPlaced assigns the target and waits until it has taken the worker up.
+func assignPlaced(ctx context.Context, d SourceDeps) error {
+	if err := d.Assign(ctx); err != nil {
+		return err
+	}
+	if d.Placed == nil {
+		return nil
+	}
+	return d.Placed(ctx)
 }
 
 // undoAssign takes the target's assignment off again and releases the hold,
@@ -400,7 +417,7 @@ func undoAssign(ctx context.Context, d SourceDeps, release func(context.Context)
 // and the hold both stay.
 func holdAndStop(ctx context.Context, b Binding, d SourceDeps, release func(context.Context) error) error {
 	untouched := func() error {
-		if err := d.Assign(ctx); err != nil {
+		if err := assignPlaced(ctx, d); err != nil {
 			return err
 		}
 		runs, err := d.SourceStillRuns(ctx)

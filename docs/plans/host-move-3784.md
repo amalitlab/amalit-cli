@@ -1,4 +1,4 @@
-# `team host move`: an open-session worker to another host (cli#3784, cli#3790)
+# `team host move`: an open-session worker to another host (cli#3784, cli#3790, cli#3903)
 
 Design as built. Gate and spec FIT: hadron-cli#3784. No server change, no new
 host operation type, no `worker.start`, no `worker.end`
@@ -138,9 +138,75 @@ endpoint, and a server URL with userinfo, a query or a fragment is never
 printed: the commands carry a placeholder to replace. The server has no conditional leave-alone clear, so a mark
 somebody else writes between the command's read and its clear is lost with it.
 
-Not covered: a target that takes its workers from the platform (the target half
-needs `--config`, as before). If the source run is interrupted before it sees
-the takeover, its binding stays; remove it before moving the worker back there.
+If the source run is interrupted before it sees the takeover, its binding
+stays; remove it before moving the worker back there. A target that takes its
+workers from the platform is covered by cli#3903, below.
+
+## Moving onto a host that takes its workers from the platform (cli#3903)
+
+Under a server-held setup a host registers only the workers it is assigned,
+from its next check-in on (hadron-server#4222), whether it runs from a
+host.yaml or from the platform. The preflight's "the target registers this
+worker" therefore needs the assignment first, and a host with no host.yaml has
+no file to add the worker to. So the preflight tells three cases apart:
+
+- **Registered there** (assigned, and checked in since): as before.
+- **Assigned there, not registered yet**: refused before any write, saying the
+  worker is placed and the target has not checked in since, with its poll
+  interval; run it again after the next check-in. This is what Hugo met on
+  2026-12-14: the assignment was seconds old and m1 polls every 30 s. A pin in
+  both orders settles it: on `main`, a placement the target had checked in with
+  passed the source preflight, and only the target half failed (it required
+  `--config`).
+- **Neither**: the run goes on, and places the worker itself, under the hold.
+
+For the last case the source half gains one step, `Placed`, run right after
+`Assign` in both source kinds and undone like a failed assignment: it reads the
+registrations until the target lists the worker (bounded by `--timeout`, which
+also bounds the worktree creation), and only then issues `worktree.create`,
+because a platform-run host refuses that operation for a worker it has not been
+assigned ("the worker is not configured on this host"). The order is hold,
+assign, wait for the check-in, create the worktree, then the source half's own
+order: unassign and stop from a `--config` source, stop and keep reporting from
+a joined one.
+
+**Holding off the target.** The worker's session stays open the whole move, so
+the platform issues no start to either host (cor:agt:070:08). The target's own
+repair relaunch reads the same desired state as a `--config` host's, through
+the host key's relaunch snapshot, and skips a `LEAVE_ALONE` worker
+(`internal/hostrelaunch`), and the mark is set before the assignment and kept
+until the source's agent is proven gone. No server change was needed: the
+platform-run poller's relaunch is wired with the same source (`wirePlatformOrca`).
+The repair also needs a usable binding of the session in the target worktree,
+which a fresh worktree does not have.
+
+**The target half without `--config`.** `--receipt` with no `--config` is the
+target half on a platform-run host. The host credential `team host join` stored
+for `--to` is what says this machine is that host (as for a joined source and
+`--from`); nothing is sent with it. Once the target's assignment is read, the
+config is built from it and Orca's lists as that host's own poll builds it
+(`BuildPlatformConfig`, in the host's state directory), so the worktree, the
+move lock, the takeover proof and the launch's run state are the ones that host
+uses. The launch uses the assignment's profile, with the account resolved
+through the host's accounts file as its relaunch resolves it
+(`MovedPlatformLaunchSpec`), and the agent resumes the open session with no
+`--as`, as before. A machine holds one host credential per server and App, so a
+machine that is both hosts is not a case.
+
+**Interrupted runs.**
+
+- (a) After the placement, before the source agent stops: the mark stands and
+  the source agent runs, so nothing starts on the target. Run the source step
+  again (with `--from-workdir` once a `--config` source has been unassigned): it
+  finds the placement, keeps it and goes on. To give up, unassign the target
+  first, then clear the mark.
+- (b) After the source agent stops, before the target binds: the session is
+  open with no agent. Run the target step again with the receipt; nothing is
+  undone. A `--config` source has cleared its own mark by then, so the target's
+  repair may relaunch the worker first if a binding of the session is there:
+  the target run then finds the agent bound and launches nothing, and one that
+  appears while it waits for the source's report makes it refuse, and its
+  repeat finds it bound.
 
 ## The hold on a `--config` source (cli#3826)
 
@@ -229,5 +295,6 @@ census after the stop still decides whether a receipt is printed.
 - Linux only (the census).
 - The target's model-report Stop hook is not written for a moved agent; a
   `team host run` relaunch writes it.
-- The target uses its own `launcher_profile`, not the assignment's model.
+- A `--config` target uses its own `launcher_profile`, not the assignment's
+  model; a platform-run target uses its assignment, as its own poller does.
 - The per-host worker view is hadron-server#6367.

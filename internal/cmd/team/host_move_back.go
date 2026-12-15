@@ -36,7 +36,8 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
-// Test seams: Orca's lists on a joined host, and the pause between its reports.
+// Test seams: Orca's lists on a joined host (named by its id, as a test runs
+// both hosts in one process), and the pause between its reports.
 var (
 	hostMoveFacts       = func(string) *hostfacts.Facts { return hostfacts.New(nil) }
 	hostMoveReportEvery = 10 * time.Second
@@ -159,10 +160,11 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 		named, finish, unassign(off), back, m.row.Id, scope)
 }
 
-// joinedHostClient speaks as the host --from with its stored key. Holding that
-// credential is also what says this machine is the joined host.
-// It also returns the server stored with the credential.
-func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client, string, error) {
+// joinedHostClient speaks as the host hostID (named by flag, --from or --to)
+// with its stored key. Holding that credential is also what says this machine
+// is that host as `team host join` made it. It also returns the server stored
+// with the credential.
+func joinedHostClient(f *cmdutil.Factory, appID, hostID, flag string) (graphql.Client, string, error) {
 	server, err := f.Server()
 	if err != nil {
 		return nil, "", err
@@ -181,41 +183,68 @@ func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client,
 	}
 	// Neither URL is printed: userinfo, a query or a fragment can carry a secret.
 	if otherServer {
-		return nil, "", exitcode.Newf(exitcode.NotFound, "this machine's host credential for --from in this App is for another server than the one this run uses, so it was not sent: pass --server with the server `team host join` was run against")
+		return nil, "", exitcode.Newf(exitcode.NotFound, "this machine's host credential for %s in this App is for another server than the one this run uses, so it was not sent: pass --server with the server `team host join` was run against", flag)
 	}
-	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for --from in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml")
+	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for %s in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml", flag)
 }
 
 // joinedTree builds, from the source assignment and Orca's lists, the config a
 // platform poll would run this worker with, and returns its worktree.
 func (m *hostMover) joinedTree(ctx context.Context) (string, error) {
-	facts := hostMoveFacts(m.o.from)
+	cfg, _, err := platformHostConfig(ctx, m.row, m.o.from, m.assignment)
+	if err != nil {
+		return "", err
+	}
+	m.cfg = cfg
+	return platformTree(cfg, m.assignment.workdir)
+}
+
+// platformHostConfig is the config a platform poll of host would run this
+// worker with, from its assignment a there and Orca's lists on this machine;
+// and the facts it read, for resolving the assignment's account.
+func platformHostConfig(ctx context.Context, row gen.WorkerFields, host string, a *moveAssignment) (*hostpoller.Config, *hostfacts.Facts, error) {
+	facts := hostMoveFacts(host)
 	bin, missing := facts.OrcaBin()
 	if missing != nil {
-		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+		return nil, nil, exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
 	}
 	if facts.Run == nil {
 		facts.Run = hostfacts.ProductionRunner(bin)
 	}
 	repos, missing := facts.Repos(ctx)
 	if missing != nil {
-		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+		return nil, nil, exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
 	}
 	trees, missing := facts.Worktrees(ctx)
 	if missing != nil {
-		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+		return nil, nil, exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
 	}
-	dir, err := config.HostStateDir(m.o.from)
+	dir, err := config.HostStateDir(host)
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Error, "the host's state directory: %v", err)
+		return nil, nil, exitcode.Newf(exitcode.Error, "the host's state directory: %v", err)
 	}
-	a := m.assignment
-	m.cfg = hostpoller.BuildPlatformConfig(m.row.AppId, hostpoller.PlatformSettings{HostID: m.o.from},
-		[]hostpoller.Assignment{{WorkerID: m.row.Id, WorkerName: m.row.Name, Workdir: a.workdir, Family: a.family}},
-		hostpoller.PlatformFacts{Repos: repos, Worktrees: trees, OrcaBin: bin, HostDir: dir})
-	tree := m.cfg.WorktreePath(a.workdir)
+	as := hostpoller.Assignment{WorkerID: row.Id, WorkerName: row.Name, Workdir: a.workdir, Family: a.family}
+	for dst, src := range map[*string]*string{&as.Model: a.model, &as.Effort: a.effort, &as.Account: a.account} {
+		if src != nil {
+			*dst = *src
+		}
+	}
+	pf := hostpoller.PlatformFacts{Repos: repos, Worktrees: trees, OrcaBin: bin, HostDir: dir}
+	// As the platform poll reads it; an unreadable file is refused where the
+	// account is resolved, which names the problem.
+	if path, err := hostfacts.AccountsPath(); err == nil {
+		if accts, err := hostfacts.LoadAccounts(path); err == nil {
+			pf.Accounts = accts
+		}
+	}
+	return hostpoller.BuildPlatformConfig(row.AppId, hostpoller.PlatformSettings{HostID: host}, []hostpoller.Assignment{as}, pf), facts, nil
+}
+
+// platformTree is the worktree a platform config resolved for workdir.
+func platformTree(cfg *hostpoller.Config, workdir string) (string, error) {
+	tree := cfg.WorktreePath(workdir)
 	if tree == "" {
-		return "", exitcode.Newf(exitcode.NotFound, "%s", output.SafeLine(m.cfg.WorkdirRefusal(a.workdir), 400))
+		return "", exitcode.Newf(exitcode.NotFound, "%s", output.SafeLine(cfg.WorkdirRefusal(workdir), 400))
 	}
 	return tree, nil
 }
@@ -482,8 +511,17 @@ type moveProof struct {
 
 // takeOverDeps is what the target half needs for a source still assigned.
 func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
-	// Beside the poller's state file, which the moved agent does not write.
-	path := filepath.Join(filepath.Dir(m.cfg.StateFile), "hadron-host-move-"+m.row.Id+".json")
+	// Beside the poller's state file, which the moved agent does not write. A
+	// platform target's config is built only once its assignment is read.
+	path := func() string {
+		dir := ""
+		if m.cfg != nil {
+			dir = filepath.Dir(m.cfg.StateFile)
+		} else if d, err := config.HostStateDir(m.o.to); err == nil {
+			dir = d
+		}
+		return filepath.Join(dir, "hadron-host-move-"+m.row.Id+".json")
+	}
 	here := d.Here
 	d.Here = func(ctx context.Context) error {
 		if err := here(ctx); err != nil {
@@ -505,7 +543,7 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 	d.SaveProof = func(_ context.Context, r hostmove.Receipt) error {
 		data, err := json.Marshal(moveProof{Receipt: r})
 		if err == nil {
-			err = os.WriteFile(path, data, 0o600)
+			err = os.WriteFile(path(), data, 0o600)
 		}
 		if err != nil {
 			return exitcode.Newf(exitcode.Error, "recording the accepted source report failed, so the source assignment was not removed: %v", err)
@@ -513,7 +551,7 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 		return nil
 	}
 	d.Proven = func(_ context.Context, r hostmove.Receipt) (bool, error) {
-		data, err := os.ReadFile(path) // #nosec G304 — beside the poller's state file
+		data, err := os.ReadFile(path()) // #nosec G304 — beside the poller's state file
 		if errors.Is(err, os.ErrNotExist) {
 			return false, nil
 		}
@@ -523,7 +561,7 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 		var p moveProof
 		return json.Unmarshal(data, &p) == nil && p.Receipt == r, nil
 	}
-	d.ForgetProof = func() { _ = os.Remove(path) }
+	d.ForgetProof = func() { _ = os.Remove(path()) }
 	d.Unassign = func(ctx context.Context) error {
 		if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.from, Worker: m.row.Id}); err != nil {
 			return api.MapErrorKeepingCode(err)

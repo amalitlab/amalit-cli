@@ -83,13 +83,20 @@ func newToPlatformWorld(t *testing.T, joinedSource bool) *toPlatformWorld {
 		return hostpoller.AccountLookup{
 			Program: func(string) (string, *hostfacts.Missing) { return "/usr/bin/claude", nil },
 			Load: func() (hostfacts.Accounts, error) {
-				return hostfacts.Accounts{Present: true, Entries: map[string]hostfacts.Entry{"acct": {Family: "claude"}}, Names: []string{"acct"}}, nil
+				return hostfacts.Accounts{Present: true, Entries: map[string]hostfacts.Entry{"acct": {Family: "claude", Program: "/opt/acct/claude"}}, Names: []string{"acct"}}, nil
 			},
 			IsExecutable: func(string) bool { return true },
 			IsDir:        func(string) bool { return true },
 		}
 	}
 	return w
+}
+
+// receiptWritten: the source run has written the whole receipt, not only
+// created the file.
+func receiptWritten(path string) bool {
+	raw, err := os.ReadFile(path)
+	return err == nil && json.Valid(raw)
 }
 
 func putHostCred(t *testing.T, server, host, key string) {
@@ -132,32 +139,38 @@ func (w *toPlatformWorld) sourceArgs(args ...string) []string {
 }
 
 // targetRun is m1's run with the receipt, and no --config: m1 has none.
-func (w *toPlatformWorld) targetRun(t *testing.T, receipt string, launches int) string {
+// setAgents sets the fake census, which a joined source run reads meanwhile.
+func (p *moveProcs) setAgents(n int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.agents = n
+}
+
+func (w *toPlatformWorld) targetRun(t *testing.T, receipt string) string {
 	t.Helper()
-	w.procs.agents = 0
+	w.procs.setAgents(0)
 	w.procs.bindAs = func() { w.target.bind(t) }
 	before := len(w.procs.launched)
 	out, err := w.run("--receipt", receipt, "--yes")
 	if err != nil {
 		t.Fatalf("target: %v (%s)", err, w.platform.log())
 	}
-	if got := len(w.procs.launched) - before; got != launches {
-		t.Fatalf("target launched %d agent(s), want %d", got, launches)
+	if got := len(w.procs.launched) - before; got != 1 {
+		t.Fatalf("target launched %d agent(s), want 1", got)
 	}
 	return out
 }
 
 // sourceThenTarget runs the source step, and the target step while it runs.
-func (w *toPlatformWorld) sourceThenTarget(t *testing.T, sourceArgs ...string) (sourceOut, targetOut string) {
+func (w *toPlatformWorld) sourceThenTarget(t *testing.T, sourceArgs ...string) (targetOut string) {
 	t.Helper()
 	receiptPath := filepath.Join(t.TempDir(), "r.json")
 	args := w.sourceArgs(append([]string{"--repo", "owner/repo", "--receipt-out", receiptPath, "--yes"}, sourceArgs...)...)
 	if !w.platform.joined {
-		out, err := w.run(args...)
-		if err != nil {
+		if _, err := w.run(args...); err != nil {
 			t.Fatalf("source: %v (%s)", err, w.platform.log())
 		}
-		return out, w.targetRun(t, receiptPath, 1)
+		return w.targetRun(t, receiptPath)
 	}
 	type result struct {
 		out string
@@ -169,7 +182,7 @@ func (w *toPlatformWorld) sourceThenTarget(t *testing.T, sourceArgs ...string) (
 		source <- result{out, err}
 	}()
 	for deadline := time.Now().Add(5 * time.Second); ; {
-		if _, err := os.Stat(receiptPath); err == nil {
+		if receiptWritten(receiptPath) {
 			break
 		}
 		select {
@@ -183,17 +196,17 @@ func (w *toPlatformWorld) sourceThenTarget(t *testing.T, sourceArgs ...string) (
 	}
 	// The source run read its key at its start; the target run is m1's.
 	putHostCred(t, w.url, "m1", "hdr_app_targethostkey")
-	targetOut = w.targetRun(t, receiptPath, 1)
+	targetOut = w.targetRun(t, receiptPath)
 	select {
 	case r := <-source:
 		if r.err != nil {
 			t.Fatalf("source: %v", r.err)
 		}
-		return r.out, targetOut
+		return targetOut
 	case <-time.After(5 * time.Second):
 		t.Fatalf("the source run did not end after the takeover: %s", w.platform.log())
 	}
-	return "", ""
+	return ""
 }
 
 // The whole move to a host with no host.yaml, from either kind of source: the
@@ -205,7 +218,7 @@ func TestHostMoveToAPlatformRunTarget3903(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := newToPlatformWorld(t, joined)
 			w.platform.checkIns = 2 // m1 checks in a little after the assignment
-			_, targetOut := w.sourceThenTarget(t)
+			targetOut := w.sourceThenTarget(t)
 
 			want := "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile IssueHostOperation TeamHostUnassign SetWorkerLeaveAlone(false)"
 			if got := strings.Join(w.platform.writes(), " "); got != want {
@@ -225,6 +238,10 @@ func TestHostMoveToAPlatformRunTarget3903(t *testing.T) {
 			env := strings.Join(spec.Env, "\n")
 			if spec.Dir != w.target.tree || !strings.Contains(env, "HADRON_LAUNCHED_WORKER=wkr1") || !strings.Contains(env, "HADRON_LAUNCHED_SERVER="+w.url) || strings.Contains(env, "HADRON_LAUNCH_GRANT") {
 				t.Fatalf("spec = %+v", spec)
+			}
+			// m1's own assignment: its model, and its account's program.
+			if !slices.Contains(spec.Argv, "/opt/acct/claude") || !strings.Contains(strings.Join(spec.Argv, " "), "--model opus") {
+				t.Fatalf("the launch is not the assignment's profile: %q", spec.Argv)
 			}
 			if !strings.Contains(spec.Prompt, "hadron team session start") || !strings.Contains(spec.Prompt, "do not pass --as") || slices.Contains(spec.Argv, "--as") {
 				t.Fatalf("the agent must resume the open session, never bind with --as: %+v", spec)
@@ -371,7 +388,7 @@ func TestHostMovePlatformTargetRepairsNothingWhileTheSourceRuns3903(t *testing.T
 	if err := os.Remove(filepath.Join(w.target.tree, ".git", "hadron-team-session.json")); err != nil {
 		t.Fatal(err)
 	}
-	w.targetRun(t, receiptPath, 1)
+	w.targetRun(t, receiptPath)
 }
 
 // Interrupted run (b), stopped after the source agent stops and before m1
@@ -402,7 +419,7 @@ func TestHostMovePlatformTargetAfterAnInterruptedTargetRun3903(t *testing.T) {
 			t.Fatalf("bound without an agent")
 		}
 		hostMoveLaunch = launch
-		w.targetRun(t, receipt, 1)
+		w.targetRun(t, receipt)
 	})
 	t.Run("m1 relaunched it before the run", func(t *testing.T) {
 		w, receipt := newMoved(t)
@@ -420,9 +437,7 @@ func TestHostMovePlatformTargetAfterAnInterruptedTargetRun3903(t *testing.T) {
 		w.procs.bindAs = func() { t.Errorf("launched a second agent") }
 		w.platform.onTerminalRead = func() {
 			w.target.bind(t)
-			w.procs.mu.Lock()
-			w.procs.agents = 1
-			w.procs.mu.Unlock()
+			w.procs.setAgents(1)
 		}
 		_, err := w.run("--receipt", receipt, "--yes")
 		if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "nothing was launched") {
@@ -461,7 +476,7 @@ func TestHostMoveToAPlatformRunTargetAndBack3903(t *testing.T) {
 		source <- err
 	}()
 	for deadline := time.Now().Add(5 * time.Second); ; {
-		if _, err := os.Stat(receiptPath); err == nil {
+		if receiptWritten(receiptPath) {
 			break
 		}
 		select {
@@ -473,7 +488,7 @@ func TestHostMoveToAPlatformRunTargetAndBack3903(t *testing.T) {
 			t.Fatalf("no receipt off m1: %s", p.log())
 		}
 	}
-	w.procs.agents = 0
+	w.procs.setAgents(0)
 	w.procs.bindAs = func() { w.source.bind(t) }
 	if _, err := w.runHosts("m1", "orca1", "--config", w.source.config, "--receipt", receiptPath, "--yes"); err != nil {
 		t.Fatalf("target run on orca1: %v (%s)", err, p.log())
@@ -500,4 +515,39 @@ func TestHostMoveToAPlatformRunTargetAndBack3903(t *testing.T) {
 	if p.ended || p.held || p.assigned["m1"] || !p.assigned["orca1"] {
 		t.Fatalf("ended %t, held %t, assigned %v", p.ended, p.held, p.assigned)
 	}
+}
+
+// A target run without --config on a machine that holds no credential for
+// --to is not that host, and says so; a target that registers the worker but
+// not its worktree, with no --repo given, is undone like any failed placement.
+func TestHostMoveToAPlatformRunTargetRefusals3903(t *testing.T) {
+	t.Run("no credential for --to", func(t *testing.T) {
+		w := newToPlatformWorld(t, false)
+		receiptPath := filepath.Join(t.TempDir(), "r.json")
+		if _, err := w.run(w.sourceArgs("--repo", "owner/repo", "--receipt-out", receiptPath, "--yes")...); err != nil {
+			t.Fatalf("source: %v", err)
+		}
+		putHostCred(t, w.url, "m2", "hdr_app_otherhostkey")
+		w.procs.setAgents(0)
+		_, err := w.run("--receipt", receiptPath, "--yes")
+		if exitcode.FromError(err) != exitcode.NotFound || !strings.Contains(err.Error(), "no host credential for --to") {
+			t.Fatalf("exit %d: %v", exitcode.FromError(err), err)
+		}
+		if len(w.procs.launched) != 0 {
+			t.Fatalf("launched %v", w.procs.launched)
+		}
+	})
+	t.Run("registered without the worktree, no --repo", func(t *testing.T) {
+		w := newToPlatformWorld(t, false)
+		_, err := w.run(w.sourceArgs("--yes")...)
+		if exitcode.FromError(err) != exitcode.Usage || !strings.Contains(err.Error(), "--repo") {
+			t.Fatalf("exit %d: %v", exitcode.FromError(err), err)
+		}
+		if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want {
+			t.Fatalf("writes = %q, want %q", got, want)
+		}
+		if len(w.procs.stoppedDirs()) != 0 {
+			t.Fatalf("stopped %v", w.procs.stoppedDirs())
+		}
+	})
 }

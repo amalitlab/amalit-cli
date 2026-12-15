@@ -29,6 +29,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
 	"github.com/hadron-memory/hadron-cli/internal/hostmove"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
@@ -97,6 +98,7 @@ var (
 		_, err := orcaLaunchFunc(cfg)(ctx, spec)
 		return err
 	}
+	// hostMoveAccounts resolves a platform target's account, as its poller does.
 	hostMoveAccounts = hostpoller.PlatformAccountLookup
 	hostMovePoll     = 2 * time.Second
 	hostMoveOwners   = hostpoller.WorktreeAgentTerminals
@@ -120,13 +122,16 @@ func newCmdTeamHostMove(f *cmdutil.Factory) *cobra.Command {
 The worker is never ended or restarted: this issues no worker.start and no
 worker.end.
 
-Run it twice, once on each host, with that host's own --config. A --from host
-that takes its workers from the platform (` + "`team host run`" + ` with no --config)
-has none: leave --config out there (see JOINED SOURCE below).
+Run it twice, once on each host, with that host's own --config. A host that
+takes its workers from the platform (` + "`team host run`" + ` with no --config) has
+none: leave --config out there, as a --from host (JOINED SOURCE below) or as a
+--to host (PLATFORM TARGET below).
 
 1. ON THE --from HOST (no --receipt). In order: waits until the source agent
-   is idle; creates the worktree on the target; assigns the target and removes
-   the source assignment; waits for a new report from this host; checks the
+   is idle; creates the worktree on the target and assigns it (to a target
+   that does not have the worker yet: assigns it, waits until it registers
+   the worker, then creates the worktree; PLATFORM TARGET below); removes the
+   source assignment; waits for a new report from this host; checks the
    agent is still idle and stops it; and checks that no agent is left in the
    worktree. Only then does it print a receipt. An agent that is not idle
    before the first write changes nothing.
@@ -174,7 +179,8 @@ JOINED SOURCE (--from run without --config). Such a host's report is refused
 once it is unassigned, so the order differs. This machine must hold the host
 credential ` + "`team host join`" + ` stored for --from. The first run creates the
 target worktree, marks the worker leave-alone so no host relaunches it,
-assigns the target, stops the idle agent, proves none is left, prints the
+assigns the target (or marks, assigns, waits for the target to register the
+worker and then creates the worktree, as above), stops the idle agent, proves none is left, prints the
 receipt (--json: its one document) and then KEEPS RUNNING: it reports the empty
 worktree with the host's key until the worker is no longer assigned to --from,
 or --report-for passes (exit 5). Run the target step while it does. The target
@@ -193,6 +199,19 @@ source removes its own once the target has taken over. If the first run ends
 without a takeover, run it again, or
 give the worker back with ` + "`team host unassign <worker> --host <to>`" + ` and only
 then ` + "`team worker leave-alone <worker> --off`" + `.
+
+PLATFORM TARGET (--to run with --receipt and without --config). This machine
+must hold the host credential ` + "`team host join`" + ` stored for --to. The worktree
+comes from the worker's assignment there and Orca's lists, and the launch from
+that assignment's family, model, effort and account, as that host's own poller
+would run it. Such a host registers a worker only once it is assigned there,
+from its next check-in (so does any host while the staffing source is SERVER).
+So the source run, of either kind, refuses before any write a worker that is
+assigned to --to but that --to has not registered since: run it again after
+the next check-in. A worker not assigned to --to is assigned by the source run,
+under the leave-alone mark, which then waits for --to to register it
+(--timeout) and only then creates the worktree there; if it never does, nothing
+is stopped and the run takes its assignment off again, then its mark.
 
 Needs: Linux; an App whose staffing source is SERVER (under HOST, removing an
 assignment would not stop the source from running the worker); both hosts
@@ -231,7 +250,12 @@ act on (agent busy or still running, session ended); 6 the prompt was declined, 
   hadron team host move Jonas --from m1 --to orca1 --repo hadron-memory/hadron-cli \
     --receipt-out jonas-back.json
   # while that runs, on orca1
-  hadron team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json`,
+  hadron team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json
+  # to a host that takes its workers from the platform: no --config on it
+  hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
+    --repo hadron-memory/hadron-cli --receipt-out jonas-move.json
+  # copy jonas-move.json to m1, then on m1
+  hadron team host move Jonas --from orca1 --to m1 --receipt jonas-move.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runHostMove(cmd, f, strings.TrimSpace(args[0]), o)
@@ -251,7 +275,7 @@ act on (agent busy or still running, session ended); 6 the prompt was declined, 
 	fl.DurationVar(&o.idleTimeout, "idle-timeout", 10*time.Minute, "how long to wait for the source agent to be idle")
 	fl.DurationVar(&o.reportTimeout, "report-timeout", 5*time.Minute, "how long to wait for a new terminal report from the source host")
 	fl.DurationVar(&o.reportFor, "report-for", 30*time.Minute, "how long a source run without --config reports while waiting for the target run")
-	fl.DurationVar(&o.opTimeout, "timeout", 2*time.Minute, "how long to wait for the target host to create the worktree")
+	fl.DurationVar(&o.opTimeout, "timeout", 2*time.Minute, "how long to wait for the target host to register the worker it was assigned, and then again to create the worktree")
 	fl.DurationVar(&o.bindTimeout, "bind-timeout", 3*time.Minute, "how long to wait for the launched agent to resume the session")
 	fl.BoolVarP(&o.yes, "yes", "y", false, "do not ask before stopping the source agent or launching")
 	return cmd
@@ -294,11 +318,11 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		}
 		receipt = &r
 	}
-	// joined: the source half on a host that has no host.yaml.
+	// joined: the source half on a host that has no host.yaml; platformTo:
+	// the target half on one (hadron-cli#3903).
 	joined := receipt == nil && strings.TrimSpace(o.config) == ""
+	platformTo := receipt != nil && strings.TrimSpace(o.config) == ""
 	switch {
-	case receipt != nil && strings.TrimSpace(o.config) == "":
-		return exitcode.Newf(exitcode.Usage, "--config is required with --receipt: the target host's host.yaml")
 	case !joined && cmd.Flags().Changed("report-for"):
 		return exitcode.Newf(exitcode.Usage, "--report-for is for the source run without --config, the only one that keeps reporting")
 	case joined && o.fromWorkdir != "":
@@ -309,7 +333,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 	}
 	var cfg *hostpoller.Config
 	var err error
-	if !joined {
+	if !joined && !platformTo {
 		if cfg, err = hostpoller.LoadConfig(o.config); err != nil {
 			return exitcode.Newf(exitcode.Usage, "--config did not load: %v", err)
 		}
@@ -324,11 +348,18 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		return err
 	}
 	m := &hostMover{f: f, o: o, cfg: cfg, client: client, appRef: scope.Ref, row: row}
-	if joined {
-		if m.hostClient, m.server, err = joinedHostClient(f, row.AppId, o.from); err != nil {
+	switch {
+	case joined:
+		if m.hostClient, m.server, err = joinedHostClient(f, row.AppId, o.from, "--from"); err != nil {
 			return err
 		}
-	} else {
+	case platformTo:
+		// The credential is what says this machine is --to; nothing is sent with it.
+		if _, m.server, err = joinedHostClient(f, row.AppId, o.to, "--to"); err != nil {
+			return err
+		}
+		m.platformTo = true
+	default:
 		ref, worker, ok := configWorker(cfg, row)
 		if !ok {
 			return exitcode.Newf(exitcode.NotFound, "--config lists no entry for this worker (by id, URN or name), so this host cannot run it")
@@ -387,7 +418,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 			if joined {
 				now = "While this command keeps running"
 			}
-			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. %s, on host %s:\n  hadron team host move %s --from %s --to %s%s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses)\n",
+			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. %s, on host %s:\n  hadron team host move %s --from %s --to %s%s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses; leave --config out on a host that runs without one)\n",
 				now, o.to, row.Id, o.from, o.to, m.scopeFlags(), data)
 			return err
 		}); err != nil {
@@ -520,6 +551,15 @@ type hostMover struct {
 	held bool
 	// clearsOwnHold: a --config source run, which releases its hold itself.
 	clearsOwnHold bool
+	// platformTo: a target run on a host that takes its workers from the
+	// platform (hadron-cli#3903); cfg is then built from its assignment and
+	// Orca's lists once the assignment is read, and facts kept for its account.
+	platformTo bool
+	facts      *hostfacts.Facts
+	// awaitTarget: the target neither has nor registers the worker, so the
+	// source run assigns it and then waits for the target to register it
+	// before it creates the worktree there (hadron-cli#3903).
+	awaitTarget bool
 	// targetBefore is --to's own assignment, nil where it did not have the
 	// worker before this run wrote.
 	targetBefore *moveAssignment
@@ -632,6 +672,7 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 		Confirm:        m.confirm,
 		CreateWorktree: m.createWorktree,
 		Hold:           m.hold,
+		Placed:         m.placed,
 		UnassignTarget: m.unassignTarget,
 		TargetWasAssigned: func() bool {
 			return m.targetBefore != nil
@@ -840,21 +881,33 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		if !h.Live {
 			return exitcode.Newf(exitcode.Conflict, "the target host has not checked in lately, so nothing was changed: start its poller")
 		}
+		listed, trees := false, []string{}
 		for _, w := range h.Workers {
 			if w.WorkerID == m.row.Id {
-				if onSource != nil && !joined {
-					if err := m.sourceReports(ctx); err != nil {
-						return err
-					}
-				}
-				m.targetHasTree = slices.Contains(w.Worktrees, m.o.workdir)
-				if !m.targetHasTree && strings.TrimSpace(m.o.repo) == "" {
-					return exitcode.Newf(exitcode.Usage, "the target host does not register the worktree yet: pass --repo (and --branch if the default is wrong) so it can be created")
-				}
-				return nil
+				listed, trees = true, w.Worktrees
 			}
 		}
-		return exitcode.Newf(exitcode.Conflict, "the target host does not register this worker, so nothing was changed: add the worker to its host.yaml")
+		// Under a server-held setup a host registers only the workers it is
+		// assigned, from its next check-in on (hadron-server#4222).
+		if !listed && there != nil {
+			return exitcode.Newf(exitcode.Conflict, "the worker is placed on the target host, but the host has not registered it since, so nothing was changed: run this again after the target's next check-in (it checks in every %d s; `hadron team host list` shows the worker there once it has). A target that runs from a host.yaml must also list the worker there", h.PollIntervalSeconds)
+		}
+		if onSource != nil && !joined {
+			if err := m.sourceReports(ctx); err != nil {
+				return err
+			}
+		}
+		if !listed {
+			// Neither assigned nor registered there: the run assigns it, under
+			// the hold, and waits for the target to take it up (Placed).
+			m.awaitTarget = true
+			return nil
+		}
+		m.targetHasTree = slices.Contains(trees, m.o.workdir)
+		if !m.targetHasTree && strings.TrimSpace(m.o.repo) == "" {
+			return exitcode.Newf(exitcode.Usage, "the target host does not register the worktree yet: pass --repo (and --branch if the default is wrong) so it can be created")
+		}
+		return nil
 	}
 	return exitcode.Newf(exitcode.NotFound, "the target host is not registered with the App (see `hadron team host list`)")
 }
@@ -874,9 +927,70 @@ func (m *hostMover) sourceReports(ctx context.Context) error {
 }
 
 func (m *hostMover) createWorktree(ctx context.Context) error {
-	if m.targetHasTree {
+	// A target that does not have the worker yet creates nothing for it:
+	// placed asks once the assignment has reached it.
+	if m.targetHasTree || m.awaitTarget {
 		return nil
 	}
+	return m.issueWorktree(ctx)
+}
+
+// placed waits, after the assignment, until the target registers the worker,
+// and then creates the worktree there if it lacks it (hadron-cli#3903). A
+// target that does not register it within --timeout fails the step, and the
+// run takes its assignment off again.
+func (m *hostMover) placed(ctx context.Context) error {
+	if !m.awaitTarget {
+		return nil
+	}
+	_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "waiting for host %s to register the worker at its next check-in\n", m.o.to)
+	wait, cancel := context.WithTimeout(ctx, m.o.opTimeout)
+	defer cancel()
+	interval := 0
+	for {
+		hosts, _, err := readAllHosts(wait, m.client, m.appRef)
+		if err != nil && wait.Err() == nil {
+			return err
+		}
+		for _, h := range hosts {
+			if h.HostID != m.o.to {
+				continue
+			}
+			interval = h.PollIntervalSeconds
+			for _, w := range h.Workers {
+				if w.WorkerID != m.row.Id {
+					continue
+				}
+				m.targetHasTree = slices.Contains(w.Worktrees, m.o.workdir)
+				if m.targetHasTree {
+					return nil
+				}
+				if strings.TrimSpace(m.o.repo) == "" {
+					return exitcode.Newf(exitcode.Usage, "the target host registers the worker but not the worktree %s, and no --repo was given to create it, so nothing was stopped: run this again with --repo (and --branch if the default is wrong)", cmdutil.ShellQuote(output.SafeCell(m.o.workdir)))
+				}
+				return m.issueWorktree(ctx)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-wait.Done():
+			return exitcode.Newf(exitcode.Conflict, "the target host did not register the worker within %s of its assignment (%s), so nothing was stopped: check that its `team host run` is running; one that runs from a host.yaml must list the worker there. Run this again, with a longer --timeout if the host checks in less often", m.o.opTimeout, checksIn(interval))
+		case <-time.After(hostMovePoll):
+		}
+	}
+}
+
+// checksIn says how often a host checks in, from its registration's interval.
+func checksIn(seconds int) string {
+	if seconds <= 0 {
+		return "its check-in interval was not read"
+	}
+	return fmt.Sprintf("it checks in every %d s", seconds)
+}
+
+// issueWorktree has the target host create the worktree, and waits for it.
+func (m *hostMover) issueWorktree(ctx context.Context) error {
 	repo, label := strings.TrimSpace(m.o.repo), path.Base(m.o.workdir)
 	// The host names the new tree from the repo and the label; a --workdir it
 	// could not produce would be assigned and never exist.
@@ -1031,6 +1145,9 @@ func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
 			return ", or, if an earlier move off this host left that binding, remove " + cmdutil.ShellQuote(output.SafeLine(delivery.BindingPath(dir), 500)) + " and run this again"
 		},
 		Here: func(context.Context) error {
+			if m.platformTo {
+				return nil // its stored host credential said so
+			}
 			state, err := hostpoller.LoadState(m.cfg.StateFile)
 			if err != nil {
 				return exitcode.Newf(exitcode.Error, "the --config poller's state file did not load: %v", err)
@@ -1040,8 +1157,12 @@ func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
 			}
 			return nil
 		},
-		Lock: func(context.Context) (func(), error) {
-			release, err := delivery.LockMove(m.cfg.WorktreePath(m.assignment.workdir))
+		Lock: func(ctx context.Context) (func(), error) {
+			dir, err := m.targetTree(ctx)
+			if err != nil {
+				return nil, err
+			}
+			release, err := delivery.LockMove(dir)
 			if errors.Is(err, delivery.ErrMoveLockBusy) {
 				return nil, exitcode.Newf(exitcode.Conflict, "%v: wait for that run to finish", err)
 			}
@@ -1055,7 +1176,11 @@ func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
 			if err != nil {
 				return err
 			}
-			m.launch, err = hostpoller.MovedLaunchSpec(m.cfg, m.ref, m.row.Id, server, dir)
+			if m.platformTo {
+				m.launch, err = hostpoller.MovedPlatformLaunchSpec(m.cfg, hostMoveAccounts(m.facts), m.row.Id, server, dir)
+			} else {
+				m.launch, err = hostpoller.MovedLaunchSpec(m.cfg, m.ref, m.row.Id, server, dir)
+			}
 			if err != nil {
 				return exitcode.Newf(exitcode.Usage, "%v", err)
 			}
@@ -1069,9 +1194,15 @@ func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
 			}
 			return a != nil, err
 		},
-		Worktree: func(context.Context) (string, *hostmove.Binding, error) {
-			dir := m.cfg.WorktreePath(m.assignment.workdir)
+		Worktree: func(ctx context.Context) (string, *hostmove.Binding, error) {
+			dir, err := m.targetTree(ctx)
+			if err != nil {
+				return "", nil, err
+			}
 			if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+				if m.platformTo {
+					return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree Orca lists is not on this machine; run this on the --to host, which holds that host's `team host join` credential")
+				}
 				return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree is not on this machine; run this on the --to host with its own --config")
 			}
 			b := delivery.WorktreeBindingIdentity(dir)
@@ -1115,4 +1246,22 @@ func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
 		m.takeOverDeps(&d)
 	}
 	return d
+}
+
+// targetTree is the target worktree on this machine. On a host that takes its
+// workers from the platform it is resolved from the target's assignment, read
+// by then, and Orca's lists, as that host's own poll resolves it; once, so
+// every read in the run names the same tree.
+func (m *hostMover) targetTree(ctx context.Context) (string, error) {
+	if !m.platformTo {
+		return m.cfg.WorktreePath(m.assignment.workdir), nil
+	}
+	if m.cfg == nil {
+		cfg, facts, err := platformHostConfig(ctx, m.row, m.o.to, m.assignment)
+		if err != nil {
+			return "", err
+		}
+		m.cfg, m.facts = cfg, facts
+	}
+	return platformTree(m.cfg, m.assignment.workdir)
 }
