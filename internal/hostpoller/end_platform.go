@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"time"
 
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
@@ -149,6 +150,15 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	if term.IncarnationID == "" {
 		return not("Orca reports no process incarnation for the terminal, so a replacement behind its handle could not be excluded")
 	}
+	p.mu.Lock()
+	atLaunch := p.agentIncarnations[op.WorkerID]
+	p.mu.Unlock()
+	if atLaunch == "" {
+		return not("the process in the terminal was not identified when the agent was launched, so it could not be tied to that agent")
+	}
+	if term.IncarnationID != atLaunch {
+		return not("the process behind the terminal is not the one the agent was launched as")
+	}
 	if why, ok := idle(term); !ok {
 		return not(why)
 	}
@@ -160,7 +170,7 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	}
 	if again.IncarnationID == "" || again.IncarnationID != term.IncarnationID || again.Connected != term.Connected ||
 		again.Writable != term.Writable || again.WorktreePath != term.WorktreePath || !sameIdentity(again.AgentIdentity, term.AgentIdentity) {
-		return not("the process behind the terminal changed while it was being checked")
+		return not("the terminal (or the process behind it) changed while it was being checked")
 	}
 	if why, ok := idle(again); !ok {
 		return not(why)
@@ -318,4 +328,29 @@ func sameIdentity(a, b *string) bool {
 		return a == b
 	}
 	return *a == *b
+}
+
+// launchIncarnation is Orca's id for the process in a just-launched agent's terminal, "" when it cannot be read
+// (no Orca terminal, no list, no row, or a row without one): such a launch is never typed into (#3948).
+func (p *Poller) launchIncarnation(a Agent) string {
+	ta, ok := a.(terminalAgent)
+	if !ok || a == nil || p.endTerm == nil {
+		return ""
+	}
+	handle, _, _ := ta.Terminal()
+	if handle == "" {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	terms, err := p.endTerm.List(ctx)
+	if err != nil {
+		return ""
+	}
+	for _, t := range terms {
+		if t.Handle == handle {
+			return t.IncarnationID
+		}
+	}
+	return ""
 }

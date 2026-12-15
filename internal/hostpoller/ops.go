@@ -531,6 +531,7 @@ func (p *Poller) forgetAgent(op Operation) {
 	delete(p.agentTrees, op.WorkerID)
 	delete(p.agentIDs, op.WorkerID)
 	delete(p.agentSessions, op.WorkerID)
+	delete(p.agentIncarnations, op.WorkerID)
 	p.mu.Unlock()
 	// The confirmed stop ends the launch's hold on its group number too
 	// (it reaps the leader it had kept unreaped); an unconfirmed one
@@ -916,12 +917,18 @@ func (p *Poller) trackAgent(workerID, token string, a Agent, tool ...string) {
 	// exited on its own leaves its session behind, and this launch must not
 	// inherit it (its own start or reset records the one it serves).
 	delete(p.agentSessions, workerID)
+	delete(p.agentIncarnations, workerID)
 	if hasID {
 		p.agentIDs[workerID] = id
 	} else {
 		delete(p.agentIDs, workerID)
 	}
 	p.mu.Unlock()
+	if inc := p.launchIncarnation(a); inc != "" {
+		p.mu.Lock()
+		p.agentIncarnations[workerID] = inc
+		p.mu.Unlock()
+	}
 	start := ""
 	if hasID {
 		start = id.StartTime

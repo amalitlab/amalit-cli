@@ -177,6 +177,7 @@ func newEnd3948(t *testing.T, reads ...read3948) *end3948 {
 	fx.p.mu.Lock()
 	fx.p.agents["id-w-iris"] = launched
 	fx.p.agentSessions["id-w-iris"] = "sess1"
+	fx.p.agentIncarnations["id-w-iris"] = "inc-1"
 	fx.p.mu.Unlock()
 	src := &source3948{reads: reads}
 	fx.p.relaunch = &RelaunchDependencies{Source: src}
@@ -704,5 +705,35 @@ func TestPlatformEndTypesNothingWhenTheSecondListingChangedTheTerminal3948(t *te
 			e.terms.afterFirst = mutate
 			e.notTyped(t, e.run(t), "changed while it was being checked")
 		})
+	}
+}
+
+func TestPlatformEndTypesNothingIntoAProcessThatIsNotTheOneLaunched3948(t *testing.T) {
+	// the handle names another process from the first list on (#3964 LOCAL F1): the id differs from the launch's
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.terms.incarnations = []string{"inc-other", "inc-other"}
+	e.notTyped(t, e.run(t), "not the one the agent was launched as")
+}
+
+func TestPlatformEndTypesNothingWhenTheLaunchProcessWasNeverIdentified3948(t *testing.T) {
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.fx.p.mu.Lock()
+	delete(e.fx.p.agentIncarnations, "id-w-iris")
+	e.fx.p.mu.Unlock()
+	e.notTyped(t, e.run(t), "not identified when the agent was launched")
+}
+
+func TestTrackingALaunchRecordsTheTerminalsIncarnation3948(t *testing.T) {
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.fx.p.mu.Lock()
+	delete(e.fx.p.agentIncarnations, "id-w-iris")
+	e.fx.p.mu.Unlock()
+	e.terms.incarnations = []string{"inc-7"}
+	e.fx.p.trackAgent("id-w-iris", "tree", e.agent)
+	e.fx.p.mu.Lock()
+	got := e.fx.p.agentIncarnations["id-w-iris"]
+	e.fx.p.mu.Unlock()
+	if got != "inc-7" {
+		t.Errorf("recorded %q", got)
 	}
 }

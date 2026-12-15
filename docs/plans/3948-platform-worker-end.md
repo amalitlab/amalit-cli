@@ -25,7 +25,7 @@ from the platform (`Config.FromPlatform`) **and** the worker has no end argv (`i
    host restart forgot it, a session started by hand) nothing is typed, and the wait and the fresh read
    still follow. Before the send: the platform's row must have been read and show that session open, the
    worktree's binding names this worker and session, the terminal is in the worker's worktree and runs its
-   family and reads *idle*, Orca's incarnation of the terminal's process is unchanged across a second list,
+   family and reads *idle*, Orca's incarnation of the terminal's process equals the one recorded when the host tracked the launch (none recorded: nothing typed) and is unchanged across a second list,
    and the binding is read once more after the last screen read. A busy or locked terminal is reported
    ("the end prompt was not typed: the terminal is busy") and left alone. The host still ends no session
    and still reports FAILED.

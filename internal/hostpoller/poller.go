@@ -284,6 +284,9 @@ type Poller struct {
 	// server reported it (in memory only): worker.end stops a launched agent
 	// only for that session (#2057).
 	agentSessions map[string]string
+	// agentIncarnations is Orca's id for the process in each launched agent's terminal, read when the host
+	// tracked the launch (in memory only); the end prompt is typed only into a terminal still showing it (#3948).
+	agentIncarnations map[string]string
 	// orcaLaunch and profiles start a launch_via: orca worker through Orca
 	// (hadron-cli#2058 C3); nil until EnableOrcaLaunch, and such a worker's
 	// start then refuses rather than falling back to the exec path.
@@ -348,7 +351,8 @@ func New(cfg *Config, server Server, host Host, state *State, key string, emit f
 		agentTrees:   map[string]string{},
 		agentIDs:     map[string]ProcessIdentity{},
 
-		agentSessions: map[string]string{},
+		agentSessions:     map[string]string{},
+		agentIncarnations: map[string]string{},
 	}
 }
 
