@@ -296,25 +296,29 @@ func TestOrcaAgentAliveSeesAnExitedUnreapedChildAsGone3948(t *testing.T) {
 		t.Fatal("a running process reads alive")
 	}
 
-	cmd := exec.Command("true")
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _, _ = cmd.Process.Wait() })
+	// a child that is observed while it runs, then killed and left unreaped: deterministic, never a skip
+	cmd := startSleeper(t)
 	dh, err := pc.Observe(cmd.Process.Pid)
 	if err != nil {
-		t.Skipf("the child exited before it could be observed: %v", err)
+		t.Fatal(err)
 	}
 	defer dh.Close()
 	a := &OrcaAgent{l: OrcaLauncher{Proc: pc}, h: dh, done: make(chan struct{})}
-	// exited and not reaped: wait without reaping until the zombie state shows
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
+	if !a.Alive() {
+		t.Fatal("the observed child reads alive while it runs")
+	}
+	if err := cmd.Process.Signal(syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	zombie := false
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline) && !zombie; time.Sleep(10 * time.Millisecond) {
 		b, _ := os.ReadFile("/proc/" + strconv.Itoa(cmd.Process.Pid) + "/stat")
 		if i := strings.LastIndex(string(b), ") "); i >= 0 && strings.HasPrefix(string(b)[i+2:], "Z") {
-			break
+			zombie = true
 		}
-		time.Sleep(10 * time.Millisecond)
+	}
+	if !zombie {
+		t.Fatal("the killed child never reached the exited-unreaped (zombie) state")
 	}
 	t0 := mustNow(t, pc)
 	if _, err := dh.SignalWithin(0, t0, time.Hour, pc.Now); err != nil {
