@@ -39,6 +39,12 @@ func TestTerminalAtShell3903(t *testing.T) {
 			"7": shell, "9": {unreadable, bare}}, false},
 		"a process whose stat is malformed": {map[string]proc{
 			"7": shell, "9": {"9 (make", bare}}, false},
+		"a process whose group is not a number": {map[string]proc{
+			"7": shell, "9": {"9 (make) S 7 ? 7 34816 7 0", bare}}, false},
+		"a process whose terminal is not a number": {map[string]proc{
+			"7": shell, "9": {"9 (make) S 7 7 7 ? 7 0", bare}}, false},
+		"a process whose foreground group is not a number": {map[string]proc{
+			"7": shell, "9": {"9 (make) S 7 7 7 34816 ? 0", bare}}, false},
 		"a job of its own without the handle": {map[string]proc{
 			"7": {"7 (bash) S 1 7 7 34816 9 0", handle}, "9": {"9 (make) S 7 9 7 34816 9 0", bare}}, false},
 		"a shell with the handle on a second terminal": {map[string]proc{
