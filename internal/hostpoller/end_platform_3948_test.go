@@ -805,8 +805,12 @@ func TestTrackingRecordsNothingWhenTheProcessDiesDuringTheList3948(t *testing.T)
 	delete(e.fx.p.agentIncarnations, "id-w-iris")
 	e.fx.p.mu.Unlock()
 	e.terms.incarnations = []string{"inc-7"}
-	e.terms.onList = func(int) { e.agent.dead.Store(true) }
+	lists := 0
+	e.terms.onList = func(int) { lists++; e.agent.dead.Store(true) }
 	e.fx.p.trackAgent("id-w-iris", "tree", e.agent)
+	if lists == 0 {
+		t.Fatal("the terminal list never ran")
+	}
 	e.fx.p.mu.Lock()
 	got := e.fx.p.agentIncarnations["id-w-iris"]
 	e.fx.p.mu.Unlock()

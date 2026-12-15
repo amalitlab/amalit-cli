@@ -96,6 +96,20 @@ func (h *linuxHandle) SignalWithin(sig syscall.Signal, t0, lease time.Duration, 
 	return 0, nil
 }
 
+// Running asks the pidfd itself: it is readable once the process has exited, reaped or not (a signal 0 passes
+// on an exited, unreaped process). True only when the poll succeeds and reports no event; a closed handle or
+// any error is false (cli#3948).
+func (h *linuxHandle) Running() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return false
+	}
+	fds := []unix.PollFd{{Fd: int32(h.fd), Events: unix.POLLIN}}
+	n, err := unix.Poll(fds, 0)
+	return err == nil && n == 0 && fds[0].Revents == 0
+}
+
 func (h *linuxHandle) Close() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
