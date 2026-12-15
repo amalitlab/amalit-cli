@@ -23,12 +23,13 @@ const piiHookTimeout = 10
 //
 // `|| exit 0`: exit code 2 from a pre-tool hook DENIES the tool call in both
 // tools, and it is also this CLI's usage error, which an older hadron on PATH
-// gives for a command it does not know. Codex trusts a hook by its exact
+// gives for a command it does not know. That one also prints, so the line
+// discards all output itself. Codex trusts a hook by its exact
 // definition: a changed command, or only a changed timeout, holds every launch
 // until a person trusts it again (measured, codex-cli 0.174.0). So the whole
 // hook is pinned by a test and must not change between releases.
 func piiHook(tool string) toolHook {
-	return toolHook{event: "PreToolUse", command: "hadron team session record-pii-access --tool " + tool + " || exit 0", timeout: piiHookTimeout}
+	return toolHook{event: "PreToolUse", command: "hadron team session record-pii-access --tool " + tool + " >/dev/null 2>&1 || exit 0", timeout: piiHookTimeout}
 }
 
 // piiHookCodexSkip is why the poller does not touch a Codex home.
@@ -136,10 +137,7 @@ func (c *Config) PIIHookState(ref string) (state, detail string) {
 	}
 	switch launchTool(prof, acct) {
 	case "claude":
-		if w.LaunchVia == LaunchViaOrca {
-			return PIIHookAtLaunch, ""
-		}
-		return PIIHookNeedsSetup, "this worker is not launched through Orca, so run `hadron team session install-pii-hook` in its worktree"
+		return PIIHookAtLaunch, ""
 	case "codex":
 		if home := firstNonEmpty(acct.CodexHome, w.CodexHome); home != "" {
 			if found, err := HasPIIHook("codex", home); err == nil && found {

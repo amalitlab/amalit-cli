@@ -260,7 +260,7 @@ func TestTheQueueKeepsTheNewestThousandRows(t *testing.T) {
 	f.read("d/first")
 	// Fill it directly: a thousand hook runs would only slow the test down.
 	s := store{dir: f.Dir, now: f.Now}
-	if err := f.queue(s, func(q *queue) {
+	if err := f.queue(context.Background(), s, func(q *queue) {
 		for i := range maxQueuedRows - 1 {
 			q.NextID++
 			q.Rows = append(q.Rows, waiting{ID: q.NextID, At: f.at, Row: Row{Path: fmt.Sprint(i)}})
@@ -394,7 +394,7 @@ func TestOneRunIsBounded(t *testing.T) {
 	hang := func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
 	f.List = func(ctx context.Context) (List, error) { return List{}, hang(ctx) }
 	s := store{dir: f.Dir, now: f.Now}
-	s.changeCache(func(c *cache) { c.AppID, c.List = "app1", &List{Revision: 1, Entries: []Entry{{"TOOL", "Read"}}} })
+	s.changeCache(context.Background(), func(c *cache) { c.AppID, c.List = "app1", &List{Revision: 1, Entries: []Entry{{"TOOL", "Read"}}} })
 	f.Access = func(ctx context.Context, _ Row) error { return hang(ctx) }
 	start := time.Now()
 	f.Record(context.Background(), Call{Tool: "Read", Cwd: "/wt", Paths: []string{"a", "b", "c", "d"}})

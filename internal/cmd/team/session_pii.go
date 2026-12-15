@@ -56,7 +56,7 @@ It prints nothing and always exits 0: it never stops or changes the tool call. W
 it could not do is in hadron-pii-access.log beside the session binding (in a worktree,
 its git directory), without the path.`,
 		Example: `  # what the installed hook runs
-  hadron team session record-pii-access --tool claude || exit 0`,
+  hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			in := f.IOStreams.In

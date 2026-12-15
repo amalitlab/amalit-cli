@@ -28,7 +28,7 @@ Trust covers the command and the timeout together: changing either asks again (m
 - `internal/cmd/team/session_pii.go`: `record-pii-access` (the hook) and `install-pii-hook`.
 - `internal/hostpoller/piihook.go`: the hook's definition, the poller's step, the state for `host status`. It uses the model-report hook's add-only installer (`installToolHook`).
 
-The installed line ends in `|| exit 0`. Exit 2 from a pre-tool hook denies the call in both tools, and exit 2 is also this CLI's usage error, which an older `hadron` gives for a command it does not know.
+The installed line ends in `>/dev/null 2>&1 || exit 0`. Exit 2 from a pre-tool hook denies the call in both tools, and exit 2 is also this CLI's usage error, which an older `hadron` gives for a command it does not know, with a message that the redirection discards.
 
 ## Matching
 
@@ -46,14 +46,16 @@ The worktree's binding names the App and session. Claude Code runs hooks in the 
 | `MissedRowRetryWindow` (`missedRowRetryWindow` in the issue) | 4 hours |
 | queue bound | 1000 rows, oldest dropped first |
 | backoff | 15 s, doubling to 5 min, or the server's `retryAfterSeconds` |
-| one run | 5 s for all its requests, 3 s each; the installed hook's timeout is 10 s |
+| one run | 5 s for all its requests and lock waits, 3 s for each request, then at most 2 s to save what was missed; the installed hook's timeout is 10 s |
 
-A row that could not be posted waits in `hadron-pii-queue.json` (0600) beside the binding, and a later tool call sends it, at most 25 per call. After the queue is empty one GAP row follows. Its count is every access that was not posted when it happened, delivered late or lost, with the first and last time. The file is removed when nothing is left. A refusal that cannot succeed later is not queued, only counted. `hadron-pii-access.log` says what failed, by code, never with the path.
+A row that could not be posted waits in `hadron-pii-queue.json` (0600) beside the binding, and a later tool call sends it, at most 25 per call. After the queue is empty one GAP row follows. Its count is every access that was not posted when it happened, delivered late or lost, with the first and last time. Accesses missed while a GAP row is being sent count for the next one, with their own times. The file is removed when nothing is left. A refusal that cannot succeed later is not queued, only counted. `hadron-pii-access.log` says what failed, by code, never with the path.
 
 ## Limits
 
 - Nothing runs between tool calls, so queued rows are sent, or dropped at 4 hours, at the next call. A session that ends with a queue leaves it for the next session of the same worker in that worktree; rows of another App or worker are dropped and logged.
 - A request that timed out may have been stored, and the retry then stores it twice. The server has no idempotency key for it.
 - While the list cannot be read, the last one read still applies. If none was ever read, calls are not checked, and the log says so.
+- If another process holds the queue's lock for those 2 s, the missed rows are lost; the log says how many.
+- The installed line needs a POSIX shell. It was not tested with Codex on Windows.
 - A queued row arrives with the server's later time. The GAP row says over what period that happened.
 - The files belong to the agent's own user, so this records an honest agent's access. It is not protection against one that removes the hook.

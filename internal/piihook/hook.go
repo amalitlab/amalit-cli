@@ -24,10 +24,12 @@ const (
 	maxGapCount   = 1_000_000 // the server's bound on one gap row
 	// maxDrain bounds the waiting rows one tool call sends.
 	maxDrain = 25
-	// budget bounds all of one run's requests, requestTimeout each of them. The
-	// installed hook's own timeout is longer (hostpoller.piiHookTimeout).
+	// budget bounds one run's requests and lock waits together, requestTimeout
+	// each request. What happened by then may still be saved, once, for at most
+	// lockWait. The installed hook's own timeout is longer (hostpoller.piiHookTimeout).
 	budget         = 5 * time.Second
 	requestTimeout = 3 * time.Second
+	lockWait       = 2 * time.Second
 	listRetry      = 30 * time.Second
 	firstBackoff   = 15 * time.Second
 	maxBackoff     = 5 * time.Minute
@@ -73,7 +75,7 @@ type Hook struct {
 
 // Notice logs text in dir once per session.
 func Notice(dir, session, key, text string) {
-	store{dir: dir, now: time.Now}.notice(session, key, text)
+	store{dir: dir, now: time.Now}.notice(context.Background(), session, key, text)
 }
 
 // Record handles one tool call.
@@ -85,15 +87,17 @@ func (h *Hook) Record(ctx context.Context, c Call) {
 	switch {
 	case list == nil:
 	case list.Revision == 0:
-		s.notice(h.SessionID, "no-list", "this App has no personal-data access list; nothing is recorded")
+		s.notice(ctx, h.SessionID, "no-list", "this App has no personal-data access list; nothing is recorded")
 	default:
 		paths, record := list.paths(c, func(p string) string { return PathOf(h.Root, c.Cwd, p) })
 		if record && len(paths) == 0 {
 			paths = []string{""}
 		}
+		rows := make([]Row, 0, len(paths))
 		for _, p := range paths {
-			h.post(ctx, s, Row{SessionID: h.SessionID, Harness: h.Harness, Tool: c.Tool, Path: p, Revision: list.Revision})
+			rows = append(rows, Row{SessionID: h.SessionID, Harness: h.Harness, Tool: c.Tool, Path: p, Revision: list.Revision})
 		}
+		h.post(ctx, s, rows)
 	}
 	h.drain(ctx, s)
 }
@@ -118,7 +122,7 @@ func (h *Hook) list(ctx context.Context, s store) *List {
 	defer cancel()
 	got, err := h.List(rctx)
 	if err != nil {
-		s.changeCache(func(c *cache) {
+		s.changeCache(ctx, func(c *cache) {
 			if c.AppID != h.AppID {
 				*c = cache{AppID: h.AppID, Notices: c.Notices}
 			}
@@ -130,10 +134,10 @@ func (h *Hook) list(ctx context.Context, s store) *List {
 		} else {
 			text += "the last one read still applies"
 		}
-		s.notice(h.SessionID, "list-unavailable", text)
+		s.notice(ctx, h.SessionID, "list-unavailable", text)
 		return last
 	}
-	s.changeCache(func(c *cache) {
+	s.changeCache(ctx, func(c *cache) {
 		c.AppID, c.SessionID, c.List, c.FetchedAt, c.RetryAt = h.AppID, h.SessionID, &got, now, time.Time{}
 	})
 	return &got
@@ -149,8 +153,8 @@ func refusal(err error) *Refusal {
 
 // queue changes the queue of this App and worker. One another App or worker
 // left in the same worktree is dropped: its rows are not this session's to send.
-func (h *Hook) queue(s store, fn func(*queue)) error {
-	return s.changeQueue(func(q *queue) {
+func (h *Hook) queue(ctx context.Context, s store, fn func(*queue)) error {
+	return s.changeQueue(ctx, func(q *queue) {
 		if (q.AppID != h.AppID || q.WorkerID != h.WorkerID) && !q.empty() {
 			s.log("dropped %d unsent row(s) of another App or worker", len(q.Rows))
 			*q = queue{}
@@ -180,41 +184,62 @@ func (q *queue) failed(r *Refusal, now time.Time) {
 	q.RetryAt = now.Add(wait)
 }
 
-// post sends one new row, or queues it.
-func (h *Hook) post(ctx context.Context, s store, row Row) {
-	at := h.Now()
-	var q queue
-	var refused *Refusal
-	if s.read(queueFile, &q) != nil || q.AppID != h.AppID || q.WorkerID != h.WorkerID || !q.waits(at) {
-		rctx, cancel := context.WithTimeout(ctx, requestTimeout)
-		defer cancel()
-		err := h.Access(rctx, row)
-		if err == nil {
-			return
-		}
-		refused = refusal(err)
-		if refused.Retry {
-			s.log("an access row was not posted (%s); it is queued", refused.Code)
-		} else {
-			s.log("an access row was refused (%s); it is not retried", refused.Code)
-		}
+// save is queue for what already happened, so it does not end with the run's
+// budget. Nothing more is sent once that is over, so a run saves late only once.
+func (h *Hook) save(ctx context.Context, s store, fn func(*queue)) error {
+	return h.queue(context.WithoutCancel(ctx), s, fn)
+}
+
+// post sends the rows of one call, and queues those it could not send.
+func (h *Hook) post(ctx context.Context, s store, rows []Row) {
+	type miss struct {
+		at    time.Time
+		row   Row
+		retry bool
 	}
-	err := h.queue(s, func(q *queue) {
-		q.Gap.add(at)
-		if refused != nil && !refused.Retry {
-			return
+	var missed []miss
+	var down *Refusal // the failure after which this run sends no more rows
+	var q queue
+	waits := s.read(queueFile, &q) == nil && q.AppID == h.AppID && q.WorkerID == h.WorkerID && q.waits(h.Now())
+	for _, row := range rows {
+		m := miss{at: h.Now(), row: row, retry: true}
+		if !waits && down == nil {
+			rctx, cancel := context.WithTimeout(ctx, requestTimeout)
+			err := h.Access(rctx, row)
+			cancel()
+			if err == nil {
+				continue
+			}
+			if r := refusal(err); r.Retry {
+				down = r
+				s.log("an access row was not posted (%s); it is queued", r.Code)
+			} else {
+				m.retry = false
+				s.log("an access row was refused (%s); it is not retried", r.Code)
+			}
 		}
-		q.NextID++
-		q.Rows = append(q.Rows, waiting{ID: q.NextID, At: at, Row: row})
-		if n := q.trim(at); n > 0 {
+		missed = append(missed, m)
+	}
+	if len(missed) == 0 {
+		return
+	}
+	err := h.save(ctx, s, func(q *queue) {
+		for _, m := range missed {
+			q.Gap.add(m.at)
+			if m.retry {
+				q.NextID++
+				q.Rows = append(q.Rows, waiting{ID: q.NextID, At: m.at, Row: m.row})
+			}
+		}
+		if n := q.trim(h.Now()); n > 0 {
 			s.log("dropped %d unsent row(s): over %s old or over %d rows", n, MissedRowRetryWindow, maxQueuedRows)
 		}
-		if refused != nil {
-			q.failed(refused, at)
+		if down != nil {
+			q.failed(down, h.Now())
 		}
 	})
 	if err != nil {
-		s.log("an access row was lost: the queue could not be written")
+		s.log("%d access row(s) were lost: the queue could not be saved", len(missed))
 	}
 }
 
@@ -231,7 +256,7 @@ func (h *Hook) drain(ctx context.Context, s store) {
 	}
 	defer func() { _ = lk.Unlock() }()
 	for range maxDrain {
-		if h.queue(s, func(now *queue) {
+		if h.queue(ctx, s, func(now *queue) {
 			if len(now.Rows) == 0 {
 				// Accesses missed while this gap row is sent count for the next.
 				// One that did not arrive is still in Sending and goes again.
@@ -270,12 +295,12 @@ func (h *Hook) drain(ctx context.Context, s store) {
 		if err != nil {
 			r := refusal(err)
 			if r.Retry {
-				_ = h.queue(s, func(q *queue) { q.failed(r, h.Now()) })
+				_ = h.save(ctx, s, func(q *queue) { q.failed(r, h.Now()) })
 				return
 			}
 			s.log("%s was refused (%s) and dropped", what, r.Code)
 		}
-		if h.queue(s, func(q *queue) { sent(q); q.Failures, q.RetryAt = 0, time.Time{} }) != nil {
+		if h.save(ctx, s, func(q *queue) { sent(q); q.Failures, q.RetryAt = 0, time.Time{} }) != nil {
 			return
 		}
 	}

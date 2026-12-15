@@ -95,9 +95,10 @@ type store struct {
 func (s store) path(name string) string { return filepath.Join(s.dir, name) }
 
 // locked runs fn while this process alone changes the files: a harness runs the
-// hooks of parallel tool calls at the same time.
-func (s store) locked(fn func() error) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+// hooks of parallel tool calls at the same time. It waits for the others until
+// ctx ends, at most lockWait.
+func (s store) locked(ctx context.Context, fn func() error) error {
+	ctx, cancel := context.WithTimeout(ctx, lockWait)
 	defer cancel()
 	lk := flock.New(s.path(lockFile), flock.SetPermissions(0o600))
 	ok, err := lk.TryLockContext(ctx, 5*time.Millisecond)
@@ -148,8 +149,8 @@ func (s store) readCache() (c cache) {
 	return c
 }
 
-func (s store) changeCache(fn func(*cache)) {
-	_ = s.locked(func() error {
+func (s store) changeCache(ctx context.Context, fn func(*cache)) {
+	_ = s.locked(ctx, func() error {
 		c := s.readCache()
 		fn(&c)
 		return s.write(cacheFile, c)
@@ -158,8 +159,8 @@ func (s store) changeCache(fn func(*cache)) {
 
 // changeQueue runs fn on the queue and saves it, or removes the file once
 // nothing is left in it.
-func (s store) changeQueue(fn func(*queue)) error {
-	return s.locked(func() error {
+func (s store) changeQueue(ctx context.Context, fn func(*queue)) error {
+	return s.locked(ctx, func() error {
 		var q queue
 		if s.read(queueFile, &q) != nil {
 			q = queue{}
@@ -203,11 +204,11 @@ func (s store) log(format string, args ...any) {
 }
 
 // notice logs text once per session.
-func (s store) notice(session, key, text string) {
+func (s store) notice(ctx context.Context, session, key, text string) {
 	if s.dir == "" {
 		return
 	}
-	s.changeCache(func(c *cache) {
+	s.changeCache(ctx, func(c *cache) {
 		if given, ok := c.Notices[key]; ok && given == session {
 			return
 		}
