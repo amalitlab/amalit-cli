@@ -31,6 +31,10 @@ type world struct {
 	held   bool // the target lock
 	// hadTarget: the target had the worker before the source run.
 	hadTarget bool
+	// unheld: the worker's mark is gone. proven: this machine accepted the
+	// source's report before. onRelease runs once the hold is off.
+	unheld, proven bool
+	onRelease      func()
 	// releaseErr is the state of the context the hold was released under.
 	releaseErr error
 }
@@ -50,7 +54,7 @@ func quiet() []*Report {
 
 func newWorld() *world {
 	return &world{agents: 1, stops: true, session: Session{WorkerID: "w1", Live: true},
-		reports: quiet(), binding: Binding{Dir: "/src/wt", WorkerID: "w1", SessionID: "s1"}, assigned: map[string]bool{"m1": true}}
+		reports: quiet(), binding: Binding{Dir: "/src/wt", WorkerID: "w1", SessionID: "s1"}, assigned: map[string]bool{"orca1": true, "m1": true}}
 }
 
 func (w *world) step(name string) error {
@@ -77,13 +81,10 @@ func (w *world) source() SourceDeps {
 		},
 		UnassignTarget:    func(context.Context) error { return w.step("unassign-target") },
 		TargetWasAssigned: func() bool { return w.hadTarget },
-		ReleaseFailed:     func(error) { w.log = append(w.log, "release-failed") },
-		Unassign:          func(context.Context) error { return w.step("unassign") },
 		Assign:            func(context.Context) error { return w.step("assign") },
 		SourceStillRuns: func(context.Context) (bool, error) {
 			return w.running, w.step("desired")
 		},
-		SourceReports: func(context.Context) error { return w.step("reports") },
 		WaitIdle: func(context.Context, string) error {
 			w.log = append(w.log, "idle")
 			if w.idles++; w.idles == w.busyAt {
@@ -91,7 +92,6 @@ func (w *world) source() SourceDeps {
 			}
 			return w.idleErr
 		},
-		Rerun: func() string { return "run it again with more" },
 		Stop: func(context.Context, string) error {
 			w.log = append(w.log, "stop")
 			if w.stops {
@@ -125,14 +125,42 @@ func (w *world) target() TargetDeps {
 			}
 			return nil
 		},
-		Session:      func(context.Context, string) (Session, error) { return w.session, nil },
-		Assigned:     func(_ context.Context, h string) (bool, error) { return w.assigned[h], nil },
-		Worktree:     func(context.Context) (string, *Binding, error) { return "/dst/wt", w.bound, nil },
-		Census:       func(context.Context, string) (int, error) { return w.agents, w.step("census") },
-		Confirm:      func(context.Context) error { return w.step("confirm") },
-		ResumeClaim:  func(context.Context, string) error { return w.step("claim") },
-		Launch:       func(context.Context, string) error { return w.step("launch") },
-		AwaitBinding: func(context.Context, string, string) error { return w.step("await") },
+		Session:          func(context.Context, string) (Session, error) { return w.session, nil },
+		Assigned:         func(_ context.Context, h string) (bool, error) { return w.assigned[h], nil },
+		Worktree:         func(context.Context) (string, *Binding, error) { return "/dst/wt", w.bound, nil },
+		Census:           func(context.Context, string) (int, error) { return w.agents, w.step("census") },
+		Confirm:          func(context.Context) error { return w.step("confirm") },
+		ResumeClaim:      func(context.Context, string) error { return w.step("claim") },
+		Launch:           func(context.Context, string) error { return w.step("launch") },
+		AwaitBinding:     func(context.Context, string, string) error { return w.step("await") },
+		OldReceiptAdvice: func() string { return ": start over" },
+		Held:             func(context.Context) (bool, error) { return !w.unheld, nil },
+		SaveProof: func(context.Context, Receipt) error {
+			if err := w.step("save"); err != nil {
+				return err
+			}
+			w.proven = true
+			return nil
+		},
+		Proven:      func(context.Context, Receipt) (bool, error) { return w.proven, nil },
+		ForgetProof: func() { w.log = append(w.log, "forget"); w.proven = false },
+		Unassign: func(context.Context) error {
+			if err := w.step("unassign"); err != nil {
+				return err
+			}
+			w.assigned["orca1"] = false
+			return nil
+		},
+		Release: func(context.Context, string) error {
+			if err := w.step("release"); err != nil {
+				return err
+			}
+			if w.onRelease != nil {
+				w.onRelease()
+			}
+			return nil
+		},
+		Unbind: func(context.Context, string, string) error { w.bound = nil; return w.step("unbind") },
 		Report: func(context.Context) (*Report, error) {
 			if len(w.reports) == 0 {
 				return nil, nil
@@ -158,10 +186,10 @@ func TestSourceRunsInOrderAndIssuesAReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "preflight confirm idle worktree hold assign unassign desired reports idle stop census release"; joined(w) != want {
+	if want := "preflight confirm idle worktree hold assign desired idle stop census"; joined(w) != want {
 		t.Fatalf("order = %q, want %q", joined(w), want)
 	}
-	want := Receipt{Version: ReceiptVersion, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
+	want := Receipt{Version: ReceiptVersionHeld, SourceAssigned: true, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
 	if r != want {
 		t.Fatalf("receipt = %+v", r)
 	}
@@ -205,10 +233,8 @@ func TestSourceIssuesNoReceiptWhileTheAgentRuns(t *testing.T) {
 		"stop errs":                            func(w *world) { w.stopErr = errors.New("no"); w.stops = false },
 		"never idle":                           func(w *world) { w.idleErr = errors.New("busy") },
 		"platform still runs it on the source": func(w *world) { w.running = true },
-		"unassign fails":                       func(w *world) { w.fail = "unassign" },
 		"assign fails":                         func(w *world) { w.fail = "assign" },
 		"busy by the stop":                     func(w *world) { w.busyAt = 2 },
-		"no report after the unassign":         func(w *world) { w.fail = "reports" },
 		"worktree fails":                       func(w *world) { w.fail = "worktree" },
 	} {
 		w := newWorld()
@@ -220,21 +246,23 @@ func TestSourceIssuesNoReceiptWhileTheAgentRuns(t *testing.T) {
 	}
 }
 
-// hadron-cli#3826: the hold lasts from before the assign until the agent is
-// gone, so it stays after any failure that leaves the target assigned.
+// hadron-cli#3826: the hold lasts from before the assign. A run that stopped
+// nothing undoes its own assignment and then the hold; once the stop was tried
+// both stay, for the target run or a repeat.
 func TestSourceHoldOutlivesAFailedRun3826(t *testing.T) {
 	const before = "preflight confirm idle worktree hold"
+	const undone = " unassign-target release"
 	for name, tc := range map[string]struct {
 		edit func(*world)
 		want string
 	}{
 		"hold fails":            {func(w *world) { w.fail = "hold" }, before},
-		"assign fails":          {func(w *world) { w.fail = "assign" }, before + " assign unassign-target release"},
+		"assign fails":          {func(w *world) { w.fail = "assign" }, before + " assign" + undone},
 		"assign, target had it": {func(w *world) { w.fail, w.hadTarget = "assign", true }, before + " assign"},
-		"unassign fails":        {func(w *world) { w.fail = "unassign" }, before + " assign unassign"},
-		"no report":             {func(w *world) { w.fail = "reports" }, before + " assign unassign desired reports"},
-		"busy by the stop":      {func(w *world) { w.busyAt = 2 }, before + " assign unassign desired reports idle"},
-		"stop left an agent":    {func(w *world) { w.stops = false }, before + " assign unassign desired reports idle stop census"},
+		"undo fails":            {func(w *world) { w.running, w.fail = true, "unassign-target" }, before + " assign desired unassign-target"},
+		"busy by the stop":      {func(w *world) { w.busyAt = 2 }, before + " assign desired idle" + undone},
+		"busy, target had it":   {func(w *world) { w.busyAt, w.hadTarget = 2, true }, before + " assign desired idle"},
+		"stop left an agent":    {func(w *world) { w.stops = false }, before + " assign desired idle stop census"},
 	} {
 		w := newWorld()
 		tc.edit(w)
@@ -244,39 +272,27 @@ func TestSourceHoldOutlivesAFailedRun3826(t *testing.T) {
 	}
 }
 
-// The move is done once the agent is gone: a hold that will not clear is said,
-// and the receipt is still issued.
-func TestSourceIssuesTheReceiptWhenTheHoldWillNotClear3826(t *testing.T) {
-	w := newWorld()
-	w.fail = "release"
-	r, err := Source(context.Background(), move, w.source())
-	if err != nil || r.Version != ReceiptVersion || !strings.HasSuffix(joined(w), "census release release-failed") {
-		t.Fatalf("receipt %+v, err %v, order %q", r, err, joined(w))
-	}
-}
-
-func TestSourceReleasesTheHoldAfterTheRunIsInterrupted3826(t *testing.T) {
+// An interrupted run that stopped nothing is still undone.
+func TestSourceUndoesAfterTheRunIsInterrupted3826(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	w := newWorld()
 	d := w.source()
-	stop := d.Stop
-	d.Stop = func(ctx context.Context, dir string) error {
+	d.SourceStillRuns = func(ctx context.Context) (bool, error) {
 		cancel()
-		return stop(ctx, dir)
+		return false, ctx.Err()
 	}
-	if _, err := Source(ctx, move, d); err != nil || !strings.HasSuffix(joined(w), "release") || w.releaseErr != nil {
+	if _, err := Source(ctx, move, d); err == nil || !strings.HasSuffix(joined(w), "unassign-target release") || w.releaseErr != nil {
 		t.Fatalf("err %v, order %q, release context %v", err, joined(w), w.releaseErr)
 	}
 }
 
-func TestSourceNeverStopsABusyAgentOrBeforeTheUnassign(t *testing.T) {
+func TestSourceNeverStopsABusyAgentOrOneTheHoldDoesNotStop(t *testing.T) {
 	for _, edit := range []func(*world){
 		func(w *world) { w.idleErr = errors.New("busy") },
 		func(w *world) { w.running = true },
-		func(w *world) { w.fail = "unassign" },
 		func(w *world) { w.fail = "worktree" },
 		func(w *world) { w.busyAt = 2 },
-		func(w *world) { w.fail = "reports" },
+		func(w *world) { w.fail = "assign" },
 	} {
 		w := newWorld()
 		edit(w)
@@ -288,7 +304,7 @@ func TestSourceNeverStopsABusyAgentOrBeforeTheUnassign(t *testing.T) {
 }
 
 func receipt() Receipt {
-	return Receipt{Version: ReceiptVersion, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
+	return Receipt{Version: ReceiptVersionHeld, SourceAssigned: true, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
 }
 
 func TestTargetLaunchesAndAwaitsTheSameSession(t *testing.T) {
@@ -298,7 +314,7 @@ func TestTargetLaunchesAndAwaitsTheSameSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if joined(w) != "census confirm census launch await" || res != (Result{SessionID: "s1", Dir: "/dst/wt", Launched: true}) {
+	if joined(w) != "census confirm census save unassign release census launch await forget" || res != (Result{SessionID: "s1", Dir: "/dst/wt", Launched: true}) {
 		t.Fatalf("%q %+v", joined(w), res)
 	}
 }
@@ -309,17 +325,80 @@ func TestTargetClaimsOnlyForASessionNoLongerLive(t *testing.T) {
 	if _, err := Target(context.Background(), move, receipt(), w.target()); err != nil {
 		t.Fatal(err)
 	}
-	if joined(w) != "census confirm census claim launch await" {
+	if joined(w) != "census confirm census save unassign release claim census launch await forget" {
 		t.Fatalf("%q", joined(w))
 	}
 }
 
+// The agent already runs here: the hold is taken off and nothing is launched.
 func TestTargetAlreadyResumedIsANoOp(t *testing.T) {
 	w := newWorld()
+	w.assigned["orca1"] = false
 	w.bound = &Binding{Dir: "/dst/wt", WorkerID: "w1", SessionID: "s1"}
 	res, err := Target(context.Background(), move, receipt(), w.target())
-	if err != nil || res.Launched || joined(w) != "census" {
+	if err != nil || res.Launched || joined(w) != "census release forget" {
 		t.Fatalf("%+v %v %q", res, err, joined(w))
+	}
+}
+
+// Once the hold is off this host may relaunch the worker before this run does:
+// the run then finishes without a second agent, or refuses one that has not
+// bound the session (hadron-cli#3903).
+func TestTargetLaunchesNoSecondAgentAfterTheRelease3903(t *testing.T) {
+	for name, bound := range map[string]bool{"it bound the session": true, "it has not bound": false} {
+		w := newWorld()
+		w.agents = 0
+		w.onRelease = func() {
+			w.agents = 1
+			if bound {
+				w.bound = &Binding{Dir: "/dst/wt", WorkerID: "w1", SessionID: "s1"}
+			}
+		}
+		res, err := Target(context.Background(), move, receipt(), w.target())
+		if strings.Contains(joined(w), "launch") || res.Launched || bound != (err == nil) || bound != (res.SessionID == "s1") {
+			t.Errorf("%s: %+v %v %q", name, res, err, joined(w))
+		}
+	}
+}
+
+// A run that ended after the unassign is repeated on the report it accepted
+// then: the source can send no other, so none is waited for (hadron-cli#3903).
+func TestTargetRepeatsAfterTheUnassignWithoutAReport3903(t *testing.T) {
+	for _, step := range []string{"release", "launch"} {
+		w := newWorld()
+		w.agents, w.fail = 0, step
+		if _, err := Target(context.Background(), move, receipt(), w.target()); err == nil || w.assigned["orca1"] {
+			t.Fatalf("%s: err %v, assigned %v", step, err, w.assigned)
+		}
+		w.fail, w.log, w.reads, w.waits, w.reports = "", nil, 0, 0, nil
+		res, err := Target(context.Background(), move, receipt(), w.target())
+		if err != nil || !res.Launched || w.reads != 0 || w.waits != 0 {
+			t.Errorf("%s: repeat %+v %v, %d reads, %d waits", step, res, err, w.reads, w.waits)
+		}
+	}
+	w := newWorld()
+	w.agents, w.assigned["orca1"] = 0, false
+	if _, err := Target(context.Background(), move, receipt(), w.target()); err == nil || !strings.Contains(err.Error(), "never accepted") || w.waits != 0 {
+		t.Errorf("no report was ever accepted here: %v", err)
+	}
+}
+
+// A receipt of the order before hadron-cli#3903 is refused at once: its source
+// is unassigned and can report no more. One whose agent already resumed is done.
+func TestTargetDoesNotWaitOnAnOldReceipt3903(t *testing.T) {
+	old := receipt()
+	old.Version, old.SourceAssigned = ReceiptVersion, false
+	w := newWorld()
+	w.agents, w.assigned["orca1"] = 0, false
+	_, err := Target(context.Background(), move, old, w.target())
+	if err == nil || !strings.Contains(err.Error(), "older hadron") || !strings.Contains(err.Error(), "start over") || w.waits != 0 || joined(w) != "" {
+		t.Fatalf("err %v, %d waits, did %q", err, w.waits, joined(w))
+	}
+	w = newWorld()
+	w.assigned["orca1"] = false
+	w.bound = &Binding{Dir: "/dst/wt", WorkerID: "w1", SessionID: "s1"}
+	if res, err := Target(context.Background(), move, old, w.target()); err != nil || res.Launched || joined(w) != "census" {
+		t.Fatalf("already resumed: %+v %v %q", res, err, joined(w))
 	}
 }
 
@@ -330,7 +409,7 @@ func TestTargetRefusesToLaunch(t *testing.T) {
 		says    string
 	}{
 		"no receipt":                 {receipt: func(r *Receipt) { *r = Receipt{} }, says: "receipt"},
-		"receipt of another version": {receipt: func(r *Receipt) { r.Version = 2 }, says: "receipt"},
+		"receipt of another version": {receipt: func(r *Receipt) { r.Version = 1 }, says: "receipt"},
 		"other worker":               {receipt: func(r *Receipt) { r.WorkerID = "w2" }, says: "receipt"},
 		"other source":               {receipt: func(r *Receipt) { r.From = "x" }, says: "receipt"},
 		"other target":               {receipt: func(r *Receipt) { r.To = "x" }, says: "receipt"},
@@ -338,7 +417,8 @@ func TestTargetRefusesToLaunch(t *testing.T) {
 		"no stop time":               {receipt: func(r *Receipt) { r.StoppedAt = "" }, says: "receipt"},
 		"ended session":              {edit: func(w *world) { w.session.Ended = true }, says: "has ended"},
 		"session of another":         {edit: func(w *world) { w.session.WorkerID = "w2" }, says: "another worker"},
-		"back on the source":         {edit: func(w *world) { w.assigned["orca1"] = true }, says: "still assigned"},
+		"old receipt, put back":      {receipt: func(r *Receipt) { r.Version, r.SourceAssigned = 1, false }, says: "still assigned"},
+		"the hold is gone":           {edit: func(w *world) { w.unheld = true }, says: "no longer marked"},
 		"not assigned here":          {edit: func(w *world) { w.assigned = map[string]bool{} }, says: "not assigned"},
 		"worktree bound elsewise":    {edit: func(w *world) { w.bound = &Binding{WorkerID: "w2", SessionID: "s9"} }, says: "bound to"},
 		"an agent already there":     {edit: func(w *world) { w.agents = 1 }, says: "already runs"},
@@ -346,7 +426,7 @@ func TestTargetRefusesToLaunch(t *testing.T) {
 		"not the target machine":     {edit: func(w *world) { w.fail = "here" }, says: "here failed"},
 		"another run holds the tree": {edit: func(w *world) { w.fail = "lock" }, says: "lock failed"},
 		"the launch cannot be built": {edit: func(w *world) { w.fail, w.session.Live = "prepare", false }, says: "prepare failed"},
-		"bound and no agent":         {edit: func(w *world) { w.bound = &Binding{WorkerID: "w1", SessionID: "s1"} }, says: "no agent runs"},
+		"bound and no agent":         {edit: func(w *world) { w.assigned["orca1"] = false; w.bound = &Binding{WorkerID: "w1", SessionID: "s1"} }, says: "no agent runs"},
 	} {
 		w := newWorld()
 		w.agents = 0
@@ -418,7 +498,7 @@ func TestTheMoveAsksAfterItsChecksAndBeforeItActs(t *testing.T) {
 	if _, err := Source(context.Background(), move, w.source()); err == nil || joined(w) != "preflight confirm" {
 		t.Fatalf("source after no: %q %v", joined(w), err)
 	}
-	r := Receipt{Version: ReceiptVersion, AppID: "app1", WorkerID: "w1", SessionID: "s1", From: "orca1", To: "m1", StoppedAt: "2026-12-14T10:00:00Z"}
+	r := receipt()
 	w = newWorld()
 	w.agents, w.fail, w.session.Live = 0, "confirm", false
 	if _, err := Target(context.Background(), move, r, w.target()); err == nil || joined(w) != "census confirm" {
@@ -449,19 +529,6 @@ func TestTargetHoldsItsLockUntilTheAgentHasBound(t *testing.T) {
 	}
 }
 
-// Before the unassign a failure needs no more than the same command again; after
-// it, the run says what to add.
-func TestSourceSaysHowToRunAgainOnlyOnceUnassigned(t *testing.T) {
-	for step, hinted := range map[string]bool{"assign": false, "unassign": false, "reports": true} {
-		w := newWorld()
-		w.fail = step
-		_, err := Source(context.Background(), move, w.source())
-		if err == nil || strings.Contains(err.Error(), "run it again with more") != hinted {
-			t.Fatalf("%s: %v", step, err)
-		}
-	}
-}
-
 // The wait for the source's report can take minutes, so the worktree is read
 // again just before the launch.
 func TestTargetRechecksItsWorktreeAfterTheSourceReport(t *testing.T) {
@@ -480,6 +547,31 @@ func TestTargetRechecksItsWorktreeAfterTheSourceReport(t *testing.T) {
 		_, err := Target(context.Background(), move, receipt(), d)
 		if err == nil || strings.Contains(joined(w), "launch") || strings.Contains(joined(w), "claim") {
 			t.Fatalf("%s: err %v, did %q", name, err, joined(w))
+		}
+	}
+}
+
+// hadron-cli#3903: a target that registers only what it is assigned, from its
+// next check-in, is waited for after the assign and before anything leaves the
+// source; a wait that fails is undone like a failed assign.
+func TestSourceWaitsForTheTargetToTakeTheWorkerUp3903(t *testing.T) {
+	const before = "preflight confirm idle worktree hold assign placed"
+	for name, tc := range map[string]struct {
+		fail string
+		had  bool
+		want string
+	}{
+		"taken up":                      {want: before + " desired idle stop census"},
+		"never taken up":                {fail: "placed", want: before + " unassign-target release"},
+		"never taken up, target had it": {fail: "placed", had: true, want: before},
+	} {
+		w := newWorld()
+		w.fail, w.hadTarget = tc.fail, tc.had
+		d := w.source()
+		d.Placed = func(context.Context) error { return w.step("placed") }
+		_, err := Source(context.Background(), move, d)
+		if (err != nil) != (tc.fail != "") || joined(w) != tc.want {
+			t.Errorf("%s: order %q, want %q (err %v)", name, joined(w), tc.want, err)
 		}
 	}
 }

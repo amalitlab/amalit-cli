@@ -234,6 +234,16 @@ func (c *Client) CloseTab(ctx context.Context, handle string) error {
 	return nil
 }
 
+// CloseTerminal closes one terminal, leaving any other pane of its tab. The
+// caller has shown that no agent runs in it.
+func (c *Client) CloseTerminal(ctx context.Context, handle string) error {
+	env, ok := parse(c.run(ctx, []string{"terminal", "close", "--terminal", handle, "--json"}))
+	if !ok || !env.OK {
+		return ErrOrca
+	}
+	return nil
+}
+
 // Receipt is what a send established. It carries Orca's stages and an error
 // code, never the text sent.
 type Receipt struct {

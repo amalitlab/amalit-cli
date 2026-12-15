@@ -20,6 +20,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/hadron-memory/hadron-cli/internal/output"
 )
 
 type moveJournal map[string]hostrelaunch.Record
@@ -35,11 +36,13 @@ func (relaunchedAgent) Verify(context.Context, hostrelaunch.Target, hostrelaunch
 }
 func (relaunchedAgent) Rollback(context.Context) error { return nil }
 
-// targetRepair is m1's repair relaunch over the target worktree: the real
+// targetRepair is a host's repair relaunch over its worktree, m1's unless host
+// names the other: the real
 // runner, desired-state read and binding reader. Nothing runs on m1 until it
 // launches, and only the census and the launch are faked.
 type targetRepair struct {
 	t        *testing.T
+	host     string
 	url      string
 	tree     string
 	journal  moveJournal
@@ -49,13 +52,17 @@ type targetRepair struct {
 
 // run is two sweeps, which is what a launch takes.
 func (tr *targetRepair) run() {
+	host := tr.host
+	if host == "" {
+		host = "m1"
+	}
 	hs := &hostServer{client: graphql.NewClient(tr.url, http.DefaultClient), app: "app1", serverURL: tr.url}
 	for range 2 {
 		tr.sweep++
 		r := hostrelaunch.Runner{
 			Sweep: tr.sweep, Journal: tr.journal,
 			Current: func(ctx context.Context, want hostrelaunch.Target) (hostrelaunch.Desired, error) {
-				snap, err := hs.RelaunchSnapshot(ctx, "m1")
+				snap, err := hs.RelaunchSnapshot(ctx, host)
 				if err != nil {
 					tr.t.Errorf("m1 desired state: %v", err)
 					return hostrelaunch.Desired{}, err
@@ -86,7 +93,7 @@ func (tr *targetRepair) run() {
 				}}, nil
 			},
 		}
-		if _, err := r.Execute(context.Background(), hostrelaunch.Target{AppID: "app1", HostID: "m1", WorkerID: "wkr1", SessionID: "s1", Server: tr.url, Worktree: tr.tree}); err != nil {
+		if _, err := r.Execute(context.Background(), hostrelaunch.Target{AppID: "app1", HostID: host, WorkerID: "wkr1", SessionID: "s1", Server: tr.url, Worktree: tr.tree}); err != nil {
 			tr.t.Logf("m1 sweep %d: %v", tr.sweep, err)
 		}
 	}
@@ -103,15 +110,15 @@ func leftBinding(t *testing.T, tree, server string) {
 
 func TestHostMoveLaunchesNothingOnTargetBeforeStop3826(t *testing.T) {
 	for name, c := range map[string]struct {
-		deaf, stale bool
-		wantExit    bool
+		stale    bool
+		wantExit bool
 	}{
 		"successful move, stale binding on m1": {stale: true},
 		"successful move, no binding on m1":    {},
-		"source step fails after the assign":   {deaf: true, stale: true, wantExit: true},
+		"source step fails after the assign":   {stale: true, wantExit: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: c.deaf}
+			platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, ignoresHold: c.wantExit, refuseUnassign: c.wantExit}
 			srv := platform.serve(t)
 			source, target := newMoveMachine(t), newMoveMachine(t)
 			source.bind(t)
@@ -131,7 +138,7 @@ func TestHostMoveLaunchesNothingOnTargetBeforeStop3826(t *testing.T) {
 				}
 				return stop(ctx, dir)
 			}
-			_, err := runMove(t, srv.URL, "--config", source.config, "--yes", "--report-timeout", "50ms")
+			_, err := runMove(t, srv.URL, "--config", source.config, "--yes", "--report-timeout", "5s")
 			if (err != nil) != c.wantExit {
 				t.Fatalf("source run: %v", err)
 			}
@@ -152,45 +159,43 @@ func TestHostMoveLaunchesNothingOnTargetBeforeStop3826(t *testing.T) {
 	}
 }
 
-// A source run that fails after the assign keeps the mark and says how to go
-// on; the same command then finishes the move and clears it.
+// A source run that stopped nothing and could not undo its assignment keeps the
+// mark and says how to go on; the same command then finishes the source half,
+// and the mark stays for the target run.
 func TestHostMoveFailedSourceRunKeepsTheMarkUntilRerun3826(t *testing.T) {
-	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, ignoresHold: true, refuseUnassign: true}
 	srv := platform.serve(t)
 	source := newMoveMachine(t)
 	source.bind(t)
 	procs := seamMove(t, source.tree, stepIdle)
-	_, err := runMove(t, srv.URL, "--config", source.config, "--yes", "--report-timeout", "50ms")
-	if exitcode.FromError(err) != exitcode.Conflict || !platform.held || len(procs.stopped) != 0 {
+	_, err := runMove(t, srv.URL, "--config", source.config, "--yes")
+	if err == nil || !platform.held || len(procs.stopped) != 0 {
 		t.Fatalf("err %v held %v stopped %v", err, platform.held, procs.stopped)
 	}
-	if !strings.Contains(platform.heldReason, "the source run clears it") {
+	if !strings.Contains(platform.heldReason, "the target run clears it") {
 		t.Errorf("the mark does not say who clears it: %q", platform.heldReason)
 	}
 	for _, say := range []string{
-		"run this again with --from-workdir repo/iris",
+		"run this again",
 		"marked leave-alone",
 		"`hadron team host unassign wkr1 --host m1 --app app1 --server " + srv.URL + "`",
 		"`hadron team worker leave-alone wkr1 --off --app app1 --server " + srv.URL + "`",
-		"`hadron team host assign wkr1 --host orca1 --workdir repo/iris --family claude --app app1 --server " + srv.URL + "`",
 	} {
 		if !strings.Contains(err.Error(), say) {
 			t.Errorf("the error does not say %q: %v", say, err)
 		}
 	}
-	// Clearing the mark is the last step of giving up, so a failed assignment
-	// leaves the worker held.
-	if assign, off := strings.Index(err.Error(), "team host assign"), strings.Index(err.Error(), "leave-alone wkr1 --off"); assign < 0 || off < assign {
-		t.Errorf("the mark is cleared before the source is assigned again: %v", err)
+	if unassign, off := strings.Index(err.Error(), "team host unassign"), strings.Index(err.Error(), "leave-alone wkr1 --off"); unassign < 0 || off < unassign {
+		t.Errorf("the mark is cleared before the target is unassigned: %v", err)
 	}
 	platform.mu.Lock()
-	platform.deafAfterUnassign, platform.terminal = false, ""
+	platform.ignoresHold, platform.refuseUnassign = false, false
 	platform.mu.Unlock()
-	if _, err := runMove(t, srv.URL, "--config", source.config, "--from-workdir", "repo/iris", "--yes"); err != nil {
+	if _, err := runMove(t, srv.URL, "--config", source.config, "--yes"); err != nil {
 		t.Fatalf("rerun: %v (%s)", err, platform.log())
 	}
-	if platform.held || len(procs.stopped) != 1 {
-		t.Fatalf("after the rerun: held %v stopped %v", platform.held, procs.stopped)
+	if !platform.held || !platform.assigned["orca1"] || len(procs.stopped) != 1 {
+		t.Fatalf("after the rerun: held %v assigned %v stopped %v", platform.held, platform.assigned, procs.stopped)
 	}
 }
 
@@ -208,37 +213,37 @@ func TestHostMoveConfigSourceKeepsAPersonsLeaveAlone3826(t *testing.T) {
 	}
 }
 
-// Ctrl-C no longer just kills a --config source run: it holds the worker, so it
-// says what it left.
-func TestHostMoveConfigSourceInterruptedSaysWhatItLeft3826(t *testing.T) {
-	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
+// Ctrl-C after the assignment and before the stop: the run takes its assignment
+// and its mark off again, and leaves the agent running.
+func TestHostMoveConfigSourceInterruptedUndoesWhatItDid3826(t *testing.T) {
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}}
 	srv := platform.serve(t)
 	source := newMoveMachine(t)
 	source.bind(t)
 	procs := seamMove(t, source.tree, stepIdle)
-	done := make(chan error, 1)
-	go func() {
-		_, err := runMove(t, srv.URL, "--config", source.config, "--yes", "--report-timeout", "5s")
-		done <- err
-	}()
-	for deadline := time.Now().Add(5 * time.Second); !strings.Contains(platform.log(), "TeamHostUnassign"); time.Sleep(time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatalf("no unassign: %s", platform.log())
-		}
-	}
+	owners := hostMoveOwners
 	self, err := os.FindProcess(os.Getpid())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := self.Signal(os.Interrupt); err != nil {
-		t.Fatal(err)
+	signalled := false
+	hostMoveOwners = func(ctx context.Context, dir string) ([]hostpoller.AgentTerminal, error) {
+		if !signalled && strings.Contains(platform.log(), "TeamHostAssignWithProfile") {
+			signalled = true
+			if err := self.Signal(os.Interrupt); err != nil {
+				return nil, err
+			}
+			<-ctx.Done()
+			return nil, ctx.Err()
+		}
+		return owners(ctx, dir)
 	}
-	err = <-done
-	if exitcode.FromError(err) != exitcode.Cancelled || !strings.Contains(err.Error(), "marked leave-alone") {
+	_, err = runMove(t, srv.URL, "--config", source.config, "--yes", "--idle-timeout", "5s")
+	if exitcode.FromError(err) != exitcode.Cancelled {
 		t.Fatalf("err %v", err)
 	}
-	if !platform.held || len(procs.stopped) != 0 {
-		t.Fatalf("held %v stopped %v", platform.held, procs.stopped)
+	if platform.held || platform.assigned["m1"] || !platform.assigned["orca1"] || len(procs.stopped) != 0 {
+		t.Fatalf("held %v assigned %v stopped %v", platform.held, platform.assigned, procs.stopped)
 	}
 }
 
@@ -280,29 +285,29 @@ func TestHostMoveConfigSourceInterruptedBeforeTheHold3826(t *testing.T) {
 	}
 }
 
-// The mark names the target, so a move of the same session to another host does
-// not take an unfinished move's hold as its own and clear it.
-func TestHostMoveKeepsTheHoldOfAMoveToAnotherTarget3826(t *testing.T) {
-	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
-	srv := platform.serve(t)
-	source := newMoveMachine(t)
-	source.bind(t)
-	seamMove(t, source.tree, stepIdle)
-	if _, err := runMove(t, srv.URL, "--config", source.config, "--yes", "--report-timeout", "50ms"); err == nil {
-		t.Fatal("the first run was to fail")
-	}
-	// The same hold, as an unfinished move to host m2 would have written it.
-	platform.mu.Lock()
-	other := strings.Replace(platform.heldReason, "to host m1", "to host m2", 1)
-	if other == platform.heldReason {
-		t.Errorf("the mark does not name the target: %q", other)
-	}
-	platform.heldReason, platform.deafAfterUnassign, platform.terminal = other, false, ""
-	platform.mu.Unlock()
-	if _, err := runMove(t, srv.URL, "--config", source.config, "--from-workdir", "repo/iris", "--yes"); err != nil {
-		t.Fatalf("source: %v (%s)", err, platform.log())
-	}
-	if !platform.held || platform.heldReason != other {
-		t.Fatalf("the other move's hold was cleared or replaced: held %v reason %q", platform.held, platform.heldReason)
+// The target run clears the mark its receipt's source run set. Any other one,
+// set before the move or while it ran, stays, and the run says so.
+func TestHostMoveTargetLeavesAnotherMarkAndSaysSo3903(t *testing.T) {
+	for name, reason := range map[string]string{
+		"a person's":            "mine",
+		"another session's":     backHoldReason("orca1", "s9"),
+		"another source's":      backHoldReason("m7", "s1"),
+		"an older source run's": "held by `team host move` off host orca1 to host m2 for session s1 (hadron-cli#3826); the source run clears it once the agent is stopped",
+	} {
+		t.Run(name, func(t *testing.T) {
+			platform := takeoverPlatform()
+			platform.heldReason = reason
+			url, target, procs := onTarget(t, platform)
+			streams, out, errOut := output.Test()
+			if _, err := runMoveWith(t, streams, out, url, "--config", target.config, "--receipt", moveReceipt(), "--yes"); err != nil || len(procs.launched) != 1 {
+				t.Fatalf("launched %d, err %v (%s)", len(procs.launched), err, platform.log())
+			}
+			if !platform.held || platform.heldReason != reason || strings.Contains(platform.log(), "SetWorkerLeaveAlone") {
+				t.Errorf("held %v reason %q", platform.held, platform.heldReason)
+			}
+			if !strings.Contains(errOut.String(), "is not this move's, so it was left") {
+				t.Errorf("the run does not say the mark stays: %s", errOut.String())
+			}
+		})
 	}
 }

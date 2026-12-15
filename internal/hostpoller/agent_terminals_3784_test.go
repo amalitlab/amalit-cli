@@ -27,3 +27,20 @@ func TestTerminalOwner3784(t *testing.T) {
 		}
 	}
 }
+
+// hadron-cli#3903: a tab is closed only when its own shell is in front.
+func TestIsTerminalShell3903(t *testing.T) {
+	for stat, want := range map[string]bool{
+		"7 (bash) S 1 7 7 34816 7 0":   true,
+		"7 (-zsh) S 1 7 7 34816 7 0":   true,
+		"9 (bash) S 7 9 7 34816 9 0":   false, // a script run in the terminal
+		"7 (claude) S 1 7 7 34816 7 0": false,
+		"9 (a) (bash) S 7 9 7 1 9 0":   false,
+		"7 (bash":                      false,
+		"":                             false,
+	} {
+		if got := isTerminalShell(stat); got != want {
+			t.Errorf("%q: %t", stat, got)
+		}
+	}
+}

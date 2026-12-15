@@ -1,0 +1,36 @@
+{
+ "id": "scratch",
+ "ok": true,
+ "result": {
+  "terminal": {
+   "handle": "term_00000000-0000-0000-0000-000000000000",
+   "status": "running",
+   "tail": [
+    "user@host:~/orca/workspaces/hadron-cli/jonas-3903-scratch$ codex --no-daemon --dangerously-bypass-approvals-and",
+    "-sandbox 'Reply with exactly the word ok.'",
+    "user@host:~/orca/workspaces/hadron-cli/jonas-3903-scratch$"
+   ],
+   "truncated": false,
+   "limited": false,
+   "oldestCursor": "0",
+   "nextCursor": "2",
+   "latestCursor": "2",
+   "returnedLineCount": 3,
+   "tailRows": [
+    {
+     "wrapped": false,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": true,
+     "trailingSpaces": 0
+    },
+    {
+     "wrapped": false,
+     "trailingSpaces": 1
+    }
+   ],
+   "source": "screen"
+  }
+ }
+}

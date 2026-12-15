@@ -3,8 +3,8 @@ package team
 // `team host move` off a host that takes its workers from the platform
 // (hadron-cli#3790). That host has no host.yaml: its worktree comes from the
 // assignment and Orca's lists, and its reports are sent here, with the key
-// `team host join` stored, because the server refuses them once it is
-// unassigned and the platform poller sends none for an idle worker.
+// `team host join` stored, because the platform poller sends none for an idle
+// worker. takeOverDeps is the target half's part for either kind of source.
 
 import (
 	"context"
@@ -36,29 +36,28 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/urlsec"
 )
 
-// Test seams: Orca's lists on a joined host, and the pause between its reports.
+// Test seams: Orca's lists on a joined host (named by its id, as a test runs
+// both hosts in one process), and the pause between its reports.
 var (
-	hostMoveFacts       = func() *hostfacts.Facts { return hostfacts.New(nil) }
+	hostMoveFacts       = func(string) *hostfacts.Facts { return hostfacts.New(nil) }
 	hostMoveReportEvery = 10 * time.Second
 )
 
-// holdReason is the leave-alone reason this run writes. A mark is cleared only
-// when it reads exactly this, so a person's mark is left as it is, except one
-// written between release's read and its clear (hadron-server#6429). A --config
-// source's reason names the worker's move (from, to, session), so a repeat of
-// the same move takes its hold up again and a move to another host does not.
-func (m *hostMover) holdReason(sessionID string) string {
-	if m.clearsOwnHold {
-		return fmt.Sprintf("held by `team host move` off host %s to host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, m.o.to, sessionID)
-	}
-	return backHoldReason(m.o.from, sessionID)
-}
-
-// backHoldReason is the mark of a source that stays assigned, which the target
-// run clears. Its text is matched exactly, so changing it strands a move whose
-// two runs use different CLI versions.
+// backHoldReason is the leave-alone reason a source run writes and its target
+// run clears: the receipt's source host and session name it. A mark is cleared
+// only when it reads exactly this, so a person's mark is left as it is, except
+// one written between release's read and its clear (hadron-server#6429). It is
+// matched exactly, so changing it strands a move whose two runs use different
+// CLI versions.
 func backHoldReason(from, sessionID string) string {
 	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
+}
+
+// oldHoldReason is what the source run of an older hadron wrote on a --config
+// host (hadron-cli#3826). No target run clears it, so a repeat of the same move
+// replaces it with its own.
+func (m *hostMover) oldHoldReason(sessionID string) string {
+	return fmt.Sprintf("held by `team host move` off host %s to host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, m.o.to, sessionID)
 }
 
 // checkConflictingMove is conflictingMove for a write other than the hold:
@@ -117,9 +116,6 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 	}
 	others, onSource, onTarget := held.others, held.onSource, held.onTarget
 	scope := m.scopeFlags()
-	if m.clearsOwnHold {
-		scope = m.ownScopeFlags()
-	}
 	slices.Sort(others)
 	unassign := func(hosts []string) string {
 		cmds := make([]string, len(hosts))
@@ -159,10 +155,11 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 		named, finish, unassign(off), back, m.row.Id, scope)
 }
 
-// joinedHostClient speaks as the host --from with its stored key. Holding that
-// credential is also what says this machine is the joined host.
-// It also returns the server stored with the credential.
-func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client, string, error) {
+// joinedHostClient speaks as the host hostID (named by flag, --from or --to)
+// with its stored key. Holding that credential is also what says this machine
+// is that host as `team host join` made it. It also returns the server stored
+// with the credential.
+func joinedHostClient(f *cmdutil.Factory, appID, hostID, flag string) (graphql.Client, string, error) {
 	server, err := f.Server()
 	if err != nil {
 		return nil, "", err
@@ -181,41 +178,68 @@ func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client,
 	}
 	// Neither URL is printed: userinfo, a query or a fragment can carry a secret.
 	if otherServer {
-		return nil, "", exitcode.Newf(exitcode.NotFound, "this machine's host credential for --from in this App is for another server than the one this run uses, so it was not sent: pass --server with the server `team host join` was run against")
+		return nil, "", exitcode.Newf(exitcode.NotFound, "this machine's host credential for %s in this App is for another server than the one this run uses, so it was not sent: pass --server with the server `team host join` was run against", flag)
 	}
-	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for --from in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml")
+	return nil, "", exitcode.Newf(exitcode.NotFound, "this machine holds no host credential for %s in this App, so it is not that host as `team host join` made it: run this there, or pass --config if that host runs from a host.yaml", flag)
 }
 
 // joinedTree builds, from the source assignment and Orca's lists, the config a
 // platform poll would run this worker with, and returns its worktree.
 func (m *hostMover) joinedTree(ctx context.Context) (string, error) {
-	facts := hostMoveFacts()
+	cfg, _, err := platformHostConfig(ctx, m.row, m.o.from, m.assignment)
+	if err != nil {
+		return "", err
+	}
+	m.cfg = cfg
+	return platformTree(cfg, m.assignment.workdir)
+}
+
+// platformHostConfig is the config a platform poll of host would run this
+// worker with, from its assignment a there and Orca's lists on this machine;
+// and the facts it read, for resolving the assignment's account.
+func platformHostConfig(ctx context.Context, row gen.WorkerFields, host string, a *moveAssignment) (*hostpoller.Config, *hostfacts.Facts, error) {
+	facts := hostMoveFacts(host)
 	bin, missing := facts.OrcaBin()
 	if missing != nil {
-		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+		return nil, nil, exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
 	}
 	if facts.Run == nil {
 		facts.Run = hostfacts.ProductionRunner(bin)
 	}
 	repos, missing := facts.Repos(ctx)
 	if missing != nil {
-		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+		return nil, nil, exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
 	}
 	trees, missing := facts.Worktrees(ctx)
 	if missing != nil {
-		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
+		return nil, nil, exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())
 	}
-	dir, err := config.HostStateDir(m.o.from)
+	dir, err := config.HostStateDir(host)
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Error, "the host's state directory: %v", err)
+		return nil, nil, exitcode.Newf(exitcode.Error, "the host's state directory: %v", err)
 	}
-	a := m.assignment
-	m.cfg = hostpoller.BuildPlatformConfig(m.row.AppId, hostpoller.PlatformSettings{HostID: m.o.from},
-		[]hostpoller.Assignment{{WorkerID: m.row.Id, WorkerName: m.row.Name, Workdir: a.workdir, Family: a.family}},
-		hostpoller.PlatformFacts{Repos: repos, Worktrees: trees, OrcaBin: bin, HostDir: dir})
-	tree := m.cfg.WorktreePath(a.workdir)
+	as := hostpoller.Assignment{WorkerID: row.Id, WorkerName: row.Name, Workdir: a.workdir, Family: a.family}
+	for dst, src := range map[*string]*string{&as.Model: a.model, &as.Effort: a.effort, &as.Account: a.account} {
+		if src != nil {
+			*dst = *src
+		}
+	}
+	pf := hostpoller.PlatformFacts{Repos: repos, Worktrees: trees, OrcaBin: bin, HostDir: dir}
+	// As the platform poll reads it; an unreadable file is refused where the
+	// account is resolved, which names the problem.
+	if path, err := hostfacts.AccountsPath(); err == nil {
+		if accts, err := hostfacts.LoadAccounts(path); err == nil {
+			pf.Accounts = accts
+		}
+	}
+	return hostpoller.BuildPlatformConfig(row.AppId, hostpoller.PlatformSettings{HostID: host}, []hostpoller.Assignment{as}, pf), facts, nil
+}
+
+// platformTree is the worktree a platform config resolved for workdir.
+func platformTree(cfg *hostpoller.Config, workdir string) (string, error) {
+	tree := cfg.WorktreePath(workdir)
 	if tree == "" {
-		return "", exitcode.Newf(exitcode.NotFound, "%s", output.SafeLine(m.cfg.WorkdirRefusal(a.workdir), 400))
+		return "", exitcode.Newf(exitcode.NotFound, "%s", output.SafeLine(cfg.WorkdirRefusal(workdir), 400))
 	}
 	return tree, nil
 }
@@ -270,7 +294,7 @@ func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason *string) 
 // marked is already held, and their mark is not replaced.
 func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Context) error, error) {
 	m.sessionID = sessionID
-	mine := m.holdReason(sessionID)
+	mine := backHoldReason(m.o.from, sessionID)
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
 		return nil, err
@@ -279,7 +303,7 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 	if err := m.conflictingMove(ctx, marked, reason); err != nil {
 		return nil, err
 	}
-	if !marked {
+	if !marked || reason == m.oldHoldReason(sessionID) {
 		if err := m.setLeaveAlone(ctx, true, &mine); err != nil {
 			// The write may have landed with its reply lost, or with this
 			// run interrupted: release clears only a mark that is ours.
@@ -339,22 +363,6 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 	if errors.Is(err, hostmove.ErrNoAssignmentLeft) {
 		return exitcode.New(code, err)
 	}
-	if m.clearsOwnHold {
-		scope := m.ownScopeFlags()
-		// The mark comes off last: a failed assignment then leaves the worker held.
-		back := ""
-		if m.moved {
-			family, add := m.assignment.family, "add its model, effort and account profile"
-			// The target keeps its own settings, so they are not offered as
-			// what the source ran.
-			if m.assignmentFromTarget {
-				family, add = "<the-family-it-had-on-the-source>", "with the family, model, effort and account profile it had there"
-			}
-			back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (%s)",
-				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(family)), scope, add)
-		}
-		return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, which clears the mark once the agent is stopped. To give up the move instead, take it off the target with `hadron team host unassign %s --host %s%s`%s, and only then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, back, m.row.Id, scope)
-	}
 	scope := m.scopeFlags()
 	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)
 }
@@ -374,7 +382,11 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 	if err != nil {
 		return err
 	}
-	if !marked || reason != m.holdReason(sessionID) {
+	if !marked {
+		return nil
+	}
+	if reason != backHoldReason(m.o.from, sessionID) {
+		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker's leave-alone mark is not this move's, so it was left: no host relaunches the worker until it is cleared with `hadron team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
 		return nil
 	}
 	return m.setLeaveAlone(ctx, false, nil)
@@ -482,8 +494,17 @@ type moveProof struct {
 
 // takeOverDeps is what the target half needs for a source still assigned.
 func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
-	// Beside the poller's state file, which the moved agent does not write.
-	path := filepath.Join(filepath.Dir(m.cfg.StateFile), "hadron-host-move-"+m.row.Id+".json")
+	// Beside the poller's state file, which the moved agent does not write. A
+	// platform target's config is built only once its assignment is read.
+	path := func() string {
+		dir := ""
+		if m.cfg != nil {
+			dir = filepath.Dir(m.cfg.StateFile)
+		} else if d, err := config.HostStateDir(m.o.to); err == nil {
+			dir = d
+		}
+		return filepath.Join(dir, "hadron-host-move-"+m.row.Id+".json")
+	}
 	here := d.Here
 	d.Here = func(ctx context.Context) error {
 		if err := here(ctx); err != nil {
@@ -505,7 +526,7 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 	d.SaveProof = func(_ context.Context, r hostmove.Receipt) error {
 		data, err := json.Marshal(moveProof{Receipt: r})
 		if err == nil {
-			err = os.WriteFile(path, data, 0o600)
+			err = os.WriteFile(path(), data, 0o600)
 		}
 		if err != nil {
 			return exitcode.Newf(exitcode.Error, "recording the accepted source report failed, so the source assignment was not removed: %v", err)
@@ -513,7 +534,7 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 		return nil
 	}
 	d.Proven = func(_ context.Context, r hostmove.Receipt) (bool, error) {
-		data, err := os.ReadFile(path) // #nosec G304 — beside the poller's state file
+		data, err := os.ReadFile(path()) // #nosec G304 — beside the poller's state file
 		if errors.Is(err, os.ErrNotExist) {
 			return false, nil
 		}
@@ -523,7 +544,7 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 		var p moveProof
 		return json.Unmarshal(data, &p) == nil && p.Receipt == r, nil
 	}
-	d.ForgetProof = func() { _ = os.Remove(path) }
+	d.ForgetProof = func() { _ = os.Remove(path()) }
 	d.Unassign = func(ctx context.Context) error {
 		if _, err := gen.TeamHostUnassign(ctx, m.client, &gen.UnassignHostWorkerInput{AppRef: m.appRef, HostId: m.o.from, Worker: m.row.Id}); err != nil {
 			return api.MapErrorKeepingCode(err)
@@ -541,20 +562,14 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 
 // scopeFlags name this run's App and server in a command it prints, which may
 // be run from a shell with no binding. Neither is the typed value: the App is
-// the worker's, and the server is the one stored with the host credential.
+// the worker's, and the server is the one stored with the host credential, or
+// where the run used none, the one it was told to use.
 func (m *hostMover) scopeFlags() string {
-	if m.hostClient == nil {
-		return ""
-	}
-	return m.appServerFlags(m.server)
-}
-
-// ownScopeFlags is scopeFlags for a --config source, whose server is the one
-// this run was told to use.
-func (m *hostMover) ownScopeFlags() string {
-	server, err := m.f.Server()
-	if err != nil {
-		server = ""
+	server := m.server
+	if server == "" {
+		if s, err := m.f.Server(); err == nil {
+			server = s
+		}
 	}
 	return m.appServerFlags(server)
 }
