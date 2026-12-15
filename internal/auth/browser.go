@@ -311,6 +311,11 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 		// Never classify or echo a partial or oversized body (cli#3882).
 		return nil, tokenBodyFailure(resp.StatusCode, rerr)
 	}
+	// Any other 2xx may carry a key, so this comes before anything reads the
+	// body to classify or echo it (cli#3929).
+	if resp.StatusCode != http.StatusOK && isSuccess(resp.StatusCode) {
+		return nil, unusableToken(resp.StatusCode)
+	}
 	if resp.StatusCode != http.StatusOK {
 		if limited := tokenRateLimit(resp.StatusCode, resp.Header, body); limited != nil {
 			return nil, limited
@@ -333,7 +338,7 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 		Scope json.RawMessage `json:"scope"`
 	}
 	if err := json.Unmarshal(body, &out); err != nil || out.AccessToken == "" {
-		return nil, exitcode.Newf(exitcode.Error, "token response missing access_token")
+		return nil, unusableToken(resp.StatusCode)
 	}
 	// RFC 6749 §5.1: an omitted scope means the grant equals the request.
 	// A present one that is not a string naming `account` — "", null, or a
@@ -342,7 +347,9 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 	if out.Scope != nil && !grantsAccount(out.Scope) {
 		return nil, exitcode.Newf(exitcode.Error,
 			"the server granted OAuth scope %s, not %q — refusing to store a key the CLI cannot use (the issued key was not stored; revoke it on the portal's API keys page); %s",
-			out.Scope, accountScope, withTokenHint)
+			// Redact before bounding: a cut could leave most of a key.
+			echoedBody([]byte(api.RedactSecretText(string(out.Scope), []string{out.AccessToken}))),
+			accountScope, withTokenHint)
 	}
 	return &Token{AccessToken: out.AccessToken}, nil
 }
@@ -370,7 +377,7 @@ func requireAccountScope(supported []string, serverURL string) error {
 	if supported == nil || slices.Contains(supported, accountScope) {
 		return nil
 	}
-	advertised := strings.Join(supported, ", ")
+	advertised := echoedBody([]byte(strings.Join(supported, ", ")))
 	if advertised == "" {
 		advertised = "none"
 	}
@@ -408,14 +415,25 @@ func isInvalidGrant(body []byte) bool {
 	return json.Unmarshal(body, &e) == nil && e.Error == "invalid_grant"
 }
 
+// maybeIssuedHint follows every success status that yielded no usable token:
+// the server may have issued a key that was never read (cli#3896, cli#3929).
+const maybeIssuedHint = "; a key may have been issued and was not stored: if so, revoke it on the portal's API keys page"
+
+func isSuccess(status int) bool { return status >= 200 && status < 300 }
+
+// unusableToken is the error for a success response, read whole, that is not a
+// usable token. Nothing from the body is printed: it may hold the key.
+func unusableToken(status int) error {
+	return exitcode.Newf(exitcode.Error, "token response could not be used: HTTP %d%s", status, maybeIssuedHint)
+}
+
 // tokenBodyFailure is the error for a token-endpoint body that could not be
-// read whole (cli#3882). On a 200 the server may have issued a key that was
-// never read, so the person is told where to revoke it (cli#3896).
+// read whole (cli#3882).
 func tokenBodyFailure(status int, rerr error) error {
-	ok := status == http.StatusOK
+	ok := isSuccess(status)
 	msg := unusableBody("token exchange", "token response", status, ok, rerr)
 	if ok {
-		msg += "; a key may have been issued and was not stored: if so, revoke it on the portal's API keys page"
+		msg += maybeIssuedHint
 	}
 	return exitcode.Newf(exitcode.Error, "%s", msg)
 }
