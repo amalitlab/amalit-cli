@@ -43,6 +43,7 @@ type queue struct {
 	NextID   int       `json:"nextId"`
 	Rows     []waiting `json:"rows"`
 	Gap      gap       `json:"gap"`
+	Sending  gap       `json:"sending"` // the gap row being sent, kept until it arrives
 	Failures int       `json:"failures"`
 	RetryAt  time.Time `json:"retryAt"`
 }
@@ -69,6 +70,21 @@ func (g *gap) add(at time.Time) {
 		g.Last = at
 	}
 	g.Count = min(g.Count+1, maxGapCount)
+}
+
+// merge adds the accesses o counts.
+func (g *gap) merge(o gap) {
+	if o.Count == 0 {
+		return
+	}
+	n := g.Count
+	g.add(o.First)
+	g.add(o.Last)
+	g.Count = min(n+o.Count, maxGapCount)
+}
+
+func (q *queue) empty() bool {
+	return len(q.Rows) == 0 && q.Gap.Count == 0 && q.Sending.Count == 0
 }
 
 type store struct {
@@ -150,7 +166,7 @@ func (s store) changeQueue(fn func(*queue)) error {
 			s.log("the queue file was unreadable and was discarded")
 		}
 		fn(&q)
-		if len(q.Rows) == 0 && q.Gap.Count == 0 {
+		if q.empty() {
 			if err := os.Remove(s.path(queueFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 				return err
 			}

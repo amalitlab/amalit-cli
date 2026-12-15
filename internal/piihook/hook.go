@@ -151,7 +151,7 @@ func refusal(err error) *Refusal {
 // left in the same worktree is dropped: its rows are not this session's to send.
 func (h *Hook) queue(s store, fn func(*queue)) error {
 	return s.changeQueue(func(q *queue) {
-		if (q.AppID != h.AppID || q.WorkerID != h.WorkerID) && (len(q.Rows) > 0 || q.Gap.Count > 0) {
+		if (q.AppID != h.AppID || q.WorkerID != h.WorkerID) && !q.empty() {
 			s.log("dropped %d unsent row(s) of another App or worker", len(q.Rows))
 			*q = queue{}
 		}
@@ -222,7 +222,7 @@ func (h *Hook) post(ctx context.Context, s store, row Row) {
 // it at a time, so no row is sent twice.
 func (h *Hook) drain(ctx context.Context, s store) {
 	var q queue
-	if s.read(queueFile, &q) == nil && len(q.Rows) == 0 && q.Gap.Count == 0 {
+	if s.read(queueFile, &q) == nil && q.empty() {
 		return
 	}
 	lk := flock.New(s.path(drainFile), flock.SetPermissions(0o600))
@@ -231,7 +231,15 @@ func (h *Hook) drain(ctx context.Context, s store) {
 	}
 	defer func() { _ = lk.Unlock() }()
 	for range maxDrain {
-		if h.queue(s, func(now *queue) { q = *now }) != nil || ctx.Err() != nil || q.waits(h.Now()) {
+		if h.queue(s, func(now *queue) {
+			if len(now.Rows) == 0 {
+				// Accesses missed while this gap row is sent count for the next.
+				// One that did not arrive is still in Sending and goes again.
+				now.Sending.merge(now.Gap)
+				now.Gap = gap{}
+			}
+			q = *now
+		}) != nil || ctx.Err() != nil || q.waits(h.Now()) {
 			return
 		}
 		var send func(context.Context) error
@@ -246,20 +254,13 @@ func (h *Hook) drain(ctx context.Context, s store) {
 					q.Rows = q.Rows[1:]
 				}
 			}
-		case q.Gap.Count > 0:
-			g := q.Gap
+		case q.Sending.Count > 0:
+			g := q.Sending
 			what = "the gap row"
 			send = func(ctx context.Context) error {
 				return h.Gap(ctx, Gap{SessionID: h.SessionID, Harness: h.Harness, Count: g.Count, First: g.First, Last: g.Last})
 			}
-			sent = func(q *queue) {
-				// Accesses missed while this one was being sent stay for the next.
-				if q.Gap.Count -= g.Count; q.Gap.Count <= 0 {
-					q.Gap = gap{}
-				} else {
-					q.Gap.First = g.Last
-				}
-			}
+			sent = func(q *queue) { q.Sending = gap{} }
 		default:
 			return
 		}
