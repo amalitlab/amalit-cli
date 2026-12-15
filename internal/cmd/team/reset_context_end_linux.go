@@ -102,3 +102,11 @@ func parentOf(pid int) (int, bool) {
 	ppid, err := strconv.Atoi(f[1])
 	return ppid, err == nil
 }
+
+// SetAgentSignalForTest replaces the signal sent to the pinned agent and returns a restore func, so a test that
+// pins its own ancestor can run the whole reset without ending it. TESTS ONLY, not goroutine-safe.
+func SetAgentSignalForTest(fn func(fd int) error) func() {
+	old := sendAgentSignal
+	sendAgentSignal = fn
+	return func() { sendAgentSignal = old }
+}
