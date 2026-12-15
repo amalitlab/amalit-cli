@@ -7,6 +7,8 @@ package delivery
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -147,5 +149,25 @@ func TestStallLostLockAfterSendingIsUnconfirmed3951(t *testing.T) {
 				t.Fatalf("err %v, want unconfirmed=%v", err, c.unconfirmed)
 			}
 		})
+	}
+}
+
+// A final record that cannot be written after SENDING is unconfirmed, not a
+// failure to try again (LOCAL P2 at 57538887).
+func TestStallFinalRecordWriteFailingAfterSendingIsUnconfirmed3951(t *testing.T) {
+	h := newHarness(t)
+	h.quietFor(30 * time.Minute)
+	h.orca.onSend = func() {
+		// Make the verdict path unwritable: a non-empty directory where the
+		// record file goes, so the atomic rename fails.
+		p := filepath.Join(h.d.StallRecords.Dir, workerID, wakeRecordName("alarm-1"))
+		_ = os.Remove(p)
+		if err := os.MkdirAll(filepath.Join(p, "x"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := h.verifyStallWith(nil)
+	if err == nil || !errors.Is(err, ErrStallUnconfirmed) {
+		t.Fatalf("err %v, want unconfirmed", err)
 	}
 }

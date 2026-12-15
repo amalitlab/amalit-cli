@@ -241,3 +241,76 @@ func TestARetryThatWasNotQueuedIsNotSpent3951(t *testing.T) {
 		t.Fatalf("verified %d times, want the retry on the next pass", r.v.n())
 	}
 }
+
+// blockChain holds the worker's job chain until the returned func is called,
+// as another job (a start, an end, a wake) would.
+func (r *retryRig) blockChain() (release func()) {
+	ch := make(chan struct{})
+	r.p.mu.Lock()
+	r.p.tails["id-iris"] = ch
+	r.p.mu.Unlock()
+	return func() { close(ch) }
+}
+
+// The five minutes bind when the retry starts, not when it is queued (LOCAL
+// P2 at 57538887).
+func TestARetryQueuedInTimeButStartedLateIsDropped3951(t *testing.T) {
+	r := newRetryRig(t, lockHeld, woken)
+	r.firstPass(t)
+	r.clock = r.clock.Add(10 * time.Second)
+	r.ws.page = WakePage{}
+	step(t, r.p) // the first pass without the wake
+	r.clock = r.clock.Add(61 * time.Second)
+	release := r.blockChain()
+	if err := r.p.Step(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	r.clock = r.clock.Add(6 * time.Minute)
+	release()
+	r.p.Wait()
+	if r.v.n() != 1 {
+		t.Fatalf("verified %d times, want the late retry dropped", r.v.n())
+	}
+	if !r.said() {
+		t.Fatalf("no line said the retry ran out: %+v", r.events())
+	}
+}
+
+// Whether this host still holds the worker is resolved when the retry starts.
+func TestARetryForAWorkerNoLongerOnThisHostIsDropped3951(t *testing.T) {
+	r := newRetryRig(t, lockHeld, woken)
+	r.firstPass(t)
+	r.clock = r.clock.Add(61 * time.Second)
+	r.ws.page = WakePage{}
+	release := r.blockChain()
+	if err := r.p.Step(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	r.p.mu.Lock()
+	delete(r.p.workerRefs, "id-iris")
+	r.p.mu.Unlock()
+	release()
+	r.p.Wait()
+	if r.v.n() != 1 {
+		t.Fatalf("verified %d times, want none for a worker this host no longer holds", r.v.n())
+	}
+}
+
+// A retry that was not queued gives its attempt back (QA P3 at 57538887).
+func TestAnUnqueuedRetryKeepsBothAttempts3951(t *testing.T) {
+	r := newRetryRig(t, lockHeld)
+	r.firstPass(t)
+	key := "stall:id-iris:ev-1"
+	r.p.mu.Lock()
+	r.p.inFlight[key] = true
+	r.p.mu.Unlock()
+	r.later(t, 61*time.Second)
+	r.p.mu.Lock()
+	delete(r.p.inFlight, key)
+	r.p.mu.Unlock()
+	r.later(t, time.Second)
+	r.later(t, 61*time.Second)
+	if r.v.n() != 3 {
+		t.Fatalf("verified %d times, want the first and both retries", r.v.n())
+	}
+}
