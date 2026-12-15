@@ -44,6 +44,7 @@ func TestResetContextStdoutHelper2161(t *testing.T) {
 		t.Skip("helper process only")
 	}
 	bindWorktree(t)
+	stubEmptyOwnTerminal(t) // the child is a host-run agent: its box reads empty (hadron-cli#6368)
 	url, _ := shedServer(t, nil)
 	if err := runResetContextToStdout(t, url); err != nil {
 		t.Fatal(err)
@@ -104,6 +105,7 @@ func TestResetContextHelper2161(t *testing.T) {
 		t.Skip("helper process only")
 	}
 	bindWorktree(t)
+	stubEmptyOwnTerminal(t) // the child is a host-run agent: its box reads empty (hadron-cli#6368)
 	url, _ := shedServer(t, nil)
 	out, err := runResetContext(t, url, "--json")
 	stamp, serr := os.ReadFile(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile))
