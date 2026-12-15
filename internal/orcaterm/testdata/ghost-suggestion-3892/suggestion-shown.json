@@ -1,0 +1,132 @@
+{
+  "id": "scratch",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_00000000-0000-0000-0000-000000000000",
+      "status": "running",
+      "tail": [
+        " ▐▛███▛█   Claude Code v2.1.347",
+        "▝▜██████▀  Sonnet 5.5 with medium effort · Claude Ultra",
+        " ▝▝   ▝▝   ~/orca/workspaces/hadron-cli/joran-scratch-3892",
+        "❯ Without using any tools: reply with one short sentence asking me whether you should run the unit tests next.",
+        "● Should I run the unit tests next?",
+        "✻ Crunched for 1s · done 4:08 AM",
+        "❯ Still without tools: name two kinds of checks a Go project usually runs, then ask me if you should continue.",
+        "● Go projects usually run unit tests (go test) and linting (golangci-lint); should I continue?",
+        "✻ Sautéed for 1s · done 4:10 AM",
+        "❯ Without tools: say in one line what make lint usually does, then ask whether I want the command.",
+        "● make lint here runs golangci-lint run, which also fails on any gofmt diff; would you like the command?",
+        "✻ Baked for 1s · done 4:10 AM",
+        "❯ Without tools: ask me a yes or no question about committing the change.",
+        "● Do you want me to commit the change?",
+        "✻ Baked for 0s · done 4:10 AM",
+        "❯ Without tools: ask me whether to continue, in one short sentence.",
+        "● Should I continue?",
+        "✻ Brewed for 1s · done 4:11 AM",
+        "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        "❯",
+        "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        "  ⏵⏵ auto mode on (shift+tab to cycle) · ← 1 agent"
+      ],
+      "truncated": false,
+      "limited": false,
+      "oldestCursor": "0",
+      "nextCursor": "1",
+      "latestCursor": "1",
+      "returnedLineCount": 22,
+      "tailRows": [
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 10
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 10
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 22
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 47
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 53
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        }
+      ],
+      "source": "screen",
+      "draft": "yes"
+    }
+  }
+}
