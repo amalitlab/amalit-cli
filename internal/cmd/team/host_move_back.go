@@ -45,10 +45,10 @@ var (
 
 // backHoldReason is the leave-alone reason a source run writes and its target
 // run clears: the receipt's source host and session name it. A mark is cleared
-// only when it reads exactly this, so a person's mark is left as it is, except
-// one written between release's read and its clear (hadron-server#6429). It is
-// matched exactly, so changing it strands a move whose two runs use different
-// CLI versions.
+// only when it reads exactly this, and then only the one that was read: the
+// clear names that mark's time, so a person's newer mark is left as it is
+// (hadron-server#6429, hadron-cli#3832). It is matched exactly, so changing it
+// strands a move whose two runs use different CLI versions.
 func backHoldReason(from, sessionID string) string {
 	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
 }
@@ -266,28 +266,62 @@ func (m *hostMover) sourceCanReport(ctx context.Context, hosts []hostRegistratio
 }
 
 func (m *hostMover) leaveAlone(ctx context.Context) (marked bool, reason string, err error) {
-	r, err := gen.GetWorkerLeaveAlone(ctx, m.client, m.row.Id, &m.appRef)
-	if err != nil {
-		return false, "", api.MapError(err)
-	}
-	if r == nil || r.Worker == nil || r.Worker.LeaveAlone == nil {
-		return false, "", exitcode.Newf(exitcode.Conflict, "the worker's leave-alone mark can not be read, so the source host can not be held; you must manage the App")
-	}
-	if r.Worker.LeaveAloneReason != nil {
-		reason = *r.Worker.LeaveAloneReason
-	}
-	return *r.Worker.LeaveAlone, reason, nil
+	mark, err := m.readMark(ctx)
+	return mark.marked, mark.reason, err
 }
 
-func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason *string) error {
-	r, err := gen.SetWorkerLeaveAlone(ctx, m.client, &gen.SetWorkerLeaveAloneInput{Worker: m.row.Id, AppRef: &m.appRef, LeaveAlone: on, Reason: reason}, nil)
+// leaveAloneMark is the worker's mark as one read gave it: at is when it was
+// written, which is what a clear names to mean this mark and no other.
+type leaveAloneMark struct {
+	marked     bool
+	reason, at string
+}
+
+func (m *hostMover) readMark(ctx context.Context) (leaveAloneMark, error) {
+	r, err := gen.GetWorkerLeaveAlone(ctx, m.client, m.row.Id, &m.appRef)
 	if err != nil {
-		return api.MapErrorKeepingCode(err)
+		return leaveAloneMark{}, api.MapError(err)
+	}
+	if r == nil || r.Worker == nil || r.Worker.LeaveAlone == nil {
+		return leaveAloneMark{}, exitcode.Newf(exitcode.Conflict, "the worker's leave-alone mark can not be read, so the source host can not be held; you must manage the App")
+	}
+	mark := leaveAloneMark{marked: *r.Worker.LeaveAlone}
+	if r.Worker.LeaveAloneReason != nil {
+		mark.reason = *r.Worker.LeaveAloneReason
+	}
+	if r.Worker.LeaveAloneAt != nil {
+		mark.at = *r.Worker.LeaveAloneAt
+	}
+	return mark, nil
+}
+
+// errMarkChanged is a clear that changed nothing because the mark it named is
+// no longer the stored one (WORKER_LEAVE_ALONE_CHANGED).
+var errMarkChanged = errors.New("the leave-alone mark changed")
+
+// setLeaveAlone writes the mark and returns the time the server gave it. A
+// clear names the mark it means (expectedAt) and is never sent plain.
+func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason, expectedAt *string) (string, error) {
+	in := &gen.SetWorkerLeaveAloneInput{Worker: m.row.Id, AppRef: &m.appRef, LeaveAlone: on, Reason: reason, ExpectedLeaveAloneAt: expectedAt}
+	r, err := gen.SetWorkerLeaveAlone(ctx, m.client, in, nil)
+	if err != nil {
+		if expectedAt != nil && api.HasErrorCode(err, "WORKER_LEAVE_ALONE_CHANGED") {
+			return "", errMarkChanged
+		}
+		if expectedAt != nil && api.IsUnknownInputFieldOnly(err, "SetWorkerLeaveAloneInput", "expectedLeaveAloneAt") {
+			// No fallback to a plain clear: it would bring the window back.
+			return "", exitcode.Newf(exitcode.Error, "the server is too old to clear the leave-alone mark conditionally (hadron-server#6429), so the mark was not cleared: clear it yourself with `hadron team worker leave-alone %s --off%s` once nothing else has marked the worker", m.row.Id, m.scopeFlags())
+		}
+		return "", api.MapErrorKeepingCode(err)
 	}
 	if r == nil || r.SetWorkerLeaveAlone == nil || r.SetWorkerLeaveAlone.LeaveAlone != on {
-		return exitcode.Newf(exitcode.Error, "the server did not confirm the leave-alone change; check `team worker leave-alone`")
+		return "", exitcode.Newf(exitcode.Error, "the server did not confirm the leave-alone change; check `team worker leave-alone`")
 	}
-	return nil
+	at := ""
+	if on && r.SetWorkerLeaveAlone.At != nil {
+		at = *r.SetWorkerLeaveAlone.At
+	}
+	return at, nil
 }
 
 // hold marks the worker leave-alone for the move. A worker somebody else
@@ -303,8 +337,10 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 	if err := m.conflictingMove(ctx, marked, reason); err != nil {
 		return nil, err
 	}
+	var at string // when the server says this run's own mark was written
 	if !marked || reason == m.oldHoldReason(sessionID) {
-		if err := m.setLeaveAlone(ctx, true, &mine); err != nil {
+		var err error
+		if at, err = m.setLeaveAlone(ctx, true, &mine, nil); err != nil {
 			// The write may have landed with its reply lost, or with this
 			// run interrupted: release clears only a mark that is ours.
 			if uerr := m.release(context.WithoutCancel(ctx), sessionID); uerr != nil {
@@ -317,6 +353,7 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker was already marked leave-alone; that mark is left as it is\n")
 	}
 	m.held = true
+	m.markAt = at
 	return func(ctx context.Context) error {
 		err := m.release(ctx, sessionID)
 		m.held = err != nil
@@ -375,21 +412,39 @@ func (m *hostMover) unassignTarget(ctx context.Context) error {
 }
 
 // release clears the leave-alone mark this command set, and no other. The
-// server has no conditional clear, so a mark somebody writes between the read
-// and the write here is cleared with it.
+// clear names the mark it means: the time the server gave this run's own set,
+// where it has the answer, and otherwise the time of the read that matched the
+// reason. A mark written after that, by a person or by anything else, is left,
+// and the run says so (hadron-server#6429, hadron-cli#3832). There is no plain
+// clear to fall back on: with no time to name, or a server that cannot take
+// one, the mark stays and the error says how to remove it.
 func (m *hostMover) release(ctx context.Context, sessionID string) error {
-	marked, reason, err := m.leaveAlone(ctx)
+	mark, err := m.readMark(ctx)
 	if err != nil {
 		return err
 	}
-	if !marked {
+	if !mark.marked {
 		return nil
 	}
-	if reason != backHoldReason(m.o.from, sessionID) {
+	if mark.reason != backHoldReason(m.o.from, sessionID) {
 		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker's leave-alone mark is not this move's, so it was left: no host relaunches the worker until it is cleared with `hadron team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
 		return nil
 	}
-	return m.setLeaveAlone(ctx, false, nil)
+	expected := mark.at
+	if m.markAt != "" && m.sessionID == sessionID {
+		expected = m.markAt
+	}
+	if expected == "" {
+		return exitcode.Newf(exitcode.Error, "the server gave no time for the worker's leave-alone mark, so a clear naming it can not be sent and the mark was not cleared: clear it yourself with `hadron team worker leave-alone %s --off%s`", m.row.Id, m.scopeFlags())
+	}
+	if _, err := m.setLeaveAlone(ctx, false, nil, &expected); err != nil {
+		if errors.Is(err, errMarkChanged) {
+			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: a newer leave-alone mark was written after this move's, so it was left: no host relaunches the worker until it is cleared with `hadron team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
+			return nil
+		}
+		return err
+	}
+	return nil
 }
 
 // reportUntilTaken keeps telling the platform that no agent runs in the source

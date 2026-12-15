@@ -292,9 +292,17 @@ mark is the same one and the target run clears it, as above.
   write, or has marked and not yet assigned, is not seen.
 A person who clears the mark while the source run is between the assignment and
 the stop lifts the hold; that run does not read it again, and the target run
-refuses a worker no longer marked. The server has no
-conditional clear, so a mark written between the run's read and its clear is
-cleared with it (hadron-server#6429; hadron-cli#3832 makes this command use it).
+refuses a worker no longer marked. Every clear this command sends names the
+mark it means (`expectedLeaveAloneAt`, hadron-server#6429, hadron-cli#3832): the
+time the server answered its own set with, or, in a run that has no such answer
+(the reply was lost, or it is the target run), the time of the read that matched
+the mark's reason. A mark written after that is left, and the run says so and
+goes on; the same reason text written again by someone else is told apart by its
+time where the run has its own answer, and is not where it has only the read
+(the receipt is unchanged). A server without the field refuses the clear and
+the mark stays: there is no plain clear to fall back on, and the error names
+`team worker leave-alone <worker> --off`. A mark the server gives no time for is
+not cleared either.
 
 ## A target that already had the worker (cli#3828)
 
