@@ -639,7 +639,7 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		// session: the full wait, then the fresh read (#3948, ruled by the coordinator on LOCAL F2).
 		done = nil
 	}
-	ranOut := false
+	exited, ranOut := "", false
 	if wait > 0 {
 		timer := time.NewTimer(wait)
 		defer timer.Stop()
@@ -648,8 +648,16 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 			return
 		case <-done:
 			reason = "the agent process exited (" + agent.ExitDetail() + ") without its session ending" + note
+			exited = "the agent process exited (" + agent.ExitDetail() + ")"
+			if platform {
+				// The host has not read the session: no claim about it until the fresh read does.
+				reason = exited + note
+			}
 		case <-timer.C:
 			ranOut = true
+			if platform {
+				reason = fmt.Sprintf("the host did not read whether the session ended within %s%s", wait, note)
+			}
 		}
 	} else if ctx.Err() != nil {
 		return
@@ -660,12 +668,20 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		switch d.session {
 		case endSessionEnded:
 			reason = "the session ended" + note
+		case endSessionOpen:
+			if ranOut {
+				reason = fmt.Sprintf("the session did not end within %s%s", wait, note)
+			} else if exited != "" {
+				reason = exited + " without its session ending" + note
+			}
 		case endSessionReplaced:
 			reason = "the worker has another open session than the one this end names" + note
 		case endSessionUnknown:
-			if ranOut {
-				reason = fmt.Sprintf("whether the session ended within %s could not be verified%s", wait, note)
+			reason = "whether the session ended could not be verified"
+			if exited != "" {
+				reason += "; " + exited
 			}
+			reason += note
 		}
 		if !d.stop {
 			reason += "; its process was left running: " + d.left

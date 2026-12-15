@@ -18,14 +18,17 @@ from the platform (`Config.FromPlatform`) **and** the worker has no end argv (`i
 
 1. **A built-in end prompt.** `builtinEndPrompt` is one line of plain text: write the handoff to a file
    first, then end your own session with `hadron team session end --handoff-file`. It is typed through
-   `internal/orcaterm` (list, classify the screen, send) into the worker's agent terminal: the terminal the
-   host launched the agent in, else the one connected agent terminal of the worker's worktree. Only an
-   *idle* terminal in the worker's family is typed into, and only one positively tied to this worker and
-   this session: the worktree's session binding names both (re-read just before the send), the launched
-   agent's recorded session and the platform's row agree with the session the end names, and the terminal
-   sits in the worker's worktree. An unreadable, empty or other binding, a session that is over or
-   replaced, or an end that names no session types nothing; a busy or locked one is reported ("the end prompt was not typed: the
-   terminal is busy") and left alone. The host still ends no session and still reports FAILED.
+   `internal/orcaterm` (list, classify the screen, send), and only where it can be tied to this worker's
+   session. Orca's list ties no terminal to a worker or session, and neither a worktree binding nor a
+   family identifies the process behind a terminal, so the one terminal a prompt goes to is the one **this
+   host launched the worker's agent in, for exactly the session the end names**. With no such agent (a
+   host restart forgot it, a session started by hand) nothing is typed, and the wait and the fresh read
+   still follow. Before the send: the platform's row must have been read and show that session open, the
+   worktree's binding names this worker and session, the terminal is in the worker's worktree and runs its
+   family and reads *idle*, Orca's incarnation of the terminal's process is unchanged across a second list,
+   and the binding is read once more after the last screen read. A busy or locked terminal is reported
+   ("the end prompt was not typed: the terminal is busy") and left alone. The host still ends no session
+   and still reports FAILED.
 2. **The stop follows the lifecycle.** Before the wait the host reads the worker's row
    (`hostDesiredState`, one worker, host key, no new server field): `lifecycle`, `desired`, `reason`,
    `openSessionId`. A SHORT_LIVED worker not marked leave-alone waits the stop wait (60 s); everything

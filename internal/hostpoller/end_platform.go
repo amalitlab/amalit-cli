@@ -79,7 +79,10 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	if session == "" {
 		return not("this end names no session, so no terminal could be tied to it")
 	}
-	if life.known && life.row.SessionID != session {
+	if !life.known {
+		return not("the platform's row for the worker could not be read, so the session this end names could not be confirmed")
+	}
+	if life.row.SessionID != session {
 		if life.row.SessionID == "" {
 			return not("the session this end names has already ended")
 		}
@@ -92,47 +95,38 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	if ok, why := p.endBinding(dir, op.WorkerID, session); !ok {
 		return not(why)
 	}
+	// Orca's list ties no terminal to a worker or session, so the only terminal that can be tied to this
+	// session is the one this host launched its agent in, for exactly this session. A worktree's binding and a
+	// family do not identify the process behind a terminal: with no such agent nothing is typed.
+	ta, ok := agent.(terminalAgent)
+	if !ok || agent == nil {
+		return not("no agent this host launched is running for the worker, so no terminal could be tied to its session")
+	}
 	p.mu.Lock()
 	launched := p.agentSessions[op.WorkerID]
 	p.mu.Unlock()
-	if launched != "" && launched != session {
-		return not("the agent this host launched serves another session than the one this end names")
+	if launched != session {
+		return not("the session the launched agent serves is not the one this end names (or is not recorded)")
 	}
-	terms, err := p.endTerm.List(ctx)
-	if err != nil {
-		return not("Orca's terminal list is unavailable (" + p.relaunchCause(err.Error()) + ")")
-	}
-	var term orcaterm.Terminal
-	if ta, ok := agent.(terminalAgent); ok && agent != nil {
-		handle, _, _ := ta.Terminal()
-		found := false
+	handle, _, _ := ta.Terminal()
+	pick := func() (orcaterm.Terminal, string) {
+		terms, err := p.endTerm.List(ctx)
+		if err != nil {
+			return orcaterm.Terminal{}, "Orca's terminal list is unavailable (" + p.relaunchCause(err.Error()) + ")"
+		}
 		for _, t := range terms {
 			if handle != "" && t.Handle == handle {
-				term, found = t, true
-				break
+				if filepath.Clean(t.WorktreePath) != filepath.Clean(dir) {
+					return orcaterm.Terminal{}, "the terminal is not in the worker's worktree"
+				}
+				return t, ""
 			}
 		}
-		if !found {
-			return not("the terminal the agent was launched in is not in Orca's list")
-		}
-	} else {
-		var in []orcaterm.Terminal
-		for _, t := range terms {
-			if filepath.Clean(t.WorktreePath) == filepath.Clean(dir) && t.Connected && t.Identity() != "" {
-				in = append(in, t)
-			}
-		}
-		switch len(in) {
-		case 0:
-			return not("no terminal in the worker's worktree runs an agent")
-		case 1:
-			term = in[0]
-		default:
-			return not(fmt.Sprintf("%d terminals in the worker's worktree run an agent, so none was chosen", len(in)))
-		}
+		return orcaterm.Terminal{}, "the terminal the agent was launched in is not in Orca's list"
 	}
-	if filepath.Clean(term.WorktreePath) != filepath.Clean(dir) {
-		return not("the terminal is not in the worker's worktree")
+	term, why := pick()
+	if why != "" {
+		return not(why)
 	}
 	// idle judges the terminal's screen now; the prompt is typed only when it reads idle, in the worker's
 	// family, twice: at the choice and again just before the send.
@@ -153,10 +147,19 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	if why, ok := idle(); !ok {
 		return not(why)
 	}
-	if ok, why := p.endBinding(dir, op.WorkerID, session); !ok {
+	// Just before the send: the same terminal (Orca's incarnation of its process unchanged), idle again, and
+	// the binding still this worker's and session's; the binding is read last, after the last screen read.
+	again, why := pick()
+	if why != "" {
 		return not(why)
 	}
+	if again.IncarnationID != term.IncarnationID || again.Connected != term.Connected {
+		return not("the process behind the terminal changed while it was being checked")
+	}
 	if why, ok := idle(); !ok {
+		return not(why)
+	}
+	if ok, why := p.endBinding(dir, op.WorkerID, session); !ok {
 		return not(why)
 	}
 	if rc := p.endTerm.Send(ctx, term.Handle, builtinEndPrompt, orcaterm.SendOptions{}); !rc.Accepted {
