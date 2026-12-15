@@ -492,3 +492,24 @@ func TestNodeGetBatchFollowsATruncatedMarkerRead3938(t *testing.T) {
 		t.Errorf("the continuation must ask only for the omitted ref, got %v", asked)
 	}
 }
+
+// A removeEdge answer with no payload is an error, never a panic and never a
+// second delete through deleteEdge (blind F1; the generated field is a pointer).
+func TestEdgeRmNilPayloadIsAnErrorAndNeverFallsBack3938(t *testing.T) {
+	s := newOpServer(t, func(op string) (int, string) {
+		switch op {
+		case "RemoveEdge":
+			return 200, `{"data":{"removeEdge":null}}`
+		case "DeleteEdge":
+			return 200, `{"data":{"deleteEdge":true}}`
+		}
+		return 0, ""
+	})
+	_, raw, err := runCmd(t, s.url, "edge", "rm", "e1", "--yes", "--json")
+	if err == nil {
+		t.Fatalf("must fail, printed %s", raw)
+	}
+	if s.count("RemoveEdge") != 1 || s.count("DeleteEdge") != 0 {
+		t.Fatalf("one removeEdge and no deleteEdge, got %v", s.ops)
+	}
+}

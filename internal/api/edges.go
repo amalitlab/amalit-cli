@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/Khan/genqlient/graphql"
 
@@ -132,6 +133,11 @@ func UpdateEdgeWithMarker(ctx context.Context, client graphql.Client, edgeID str
 func RemoveEdgeOrDelete(ctx context.Context, client graphql.Client, edgeRef string) (*int, error) {
 	resp, err := gen.RemoveEdge(ctx, client, edgeRef)
 	if err == nil {
+		// A non-null field a conforming server never sends as null, but the
+		// generated field is a pointer: a nil is an error, never a second delete.
+		if resp.RemoveEdge == nil {
+			return nil, errors.New("removeEdge returned no result")
+		}
 		return resp.RemoveEdge.SourceEdgeSetSeq, nil
 	}
 	if !markerRefused(err, "removeEdge") {
