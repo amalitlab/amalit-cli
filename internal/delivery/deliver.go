@@ -176,6 +176,9 @@ type Deliverer struct {
 	// StopDrops is the dropped-halt outbox (hadron-cli#1629). nil records
 	// nothing, and a drop is then logged as unrecorded.
 	StopDrops *StopOutbox
+	// StallRecords holds verify-then-wake verdicts (hadron-cli#3740),
+	// host-side only. nil refuses every stall check.
+	StallRecords *StallRecords
 
 	mu sync.Mutex
 	// reported is the last hold reason reported per batch, so a hold is
@@ -275,6 +278,7 @@ func New(server Server, orca Terminals, stateDir string) *Deliverer {
 		Unproven:     &Unproven{Dir: filepath.Join(stateDir, "delivery", "unproven")},
 		Unrecognized: &Unrecognized{Path: filepath.Join(stateDir, "delivery", UnrecognizedFile)},
 		StopDrops:    &StopOutbox{Dir: StopOutboxDir(stateDir)},
+		StallRecords: &StallRecords{Dir: StallRecordsDir(stateDir)},
 		LockDir:      filepath.Join(stateDir, "delivery", "locks"),
 		Bound:        BoundWorker, Now: time.Now, Budget: DefaultBudget,
 		Caps: Proven(),
@@ -542,11 +546,22 @@ func (d *Deliverer) typeLine(ctx context.Context, l line, r *Recipient, stillOwn
 
 // evidence says how a typeLine pass may read screens: cacheOK allows a
 // remembered one; needFresh is set by a pass that stopped because it would
-// have acted on one.
+// have acted on one. seen, when not nil, collects the screens a pass reads;
+// with noReads the pass judges only those and reads none.
 type evidence struct {
 	cacheOK   bool
 	usedCache bool
 	needFresh bool
+	seen      map[string]seenScreen
+	noReads   bool
+}
+
+// seenScreen is a screen this pass read, with the process it was read from:
+// a handle that now names another process has no screen here. A row with no
+// process id cannot show which process it is, so it has none either.
+type seenScreen struct {
+	sc          *orcaterm.Screen
+	incarnation string
 }
 
 func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillOwner func() bool, ev *evidence) (handle string, o Outcome, ok bool) {
@@ -802,8 +817,22 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 	}
 	var agents []agentTerm
 	for _, t := range inTree {
-		sc, cached := d.screenOf(ctx, t, ev.cacheOK)
-		ev.usedCache = ev.usedCache || cached
+		var sc *orcaterm.Screen
+		if ev.noReads {
+			m, known := ev.seen[t.Handle]
+			if !known || t.IncarnationID == "" || m.incarnation != t.IncarnationID {
+				// Nothing says what it is now, so it may be a second agent.
+				return none, nil, "", l.hold(HoldScreenUnknown, t.Handle), false
+			}
+			sc = m.sc
+		} else {
+			var cached bool
+			sc, cached = d.screenOf(ctx, t, ev.cacheOK)
+			ev.usedCache = ev.usedCache || cached
+			if ev.seen != nil {
+				ev.seen[t.Handle] = seenScreen{sc, t.IncarnationID}
+			}
+		}
 		fam := orcaterm.ScreenAgentFamily(sc)
 		if fam == "" && t.Identity() == "" {
 			continue // a shell: never a recipient

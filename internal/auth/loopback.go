@@ -85,6 +85,8 @@ func (ls *loopbackServer) handle(w http.ResponseWriter, r *http.Request) {
 		if desc == "" {
 			desc = q.Get("error")
 		}
+		// The redirect's text reaches the terminal and the page: one short line.
+		desc = echoedBody([]byte(desc))
 		fmt.Fprintf(w, errorHTML, html.EscapeString(desc))
 		if q.Get("error") == "invalid_scope" {
 			ls.deliver(callbackResult{err: exitcode.New(exitcode.Error, fmt.Errorf("%w: %s", errInvalidScope, desc))})

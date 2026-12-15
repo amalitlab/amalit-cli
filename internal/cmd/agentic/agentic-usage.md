@@ -78,7 +78,9 @@ token, a host key, a stdin token, or a failure before any request.
 Browser `auth login` requests the `account` OAuth scope (the data API
 refuses an `mcp`-only key). If the server refuses `account` or grants a
 narrower scope, login fails with exit 1 and stores nothing: never a silently
-narrower key. Use `--with-token` there.
+narrower key. Use `--with-token` there. A success response to the token step
+that yields no usable token exits 1 and says a key may have been issued: revoke
+it on the portal's API keys page.
 
 Tokens are long-lived `hdr_user_*` personal access tokens, minted with
 `hadron auth token create` (after an interactive `auth login`) or in the
