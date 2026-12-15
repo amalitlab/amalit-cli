@@ -260,3 +260,35 @@ func TestUnrecognizedRowAppearsNowhereElse3902(t *testing.T) {
 		})
 	}
 }
+
+// Passes closer together than the gap are one episode, however long it runs.
+func TestUnrecognizedEpisodeLongerThanTheGapIsOne3902(t *testing.T) {
+	h := newHarness(t)
+	began := h.now
+	h.show3902(odd3902(row3902))
+	h.deliver(h.batch())
+	for range 4 {
+		h.now = h.now.Add(NoScreenGap - time.Second)
+		h.show3902(odd3902("later row"))
+		h.deliver(h.batch())
+	}
+	if e := rows3902(h)[workerID]; e.Row != row3902 || !e.Since.Equal(began) {
+		t.Fatalf("a long episode was split: %+v", e)
+	}
+}
+
+// A pass that names no row records nothing, and keeps a running episode open.
+func TestUnrecognizedPassWithoutARow3902(t *testing.T) {
+	h := newHarness(t)
+	u := h.d.Unrecognized
+	u.seen(workerID, "Joshua", "", h.now)
+	if _, err := os.Stat(rowFile3902(h)); !os.IsNotExist(err) {
+		t.Fatalf("an entry with no row: %v", err)
+	}
+	u.seen(workerID, "Joshua", row3902, h.now)
+	u.seen(workerID, "Joshua", "", h.now.Add(NoScreenGap-time.Second))
+	u.seen(workerID, "Joshua", "later row", h.now.Add(2*NoScreenGap-2*time.Second))
+	if got := rows3902(h)[workerID].Row; got != row3902 {
+		t.Fatalf("row %q: the episode was not kept open", got)
+	}
+}
