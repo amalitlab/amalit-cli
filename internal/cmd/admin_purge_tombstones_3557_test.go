@@ -326,7 +326,7 @@ func TestPurgeTombstonesRefusalDetailsMalformed3557(t *testing.T) {
 		"string count": `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":"2"}]}]}`,
 	} {
 		r := exec3557(t, `{"data":null,"errors":[{"message":"m","extensions":`+ext+`}]}`, "a", "--apply")
-		if exitCodeFor(r.err) != 5 || !strings.Contains(r.err.Error(), "could not be read") || strings.Contains(r.err.Error(), "system memory") {
+		if exitCodeFor(r.err) != 5 || !strings.Contains(r.err.Error(), "could not be read") || strings.Contains(r.err.Error(), "system memory") || strings.Contains(r.err.Error(), "\n  ") {
 			t.Errorf("%s: exit=%d err=%v", name, exitCodeFor(r.err), r.err)
 		}
 	}
