@@ -65,6 +65,7 @@ func (r *Refusal) Error() string { return r.Code }
 type Hook struct {
 	Dir                        string // the binding's directory
 	Root                       string // the worktree
+	Server                     string // the API the session is bound on
 	AppID, WorkerID, SessionID string
 	Harness                    string
 	Now                        func() time.Time

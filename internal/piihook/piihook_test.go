@@ -84,6 +84,15 @@ func TestPatchPathsReadsHeadersOnly(t *testing.T) {
 
 // A Codex model without the patch tool runs apply_patch through the shell. Only
 // that form is read; any other command names no path.
+// Text of a shell command outside the patch is not the patch's.
+func TestPatchPathsIgnoresTextOutsideThePatch(t *testing.T) {
+	text := "apply_patch <<'E'\n*** Begin Patch\n*** Delete File: a\n*** End Patch\nE\ncat <<'E'\n*** Add File: some private text\nE\n" +
+		"apply_patch <<'E'\n*** Begin Patch\n*** Delete File: b\n*** End Patch\nE\n"
+	if got := patchPaths(text); !reflect.DeepEqual(got, []string{"a", "b"}) {
+		t.Fatalf("got %q", got)
+	}
+}
+
 func TestParseCallReadsAShellPatchAndNoOtherCommand(t *testing.T) {
 	patch := "<<'EOF'\n*** Begin Patch\n*** Update File: d/a.csv\n@@\n-x\n+y\n*** End Patch\nEOF\n"
 	for _, c := range []struct {
@@ -328,6 +337,7 @@ func TestAQueueOutlivesItsSessionButNotItsWorkerOrApp(t *testing.T) {
 		{"new session", func(h *Hook) { h.SessionID = "s2" }, 1},
 		{"other worker", func(h *Hook) { h.WorkerID, h.SessionID = "w2", "s2" }, 0},
 		{"other App", func(h *Hook) { h.AppID, h.SessionID = "app2", "s2" }, 0},
+		{"the same ids on another server", func(h *Hook) { h.Server = "https://other.example" }, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			f := newFake(t)
@@ -342,10 +352,99 @@ func TestAQueueOutlivesItsSessionButNotItsWorkerOrApp(t *testing.T) {
 			if c.sent == 1 && (f.rows[0].SessionID != "s1" || f.gaps[0].SessionID != "s2") {
 				t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
 			}
-			if c.sent == 0 && !strings.Contains(f.logged(t), "another App or worker") {
+			if c.sent == 0 && !strings.Contains(f.logged(t), "another App, worker or server") {
 				t.Fatalf("log %q", f.logged(t))
 			}
 		})
+	}
+}
+
+// The server refuses a row of a session that has ended. It is not sent as the
+// new session's, and the gap row still counts it.
+func TestARowOfAnEndedSessionIsOnlyCounted(t *testing.T) {
+	f := newFake(t)
+	f.err = errors.New("down")
+	f.read("d/a")
+	f.pass(time.Hour, nil)
+	f.SessionID = "s2"
+	access := f.Access
+	f.Access = func(ctx context.Context, r Row) error {
+		if r.SessionID == "s1" {
+			return &Refusal{Code: "APP_NOT_FOUND"}
+		}
+		return access(ctx, r)
+	}
+	f.read("x")
+	if len(f.rows) != 0 || len(f.gaps) != 1 || f.gaps[0].Count != 1 || f.gaps[0].SessionID != "s2" {
+		t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
+	}
+}
+
+func TestAListOfAnotherServerIsNotUsed(t *testing.T) {
+	f := newFake(t)
+	f.read("d/a")
+	f.Server = "https://other.example"
+	f.List = func(context.Context) (List, error) { return List{}, errors.New("down") }
+	f.read("d/b")
+	if len(f.rows) != 1 {
+		t.Fatalf("rows %v", f.rows)
+	}
+}
+
+// A drain that gets a row through does not end the wait a parallel call was
+// just told to keep, and a failure does not shorten it.
+func TestADrainKeepsANewerBackoff(t *testing.T) {
+	for _, then := range []error{nil, errors.New("down")} {
+		f := newFake(t)
+		f.err = errors.New("down")
+		f.read("d/a")
+		f.pass(time.Hour, nil)
+		calls := 0
+		f.Access = func(context.Context, Row) error {
+			if calls++; calls == 1 {
+				f.read("d/b") // a parallel call, limited while this row is sent
+				return then
+			}
+			return &Refusal{Code: "RATE_LIMITED", Retry: true, After: 10 * time.Minute}
+		}
+		f.read("x")
+		if wait := f.stored(t).RetryAt.Sub(f.Now()); wait != 10*time.Minute {
+			t.Errorf("then %v: waits %v", then, wait)
+		}
+		if calls != 2 {
+			t.Errorf("then %v: %d requests", then, calls)
+		}
+	}
+}
+
+// Only a damaged queue is discarded: one that cannot be read now may be later.
+func TestAnUnreadableQueueIsKept(t *testing.T) {
+	f := newFake(t)
+	file := filepath.Join(f.Dir, queueFile)
+	if err := os.Mkdir(file, 0o700); err != nil { // reads fail, as on an I/O error
+		t.Fatal(err)
+	}
+	f.err = errors.New("down")
+	f.read("d/a")
+	if fi, err := os.Stat(file); err != nil || !fi.IsDir() {
+		t.Fatalf("the queue was replaced: %v", err)
+	}
+	if log := f.logged(t); strings.Contains(log, "discarded") || !strings.Contains(log, "1 access row(s) were lost") {
+		t.Fatalf("log %q", log)
+	}
+}
+
+// Matching is inside the budget too. What was not reached is counted in the log.
+func TestMatchingStopsAtTheBudget(t *testing.T) {
+	f := newFake(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	f.List = func(context.Context) (List, error) {
+		cancel()
+		return List{Revision: 1, Entries: []Entry{{"PATH", "d/**"}}}, nil
+	}
+	f.Record(ctx, Call{Tool: "apply_patch", Cwd: "/wt", Paths: []string{"a", "d/b", "c"}})
+	if log := f.logged(t); !strings.Contains(log, "3 path(s) were not checked") {
+		t.Fatalf("log %q", log)
 	}
 }
 

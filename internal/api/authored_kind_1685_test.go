@@ -56,9 +56,9 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 						}
 						raw, present := vars["authoredWith"]
 						if claimSet {
-							var got gqltypes.AuthoredWithInput
-							if json.Unmarshal(raw, &got) != nil || got != *claim {
-								t.Errorf("claim dropped: %s", raw)
+							// The exact object: a server without `reason` refuses it, null or not.
+							if string(raw) != `{"task":"task1","revision":4}` {
+								t.Errorf("claim sent as %s", raw)
 							}
 						} else if present {
 							t.Errorf("unset claim emitted: %s", raw)

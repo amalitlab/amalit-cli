@@ -679,3 +679,24 @@ func TestPIIHookIsSilentWhateverHappensInside3792(t *testing.T) {
 		t.Fatalf("err %v, stdout %q, stderr %q", err, out.String(), errOut.String())
 	}
 }
+
+// With the root unknown, a relative path would be judged from the wrong place.
+func TestPIIHookSaysWhenTheWorktreeRootIsUnknown3792(t *testing.T) {
+	srv := newPIIServer(t, [2]string{"PATH", "**"})
+	tree := piiWorktree(t, srv, true)
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("needs git")
+	}
+	bin := t.TempDir()
+	stub := "#!/bin/sh\ncase \"$*\" in *--show-toplevel*) exit 128;; esac\nexec " + real + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	runPII(t, srv, "claude", tree.payload(t, "claude-read"))
+	wantPosted(t, srv)
+	if log, _ := os.ReadFile(filepath.Join(tree.gitDir, "hadron-pii-access.log")); !strings.Contains(string(log), "worktree's root") {
+		t.Fatalf("log = %s", log)
+	}
+}

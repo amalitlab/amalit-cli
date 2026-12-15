@@ -107,3 +107,13 @@ func TestPIIHookState3792(t *testing.T) {
 		}
 	}
 }
+
+// A hook a person limited to some tools does not cover the others.
+func TestAPIIHookForSomeToolsIsNotTheHook3792(t *testing.T) {
+	for matcher, whole := range map[string]bool{``: true, `"matcher":"",`: true, `"matcher":"*",`: true, `"matcher":"Read",`: false} {
+		old := `{"hooks":{"PreToolUse":[{` + matcher + `"hooks":[{"type":"command","command":"` + piiHook("claude").command + `"}]}]}}`
+		if _, changed, err := mergeToolHook([]byte(old), piiHook("claude")); err != nil || changed == whole {
+			t.Errorf("%s: added %v, %v", matcher, changed, err)
+		}
+	}
+}
