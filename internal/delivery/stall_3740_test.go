@@ -346,7 +346,11 @@ func TestStallActivityDuringTheFinalScreenReadIsNotStalled3740(t *testing.T) {
 // screen read and the last listing: nothing typed.
 func TestStallTerminalChangedAfterTheFinalScreenReadTypesNothing3740(t *testing.T) {
 	for name, change := range map[string]func(h *harness){
-		"terminal gone": func(h *harness) { h.orca.terms = nil },
+		"terminal gone":    func(h *harness) { h.orca.terms = nil },
+		"disconnected":     func(h *harness) { h.orca.terms[0].Connected = false },
+		"not writable":     func(h *harness) { h.orca.terms[0].Writable = false },
+		"another process":  func(h *harness) { h.orca.terms[0].IncarnationID = "other" },
+		"another worktree": func(h *harness) { h.orca.terms[0].WorktreePath = "/elsewhere" },
 		"another handle": func(h *harness) {
 			h.orca.screens["term_other"] = []*orcaterm.Screen{screen(claudeIdle)}
 			h.orca.terms[0].Handle = "term_other"
@@ -366,6 +370,30 @@ func TestStallTerminalChangedAfterTheFinalScreenReadTypesNothing3740(t *testing.
 			}
 			h.wantVerdict(h.verifyStall("alarm-1", false), StallHeldUnknown, false)
 			h.wantNoSend()
+		})
+	}
+}
+
+// Whatever a screen read is, the send is judged on an activity stamp listed
+// after it: output that lands during any read this check makes holds the line
+// (QA and LOCAL delta at f63b031b: a third read followed the stamp it was sent
+// on, so a turn or a draft seen there was typed over).
+func TestStallNoScreenReadFollowsTheSendingStamp3740(t *testing.T) {
+	for n := 1; n <= 4; n++ {
+		t.Run(strconv.Itoa(n), func(t *testing.T) {
+			h := newHarness(t)
+			h.quietFor(30 * time.Minute)
+			reads := 0
+			h.orca.onRead = func() {
+				reads++
+				if reads == n {
+					h.quietFor(5 * time.Second)
+				}
+			}
+			res := h.verifyStall("alarm-1", false)
+			if reads >= n && (res.Verdict == StallWoken || len(h.orca.sends) != 0) {
+				t.Fatalf("typed over activity during screen read %d: %+v", n, res)
+			}
 		})
 	}
 }
