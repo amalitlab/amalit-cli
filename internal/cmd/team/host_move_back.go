@@ -38,7 +38,7 @@ import (
 
 // Test seams: Orca's lists on a joined host, and the pause between its reports.
 var (
-	hostMoveFacts       = func() *hostfacts.Facts { return hostfacts.New(nil) }
+	hostMoveFacts       = func(string) *hostfacts.Facts { return hostfacts.New(nil) }
 	hostMoveReportEvery = 10 * time.Second
 )
 
@@ -189,7 +189,7 @@ func joinedHostClient(f *cmdutil.Factory, appID, hostID string) (graphql.Client,
 // joinedTree builds, from the source assignment and Orca's lists, the config a
 // platform poll would run this worker with, and returns its worktree.
 func (m *hostMover) joinedTree(ctx context.Context) (string, error) {
-	facts := hostMoveFacts()
+	facts := hostMoveFacts(m.o.from)
 	bin, missing := facts.OrcaBin()
 	if missing != nil {
 		return "", exitcode.Newf(exitcode.OrcaUnreachable, "%s", missing.Error())

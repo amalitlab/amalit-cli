@@ -483,3 +483,33 @@ func TestTargetRechecksItsWorktreeAfterTheSourceReport(t *testing.T) {
 		}
 	}
 }
+
+// hadron-cli#3903: a target that registers only what it is assigned, from its
+// next check-in, is waited for after the assign and before anything leaves the
+// source; a wait that fails is undone like a failed assign.
+func TestSourceWaitsForTheTargetToTakeTheWorkerUp3903(t *testing.T) {
+	const before = "preflight confirm idle worktree hold assign placed"
+	for name, tc := range map[string]struct {
+		stays bool
+		fail  string
+		had   bool
+		want  string
+	}{
+		"--config source":                       {want: before + " unassign desired reports idle stop census release"},
+		"joined source":                         {stays: true, want: before + " desired idle stop census"},
+		"--config source, never taken up":       {fail: "placed", want: before + " unassign-target release"},
+		"joined source, never taken up":         {stays: true, fail: "placed", want: before + " unassign-target release"},
+		"never taken up, target had it":         {fail: "placed", had: true, want: before},
+		"joined, never taken up, target had it": {stays: true, fail: "placed", had: true, want: before},
+	} {
+		w := newWorld()
+		w.fail, w.hadTarget = tc.fail, tc.had
+		d := w.source()
+		d.StaysAssigned = tc.stays
+		d.Placed = func(context.Context) error { return w.step("placed") }
+		_, err := Source(context.Background(), move, d)
+		if (err != nil) != (tc.fail != "") || joined(w) != tc.want {
+			t.Errorf("%s: order %q, want %q (err %v)", name, joined(w), tc.want, err)
+		}
+	}
+}

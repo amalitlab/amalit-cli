@@ -66,7 +66,7 @@ func newBackWorld(t *testing.T) *backWorld {
 	t.Cleanup(func() { hostMoveFacts, hostMoveReportEvery = of, oe })
 	hostMoveReportEvery = time.Millisecond
 	repoDir := filepath.Dir(w.source.tree)
-	hostMoveFacts = func() *hostfacts.Facts {
+	hostMoveFacts = func(string) *hostfacts.Facts {
 		f := hostfacts.New(func(_ context.Context, argv []string) orcaterm.Result {
 			var result string
 			switch strings.Join(argv[:2], " ") {
@@ -366,7 +366,8 @@ func TestHostMoveBackRefusesReportForElsewhere3790(t *testing.T) {
 	for _, args := range [][]string{
 		{"--config", w.source.config, "--report-for", "1m", "--yes"},
 		{"--config", w.target.config, "--receipt", backReceipt(), "--report-for", "1m", "--yes"},
-		{"--receipt", backReceipt(), "--yes"},
+		// A target run without --config (hadron-cli#3903) does not report either.
+		{"--receipt", backReceipt(), "--report-for", "1m", "--yes"},
 	} {
 		if _, err := w.run(args...); exitcode.FromError(err) != exitcode.Usage {
 			t.Fatalf("%v: %v", args, err)

@@ -113,6 +113,8 @@ type SourceDeps struct {
 	// so the same run can be made again.
 	Assign   func(context.Context) error
 	Unassign func(context.Context) error
+	// Placed: hadron-cli#3903 (pins only; not yet called).
+	Placed func(context.Context) error
 	// SourceStillRuns reports whether the source host's desired state still
 	// has the platform running the worker there.
 	SourceStillRuns func(context.Context) (bool, error)

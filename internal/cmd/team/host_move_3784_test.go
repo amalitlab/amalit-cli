@@ -95,6 +95,34 @@ type movePlatform struct {
 	// failRead, when set, fails the read op of host with a GraphQL error; it
 	// runs under mu, so a test arms it from onHold (cli#3845).
 	failRead func(op, host string) bool
+
+	// platformTarget: m1 registers the worker only while it is assigned there
+	// and has checked in since (hadron-server#4222, hadron-cli#3903), and its
+	// worktrees only once a worktree.create ran. checkIns is how many
+	// registration reads after the assignment pass before that check-in;
+	// noCheckIn: it never comes. checkedIn is whether it came.
+	platformTarget        bool
+	checkIns, sinceAssign int
+	noCheckIn, checkedIn  bool
+	// joinedFrom and joinedTo name the joined source and its target where a
+	// move goes the other way ("orca1" and "m1" by default), and extraRows are
+	// hosts registered with the worker besides those.
+	joinedFrom, joinedTo string
+	extraRows            []string
+}
+
+func (p *movePlatform) src() string {
+	if p.joinedFrom != "" {
+		return p.joinedFrom
+	}
+	return "orca1"
+}
+
+func (p *movePlatform) dst() string {
+	if p.joinedTo != "" {
+		return p.joinedTo
+	}
+	return "m1"
 }
 
 func (p *movePlatform) log() string {
@@ -161,10 +189,10 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			}
 			if p.joined {
 				// One stored report: the source run's last, else the target's own.
-				host, reason = "m1", `"no_terminal"`
+				host, reason = p.dst(), `"no_terminal"`
 				at := "2026-01-01T00:00:00Z"
 				if p.sent > 0 {
-					host, reason = "orca1", `"no_agent"`
+					host, reason = p.src(), `"no_agent"`
 					at = p.storedAt.Format(time.RFC3339Nano)
 				}
 				data = fmt.Sprintf(`{"worker":{"terminal":{"host":{"id":%q,"label":%q},"status":"dark","prompt":"unknown","reason":%s,"lastTurnAt":null,"checkedAt":%q,"reportedAt":%q}}}`, host, host, reason, at, at)
@@ -204,11 +232,25 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				return fmt.Sprintf(`{"hostId":%q,"label":%q,"pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[{"workerId":"wkr1","workerName":"Iris","family":"claude","worktrees":%s}]}`, id, id, !p.offline, trees)
 			}
 			items := []string{row("m1", trees)}
+			if p.platformTarget {
+				if p.assigned["m1"] && !p.checkedIn && !p.noCheckIn {
+					p.sinceAssign++
+					p.checkedIn = p.sinceAssign > p.checkIns
+				}
+				if p.assigned["m1"] && p.checkedIn {
+					p.ops[len(p.ops)-1] += "(m1 registers)"
+				} else {
+					items[0] = fmt.Sprintf(`{"hostId":"m1","label":"m1","pollIntervalSeconds":30,"registeredAt":"x","refreshedAt":"x","live":%t,"workers":[]}`, !p.offline)
+				}
+			}
 			for _, id := range p.others {
 				items = append(items, row(id, trees))
 			}
-			if p.joined && !p.unlisted {
-				items = append(items, row("orca1", []byte(`["repo/iris"]`)))
+			if p.joined && !p.unlisted && p.src() != "m1" {
+				items = append(items, row(p.src(), []byte(`["repo/iris"]`)))
+			}
+			for _, id := range p.extraRows {
+				items = append(items, row(id, []byte(`["repo/iris"]`)))
 			}
 			data = fmt.Sprintf(`{"hostRegistrationsPage":{"items":[%s],"total":%d,"hasMore":false}}`, strings.Join(items, ","), len(items))
 		case "HealthSweepSetTerminals":
@@ -223,7 +265,7 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 					delete(p.assigned, "orca1")
 				}
 				data = `{"setHostWorkerTerminals":{"stored":[],"refused":[{"worker":"wkr1","code":"` + p.refuseCode + `"}]}}`
-			} else if p.assigned["orca1"] {
+			} else if p.assigned[p.src()] {
 				p.sent++
 				p.storedAt = time.Now().UTC()
 				data = `{"setHostWorkerTerminals":{"stored":[{"id":"wkr1","urn":"` + moveWorkerURN + `"}],"refused":[]}}`
@@ -260,6 +302,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			}
 			data = fmt.Sprintf(`{"setWorkerLeaveAlone":{"workerId":"wkr1","leaveAlone":%t,"reason":null,"by":null,"at":null}}`, p.held)
 		case "IssueHostOperation":
+			if p.platformTarget {
+				p.trees = []string{"repo/iris"}
+			}
 			data = `{"issueHostOperation":` + moveOp("ISSUED") + `}`
 		case "HostOperationsWithReason", "HostOperations":
 			data = `{"hostOperations":{"items":[` + moveOp("SUCCEEDED") + `],"hasNextPage":false,"endCursor":null}}`
@@ -272,6 +317,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			p.assigned[host] = false
 			if in, ok := body.Variables["input"].(map[string]any); ok {
 				p.assigned[fmt.Sprint(in["hostId"])] = false
+				if in["hostId"] == "m1" {
+					p.checkedIn, p.sinceAssign = false, 0
+				}
 			}
 			if p.deafAfterUnassign {
 				p.terminal = "silent"

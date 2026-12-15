@@ -97,8 +97,9 @@ var (
 		_, err := orcaLaunchFunc(cfg)(ctx, spec)
 		return err
 	}
-	hostMovePoll   = 2 * time.Second
-	hostMoveOwners = hostpoller.WorktreeAgentTerminals
+	hostMoveAccounts = hostpoller.PlatformAccountLookup
+	hostMovePoll     = 2 * time.Second
+	hostMoveOwners   = hostpoller.WorktreeAgentTerminals
 )
 
 type hostMoveOptions struct {
