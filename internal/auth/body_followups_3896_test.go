@@ -59,7 +59,7 @@ func TestBodyFailureWording3896(t *testing.T) {
 // A whole non-2xx body is echoed as one bounded line: a misbehaving server can
 // neither act on the terminal, start a line of its own, nor flood it (cli#3896).
 func TestEchoedErrorBodyIsOneShortLine3896(t *testing.T) {
-	body := "  denied\x1b[31m\r\nhadron: signed in‮\u009b " + strings.Repeat("é", 4000) + "TAIL"
+	body := "  denied\x1b[31m\r\nhadron: signed in\u202e\u009b " + strings.Repeat("é", 4000) + "TAIL"
 	for name, tc := range map[string]struct {
 		do     func(*httptest.Server) error
 		prefix string
