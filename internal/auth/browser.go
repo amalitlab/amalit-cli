@@ -321,7 +321,7 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 		if entered && resp.StatusCode == http.StatusBadRequest && isInvalidGrant(body) {
 			return nil, errCodeRefused
 		}
-		return nil, exitcode.Newf(exitcode.Error, "token exchange returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, exitcode.Newf(exitcode.Error, "token exchange returned HTTP %d: %s", resp.StatusCode, echoedBody(body))
 	}
 	var out struct {
 		AccessToken string `json:"access_token"`
@@ -409,14 +409,13 @@ func isInvalidGrant(body []byte) bool {
 }
 
 // tokenBodyFailure is the error for a token-endpoint body that could not be
-// read whole: the status stays, the bytes never print (cli#3882).
+// read whole (cli#3882). On a 200 the server may have issued a key that was
+// never read, so the person is told where to revoke it (cli#3896).
 func tokenBodyFailure(status int, rerr error) error {
-	note := api.OversizedBodyNote
-	if rerr != nil {
-		note = api.UnreadableBodyNote
+	ok := status == http.StatusOK
+	msg := unusableBody("token exchange", "token response", status, ok, rerr)
+	if ok {
+		msg += "; a key may have been issued and was not stored: if so, revoke it on the portal's API keys page"
 	}
-	if status == http.StatusOK {
-		return exitcode.Newf(exitcode.Error, "token response could not be used (%s)", note)
-	}
-	return exitcode.Newf(exitcode.Error, "token exchange returned HTTP %d (%s)", status, note)
+	return exitcode.Newf(exitcode.Error, "%s", msg)
 }
