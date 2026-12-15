@@ -2250,7 +2250,8 @@ type AgentFields struct {
 	// cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
 	ListedOnMarketplace bool `json:"listedOnMarketplace"`
 	// Spec 049 Phase 5 — the defaults this Agent's install-created register row is made with.
-	RegisterDefaults   *AgentFieldsRegisterDefaults   `json:"registerDefaults"`
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+	// 008-agent-installation: the declared limits for each App that installs this Agent (member cap and member roles).
 	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
 	CreatedAt          string                         `json:"createdAt"`
 }
@@ -7500,7 +7501,8 @@ type AgentTaskCreateInstructedResponse struct {
 	// task.start.parent-ended (both on startAgentTask) and task.progress.children-ended
 	// (on recordAgentTaskProgress; other-started and children-ended, like the four assign
 	// facts, are filed only to a caller who may read the App's worker state), and from #2607 task.cancel.open-children on
-	// cancelAgentTask, alarm.ack.outside-chain on acknowledgeAlarm, and #2733 ticker.code.unmapped on createTicker);
+	// cancelAgentTask, alarm.ack.outside-chain on acknowledgeAlarm, #2733 ticker.code.unmapped on createTicker, and
+	// #6360 node.write.task-used-missing on a node write by a worker session that named no role task);
 	// a client must tolerate unknown codes. Since #4793 task.create.no-source is no longer raised; it stays on the list so history recorded with it still reads. `text` is
 	// fixed per code. `register` appears only for a caller that has an Agent:
 	// { state: mapped (taskLoc, taskUrn) | unmapped | unresolved | withheld }.
@@ -7546,7 +7548,8 @@ type AgentTaskCreateResponse struct {
 	// task.start.parent-ended (both on startAgentTask) and task.progress.children-ended
 	// (on recordAgentTaskProgress; other-started and children-ended, like the four assign
 	// facts, are filed only to a caller who may read the App's worker state), and from #2607 task.cancel.open-children on
-	// cancelAgentTask, alarm.ack.outside-chain on acknowledgeAlarm, and #2733 ticker.code.unmapped on createTicker);
+	// cancelAgentTask, alarm.ack.outside-chain on acknowledgeAlarm, #2733 ticker.code.unmapped on createTicker, and
+	// #6360 node.write.task-used-missing on a node write by a worker session that named no role task);
 	// a client must tolerate unknown codes. Since #4793 task.create.no-source is no longer raised; it stays on the list so history recorded with it still reads. `text` is
 	// fixed per code. `register` appears only for a caller that has an Agent:
 	// { state: mapped (taskLoc, taskUrn) | unmapped | unresolved | withheld }.
@@ -9560,6 +9563,14 @@ type AgentTaskFinishResponse struct {
 	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
 	// checks and before any write or event: the task stays started. Rule: the team memory
 	// coordination:pr-finishing (Finishing a review seat).
+	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception, ruling 0241): a CARRIED finish. A worker of the
+	// task's App that is not its assignee may finish a task assigned to a PERSON by quoting that person's words in
+	// result.carriedWords; the task keeps the words and the carrying worker (AgentTaskResult.carriedWords, carriedBy).
+	// A pending task is started and finished in that one act, both events naming the carrier
+	// (hrn:node:hadronmemory.com:specs:cor:agt:050:02); a blocked one is refused TASK_BLOCKED. Every other check above
+	// applies, and a refusal leaves the task as it was. Refused TASK_NOT_ASSIGNEE as before: a task assigned to a worker
+	// or to no one, a caller acting as a person, and missing or blank words. The assignee giving carriedWords is
+	// BAD_USER_INPUT. A carried finish never activates a grant.
 	FinishAgentTask *AgentTaskFinishFinishAgentTask `json:"finishAgentTask"`
 }
 
@@ -10073,6 +10084,14 @@ type AgentTaskFinishWithFindingsResponse struct {
 	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
 	// checks and before any write or event: the task stays started. Rule: the team memory
 	// coordination:pr-finishing (Finishing a review seat).
+	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception, ruling 0241): a CARRIED finish. A worker of the
+	// task's App that is not its assignee may finish a task assigned to a PERSON by quoting that person's words in
+	// result.carriedWords; the task keeps the words and the carrying worker (AgentTaskResult.carriedWords, carriedBy).
+	// A pending task is started and finished in that one act, both events naming the carrier
+	// (hrn:node:hadronmemory.com:specs:cor:agt:050:02); a blocked one is refused TASK_BLOCKED. Every other check above
+	// applies, and a refusal leaves the task as it was. Refused TASK_NOT_ASSIGNEE as before: a task assigned to a worker
+	// or to no one, a caller acting as a person, and missing or blank words. The assignee giving carriedWords is
+	// BAD_USER_INPUT. A carried finish never activates a grant.
 	FinishAgentTask *AgentTaskFinishWithFindingsFinishAgentTask `json:"finishAgentTask"`
 }
 
@@ -14290,6 +14309,7 @@ func (v *AgentTaskListUnresolvedResponse) GetAgentTasksPage() *AgentTaskListUnre
 // Why a failed match skipped a candidate (#3816, V21). Closed and additive: values are added, never renamed.
 // STOP_SIGNAL names a matcher condition V21 lacked. There is no value for a bound, quiet worker: hadron-server#3815 removes that exclusion.
 // NO_LONGER_FREE (#3855, V59) is a candidate the snapshot found free that the final assignment check refused; it carries no other value.
+// TAKEN_IN_BATCH (#6431) appears only in previewAgentTaskMatch with distinctAssignees: another task of the same call has the worker.
 type AgentTaskMatchSkipReason string
 
 const (
@@ -14305,6 +14325,7 @@ const (
 	AgentTaskMatchSkipReasonRetired            AgentTaskMatchSkipReason = "RETIRED"
 	AgentTaskMatchSkipReasonStalled            AgentTaskMatchSkipReason = "STALLED"
 	AgentTaskMatchSkipReasonStopSignal         AgentTaskMatchSkipReason = "STOP_SIGNAL"
+	AgentTaskMatchSkipReasonTakenInBatch       AgentTaskMatchSkipReason = "TAKEN_IN_BATCH"
 	AgentTaskMatchSkipReasonTierBelowMinimum   AgentTaskMatchSkipReason = "TIER_BELOW_MINIMUM"
 	AgentTaskMatchSkipReasonTierUnknown        AgentTaskMatchSkipReason = "TIER_UNKNOWN"
 	AgentTaskMatchSkipReasonUnavailable        AgentTaskMatchSkipReason = "UNAVAILABLE"
@@ -14324,6 +14345,7 @@ var AllAgentTaskMatchSkipReason = []AgentTaskMatchSkipReason{
 	AgentTaskMatchSkipReasonRetired,
 	AgentTaskMatchSkipReasonStalled,
 	AgentTaskMatchSkipReasonStopSignal,
+	AgentTaskMatchSkipReasonTakenInBatch,
 	AgentTaskMatchSkipReasonTierBelowMinimum,
 	AgentTaskMatchSkipReasonTierUnknown,
 	AgentTaskMatchSkipReasonUnavailable,
@@ -18716,7 +18738,9 @@ func (v *AgentTaskResultFindingsResponse) GetAgentTask() *AgentTaskResultFinding
 }
 
 type AgentTaskResultInput struct {
-	Evidence *string `json:"evidence"`
+	// #3672: for a worker finishing a task assigned to a person who is not itself: that person's words, quoted (hrn:node:hadronmemory.com:specs:cor:agt:050:08). Kept exactly as given, up to 20,000 characters; blank is none. Required for such a finish, refused (BAD_USER_INPUT) from the assignee.
+	CarriedWords *string `json:"carriedWords,omitempty"`
+	Evidence     *string `json:"evidence"`
 	// #2662: optional immutable findings, at most 100 (hrn:node:hadronmemory.com:specs:cor:agt:050:30); omitted/null preserves legacy finish.
 	Findings []*AgentTaskFindingInput `json:"findings,omitempty"`
 	// One word (letters, digits, underscore, hyphen or dot; up to 64 characters), e.g. succeeded or failed. It is copied into the event stream, which never holds free text. When the team has an outcome set (#2652, schema:task-outcomes; hrn:node:hadronmemory.com:specs:cor:agt:050:30) it must be one of the set (TASK_OUTCOME_NOT_IN_SET); an unusable set refuses every finish (TASK_OUTCOME_SET_UNUSABLE).
@@ -18725,6 +18749,9 @@ type AgentTaskResultInput struct {
 	// #4414: optional role tasks followed: node ids or URNs, at most 10, each a live runnable node you may read, none twice (hrn:node:hadronmemory.com:specs:cor:agt:050:30). Anything else refuses TASK_ROLE_TASK_REFS_INVALID, one answer for a node you may not read and one that does not exist, and the task stays started. Omitted/null: none, as before.
 	WorkedFromRoleTaskRefs []string `json:"workedFromRoleTaskRefs,omitempty"`
 }
+
+// GetCarriedWords returns AgentTaskResultInput.CarriedWords, and is useful for accessing the field via an interface.
+func (v *AgentTaskResultInput) GetCarriedWords() *string { return v.CarriedWords }
 
 // GetEvidence returns AgentTaskResultInput.Evidence, and is useful for accessing the field via an interface.
 func (v *AgentTaskResultInput) GetEvidence() *string { return v.Evidence }
@@ -26253,7 +26280,8 @@ func (v *AnswerQuestionInput) GetVia() *QuestionAnswerVia { return v.Via }
 type AnswerQuestionResponse struct {
 	// #4427 — answer a question, or answer it again. One of its deciders, acting as themselves: never a worker or agent
 	// session, an App key, a run or an impersonated session (hrn:node:hadronmemory.com:specs:cor:dmo:140:05). Appends an answer
-	// entry; earlier entries stay, and an answered, approved or signed question can always be answered again on the same node.
+	// entry; earlier entries stay, and an answered, approved or signed question can be answered again on the same node while
+	// the entry limit allows (hrn:node:hadronmemory.com:specs:cor:dmo:140:03).
 	// expectedRevision is required: the answer covers exactly the revision the decider saw (Question.revSeq). The identical
 	// answer again with no reason writes nothing. Refusals: QUESTION_NOT_DECIDER, QUESTION_IMPERSONATION_REFUSED,
 	// QUESTION_UNKNOWN_OPTION, QUESTION_WITHDRAWN, QUESTION_INVALID, QUESTION_NOT_FOUND, QUESTION_FORBIDDEN, QUESTION_LOG_NOT_FOUND,
@@ -27875,6 +27903,54 @@ type AppNodesPageResponse struct {
 // GetAppNodesPage returns AppNodesPageResponse.AppNodesPage, and is useful for accessing the field via an interface.
 func (v *AppNodesPageResponse) GetAppNodesPage() *AppNodesPageAppNodesPageNodePage {
 	return v.AppNodesPage
+}
+
+// AppPiiAccessListAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
+// The GraphQL type's documentation follows.
+//
+// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// and no entries, and its hooks record nothing.
+type AppPiiAccessListAppPiiAccessList struct {
+	// Goes up by one with each replace. An access entry names the revision it matched under.
+	Revision int                                                          `json:"revision"`
+	Entries  []*AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry `json:"entries"`
+}
+
+// GetRevision returns AppPiiAccessListAppPiiAccessList.Revision, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessList) GetRevision() int { return v.Revision }
+
+// GetEntries returns AppPiiAccessListAppPiiAccessList.Entries, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessList) GetEntries() []*AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry {
+	return v.Entries
+}
+
+// AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry includes the requested fields of the GraphQL type PiiAccessListEntry.
+type AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry struct {
+	Kind    PiiAccessListEntryKind `json:"kind"`
+	Pattern string                 `json:"pattern"`
+}
+
+// GetKind returns AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry.Kind, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry) GetKind() PiiAccessListEntryKind {
+	return v.Kind
+}
+
+// GetPattern returns AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry.Pattern, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry) GetPattern() string {
+	return v.Pattern
+}
+
+// AppPiiAccessListResponse is returned by AppPiiAccessList on success.
+type AppPiiAccessListResponse struct {
+	// The personal-data paths and tools an App watches, with the list's revision. For whoever manages the App, its named
+	// security reviewers, its participants, and a worker session of the App (the harness hook, which matches against it).
+	// Anyone else gets APP_NOT_FOUND, the same as for a missing App.
+	AppPiiAccessList *AppPiiAccessListAppPiiAccessList `json:"appPiiAccessList"`
+}
+
+// GetAppPiiAccessList returns AppPiiAccessListResponse.AppPiiAccessList, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListResponse) GetAppPiiAccessList() *AppPiiAccessListAppPiiAccessList {
+	return v.AppPiiAccessList
 }
 
 // AppPropertiesGetApp includes the requested fields of the GraphQL type App.
@@ -30831,6 +30907,7 @@ type AttachMemoryToAppAttachMemoryToAppMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -31271,34 +31348,6 @@ var AllAuthenticationStatus = []AuthenticationStatus{
 	AuthenticationStatusAuthenticated,
 	AuthenticationStatusRefused,
 }
-
-// #1328 — an authoring attestation. The writer states which task it worked from
-// and that task's current revision (Node.revSeq). The server compares both with
-// the rule and refuses a mismatch: AUTHORING_ATTESTATION_MISSING,
-// AUTHORING_ATTESTATION_WRONG_TASK, AUTHORING_ATTESTATION_STALE, or
-// AUTHOR_TASK_BROKEN when the rule's task is gone, unusable or unreadable to the
-// writer, whatever the claim. A match records a TASK stamp. This does not prove
-// the task was read or followed. With no applicable rule the claim is ignored.
-// People in the portal are exempt, derived from their sign-in; no client field
-// selects that.
-//
-// #1329 — each refusal carries extensions taskAccess, task, taskId, taskRevision
-// and load. READABLE gives the task's URN (null when it has none that resolves),
-// id, current revision and the node read per surface. UNAVAILABLE gives nulls and
-// is the same for an unreadable task and a missing one: an owner must fix access
-// or the rule.
-type AuthoredWithInput struct {
-	// The task's current revision.
-	Revision int `json:"revision"`
-	// The task's id or canonical URN.
-	Task string `json:"task"`
-}
-
-// GetRevision returns AuthoredWithInput.Revision, and is useful for accessing the field via an interface.
-func (v *AuthoredWithInput) GetRevision() int { return v.Revision }
-
-// GetTask returns AuthoredWithInput.Task, and is useful for accessing the field via an interface.
-func (v *AuthoredWithInput) GetTask() string { return v.Task }
 
 // The four refusals of the authoring attestation check, as a write returns them.
 type AuthoringCheckRefusalCode string
@@ -32763,12 +32812,15 @@ type BootPromptApprovalBatchResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -39624,14 +39676,19 @@ type CloneAgentResponse struct {
 	// (retryable). target must be an organization.
 	//
 	// Copied: name, description, type, surfaces, usesTasks, registerDefaults, installationPolicy,
-	// memoryProvisioning, personaRole; the system memory graph (nodes, edges, pending edges) with the tasks and
+	// personaRole; the system memory graph (nodes, edges, pending edges) with the tasks and
 	// processes index pointers remapped; memory links (kept as links, not copied); imports and the base, re-pointed.
 	// NOT copied: visibility (the clone is PERSONAL), AI service config, boot-prompt pointers, node comments,
 	// decisions and decision logs, compiled boot-prompt nodes, derived include edges (re-derived), node revision
 	// history, embeddings (re-stamped), assets (their bytes stay with the source), git-sync config, the editor lock
 	// and published-revision pointer, Worker castings, App installs, and the source organization's subscriptions
 	// and grants. A base or import is licensed for the TARGET organization at clone time, or the clone refuses
-	// (CLONE_BASE_UNUSABLE, CLONE_IMPORT_UNUSABLE). A refusal's blocker subjects carry a name only when you can read the
+	// (CLONE_BASE_UNUSABLE, CLONE_IMPORT_UNUSABLE). #6171: a source with an import that itself imports
+	// other Agents (a graph written before imports were held to one level,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:06) is refused with
+	// MultiLevelImportError and nothing written; the source is not repaired. That refusal names the import by position, and by name only when you
+	// can read it.
+	// A refusal's blocker subjects carry a name only when you can read the
 	// subject; otherwise only a position. The clone's origin is Agent.clonedFromAgentRef.
 	// #5203: an empty or omitted name keeps the source's name. With no slug, the slug is derived from the name and never
 	// refuses the clone: it skips a reserved word and any taken slug, a deleted holder's included, and an address a URN alias still forwards (#5609), as base, base-2, base-3.
@@ -40102,6 +40159,7 @@ type CloneMemoryCloneMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -42344,12 +42402,15 @@ type CompiledPromptLintBatchResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -46544,6 +46605,7 @@ type CreateAppMemoryCreateAppMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -48915,6 +48977,7 @@ type CreateMemoryCreateMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -48979,6 +49042,7 @@ type CreateMemoryInAppCreateMemoryInAppMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -49335,6 +49399,7 @@ type CreateMemoryWithSlugCreateMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -49478,8 +49543,8 @@ type CreateNodeInput struct {
 	Alias    *string `json:"alias,omitempty"`
 	// #1328 — the author task this write worked from, required when the node's
 	// role rule names one (before and after the write). See AuthoredWithInput.
-	AuthoredWith *AuthoredWithInput `json:"authoredWith,omitempty"`
-	Content      *string            `json:"content,omitempty"`
+	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	Content      *string                     `json:"content,omitempty"`
 	// MIME type of content (#476/#488, spec cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected.
 	ContentType *string          `json:"contentType,omitempty"`
 	Data        *json.RawMessage `json:"data,omitempty"`
@@ -49526,7 +49591,7 @@ func (v *CreateNodeInput) GetAiAgent() *string { return v.AiAgent }
 func (v *CreateNodeInput) GetAlias() *string { return v.Alias }
 
 // GetAuthoredWith returns CreateNodeInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *CreateNodeInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *CreateNodeInput) GetAuthoredWith() *gqltypes.AuthoredWithInput { return v.AuthoredWith }
 
 // GetContent returns CreateNodeInput.Content, and is useful for accessing the field via an interface.
 func (v *CreateNodeInput) GetContent() *string { return v.Content }
@@ -58564,6 +58629,7 @@ type ExtractParentNodeToMemoryExtractParentNodeToMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -60976,6 +61042,7 @@ type GetMemoryDetailMemory struct {
 	VectorIndexEnabled bool    `json:"vectorIndexEnabled"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int `json:"maxRevCount"`
 	// cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
 	ListedOnMarketplace bool `json:"listedOnMarketplace"`
@@ -61097,6 +61164,7 @@ type GetMemoryMemory struct {
 	VectorIndexEnabled bool              `json:"vectorIndexEnabled"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int `json:"maxRevCount"`
 	// cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
 	ListedOnMarketplace bool `json:"listedOnMarketplace"`
@@ -64668,9 +64736,11 @@ func (v *GetWorkerRenderedResponse) GetWorker() *GetWorkerRenderedWorker { retur
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerRenderedWorker struct {
-	// #2969 (hrn:node:hadronmemory.com:specs:cor:agt:040:04): the worker's signature as the served boot prompt fills it, the platform
-	// variables substituted (session.llmModel is the empty string when no model is recorded). Reaches exactly the callers
-	// prompt reaches; null for anyone else, with no refusal.
+	// #2969 (hrn:node:hadronmemory.com:specs:cor:agt:040:04): the worker's signature with the platform variables filled, as at
+	// bind. #6359: the worker's current stored template is filled, and session.llmModel is the session's current model (the
+	// reading session's own when it is this worker's, else the newest open session's; the empty string when none is
+	// recorded), so after a later model report or template edit it can differ from the served boot prompt, which stays as
+	// bound. Reaches exactly the callers prompt reaches; null for anyone else, with no refusal.
 	RenderedSignature *string `json:"renderedSignature"`
 	// #2969: the worker's trailer, filled as renderedSignature is, for the same callers.
 	RenderedTrailer *string `json:"renderedTrailer"`
@@ -64982,7 +65052,7 @@ func (v *GetWorkerTerminalResponse) GetWorker() *GetWorkerTerminalWorker { retur
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerTerminalWorker struct {
-	// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — the latest terminal report a host made for this worker. Stored; since #4933 a fresh report from a host that
+	// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — the latest terminal report a host made for this worker. Stored; since #4933 a fresh report from a host that
 	// registers the worker and shows an agent withholds the platform's desired-running start on every host (hrn:node:hadronmemory.com:specs:cor:agt:070:08), and it decides nothing else;
 	// judge its age from checkedAt. Null until a host reports, and masked to null on the same read gate as checkStatus.
 	Terminal *GetWorkerTerminalWorkerTerminal `json:"terminal"`
@@ -64994,7 +65064,7 @@ func (v *GetWorkerTerminalWorker) GetTerminal() *GetWorkerTerminalWorkerTerminal
 // GetWorkerTerminalWorkerTerminal includes the requested fields of the GraphQL type WorkerTerminal.
 // The GraphQL type's documentation follows.
 //
-// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — a worker's latest terminal report, stored as the
+// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — a worker's latest terminal report, stored as the
 // server built it. It decides nothing (no check status, availability, matcher, stall rule or alarm). Judge its age
 // from checkedAt and reportedAt. Null until a host first reports; null to a reader without the Working-state gate.
 type GetWorkerTerminalWorkerTerminal struct {
@@ -66579,7 +66649,7 @@ func (v *HealthSweepPauseWorkersWorkersPageItemsWorkerCheckStatus) GetPendingRea
 
 // HealthSweepSetTerminalsResponse is returned by HealthSweepSetTerminals on success.
 type HealthSweepSetTerminalsResponse struct {
-	// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — a host reports the terminal state of workers it
+	// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — a host reports the terminal state of workers it
 	// registers, as classified by its on-host sweep. The server builds what it stores (Worker.terminal): the host comes
 	// from the key and its registration, the time from the server, and no screen text of any kind is accepted. A
 	// malformed input refuses the whole call and stores nothing (BAD_USER_INPUT); a worker this host does not register is
@@ -68481,7 +68551,7 @@ func (v *HostRelaunchFailureStoredStoredWorkerTerminalRef) GetUrn() string { ret
 
 // HostRelaunchSetupFailureResponse is returned by HostRelaunchSetupFailure on success.
 type HostRelaunchSetupFailureResponse struct {
-	// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — a host reports the terminal state of workers it
+	// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — a host reports the terminal state of workers it
 	// registers, as classified by its on-host sweep. The server builds what it stores (Worker.terminal): the host comes
 	// from the key and its registration, the time from the server, and no screen text of any kind is accepted. A
 	// malformed input refuses the whole call and stores nothing (BAD_USER_INPUT); a worker this host does not register is
@@ -68701,7 +68771,7 @@ func (v *HostRelaunchSnapshotResponse) GetHostDesiredState() *HostRelaunchSnapsh
 
 // HostRelaunchVerifyFailureResponse is returned by HostRelaunchVerifyFailure on success.
 type HostRelaunchVerifyFailureResponse struct {
-	// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — a host reports the terminal state of workers it
+	// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — a host reports the terminal state of workers it
 	// registers, as classified by its on-host sweep. The server builds what it stores (Worker.terminal): the host comes
 	// from the key and its registration, the time from the server, and no screen text of any kind is accepted. A
 	// malformed input refuses the whole call and stores nothing (BAD_USER_INPUT); a worker this host does not register is
@@ -69531,7 +69601,7 @@ func (v *HostUpWorkerRepairResponse) GetWorker() *HostUpWorkerRepairWorker { ret
 // by its id or by the computed `urn` below (#991).
 type HostUpWorkerRepairWorker struct {
 	Id string `json:"id"`
-	// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — the latest terminal report a host made for this worker. Stored; since #4933 a fresh report from a host that
+	// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — the latest terminal report a host made for this worker. Stored; since #4933 a fresh report from a host that
 	// registers the worker and shows an agent withholds the platform's desired-running start on every host (hrn:node:hadronmemory.com:specs:cor:agt:070:08), and it decides nothing else;
 	// judge its age from checkedAt. Null until a host reports, and masked to null on the same read gate as checkStatus.
 	Terminal *HostUpWorkerRepairWorkerTerminal `json:"terminal"`
@@ -69546,7 +69616,7 @@ func (v *HostUpWorkerRepairWorker) GetTerminal() *HostUpWorkerRepairWorkerTermin
 // HostUpWorkerRepairWorkerTerminal includes the requested fields of the GraphQL type WorkerTerminal.
 // The GraphQL type's documentation follows.
 //
-// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — a worker's latest terminal report, stored as the
+// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — a worker's latest terminal report, stored as the
 // server built it. It decides nothing (no check status, availability, matcher, stall rule or alarm). Judge its age
 // from checkedAt and reportedAt. Null until a host first reports; null to a reader without the Working-state gate.
 type HostUpWorkerRepairWorkerTerminal struct {
@@ -70256,7 +70326,7 @@ type ImportNodeInput struct {
 	AppRef *string `json:"appRef,omitempty"`
 	// #1328 — the author task this write worked from, required when the node's
 	// role rule names one (before and after the write). See AuthoredWithInput.
-	AuthoredWith *AuthoredWithInput `json:"authoredWith,omitempty"`
+	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	// Inline source content (e.g. the Web Clipper's authenticated-DOM capture). XOR with 'url'.
 	Content *string `json:"content,omitempty"`
 	// MIME type of 'content': text/html (DEFAULT here — unlike createNode) converts to Markdown at the write seam; text/markdown stores as-is; application/pdf extracts a PDF's text layer to Markdown ('content' must be raw base64 — a PDF is binary; scanned/image-only PDFs error). Ignored on the url path (always HTML).
@@ -70288,7 +70358,7 @@ func (v *ImportNodeInput) GetAgentRef() *string { return v.AgentRef }
 func (v *ImportNodeInput) GetAppRef() *string { return v.AppRef }
 
 // GetAuthoredWith returns ImportNodeInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *ImportNodeInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *ImportNodeInput) GetAuthoredWith() *gqltypes.AuthoredWithInput { return v.AuthoredWith }
 
 // GetContent returns ImportNodeInput.Content, and is useful for accessing the field via an interface.
 func (v *ImportNodeInput) GetContent() *string { return v.Content }
@@ -70364,7 +70434,9 @@ var AllImportNodeStatus = []ImportNodeStatus{
 type InstallAgentIntoAppInstallAgentIntoAppInstallAgentIntoAppPayload struct {
 	AppAgent *InstallAgentIntoAppInstallAgentIntoAppInstallAgentIntoAppPayloadAppAgent `json:"appAgent"`
 	// What the install did with the Agent's grant requests (hrn:node:hadronmemory.com:specs:cor:acl:140:01): the new pending grants
-	// it wrote, the requests that already had a pending grant, and the requests it skipped. Empty when the Agent has no requests.
+	// it wrote, the requests that already had a pending grant, and the requests it skipped. The report covers only an App the caller
+	// manages, and only a person acting as themselves (not a worker session, impersonation, run or App key) (hrn:node:hadronmemory.com:specs:cor:acl:140:05): for any other caller, every list is empty and no count is given, so an
+	// empty report does not mean nothing was written (the install and its pending grants still commit).
 	GrantRequests *InstallAgentIntoAppInstallAgentIntoAppInstallAgentIntoAppPayloadGrantRequestsInstallGrantRequestsReport `json:"grantRequests"`
 }
 
@@ -70890,7 +70962,8 @@ type IntakeClaimTaskResponse struct {
 	// task.start.parent-ended (both on startAgentTask) and task.progress.children-ended
 	// (on recordAgentTaskProgress; other-started and children-ended, like the four assign
 	// facts, are filed only to a caller who may read the App's worker state), and from #2607 task.cancel.open-children on
-	// cancelAgentTask, alarm.ack.outside-chain on acknowledgeAlarm, and #2733 ticker.code.unmapped on createTicker);
+	// cancelAgentTask, alarm.ack.outside-chain on acknowledgeAlarm, #2733 ticker.code.unmapped on createTicker, and
+	// #6360 node.write.task-used-missing on a node write by a worker session that named no role task);
 	// a client must tolerate unknown codes. Since #4793 task.create.no-source is no longer raised; it stays on the list so history recorded with it still reads. `text` is
 	// fixed per code. `register` appears only for a caller that has an Agent:
 	// { state: mapped (taskLoc, taskUrn) | unmapped | unresolved | withheld }.
@@ -72750,6 +72823,7 @@ type LinkMemoryToUserLinkMemoryToUserMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -74953,6 +75027,7 @@ type MemoriesMemoriesMemoriesPageItemsMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -75074,6 +75149,7 @@ type MemoriesSharedWithMeMemoriesMemoriesPageItemsMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 	// The caller's OWN share of this memory (they are the grantee), or
@@ -77699,6 +77775,7 @@ type MergeMemoriesMergeMemoriesMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int    `json:"maxRevCount"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -77772,7 +77849,7 @@ func (v *MergeMemoriesResponse) GetMergeMemories() *MergeMemoriesMergeMemoriesMe
 type MergeNodesInput struct {
 	// #1328 — the author task this write worked from, required when the node's
 	// role rule names one (before and after the write). See AuthoredWithInput.
-	AuthoredWith *AuthoredWithInput `json:"authoredWith,omitempty"`
+	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	// Hard-delete the source node after a successful merge.
 	DeleteSource *bool `json:"deleteSource,omitempty"`
 	// Fields to merge. Omit (or null) to merge every mergeable field.
@@ -77784,7 +77861,7 @@ type MergeNodesInput struct {
 }
 
 // GetAuthoredWith returns MergeNodesInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *MergeNodesInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *MergeNodesInput) GetAuthoredWith() *gqltypes.AuthoredWithInput { return v.AuthoredWith }
 
 // GetDeleteSource returns MergeNodesInput.DeleteSource, and is useful for accessing the field via an interface.
 func (v *MergeNodesInput) GetDeleteSource() *bool { return v.DeleteSource }
@@ -79858,12 +79935,15 @@ type NodeBatchContentResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -80377,12 +80457,15 @@ type NodeBatchResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -80542,12 +80625,15 @@ type NodeCommentSummariesResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -81895,12 +81981,15 @@ type NodeLiveRevisionsApprovedResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -82223,12 +82312,15 @@ type NodeLiveRevisionsContentCheckedResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -82307,12 +82399,15 @@ type NodeLiveRevisionsResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -82557,12 +82652,15 @@ type NodeLiveRevisionsStampedResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -86150,6 +86248,84 @@ type PasskeyRevokeUrlServerInfo struct {
 // GetPasskeyRevokeUrl returns PasskeyRevokeUrlServerInfo.PasskeyRevokeUrl, and is useful for accessing the field via an interface.
 func (v *PasskeyRevokeUrlServerInfo) GetPasskeyRevokeUrl() string { return v.PasskeyRevokeUrl }
 
+// One entry for an App's personal-data access record. It carries no actor and no time (the server sets both), no outcome, and
+// never content: no file text, no tool argument beyond the path, no prompt. A field that is too long is refused, never cut.
+type PiiAccessEntryInput struct {
+	// GAP: required. The first time of the gap.
+	GapFirstAt *string `json:"gapFirstAt,omitempty"`
+	// GAP: required. The last time of the gap.
+	GapLastAt *string `json:"gapLastAt,omitempty"`
+	// The agent harness, for example claude or codex. Required for ACCESS, at most 32 characters.
+	Harness *string            `json:"harness,omitempty"`
+	Kind    PiiAccessEntryKind `json:"kind"`
+	// ACCESS: required. The revision of the list the access matched under.
+	ListRevision *int `json:"listRevision,omitempty"`
+	// GAP: required, from 1 to 1000000.
+	MissedCount *int `json:"missedCount,omitempty"`
+	// ACCESS: the path or resource id, at most 1024 characters. Omit it for a listed tool that names none.
+	Path *string `json:"path,omitempty"`
+	// The caller's own open worker session in this App, at most 64 characters. When given, the worker is recorded as the actor. Without it the request's bound session counts, then the person.
+	SessionId *string `json:"sessionId,omitempty"`
+	// ACCESS: required, at most 128 characters.
+	ToolName *string `json:"toolName,omitempty"`
+}
+
+// GetGapFirstAt returns PiiAccessEntryInput.GapFirstAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetGapFirstAt() *string { return v.GapFirstAt }
+
+// GetGapLastAt returns PiiAccessEntryInput.GapLastAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetGapLastAt() *string { return v.GapLastAt }
+
+// GetHarness returns PiiAccessEntryInput.Harness, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetHarness() *string { return v.Harness }
+
+// GetKind returns PiiAccessEntryInput.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetKind() PiiAccessEntryKind { return v.Kind }
+
+// GetListRevision returns PiiAccessEntryInput.ListRevision, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetListRevision() *int { return v.ListRevision }
+
+// GetMissedCount returns PiiAccessEntryInput.MissedCount, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetMissedCount() *int { return v.MissedCount }
+
+// GetPath returns PiiAccessEntryInput.Path, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetPath() *string { return v.Path }
+
+// GetSessionId returns PiiAccessEntryInput.SessionId, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetSessionId() *string { return v.SessionId }
+
+// GetToolName returns PiiAccessEntryInput.ToolName, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetToolName() *string { return v.ToolName }
+
+type PiiAccessEntryKind string
+
+const (
+	// A tool call on a listed path or a listed tool.
+	PiiAccessEntryKindAccess PiiAccessEntryKind = "ACCESS"
+	// Accesses a hook could not post: how many, and between which times.
+	PiiAccessEntryKindGap PiiAccessEntryKind = "GAP"
+)
+
+var AllPiiAccessEntryKind = []PiiAccessEntryKind{
+	PiiAccessEntryKindAccess,
+	PiiAccessEntryKindGap,
+}
+
+// What an entry of an App's personal-data list watches: a path pattern or one tool.
+type PiiAccessListEntryKind string
+
+const (
+	// A glob over a path. * is within one segment, ** is any number of whole segments, ? is one character; no braces, classes, negation or escapes; case-sensitive; / separates. Matched against the path relative to the worktree root, or the absolute normalized path outside it. A pattern that starts with / matches absolute paths only.
+	PiiAccessListEntryKindPath PiiAccessListEntryKind = "PATH"
+	// A tool name, matched exactly.
+	PiiAccessListEntryKindTool PiiAccessListEntryKind = "TOOL"
+)
+
+var AllPiiAccessListEntryKind = []PiiAccessListEntryKind{
+	PiiAccessListEntryKindPath,
+	PiiAccessListEntryKindTool,
+}
+
 // PlanNodeMovePlanNodeMoveNodeMovePlan includes the requested fields of the GraphQL type NodeMovePlan.
 // The GraphQL type's documentation follows.
 //
@@ -87523,8 +87699,13 @@ func (v *PublishAgentImportPublishAgentImport) GetCreatedAt() string { return v.
 // PublishAgentImportResponse is returned by PublishAgentImport on success.
 type PublishAgentImportResponse struct {
 	// Publish a dependency edge from a parent Agent to an imported Agent
-	// (008-agent-installation FR-005). v1 supports 1-level imports only:
-	// the imported Agent must not itself be a parent of any other import.
+	// (008-agent-installation FR-005). v1 supports 1-level imports only
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:06), in either order of publication (#6171):
+	// the imported Agent must not itself import other Agents, and the parent
+	// must not itself be imported by another Agent. Either is refused with
+	// MultiLevelImportError, after the read gates. Competing publications that
+	// share an Agent are serialized, so concurrent ones cannot together build a
+	// second level. A two-level graph written before #6171 is not repaired.
 	//
 	// Authorization: ADMIN/OWNER of the parent Agent's owning org. The
 	// parent's owning org MUST hold an active AgentOrgGrant for the
@@ -92249,6 +92430,28 @@ type RecordHostSweepRunResponse struct {
 // GetRecordHostSweepRun returns RecordHostSweepRunResponse.RecordHostSweepRun, and is useful for accessing the field via an interface.
 func (v *RecordHostSweepRunResponse) GetRecordHostSweepRun() *RecordHostSweepRunRecordHostSweepRun {
 	return v.RecordHostSweepRun
+}
+
+// RecordPiiAccessRecordPiiAccessPiiAccessReceipt includes the requested fields of the GraphQL type PiiAccessReceipt.
+type RecordPiiAccessRecordPiiAccessPiiAccessReceipt struct {
+	Id string `json:"id"`
+}
+
+// GetId returns RecordPiiAccessRecordPiiAccessPiiAccessReceipt.Id, and is useful for accessing the field via an interface.
+func (v *RecordPiiAccessRecordPiiAccessPiiAccessReceipt) GetId() string { return v.Id }
+
+// RecordPiiAccessResponse is returned by RecordPiiAccess on success.
+type RecordPiiAccessResponse struct {
+	// Append one entry to the App's personal-data access record. For a worker session of the App, or a participant acting as
+	// themself; anyone else, and any session that is not the caller's own open worker session in this App, gets APP_NOT_FOUND
+	// and nothing is written. The server sets the actor and the time. At most 600 appends a minute and 20000 a day (UTC) for
+	// one actor, then RATE_LIMITED with extensions.retryAfterSeconds.
+	RecordPiiAccess *RecordPiiAccessRecordPiiAccessPiiAccessReceipt `json:"recordPiiAccess"`
+}
+
+// GetRecordPiiAccess returns RecordPiiAccessResponse.RecordPiiAccess, and is useful for accessing the field via an interface.
+func (v *RecordPiiAccessResponse) GetRecordPiiAccess() *RecordPiiAccessRecordPiiAccessPiiAccessReceipt {
+	return v.RecordPiiAccess
 }
 
 // RecordSessionOutcomeRecordSessionOutcomeSession includes the requested fields of the GraphQL type Session.
@@ -97677,7 +97880,7 @@ var AllRetireSpecForm = []RetireSpecForm{
 
 // #3429 - the input of retireSpec.
 type RetireSpecInput struct {
-	AuthoredWith *AuthoredWithInput `json:"authoredWith,omitempty"`
+	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	// Required: the spec's revision as the caller read it. A mismatch is NODE_WRITE_CONFLICT and nothing is written.
 	ExpectedRevision int            `json:"expectedRevision"`
 	Form             RetireSpecForm `json:"form"`
@@ -97694,7 +97897,7 @@ type RetireSpecInput struct {
 }
 
 // GetAuthoredWith returns RetireSpecInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *RetireSpecInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *RetireSpecInput) GetAuthoredWith() *gqltypes.AuthoredWithInput { return v.AuthoredWith }
 
 // GetExpectedRevision returns RetireSpecInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *RetireSpecInput) GetExpectedRevision() int { return v.ExpectedRevision }
@@ -99803,9 +100006,16 @@ type RunChatTurnResponse struct {
 	// returns the stored turn (replayed: true) and never calls the model again; an UNKNOWN turn is never re-sent. A
 	// deliberate retry uses a new key and is a new spend.
 	//
-	// #6226: omit userMessage or pass null to greet an empty chat. No user message is stored; the reply uses the first
-	// stage's compiled prompt and the normal respond step. A new welcome on a chat with a message is BAD_USER_INPUT;
-	// an existing key replays before this check. A failed or unknown welcome may be retried deliberately with a new key.
+	// #6226: omit userMessage or pass null to greet an empty chat. No user message is stored; the reply uses the chat's
+	// current stage's compiled prompt (the first stage for a new chat; deleting messages never resets the stage) and the
+	// normal respond step. A new welcome on a chat with a message is BAD_USER_INPUT; a deleted message does not count, so a
+	// chat whose messages were all deleted may be greeted again (#6395); an existing key replays before this check.
+	// The serve gate is judged again under the chat lock, as for a user turn (#6395).
+	// A welcome that loses a race (#6395): if a person's message is stored while the model answers, the late greeting is
+	// dropped and not stored. The turn is returned, not thrown, with state FAILED, errorCode WELCOME_SUPERSEDED, response
+	// null and assistantMessageId null; the call is metered once, a replay of the key returns the same outcome with
+	// replayed true and no new call, and the person's message is answered by the next turn (a new key). A direct
+	// sendChatMessage is never made to wait for a welcome. A failed or unknown welcome may be retried deliberately with a new key.
 	// An optional aiConfigChoice selects default or an App-owned config, as on sendChatMessage. It is stored after
 	// rate and quota admission and before the model call; a replay ignores a new choice. An own disabled config may be
 	// selected but is skipped during resolution. An invalid or foreign choice is refused like a missing config.
@@ -101413,8 +101623,8 @@ func (v *SearchNodesResponse) GetFindNodes() *SearchNodesFindNodesFindNodesResul
 type SearchReplaceInNodesInput struct {
 	// #1328 — the author task this write worked from, required when the node's
 	// role rule names one (before and after the write). See AuthoredWithInput.
-	AuthoredWith    *AuthoredWithInput `json:"authoredWith,omitempty"`
-	CaseInsensitive *bool              `json:"caseInsensitive"`
+	AuthoredWith    *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	CaseInsensitive *bool                       `json:"caseInsensitive"`
 	// When true, report matches without writing anything.
 	DryRun *bool `json:"dryRun"`
 	// Which text fields to search. At least one required.
@@ -101438,7 +101648,9 @@ type SearchReplaceInNodesInput struct {
 }
 
 // GetAuthoredWith returns SearchReplaceInNodesInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *SearchReplaceInNodesInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *SearchReplaceInNodesInput) GetAuthoredWith() *gqltypes.AuthoredWithInput {
+	return v.AuthoredWith
+}
 
 // GetCaseInsensitive returns SearchReplaceInNodesInput.CaseInsensitive, and is useful for accessing the field via an interface.
 func (v *SearchReplaceInNodesInput) GetCaseInsensitive() *bool { return v.CaseInsensitive }
@@ -109848,12 +110060,15 @@ type SpecLintBatchResponse struct {
 	// (subtree, loc order) — not both. Each entry of 'refs' is a primary key OR a
 	// fully-qualified node URN (cor:api:140), so a URN-holding caller batches in
 	// ONE call instead of resolving each ref first. The split on a bad ref is by
-	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — unqualified
-	// / relative (UrnNotQualifiedError) or a URN of the wrong entity type, e.g.
-	// 'hrn:mem:...' (BAD_USER_INPUT), which names the FIRST wrong-type entry by
-	// its 0-based index in 'refs' — the message ends '(the ref at index N)' and
+	// KIND, not by luck: a ref whose SHAPE is wrong errors the call — a malformed
+	// or unqualified / relative ref (URN_NOT_QUALIFIED) or a URN of the wrong
+	// entity type, e.g. 'hrn:mem:...' (BAD_USER_INPUT). The refusal names the
+	// FIRST bad ref of either kind by its 0-based index in 'refs' as sent, before
+	// any duplicate is collapsed — the message ends '(the ref at index N)' and
 	// the error carries 'extensions.index' (an integer; first occurrence in the
-	// order sent) — while a well-formed ref that names nothing
+	// order sent); an earlier malformed ref is named before a later wrong-type
+	// one and the reverse. A federated URN keeps its own typed refusal, which
+	// carries no index. A well-formed ref that names nothing
 	// the caller may read comes back in 'unavailable'. A caller mistake stays
 	// loud instead of hiding among denials. Per-node access is applied
 	// independently AFTER resolution: denied or missing refs come back in
@@ -110138,9 +110353,9 @@ var AllSpecRewriteStatus = []SpecRewriteStatus{
 // Generic replacement keeps its governed-node protections.
 type SpecSearchReplaceInput struct {
 	// #1328 — one claim for every changed spec. See AuthoredWithInput.
-	AuthoredWith    *AuthoredWithInput `json:"authoredWith,omitempty"`
-	CaseInsensitive *bool              `json:"caseInsensitive"`
-	DryRun          *bool              `json:"dryRun"`
+	AuthoredWith    *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	CaseInsensitive *bool                       `json:"caseInsensitive"`
+	DryRun          *bool                       `json:"dryRun"`
 	// Required for apply; copied from the exact dry-run response.
 	ExpectedPlan *string         `json:"expectedPlan,omitempty"`
 	Fields       []SpecTextField `json:"fields"`
@@ -110157,7 +110372,7 @@ type SpecSearchReplaceInput struct {
 }
 
 // GetAuthoredWith returns SpecSearchReplaceInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *SpecSearchReplaceInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *SpecSearchReplaceInput) GetAuthoredWith() *gqltypes.AuthoredWithInput { return v.AuthoredWith }
 
 // GetCaseInsensitive returns SpecSearchReplaceInput.CaseInsensitive, and is useful for accessing the field via an interface.
 func (v *SpecSearchReplaceInput) GetCaseInsensitive() *bool { return v.CaseInsensitive }
@@ -112027,6 +112242,8 @@ const (
 	TaskWakeEventChildFinished TaskWakeEvent = "CHILD_FINISHED"
 	// #1709 — the task was cancelled and asks its assignee to end its session (hrn:node:hadronmemory.com:specs:cor:agt:050:10). Due while that session is open and the platform has not yet ended it through a host.
 	TaskWakeEventEndSession TaskWakeEvent = "END_SESSION"
+	// #6311 — a task or assignment event a subscribed ticker names as a reason (eventReasons); eventType says which. Due to every subscriber, once per event, until delivered (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+	TaskWakeEventEvent TaskWakeEvent = "EVENT"
 	// The platform's matcher assigned it (hrn:node:hadronmemory.com:specs:cor:agt:060:06).
 	TaskWakeEventMatched    TaskWakeEvent = "MATCHED"
 	TaskWakeEventReassigned TaskWakeEvent = "REASSIGNED"
@@ -112039,6 +112256,7 @@ var AllTaskWakeEvent = []TaskWakeEvent{
 	TaskWakeEventChildCancelled,
 	TaskWakeEventChildFinished,
 	TaskWakeEventEndSession,
+	TaskWakeEventEvent,
 	TaskWakeEventMatched,
 	TaskWakeEventReassigned,
 }
@@ -123215,7 +123433,7 @@ func (v *TeamRosterTeamRosterWorkersTeamRosterEntryReportsToAgentTaskParty) __pr
 // TeamRosterTeamRosterWorkersTeamRosterEntryTerminalWorkerTerminal includes the requested fields of the GraphQL type WorkerTerminal.
 // The GraphQL type's documentation follows.
 //
-// #2771 (proposed hrn:node:hadronmemory.com:specs:cor:agt:070:09) — a worker's latest terminal report, stored as the
+// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — a worker's latest terminal report, stored as the
 // server built it. It decides nothing (no check status, availability, matcher, stall rule or alarm). Judge its age
 // from checkedAt and reportedAt. Null until a host first reports; null to a reader without the Working-state gate.
 type TeamRosterTeamRosterWorkersTeamRosterEntryTerminalWorkerTerminal struct {
@@ -128431,12 +128649,18 @@ type TickerInput struct {
 	// #5794: alarm kinds that fire the ticker, each alarm:<event-type> over every emitted alarm type except team.dark (for example alarm:stall.not-started, alarm:alarm.lead-cadence); the legacy cadence spelling is refused. A subscribed worker is woken once per raised alarm of that kind, at a tick, for a caller who may read the App's events; a subscription gives no right to read or acknowledge the alarm (hrn:node:hadronmemory.com:specs:cor:agt:080:01, :10). Absent on create = none; on update, absent = unchanged and an empty list removes them. With reasons the set is never empty.
 	AlarmReasons *gqltypes.AlarmReasons `json:"alarmReasons,omitempty"`
 	// Tick counting starts here. Defaults to now.
-	AnchorAt       *string          `json:"anchorAt,omitempty"`
-	CadenceSeconds int              `json:"cadenceSeconds"`
-	ChannelRefs    []string         `json:"channelRefs,omitempty"`
-	Enabled        *bool            `json:"enabled,omitempty"`
-	Name           string           `json:"name"`
-	QuietHours     *json.RawMessage `json:"quietHours,omitempty"`
+	AnchorAt       *string  `json:"anchorAt,omitempty"`
+	CadenceSeconds int      `json:"cadenceSeconds"`
+	ChannelRefs    []string `json:"channelRefs,omitempty"`
+	Enabled        *bool    `json:"enabled,omitempty"`
+	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
+	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
+	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
+	EventReasons []string `json:"eventReasons,omitempty"`
+	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
+	EventTag   *string          `json:"eventTag,omitempty"`
+	Name       string           `json:"name"`
+	QuietHours *json.RawMessage `json:"quietHours,omitempty"`
 	// Absent on create = [READ_TEAM_CHANNEL] unless alarmReasons names something; on update, absent = unchanged. The combined set with alarmReasons is never empty.
 	Reasons   []TickerReason   `json:"reasons,omitempty"`
 	Relevance *TickerRelevance `json:"relevance,omitempty"`
@@ -128457,6 +128681,15 @@ func (v *TickerInput) GetChannelRefs() []string { return v.ChannelRefs }
 // GetEnabled returns TickerInput.Enabled, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetEnabled() *bool { return v.Enabled }
 
+// GetEventAssigneeRole returns TickerInput.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerInput) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
+
+// GetEventReasons returns TickerInput.EventReasons, and is useful for accessing the field via an interface.
+func (v *TickerInput) GetEventReasons() []string { return v.EventReasons }
+
+// GetEventTag returns TickerInput.EventTag, and is useful for accessing the field via an interface.
+func (v *TickerInput) GetEventTag() *string { return v.EventTag }
+
 // GetName returns TickerInput.Name, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetName() string { return v.Name }
 
@@ -128472,15 +128705,23 @@ func (v *TickerInput) GetRelevance() *TickerRelevance { return v.Relevance }
 // Absent fields are unchanged. Use clearQuietHours / clearChannels to remove those.
 type TickerPatch struct {
 	// #5794: alarm kinds that fire the ticker, each alarm:<event-type> over every emitted alarm type except team.dark (for example alarm:stall.not-started, alarm:alarm.lead-cadence); the legacy cadence spelling is refused. A subscribed worker is woken once per raised alarm of that kind, at a tick, for a caller who may read the App's events; a subscription gives no right to read or acknowledge the alarm (hrn:node:hadronmemory.com:specs:cor:agt:080:01, :10). Absent on create = none; on update, absent = unchanged and an empty list removes them. With reasons the set is never empty.
-	AlarmReasons    *gqltypes.AlarmReasons `json:"alarmReasons,omitempty"`
-	AnchorAt        *string                `json:"anchorAt,omitempty"`
-	CadenceSeconds  *int                   `json:"cadenceSeconds,omitempty"`
-	ChannelRefs     []string               `json:"channelRefs,omitempty"`
-	ClearChannels   *bool                  `json:"clearChannels,omitempty"`
-	ClearQuietHours *bool                  `json:"clearQuietHours,omitempty"`
-	Enabled         *bool                  `json:"enabled,omitempty"`
-	Name            *string                `json:"name,omitempty"`
-	QuietHours      *json.RawMessage       `json:"quietHours,omitempty"`
+	AlarmReasons           *gqltypes.AlarmReasons `json:"alarmReasons,omitempty"`
+	AnchorAt               *string                `json:"anchorAt,omitempty"`
+	CadenceSeconds         *int                   `json:"cadenceSeconds,omitempty"`
+	ChannelRefs            []string               `json:"channelRefs,omitempty"`
+	ClearChannels          *bool                  `json:"clearChannels,omitempty"`
+	ClearEventAssigneeRole *bool                  `json:"clearEventAssigneeRole,omitempty"`
+	ClearEventTag          *bool                  `json:"clearEventTag,omitempty"`
+	ClearQuietHours        *bool                  `json:"clearQuietHours,omitempty"`
+	Enabled                *bool                  `json:"enabled,omitempty"`
+	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
+	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
+	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
+	EventReasons []string `json:"eventReasons,omitempty"`
+	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
+	EventTag   *string          `json:"eventTag,omitempty"`
+	Name       *string          `json:"name,omitempty"`
+	QuietHours *json.RawMessage `json:"quietHours,omitempty"`
 	// Absent on create = [READ_TEAM_CHANNEL] unless alarmReasons names something; on update, absent = unchanged. The combined set with alarmReasons is never empty.
 	Reasons   []TickerReason   `json:"reasons,omitempty"`
 	Relevance *TickerRelevance `json:"relevance,omitempty"`
@@ -128501,11 +128742,26 @@ func (v *TickerPatch) GetChannelRefs() []string { return v.ChannelRefs }
 // GetClearChannels returns TickerPatch.ClearChannels, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetClearChannels() *bool { return v.ClearChannels }
 
+// GetClearEventAssigneeRole returns TickerPatch.ClearEventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetClearEventAssigneeRole() *bool { return v.ClearEventAssigneeRole }
+
+// GetClearEventTag returns TickerPatch.ClearEventTag, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetClearEventTag() *bool { return v.ClearEventTag }
+
 // GetClearQuietHours returns TickerPatch.ClearQuietHours, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetClearQuietHours() *bool { return v.ClearQuietHours }
 
 // GetEnabled returns TickerPatch.Enabled, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetEnabled() *bool { return v.Enabled }
+
+// GetEventAssigneeRole returns TickerPatch.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
+
+// GetEventReasons returns TickerPatch.EventReasons, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetEventReasons() []string { return v.EventReasons }
+
+// GetEventTag returns TickerPatch.EventTag, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetEventTag() *string { return v.EventTag }
 
 // GetName returns TickerPatch.Name, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetName() *string { return v.Name }
@@ -134655,6 +134911,7 @@ type UpdateMemoryUpdateMemory struct {
 	IsEncrypted    bool              `json:"isEncrypted"`
 	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
 	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
 	MaxRevCount int `json:"maxRevCount"`
 	// cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
 	ListedOnMarketplace bool `json:"listedOnMarketplace"`
@@ -135110,8 +135367,8 @@ type UpdateNodeInput struct {
 	Alias    *string `json:"alias,omitempty"`
 	// #1328 — the author task this write worked from, required when the node's
 	// role rule names one (before and after the write). See AuthoredWithInput.
-	AuthoredWith *AuthoredWithInput `json:"authoredWith,omitempty"`
-	Content      *string            `json:"content,omitempty"`
+	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	Content      *string                     `json:"content,omitempty"`
 	// MIME type of content (#476/#488, spec cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected.
 	ContentType *string          `json:"contentType,omitempty"`
 	Data        *json.RawMessage `json:"data,omitempty"`
@@ -135171,7 +135428,7 @@ func (v *UpdateNodeInput) GetAiAgent() *string { return v.AiAgent }
 func (v *UpdateNodeInput) GetAlias() *string { return v.Alias }
 
 // GetAuthoredWith returns UpdateNodeInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *UpdateNodeInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *UpdateNodeInput) GetAuthoredWith() *gqltypes.AuthoredWithInput { return v.AuthoredWith }
 
 // GetContent returns UpdateNodeInput.Content, and is useful for accessing the field via an interface.
 func (v *UpdateNodeInput) GetContent() *string { return v.Content }
@@ -146371,6 +146628,14 @@ func (v *__AppNodesPageInput) GetLimit() int { return v.Limit }
 // GetOffset returns __AppNodesPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__AppNodesPageInput) GetOffset() int { return v.Offset }
 
+// __AppPiiAccessListInput is used internally by genqlient
+type __AppPiiAccessListInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AppPiiAccessListInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AppPiiAccessListInput) GetAppRef() string { return v.AppRef }
+
 // __AppPropertiesGetInput is used internally by genqlient
 type __AppPropertiesGetInput struct {
 	Ref string `json:"ref"`
@@ -153643,6 +153908,18 @@ type __RecordHostSweepRunInput struct {
 // GetInput returns __RecordHostSweepRunInput.Input, and is useful for accessing the field via an interface.
 func (v *__RecordHostSweepRunInput) GetInput() *RecordHostSweepRunInput { return v.Input }
 
+// __RecordPiiAccessInput is used internally by genqlient
+type __RecordPiiAccessInput struct {
+	AppRef string               `json:"appRef"`
+	Entry  *PiiAccessEntryInput `json:"entry,omitempty"`
+}
+
+// GetAppRef returns __RecordPiiAccessInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__RecordPiiAccessInput) GetAppRef() string { return v.AppRef }
+
+// GetEntry returns __RecordPiiAccessInput.Entry, and is useful for accessing the field via an interface.
+func (v *__RecordPiiAccessInput) GetEntry() *PiiAccessEntryInput { return v.Entry }
+
 // __RecordSessionOutcomeInput is used internally by genqlient
 type __RecordSessionOutcomeInput struct {
 	SessionId   string           `json:"sessionId"`
@@ -158389,33 +158666,33 @@ func (v *__UpdateMyProfileInput) GetHandle() *string { return v.Handle }
 
 // __UpdateNodeClearingRoleAuthoredInput is used internally by genqlient
 type __UpdateNodeClearingRoleAuthoredInput struct {
-	AuthoredWith     *AuthoredWithInput `json:"authoredWith,omitempty"`
-	Abstract         *string            `json:"abstract,omitempty"`
-	AiAgent          *string            `json:"aiAgent,omitempty"`
-	Alias            *string            `json:"alias,omitempty"`
-	Content          *string            `json:"content,omitempty"`
-	ContentType      *string            `json:"contentType,omitempty"`
-	Data             *json.RawMessage   `json:"data,omitempty"`
-	Description      *string            `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput   `json:"edges,omitempty"`
-	ExpectedRevision *int               `json:"expectedRevision,omitempty"`
-	Ref              *string            `json:"ref,omitempty"`
-	IsRunnable       *bool              `json:"isRunnable,omitempty"`
-	LlmModel         *string            `json:"llmModel,omitempty"`
-	Loc              *string            `json:"loc,omitempty"`
-	MemoryRef        *string            `json:"memoryRef,omitempty"`
-	Name             *string            `json:"name,omitempty"`
-	NodeType         *string            `json:"nodeType,omitempty"`
-	ObjectType       *string            `json:"objectType,omitempty"`
-	OwnerRepo        *string            `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage   `json:"properties,omitempty"`
-	Reason           *string            `json:"reason,omitempty"`
-	Seq              *int               `json:"seq,omitempty"`
-	Tags             []string           `json:"tags,omitempty"`
+	AuthoredWith     *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	Abstract         *string                     `json:"abstract,omitempty"`
+	AiAgent          *string                     `json:"aiAgent,omitempty"`
+	Alias            *string                     `json:"alias,omitempty"`
+	Content          *string                     `json:"content,omitempty"`
+	ContentType      *string                     `json:"contentType,omitempty"`
+	Data             *json.RawMessage            `json:"data,omitempty"`
+	Description      *string                     `json:"description,omitempty"`
+	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
+	Ref              *string                     `json:"ref,omitempty"`
+	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
+	LlmModel         *string                     `json:"llmModel,omitempty"`
+	Loc              *string                     `json:"loc,omitempty"`
+	MemoryRef        *string                     `json:"memoryRef,omitempty"`
+	Name             *string                     `json:"name,omitempty"`
+	NodeType         *string                     `json:"nodeType,omitempty"`
+	ObjectType       *string                     `json:"objectType,omitempty"`
+	OwnerRepo        *string                     `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage            `json:"properties,omitempty"`
+	Reason           *string                     `json:"reason,omitempty"`
+	Seq              *int                        `json:"seq,omitempty"`
+	Tags             []string                    `json:"tags,omitempty"`
 }
 
 // GetAuthoredWith returns __UpdateNodeClearingRoleAuthoredInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *__UpdateNodeClearingRoleAuthoredInput) GetAuthoredWith() *AuthoredWithInput {
+func (v *__UpdateNodeClearingRoleAuthoredInput) GetAuthoredWith() *gqltypes.AuthoredWithInput {
 	return v.AuthoredWith
 }
 
@@ -158579,14 +158856,16 @@ func (v *__UpdateNodeClearingRoleInput) GetTags() []string { return v.Tags }
 
 // __UpdateNodeDataAuthoredInput is used internally by genqlient
 type __UpdateNodeDataAuthoredInput struct {
-	AuthoredWith *AuthoredWithInput `json:"authoredWith,omitempty"`
-	NodeRef      string             `json:"nodeRef"`
-	Data         json.RawMessage    `json:"data"`
-	Reason       *string            `json:"reason,omitempty"`
+	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	NodeRef      string                      `json:"nodeRef"`
+	Data         json.RawMessage             `json:"data"`
+	Reason       *string                     `json:"reason,omitempty"`
 }
 
 // GetAuthoredWith returns __UpdateNodeDataAuthoredInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *__UpdateNodeDataAuthoredInput) GetAuthoredWith() *AuthoredWithInput { return v.AuthoredWith }
+func (v *__UpdateNodeDataAuthoredInput) GetAuthoredWith() *gqltypes.AuthoredWithInput {
+	return v.AuthoredWith
+}
 
 // GetNodeRef returns __UpdateNodeDataAuthoredInput.NodeRef, and is useful for accessing the field via an interface.
 func (v *__UpdateNodeDataAuthoredInput) GetNodeRef() string { return v.NodeRef }
@@ -158623,14 +158902,14 @@ func (v *__UpdateNodeInput) GetInput() *UpdateNodeInput { return v.Input }
 
 // __UpdateNodePropertiesAuthoredInput is used internally by genqlient
 type __UpdateNodePropertiesAuthoredInput struct {
-	AuthoredWith *AuthoredWithInput `json:"authoredWith,omitempty"`
-	NodeRef      string             `json:"nodeRef"`
-	Properties   json.RawMessage    `json:"properties"`
-	Reason       *string            `json:"reason,omitempty"`
+	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	NodeRef      string                      `json:"nodeRef"`
+	Properties   json.RawMessage             `json:"properties"`
+	Reason       *string                     `json:"reason,omitempty"`
 }
 
 // GetAuthoredWith returns __UpdateNodePropertiesAuthoredInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *__UpdateNodePropertiesAuthoredInput) GetAuthoredWith() *AuthoredWithInput {
+func (v *__UpdateNodePropertiesAuthoredInput) GetAuthoredWith() *gqltypes.AuthoredWithInput {
 	return v.AuthoredWith
 }
 
@@ -158839,33 +159118,33 @@ func (v *__UpdateResendSenderInput) GetEnabled() *bool { return v.Enabled }
 
 // __UpdateReviewNodeClearingRoleAuthoredInput is used internally by genqlient
 type __UpdateReviewNodeClearingRoleAuthoredInput struct {
-	AuthoredWith     *AuthoredWithInput `json:"authoredWith,omitempty"`
-	Abstract         *string            `json:"abstract,omitempty"`
-	AiAgent          *string            `json:"aiAgent,omitempty"`
-	Alias            *string            `json:"alias,omitempty"`
-	Content          *string            `json:"content,omitempty"`
-	ContentType      *string            `json:"contentType,omitempty"`
-	Data             *json.RawMessage   `json:"data,omitempty"`
-	Description      *string            `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput   `json:"edges,omitempty"`
-	ExpectedRevision *int               `json:"expectedRevision,omitempty"`
-	Ref              *string            `json:"ref,omitempty"`
-	IsRunnable       *bool              `json:"isRunnable,omitempty"`
-	LlmModel         *string            `json:"llmModel,omitempty"`
-	Loc              *string            `json:"loc,omitempty"`
-	MemoryRef        *string            `json:"memoryRef,omitempty"`
-	Name             *string            `json:"name,omitempty"`
-	NodeType         *string            `json:"nodeType,omitempty"`
-	ObjectType       *string            `json:"objectType,omitempty"`
-	OwnerRepo        *string            `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage   `json:"properties,omitempty"`
-	Reason           *string            `json:"reason,omitempty"`
-	Seq              *int               `json:"seq,omitempty"`
-	Tags             []string           `json:"tags,omitempty"`
+	AuthoredWith     *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	Abstract         *string                     `json:"abstract,omitempty"`
+	AiAgent          *string                     `json:"aiAgent,omitempty"`
+	Alias            *string                     `json:"alias,omitempty"`
+	Content          *string                     `json:"content,omitempty"`
+	ContentType      *string                     `json:"contentType,omitempty"`
+	Data             *json.RawMessage            `json:"data,omitempty"`
+	Description      *string                     `json:"description,omitempty"`
+	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
+	Ref              *string                     `json:"ref,omitempty"`
+	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
+	LlmModel         *string                     `json:"llmModel,omitempty"`
+	Loc              *string                     `json:"loc,omitempty"`
+	MemoryRef        *string                     `json:"memoryRef,omitempty"`
+	Name             *string                     `json:"name,omitempty"`
+	NodeType         *string                     `json:"nodeType,omitempty"`
+	ObjectType       *string                     `json:"objectType,omitempty"`
+	OwnerRepo        *string                     `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage            `json:"properties,omitempty"`
+	Reason           *string                     `json:"reason,omitempty"`
+	Seq              *int                        `json:"seq,omitempty"`
+	Tags             []string                    `json:"tags,omitempty"`
 }
 
 // GetAuthoredWith returns __UpdateReviewNodeClearingRoleAuthoredInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetAuthoredWith() *AuthoredWithInput {
+func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetAuthoredWith() *gqltypes.AuthoredWithInput {
 	return v.AuthoredWith
 }
 
@@ -159113,33 +159392,33 @@ func (v *__UpdateSecretProtectedInput) GetProtected() *bool { return v.Protected
 
 // __UpdateSpecNodeClearingRoleAuthoredInput is used internally by genqlient
 type __UpdateSpecNodeClearingRoleAuthoredInput struct {
-	AuthoredWith     *AuthoredWithInput `json:"authoredWith,omitempty"`
-	Abstract         *string            `json:"abstract,omitempty"`
-	AiAgent          *string            `json:"aiAgent,omitempty"`
-	Alias            *string            `json:"alias,omitempty"`
-	Content          *string            `json:"content,omitempty"`
-	ContentType      *string            `json:"contentType,omitempty"`
-	Data             *json.RawMessage   `json:"data,omitempty"`
-	Description      *string            `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput   `json:"edges,omitempty"`
-	ExpectedRevision *int               `json:"expectedRevision,omitempty"`
-	Ref              *string            `json:"ref,omitempty"`
-	IsRunnable       *bool              `json:"isRunnable,omitempty"`
-	LlmModel         *string            `json:"llmModel,omitempty"`
-	Loc              *string            `json:"loc,omitempty"`
-	MemoryRef        *string            `json:"memoryRef,omitempty"`
-	Name             *string            `json:"name,omitempty"`
-	NodeType         *string            `json:"nodeType,omitempty"`
-	ObjectType       *string            `json:"objectType,omitempty"`
-	OwnerRepo        *string            `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage   `json:"properties,omitempty"`
-	Reason           *string            `json:"reason,omitempty"`
-	Seq              *int               `json:"seq,omitempty"`
-	Tags             []string           `json:"tags,omitempty"`
+	AuthoredWith     *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	Abstract         *string                     `json:"abstract,omitempty"`
+	AiAgent          *string                     `json:"aiAgent,omitempty"`
+	Alias            *string                     `json:"alias,omitempty"`
+	Content          *string                     `json:"content,omitempty"`
+	ContentType      *string                     `json:"contentType,omitempty"`
+	Data             *json.RawMessage            `json:"data,omitempty"`
+	Description      *string                     `json:"description,omitempty"`
+	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
+	Ref              *string                     `json:"ref,omitempty"`
+	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
+	LlmModel         *string                     `json:"llmModel,omitempty"`
+	Loc              *string                     `json:"loc,omitempty"`
+	MemoryRef        *string                     `json:"memoryRef,omitempty"`
+	Name             *string                     `json:"name,omitempty"`
+	NodeType         *string                     `json:"nodeType,omitempty"`
+	ObjectType       *string                     `json:"objectType,omitempty"`
+	OwnerRepo        *string                     `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage            `json:"properties,omitempty"`
+	Reason           *string                     `json:"reason,omitempty"`
+	Seq              *int                        `json:"seq,omitempty"`
+	Tags             []string                    `json:"tags,omitempty"`
 }
 
 // GetAuthoredWith returns __UpdateSpecNodeClearingRoleAuthoredInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetAuthoredWith() *AuthoredWithInput {
+func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetAuthoredWith() *gqltypes.AuthoredWithInput {
 	return v.AuthoredWith
 }
 
@@ -159315,33 +159594,33 @@ func (v *__UpdateSpecNodeInput) GetInput() *UpdateNodeInput { return v.Input }
 
 // __UpdateTaskNodeClearingRoleAuthoredInput is used internally by genqlient
 type __UpdateTaskNodeClearingRoleAuthoredInput struct {
-	AuthoredWith     *AuthoredWithInput `json:"authoredWith,omitempty"`
-	Abstract         *string            `json:"abstract,omitempty"`
-	AiAgent          *string            `json:"aiAgent,omitempty"`
-	Alias            *string            `json:"alias,omitempty"`
-	Content          *string            `json:"content,omitempty"`
-	ContentType      *string            `json:"contentType,omitempty"`
-	Data             *json.RawMessage   `json:"data,omitempty"`
-	Description      *string            `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput   `json:"edges,omitempty"`
-	ExpectedRevision *int               `json:"expectedRevision,omitempty"`
-	Ref              *string            `json:"ref,omitempty"`
-	IsRunnable       *bool              `json:"isRunnable,omitempty"`
-	LlmModel         *string            `json:"llmModel,omitempty"`
-	Loc              *string            `json:"loc,omitempty"`
-	MemoryRef        *string            `json:"memoryRef,omitempty"`
-	Name             *string            `json:"name,omitempty"`
-	NodeType         *string            `json:"nodeType,omitempty"`
-	ObjectType       *string            `json:"objectType,omitempty"`
-	OwnerRepo        *string            `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage   `json:"properties,omitempty"`
-	Reason           *string            `json:"reason,omitempty"`
-	Seq              *int               `json:"seq,omitempty"`
-	Tags             []string           `json:"tags,omitempty"`
+	AuthoredWith     *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
+	Abstract         *string                     `json:"abstract,omitempty"`
+	AiAgent          *string                     `json:"aiAgent,omitempty"`
+	Alias            *string                     `json:"alias,omitempty"`
+	Content          *string                     `json:"content,omitempty"`
+	ContentType      *string                     `json:"contentType,omitempty"`
+	Data             *json.RawMessage            `json:"data,omitempty"`
+	Description      *string                     `json:"description,omitempty"`
+	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
+	Ref              *string                     `json:"ref,omitempty"`
+	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
+	LlmModel         *string                     `json:"llmModel,omitempty"`
+	Loc              *string                     `json:"loc,omitempty"`
+	MemoryRef        *string                     `json:"memoryRef,omitempty"`
+	Name             *string                     `json:"name,omitempty"`
+	NodeType         *string                     `json:"nodeType,omitempty"`
+	ObjectType       *string                     `json:"objectType,omitempty"`
+	OwnerRepo        *string                     `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage            `json:"properties,omitempty"`
+	Reason           *string                     `json:"reason,omitempty"`
+	Seq              *int                        `json:"seq,omitempty"`
+	Tags             []string                    `json:"tags,omitempty"`
 }
 
 // GetAuthoredWith returns __UpdateTaskNodeClearingRoleAuthoredInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetAuthoredWith() *AuthoredWithInput {
+func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetAuthoredWith() *gqltypes.AuthoredWithInput {
 	return v.AuthoredWith
 }
 
@@ -169881,6 +170160,47 @@ func AppNodesPage(
 	}
 
 	data_ = &AppNodesPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AppPiiAccessList.
+const AppPiiAccessList_Operation = `
+query AppPiiAccessList ($appRef: ID!) {
+	appPiiAccessList(appRef: $appRef) {
+		revision
+		entries {
+			kind
+			pattern
+		}
+	}
+}
+`
+
+// cli#3792: the two calls of the pre-tool hook (hadron-server#6321). An omitted
+// entry field is absent; the server refuses a field of the other kind, so none
+// may be sent as null either.
+func AppPiiAccessList(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AppPiiAccessListResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AppPiiAccessList",
+		Query:  AppPiiAccessList_Operation,
+		Variables: &__AppPiiAccessListInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AppPiiAccessListResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -194839,6 +195159,42 @@ func RecordHostSweepRun(
 	return data_, err_
 }
 
+// The mutation executed by RecordPiiAccess.
+const RecordPiiAccess_Operation = `
+mutation RecordPiiAccess ($appRef: ID!, $entry: PiiAccessEntryInput!) {
+	recordPiiAccess(appRef: $appRef, entry: $entry) {
+		id
+	}
+}
+`
+
+func RecordPiiAccess(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	entry *PiiAccessEntryInput,
+) (data_ *RecordPiiAccessResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RecordPiiAccess",
+		Query:  RecordPiiAccess_Operation,
+		Variables: &__RecordPiiAccessInput{
+			AppRef: appRef,
+			Entry:  entry,
+		},
+	}
+
+	data_ = &RecordPiiAccessResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by RecordSessionOutcome.
 const RecordSessionOutcome_Operation = `
 mutation RecordSessionOutcome ($sessionId: ID!, $outcome: Float!, $outcomeRef: String, $outcomeMeta: JSON) {
@@ -211057,7 +211413,7 @@ mutation UpdateNodeClearingRoleAuthored ($authoredWith: AuthoredWithInput, $abst
 func UpdateNodeClearingRoleAuthored(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	authoredWith *AuthoredWithInput,
+	authoredWith *gqltypes.AuthoredWithInput,
 	abstract *string,
 	aiAgent *string,
 	alias *string,
@@ -211195,7 +211551,7 @@ mutation UpdateNodeDataAuthored ($authoredWith: AuthoredWithInput, $nodeRef: ID!
 func UpdateNodeDataAuthored(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	authoredWith *AuthoredWithInput,
+	authoredWith *gqltypes.AuthoredWithInput,
 	nodeRef string,
 	data json.RawMessage,
 	reason *string,
@@ -211288,7 +211644,7 @@ mutation UpdateNodePropertiesAuthored ($authoredWith: AuthoredWithInput, $nodeRe
 func UpdateNodePropertiesAuthored(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	authoredWith *AuthoredWithInput,
+	authoredWith *gqltypes.AuthoredWithInput,
 	nodeRef string,
 	properties json.RawMessage,
 	reason *string,
@@ -211999,7 +212355,7 @@ mutation UpdateReviewNodeClearingRoleAuthored ($authoredWith: AuthoredWithInput,
 func UpdateReviewNodeClearingRoleAuthored(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	authoredWith *AuthoredWithInput,
+	authoredWith *gqltypes.AuthoredWithInput,
 	abstract *string,
 	aiAgent *string,
 	alias *string,
@@ -212476,7 +212832,7 @@ mutation UpdateSpecNodeClearingRoleAuthored ($authoredWith: AuthoredWithInput, $
 func UpdateSpecNodeClearingRoleAuthored(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	authoredWith *AuthoredWithInput,
+	authoredWith *gqltypes.AuthoredWithInput,
 	abstract *string,
 	aiAgent *string,
 	alias *string,
@@ -212691,7 +213047,7 @@ mutation UpdateTaskNodeClearingRoleAuthored ($authoredWith: AuthoredWithInput, $
 func UpdateTaskNodeClearingRoleAuthored(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	authoredWith *AuthoredWithInput,
+	authoredWith *gqltypes.AuthoredWithInput,
 	abstract *string,
 	aiAgent *string,
 	alias *string,

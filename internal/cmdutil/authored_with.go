@@ -4,20 +4,20 @@ import (
 	"context"
 	"fmt"
 	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
 	"github.com/hadron-memory/hadron-cli/internal/output"
 )
 
 type authoredWithKey struct{}
 
 // WithAuthoredWith carries only an explicit caller claim through multi-write commands.
-func WithAuthoredWith(ctx context.Context, claim *gen.AuthoredWithInput) context.Context {
+func WithAuthoredWith(ctx context.Context, claim *gqltypes.AuthoredWithInput) context.Context {
 	return context.WithValue(ctx, authoredWithKey{}, claim)
 }
 
 // AuthoredWith returns the caller's claim, never inferred from a binding or role.
-func AuthoredWith(ctx context.Context) *gen.AuthoredWithInput {
-	claim, _ := ctx.Value(authoredWithKey{}).(*gen.AuthoredWithInput)
+func AuthoredWith(ctx context.Context) *gqltypes.AuthoredWithInput {
+	claim, _ := ctx.Value(authoredWithKey{}).(*gqltypes.AuthoredWithInput)
 	return claim
 }
 

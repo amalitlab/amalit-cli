@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 255: 227 command, 4 gap, 24 excluded
+[Query] 261: 228 command, 9 gap, 24 excluded
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
 action  command team grant action
@@ -76,9 +76,11 @@ appKeysPage  command app key list
 appMemoryScope  command app memories
 appNodes  excluded not-a-capability: appNodesPage returns the same rows under the same admission, filters and refusals, paged (SDL); cor:api:120:04; equivalent-form precedent cor:api:240:02; Proposed class unruled under #1334 (33-row review)
 appNodesPage  command app nodes
+appPiiAccessList  command team session record-pii-access
 appRoleLists  command team role-lists get
 appRun  command run get
 appRuns  command run list
+appSecurityReviewers  gap #3979
 appTickerSettings  command team ticker settings get
 apps  command app list
 assetDownloadUrl  command asset get
@@ -155,6 +157,7 @@ hostRegistrations  command team host list
 hostRegistrationsPage  command team host list
 hostSetup  command team host setup
 hostSweepRuns  command team host sweep-runs
+hostWorkerView  gap #3959
 impersonationSession  command admin impersonation get
 impersonationSessions  command admin impersonation list
 installMemory  command node list
@@ -203,7 +206,9 @@ orgBootPromptSigningPreview  command org signing preview
 organization  command org get
 organizations  command org list
 ownerLimits  command billing limits
+piiAccessRecords  gap #3979
 previewAgentSchedule  command schedule preview
+previewAgentTaskMatch  gap #3980
 previewAutomation  command automation preview
 principalGrant  command grant get
 principalGrants  command grant list
@@ -264,6 +269,7 @@ teamSpecSchema  gap #811
 teamStopSignals  command team stop list
 teamUtilization  command team utilization
 teamWorkItems  command team session list
+teamWorkerLoad  gap #3894
 telegramConnection  command telegram get
 telegramConnections  command telegram status
 ticker  command ticker get
@@ -284,7 +290,7 @@ worker  command team worker get
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 389: 359 command, 12 gap, 18 excluded
+[Mutation] 393: 360 command, 15 gap, 18 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -492,8 +498,10 @@ reAdoptAutomation  command automation re-adopt
 reassignAgentTask  command team task reassign
 recordAgentTaskProgress  command team task progress
 recordAppAction  command app action record
+recordGrantUse  gap #3885
 recordHostSweepRun  command team host up
 recordNodeContentValidationReport  command node validation record
+recordPiiAccess  command team session record-pii-access
 recordReadyCall  command coding pr ready
 recordReviewVerdict  command coding pr verdict
 recordSessionOutcome  command team session outcome
@@ -574,8 +582,10 @@ setAppAgentBootPrompt  command app agent set-boot-prompt
 setAppChatbotAiConfig  command app chatbot-ai-config set
 setAppDeliverySettings  command team delivery-settings set
 setAppModelGroup  command app model-group set
+setAppPiiAccessList  gap #3979
 setAppProperties  command app properties set
 setAppRoleList  command team role-lists set
+setAppSecurityReviewers  gap #3979
 setAppSweepMode  command team app sweep-mode
 setAppTickerSettings  command team ticker settings set
 setAssetPublicLink  command asset public-link
@@ -675,7 +685,9 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 23: 5 gap, 18 excluded
+[Arguments] 54: 36 gap, 18 excluded
+Mutation.createAgent(mayEditAnyTask)  gap #3980
+Mutation.createAgent(waitingTaskWeight)  gap #3894
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -686,18 +698,47 @@ Mutation.createAppWithGrantReport(aiModel)  excluded deprecated: legacy shim; ai
 Mutation.createAppWithGrantReport(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(role)  excluded deprecated: @deprecated: Deprecated (#4464): App.role is a constant READER and the role input is accepted and ignored; the field and the input will be removed no earlier than 2026-12-21.
 Mutation.createMemory(draftCorpus)  excluded deprecated: @deprecated: Accepted and ignored.
+Mutation.createNode(input.authoredWith.reason)  gap #3980
+Mutation.createReviewNode(input.authoredWith.reason)  gap #3980
+Mutation.createSpecNode(input.authoredWith.reason)  gap #3980
+Mutation.createTaskNode(input.authoredWith.reason)  gap #3980
+Mutation.createTicker(input.eventAssigneeRole)  gap #3944
+Mutation.createTicker(input.eventReasons)  gap #3944
+Mutation.createTicker(input.eventTag)  gap #3944
+Mutation.finishAgentTask(result.carriedWords)  gap #3980
+Mutation.importNode(input.authoredWith.reason)  gap #3980
+Mutation.mergeNodes(input.authoredWith.reason)  gap #3980
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
+Mutation.retireSpec(input.authoredWith.reason)  gap #3980
 Mutation.runChatTurn(aiConfigChoice)  gap #3737
+Mutation.searchReplaceInNodes(input.authoredWith.reason)  gap #3980
+Mutation.searchReplaceInSpecNodes(input.authoredWith.reason)  gap #3980
 Mutation.setAgentTaskStallSchedule(input.waitingMaxMinutes)  gap #3916
+Mutation.updateAgent(mayEditAnyTask)  gap #3980
+Mutation.updateAgent(waitingTaskWeight)  gap #3894
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(role)  excluded deprecated: the App's own role was removed (cli#2515, ruled in cli#2497); the server still accepts and ignores it until its notice period ends, so the CLI refuses the flag locally (exit 2, cli#2515) and never puts a role on the wire
+Mutation.updateApp(teamDarkWindowSeconds)  gap #3912
 Mutation.updateMemory(orgRef)  excluded not-a-capability: updateMemory accepts only the memory's current organization and refuses any other with USE_TRANSFER_MEMORY_OWNERSHIP; moving a memory is `memory transfer` (transferMemoryOwnership); Proposed class unruled under #1334 (33-row review)
+Mutation.updateNode(input.authoredWith.reason)  gap #3980
+Mutation.updateNodeData(authoredWith.reason)  gap #3980
+Mutation.updateNodeProperties(authoredWith.reason)  gap #3980
+Mutation.updateReviewNode(input.authoredWith.reason)  gap #3980
+Mutation.updateSpecNode(input.authoredWith.reason)  gap #3980
+Mutation.updateTaskNode(input.authoredWith.reason)  gap #3980
+Mutation.updateTicker(input.clearEventAssigneeRole)  gap #3944
+Mutation.updateTicker(input.clearEventTag)  gap #3944
+Mutation.updateTicker(input.eventAssigneeRole)  gap #3944
+Mutation.updateTicker(input.eventReasons)  gap #3944
+Mutation.updateTicker(input.eventTag)  gap #3944
 Query.agentTasksPage(projectRef)  gap #3916
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
+Query.nodeAuthoringCheck(input.authoredWith.reason)  gap #3980
+Query.questions(search)  gap #3980
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
 [Filters] 78: 71 flag, 7 excluded

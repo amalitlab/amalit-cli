@@ -11,6 +11,7 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
 )
 
 func TestAuthoredKindDoors1685(t *testing.T) {
@@ -18,9 +19,9 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 		for _, action := range []string{"Create", "Update", "Clear"} {
 			for _, claimSet := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/%s/%t", door, action, claimSet), func(t *testing.T) {
-					var claim *gen.AuthoredWithInput
+					var claim *gqltypes.AuthoredWithInput
 					if claimSet {
-						claim = &gen.AuthoredWithInput{Task: "task1", Revision: 4}
+						claim = &gqltypes.AuthoredWithInput{Task: "task1", Revision: 4}
 					}
 					expectedAction := action
 					if action == "Clear" {
@@ -55,7 +56,7 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 						}
 						raw, present := vars["authoredWith"]
 						if claimSet {
-							var got gen.AuthoredWithInput
+							var got gqltypes.AuthoredWithInput
 							if json.Unmarshal(raw, &got) != nil || got != *claim {
 								t.Errorf("claim dropped: %s", raw)
 							}
