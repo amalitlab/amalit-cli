@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -68,8 +69,22 @@ const stallSending = "SENDING"
 // for Holger to confirm.
 const StallWakeText = TaskPrefix + " Your stall alarm was checked: you look idle. Continue your task or record progress."
 
+// ErrStallUnconfirmed marks a check that failed after its SENDING record
+// was written: the line may have been typed, so the check is never retried
+// (cor:agt:050:19).
+var ErrStallUnconfirmed = errors.New("the stall wake may have been sent and is unconfirmed")
+
+// StallStanding re-reads whether a worker is in the skip set. A StallCheck
+// that carries one has it read again inside the delivery lock, before the
+// SENDING record (hadron-cli#3951).
+type StallStanding interface {
+	StallExempt(ctx context.Context, workerID string) (bool, error)
+}
+
 // StallCheck is one alarm to verify against one worker this host holds.
 type StallCheck struct {
+	// Standing, when set, is read again inside the lock (see StallStanding).
+	Standing StallStanding
 	// AlarmEventID is the alarm's event id: the record's key, so one
 	// alarm is verified once however many wakes carry it.
 	AlarmEventID string
@@ -191,7 +206,7 @@ func (d *Deliverer) VerifyStall(ctx context.Context, c StallCheck, r Recipient) 
 	})
 	if err != nil {
 		// Locked by another delivery, or no lock: nothing read, nothing
-		// recorded. The next pass checks it again.
+		// recorded. The host poller tries the check again (hadron-cli#3951).
 		return StallResult{}, err
 	}
 	if verr == nil && d.Emit != nil {
@@ -269,6 +284,21 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	if idle <= c.Window {
 		return record(StallNotStalled, max(idle, 0), term.Handle)
 	}
+	// The worker's standing is read again here, after the idle check and
+	// before the SENDING record and the final screen read and listing: a
+	// server call after those would reopen the gap in which a person can
+	// start typing (cor:agt:100:05). A worker paused after THIS read can
+	// still be woken; no order of reads closes that. A failed read types
+	// nothing and records nothing, so the check can be tried again.
+	if c.Standing != nil {
+		exempt, err := c.Standing.StallExempt(ctx, r.WorkerID)
+		if err != nil {
+			return StallResult{}, err
+		}
+		if exempt {
+			return record(StallSkippedExempt, 0, "")
+		}
+	}
 	if !stillOwner() || ctx.Err() != nil {
 		return StallResult{}, errors.New("the delivery lock was lost before the wake was sent")
 	}
@@ -276,6 +306,15 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// pass reads HELD_UNCONFIRMED and types nothing.
 	if _, err := record(stallSending, idle, term.Handle); err != nil {
 		return StallResult{}, err
+	}
+	// From here on a record that cannot be written leaves SENDING standing:
+	// the attempt is unconfirmed and never tried again (hadron-cli#3951).
+	recordSent := func(v StallVerdict, idle time.Duration, terminal string) (StallResult, error) {
+		res, err := record(v, idle, terminal)
+		if err != nil {
+			err = fmt.Errorf("%w: %w", err, ErrStallUnconfirmed)
+		}
+		return res, err
 	}
 	// The terminal is listed and its screen read again at the send
 	// boundary: the lock fences other deliveries, not a person or the agent,
@@ -286,11 +325,14 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, r, ev)
 	// A terminal not found comes back as the zero value, which never has
 	// the handle checked, so the one comparison covers both.
-	if term2.Handle != term.Handle {
-		return record(StallHeldUnknown, idle, term.Handle)
+	// The process behind the handle must be the one first listed too: a
+	// replacement between the first two listings would have the line typed
+	// into a process this check never judged (hadron-cli#3951).
+	if term2.Handle != term.Handle || term2.IncarnationID != term.IncarnationID {
+		return recordSent(StallHeldUnknown, idle, term.Handle)
 	}
 	if v, ok := stallScreenVerdict(sc2, family2, d.Now()); !ok {
-		return record(v, idle, term.Handle)
+		return recordSent(v, idle, term.Handle)
 	}
 	// The activity stamp is then taken from a list made AFTER that screen
 	// read, so output that ended during the read shows in it. That pass
@@ -303,19 +345,19 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	ev.noReads = true
 	term3, _, _, _, _ := d.recipientTerminal(ctx, l, r, ev)
 	if term3.Handle != term.Handle || term3.IncarnationID != term2.IncarnationID {
-		return record(StallHeldUnknown, idle, term.Handle)
+		return recordSent(StallHeldUnknown, idle, term.Handle)
 	}
 	last3, ok3 := outputStamp(term3.LastOutputAt)
 	if !ok3 {
-		return record(StallHeldUnknown, idle, term.Handle)
+		return recordSent(StallHeldUnknown, idle, term.Handle)
 	}
 	if idle3 := d.Now().Sub(last3); idle3 <= c.Window {
-		return record(StallNotStalled, max(idle3, 0), term.Handle)
+		return recordSent(StallNotStalled, max(idle3, 0), term.Handle)
 	}
 	if !stillOwner() || ctx.Err() != nil {
-		// Nothing was typed, and SENDING stays: the next pass reads it as
-		// unconfirmed and types nothing.
-		return StallResult{}, errors.New("the delivery lock was lost before the wake was sent")
+		// Nothing was typed, and SENDING stays: a later check reads it as
+		// unconfirmed and types nothing, so this one is never retried.
+		return StallResult{}, fmt.Errorf("the delivery lock was lost before the wake was sent: %w", ErrStallUnconfirmed)
 	}
 	fin := context.WithoutCancel(ctx)
 	rc := d.Orca.Send(fin, term.Handle, StallWakeText, orcaterm.SendOptions{})
@@ -324,9 +366,9 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// no turn, and an input that merely reads empty, may be a no-op, and is
 	// never retried.
 	if !rc.Accepted || !rc.TurnStarted {
-		return record(StallHeldUnconfirmed, idle, term.Handle)
+		return recordSent(StallHeldUnconfirmed, idle, term.Handle)
 	}
-	return record(StallWoken, idle, term.Handle)
+	return recordSent(StallWoken, idle, term.Handle)
 }
 
 // stallScreenVerdict judges one screen: ok is true only for an empty input
