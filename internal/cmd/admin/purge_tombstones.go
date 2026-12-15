@@ -263,7 +263,7 @@ an error, never success; after an apply, verify before retrying.`,
 			// A dry run that shows a refused Agent is not a clean answer: the
 			// same names with --apply would be refused whole.
 			if n := distinctCount(args); len(report.Targets) < n {
-				fmt.Fprintf(f.IOStreams.ErrOut, "note: %d distinct refs were supplied and %d targets reported: refs that name the same Agent (an id and its URN) are merged into one target\n", n, len(report.Targets))
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: targets reported: %[2]d (distinct refs supplied: %[1]d): refs that name the same Agent (an id and its URN) are merged into one target\n", n, len(report.Targets))
 			}
 			var refused []string
 			for _, t := range report.Targets {
