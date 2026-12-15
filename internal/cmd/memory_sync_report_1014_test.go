@@ -160,7 +160,7 @@ func TestMemoryGetUnreadableReportIsUnavailable(t *testing.T) {
 		"invalid JSON": `{not json`,
 		// #1775 accepted version 2, #3506 version 3 and #3527 version 4, so the
 		// unknown-version pin rides 5.
-		"unknown version":     `{"version":5,"outcome":"partial","recordedAt":"` + recordedAt + `","entries":[]}`,
+		"unknown version":     `{"version":7,"outcome":"partial","recordedAt":"` + recordedAt + `","entries":[]}`,
 		"zero version":        `{"version":0,"outcome":"partial","recordedAt":"` + recordedAt + `","entries":[]}`,
 		"negative version":    `{"version":-1,"outcome":"partial","recordedAt":"` + recordedAt + `","entries":[]}`,
 		"missing version":     `{"outcome":"partial","recordedAt":"` + recordedAt + `","entries":[]}`,
