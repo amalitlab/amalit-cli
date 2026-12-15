@@ -297,3 +297,40 @@ func TestResetContextOverrideDoesNotOutliveItsRun6368(t *testing.T) {
 		t.Fatalf("the next, normal run must read the terminal and refuse the draft: %v reads %d signals %d", err, ot.reads, *signals)
 	}
 }
+
+// The override is cleared on EVERY way out of a run, early returns included: an override run that returns before
+// the check (--print-prompt, or a refused note file) must not leave the next, normal run unchecked.
+func TestResetContextOverrideClearedOnEarlyReturns6368(t *testing.T) {
+	for name, early := range map[string][]string{
+		"print-prompt":     {"--print-prompt"},
+		"unreadable note":  {"--note-file", "/nonexistent/note.md"},
+		"empty transcript": {"--transcript", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bindWorktree(t)
+			ot := &ownTerminal{res: input(tp.InputDraft, nil)}
+			signals := hostRun(t, ot)
+			url, _ := shedServer(t, nil)
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			run := func(args ...string) error {
+				root.SetArgs(append([]string{"team", "session", "reset-context", "--server", url, "--json"}, args...))
+				return root.Execute()
+			}
+			_ = run(append([]string{"--no-terminal-check"}, early...)...) // returns early; may error
+			if *signals != 0 {
+				t.Fatalf("the early return must end nothing, signals %d", *signals)
+			}
+			// cobra keeps every flag's value between runs of one instance, so the normal run sets the early run's
+			// own flags back explicitly: only the override is left to the code under test.
+			note := filepath.Join(t.TempDir(), "note.md")
+			if werr := os.WriteFile(note, []byte("n"), 0o600); werr != nil {
+				t.Fatal(werr)
+			}
+			err := run("--print-prompt=false", "--note-file", note, "--transcript", note)
+			if err == nil || exitCodeFor(err) != exitcode.Conflict || ot.reads != 1 || *signals != 0 {
+				t.Fatalf("the next, normal run must read the terminal and refuse the draft: %v reads %d signals %d", err, ot.reads, *signals)
+			}
+		})
+	}
+}

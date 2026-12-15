@@ -181,6 +181,7 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
   hadron team session reset-context --note-file reset-notes.md --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			defer func() { noTerminalCheck = false }() // the override is for this run only, never a reused instance's next
 			o.transcriptEmpty = cmd.Flags().Changed("transcript") && strings.TrimSpace(o.transcript) == ""
 			if o.transcriptEmpty {
 				return exitcode.Newf(exitcode.Usage, "--transcript names a file but was empty (an unset variable?); omit it for no transcript tail")
@@ -199,8 +200,7 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			}
 			// One pin decides both the terminal check and the end (hadron-cli#6368): a transient failure of a
 			// second pin can neither skip the check nor, later, succeed and signal an unchecked agent.
-			defer func() { noTerminalCheck = false }() // the override is for this run only, never a reused instance's next
-			o.pin = nil                                // a reused command instance never carries an earlier run's (closed) pin
+			o.pin = nil // a reused command instance never carries an earlier run's (closed) pin
 			if pin, ok := pinOwn(os.Getenv(AgentPIDEnv)); ok {
 				o.pin = pin
 				if !noTerminalCheck {
