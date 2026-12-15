@@ -28,6 +28,7 @@ const (
 	refusalNoTerminal = "no_terminal"
 	refusalOrca       = "orca_unreachable"
 	refusalProbe      = "probe_failed"
+	refusalNoBinding  = "no_binding"
 )
 
 // readOwnInput reads the prompt box of this worker's terminal. A variable only so a test can stand in for Orca.
@@ -59,8 +60,9 @@ func terminalRefusal(ctx context.Context, f *cmdutil.Factory) string {
 	}
 	b, _, err := readBindingFile(ctx)
 	if err != nil || b == nil || b.WorkerID == "" {
-		// No binding: the reset itself refuses on that, with its own message.
-		return ""
+		// Fail closed: a host-run worker whose binding cannot be read is not checked and not reset either, so a
+		// later successful read inside the reset can never get past the check.
+		return refusalNoBinding
 	}
 	res, err := readOwnInput(ctx, f, b.WorkerID)
 	if err != nil {
@@ -101,6 +103,8 @@ func refusalWhy(reason string) string {
 		return "was not found on this host, so its screen cannot be read"
 	case refusalOrca:
 		return "cannot be read: Orca did not answer"
+	case refusalNoBinding:
+		return "has no readable session binding, so its terminal cannot be looked up"
 	}
 	return fmt.Sprintf("could not be read (%s)", reason)
 }

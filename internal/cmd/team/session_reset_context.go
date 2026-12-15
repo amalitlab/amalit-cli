@@ -105,7 +105,7 @@ Nobody typing: before anything is written, a host-run worker
 ` + "`hadron orca terminal input`" + ` reads it. Text in the box refuses (reason draft), an
 open menu or question refuses (menu_or_question), and so does a screen that
 cannot be read: any unknown reason of that command, no_terminal (this worker has
-no terminal on the host) or orca_unreachable. A refusal exits 5 with nothing
+no terminal on the host), orca_unreachable or no_binding (the binding cannot be read). A refusal exits 5 with nothing
 written and nothing ended; wait, or ask the person. --no-terminal-check skips
 only this read, never the pid proof; use it only when sure nobody is there. A
 busy screen with an empty box is the ordinary self-reset and goes ahead. Limits:
@@ -174,7 +174,7 @@ a directory only you can enter. A symlink on the way is followed, must be
 yours or root's, and the directory holding it is checked too. All of this is
 checked again just before the helper runs. A refused helper is not run:
 "exit-now" with the reason.
-Exit 0 unless the command line is wrong.`,
+Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5).`,
 		Example: `  # reset with your own narrative carried into the checkpoint
   hadron team session reset-context --note-file reset-notes.md --json`,
 		Args: cobra.NoArgs,

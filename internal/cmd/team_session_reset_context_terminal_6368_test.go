@@ -5,6 +5,7 @@ package cmd
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -22,9 +23,10 @@ import (
 // the command): the test pins its own parent and stubs the signal, so nothing is ever ended.
 
 type ownTerminal struct {
-	res   tp.InputResult
-	err   error
-	reads int
+	res     tp.InputResult
+	err     error
+	reads   int
+	workers []string // the worker id each read was made for
 }
 
 // hostRun makes this test a host-run worker whose terminal reads as ot says. It returns the signals sent.
@@ -33,8 +35,9 @@ func hostRun(t *testing.T, ot *ownTerminal) *int {
 	t.Setenv(team.AgentPIDEnv, strconv.Itoa(os.Getppid()))
 	signals := 0
 	t.Cleanup(team.SetAgentSignalForTest(func(int) error { signals++; return nil }))
-	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string) (tp.InputResult, error) {
+	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker string) (tp.InputResult, error) {
 		ot.reads++
+		ot.workers = append(ot.workers, worker)
 		return ot.res, ot.err
 	}))
 	return &signals
@@ -94,6 +97,9 @@ func TestResetContextGoesAheadOnAnEmptyBox6368(t *testing.T) {
 	if err != nil || !strings.Contains(out, `"relaunch": "pending"`) || !strings.Contains(out, `"exit": "signal-pending"`) {
 		t.Fatalf("an empty box resets as today: %v\n%s", err, out)
 	}
+	if len(ot.workers) != 1 || ot.workers[0] != "wkr1" {
+		t.Fatalf("the terminal read is for the bound worker wkr1, got %v", ot.workers)
+	}
 	if ot.reads != 1 || *signals != 1 || len(rig.calls) == 0 {
 		t.Fatalf("reads %d, signals %d, calls %v", ot.reads, *signals, rig.calls)
 	}
@@ -142,8 +148,9 @@ func TestResetContextNotHostRunReadsNoTerminal6368(t *testing.T) {
 	bindWorktree(t)
 	t.Setenv(team.AgentPIDEnv, "")
 	ot := &ownTerminal{res: input(tp.InputDraft, nil)}
-	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string) (tp.InputResult, error) {
+	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker string) (tp.InputResult, error) {
 		ot.reads++
+		ot.workers = append(ot.workers, worker)
 		return ot.res, ot.err
 	}))
 	url, _ := shedServer(t, nil)
@@ -156,15 +163,23 @@ func TestResetContextNotHostRunReadsNoTerminal6368(t *testing.T) {
 // A pid that is not an ancestor is not host-run either (the same proof the end uses).
 func TestResetContextANonAncestorPidReadsNoTerminal6368(t *testing.T) {
 	bindWorktree(t)
-	t.Setenv(team.AgentPIDEnv, "1")
+	child := exec.Command("sleep", "30") // a live process that is not this command's ancestor
+	if err := child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = child.Process.Kill(); _ = child.Wait() })
+	t.Setenv(team.AgentPIDEnv, strconv.Itoa(child.Process.Pid))
+	signals := 0
+	t.Cleanup(team.SetAgentSignalForTest(func(int) error { signals++; return nil }))
 	ot := &ownTerminal{res: input(tp.InputDraft, nil)}
-	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string) (tp.InputResult, error) {
+	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker string) (tp.InputResult, error) {
 		ot.reads++
+		ot.workers = append(ot.workers, worker)
 		return ot.res, ot.err
 	}))
 	url, _ := shedServer(t, nil)
-	if _, err := runResetContext(t, url, "--json"); err != nil || ot.reads != 0 {
-		t.Fatalf("a non-ancestor pid: %v reads %d", err, ot.reads)
+	if _, err := runResetContext(t, url, "--json"); err != nil || ot.reads != 0 || signals != 0 {
+		t.Fatalf("a non-ancestor pid: %v reads %d signals %d", err, ot.reads, signals)
 	}
 }
 
@@ -197,4 +212,17 @@ func stubEmptyOwnTerminal(t *testing.T) {
 	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string) (tp.InputResult, error) {
 		return input(tp.InputEmpty, nil), nil
 	}))
+}
+
+// A host-run worker whose binding cannot be read fails closed: nothing is read, written or ended.
+func TestResetContextRefusesWhenTheBindingCannotBeRead6368(t *testing.T) {
+	ot := &ownTerminal{res: input(tp.InputEmpty, nil)}
+	signals := hostRun(t, ot)
+	t.Setenv(team.GitDirEnv, t.TempDir()) // a git dir with no binding file
+	url, rig := shedServer(t, nil)
+	_, err := runResetContext(t, url, "--json")
+	refused(t, err, rig, signals, "no_binding")
+	if ot.reads != 0 {
+		t.Fatalf("no worker to read for, but the terminal was read %d times", ot.reads)
+	}
 }
