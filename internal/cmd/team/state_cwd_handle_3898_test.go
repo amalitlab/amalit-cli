@@ -37,7 +37,7 @@ func TestCwdHandle3898UnreadableWorkingDirectoryIsNamedAsAPermissionProblem(t *t
 	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) // #nosec G302 — so TempDir can clean up
 	t.Chdir(dir)
 	err := bind3898(t)
-	assertCwdUsageError(t, true, err, "read permission")
+	assertCwdUsageError(t, true, err, "read or search permission")
 }
 
 // hadron-cli#3898 F2: the working directory deleted and recreated after
@@ -98,10 +98,13 @@ func TestCwdHandle3898InterruptedOpenIsRetried(t *testing.T) {
 	dir := plainDir1391(t)
 	restore := openatCache
 	t.Cleanup(func() { openatCache = restore })
-	calls := 0
+	// injected counts only the interruptions this test supplies; a real extra
+	// one from the kernel must not fail a correct retry (#3914).
+	const want = 2
+	injected := 0
 	openatCache = func(fd int, path string, flags int, mode uint32) (int, error) {
-		calls++
-		if calls <= 2 {
+		if injected < want {
+			injected++
 			return -1, unix.EINTR
 		}
 		return restore(fd, path, flags, mode)
@@ -109,8 +112,8 @@ func TestCwdHandle3898InterruptedOpenIsRetried(t *testing.T) {
 	if err := bind3898(t); err != nil {
 		t.Fatalf("an interrupted open must be retried, not surfaced: %v", err)
 	}
-	if calls != 3 {
-		t.Fatalf("openat calls = %d, want 3 (two interrupted, one that worked)", calls)
+	if injected != want {
+		t.Fatalf("injected interruptions retried = %d, want %d: an interrupted open was surfaced or not retried", injected, want)
 	}
 	if _, serr := os.Stat(filepath.Join(dir, plainDirCacheName, bindingFileName)); serr != nil {
 		t.Fatal(serr)

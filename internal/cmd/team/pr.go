@@ -39,6 +39,14 @@ type prReadinessDTO struct {
 	Ready bool        `json:"ready"`
 	Head  string      `json:"head"`
 	Slots []prSlotDTO `json:"slots"`
+	// Null unless the head is READY: nothing was read.
+	UndisposedFindings *prUndisposedDTO `json:"undisposedFindings"`
+}
+
+// prReadyDTO is `pr ready`'s receipt: every other write prints prReceiptDTO alone.
+type prReadyDTO struct {
+	prReceiptDTO
+	UndisposedFindings *prUndisposedDTO `json:"undisposedFindings"`
 }
 
 func validPRSlot(slot string) bool {
@@ -162,6 +170,9 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 					}
 					dto.Slots = append(dto.Slots, prSlotDTO{Slot: s.Slot, CurrentTaskID: s.CurrentTaskId, State: s.State, Verdict: verdict, Head: s.Head, Counts: s.Counts})
 				}
+				if dto.Ready {
+					dto.UndisposedFindings = prUndisposedFindings(cmd.Context(), client, task)
+				}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 					state := "NOT READY"
 					if dto.Ready {
@@ -178,7 +189,10 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 						}
 						table.Row(output.SafeCell(s.Slot), prCell(s.CurrentTaskID), output.SafeCell(s.State), prCell(s.Verdict), prCell(s.Head), counts)
 					}
-					return table.Flush()
+					if e := table.Flush(); e != nil {
+						return e
+					}
+					return renderPRUndisposed(w, dto.UndisposedFindings)
 				})
 			}
 			var result *gen.PRProtocolReceipt
@@ -238,9 +252,20 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 			}
 			t, a := result.Task, result.Action
 			dto := prReceiptDTO{Task: prTaskDTO{ID: t.Id, Handle: t.Handle, Status: string(t.Status)}, Action: cmdutil.ActionAnswerDTO{Code: a.Code, State: string(a.State), TaskLoc: a.TaskLoc, TaskURN: a.TaskUrn}}
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			receipt := func(w io.Writer) error {
 				_, err := fmt.Fprintf(w, "%s %s (%s)\n%s\n", output.SafeCell(dto.Task.Handle), output.SafeCell(dto.Task.ID), output.SafeCell(dto.Task.Status), prRegisterLine(dto.Action))
 				return err
+			}
+			if verb != "ready" {
+				return output.Write(f.IOStreams, f.JSON, dto, receipt)
+			}
+			// The ready call is recorded, so the head was READY. The receipt names the build task.
+			ready := prReadyDTO{prReceiptDTO: dto, UndisposedFindings: prUndisposedFindings(cmd.Context(), client, dto.Task.ID)}
+			return output.Write(f.IOStreams, f.JSON, ready, func(w io.Writer) error {
+				if err := receipt(w); err != nil {
+					return err
+				}
+				return renderPRUndisposed(w, ready.UndisposedFindings)
 			})
 		}
 		switch verb {
@@ -376,7 +401,9 @@ events --task <build-task> --type <event>. A bound worker session writes as that
 worker, otherwise you write as the signed-in person; an App key may read
 readiness but not write.
 
-Each command makes one request and never retries or guesses a head. A write
+Each command never retries or guesses a head, and makes one request, except
+that "pr readiness" and "pr ready" make further reads once the head is READY
+(see the notice on their own pages). A write
 prints the task handle, id and status, then one register line (the register is
 the team's table that maps an event code to the task that handles it): the
 register's answer about the event code, as "register <code> → <task
@@ -389,7 +416,8 @@ missing loc or URN. --json is
 {task:{id,handle,status},action:{code,state,taskLoc,taskUrn}} (taskLoc and
 taskUrn are null when the state carries none). Readiness prints READY or NOT
 READY and a row per slot; --json is {ready,head,slots:[{slot,currentTaskId,state,verdict,
-head,counts}]}. NOT READY is a successful read (exit 0). A refusal such as
+head,counts}],undisposedFindings}; "pr ready" adds undisposedFindings to its
+receipt. NOT READY is a successful read (exit 0). A refusal such as
 PR_NOT_READY (which names the slots that do not count) or a stale head exits 5,
 with serverCode in JSON; exit 7 means the outcome is unknown, so read the
 task's events (hadron team events) before repeating a write. Evidence links
@@ -422,6 +450,19 @@ fresh seat task and bind it with --supersedes at the same head, and its reviewer
 records the verdict and finishes. A signed PR receipt at the exact head is
 evidence, not the record: pass it to pr verdict with --receipt.
 `
+
+// prUndisposedHelp is shared by "pr readiness" and "pr ready" (cli#3901).
+const prUndisposedHelp = `
+
+On a READY head it also counts the seat findings with no disposition: the
+findings of the build task's finished direct children that nobody gave a code
+with "hadron team task dispose-finding". If there are any, one "notice:" line
+gives the count and the task handles; with none, nothing is added. It is a
+notice, not a gate: READY and the exit code do not change. If the count cannot
+be read, the line says so instead of giving a number. --json carries
+undisposedFindings:{count,tasks:[{id,handle,count}],unavailable}: null when
+the head is not READY, and count null with a reason in unavailable when the
+count could not be read.`
 
 const prSeeGroup = "\nThe flow and the exit codes are on \"hadron coding pr --help\"."
 
@@ -543,7 +584,7 @@ counts, the build task's assignee runs "pr ready".
 
 To see which slots are scheduled before a head is frozen, run hadron team task
 get <build-task> (its properties list review.schedule), or hadron team events
---task <build-task> --type review.scheduled for each change.` + prSeeGroup,
+--task <build-task> --type review.scheduled for each change.` + prUndisposedHelp + prSeeGroup,
 
 	"ready": `Record the ready call: the build task's assignee says every scheduled review
 counts at the frozen head. It records that fact and nothing else: it does not
@@ -552,7 +593,7 @@ merge the PR or check CI. Only the build task's assignee may.
 Run "pr readiness" first. If any slot does not count the server refuses with
 PR_NOT_READY (exit 5) and names the failing slots; a head that is not the frozen
 one is refused too. A refused call records nothing. Prints the build task and
-the register line.` + prSeeGroup,
+the register line.` + prUndisposedHelp + prSeeGroup,
 }
 
 var prLeafExample = map[string]string{

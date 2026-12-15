@@ -590,15 +590,16 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 
 // cwdHandleError is the working-directory refusal for a failure to open or
 // use the handle on ".". Opening a directory needs read permission on it, so a
-// directory with write and search only (mode 0300) is refused here, and the
-// message says so (before #3886 the cache was created by path there, #3898 F1);
+// directory with write and search only (mode 0300) is refused here; a directory
+// that lost search permission after locateBinding's check is refused too, so the
+// message names read or search (before #3886 the cache was created by path there, #3898 F1);
 // a directory deleted after locateBinding's last check gives "no such file",
 // which is the same deleted-or-moved working directory locateBinding names
 // (F2).
 func cwdHandleError(err error) error {
 	switch {
 	case errors.Is(err, fs.ErrPermission):
-		return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: the session binding cache is created through a handle on it, which needs read permission on the directory (add read permission, or run from a readable directory): %w", err)
+		return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: the session binding cache is created through a handle on it, which needs read or search permission on the directory (add it, or run from an accessible directory): %w", err)
 	case errors.Is(err, fs.ErrNotExist):
 		return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: it no longer exists (deleted or moved): %w", err)
 	}

@@ -567,7 +567,7 @@ section between the markers.
 | `team host join` |  |  | y | #1054 | b253640c56a5 |  | unread |  |
 | `team host leave` |  |  | y | #1054 | 8f496c36763a |  | unread |  |
 | `team host list` | ls |  | y | #1054 | b76b099a3746 |  | unread |  |
-| `team host move` |  |  | y | #1054 | 43c2512a80dd |  | unread |  |
+| `team host move` |  |  | y | #1054 | 265cf04a17f0 |  | unread |  |
 | `team host ops` |  |  | y | #1054 | a435002b8aa7 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 6525d7a84314 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 0c5db1f2f9f3 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
@@ -709,10 +709,10 @@ section between the markers.
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
 | `coding` |  |  | n | #1055 | 6aaf4bb8781c |  | unread |  |
-| `coding pr` |  |  | y | #1055 | 2c5ef1bfb9ae |  | unread |  |
+| `coding pr` |  |  | y | #1055 | e1ffec0c611e |  | unread |  |
 | `coding pr freeze` |  |  | y | #1055 | 3d16d85c9561 |  | unread |  |
-| `coding pr readiness` |  |  | y | #1055 | 9fd5667f34f3 |  | unread |  |
-| `coding pr ready` |  |  | y | #1055 | 33b739eb24ec |  | unread |  |
+| `coding pr readiness` |  |  | y | #1055 | 527d70511333 |  | unread |  |
+| `coding pr ready` |  |  | y | #1055 | b793a4722c8a |  | unread |  |
 | `coding pr schedule` |  |  | y | #1055 | c44db35441b1 |  | unread |  |
 | `coding pr seat` |  |  | y | #1055 | bc3dcfffbf8d |  | unread |  |
 | `coding pr verdict` |  |  | y | #1055 | 204b324a3c08 |  | unread |  |
