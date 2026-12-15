@@ -674,20 +674,15 @@ Settings, all optional (left out, the server's default stands):
   --lifecycle     LONG_LIVED keeps workers running; SHORT_LIVED runs them only
                   while they hold a runnable task. Omitted: LONG_LIVED. A host
                   acts on it when its sweep is enabled.
-  --context-cap   a context size in tokens (a whole number from 1). A
-                  long-lived worker whose context grows past it, and whose host
-                  reports it idle at an empty prompt, is reset, at most once an
-                  hour per worker. Omitted: no cap.
+  --context-cap   a context size in tokens (a whole number from 1). Recorded
+                  only. No host in this CLI resets a worker's context, so with
+                  these hosts the cap has no effect. Omitted: no cap.
   --uses-tasks, --reset-context-after-task  whether the Agent's workers use
                   assigned tasks (default true), and whether they get a fresh
                   context after each task (default false). An explicit =false
-                  is sent as false. The reset is only a recorded setting: the
-                  program that runs your workers (their host) does it, and only
-                  a host that supports it acts on it. team host run wires the
-                  protocol on Linux when its config explicitly declares
-                  worker.reset-context and supplies reset_context.orca_bin, but
-                  currently refuses new resets without a verifiable
-                  terminal/process binding.
+                  is sent as false. Recorded only. No host in this CLI
+                  resets a worker's context, so with these hosts the reset does
+                  not happen; the server records it as failed.
   --system-memory normally left out: the server gives every new Agent a system
                   memory. Pass an ID only to name one yourself.
 
@@ -935,7 +930,7 @@ upgrade that server first, including self-hosted or staging ones.`,
 	cmd.Flags().BoolVar(&createUsesTasks, "uses-tasks", false, "Whether workers from this Agent use assigned tasks (server default true when left out; =false is sent as false)")
 	cmd.Flags().IntVar(&createContextCap, "context-cap", 0, contextCapFlagUsage)
 	cmd.Flags().IntVar(&createOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
-	cmd.Flags().BoolVar(&createReset, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (server default false when left out). Recorded only: it takes effect where the workers' host supports it")
+	cmd.Flags().BoolVar(&createReset, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (server default false when left out). Recorded only. No host in this CLI resets a worker's context, so with these hosts the reset does not happen; the server records it as failed")
 	registerRetiredPersonaPromptFlags(cmd)
 	_ = cmd.MarkFlagRequired("name")
 	cmdutil.RetireFlags(cmd, "an Agent's boot prompt is now a node: write the source at boot:source in its system memory (role boot-prompt, hadron node update), compile it with `hadron agent compile <agent>`, then have the Agent's manager approve the compiled node with `hadron node approve <compiled-node-ref>`",
@@ -993,19 +988,15 @@ How its workers run:
   they hold a runnable task. Omitted keeps the current value (the default is
   LONG_LIVED). It records desired behaviour; a host acts on it only when its
   sweep is enabled. The server checks the same permission as --uses-tasks.
-  --context-cap <tokens> sets the context cap: a whole number from 1. A
-  long-lived worker whose context grows past it, and whose host reports it idle
-  at an empty prompt, is reset, at most once an hour per worker; a busy worker is
-  never reset for it. --no-context-cap removes the cap; omitted keeps the
+  --context-cap <tokens> sets the context cap: a whole number from 1. Recorded
+  only. No host in this CLI resets a worker's context, so with these hosts the
+  cap has no effect. --no-context-cap removes the cap; omitted keeps the
   current cap; not both.
   --reset-context-after-task records that the Agent's workers should get a fresh
   context after each task (default false; "hadron agent get" shows it).
-  It does not reset anything by itself: the program that runs your workers
-  (their host) does the reset, and only a host that supports it acts on the
-  setting. team host run wires the protocol on Linux when its config
-  explicitly declares worker.reset-context and supplies
-  reset_context.orca_bin, but currently refuses new resets without a
-  verifiable terminal/process binding. Turn it off with
+  It does not reset anything by itself: recorded only. No host in this CLI
+  resets a worker's context, so with these hosts the reset does not happen; the
+  server records it as failed. Turn it off with
   --reset-context-after-task=false. "hadron agent create" takes the same flag,
   to set it at creation.
 
@@ -1253,7 +1244,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 	cmd.Flags().StringVar(&tasksIndex, "tasks-index", "", `the Agent's tasks index node (a ref; an explicit empty clears it)`)
 	cmd.Flags().StringVar(&processesIndex, "processes-index", "", `the Agent's processes index node (a ref; an explicit empty clears it)`)
 	cmd.Flags().BoolVar(&usesTasks, "uses-tasks", false, "Whether workers from this Agent use assigned tasks; false keeps them expected to check the team channel without a task (omitted preserves)")
-	cmd.Flags().BoolVar(&resetContextAfterTask, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (default false; =false clears it; omitted keeps the current value). Recorded only: it takes effect where the workers' host supports it")
+	cmd.Flags().BoolVar(&resetContextAfterTask, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (default false; =false clears it; omitted keeps the current value). Recorded only. No host in this CLI resets a worker's context, so with these hosts the reset does not happen; the server records it as failed")
 	cmd.Flags().IntVar(&updateContextCap, "context-cap", 0, contextCapFlagUsage+" (omitted keeps the current cap)")
 	cmd.Flags().IntVar(&updateOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
 	cmd.Flags().StringVar(&defaultChatHome, "default-chat-home", "", "default home for new chats: APP_SHARED, PERSONAL or PRIVATE (omitted keeps the current default; needs a newer server). Not with --clear-default-chat-home")
@@ -1397,7 +1388,7 @@ func writeLifecycleLine(w io.Writer, lifecycle *string) error {
 
 const openTaskLimitFlagUsage = "how many open tasks the platform's matcher lets one worker of this Agent hold at once, a whole number from 1 to 100 (server default 1 on create; omitted keeps the current limit on update); the server refuses anything else. It bounds the matcher only: an assigner may still assign a task directly to a worker that holds others."
 
-const contextCapFlagUsage = "context size in tokens, a whole number from 1, above which a long-lived worker of this Agent that its host reports idle at an empty prompt is reset (at most once an hour per worker)"
+const contextCapFlagUsage = "context size in tokens, a whole number from 1. Recorded only. No host in this CLI resets a worker's context, so with these hosts the cap has no effect"
 
 // contextCapArg turns --context-cap / --no-context-cap into the three-state wire
 // value (#2162): nil when neither was passed (the variable is omitted: preserved

@@ -304,7 +304,7 @@ section between the markers.
 | `agent boot-prompt` |  |  | y | #1053 | 10650306ed8f | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent clone` |  |  | n | #1053 | dfe1430c2c87 |  | unread |  |
 | `agent compile` |  |  | y | #1053 | 77b2b25ffdcd |  | unread |  |
-| `agent create` |  |  | y | #1053 | 0208aee01e5a |  | unread |  |
+| `agent create` |  |  | y | #1053 | f3c632146c5f |  | unread |  |
 | `agent get` |  |  | y | #1053 | 166c9cefd1fd | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `agent import` |  |  | n | #1053 | 87d29f4f959b |  | unread |  |
 | `agent import publish` |  |  | y | #1053 | a2ad554a51ee |  | unread |  |
@@ -354,7 +354,7 @@ section between the markers.
 | `agent ticker-templates delete` |  |  | y | #1053 | 69df5c50fc3d | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates list` | ls |  | y | #1053 | 3eef83d4fc4a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates update` |  |  | y | #1053 | c027e7716025 |  | unread |  |
-| `agent update` |  |  | y | #1053 | 5d17720adc3e |  | unread |  |
+| `agent update` |  |  | y | #1053 | c332f8a8565a |  | unread |  |
 | `ai-config` | ai-configs |  | n | #1053 | 0d69e6b99b86 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
 | `ai-config create` |  |  | y | #1053 | 881191f46fbb |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | 8f473cb3e117 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
@@ -556,7 +556,7 @@ section between the markers.
 | `team health` |  |  | n | #1054 | d1b3825cdd4d | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health install` |  |  | y | #1054 | a76bdde1626d |  | unread |  |
 | `team health status` |  |  | y | #1054 | f1bdb3714169 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team health sweep` |  |  | y | #1054 | b807aedc6f82 |  | unread |  |
+| `team health sweep` |  |  | y | #1054 | b6d8ae5260c8 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | 0abf43af1049 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team host` |  |  | n | #1054 | b6ae99aa8056 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | deb2fe51383f |  | unread |  |

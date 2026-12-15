@@ -310,6 +310,7 @@ type Poller struct {
 	// Verify-then-wake (hadron-cli#3740): off unless EnableStallChecks.
 	stallSource   StallSource
 	stallVerifier StallVerifier
+	stallRetries  stallRetries
 	// budgetLogged is the UTC day an exhausted wake budget was last logged.
 	budgetLogged string
 	// accountHolds is guarded by mu: the workers whose held-for-account-tool episode was said (cli#3534).

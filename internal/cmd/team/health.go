@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -240,6 +241,12 @@ status command cannot reach Orca. The status read is allowed 5 seconds per
 registered worker (at least 2 minutes); --status-timeout overrides that, and a
 read that runs out of time says "terminal status timed out after <duration>"
 (exit 1, nothing written). No scheduling or recovery is installed.
+"health sweep failed at <step>" names what failed: host_config (the host key or
+its setup), registrations (reading this host's registration) or store_terminals
+(storing the reports). The server's error code follows in parentheses when it is
+one of a fixed list, for example "store_terminals (BAD_USER_INPUT)", and is left
+out otherwise. The exit code is one of those above either way: a line with no
+code can be exit 1, 3, 7 or 8.
 Tab titles. After the batch is stored, the sweep sets the title of every Orca
 tab in a registered worker's worktree to the worker's bare name
 ("hadron team worker terminal-title"), when it differs; a second sweep changes
@@ -283,7 +290,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 				if exitcode.FromError(err) == exitcode.Usage {
 					return exitcode.Newf(exitcode.Usage, "invalid host configuration; nothing written")
 				}
-				return healthSafeError(err)
+				return healthSafeError(healthStepHostConfig, err)
 			}
 			// cli#2369: the sweep execs the binary the host config names, so a
 			// relative delivery.orca_bin (a bare name or a path with a
@@ -300,7 +307,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			}
 			regs, err := gen.HostRegistrations(c.Context(), server.client, cfg.App)
 			if err != nil {
-				return healthSafeError(err)
+				return healthSafeError(healthStepRegistrations, err)
 			}
 			names := map[string]string{}
 			dupesWorkers := []dupeWorker{}
@@ -428,7 +435,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 					}
 				}
 				if err != nil {
-					return healthSafeError(err)
+					return healthSafeError(healthStepStoreTerminals, err)
 				}
 				if resp == nil || resp.SetHostWorkerTerminals == nil {
 					return exitcode.Newf(exitcode.Error, "server did not confirm the health write")
@@ -597,12 +604,48 @@ func healthContext(cfg *hostpoller.Config, state *hostpoller.State, id, name str
 	return healthContextMeasurer(measurer, rec.TUI, rec.Worktrees, healthContextRoots(cfg.Workers[ref]))
 }
 
-func healthSafeError(err error) error {
+// healthStep is the step of a sweep that failed, as the failure line names it
+// (cli#3956). The values are the CLI's own.
+type healthStep string
+
+const (
+	healthStepHostConfig     healthStep = "host_config"
+	healthStepRegistrations  healthStep = "registrations"
+	healthStepStoreTerminals healthStep = "store_terminals"
+)
+
+// healthServerCodes is the closed list of server extensions.code values the
+// failure line may name: what the framework, the credential check, the App
+// gate and the host-key gate answer to the sweep's two calls. A code outside it
+// is never printed. A terminal reason (multiple_terminals) is not a server
+// code, so it is not here.
+var healthServerCodes = []string{
+	"UNAUTHENTICATED",
+	"FORBIDDEN",
+	"HOST_KEY_REQUIRED",
+	"APP_KEY_SCOPE_REQUIRED",
+	"APP_KEY_SESSION_BOUND",
+	"APP_NOT_FOUND",
+	"AUTH_STORE_BUSY",
+	"BAD_USER_INPUT",
+	"GRAPHQL_VALIDATION_FAILED",
+	"INTERNAL_SERVER_ERROR",
+}
+
+// healthSafeError is the sweep's failure line: the failed step and, when the
+// server's first extensions.code is on healthServerCodes, that code. err's own
+// text can hold screen text or a key (a validation failure echoes its input),
+// so it is neither printed nor kept on the chain.
+func healthSafeError(step healthStep, err error) error {
 	code := exitcode.FromError(api.MapError(err))
 	switch code {
 	case exitcode.AuthRequired, exitcode.Forbidden, exitcode.Unavailable:
 	default:
 		code = exitcode.Error
 	}
-	return exitcode.Newf(code, "health sweep failed; no screen text or key is included in this diagnostic")
+	reason := string(step)
+	if sent := api.ServerCodeOf(err); slices.Contains(healthServerCodes, sent) {
+		reason += " (" + sent + ")"
+	}
+	return exitcode.Newf(code, "health sweep failed at %s; no screen text or key is included in this diagnostic", reason)
 }

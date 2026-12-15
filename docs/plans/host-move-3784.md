@@ -373,6 +373,19 @@ The idle proof and the stop are two acts: an agent that starts work, or a new
 agent started, between the second read and the signal is stopped with it. The
 census after the stop still decides whether a receipt is printed.
 
+## A refused census (hadron-cli#3949)
+
+The strict census refuses when a process starts, ends or changes while it reads
+`/proc`, which says nothing about the worker. So every step of a move that takes
+one, and the read of which terminal each agent runs in, takes a whole new one
+after a refusal, 3 in all and 20 ms apart, as the relaunch loop does. Any refusal
+is taken again, since its error does not reliably tell the cause; nothing of a
+refused census is used; and after the third the step fails as it did before.
+Two places look again by themselves as well. Closing the stopped agent's tab
+takes one census per look, so its 8 closing looks are not multiplied. A joined
+source's reporting takes up to 3 per report, and a report that fails is tried
+again at the next interval until `--report-for` ends, as before.
+
 ## Not covered
 
 - Linux only (the census).

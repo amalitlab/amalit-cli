@@ -94,7 +94,7 @@ func TestAStallAlarmChecksTheStalledWorkerAndStillWakesTheOwner3740(t *testing.T
 		t.Fatalf("checks %+v", got)
 	}
 	c := got[0]
-	if c.check != (delivery.StallCheck{AlarmEventID: "ev-1", Window: 600 * time.Second}) || c.to.WorkerID != "id-iris" || c.to.Name != "iris" {
+	if c.check != (delivery.StallCheck{AlarmEventID: "ev-1", Window: 600 * time.Second, Standing: src}) || c.to.WorkerID != "id-iris" || c.to.Name != "iris" {
 		t.Fatalf("check %+v", c)
 	}
 	if !hasEvent(events(), "stall-verified", "a stall alarm was checked against the worker's terminal") {
