@@ -112,7 +112,8 @@ busy screen with an empty box is the ordinary self-reset and goes ahead. Limits:
 Claude Code draws a queued message as a hint in the box, which reads as a draft and
 refuses, so a queued message is covered there (other agents are not known to);
 a person present but silent is not detectable; and off Linux, or on
-the exit-helper path, no agent is pinned, so no check is made.
+the exit-helper path, no agent is pinned, so no check is made. The box is read once,
+before anything is written: text typed after that read, before the agent ends, is not seen.
 
 --print-prompt  print the recovery prompt this reset would hand on, and nothing
           else: no node, no claim, no stamp, no signal, no helper. The note file
@@ -198,7 +199,8 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			}
 			// One pin decides both the terminal check and the end (hadron-cli#6368): a transient failure of a
 			// second pin can neither skip the check nor, later, succeed and signal an unchecked agent.
-			o.pin = nil // a reused command instance never carries an earlier run's (closed) pin
+			defer func() { noTerminalCheck = false }() // the override is for this run only, never a reused instance's next
+			o.pin = nil                                // a reused command instance never carries an earlier run's (closed) pin
 			if pin, ok := pinOwn(os.Getenv(AgentPIDEnv)); ok {
 				o.pin = pin
 				if !noTerminalCheck {

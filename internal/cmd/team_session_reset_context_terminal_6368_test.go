@@ -276,3 +276,24 @@ func TestResetContextReusedCommandNeverReusesAClosedPin6368(t *testing.T) {
 		t.Fatalf("second run must not signal through a stale pin: %v signals %d\n%s", err, *signals, out.String())
 	}
 }
+
+// --no-terminal-check is for one run: a reused command instance's next, normal run reads the terminal again.
+func TestResetContextOverrideDoesNotOutliveItsRun6368(t *testing.T) {
+	bindWorktree(t)
+	ot := &ownTerminal{res: input(tp.InputDraft, nil)}
+	signals := hostRun(t, ot)
+	url, _ := shedServer(t, nil)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	run := func(args ...string) error {
+		root.SetArgs(append([]string{"team", "session", "reset-context", "--server", url, "--json"}, args...))
+		return root.Execute()
+	}
+	if err := run("--no-terminal-check"); err != nil || ot.reads != 0 || *signals != 1 {
+		t.Fatalf("override run: %v reads %d signals %d", err, ot.reads, *signals)
+	}
+	err := run()
+	if err == nil || exitCodeFor(err) != exitcode.Conflict || ot.reads != 1 || *signals != 1 {
+		t.Fatalf("the next, normal run must read the terminal and refuse the draft: %v reads %d signals %d", err, ot.reads, *signals)
+	}
+}
