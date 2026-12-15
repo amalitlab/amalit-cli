@@ -31,14 +31,29 @@ func TestPushLeavesADraftItCouldNotProveCleared3897(t *testing.T) {
 			if strings.Contains(out, draft) {
 				t.Error("draft text in the output")
 			}
-			_ = filepath.WalkDir(r.worktree, func(path string, d fs.DirEntry, err error) error {
-				if err == nil && d.Type().IsRegular() {
-					if b, _ := os.ReadFile(path); strings.Contains(string(b), draft) {
-						t.Errorf("draft text written to %s", filepath.Base(path))
-					}
+			scanned := 0
+			if err := filepath.WalkDir(r.worktree, func(path string, d fs.DirEntry, err error) error {
+				if err != nil {
+					return err
+				}
+				if !d.Type().IsRegular() {
+					return nil
+				}
+				b, err := os.ReadFile(path)
+				if err != nil {
+					return err
+				}
+				scanned++
+				if strings.Contains(string(b), draft) {
+					t.Errorf("draft text written to %s", filepath.Base(path))
 				}
 				return nil
-			})
+			}); err != nil {
+				t.Errorf("could not inspect the worktree for the draft: %v", err)
+			}
+			if scanned == 0 {
+				t.Error("no files inspected under the worktree; the draft-not-persisted check proved nothing")
+			}
 		})
 	}
 	// Control: the captured footer, which does prove empty.
