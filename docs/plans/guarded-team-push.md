@@ -47,6 +47,11 @@ unknown state holds. An empty recognized idle composer proceeds promptly.
 An eligible draft is kept in memory, then cleared by the existing proven
 Backspace-per-rune adapter (`delivery.ClearKeys`, Claude2.1.303/Codex0.163.0
 scratch evidence in delivery.Proven). Never Ctrl-C, Ctrl-U, Esc or clipboard.
+Before the first key, the screen as last read must be one that would prove the
+composer empty once its text is gone (`orcaterm.EmptyProvable`, the empty proof
+with the box or prompt line read as empty); otherwise push holds with
+`empty-unprovable` and the draft stays (cli#3897). Which footers count as proof
+is unchanged. A screen that changes after the clear can still fail the check.
 The next screen must positively prove the composer empty. A final fresh check
 precedes the single text-plus-Enter call. If anything changes after clear, stop
 unconfirmed; never restore over newly typed input. Unsupported control bytes
