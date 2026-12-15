@@ -1,0 +1,14 @@
+{
+ "session_id": "01a27b47-174f-7f32-a1b4-9cbd22e38ac7",
+ "turn_id": "01a27b47-177a-7690-85fd-7e1bc891d4a9",
+ "transcript_path": "/home/u/.codex/sessions/2026/12/15/rollout-2026-12-15T19-56-26-01a27b47-174f-7f32-a1b4-9cbd22e38ac7.jsonl",
+ "cwd": "__ROOT__",
+ "hook_event_name": "PreToolUse",
+ "model": "gpt-5.5",
+ "permission_mode": "bypassPermissions",
+ "tool_name": "apply_patch",
+ "tool_input": {
+  "command": "*** Begin Patch\n*** Update File: secrets/a.csv\n@@\n-MARKER-CONTENT\n+X\n*** Add File: secrets/new.csv\n+hi\n*** End Patch"
+ },
+ "tool_use_id": "c0"
+}
