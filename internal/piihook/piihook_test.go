@@ -13,6 +13,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/gofrs/flock"
 )
 
 // The table is hadron-server's own (src/modules/platform/lib/piiAccess/
@@ -401,6 +403,39 @@ func TestOneRunIsBounded(t *testing.T) {
 	}
 	if q := f.stored(t); len(q.Rows) != 4 {
 		t.Fatalf("queued %d rows", len(q.Rows))
+	}
+}
+
+// Waiting for another process's lock is inside the bound too, however many
+// paths the call names, and what could not be saved is counted in the log.
+func TestOneRunIsBoundedWhileTheFilesAreLocked(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits for a lock")
+	}
+	for name, hang := range map[string]bool{"refused at once": false, "no answer": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newFake(t)
+			f.Access = func(ctx context.Context, _ Row) error {
+				if hang {
+					<-ctx.Done()
+				}
+				return errors.New("down")
+			}
+			lk := flock.New(filepath.Join(f.Dir, lockFile))
+			if err := lk.Lock(); err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = lk.Unlock() }()
+			start := time.Now()
+			f.Record(context.Background(), Call{Tool: "Read", Cwd: "/wt", Paths: []string{"d/1", "d/2", "d/3", "d/4", "d/5", "d/6"}})
+			if took := time.Since(start); took > 8*time.Second {
+				t.Errorf("took %v", took)
+			}
+			if log := f.logged(t); !strings.Contains(log, "6 access row(s) were lost") {
+				t.Errorf("log = %s", log)
+			}
+		})
 	}
 }
 

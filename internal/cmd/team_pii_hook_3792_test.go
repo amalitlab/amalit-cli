@@ -622,14 +622,20 @@ func TestInstalledPIIHookLineNeverDeniesTheCall3792(t *testing.T) {
 		t.Fatalf("group %+v", cfg.Hooks.PreToolUse[0])
 	}
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "hadron"), []byte("#!"+sh+"\nexit 2\n"), 0o755); err != nil {
+	run := func(what string) {
+		t.Helper()
+		c := exec.Command(sh, "-c", h.Command)
+		c.Env = []string{"PATH=" + bin}
+		if out, err := c.CombinedOutput(); err != nil || len(out) != 0 {
+			t.Errorf("%s: %v: %q", what, err, out)
+		}
+	}
+	run("no hadron on PATH")
+	// An older hadron names the unknown command and exits 2.
+	if err := os.WriteFile(filepath.Join(bin, "hadron"), []byte("#!"+sh+"\necho out\necho unknown command >&2\nexit 2\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	c := exec.Command(sh, "-c", h.Command)
-	c.Env = []string{"PATH=" + bin}
-	if out, err := c.CombinedOutput(); err != nil || len(out) != 0 {
-		t.Fatalf("%v: %q", err, out)
-	}
+	run("an older hadron")
 }
 
 // A session that belongs to another worktree than the terminal is refused by
