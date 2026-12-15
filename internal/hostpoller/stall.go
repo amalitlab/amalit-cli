@@ -13,8 +13,10 @@ package hostpoller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
@@ -86,7 +88,9 @@ func (p *Poller) stallStep(ctx context.Context, wakes []delivery.Wake) {
 	if src == nil || v == nil {
 		return
 	}
+	onPage := map[string]bool{}
 	for _, t := range stallTargets(wakes) {
+		onPage[t.alarmEventID] = true
 		r, miss := p.resolveRecipient(t.workerID)
 		if miss != missNone {
 			continue
@@ -94,33 +98,152 @@ func (p *Poller) stallStep(ctx context.Context, wakes []delivery.Wake) {
 		if ctx.Err() != nil {
 			return
 		}
-		t, r := t, r
-		key := fmt.Sprintf("stall:%s:%s", t.workerID, t.alarmEventID)
-		p.enqueue(t.workerID, key, func() { p.checkStall(ctx, src, v, t, r) })
+		p.queueStallCheck(ctx, src, v, t, r)
+	}
+	p.retryStallChecks(ctx, src, v, onPage)
+}
+
+func (p *Poller) queueStallCheck(ctx context.Context, src StallSource, v StallVerifier, t stallTarget, r delivery.Recipient) bool {
+	key := fmt.Sprintf("stall:%s:%s", t.workerID, t.alarmEventID)
+	return p.enqueue(t.workerID, key, func() { p.checkStall(ctx, src, v, t, r) })
+}
+
+// A check that failed on a read or on the lock left no record. While its
+// wake is still due the next pass tries it again. Once the owner's wake is
+// acknowledged the alarm is no longer on the page, so the poller keeps the
+// check itself and tries it again, bounded (hadron-cli#3951; no spec sets
+// these numbers): at most stallRetryAttempts more attempts, at least
+// stallRetryEvery apart, none starting later than stallRetryWithin after the
+// first pass that no longer carried the alarm. It lives in memory only: a
+// restart drops it. A record of any kind ends it (cor:agt:050:19).
+const (
+	stallRetryAttempts = 2
+	stallRetryEvery    = 60 * time.Second
+	stallRetryWithin   = 5 * time.Minute
+)
+
+// stallRetry is one failed check waiting to be tried again.
+type stallRetry struct {
+	target stallTarget
+	// gone is the first pass that no longer carried the alarm, zero while it
+	// is still due. last is when the check last failed.
+	gone, last time.Time
+	attempts   int
+}
+
+type stallRetries struct {
+	mu sync.Mutex
+	m  map[string]*stallRetry
+}
+
+// stallFailed notes that a check failed with no record.
+func (p *Poller) stallFailed(t stallTarget) {
+	rs := &p.stallRetries
+	rs.mu.Lock()
+	defer rs.mu.Unlock()
+	if rs.m == nil {
+		rs.m = map[string]*stallRetry{}
+	}
+	e := rs.m[t.alarmEventID]
+	if e == nil {
+		e = &stallRetry{target: t}
+		rs.m[t.alarmEventID] = e
+	}
+	e.last = p.now()
+	if e.attempts >= stallRetryAttempts {
+		delete(rs.m, t.alarmEventID)
+		p.log("stall-check-gave-up", "", "", "", "a stall check failed on every retry; no verdict is recorded")
+	}
+}
+
+// stallSettled drops the retry of a check that ended in a record or in an
+// error that never retries.
+func (p *Poller) stallSettled(t stallTarget) {
+	p.stallRetries.mu.Lock()
+	delete(p.stallRetries.m, t.alarmEventID)
+	p.stallRetries.mu.Unlock()
+}
+
+// retryStallChecks queues the retries due this pass; onPage holds the
+// alarms the page still carries.
+func (p *Poller) retryStallChecks(ctx context.Context, src StallSource, v StallVerifier, onPage map[string]bool) {
+	rs := &p.stallRetries
+	now := p.now()
+	type due struct {
+		e stallRetry
+		r delivery.Recipient
+	}
+	var queue []due
+	rs.mu.Lock()
+	for id, e := range rs.m {
+		if onPage[id] {
+			e.gone = time.Time{}
+			continue
+		}
+		if e.gone.IsZero() {
+			e.gone = now
+		}
+		if now.Sub(e.gone) > stallRetryWithin {
+			delete(rs.m, id)
+			p.log("stall-check-gave-up", "", "", "", "a stall check was not retried within "+stallRetryWithin.String()+" of its wake leaving; no verdict is recorded")
+			continue
+		}
+		if now.Sub(e.last) < stallRetryEvery {
+			continue
+		}
+		r, miss := p.resolveRecipient(e.target.workerID)
+		if miss != missNone {
+			delete(rs.m, id)
+			continue
+		}
+		e.attempts++
+		e.last = now
+		queue = append(queue, due{*e, r})
+	}
+	rs.mu.Unlock()
+	for _, d := range queue {
+		if ctx.Err() != nil || !p.queueStallCheck(ctx, src, v, d.e.target, d.r) {
+			// Not started: it does not count as an attempt.
+			rs.mu.Lock()
+			if e := rs.m[d.e.target.alarmEventID]; e != nil {
+				e.attempts--
+				e.last = d.e.last
+			}
+			rs.mu.Unlock()
+		}
 	}
 }
 
 // checkStall runs on the subject's chain, so the server reads it makes
-// never hold up the poller's step.
+// never hold up the poller's step. A check that fails before any record is
+// tried again (see stallRetry).
 func (p *Poller) checkStall(ctx context.Context, src StallSource, v StallVerifier, t stallTarget, r delivery.Recipient) {
 	window, err := src.AlarmWindow(ctx)
 	if err != nil || window <= 0 {
-		// Without the window nothing is judged: no verdict, and the next
-		// pass reads it again.
+		// Without the window nothing is judged: no verdict.
 		p.log("stall-check-failed", "", "", "", "reading the App's alarm window failed: "+diagnostic(err))
+		p.stallFailed(t)
 		return
 	}
 	exempt, err := src.StallExempt(ctx, t.workerID)
 	if err != nil {
 		// Unknown standing: nothing typed, no verdict.
 		p.log("stall-check-failed", "", "", "", "reading the worker's standing failed: "+diagnostic(err))
+		p.stallFailed(t)
 		return
 	}
-	res, err := v.VerifyStall(ctx, delivery.StallCheck{AlarmEventID: t.alarmEventID, Window: window, Exempt: exempt}, r)
+	res, err := v.VerifyStall(ctx, delivery.StallCheck{AlarmEventID: t.alarmEventID, Window: window, Exempt: exempt, Standing: src}, r)
 	if err != nil {
 		p.log("stall-check-failed", "", "", "", "verifying a stall alarm failed: "+diagnostic(err))
+		if errors.Is(err, delivery.ErrStallUnconfirmed) {
+			// SENDING is recorded: never retried.
+			p.stallSettled(t)
+			return
+		}
+		p.stallFailed(t)
 		return
 	}
+	p.stallSettled(t)
 	if res.Repeat {
 		return
 	}

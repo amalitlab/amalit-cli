@@ -204,3 +204,18 @@ func TestARecordedCheckIsNeverRetried3951(t *testing.T) {
 		})
 	}
 }
+
+// The five minutes count from the first pass that no longer carries the
+// alarm: an alarm back on the page starts them again.
+func TestTheFiveMinutesRestartWhenTheAlarmIsDueAgain3951(t *testing.T) {
+	r := newRetryRig(t, lockHeld, lockHeld, woken)
+	r.firstPass(t)
+	r.later(t, 10*time.Second)
+	r.clock = r.clock.Add(4 * time.Minute)
+	r.ws.page = WakePage{Wakes: []delivery.Wake{alarmWake("id-iris", "ev-1", 0, "stall.no-progress", "id-iris")}}
+	step(t, r.p)
+	r.later(t, 2*time.Minute)
+	if r.v.n() != 3 {
+		t.Fatalf("verified %d times, want the retry after the alarm was due again", r.v.n())
+	}
+}

@@ -26,9 +26,9 @@ func (f *fakeStanding) StallExempt(context.Context, string) (bool, error) {
 	return f.exempt, f.err
 }
 
-func (h *harness) verifyStallWith(alarm string, s StallStanding) (StallResult, error) {
+func (h *harness) verifyStallWith(s StallStanding) (StallResult, error) {
 	h.t.Helper()
-	return h.d.VerifyStall(context.Background(), StallCheck{AlarmEventID: alarm, Window: stallWindow, Standing: s}, h.r)
+	return h.d.VerifyStall(context.Background(), StallCheck{AlarmEventID: "alarm-1", Window: stallWindow, Standing: s}, h.r)
 }
 
 // The process behind the handle is replaced after the first screen read:
@@ -58,7 +58,7 @@ func TestStallWorkerPausedAfterTheFirstStandingReadTypesNothing3951(t *testing.T
 	h := newHarness(t)
 	h.quietFor(30 * time.Minute)
 	st := &fakeStanding{exempt: true}
-	res, err := h.verifyStallWith("alarm-1", st)
+	res, err := h.verifyStallWith(st)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestStallWorkerPausedAfterTheFirstStandingReadTypesNothing3951(t *testing.T
 func TestStallStandingReadFailingTypesNothingAndRecordsNothing3951(t *testing.T) {
 	h := newHarness(t)
 	h.quietFor(30 * time.Minute)
-	_, err := h.verifyStallWith("alarm-1", &fakeStanding{err: errors.New("server down")})
+	_, err := h.verifyStallWith(&fakeStanding{err: errors.New("server down")})
 	if err == nil {
 		t.Fatal("want the read's error")
 	}
@@ -104,7 +104,7 @@ func TestStallStandingReadIsBeforeTheSendingRecordAndTheFinalReads3951(t *testin
 			t.Errorf("at the standing read: %d listings, %d screen reads; want 1 and 1", lists, h.orca.reads["term_j"])
 		}
 	}
-	res, err := h.verifyStallWith("alarm-1", st)
+	res, err := h.verifyStallWith(st)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestStallStandingIsNotReadAgainForARecentlyActiveWorker3951(t *testing.T) {
 	h := newHarness(t)
 	h.quietFor(time.Minute)
 	st := &fakeStanding{}
-	res, err := h.verifyStallWith("alarm-1", st)
+	res, err := h.verifyStallWith(st)
 	if err != nil {
 		t.Fatal(err)
 	}

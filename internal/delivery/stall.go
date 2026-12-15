@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -205,7 +206,7 @@ func (d *Deliverer) VerifyStall(ctx context.Context, c StallCheck, r Recipient) 
 	})
 	if err != nil {
 		// Locked by another delivery, or no lock: nothing read, nothing
-		// recorded. The next pass checks it again.
+		// recorded. The host poller tries the check again (hadron-cli#3951).
 		return StallResult{}, err
 	}
 	if verr == nil && d.Emit != nil {
@@ -283,6 +284,21 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	if idle <= c.Window {
 		return record(StallNotStalled, max(idle, 0), term.Handle)
 	}
+	// The worker's standing is read again here, after the idle check and
+	// before the SENDING record and the final screen read and listing: a
+	// server call after those would reopen the gap in which a person can
+	// start typing (cor:agt:100:05). A worker paused after THIS read can
+	// still be woken; no order of reads closes that. A failed read types
+	// nothing and records nothing, so the check can be tried again.
+	if c.Standing != nil {
+		exempt, err := c.Standing.StallExempt(ctx, r.WorkerID)
+		if err != nil {
+			return StallResult{}, err
+		}
+		if exempt {
+			return record(StallSkippedExempt, 0, "")
+		}
+	}
 	if !stillOwner() || ctx.Err() != nil {
 		return StallResult{}, errors.New("the delivery lock was lost before the wake was sent")
 	}
@@ -300,7 +316,10 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, r, ev)
 	// A terminal not found comes back as the zero value, which never has
 	// the handle checked, so the one comparison covers both.
-	if term2.Handle != term.Handle {
+	// The process behind the handle must be the one first listed too: a
+	// replacement between the first two listings would have the line typed
+	// into a process this check never judged (hadron-cli#3951).
+	if term2.Handle != term.Handle || term2.IncarnationID != term.IncarnationID {
 		return record(StallHeldUnknown, idle, term.Handle)
 	}
 	if v, ok := stallScreenVerdict(sc2, family2, d.Now()); !ok {
@@ -327,9 +346,9 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 		return record(StallNotStalled, max(idle3, 0), term.Handle)
 	}
 	if !stillOwner() || ctx.Err() != nil {
-		// Nothing was typed, and SENDING stays: the next pass reads it as
-		// unconfirmed and types nothing.
-		return StallResult{}, errors.New("the delivery lock was lost before the wake was sent")
+		// Nothing was typed, and SENDING stays: a later check reads it as
+		// unconfirmed and types nothing, so this one is never retried.
+		return StallResult{}, fmt.Errorf("the delivery lock was lost before the wake was sent: %w", ErrStallUnconfirmed)
 	}
 	fin := context.WithoutCancel(ctx)
 	rc := d.Orca.Send(fin, term.Handle, StallWakeText, orcaterm.SendOptions{})
