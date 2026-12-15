@@ -74,6 +74,9 @@ const health1181Registrations = `{"data":{"hostRegistrations":[{"hostId":"own","
 // health1181WorkerExtra is extra YAML lines for the fixture worker (tests set and reset it).
 var health1181WorkerExtra string
 
+// health1181Seed, when set, writes more into the fixture's state directory.
+var health1181Seed func(dir string)
+
 func health1181RunFixture(t *testing.T, wire string, statusCode int, jsonMode bool, registrations, status, state string) (string, int, map[string]any, error) {
 	if registrations == "" {
 		registrations = health1181Registrations
@@ -147,6 +150,9 @@ func health1181RunFixture(t *testing.T, wire string, statusCode int, jsonMode bo
 		if e := os.WriteFile(filepath.Join(dir, n), []byte(hostyaml.Supervised(s)), 0600); e != nil {
 			t.Fatal(e)
 		}
+	}
+	if health1181Seed != nil {
+		health1181Seed(dir)
 	}
 	cfg := fmt.Sprintf("server: %q\napp: hrn:app:test:team\nkey_file: key\nstate_file: state.json\nworktrees_root: %q\nworkers:\n  w1:\n    family: codex\n    launch: [fake]\n    worktrees: [iris]\n%s", srv.URL, dir, health1181WorkerExtra)
 	path := filepath.Join(dir, "host.yaml")

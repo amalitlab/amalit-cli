@@ -2,8 +2,8 @@ package delivery
 
 // cli#3902: when a line is held on an unrecognized screen, the row that could
 // not be matched is kept on this host, so the hold can be diagnosed after the
-// screen has moved on. The row is screen text: it goes into this one owner-only
-// file and nowhere else, never into an event, a report or a log.
+// screen has moved on. The row is screen text: it goes into this one file,
+// mode 0600, and nowhere else, never into an event, a report or a log.
 
 import (
 	"encoding/json"
@@ -15,12 +15,25 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gofrs/flock"
+
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
 )
 
 // UnrecognizedFile is the record's name under <state>/delivery.
 const UnrecognizedFile = "unrecognized.json"
+
+// A write goes through a temporary named unrecognizedTemp*, and holds
+// unrecognizedLock, beside the record, for as long as that temporary exists
+// (cli#3917). So a temporary seen by the lock's holder has no writer: it is
+// what a killed one left, and holds screen text.
+const (
+	unrecognizedTemp = ".unrecognized-"
+	unrecognizedLock = "unrecognized.lock"
+)
+
+var errUnrecognizedBusy = errors.New("another writer holds the unrecognized-row lock")
 
 // UnrecognizedEntry is one worker's last unrecognized episode. Row is screen
 // text, clipped by orcaterm.UnmatchedLine.
@@ -45,6 +58,8 @@ type Unrecognized struct {
 
 	mu  sync.Mutex
 	eps map[string]*unrecognizedEpisode
+
+	beforeRename func() // test seam: a writer that is mid-write
 }
 
 type unrecognizedEpisode struct {
@@ -87,10 +102,76 @@ func (u *Unrecognized) end(workerID string) {
 	delete(u.eps, workerID)
 }
 
-// write replaces one worker's entry by atomic rename, leaving the others. A
+// SweepUnrecognized removes the temporaries killed writers left under
+// stateDir. It never waits and never removes one a running writer holds: with
+// the lock taken it leaves them all, and that writer's own write sweeps.
+// Failures are dropped, as a failed write is.
+func SweepUnrecognized(stateDir string) {
+	dir := filepath.Join(stateDir, "delivery")
+	// Look first, so a directory with nothing to remove gains no lock file.
+	if len(unrecognizedTemps(dir)) == 0 {
+		return
+	}
+	release, err := lockUnrecognized(dir)
+	if err != nil {
+		return
+	}
+	defer release()
+	removeUnrecognizedTemps(dir)
+}
+
+func lockUnrecognized(dir string) (func(), error) {
+	lk := flock.New(filepath.Join(dir, unrecognizedLock))
+	ok, err := lk.TryLock()
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, errUnrecognizedBusy
+	}
+	return func() { _ = lk.Unlock() }, nil
+}
+
+// unrecognizedTemps lists the temporaries in dir: regular files only.
+func unrecognizedTemps(dir string) []string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if e.Type().IsRegular() && strings.HasPrefix(e.Name(), unrecognizedTemp) {
+			out = append(out, filepath.Join(dir, e.Name()))
+		}
+	}
+	return out
+}
+
+// removeUnrecognizedTemps is for the lock's holder only.
+func removeUnrecognizedTemps(dir string) {
+	for _, p := range unrecognizedTemps(dir) {
+		_ = os.Remove(p)
+	}
+}
+
+// write replaces one worker's entry by atomic rename, leaving the others, and
+// removes abandoned temporaries. While another writer holds the lock it fails
+// at once, and the next pass tries again. A
 // file that cannot be read is left alone, so no other worker's entry is lost;
 // one that does not parse is replaced.
 func (u *Unrecognized) write(e UnrecognizedEntry) error {
+	dir := filepath.Dir(u.Path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	// Held over the read too: two writers would otherwise each drop the
+	// other's entry.
+	release, err := lockUnrecognized(dir)
+	if err != nil {
+		return err
+	}
+	defer release()
+	removeUnrecognizedTemps(dir)
 	doc := unrecognizedDoc{}
 	old, err := os.ReadFile(u.Path)
 	switch {
@@ -108,11 +189,7 @@ func (u *Unrecognized) write(e UnrecognizedEntry) error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(u.Path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".unrecognized-*")
+	tmp, err := os.CreateTemp(dir, unrecognizedTemp+"*")
 	if err != nil {
 		return err
 	}
@@ -131,6 +208,9 @@ func (u *Unrecognized) write(e UnrecognizedEntry) error {
 	}
 	if err := tmp.Close(); err != nil {
 		return err
+	}
+	if u.beforeRename != nil {
+		u.beforeRename()
 	}
 	return os.Rename(tmp.Name(), u.Path)
 }

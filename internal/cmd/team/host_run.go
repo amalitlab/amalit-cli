@@ -273,10 +273,20 @@ func loadHostPoller(ctx context.Context, f *cmdutil.Factory, path string) (*host
 	return cfg, key, &hostServer{client: client, app: cfg.App, serverURL: key.Server}, nil
 }
 
+// sweepHostState removes, as a run of this host starts, what a killed run left
+// of screen text in its state directory (cli#3917). It runs whether or not
+// delivery is on.
+func sweepHostState(cfg *hostpoller.Config) {
+	if cfg.StateFile != "" {
+		delivery.SweepUnrecognized(cfg.DeliveryStateDir())
+	}
+}
+
 // newConfigPoller is `host run --config`'s poller: it scrubs from a launched agent every key hostkey named.
 func newConfigPoller(cfg *hostpoller.Config, srv *hostServer, state *hostpoller.State, key hostkey.Key, emit func(hostpoller.Event)) *hostpoller.Poller {
 	p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key.Value, emit)
 	p.SetScrubKeys(key.Scrub)
+	sweepHostState(cfg)
 	return p
 }
 
@@ -680,9 +690,13 @@ status shows it as UNREPORTED.
 When a delivery is held, or deferred as busy, on a screen that "hadron orca
 terminal status" reads as unrecognized, the row it could not match (at most 80
 characters of screen text) is kept in delivery/unrecognized.json beside the
-state file, readable by its owner only (mode 0600): one entry per worker, the
-last such episode, still there after the hold ends. This command puts the row
+state file: one entry per worker, the last such episode, still there after the
+hold ends. The file has mode 0600, readable by its owner only on Linux and
+macOS; on Windows that mode sets no ACL, so no owner-only access is set and
+the file has the permissions its directory gives it. This command puts the row
 nowhere else: not in its output, its status or anything it sends the server.
+A run killed while writing can leave a .unrecognized-* copy beside the file;
+the next start of this host, or the next write, removes it.
 
 A single message longer than 131,071 bytes of UTF-8 cannot be typed (orca
 terminal send carries text as one argument). It fails as too-long-to-type,
