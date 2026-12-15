@@ -19,7 +19,7 @@ const (
 	unusableHint3929 = "; a key may have been issued and was not stored: if so, revoke it on the portal's API keys page"
 	// hostile3929 carries what a misbehaving server could put in a value: an
 	// escape sequence, a line of its own, a bidi override, and far too much.
-	hostile3929 = "denied\x1b[31m\r\nhadron: signed in‮\u009b " + " "
+	hostile3929 = "denied\x1b[31m\r\nhadron: signed in\u202e\u009b " + "\u2028"
 )
 
 func long3929() string { return hostile3929 + strings.Repeat("é", 4000) + "TAIL" }
@@ -129,7 +129,7 @@ func TestRefusedScopeIsOneShortLine3929(t *testing.T) {
 	t.Run("long, multi-line", func(t *testing.T) {
 		// Newlines between JSON tokens are structural; U+202E and U+2028 sit
 		// raw inside the string.
-		msg := refuse(t, "[\"mcp\",\n\r\n\"‮ "+strings.Repeat("é", 4000)+"TAIL\"]")
+		msg := refuse(t, "[\"mcp\",\n\r\n\"\u202e\u2028"+strings.Repeat("é", 4000)+"TAIL\"]")
 		oneLine3929(t, msg)
 		if !strings.Contains(msg, `granted OAuth scope ["mcp",`) {
 			t.Errorf("the start of the scope is gone: %.120q", msg)
