@@ -44,8 +44,11 @@ type movePlatform struct {
 	live     bool
 	trees    []string // the target registration's worktrees
 	terminal string   // source status; "" is dark, "silent" is no source report
-	offline  bool     // the target host has not checked in
-	reports  int
+	// leftTab: the source's sweep cannot tell the stopped agent's tab from a
+	// locked agent (hadron-cli#3903).
+	leftTab func() bool
+	offline bool // the target host has not checked in
+	reports int
 	// failAssigns is how many assign writes the server refuses first.
 	failAssigns int
 	// loseAssigns is how many assign writes take effect but lose their reply.
@@ -186,6 +189,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				host = "m1"
 			case "idle":
 				status, reason = "idle", "null"
+			}
+			if p.leftTab != nil && p.leftTab() {
+				status, reason = "locked", `"unrecognized"`
 			}
 			// Under staffing source SERVER any host, one with a host.yaml too,
 			// loses an unassigned worker from its registration at its next
@@ -452,6 +458,12 @@ type moveProcs struct {
 	stopped         []string
 	launched        []hostpoller.OrcaLaunchSpec
 	bindAs          func()
+	// left is the screen of the tab the stopped agent left behind, nil when the
+	// tab went with it; leftAgent is the agent Orca still names there.
+	left      []string
+	leftAgent string
+	busyTab   bool     // something besides the shell runs in it
+	closed    []string // terminals the run closed
 }
 
 // stoppedDirs is a copy of stopped, read under the fakes' lock.
@@ -459,6 +471,42 @@ func (p *moveProcs) stoppedDirs() []string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return append([]string(nil), p.stopped...)
+}
+
+// stoppedTab answers Orca's calls once no agent runs in tree.
+func (p *moveProcs) stoppedTab(tree string, argv []string) (orcaterm.Result, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.agents > 0 {
+		return orcaterm.Result{}, false
+	}
+	result := map[string]any{}
+	switch strings.Join(argv[:2], " ") {
+	case "terminal list":
+		terms := []map[string]any{}
+		if p.left != nil && len(p.closed) == 0 {
+			term := map[string]any{"handle": "term_iris", "worktreePath": tree, "connected": true, "writable": true}
+			if p.leftAgent != "" {
+				term["agentIdentity"] = p.leftAgent
+			}
+			terms = append(terms, term)
+		}
+		result["terminals"] = terms
+	case "terminal read":
+		result["terminal"] = map[string]any{"source": "screen", "tail": p.left}
+	case "terminal close":
+		p.closed = append(p.closed, strings.Join(argv[2:], " "))
+	default:
+		return orcaterm.Result{Code: 1}, true
+	}
+	b, _ := json.Marshal(map[string]any{"ok": true, "result": result})
+	return orcaterm.Result{Stdout: string(b)}, true
+}
+
+func (p *moveProcs) closedTabs() []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]string(nil), p.closed...)
 }
 
 func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
@@ -494,8 +542,18 @@ func seamMove(t *testing.T, tree string, screen []string) *moveProcs {
 		}
 		return nil
 	}
+	oshell := hostMoveAtShell
+	t.Cleanup(func() { hostMoveAtShell = oshell })
+	hostMoveAtShell = func(string) (bool, error) { return !p.busyTab, nil }
 	orca := &fakeOrcaRunner{tree: tree, screen: screen}
-	orcaRunner = func(string) orcaterm.Runner { return orca.run }
+	orcaRunner = func(string) orcaterm.Runner {
+		return func(ctx context.Context, argv []string) orcaterm.Result {
+			if r, gone := p.stoppedTab(tree, argv); gone {
+				return r
+			}
+			return orca.run(ctx, argv)
+		}
+	}
 	return p
 }
 

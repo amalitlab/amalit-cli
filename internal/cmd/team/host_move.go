@@ -102,6 +102,8 @@ var (
 	hostMoveAccounts = hostpoller.PlatformAccountLookup
 	hostMovePoll     = 2 * time.Second
 	hostMoveOwners   = hostpoller.WorktreeAgentTerminals
+	// hostMoveAtShell reports whether only its own shell runs in front in a terminal.
+	hostMoveAtShell = func(string) (bool, error) { return false, nil }
 )
 
 type hostMoveOptions struct {
