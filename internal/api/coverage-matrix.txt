@@ -284,7 +284,7 @@ worker  command team worker get
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 389: 359 command, 12 gap, 18 excluded
+[Mutation] 389: 360 command, 11 gap, 18 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -513,7 +513,7 @@ removeAgentTaskBlocker  command team task add-blocker
 removeAgentTeamHost  command team host leave
 removeAgentTickerSubscription  command agent ticker-subscriptions remove
 removeAppMember  command app member remove
-removeEdge  gap #3938
+removeEdge  command edge rm
 removeMemoryFromAgent  command agent memory rm
 removeMemoryMember  command memory member rm
 removeOrgMember  command org member rm

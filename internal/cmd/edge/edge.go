@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
@@ -23,23 +24,31 @@ type edgeDTO struct {
 	SourceLoc  string `json:"sourceLoc"`
 	TargetID   string `json:"targetId"`
 	TargetLoc  string `json:"targetLoc"`
+	// SourceEdgeSetSeq is the source node's edge-set marker as this save's own
+	// transaction left it (hadron-server#6049). A pointer with NO omitempty: 0
+	// is a real marker (nothing recorded before this write) and prints as 0;
+	// null means the server answered null (the edge is held in another memory
+	// than its source's) or predates the field, and tells a client to re-read
+	// the node's edges.
+	SourceEdgeSetSeq *int `json:"sourceEdgeSetSeq"`
 }
 
 // edgeDTOFrom maps a created/updated edge result into the DTO. The mutation
 // projections share the same field set (id, name, loc, isRunnable, priority,
 // source, target).
-func edgeDTOFrom(id string, name *string, loc string, isRunnable *bool, priority int, srcID, srcLoc, tgtID, tgtLoc string) edgeDTO {
+func edgeDTOFrom(e *api.EdgeSaved) edgeDTO {
 	n := ""
-	if name != nil {
-		n = *name
+	if e.Name != nil {
+		n = *e.Name
 	}
 	run := false
-	if isRunnable != nil {
-		run = *isRunnable
+	if e.IsRunnable != nil {
+		run = *e.IsRunnable
 	}
 	return edgeDTO{
-		ID: id, Name: n, Loc: loc, IsRunnable: run, Priority: priority,
-		SourceID: srcID, SourceLoc: srcLoc, TargetID: tgtID, TargetLoc: tgtLoc,
+		ID: e.ID, Name: n, Loc: e.Loc, IsRunnable: run, Priority: e.Priority,
+		SourceID: e.SourceID, SourceLoc: e.SourceLoc, TargetID: e.TargetID, TargetLoc: e.TargetLoc,
+		SourceEdgeSetSeq: e.SourceEdgeSetSeq,
 	}
 }
 

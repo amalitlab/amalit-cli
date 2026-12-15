@@ -122,6 +122,9 @@ func TestNodeGetBatchReadsRevisionsInCappedCalls(t *testing.T) {
 			return
 		}
 		switch body.OperationName {
+		case "NodeEdgeSetSeqs":
+			d, _ := unstubbedDefault(body.OperationName)
+			_, _ = w.Write([]byte(d))
 		case "NodeBatch":
 			_, _ = w.Write([]byte(nodeBatchResult(nodes, "")))
 		case "NodeLiveRevisions":
@@ -429,6 +432,9 @@ func TestNodeGetSplitProbeIsAChangeNotAnOlderServer(t *testing.T) {
 			return
 		}
 		switch body.OperationName {
+		case "NodeEdgeSetSeqs":
+			d, _ := unstubbedDefault(body.OperationName)
+			_, _ = w.Write([]byte(d))
 		case "NodeBatch":
 			_, _ = w.Write([]byte(nodeBatchResult(nodes, "")))
 		case "NodeLiveRevisions":
@@ -485,6 +491,9 @@ func TestNodeGetSplitInBothProbesIsNotAnOlderServer(t *testing.T) {
 			return
 		}
 		switch body.OperationName {
+		case "NodeEdgeSetSeqs":
+			d, _ := unstubbedDefault(body.OperationName)
+			_, _ = w.Write([]byte(d))
 		case "NodeBatch":
 			nodes := []string{}
 			for _, ref := range body.Variables.Refs {

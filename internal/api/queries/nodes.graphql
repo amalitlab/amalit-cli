@@ -1487,3 +1487,135 @@ query NodeRawText($ref: ID!) {
     content(raw: true)
   }
 }
+
+# hadron-cli#3938 (hadron-server#6049): the edge-set marker. These are the
+# CreateEdge / UpdateEdge / DeleteEdge operations with the marker selected, as
+# operations of their own: the plain ones stay for every caller that does not
+# print the marker (spec link, coding preflight, node import), so an older
+# server that lacks the field cannot break them. internal/api/edges.go sends
+# these first and, only on the field-specific validation refusal (nothing ran),
+# the plain one. Same variables and the same selection otherwise.
+mutation CreateEdgeMarked(
+  $sourceRef: ID!
+  $targetRef: ID!
+  $name: String!
+  # @genqlient(omitempty: true)
+  $loc: String
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $isRunnable: Boolean
+  # @genqlient(omitempty: true)
+  $priority: Int
+  # @genqlient(omitempty: true)
+  $condition: JSON
+  # @genqlient(omitempty: true)
+  $data: JSON
+) {
+  createEdge(
+    sourceRef: $sourceRef
+    targetRef: $targetRef
+    name: $name
+    loc: $loc
+    description: $description
+    isRunnable: $isRunnable
+    priority: $priority
+    condition: $condition
+    data: $data
+  ) {
+    id
+    name
+    loc
+    isRunnable
+    priority
+    data
+    sourceEdgeSetSeq
+    source {
+      id
+      loc
+    }
+    target {
+      id
+      loc
+    }
+  }
+}
+
+mutation UpdateEdgeMarked(
+  $edgeId: ID!
+  # @genqlient(omitempty: true)
+  $name: String
+  # @genqlient(omitempty: true)
+  $loc: String
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $isRunnable: Boolean
+  # @genqlient(omitempty: true)
+  $priority: Int
+  # @genqlient(omitempty: true)
+  $condition: JSON
+  # @genqlient(omitempty: true)
+  $data: JSON
+) {
+  updateEdge(
+    edgeRef: $edgeId
+    name: $name
+    loc: $loc
+    description: $description
+    isRunnable: $isRunnable
+    priority: $priority
+    condition: $condition
+    data: $data
+  ) {
+    id
+    name
+    loc
+    isRunnable
+    priority
+    data
+    sourceEdgeSetSeq
+    source {
+      id
+      loc
+    }
+    target {
+      id
+      loc
+    }
+  }
+}
+
+# hadron-server#6049: deleteEdge's door, answering the source node's marker as
+# the delete's own transaction left it (null when the edge was held in another
+# memory than its source's).
+mutation RemoveEdge($edgeId: ID!) {
+  removeEdge(edgeRef: $edgeId) {
+    deleted
+    sourceEdgeSetSeq
+  }
+}
+
+# hadron-server#6049: Node.edgeSetSeq, read by `node get --json` as a query of
+# its own, BEFORE the content read: a marker read first can only be at or below
+# the edges read after it, so a client comparing it with an edge save's marker
+# never takes a stale edge list for a current one. Not selected on GetNode /
+# NodeBatch: those back some thirty commands, and an older server that lacks
+# the field would fail every one of them.
+query NodeEdgeSetSeqs(
+  # @genqlient(omitempty: true)
+  $refs: [ID!]
+  # @genqlient(omitempty: true)
+  $memory: ID
+  # @genqlient(omitempty: true)
+  $locPrefix: String
+) {
+  nodeBatch(refs: $refs, memory: $memory, locPrefix: $locPrefix) {
+    truncated
+    omitted
+    nodes {
+      id
+      edgeSetSeq
+    }
+  }
+}

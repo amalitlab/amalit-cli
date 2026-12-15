@@ -926,7 +926,18 @@ Conventions:
   <node> --name <rel>` creates one (plus optional `--loc`/`--description`/
   `--runnable`); `edge update`/`edge rm` address it by its edge ID (shown by
   `edge list` and in `node get --json`). A nameless edge prints its loc instead.
-  Cross-memory edges are allowed. `edge rm` is permanent and removes only the
+  Cross-memory edges are allowed. **Edge-set marker (cli#3938, server#6049):**
+  `edge create|update|rm --json` carry `sourceEdgeSetSeq` and `node get --json`
+  (single, batch, `--prefix`) carries `edgeSetSeq`: the starting node's edge-set
+  marker. A node read whose `edgeSetSeq` is >= the `sourceEdgeSetSeq` of an edge
+  save reflects it (the CLI reads the marker just before the node, so it can lag,
+  never lead). Every key is always present; `0` is a real marker, `null` means
+  re-read the edges (the edge lives in another memory than its source, an
+  inherited/branch/install view, or the server predates the field, which the CLI
+  answers with the plain operation, only on that field's own validation refusal;
+  never after another error). `edge rm` runs on `removeEdge` and falls back to
+  `deleteEdge` only on that mutation's own validation refusal; its `--json` is
+  `{edge, status, sourceEdgeSetSeq}`. `edge rm` is permanent and removes only the
   link, never a node; `edge update --name` keeps the loc, and `--condition null`
   / `--data null` clear those fields.
 - Destructive / bulk-write commands (`memory rm`, `node rm`, `node merge`,

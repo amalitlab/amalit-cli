@@ -35,7 +35,7 @@ func resolveByURN(t *testing.T, ids map[string]string, responses map[string]stri
 			_, _ = w.Write([]byte(`{"data":{"resolveUrn":{"id":"` + id + `","kind":"node","memoryId":"mem1"}}}`))
 			return
 		}
-		resp, ok := responses[body.OperationName]
+		resp, ok := responses[edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })]
 		if !ok {
 			t.Errorf("unexpected operation %q", body.OperationName)
 			resp = `{"errors":[{"message":"unexpected operation"}]}`
@@ -167,7 +167,7 @@ func TestEdgeUpdateRequiresAField(t *testing.T) {
 
 func TestEdgeRmWithYes(t *testing.T) {
 	gql := resolveByURN(t, nil, map[string]string{
-		"DeleteEdge": `{"data":{"deleteEdge":true}}`,
+		"RemoveEdge": `{"data":{"removeEdge":{"deleted":true,"sourceEdgeSetSeq":7}}}`,
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
