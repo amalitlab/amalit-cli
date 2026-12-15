@@ -276,6 +276,11 @@ the hook with /hooks straight after you run this.`,
   hadron team session install-pii-hook --tool codex --codex-home ~/.codex`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			for name, value := range map[string]string{"tool": tool, "codex-home": codexHome} {
+				if value == "" && cmd.Flags().Changed(name) {
+					return exitcode.Newf(exitcode.Usage, "--%s is empty; give it a value or leave it out. Nothing was changed", name)
+				}
+			}
 			ctx := cmd.Context()
 			b, _, err := readBindingFile(ctx)
 			if err != nil {

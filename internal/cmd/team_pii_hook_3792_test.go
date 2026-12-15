@@ -571,6 +571,15 @@ func TestInstallPIIHookRefusals3792(t *testing.T) {
 	if _, err := installPII(t, srv, "--tool", "codex"); err == nil || !strings.Contains(err.Error(), "inside the Git worktree") {
 		t.Fatalf("a Codex home inside a worktree: %v", err)
 	}
+	// --codex-home="$UNSET" must not fall back to another home.
+	other := t.TempDir()
+	t.Setenv("CODEX_HOME", other)
+	if _, err := installPII(t, srv, "--tool", "codex", "--codex-home", ""); err == nil || !strings.Contains(err.Error(), "--codex-home is empty") {
+		t.Fatalf("an empty --codex-home: %v", err)
+	}
+	if entries, _ := os.ReadDir(other); len(entries) != 0 {
+		t.Fatalf("an empty --codex-home changed $CODEX_HOME: %v", entries)
+	}
 	if _, err := installPII(t, srv, "--tool", "cursor"); err == nil {
 		t.Fatal("an unknown tool was accepted")
 	}
