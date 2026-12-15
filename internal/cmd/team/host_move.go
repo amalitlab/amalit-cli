@@ -177,8 +177,9 @@ the source assignment is run again on the same machine, which kept the report
 it accepted. To give the move up instead, use ` + "`team host unassign <worker> --host <to>`" + `
 and only then ` + "`team worker leave-alone <worker> --off`" + `. A receipt from an
 older hadron, whose source run removed the source assignment itself, is
-refused, naming the steps to go on. A target run that launched the agent but saw no binding in time still prints its --json
-record ("launched": true) before it exits 5.
+refused, naming the steps to go on. A target run that launched the
+agent but saw no binding in time still prints its --json record
+("launched": true) before it exits 5.
 
 JOINED SOURCE (--from run without --config). Such a host's poller sends no
 report for an idle worker, so the first run sends them. This machine must hold
@@ -253,7 +254,7 @@ act on (agent busy or still running, session ended); 6 the prompt was declined, 
 	fl := cmd.Flags()
 	fl.StringVar(&o.from, "from", "", "id of the host the worker leaves (required)")
 	fl.StringVar(&o.to, "to", "", "id of the host the worker moves to (required)")
-	fl.StringVar(&o.config, "config", "", "this machine's host.yaml; leave it out only on a --from host that runs without one")
+	fl.StringVar(&o.config, "config", "", "this machine's host.yaml; leave it out on a host that runs without one")
 	fl.StringVar(&o.workdir, "workdir", "", "worktree name on the target (default: the one it already has there, else the name on the source)")
 	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, where an older hadron's source run removed its assignment")
 	fl.StringVar(&o.repo, "repo", "", "repo to create the target worktree from (source run)")
@@ -419,7 +420,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		}
 		return nil
 	}
-	res, err := hostmove.Target(ctx, move, *receipt, m.targetDeps(*receipt))
+	res, err := hostmove.Target(ctx, move, *receipt, m.targetDeps())
 	dto.Phase, dto.SessionID, dto.Worktree, dto.Launched = "target", res.SessionID, &res.Dir, res.Launched
 	if err != nil {
 		// The agent runs even though it never bound: a --json caller keeps the record.
@@ -890,7 +891,7 @@ func (m *hostMover) sourceUnassigned(code int) error {
 	if m.o.fromWorkdir != "" {
 		tree = m.o.fromWorkdir
 	}
-	return exitcode.Newf(code, "the worker has no assignment on the source host, which can then not report whether its agent still runs; nothing was changed. If the worker already runs on host %s there is nothing to do. If a source run of an older hadron stopped half way, leave the leave-alone mark in place, assign the worker to the source again with `hadron team host assign %s --host %s --workdir %s --family <the-family-it-had-there>%s` (with its model, effort and account profile), and run this again after that host's next check-in",
+	return exitcode.Newf(code, "the worker has no assignment on the source host, which can then not report whether its agent still runs; nothing was changed. If the worker already runs on host %s there is nothing to do. If a source run of an older hadron stopped half way, leave the leave-alone mark in place, assign the worker to the source again with `hadron team host assign %s --host %s --workdir %s --family '<the-family-it-had-there>'%s` (with its model, effort and account profile), and run this again after that host's next check-in",
 		m.o.to, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(tree)), m.scopeFlags())
 }
 
@@ -1103,12 +1104,12 @@ func agentsIdle(ctx context.Context, orca *orcaterm.Client, dir string) ([]strin
 	return handles, nil
 }
 
-func (m *hostMover) targetDeps(r hostmove.Receipt) hostmove.TargetDeps {
+func (m *hostMover) targetDeps() hostmove.TargetDeps {
 	reportDeadline := m.reportClock()
 	d := hostmove.TargetDeps{
 		OldReceiptAdvice: func() string {
 			scope := m.scopeFlags()
-			return fmt.Sprintf(". Make sure no agent of this worker runs on either host, take it off this one with `hadron team host unassign %s --host %s%s`, assign it to the source again with `hadron team host assign %s --host %s --workdir <its-worktree-there> --family <its-family>%s` (with its model, effort and account profile), and run the source step again with this version", m.row.Id, m.o.to, scope, m.row.Id, m.o.from, scope)
+			return fmt.Sprintf(". Make sure no agent of this worker runs on either host, take it off this one with `hadron team host unassign %s --host %s%s`, assign it to the source again with `hadron team host assign %s --host %s --workdir '<its-worktree-there>' --family '<its-family>'%s` (with its model, effort and account profile), and run the source step again with this version", m.row.Id, m.o.to, scope, m.row.Id, m.o.from, scope)
 		},
 		Here: func(context.Context) error {
 			if m.platformTo {

@@ -156,7 +156,7 @@ func TestHostMoveRefusesAnOldReceipt3903(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.Conflict || platform.reports != 0 || len(procs.launched) != 0 || len(platform.writes()) != 0 {
 		t.Fatalf("err %v, %d report reads, launched %d", err, platform.reports, len(procs.launched))
 	}
-	for _, say := range []string{"older hadron", "`hadron team host unassign wkr1 --host m1", "`hadron team host assign wkr1 --host orca1", "run the source step again"} {
+	for _, say := range []string{"older hadron", "`hadron team host unassign wkr1 --host m1", "`hadron team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<its-family>'", "run the source step again"} {
 		if !strings.Contains(err.Error(), say) {
 			t.Errorf("the refusal does not say %q: %v", say, err)
 		}
