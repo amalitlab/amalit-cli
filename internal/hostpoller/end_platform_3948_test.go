@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
 )
@@ -36,17 +37,25 @@ type terms3948 struct {
 	sent    []string
 	handles []string
 	receipt orcaterm.Receipt
+	listErr error
+	noShot  bool
 }
 
 func (f *terms3948) List(context.Context) ([]orcaterm.Terminal, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.listErr != nil {
+		return nil, f.listErr
+	}
 	return append([]orcaterm.Terminal{}, f.terms...), nil
 }
 
 func (f *terms3948) ReadScreen(context.Context, string) *orcaterm.Screen {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.noShot {
+		return nil
+	}
 	return &orcaterm.Screen{Source: orcaterm.SourceScreen, Tail: f.tail}
 }
 
@@ -74,6 +83,7 @@ type source3948 struct {
 	mu    sync.Mutex
 	reads []read3948
 	n     int
+	at    []time.Time
 }
 
 type read3948 struct {
@@ -97,6 +107,7 @@ func (s *source3948) RelaunchWorker(context.Context, string, string) (RelaunchSn
 		r = s.reads[s.n]
 	}
 	s.n++
+	s.at = append(s.at, time.Now())
 	return RelaunchSnapshot{AppID: "app1", HostID: "h1", Workers: r.rows}, r.err
 }
 
@@ -274,7 +285,7 @@ func TestPlatformEndTreatsAnUnknownLifecycleAsLongLived3948(t *testing.T) {
 	for name, read := range map[string]read3948{
 		"the read fails": {err: errors.New("server down")},
 		"no row":         {rows: []RelaunchWorker{}},
-		"no lifecycle":   row3948("", desiredStopped, reasonNoOpenTask, ""),
+		"no lifecycle":   row3948("", desiredStopped, reasonNoOpenTask, "sess1"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEnd3948(t, read)
@@ -408,4 +419,190 @@ func TestAPlatformWorkersDiskTempIsUnderTheHostsStateDirectory3948(t *testing.T)
 	if got, want := c.Workers["w-iris"].DiskTmp, filepath.Join("/state/hosts/orca1", "tmp", "w-iris"); got != want {
 		t.Fatalf("disk temp = %q, want %q", got, want)
 	}
+}
+
+// ---- the fix head's pins (LOCAL F1 F2, BLIND 1-14) ----
+
+var codexIdle3948 = []string{"  Worked for 33s • 16:32", "› Ask Codex to do anything", "  GPT-6-Sol high · ~/orca/workspaces/hadron-cli/iris · Start worker session as Iris", "  ? for shortcuts"}
+
+func (e *end3948) notTyped(t *testing.T, r report, why string) {
+	t.Helper()
+	if got := e.terms.prompts(); len(got) != 0 {
+		t.Fatalf("nothing may be typed (%s): %q", why, got)
+	}
+	if !strings.Contains(r.reason, "not typed") || !strings.Contains(r.reason, why) {
+		t.Errorf("the report says the prompt was not typed and why (%q): %q", why, r.reason)
+	}
+}
+
+// LOCAL F1, BLIND 2: a terminal is typed into only when the worktree's binding names this worker and this session.
+func TestPlatformEndTypesOnlyWhereTheBindingNamesThisWorkerAndSession3948(t *testing.T) {
+	for name, c := range map[string]struct {
+		b   delivery.Binding
+		why string
+	}{
+		"another worker":     {delivery.Binding{WorkerID: "id-other", SessionID: "sess1"}, "another worker"},
+		"another session":    {delivery.Binding{WorkerID: "id-w-iris", SessionID: "sess2"}, "another session"},
+		"no binding":         {delivery.Binding{}, "bound to no worker"},
+		"unreadable":         {delivery.Binding{Unusable: true}, "cannot be read"},
+		"worker, no session": {delivery.Binding{WorkerID: "id-w-iris"}, "another session"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+			e.fx.p.bound = func(string) delivery.Binding { return c.b }
+			e.notTyped(t, e.run(t), c.why)
+		})
+	}
+}
+
+func TestPlatformEndChecksTheBindingAgainJustBeforeTheSend3948(t *testing.T) {
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	calls := 0
+	e.fx.p.bound = func(string) delivery.Binding {
+		calls++
+		if calls >= 2 { // the first read is at the choice; the one before the send finds a replacement
+			return delivery.Binding{WorkerID: "id-w-iris", SessionID: "sess2"}
+		}
+		return delivery.Binding{WorkerID: "id-w-iris", SessionID: "sess1"}
+	}
+	e.notTyped(t, e.run(t), "another session")
+}
+
+func TestPlatformEndTypesOnlyIntoTheWorkersFamily3948(t *testing.T) {
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	fam := "codex"
+	e.terms.terms = []orcaterm.Terminal{{Handle: "term_x", WorktreePath: irisTree3948, AgentIdentity: &fam, Connected: true, Writable: true}}
+	e.terms.tail = codexIdle3948
+	e.notTyped(t, e.run(t), "codex")
+}
+
+func TestPlatformEndTypesOnlyIntoATerminalOfTheWorkersWorktree3948(t *testing.T) {
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.terms.terms = []orcaterm.Terminal{claudeTerm3948("term_a", "/home/u/orca/workspaces/hadron-cli/otto")}
+	e.fx.p.mu.Lock()
+	e.fx.p.agents["id-w-iris"] = &termAgent3948{exitedAgent3301: exitedAgent3301{done: make(chan struct{})}, handle: "term_a"}
+	e.fx.p.mu.Unlock()
+	e.notTyped(t, e.run(t), "not in the worker's worktree")
+}
+
+// BLIND 1: an end for a session that is over, or already replaced, prompts nobody.
+func TestPlatformEndPromptsNoReplacementOrEndedSession3948(t *testing.T) {
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess2"))
+	e.notTyped(t, e.run(t), "another session")
+	e = newEnd3948(t, shortNoTask3948(""))
+	e.notTyped(t, e.run(t), "already ended")
+	e = newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.fx.p.mu.Lock()
+	e.fx.p.agentSessions["id-w-iris"] = "old-session"
+	e.fx.p.mu.Unlock()
+	e.notTyped(t, e.run(t), "another session")
+	e = newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.op.Args = map[string]any{}
+	e.notTyped(t, e.run(t), "names no session")
+}
+
+// LOCAL F2 (ruled): an untyped prompt's wait is the full wait even if the agent exits during it.
+func TestAnUntypedPromptsWaitSurvivesTheAgentsExit3948(t *testing.T) {
+	e := newEnd3948(t, shortNoTask3948("sess1"), shortNoTask3948("sess1"))
+	e.terms.tail = claudeBusy3948
+	c := *e.fx.p.config()
+	ws := map[string]WorkerConfig{}
+	for k, v := range c.Workers {
+		ws[k] = v
+	}
+	w := ws["w-iris"]
+	w.StopWait = "250ms"
+	ws["w-iris"] = w
+	c.Workers = ws
+	e.fx.p.live.Store(&c)
+	a := &termAgent3948{exitedAgent3301: exitedAgent3301{done: make(chan struct{})}, handle: "term_1"}
+	e.fx.p.mu.Lock()
+	e.fx.p.agents["id-w-iris"] = a
+	e.fx.p.mu.Unlock()
+	go func() { time.Sleep(30 * time.Millisecond); close(a.done) }()
+	e.run(t)
+	if e.took < 240*time.Millisecond {
+		t.Fatalf("the agent's exit ended an untyped prompt's wait after %s", e.took)
+	}
+	if e.src.count() != 2 {
+		t.Errorf("one read before the wait and one after it: %d", e.src.count())
+	}
+}
+
+func TestTheFreshReadComesAfterTheWait3948(t *testing.T) {
+	e := newEnd3948(t, shortNoTask3948("sess1"), shortNoTask3948("sess1"))
+	e.terms.tail = claudeBusy3948
+	c := *e.fx.p.config()
+	ws := map[string]WorkerConfig{}
+	for k, v := range c.Workers {
+		ws[k] = v
+	}
+	w := ws["w-iris"]
+	w.StopWait = "250ms"
+	ws["w-iris"] = w
+	c.Workers = ws
+	e.fx.p.live.Store(&c)
+	e.run(t)
+	if len(e.src.at) != 2 || e.src.at[1].Sub(e.src.at[0]) < 240*time.Millisecond {
+		t.Fatalf("the second read came %v after the first", e.src.at)
+	}
+}
+
+// BLIND 3, 4, 7: the stop needs STOPPED, a session that is the one named, and a lifecycle the platform does not hold.
+func TestPlatformEndStopNeedsADesiredStopAndANamedSession3948(t *testing.T) {
+	e := newEnd3948(t, shortNoTask3948("sess1"), row3948(lifecycleShortLived, desiredRunning, reasonNoOpenTask, "sess1"))
+	if r := e.run(t); e.stops() != 0 || !strings.Contains(r.reason, "left running") {
+		t.Fatalf("SHORT_LIVED, RUNNING, NO_OPEN_TASK is contradictory and stops nothing: %+v stops=%d", r, e.stops())
+	}
+	e = newEnd3948(t, shortNoTask3948("sess1"), row3948(lifecycleShortLived, "", reasonNoOpenTask, "sess1"))
+	if e.run(t); e.stops() != 0 {
+		t.Fatalf("a null desired state stops nothing")
+	}
+	e = newEnd3948(t, shortNoTask3948("sess1"), shortNoTask3948("sess1"))
+	e.op.Args = map[string]any{}
+	if e.run(t); e.stops() != 0 {
+		t.Fatalf("an end that names no session cannot be tied to the open one: nothing is stopped")
+	}
+}
+
+func TestPlatformEndTreatsASweepOffWorkerLikeALeaveAloneOne3948(t *testing.T) {
+	e := newEnd3948(t, row3948(lifecycleShortLived, "", string(gen.DesiredStateReasonSweepOff), "sess1"))
+	r := e.run(t)
+	if e.stops() != 0 || e.took < 280*time.Millisecond || !strings.Contains(r.reason, "SWEEP_OFF") {
+		t.Fatalf("the platform holds it: no stop, the long wait, and the report says why: %+v stops=%d took=%s", r, e.stops(), e.took)
+	}
+}
+
+// BLIND 5, 6: the report says what was seen of the session, and not more.
+func TestPlatformEndReportsWhatItSawOfTheSession3948(t *testing.T) {
+	e := newEnd3948(t, shortNoTask3948("sess1"), row3948(lifecycleShortLived, desiredRunning, reasonHoldsTask, "sess2"))
+	if r := e.run(t); !strings.Contains(r.reason, "another open session") || strings.Contains(r.reason, "did not end within") {
+		t.Errorf("a replacement session is reported as one, even when it holds a task: %q", r.reason)
+	}
+	e = newEnd3948(t, shortNoTask3948("sess1"), read3948{err: errors.New("server down")})
+	if r := e.run(t); !strings.Contains(r.reason, "could not be verified") || strings.Contains(r.reason, "did not end within") {
+		t.Errorf("an unread session is not reported as one that did not end: %q", r.reason)
+	}
+}
+
+// BLIND 8, 12: the terminal paths that type nothing, each with its cause.
+func TestPlatformEndTerminalFailuresTypeNothingAndSayWhy3948(t *testing.T) {
+	long := row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1")
+	e := newEnd3948(t, long)
+	e.terms.listErr = errors.New("orca exploded")
+	e.notTyped(t, e.run(t), "orca exploded")
+	e = newEnd3948(t, long)
+	e.terms.noShot = true
+	e.notTyped(t, e.run(t), "locked")
+	e = newEnd3948(t, long)
+	e.terms.terms = []orcaterm.Terminal{claudeTerm3948("term_a", irisTree3948), claudeTerm3948("term_b", irisTree3948)}
+	e.notTyped(t, e.run(t), "2 terminals")
+	e = newEnd3948(t, long)
+	e.fx.p.mu.Lock()
+	e.fx.p.agents["id-w-iris"] = &termAgent3948{exitedAgent3301: exitedAgent3301{done: make(chan struct{})}, handle: "term_gone"}
+	e.fx.p.mu.Unlock()
+	e.notTyped(t, e.run(t), "not in Orca's list")
+	e = newEnd3948(t, long)
+	e.fx.p.endTerm = nil
+	e.notTyped(t, e.run(t), "no Orca terminal client")
 }
