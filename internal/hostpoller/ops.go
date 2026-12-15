@@ -630,6 +630,10 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		wait = 0
 		reason = "the worker was not asked to end its session" + note
 	}
+	if platform {
+		// Nothing has read the session yet: no claim about it until a fresh read does (zero waits included).
+		reason = fmt.Sprintf("the host did not read whether the session ended within %s%s", wait, note)
+	}
 	var done <-chan struct{}
 	if agent != nil {
 		done = agent.Done()

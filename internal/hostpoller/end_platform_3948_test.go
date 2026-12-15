@@ -42,6 +42,8 @@ type terms3948 struct {
 	// incarnations, when set, is the process id each successive List reports for every terminal.
 	incarnations []string
 	lists        int
+	// afterFirst, when set, mutates every terminal from the second List on.
+	afterFirst func(*orcaterm.Terminal)
 }
 
 func (f *terms3948) List(context.Context) ([]orcaterm.Terminal, error) {
@@ -55,6 +57,11 @@ func (f *terms3948) List(context.Context) ([]orcaterm.Terminal, error) {
 		inc := f.incarnations[min(f.lists, len(f.incarnations)-1)]
 		for i := range out {
 			out[i].IncarnationID = inc
+		}
+	}
+	if f.afterFirst != nil && f.lists >= 1 {
+		for i := range out {
+			f.afterFirst(&out[i])
 		}
 	}
 	f.lists++
@@ -86,7 +93,7 @@ func (f *terms3948) prompts() []string {
 
 func claudeTerm3948(handle, tree string) orcaterm.Terminal {
 	fam := "claude"
-	return orcaterm.Terminal{Handle: handle, WorktreePath: tree, AgentIdentity: &fam, Connected: true, Writable: true}
+	return orcaterm.Terminal{Handle: handle, WorktreePath: tree, AgentIdentity: &fam, Connected: true, Writable: true, IncarnationID: "inc-1"}
 }
 
 // source3948 answers each read of the worker's desired row in turn, the last one for every read after.
@@ -502,7 +509,7 @@ func TestPlatformEndChecksTheBindingAgainJustBeforeTheSend3948(t *testing.T) {
 func TestPlatformEndTypesOnlyIntoTheWorkersFamily3948(t *testing.T) {
 	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
 	fam := "codex"
-	e.terms.terms = []orcaterm.Terminal{{Handle: "term_1", WorktreePath: irisTree3948, AgentIdentity: &fam, Connected: true, Writable: true}}
+	e.terms.terms = []orcaterm.Terminal{{Handle: "term_1", WorktreePath: irisTree3948, AgentIdentity: &fam, Connected: true, Writable: true, IncarnationID: "inc-1"}}
 	e.terms.tail = codexIdle3948
 	e.notTyped(t, e.run(t), "codex")
 }
@@ -676,5 +683,26 @@ func TestPlatformEndReportsNoSessionOutcomeItDidNotRead3948(t *testing.T) {
 	e = newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
 	if r := e.run(t); strings.Contains(r.reason, "did not end") || !strings.Contains(r.reason, "did not read whether") {
 		t.Errorf("%q", r.reason)
+	}
+}
+
+func TestPlatformEndTypesNothingWhenOrcaReportsNoIncarnation3948(t *testing.T) {
+	// two absent ids compare equal, so absence is refused outright (#3964 LOCAL F1)
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.terms.incarnations = []string{"", ""}
+	e.notTyped(t, e.run(t), "no process incarnation")
+}
+
+func TestPlatformEndTypesNothingWhenTheSecondListingChangedTheTerminal3948(t *testing.T) {
+	// same incarnation, but the second listing shows another family or a read-only terminal (#3964 BLIND P2)
+	for name, mutate := range map[string]func(*orcaterm.Terminal){
+		"family":   func(tm *orcaterm.Terminal) { f := "codex"; tm.AgentIdentity = &f },
+		"writable": func(tm *orcaterm.Terminal) { tm.Writable = false },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+			e.terms.afterFirst = mutate
+			e.notTyped(t, e.run(t), "changed while it was being checked")
+		})
 	}
 }

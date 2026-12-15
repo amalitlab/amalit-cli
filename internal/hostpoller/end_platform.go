@@ -130,7 +130,7 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	}
 	// idle judges the terminal's screen now; the prompt is typed only when it reads idle, in the worker's
 	// family, twice: at the choice and again just before the send.
-	idle := func() (string, bool) {
+	idle := func(term orcaterm.Terminal) (string, bool) {
 		obs := orcaterm.Classify(term, p.endTerm.ReadScreen(ctx, term.Handle), p.now())
 		if obs.Status != ts.Idle {
 			why := "the terminal is " + string(obs.Status)
@@ -144,7 +144,12 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 		}
 		return "", true
 	}
-	if why, ok := idle(); !ok {
+	// Orca's incarnation id is the only thing that names the process behind a handle: without one a
+	// replacement behind the same handle cannot be told from the launched agent, so nothing is typed.
+	if term.IncarnationID == "" {
+		return not("Orca reports no process incarnation for the terminal, so a replacement behind its handle could not be excluded")
+	}
+	if why, ok := idle(term); !ok {
 		return not(why)
 	}
 	// Just before the send: the same terminal (Orca's incarnation of its process unchanged), idle again, and
@@ -153,10 +158,11 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	if why != "" {
 		return not(why)
 	}
-	if again.IncarnationID != term.IncarnationID || again.Connected != term.Connected {
+	if again.IncarnationID == "" || again.IncarnationID != term.IncarnationID || again.Connected != term.Connected ||
+		again.Writable != term.Writable || again.WorktreePath != term.WorktreePath || !sameIdentity(again.AgentIdentity, term.AgentIdentity) {
 		return not("the process behind the terminal changed while it was being checked")
 	}
-	if why, ok := idle(); !ok {
+	if why, ok := idle(again); !ok {
 		return not(why)
 	}
 	if ok, why := p.endBinding(dir, op.WorkerID, session); !ok {
@@ -305,3 +311,11 @@ func (p *Poller) endStopDecision(ctx context.Context, workerID, session string) 
 
 // EndPromptEnabled reports whether the built-in end prompt has its terminal client (EnableEndPrompt).
 func (p *Poller) EndPromptEnabled() bool { return p.endTerm != nil }
+
+// sameIdentity compares two agent identities as Orca printed them (nil is "none").
+func sameIdentity(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
