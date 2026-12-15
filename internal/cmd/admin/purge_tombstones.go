@@ -65,8 +65,13 @@ func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeRepor
 	if apply {
 		verify = "; the apply's outcome is unknown, so verify before retrying"
 	}
+	audit := ""
+	if apply && r.AuditId != nil && strings.TrimSpace(*r.AuditId) != "" {
+		// An apply that wrote an audit row must never lose its id with the report.
+		audit = fmt.Sprintf(" (the apply wrote audit %s)", output.SafeCell(*r.AuditId))
+	}
 	bad := func(why string) (purgeReportDTO, error) {
-		return purgeReportDTO{}, exitcode.Newf(exitcode.Error, "the server's purge report is inconsistent (%s); not reporting it%s", why, verify)
+		return purgeReportDTO{}, exitcode.Newf(exitcode.Error, "the server's purge report is inconsistent (%s); not reporting it%s%s", why, audit, verify)
 	}
 	if r.Applied != apply {
 		return bad(fmt.Sprintf("applied=%t for a request with apply=%t", r.Applied, apply))
@@ -257,6 +262,9 @@ an error, never success; after an apply, verify before retrying.`,
 			}
 			// A dry run that shows a refused Agent is not a clean answer: the
 			// same names with --apply would be refused whole.
+			if n := distinctCount(args); len(report.Targets) < n {
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: %d Agents were named but %d reported: refs that name the same Agent (an id and its URN) are merged into one target\n", n, len(report.Targets))
+			}
 			var refused []string
 			for _, t := range report.Targets {
 				if !t.Purgeable {
@@ -271,6 +279,14 @@ an error, never success; after an apply, verify before retrying.`,
 	}
 	cmd.Flags().BoolVar(&apply, "apply", false, "Delete for real (default is a dry run that removes nothing)")
 	return cmd
+}
+
+func distinctCount(refs []string) int {
+	seen := map[string]bool{}
+	for _, r := range refs {
+		seen[r] = true
+	}
+	return len(seen)
 }
 
 func purgeRefused(r api.AgentPurgeRefusal) error {

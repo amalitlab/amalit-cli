@@ -34,19 +34,21 @@ func report3557(applied bool, audit string) string {
 }
 
 type run3557 struct {
-	out  string
-	err  error
-	vars map[string]any
+	out, errOut string
+	err         error
+	vars        map[string]any
 }
 
 func exec3557(t *testing.T, resp string, args ...string) run3557 {
 	t.Helper()
 	gql, calls := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": resp})
 	f, out := testFactory(t)
+	errOut := &strings.Builder{}
+	f.IOStreams.ErrOut = errOut
 	root := NewRootCmd(f)
 	root.SetArgs(append(append([]string{"admin", "purge-tombstones"}, args...), "--server", gql.URL))
 	err := root.Execute()
-	r := run3557{out: out.String(), err: err}
+	r := run3557{out: out.String(), errOut: errOut.String(), err: err}
 	if raw, ok := calls["PurgeDeletedAgents"]; ok {
 		var v struct {
 			Input map[string]any `json:"input"`
@@ -234,6 +236,9 @@ func TestPurgeTombstonesIdAndURNOfOneAgentReportOnce3557(t *testing.T) {
 		if r.err != nil || r.out == "" {
 			t.Errorf("apply=%v: a valid one-target report for two names was refused: %v", apply, r.err)
 		}
+		if !strings.Contains(r.errOut, "2 Agents were named but 1 reported") || !strings.Contains(r.errOut, "same Agent") {
+			t.Errorf("apply=%v: no note on stderr about the merged refs: %q", apply, r.errOut)
+		}
 	}
 }
 
@@ -250,19 +255,20 @@ func TestPurgeTombstonesInconsistentReportIsNotSuccess3557(t *testing.T) {
 		args []string
 		want string
 	}{
-		"apply answered as dry run":     {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, []string{"--apply"}, "verify before retrying"},
-		"dry run answered as applied":   {clean3557(true, `"aud1"`), nil, "applied=true"},
-		"no targets":                    {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, nil, "no targets"},
-		"applied with a blank audit id": {clean3557(true, `"  "`), []string{"--apply"}, "audit id"},
-		"applied without an audit id":   {clean3557(true, "null"), []string{"--apply"}, "audit id"},
-		"null removal count":            {strings.Replace(clean3557(false, "null"), `"removes":[{"kind":"AGENT","count":1}]`, `"removes":[null]`, 1), nil, "null removal count"},
-		"applied with a refused target": {strings.Replace(clean3557(true, `"aud1"`), `"purgeable":true,"blockers":[]`, `"purgeable":false,"blockers":[{"kind":"WORKER","count":1}]`, 1), []string{"--apply"}, "refused target"},
-		"an unrelated target":           {strings.Replace(clean3557(false, "null"), `"ref":"hrn:agent:acme.com:gone"`, `"ref":"hrn:agent:acme.com:other"`, 1), nil, "not asked for"},
-		"a target reported twice":       {strings.Replace(clean3557(false, "null"), `"targets":[`, `"targets":[`+firstTarget3557+`,`, 1), nil, "twice"},
-		"purgeable with blockers":       {strings.Replace(clean3557(false, "null"), `"blockers":[]`, `"blockers":[{"kind":"WORKER","count":1}]`, 1), nil, "contradicts"},
-		"blocked with no blockers":      {strings.Replace(clean3557(false, "null"), `"purgeable":true`, `"purgeable":false`, 1), nil, "contradicts"},
-		"empty removal kind":            {strings.Replace(clean3557(false, "null"), `"kind":"AGENT"`, `"kind":" "`, 1), nil, "no kind"},
-		"negative removal count":        {strings.Replace(clean3557(false, "null"), `"count":1`, `"count":-1`, 1), nil, "negative"},
+		"apply answered as dry run":                   {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, []string{"--apply"}, "verify before retrying"},
+		"dry run answered as applied":                 {clean3557(true, `"aud1"`), nil, "applied=true"},
+		"no targets":                                  {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, nil, "no targets"},
+		"applied but contradicted keeps the audit id": {strings.Replace(clean3557(true, `"aud-keep\u001b[31m"`), `"purgeable":true,"blockers":[]`, `"purgeable":true,"blockers":[{"kind":"WORKER","count":1}]`, 1), []string{"--apply"}, "audit aud-keep"},
+		"applied with a blank audit id":               {clean3557(true, `"  "`), []string{"--apply"}, "audit id"},
+		"applied without an audit id":                 {clean3557(true, "null"), []string{"--apply"}, "audit id"},
+		"null removal count":                          {strings.Replace(clean3557(false, "null"), `"removes":[{"kind":"AGENT","count":1}]`, `"removes":[null]`, 1), nil, "null removal count"},
+		"applied with a refused target":               {strings.Replace(clean3557(true, `"aud1"`), `"purgeable":true,"blockers":[]`, `"purgeable":false,"blockers":[{"kind":"WORKER","count":1}]`, 1), []string{"--apply"}, "refused target"},
+		"an unrelated target":                         {strings.Replace(clean3557(false, "null"), `"ref":"hrn:agent:acme.com:gone"`, `"ref":"hrn:agent:acme.com:other"`, 1), nil, "not asked for"},
+		"a target reported twice":                     {strings.Replace(clean3557(false, "null"), `"targets":[`, `"targets":[`+firstTarget3557+`,`, 1), nil, "twice"},
+		"purgeable with blockers":                     {strings.Replace(clean3557(false, "null"), `"blockers":[]`, `"blockers":[{"kind":"WORKER","count":1}]`, 1), nil, "contradicts"},
+		"blocked with no blockers":                    {strings.Replace(clean3557(false, "null"), `"purgeable":true`, `"purgeable":false`, 1), nil, "contradicts"},
+		"empty removal kind":                          {strings.Replace(clean3557(false, "null"), `"kind":"AGENT"`, `"kind":" "`, 1), nil, "no kind"},
+		"negative removal count":                      {strings.Replace(clean3557(false, "null"), `"count":1`, `"count":-1`, 1), nil, "negative"},
 	}
 	for name, c := range cases {
 		refs := []string{"hrn:agent:acme.com:gone"}
@@ -271,7 +277,7 @@ func TestPurgeTombstonesInconsistentReportIsNotSuccess3557(t *testing.T) {
 			c.args = nil
 		}
 		r := exec3557(t, c.resp, append(refs, c.args...)...)
-		if r.err == nil || exitCodeFor(r.err) != 1 || !strings.Contains(r.err.Error(), c.want) || r.out != "" {
+		if r.err == nil || exitCodeFor(r.err) != 1 || !strings.Contains(r.err.Error(), c.want) || strings.Contains(r.err.Error(), "\x1b") || r.out != "" {
 			t.Errorf("%s: exit=%d err=%v out=%q", name, exitCodeFor(r.err), r.err, r.out)
 		}
 	}
@@ -354,13 +360,13 @@ func TestPurgeTombstonesRefusalDetailsMalformed3557(t *testing.T) {
 }
 
 func TestPurgeTombstonesWriteFailureAfterApplyIsReported3557(t *testing.T) {
-	gql, _ := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": clean3557(true, `"aud1"`)})
+	gql, _ := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": clean3557(true, `"aud1\u001b[31m"`)})
 	f, _ := testFactory(t)
 	f.IOStreams.Out = failingWriter3557{}
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"admin", "purge-tombstones", "hrn:agent:acme.com:gone", "--apply", "--server", gql.URL})
 	err := root.Execute()
-	if err == nil || exitCodeFor(err) == 0 || !strings.Contains(err.Error(), "WAS applied") || !strings.Contains(err.Error(), "aud1") {
+	if err == nil || exitCodeFor(err) == 0 || !strings.Contains(err.Error(), "WAS applied") || !strings.Contains(err.Error(), "aud1") || strings.Contains(err.Error(), "\x1b") {
 		t.Fatalf("a failed write after an apply must be reported with the audit id: %v", err)
 	}
 }
