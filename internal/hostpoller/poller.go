@@ -185,6 +185,8 @@ type Event struct {
 
 // Poller is one host's loop.
 type Poller struct {
+	// endTerm types the built-in end prompt on a platform host (hadron-cli#3948).
+	endTerm EndTerminals
 	// orcaFacts and orcaCreate serve a platform worktree.create (SetOrcaWorktrees, hadron-cli#3237).
 	orcaFacts  OrcaWorktreeFacts
 	orcaCreate orcaterm.Runner
