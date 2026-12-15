@@ -334,3 +334,32 @@ func TestResetContextOverrideClearedOnEarlyReturns6368(t *testing.T) {
 		})
 	}
 }
+
+// Ways out BEFORE RunE count too: a flag that fails to parse, or a stray argument, after --no-terminal-check must
+// not leave the override set for the next, normal run of a reused instance.
+func TestResetContextOverrideClearedOnParseAndArgErrors6368(t *testing.T) {
+	for name, bad := range map[string][]string{
+		"unknown flag": {"--no-such-flag"},
+		"stray arg":    {"stray"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bindWorktree(t)
+			ot := &ownTerminal{res: input(tp.InputDraft, nil)}
+			signals := hostRun(t, ot)
+			url, _ := shedServer(t, nil)
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			run := func(args ...string) error {
+				root.SetArgs(append([]string{"team", "session", "reset-context", "--server", url, "--json"}, args...))
+				return root.Execute()
+			}
+			if err := run(append([]string{"--no-terminal-check"}, bad...)...); err == nil || exitCodeFor(err) != exitcode.Usage {
+				t.Fatalf("the bad invocation is a usage error (exit 2), got %v", err)
+			}
+			err := run()
+			if err == nil || exitCodeFor(err) != exitcode.Conflict || ot.reads != 1 || *signals != 0 {
+				t.Fatalf("the next, normal run must read the terminal and refuse the draft: %v reads %d signals %d", err, ot.reads, *signals)
+			}
+		})
+	}
+}

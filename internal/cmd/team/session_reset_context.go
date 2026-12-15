@@ -179,7 +179,13 @@ checked again just before the helper runs. A refused helper is not run:
 Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5).`,
 		Example: `  # reset with your own narrative carried into the checkpoint
   hadron team session reset-context --note-file reset-notes.md --json`,
-		Args: cobra.NoArgs,
+		Args: func(cmd *cobra.Command, args []string) error {
+			err := cobra.NoArgs(cmd, args)
+			if err != nil {
+				noTerminalCheck = false // a refused argument list is a way out too: the override never outlives it
+			}
+			return err
+		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			defer func() { noTerminalCheck = false }() // the override is for this run only, never a reused instance's next
 			o.transcriptEmpty = cmd.Flags().Changed("transcript") && strings.TrimSpace(o.transcript) == ""
@@ -213,6 +219,10 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			return runResetContext(cmd.Context(), f, *o)
 		},
 	}
+	cmd.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
+		noTerminalCheck = false // a flag that fails to parse is a way out too: the override never outlives it
+		return err
+	})
 	fl := cmd.Flags()
 	fl.BoolVar(&noTerminalCheck, "no-terminal-check", false, "skip the check that nobody is typing in this worker's terminal (use only when sure nobody is there)")
 	fl.StringVar(&o.transcript, "transcript", "", "append the tail of this host transcript file to the node (opt-in; NOT scrubbed)")
