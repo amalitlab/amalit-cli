@@ -31,8 +31,14 @@ func TestHostMoveConfigSourceWithNoAssignmentKeepsItsAdvice3845(t *testing.T) {
 	m.bind(t)
 	seamMove(t, m.tree, stepIdle)
 	_, err := runMove(t, p.serve(t).URL, "--config", m.config, "--yes")
-	if exitcode.FromError(err) != exitcode.NotFound || !strings.Contains(err.Error(), "name the source worktree with --from-workdir") || strings.Contains(err.Error(), "leave-alone") {
+	if exitcode.FromError(err) != exitcode.NotFound || strings.Contains(err.Error(), "--off") {
 		t.Fatalf("err %v", err)
+	}
+	// An unquoted <...> pasted into a shell is a redirection.
+	for _, want := range []string{"the worker has no assignment on the source host", "leave the leave-alone mark in place", "`hadron team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<the-family-it-had-there>' --app app1"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in: %v", want, err)
+		}
 	}
 }
 

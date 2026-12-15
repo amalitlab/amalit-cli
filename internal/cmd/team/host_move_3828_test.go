@@ -22,11 +22,8 @@ func ownSettings() map[string]any {
 // source run got before giving up with nothing stopped.
 func TestHostMoveKeepsTheTargetsOwnSettings3828(t *testing.T) {
 	for name, set := range map[string]func(*movePlatform){
-		"the unassign is refused": func(p *movePlatform) { p.refuseUnassign = true },
-		"the source goes deaf after the unassign": func(p *movePlatform) {
-			p.deafAfterUnassign = true
-		},
-		"the run succeeds": func(*movePlatform) {},
+		"the hold does not stop the source": func(p *movePlatform) { p.ignoresHold = true },
+		"the run succeeds":                  func(*movePlatform) {},
 	} {
 		t.Run("config source, "+name, func(t *testing.T) {
 			p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
@@ -89,7 +86,7 @@ func TestHostMoveKeepsTheTargetsOwnSettings3828(t *testing.T) {
 			}
 			want["workdir"] = "repo/other"
 			p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
-				rows: map[string]map[string]any{"m1": own}, live: true, trees: []string{"repo/other"}, refuseUnassign: c.refused}
+				rows: map[string]map[string]any{"m1": own}, live: true, trees: []string{"repo/other"}, ignoresHold: c.refused}
 			m := newMoveMachine(t)
 			m.bind(t)
 			seamMove(t, m.tree, stepIdle)
@@ -204,36 +201,6 @@ func TestHostMoveHelpStatesTheClearingWindow3828(t *testing.T) {
 	}
 }
 
-// A repeat run after the unassign has only the target's record, whose family is
-// the target's own: the advice to give up the move does not offer it as the
-// source's.
-func TestHostMoveDoesNotCallTheTargetsFamilyTheSources3828(t *testing.T) {
-	p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
-		rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
-	m := newMoveMachine(t)
-	m.bind(t)
-	seamMove(t, m.tree, stepIdle)
-	url := p.serve(t).URL
-	args := []string{"--config", m.config, "--report-timeout", "50ms", "--yes"}
-	_, err := runMove(t, url, args...)
-	if err == nil || !strings.Contains(err.Error(), "--workdir repo/iris --family claude") {
-		t.Fatalf("the source was read, so its family is printed: %v", err)
-	}
-	_, err = runMove(t, url, append(args, "--from-workdir", "repo/iris")...)
-	if err == nil {
-		t.Fatalf("the repeat run succeeded (%s)", p.log())
-	}
-	msg := err.Error()
-	for _, want := range []string{"--workdir repo/iris", "--family '<the-family-it-had-on-the-source>'", "it had there"} {
-		if !strings.Contains(msg, want) {
-			t.Errorf("missing %q in: %s", want, msg)
-		}
-	}
-	if strings.Contains(msg, "codex") {
-		t.Errorf("offers the target's family: %s", msg)
-	}
-}
-
 // Another server is named only for this host and App: a credential stored for a
 // different one still reads as none held.
 func TestHostMoveHoldsNoCredentialForAnotherHostOrApp3828(t *testing.T) {
@@ -274,7 +241,7 @@ func TestHostMoveKeepsTheMarkWhenNoAssignmentIsLeft3828(t *testing.T) {
 			t.Fatalf("err %v held %t (%s)", err, p.held, p.log())
 		}
 		msg := err.Error()
-		for _, want := range []string{"was removed while this run was under way", "stays marked leave-alone", restore, "--from-workdir repo/iris"} {
+		for _, want := range []string{"was removed while this run was under way", "stays marked leave-alone", restore} {
 			if !strings.Contains(msg, want) {
 				t.Errorf("missing %q in: %s", want, msg)
 			}
@@ -285,33 +252,6 @@ func TestHostMoveKeepsTheMarkWhenNoAssignmentIsLeft3828(t *testing.T) {
 			}
 		}
 	}
-	// An earlier run unassigned the source and did not stop its agent.
-	t.Run("a repeat run", func(t *testing.T) {
-		p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
-			rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}, deafAfterUnassign: true}
-		m := newMoveMachine(t)
-		m.bind(t)
-		procs := seamMove(t, m.tree, stepIdle)
-		url := p.serve(t).URL
-		args := []string{"--config", m.config, "--report-timeout", "50ms", "--yes"}
-		if _, err := runMove(t, url, args...); err == nil || p.assigned["orca1"] || !p.held {
-			t.Fatalf("setup: err %v (%s)", err, p.log())
-		}
-		p.deafAfterUnassign, p.terminal = false, ""
-		p.markReads = 0 // the next run has its own preflight
-		p.onHold = func() { p.assigned["m1"] = false }
-		args = append(args, "--from-workdir", "repo/iris")
-		_, err := runMove(t, url, args...)
-		check(t, p, err)
-		if len(procs.stopped) != 0 {
-			t.Errorf("stopped %v", procs.stopped)
-		}
-		// What the message says to do finishes the move.
-		p.onHold, p.assigned["m1"] = nil, true
-		if _, err := runMove(t, url, args...); err != nil || p.held || len(procs.stopped) != 1 {
-			t.Errorf("err %v held %t stopped %v (%s)", err, p.held, procs.stopped, p.log())
-		}
-	})
 	t.Run("both removed during the run", func(t *testing.T) {
 		p := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true},
 			rows: map[string]map[string]any{"m1": ownSettings()}, live: true, trees: []string{"repo/iris"}}

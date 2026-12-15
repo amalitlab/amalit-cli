@@ -39,10 +39,9 @@ func TestHostMoveRefusesWhileAnotherHostHoldsTheWorker3835(t *testing.T) {
 				}
 				return w.run(append(args, "--yes")...)
 			}
-			// The first run, to m1, ends with m1 assigned and held: the source's
-			// unassign is refused (config), or the hold did not stop the source
-			// and the undo was refused (joined).
-			w.platform.refuseUnassign, w.platform.ignoresHold = true, c.joined
+			// The first run, to m1, ends with m1 assigned and held: the hold did
+			// not stop the source and the undo was refused.
+			w.platform.refuseUnassign, w.platform.ignoresHold = true, true
 			if _, err := move(); err == nil || !w.platform.held || !w.platform.assigned["m1"] {
 				t.Fatalf("the first run was to fail with m1 assigned and held: %v (%s)", err, w.platform.log())
 			}
@@ -99,10 +98,9 @@ func TestHostMoveRefusesWhileAnotherHostHoldsTheWorker3835(t *testing.T) {
 func TestHostMoveRefusalRestoresARemovedSource3835(t *testing.T) {
 	w := newBackWorld(t)
 	w.platform.joined, w.platform.others = false, []string{"m2"}
-	w.platform.deafAfterUnassign = true
-	if _, err := w.run("--config", w.source.config, "--yes", "--report-timeout", "50ms"); err == nil || w.platform.assigned["orca1"] || !w.platform.held {
-		t.Fatalf("the first run was to fail after the unassign: %v (%s)", err, w.platform.log())
-	}
+	// As an older hadron's source run left it when it failed after the unassign.
+	w.platform.assigned["orca1"], w.platform.assigned["m1"] = false, true
+	w.platform.held, w.platform.heldReason = true, "held by `team host move` off host orca1 to host m1 for session s1 (hadron-cli#3826); the source run clears it once the agent is stopped"
 	before := len(w.platform.writes())
 	_, err := w.run("--config", w.source.config, "--to", "m2", "--from-workdir", "repo/iris", "--yes")
 	if exitcode.FromError(err) != exitcode.Conflict {

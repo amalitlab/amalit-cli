@@ -30,3 +30,24 @@ func MovedLaunchSpec(c *Config, ref, workerID, server, dir string) (OrcaLaunchSp
 	spec.Prompt = movedPrompt(ref)
 	return spec, nil
 }
+
+// MovedPlatformLaunchSpec is MovedLaunchSpec on a host that takes its workers
+// from the platform (hadron-cli#3903): c is the config its poll builds, the
+// profile is the worker's assignment there and the account is resolved through
+// lookup, as that host's own relaunch resolves it.
+func MovedPlatformLaunchSpec(c *Config, lookup AccountLookup, workerID, server, dir string) (OrcaLaunchSpec, error) {
+	w, ok := c.Worker(workerID)
+	if !ok || w.Profile == nil {
+		return OrcaLaunchSpec{}, fmt.Errorf("the worker has no assignment on this host")
+	}
+	prof, account, _, err := AssignmentProfiles{Get: func() *Config { return c }, Lookup: lookup}.Profile(workerID)
+	if err != nil {
+		return OrcaLaunchSpec{}, err
+	}
+	spec, err := orcaProfileLaunchSpec(workerID, launchedFor{WorkerID: workerID, Server: server}, w, dir, "", "", prof, account, Bind{})
+	if err != nil {
+		return OrcaLaunchSpec{}, err
+	}
+	spec.Prompt = movedPrompt(workerID)
+	return spec, nil
+}
