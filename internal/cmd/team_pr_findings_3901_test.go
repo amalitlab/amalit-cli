@@ -36,6 +36,22 @@ const (
 	seatTwo3901 = `{"id":"s2","handle":"AT0.7.2","result":{"findings":{"total":6}},"findingDispositions":{"total":0}}`
 )
 
+// prReadyReplies3901 is what a `pr` fake serves: the operation under test and, for the two verbs
+// that may make them, the two further reads, answering that no seat finding is undisposed.
+func prReadyReplies3901(op, reply string) map[string]string {
+	replies := map[string]string{op: reply}
+	if op == "PRReady" || op == "PRReadiness" {
+		replies["PRBuildTask"], replies["PRUndisposedSeats"] = buildReply3901, noneReply3901
+	}
+	return replies
+}
+
+func prBindingReplies3901(op, reply string) map[string]string {
+	replies := prReadyReplies3901(op, reply)
+	replies["TeamAppIdentity"] = teamAppIdentityJSON
+	return replies
+}
+
 type run3901 struct {
 	out   string
 	calls map[string][]map[string]any
@@ -256,5 +272,26 @@ func TestPRFreezeReceiptHasNoFindingsKey3901(t *testing.T) {
 	}
 	if strings.Contains(got.out, "undisposedFindings") || len(got.calls) != 1 {
 		t.Fatalf("%s %v", got.out, got.calls)
+	}
+}
+
+// A task whose findings were all disposed between the list's filter and its totals is not named.
+func TestPRReadinessSkipsATaskDisposedMeanwhile3901(t *testing.T) {
+	done := `{"id":"s3","handle":"AT0.7.3","result":{"findings":{"total":2}},"findingDispositions":{"total":2}}`
+	one := `{"id":"s4","handle":"AT0.7.4","result":{"findings":{"total":1}},"findingDispositions":{"total":0}}`
+	replies := map[string][]string{"PRReadiness": {readyReply3901}, "PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(false, done, one)}}
+	got := runPR3901(t, replies, readinessArgs3901()...)
+	lines := noticeLines3901(got.out)
+	if got.err != nil || len(lines) != 1 || !strings.Contains(lines[0], "1 seat finding has no disposition, on AT0.7.4 ") || strings.Contains(got.out, "AT0.7.3") {
+		t.Fatalf("%v %q", got.err, got.out)
+	}
+}
+
+// An empty page that claims more remain cannot advance: it is refused at once, not asked again.
+func TestPRReadinessDoesNotRepeatAnEmptyPage3901(t *testing.T) {
+	replies := map[string][]string{"PRReadiness": {readyReply3901}, "PRBuildTask": {buildReply3901}, "PRUndisposedSeats": {seatPage3901(true)}}
+	got := runPR3901(t, replies, readinessArgs3901()...)
+	if got.err != nil || len(got.calls["PRUndisposedSeats"]) != 1 {
+		t.Fatalf("%v %d requests", got.err, len(got.calls["PRUndisposedSeats"]))
 	}
 }

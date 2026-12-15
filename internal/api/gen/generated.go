@@ -84686,6 +84686,35 @@ func (v *OwnerLimitsResponse) GetOwnerLimits() []*OwnerLimitsOwnerLimitsOwnerLim
 	return v.OwnerLimits
 }
 
+// PRBuildTaskAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type PRBuildTaskAgentTask struct {
+	Id    string `json:"id"`
+	AppId string `json:"appId"`
+}
+
+// GetId returns PRBuildTaskAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *PRBuildTaskAgentTask) GetId() string { return v.Id }
+
+// GetAppId returns PRBuildTaskAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *PRBuildTaskAgentTask) GetAppId() string { return v.AppId }
+
+// PRBuildTaskResponse is returned by PRBuildTask on success.
+type PRBuildTaskResponse struct {
+	// #1705 — one agent task, or null when it does not exist or the caller may
+	// not read it (no existence oracle). Readers: the App's participants, workers
+	// acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTask *PRBuildTaskAgentTask `json:"agentTask"`
+}
+
+// GetAgentTask returns PRBuildTaskResponse.AgentTask, and is useful for accessing the field via an interface.
+func (v *PRBuildTaskResponse) GetAgentTask() *PRBuildTaskAgentTask { return v.AgentTask }
+
 // PRFreezeFreezePullRequestHeadPrProtocolResult includes the requested fields of the GraphQL type PrProtocolResult.
 // The GraphQL type's documentation follows.
 //
@@ -85121,6 +85150,121 @@ type PRSeatResponse struct {
 // GetAssignReviewSeat returns PRSeatResponse.AssignReviewSeat, and is useful for accessing the field via an interface.
 func (v *PRSeatResponse) GetAssignReviewSeat() *PRSeatAssignReviewSeatPrProtocolResult {
 	return v.AssignReviewSeat
+}
+
+// PRUndisposedSeatsAgentTasksPageAgentTaskPage includes the requested fields of the GraphQL type AgentTaskPage.
+// The GraphQL type's documentation follows.
+//
+// #2212 A3 — one page of an App's agent tasks, counted over the same filter and read gate.
+type PRUndisposedSeatsAgentTasksPageAgentTaskPage struct {
+	HasMore bool                                                          `json:"hasMore"`
+	Items   []*PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask `json:"items"`
+}
+
+// GetHasMore returns PRUndisposedSeatsAgentTasksPageAgentTaskPage.HasMore, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns PRUndisposedSeatsAgentTasksPageAgentTaskPage.Items, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPage) GetItems() []*PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask {
+	return v.Items
+}
+
+// PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask struct {
+	Id string `json:"id"`
+	// The short handle of this task, for example "AT3.405": its project (AT3, a top-level task counted per App) and its
+	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
+	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
+	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
+	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
+	Handle string `json:"handle"`
+	// Set only on a finished task.
+	Result *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResult `json:"result"`
+	// #2663: dispositions beside the result, same readers; default20/max200/limit0 count-only (hrn:node:hadronmemory.com:specs:cor:agt:050:30).
+	FindingDispositions *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage `json:"findingDispositions"`
+}
+
+// GetId returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask) GetId() string { return v.Id }
+
+// GetHandle returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask) GetHandle() string {
+	return v.Handle
+}
+
+// GetResult returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask) GetResult() *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResult {
+	return v.Result
+}
+
+// GetFindingDispositions returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask.FindingDispositions, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask) GetFindingDispositions() *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage {
+	return v.FindingDispositions
+}
+
+// PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage includes the requested fields of the GraphQL type AgentTaskFindingDispositionPage.
+// The GraphQL type's documentation follows.
+//
+// #2663: current dispositions, ordered by finding order, capped pages.
+type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage struct {
+	Total int `json:"total"`
+}
+
+// GetTotal returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage.Total, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage) GetTotal() int {
+	return v.Total
+}
+
+// PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResult includes the requested fields of the GraphQL type AgentTaskResult.
+// The GraphQL type's documentation follows.
+//
+// A finished task's result (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
+type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResult struct {
+	// #2662: immutable result findings; default 20, max 200, limit 0 count-only; same readers as this result.
+	Findings *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage `json:"findings"`
+}
+
+// GetFindings returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResult.Findings, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResult) GetFindings() *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage {
+	return v.Findings
+}
+
+// PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage includes the requested fields of the GraphQL type AgentTaskFindingPage.
+// The GraphQL type's documentation follows.
+//
+// #2662: findings in supplied order, capped pages (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage struct {
+	Total int `json:"total"`
+}
+
+// GetTotal returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage.Total, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage) GetTotal() int {
+	return v.Total
+}
+
+// PRUndisposedSeatsResponse is returned by PRUndisposedSeats on success.
+type PRUndisposedSeatsResponse struct {
+	// #2212 A3 (hrn:node:hadronmemory.com:specs:cor:api:120:04): agentTasks as a page. The filters are agentTasks' own (one
+	// shared filter), and the order is the same (newest first, then id); only the paging differs, as below. total counts the tasks the same filter matches,
+	// never a task the caller cannot read: the App read gate (hrn:node:hadronmemory.com:specs:cor:agt:050:21) runs first, and
+	// an App you do not participate in answers APP_NOT_FOUND exactly like an absent one, never an empty page. hasMore is
+	// whether tasks remain past this page; pass offset + items length to continue. limit defaults to 20, 0 returns only total,
+	// and over 200 is served as 200. Unlike agentTasks, an externalIds batch with no limit is not widened to 200: it pages at
+	// 20 like any filter, and hasMore says whether more of the batch remains.
+	// items and total are read in one snapshot, so total and hasMore always describe the rows served.
+	AgentTasksPage *PRUndisposedSeatsAgentTasksPageAgentTaskPage `json:"agentTasksPage"`
+}
+
+// GetAgentTasksPage returns PRUndisposedSeatsResponse.AgentTasksPage, and is useful for accessing the field via an interface.
+func (v *PRUndisposedSeatsResponse) GetAgentTasksPage() *PRUndisposedSeatsAgentTasksPageAgentTaskPage {
+	return v.AgentTasksPage
 }
 
 // PRVerdictRecordReviewVerdictPrProtocolResult includes the requested fields of the GraphQL type PrProtocolResult.
@@ -152094,6 +152238,14 @@ func (v *__OwnerLimitsInput) GetOrgRef() *string { return v.OrgRef }
 // GetUserRef returns __OwnerLimitsInput.UserRef, and is useful for accessing the field via an interface.
 func (v *__OwnerLimitsInput) GetUserRef() *string { return v.UserRef }
 
+// __PRBuildTaskInput is used internally by genqlient
+type __PRBuildTaskInput struct {
+	TaskRef string `json:"taskRef"`
+}
+
+// GetTaskRef returns __PRBuildTaskInput.TaskRef, and is useful for accessing the field via an interface.
+func (v *__PRBuildTaskInput) GetTaskRef() string { return v.TaskRef }
+
 // __PRFreezeInput is used internally by genqlient
 type __PRFreezeInput struct {
 	TaskRef string `json:"taskRef"`
@@ -152161,6 +152313,26 @@ func (v *__PRSeatInput) GetHead() string { return v.Head }
 
 // GetSupersedes returns __PRSeatInput.Supersedes, and is useful for accessing the field via an interface.
 func (v *__PRSeatInput) GetSupersedes() *string { return v.Supersedes }
+
+// __PRUndisposedSeatsInput is used internally by genqlient
+type __PRUndisposedSeatsInput struct {
+	AppRef        string `json:"appRef"`
+	ParentTaskRef string `json:"parentTaskRef"`
+	Limit         int    `json:"limit"`
+	Offset        int    `json:"offset"`
+}
+
+// GetAppRef returns __PRUndisposedSeatsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__PRUndisposedSeatsInput) GetAppRef() string { return v.AppRef }
+
+// GetParentTaskRef returns __PRUndisposedSeatsInput.ParentTaskRef, and is useful for accessing the field via an interface.
+func (v *__PRUndisposedSeatsInput) GetParentTaskRef() string { return v.ParentTaskRef }
+
+// GetLimit returns __PRUndisposedSeatsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__PRUndisposedSeatsInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __PRUndisposedSeatsInput.Offset, and is useful for accessing the field via an interface.
+func (v *__PRUndisposedSeatsInput) GetOffset() int { return v.Offset }
 
 // __PRVerdictInput is used internally by genqlient
 type __PRVerdictInput struct {
@@ -191563,6 +191735,46 @@ func OwnerLimits(
 	return data_, err_
 }
 
+// The query executed by PRBuildTask.
+const PRBuildTask_Operation = `
+query PRBuildTask ($taskRef: ID!) {
+	agentTask(ref: $taskRef) {
+		id
+		appId
+	}
+}
+`
+
+// hadron-cli#3901: after a READY answer, `coding pr readiness` and `pr ready` count the seat
+// findings of the build task that have no disposition. A notice, never a gate. PRBuildTask names
+// the build task's App and id; PRUndisposedSeats pages its direct children that hold such a
+// finding. `limit: 0` asks each connection for its total only, and a task's undisposed count is
+// findings.total minus findingDispositions.total (one current disposition per finding).
+func PRBuildTask(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskRef string,
+) (data_ *PRBuildTaskResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PRBuildTask",
+		Query:  PRBuildTask_Operation,
+		Variables: &__PRBuildTaskInput{
+			TaskRef: taskRef,
+		},
+	}
+
+	data_ = &PRBuildTaskResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by PRFreeze.
 const PRFreeze_Operation = `
 mutation PRFreeze ($taskRef: ID!, $head: String!) {
@@ -191797,6 +192009,58 @@ func PRSeat(
 	}
 
 	data_ = &PRSeatResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by PRUndisposedSeats.
+const PRUndisposedSeats_Operation = `
+query PRUndisposedSeats ($appRef: ID!, $parentTaskRef: ID!, $limit: Int!, $offset: Int!) {
+	agentTasksPage(appRef: $appRef, parentTaskRef: $parentTaskRef, unresolvedFindings: true, limit: $limit, offset: $offset) {
+		hasMore
+		items {
+			id
+			handle
+			result {
+				findings(limit: 0) {
+					total
+				}
+			}
+			findingDispositions(limit: 0) {
+				total
+			}
+		}
+	}
+}
+`
+
+func PRUndisposedSeats(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	parentTaskRef string,
+	limit int,
+	offset int,
+) (data_ *PRUndisposedSeatsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PRUndisposedSeats",
+		Query:  PRUndisposedSeats_Operation,
+		Variables: &__PRUndisposedSeatsInput{
+			AppRef:        appRef,
+			ParentTaskRef: parentTaskRef,
+			Limit:         limit,
+			Offset:        offset,
+		},
+	}
+
+	data_ = &PRUndisposedSeatsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
