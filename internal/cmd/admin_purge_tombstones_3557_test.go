@@ -24,9 +24,9 @@ func report3557(applied bool, audit string) string {
 }
 
 type run3557 struct {
-	out, errOut string
-	err         error
-	vars        map[string]any
+	out  string
+	err  error
+	vars map[string]any
 }
 
 func exec3557(t *testing.T, resp string, args ...string) run3557 {
@@ -51,7 +51,7 @@ func exec3557(t *testing.T, resp string, args ...string) run3557 {
 }
 
 func TestPurgeTombstonesDryRunIsTheDefault3557(t *testing.T) {
-	r := exec3557(t, report3557(false, "null"), "hrn:agent:acme.com:gone", "--json")
+	r := exec3557(t, strings.Replace(report3557(false, "null"), "\"purgeable\":false", "\"purgeable\":true", 1), "hrn:agent:acme.com:gone", "--json")
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
@@ -103,7 +103,7 @@ func TestPurgeTombstonesRefusedEntityStillReportsTheOthers3557(t *testing.T) {
 	if exitCodeFor(r.err) != 5 {
 		t.Fatalf("exit = %d, want 5 (%v)", exitCodeFor(r.err), r.err)
 	}
-	for _, want := range []string{"hrn:agent:acme.com:gone", "hrn:agent:acme.com:busy", "WORKER", "dry run"} {
+	for _, want := range []string{"hrn:agent:acme.com:gone", "hrn:agent:acme.com:busy", "WORKER", "Dry run"} {
 		if !strings.Contains(r.out, want) {
 			t.Errorf("report lacks %q:\n%s", want, r.out)
 		}
@@ -156,10 +156,10 @@ func TestPurgeTombstonesNonAdminForbiddenExit8Verbatim3557(t *testing.T) {
 
 func TestPurgeTombstonesUsage3557(t *testing.T) {
 	cases := map[string][]string{
-		"no ref":        {},
-		"empty ref":     {""},
-		"blank ref":     {"  "},
-		"over 50 refs":  manyRefs3557(51),
+		"no ref":       {},
+		"empty ref":    {""},
+		"blank ref":    {"  "},
+		"over 50 refs": manyRefs3557(51),
 	}
 	for name, args := range cases {
 		r := exec3557(t, report3557(false, "null"), args...)

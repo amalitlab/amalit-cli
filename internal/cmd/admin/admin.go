@@ -20,18 +20,20 @@ import (
 func NewCmdAdmin(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "admin <command>",
-		Short: "Audit reads for organization and platform admins",
+		Short: "Audit reads and the tombstone purge for admins",
 		Long: `Audit surfaces for admins.
 
-  impersonation   the audit record of admin-impersonation sessions
+  impersonation     the audit record of admin-impersonation sessions
+  purge-tombstones  permanently remove soft-deleted Agents (platform admin; dry run by default)
 
-Starting or stopping an impersonation is hadron auth impersonate; this group
-only reads the record of them. The server decides who may read what: an
+Starting or stopping an impersonation is hadron auth impersonate; the
+impersonation commands only read the record of them. The server decides who may read what: an
 organization ADMIN/OWNER for that organization, a platform admin for any.`,
 		Example: `  hadron admin impersonation list --org acme.com
   hadron admin impersonation get 01a18cf6400b7fcc8d2f51e7401c55c1`,
 	}
 	cmd.AddCommand(newCmdImpersonation(f))
+	cmd.AddCommand(newCmdPurgeTombstones(f))
 	return cmd
 }
 

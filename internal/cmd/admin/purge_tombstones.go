@@ -1,0 +1,240 @@
+package admin
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/output"
+)
+
+// maxPurgeRefs is the server's cap on one purgeDeletedAgents call (1 to 50).
+const maxPurgeRefs = 50
+
+type purgeCountDTO struct {
+	Kind  string `json:"kind"`
+	Count int    `json:"count"`
+}
+
+type purgeTargetDTO struct {
+	Ref             string          `json:"ref"`
+	AgentID         *string         `json:"agentId"`
+	AgentURN        *string         `json:"agentUrn"`
+	SystemMemoryID  *string         `json:"systemMemoryId"`
+	SystemMemoryURN *string         `json:"systemMemoryUrn"`
+	Purgeable       bool            `json:"purgeable"`
+	Blockers        []purgeCountDTO `json:"blockers"`
+	Removes         []purgeCountDTO `json:"removes"`
+}
+
+// purgeReportDTO is the stable --json shape: the server's AgentPurgeReport,
+// field for field (cli#3557). The CLI adds nothing to it.
+type purgeReportDTO struct {
+	Applied     bool             `json:"applied"`
+	AuditID     *string          `json:"auditId"`
+	LeftInPlace []string         `json:"leftInPlace"`
+	Notes       []string         `json:"notes"`
+	Targets     []purgeTargetDTO `json:"targets"`
+}
+
+func purgeCounts[T any](in []*T, kind func(*T) string, count func(*T) int) []purgeCountDTO {
+	out := []purgeCountDTO{}
+	for _, c := range in {
+		if c != nil {
+			out = append(out, purgeCountDTO{Kind: kind(c), Count: count(c)})
+		}
+	}
+	return out
+}
+
+type (
+	purgeBlockerNode = gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount
+	purgeRemoveNode  = gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount
+)
+
+func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport) (purgeReportDTO, error) {
+	d := purgeReportDTO{
+		Applied: r.Applied, AuditID: r.AuditId,
+		LeftInPlace: append([]string{}, r.LeftInPlace...),
+		Notes:       append([]string{}, r.Notes...),
+		Targets:     []purgeTargetDTO{},
+	}
+	for _, t := range r.Targets {
+		if t == nil {
+			return d, exitcode.Newf(exitcode.Error, "the server returned an incomplete purge report; not reporting it")
+		}
+		d.Targets = append(d.Targets, purgeTargetDTO{
+			Ref: t.Ref, AgentID: t.AgentId, AgentURN: t.AgentUrn,
+			SystemMemoryID: t.SystemMemoryId, SystemMemoryURN: t.SystemMemoryUrn,
+			Purgeable: t.Purgeable,
+			Blockers:  purgeCounts(t.Blockers, func(c *purgeBlockerNode) string { return c.Kind }, func(c *purgeBlockerNode) int { return c.Count }),
+			Removes:   purgeCounts(t.Removes, func(c *purgeRemoveNode) string { return c.Kind }, func(c *purgeRemoveNode) int { return c.Count }),
+		})
+	}
+	return d, nil
+}
+
+func countsText(cs []purgeCountDTO) string {
+	if len(cs) == 0 {
+		return "—"
+	}
+	parts := make([]string, 0, len(cs))
+	for _, c := range cs {
+		parts = append(parts, fmt.Sprintf("%s×%d", output.SafeCell(c.Kind), c.Count))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func blockersText(bs []api.PurgeBlocker) string {
+	cs := make([]purgeCountDTO, 0, len(bs))
+	for _, b := range bs {
+		cs = append(cs, purgeCountDTO{Kind: b.Kind, Count: b.Count})
+	}
+	return countsText(cs)
+}
+
+// purgeRefusalError is the whole-apply refusal: exit 5, the code and every
+// refused ref in the text, the server's extensions.refused unchanged in the
+// --json envelope.
+type purgeRefusalError struct {
+	msg string
+	raw any
+}
+
+func (e *purgeRefusalError) Error() string { return e.msg }
+func (e *purgeRefusalError) RefusalExtensions() map[string]any {
+	return map[string]any{"code": "AGENT_PURGE_REFUSED", "refused": e.raw}
+}
+
+func newCmdPurgeTombstones(f *cmdutil.Factory) *cobra.Command {
+	var apply bool
+	cmd := &cobra.Command{
+		Use:   "purge-tombstones <agent>... [--apply]",
+		Short: "Permanently remove soft-deleted Agents (platform admin; dry run by default)",
+		Long: `Permanently remove named soft-deleted Agents, with their own soft-deleted system
+memories and the URN aliases that point at either, so their URNs can be taken
+again. This is a client of the server's purge: the
+server decides what is purgeable and what is removed, and this command adds no
+rule of its own.
+
+Platform admin only. Anyone else is refused FORBIDDEN (exit 8) with one
+refusal that reads the same whether or not the target exists.
+
+Give 1 to 50 Agents, each by id or canonical URN (never an old address). There
+is no filter: only what you name is considered.
+
+Without --apply this is a dry run that removes nothing. For each named Agent it
+prints what an apply would remove (by kind and count), or the references that
+refuse it (by kind and count). A refused Agent exits 5 after the whole report is
+printed, so the others in the list are still shown. --apply is the only way to
+delete. With --apply, one refused Agent refuses the whole call: nothing is
+removed, the refusal is AGENT_PURGE_REFUSED (exit 5) and the text names each
+refused Agent and its blockers. A successful apply prints the audit id.
+
+A run against production needs its own grant in the authorizations register;
+merging or installing this command authorizes none.
+
+--json is the server's report unchanged: applied, auditId, leftInPlace, notes
+and targets (ref, agentId, agentUrn, systemMemoryId, systemMemoryUrn,
+purgeable, blockers, removes). It prints nothing the server did not send.`,
+		Example: `  hadron admin purge-tombstones hrn:agent:acme.com:retired
+  hadron admin purge-tombstones hrn:agent:acme.com:retired 01a2…c0 --apply --json`,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return exitcode.Newf(exitcode.Usage, "name at least one Agent (id or canonical URN); there is no filter")
+			}
+			if len(args) > maxPurgeRefs {
+				return exitcode.Newf(exitcode.Usage, "%d Agents named; the server takes at most %d per call", len(args), maxPurgeRefs)
+			}
+			for _, a := range args {
+				if strings.TrimSpace(a) == "" {
+					return exitcode.Newf(exitcode.Usage, "an Agent ref is empty; give an id or canonical URN")
+				}
+			}
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			resp, err := gen.PurgeDeletedAgents(cmd.Context(), client, &gen.PurgeDeletedAgentsInput{Apply: &apply, Refs: args})
+			if err != nil {
+				if refused, raw, ok := api.AgentPurgeRefused(err); ok {
+					return purgeRefused(refused, raw)
+				}
+				return api.MapError(err)
+			}
+			if resp == nil || resp.PurgeDeletedAgents == nil {
+				return exitcode.Newf(exitcode.Error, "the server returned no purge report; nothing is known to have been removed or not")
+			}
+			report, err := toPurgeReportDTO(resp.PurgeDeletedAgents)
+			if err != nil {
+				return err
+			}
+			if err := output.Write(f.IOStreams, f.JSON, report, func(w io.Writer) error {
+				return renderPurgeReport(w, report)
+			}); err != nil {
+				return err
+			}
+			// A dry run that shows a refused Agent is not a clean answer: the
+			// same names with --apply would be refused whole.
+			var refused []string
+			for _, t := range report.Targets {
+				if !t.Purgeable {
+					refused = append(refused, output.SafeCell(t.Ref))
+				}
+			}
+			if len(refused) > 0 {
+				return exitcode.Newf(exitcode.Conflict, "AGENT_PURGE_REFUSED: %d of %d named Agents cannot be purged: %s", len(refused), len(report.Targets), strings.Join(refused, ", "))
+			}
+			return nil
+		},
+	}
+	cmd.Flags().BoolVar(&apply, "apply", false, "Delete for real (default is a dry run that removes nothing)")
+	return cmd
+}
+
+func purgeRefused(refused []api.PurgeRefusal, raw any) error {
+	var b strings.Builder
+	b.WriteString("AGENT_PURGE_REFUSED: nothing was removed")
+	if len(refused) == 0 {
+		b.WriteString(" (a system memory could not be purged)")
+	}
+	for _, r := range refused {
+		fmt.Fprintf(&b, "\n  %s: %s", output.SafeCell(r.Ref), blockersText(r.Blockers))
+	}
+	return exitcode.New(exitcode.Conflict, &purgeRefusalError{msg: b.String(), raw: raw})
+}
+
+func renderPurgeReport(w io.Writer, r purgeReportDTO) error {
+	if r.Applied {
+		audit := "—"
+		if r.AuditID != nil {
+			audit = output.SafeCell(*r.AuditID)
+		}
+		fmt.Fprintf(w, "Applied: the named Agents were removed (audit %s)\n", audit)
+	} else {
+		fmt.Fprintln(w, "Dry run: nothing was removed. Add --apply to delete.")
+	}
+	t := output.NewTable(w, "AGENT", "PURGEABLE", "REMOVES", "BLOCKED BY")
+	for _, tg := range r.Targets {
+		t.Row(output.SafeCell(tg.Ref), fmt.Sprint(tg.Purgeable), countsText(tg.Removes), countsText(tg.Blockers))
+	}
+	if err := t.Flush(); err != nil {
+		return err
+	}
+	for _, l := range r.LeftInPlace {
+		fmt.Fprintf(w, "left in place: %s\n", output.SafeCell(l))
+	}
+	for _, n := range r.Notes {
+		fmt.Fprintf(w, "note: %s\n", output.SafeCell(n))
+	}
+	return nil
+}

@@ -1495,6 +1495,11 @@ func ExtensionCount(err error, code string) int {
 
 func codeForExtension(code string) int {
 	switch {
+	// cli#3557 (hadron-server#5839): a purge of named Agents refused whole
+	// because a live row still refers to one (or a system memory could not be
+	// purged). The state blocks it until the blockers are cleared: a conflict.
+	case code == "AGENT_PURGE_REFUSED":
+		return exitcode.Conflict
 	// Content-validation reports (#1706 / server #1332): caller-provided
 	// revision/task inputs, server-owned configuration state and identity.
 	case code == "CONTENT_VALIDATION_REPORTER_UNKNOWN" || code == "CONTENT_VALIDATION_REPORTER_IS_AUTHOR":
@@ -2618,4 +2623,47 @@ func ErrorDetails(err error) []ErrorDetail {
 		}
 	}
 	return out
+}
+
+// PurgeBlocker is one blocking-reference kind and its count, as the server sent it.
+type PurgeBlocker struct {
+	Kind  string
+	Count int
+}
+
+// PurgeRefusal is one refused ref of an AGENT_PURGE_REFUSED, with its blockers.
+type PurgeRefusal struct {
+	Ref      string
+	Blockers []PurgeBlocker
+}
+
+// AgentPurgeRefused extracts an AGENT_PURGE_REFUSED (hadron-server#5839,
+// cli#3557) from err: the refused refs with their blockers, and the server's
+// extensions.refused exactly as sent (for the --json envelope). ok is false for
+// any other error. The list is empty for the refusal that names no ref (a system
+// memory could not be purged). Call it BEFORE MapError wraps the error.
+func AgentPurgeRefused(err error) (refused []PurgeRefusal, raw any, ok bool) {
+	for _, e := range graphQLErrors(err) {
+		if e == nil || extensionCode(e) != "AGENT_PURGE_REFUSED" {
+			continue
+		}
+		refused = []PurgeRefusal{}
+		raw = e.Extensions["refused"]
+		list, _ := raw.([]any)
+		for _, item := range list {
+			m, _ := item.(map[string]any)
+			r := PurgeRefusal{Blockers: []PurgeBlocker{}}
+			r.Ref, _ = m["ref"].(string)
+			bl, _ := m["blockers"].([]any)
+			for _, b := range bl {
+				bm, _ := b.(map[string]any)
+				kind, _ := bm["kind"].(string)
+				n, _ := bm["count"].(float64)
+				r.Blockers = append(r.Blockers, PurgeBlocker{Kind: kind, Count: int(n)})
+			}
+			refused = append(refused, r)
+		}
+		return refused, raw, true
+	}
+	return nil, nil, false
 }

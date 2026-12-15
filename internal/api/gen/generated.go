@@ -87096,6 +87096,179 @@ func (v *PublishRevisionResponse) GetPublishRevision() *PublishRevisionPublishRe
 	return v.PublishRevision
 }
 
+// #5839 (hrn:node:hadronmemory.com:specs:cor:dmo:010:04, "Purging a deleted Agent"): the Agents a platform admin names
+// for purgeDeletedAgents, and whether to remove them.
+type PurgeDeletedAgentsInput struct {
+	// true removes them; omitted or false is a dry run that removes nothing and reports what an apply would remove.
+	Apply *bool `json:"apply"`
+	// The Agents to purge, each by id or canonical URN (never an old address), 1 to 50. Duplicates are dropped.
+	Refs []string `json:"refs"`
+}
+
+// GetApply returns PurgeDeletedAgentsInput.Apply, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsInput) GetApply() *bool { return v.Apply }
+
+// GetRefs returns PurgeDeletedAgentsInput.Refs, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsInput) GetRefs() []string { return v.Refs }
+
+// PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport includes the requested fields of the GraphQL type AgentPurgeReport.
+// The GraphQL type's documentation follows.
+//
+// #5839: the result of purgeDeletedAgents.
+type PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport struct {
+	// true when the named Agents were removed; false for a dry run.
+	Applied bool `json:"applied"`
+	// The audit row an apply wrote; null for a dry run.
+	AuditId *string `json:"auditId"`
+	// What a purge leaves as it is: rows whose Agent or memory column the foreign key clears, and columns with no foreign key.
+	LeftInPlace []string                                                                       `json:"leftInPlace"`
+	Notes       []string                                                                       `json:"notes"`
+	Targets     []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget `json:"targets"`
+}
+
+// GetApplied returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport.Applied, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport) GetApplied() bool { return v.Applied }
+
+// GetAuditId returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport.AuditId, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport) GetAuditId() *string { return v.AuditId }
+
+// GetLeftInPlace returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport.LeftInPlace, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport) GetLeftInPlace() []string {
+	return v.LeftInPlace
+}
+
+// GetNotes returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport.Notes, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport) GetNotes() []string { return v.Notes }
+
+// GetTargets returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport.Targets, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport) GetTargets() []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget {
+	return v.Targets
+}
+
+// PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget includes the requested fields of the GraphQL type AgentPurgeTarget.
+// The GraphQL type's documentation follows.
+//
+// #5839: one named Agent in a purge report.
+type PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget struct {
+	// The ref as the caller named it.
+	Ref string `json:"ref"`
+	// Null when the ref names no Agent (blocker NOT_FOUND).
+	AgentId  *string `json:"agentId"`
+	AgentUrn *string `json:"agentUrn"`
+	// The Agent's own system memory, null when it has none.
+	SystemMemoryId  *string `json:"systemMemoryId"`
+	SystemMemoryUrn *string `json:"systemMemoryUrn"`
+	// Whether an apply would remove it: true exactly when blockers is empty.
+	Purgeable bool `json:"purgeable"`
+	// The references that refuse it, by kind and count, never naming the referencing row. Kinds: NOT_FOUND, LIVE_AGENT,
+	// LIVE_SYSTEM_MEMORY, NOT_OWN_SYSTEM_MEMORY, BASE_OF_AGENT, AGENT_IMPORT, WORKER, APP_INSTALL, AGENT_ORG_GRANT,
+	// INSTALL_MEMORY, AGENT_MEMORY, OPEN_SESSION, APP_RUN, AGENT_SCHEDULE, AGENT_WEBHOOK, SHARED_SYSTEM_MEMORY,
+	// MEMORY_SUBSCRIPTION, APP_MEMORY_LINK, MEMORY_SHARE, SCOPE_MEMORY, AGENT_MEMORY_ITEM, MEMORY_OPEN_SESSION,
+	// MEMORY_WORKER, QUESTION, and BASE_CYCLE (the named Agents' bases form a loop, which the database refuses to store).
+	Blockers []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount `json:"blockers"`
+	// The rows an apply would remove with it, by kind (AGENT, SYSTEM_MEMORY, AGENT_ALIAS, MEMORY_ALIAS, NODE, EDGE, INCOMING_EDGE and the rest), counted now. Filled for a refused target too: what it would remove once its blockers are cleared. A system memory two named Agents share is counted with the first; each row is counted once per call.
+	Removes []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount `json:"removes"`
+}
+
+// GetRef returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.Ref, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetRef() string {
+	return v.Ref
+}
+
+// GetAgentId returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.AgentId, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetAgentId() *string {
+	return v.AgentId
+}
+
+// GetAgentUrn returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.AgentUrn, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetAgentUrn() *string {
+	return v.AgentUrn
+}
+
+// GetSystemMemoryId returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetSystemMemoryId() *string {
+	return v.SystemMemoryId
+}
+
+// GetSystemMemoryUrn returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.SystemMemoryUrn, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetSystemMemoryUrn() *string {
+	return v.SystemMemoryUrn
+}
+
+// GetPurgeable returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.Purgeable, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetPurgeable() bool {
+	return v.Purgeable
+}
+
+// GetBlockers returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.Blockers, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetBlockers() []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount {
+	return v.Blockers
+}
+
+// GetRemoves returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget.Removes, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget) GetRemoves() []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount {
+	return v.Removes
+}
+
+// PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount includes the requested fields of the GraphQL type AgentPurgeCount.
+// The GraphQL type's documentation follows.
+//
+// #5839: a number of rows of one kind, in a purge report.
+type PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount struct {
+	Kind  string `json:"kind"`
+	Count int    `json:"count"`
+}
+
+// GetKind returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount.Kind, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount) GetKind() string {
+	return v.Kind
+}
+
+// GetCount returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount.Count, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount) GetCount() int {
+	return v.Count
+}
+
+// PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount includes the requested fields of the GraphQL type AgentPurgeCount.
+// The GraphQL type's documentation follows.
+//
+// #5839: a number of rows of one kind, in a purge report.
+type PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount struct {
+	Kind  string `json:"kind"`
+	Count int    `json:"count"`
+}
+
+// GetKind returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount.Kind, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount) GetKind() string {
+	return v.Kind
+}
+
+// GetCount returns PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount.Count, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount) GetCount() int {
+	return v.Count
+}
+
+// PurgeDeletedAgentsResponse is returned by PurgeDeletedAgents on success.
+type PurgeDeletedAgentsResponse struct {
+	// #5839 (hrn:node:hadronmemory.com:specs:cor:dmo:010:04, "Purging a deleted Agent"): permanently remove named
+	// soft-deleted Agents, with their own soft-deleted system memories and the URN aliases that point at either, so that
+	// their URNs can be taken again. Platform admin only: anyone else is refused FORBIDDEN before any lookup.
+	//
+	// A dry run unless input.apply is true. A named Agent that is live, whose system memory is live, or that a live row
+	// still refers to (its base chain, an import, a Worker, an installation, a grant, an install memory, a memory made
+	// under it, a session, any run, a schedule or webhook, a link, share, subscription or scope on its system memory, or a
+	// question in it) is not purgeable; an apply with any such Agent is refused whole with AGENT_PURGE_REFUSED, whose
+	// extensions.refused lists each refused ref with its blockers by kind and count, and nothing is removed. An App's
+	// install memory is never removed. The edges that nodes outside the removed memories held into them leave a
+	// NodeEdgeRemoval on their source, and an apply writes one audit row in the same transaction. No MCP tool.
+	PurgeDeletedAgents *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport `json:"purgeDeletedAgents"`
+}
+
+// GetPurgeDeletedAgents returns PurgeDeletedAgentsResponse.PurgeDeletedAgents, and is useful for accessing the field via an interface.
+func (v *PurgeDeletedAgentsResponse) GetPurgeDeletedAgents() *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport {
+	return v.PurgeDeletedAgents
+}
+
 // PurgeUnansweredQuestionResponse is returned by PurgeUnansweredQuestion on success.
 type PurgeUnansweredQuestionResponse struct {
 	// #1641 — a platform admin hard-deletes a question that was never answered (or one stranded in the pre-#4426 format), recorded on its log (QUESTION_ANSWERED otherwise). The code stays consumed.
@@ -152573,6 +152746,14 @@ func (v *__PublishRevisionInput) GetRevisionLoc() string { return v.RevisionLoc 
 // GetVersionLabel returns __PublishRevisionInput.VersionLabel, and is useful for accessing the field via an interface.
 func (v *__PublishRevisionInput) GetVersionLabel() *string { return v.VersionLabel }
 
+// __PurgeDeletedAgentsInput is used internally by genqlient
+type __PurgeDeletedAgentsInput struct {
+	Input *PurgeDeletedAgentsInput `json:"input,omitempty"`
+}
+
+// GetInput returns __PurgeDeletedAgentsInput.Input, and is useful for accessing the field via an interface.
+func (v *__PurgeDeletedAgentsInput) GetInput() *PurgeDeletedAgentsInput { return v.Input }
+
 // __PurgeUnansweredQuestionInput is used internally by genqlient
 type __PurgeUnansweredQuestionInput struct {
 	Ref    string `json:"ref"`
@@ -192825,6 +193006,61 @@ func PublishRevision(
 	}
 
 	data_ = &PublishRevisionResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by PurgeDeletedAgents.
+const PurgeDeletedAgents_Operation = `
+mutation PurgeDeletedAgents ($input: PurgeDeletedAgentsInput!) {
+	purgeDeletedAgents(input: $input) {
+		applied
+		auditId
+		leftInPlace
+		notes
+		targets {
+			ref
+			agentId
+			agentUrn
+			systemMemoryId
+			systemMemoryUrn
+			purgeable
+			blockers {
+				kind
+				count
+			}
+			removes {
+				kind
+				count
+			}
+		}
+	}
+}
+`
+
+// cli#3557: a platform admin hard-deletes named soft-deleted Agents (hadron-server#5839).
+// `apply` is sent explicitly (true or false) so a dry run is stated, never inferred from absence.
+func PurgeDeletedAgents(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *PurgeDeletedAgentsInput,
+) (data_ *PurgeDeletedAgentsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PurgeDeletedAgents",
+		Query:  PurgeDeletedAgents_Operation,
+		Variables: &__PurgeDeletedAgentsInput{
+			Input: input,
+		},
+	}
+
+	data_ = &PurgeDeletedAgentsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
