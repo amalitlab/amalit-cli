@@ -700,3 +700,43 @@ func TestPIIHookSaysWhenTheWorktreeRootIsUnknown3792(t *testing.T) {
 		t.Fatalf("log = %s", log)
 	}
 }
+
+// A path goes to a server only when the session is known to be bound there.
+func TestPIIHookNeedsTheBindingsServer3792(t *testing.T) {
+	srv := newPIIServer(t, [2]string{"PATH", "secrets/**"})
+	tree := piiWorktree(t, srv, true)
+	file := filepath.Join(tree.gitDir, "hadron-team-session.json")
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(strings.Replace(string(b), srv.url, "", 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	runPII(t, srv, "claude", tree.payload(t, "claude-read"))
+	wantPosted(t, srv)
+	if log, _ := os.ReadFile(filepath.Join(tree.gitDir, "hadron-pii-access.log")); !strings.Contains(string(log), "another server") {
+		t.Fatalf("log = %s", log)
+	}
+}
+
+// A plain directory can be bound too, and its root is the directory itself
+// whatever else the binding lacks.
+func TestInstallPIIHookInAPlainDirectory3792(t *testing.T) {
+	for _, app := range []string{"app1", ""} {
+		srv := newPIIServer(t)
+		dir := t.TempDir()
+		t.Chdir(dir)
+		t.Setenv("HADRON_TEAM_GIT_DIR", "")
+		b, _ := json.Marshal(map[string]any{"sessionId": "s-new", "workerId": "wkr1", "appId": app, "server": srv.url, "tool": "claude-code", "prNumbers": []int{}})
+		if err := os.Mkdir(filepath.Join(dir, ".hadron-team"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, ".hadron-team", "hadron-team-session.json"), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := installPII(t, srv); err != nil {
+			t.Errorf("app %q: %v", app, err)
+		}
+	}
+}

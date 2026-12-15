@@ -93,6 +93,25 @@ func TestPatchPathsIgnoresTextOutsideThePatch(t *testing.T) {
 	}
 }
 
+// Codex trims a header, so an indented one is applied too (measured, codex-cli
+// 0.174.0). In an update a line that starts with a space is content.
+func TestPatchPathsReadsIndentedHeaders(t *testing.T) {
+	for _, c := range []struct {
+		patch string
+		want  []string
+	}{
+		{"*** Begin Patch\n  *** Add File: a\n+x\n\t*** Add File: b\n+x\n*** End Patch", []string{"a", "b"}},
+		{"*** Begin Patch\n*** Update File: a\n\t*** Delete File: b\n*** End Patch", []string{"a", "b"}},
+		{"*** Begin Patch\n*** Update File: a\n *** Delete File: content\n *** End Patch\n-x\n*** Delete File: b\n*** End Patch", []string{"a", "b"}},
+		{"  *** Begin Patch\n*** Add File: a\n+x\n  *** End Patch\nE\n*** Add File: private", []string{"a"}},
+		{"*** Begin Patch\n*** Update File: a\n-x\n *** End Patch\nE\n*** Add File: private", []string{"a"}},
+	} {
+		if got := patchPaths(c.patch); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%q: got %q, want %q", c.patch, got, c.want)
+		}
+	}
+}
+
 func TestParseCallReadsAShellPatchAndNoOtherCommand(t *testing.T) {
 	patch := "<<'EOF'\n*** Begin Patch\n*** Update File: d/a.csv\n@@\n-x\n+y\n*** End Patch\nEOF\n"
 	for _, c := range []struct {
@@ -128,7 +147,7 @@ type fake struct {
 func newFake(t *testing.T) *fake {
 	f := &fake{at: time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)}
 	f.Hook = Hook{
-		Dir: t.TempDir(), Root: "/wt", AppID: "app1", WorkerID: "w1", SessionID: "s1", Harness: "claude",
+		Dir: t.TempDir(), Root: "/wt", Server: "https://one.example", AppID: "app1", WorkerID: "w1", SessionID: "s1", Harness: "claude",
 		Now:  func() time.Time { f.mu.Lock(); defer f.mu.Unlock(); return f.at },
 		List: func(context.Context) (List, error) { return List{Revision: 3, Entries: []Entry{{"PATH", "d/**"}}}, nil },
 		Access: func(_ context.Context, r Row) error {
@@ -493,7 +512,7 @@ func TestOneRunIsBounded(t *testing.T) {
 	hang := func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
 	f.List = func(ctx context.Context) (List, error) { return List{}, hang(ctx) }
 	s := store{dir: f.Dir, now: f.Now}
-	s.changeCache(context.Background(), func(c *cache) { c.AppID, c.List = "app1", &List{Revision: 1, Entries: []Entry{{"TOOL", "Read"}}} })
+	s.changeCache(context.Background(), func(c *cache) { c.Server, c.AppID, c.List = f.Server, "app1", &List{Revision: 1, Entries: []Entry{{"TOOL", "Read"}}} })
 	f.Access = func(ctx context.Context, _ Row) error { return hang(ctx) }
 	start := time.Now()
 	f.Record(context.Background(), Call{Tool: "Read", Cwd: "/wt", Paths: []string{"a", "b", "c", "d"}})

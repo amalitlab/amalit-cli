@@ -108,12 +108,22 @@ func TestPIIHookState3792(t *testing.T) {
 	}
 }
 
-// A hook a person limited to some tools does not cover the others.
-func TestAPIIHookForSomeToolsIsNotTheHook3792(t *testing.T) {
-	for matcher, whole := range map[string]bool{``: true, `"matcher":"",`: true, `"matcher":"*",`: true, `"matcher":"Read",`: false} {
-		old := `{"hooks":{"PreToolUse":[{` + matcher + `"hooks":[{"type":"command","command":"` + piiHook("claude").command + `"}]}]}}`
-		if _, changed, err := mergeToolHook([]byte(old), piiHook("claude")); err != nil || changed == whole {
-			t.Errorf("%s: added %v, %v", matcher, changed, err)
+// A hook limited to some tools does not cover the others, and the full hook
+// beside it would record those tools twice. So it is refused by name.
+func TestAPIIHookThatIsNotThereOnceForAllToolsIsRefused3792(t *testing.T) {
+	h := piiHook("claude")
+	group := func(matcher string) string {
+		return `{` + matcher + `"hooks":[{"type":"command","command":"` + h.command + `"}]}`
+	}
+	for groups, want := range map[string]string{
+		group(``): "", group(`"matcher":"",`): "", group(`"matcher":"*",`): "",
+		group(`"matcher":"Read",`):                   `only for the tools "Read"`,
+		group(``) + "," + group(`"matcher":"Read",`): `only for the tools "Read"`,
+		group(``) + "," + group(``):                  "more than once",
+	} {
+		_, changed, err := mergeToolHook([]byte(`{"hooks":{"PreToolUse":[`+groups+`]}}`), h)
+		if changed || (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: added %v, %v", groups, changed, err)
 		}
 	}
 }
