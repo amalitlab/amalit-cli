@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -9,6 +10,13 @@ import (
 // cli#3557: `hadron admin purge-tombstones`, a client of hadron-server's
 // purgeDeletedAgents (#5839). Dry run is the default; --apply is the only delete
 // path; the CLI adds no rule and prints only the server's report.
+
+// clean3557 is a report in which every named Agent is purgeable.
+func clean3557(applied bool, audit string) string {
+	return strings.NewReplacer("%APPLIED%", fmt.Sprint(applied), "%AUDIT%", audit).Replace(`{"data":{"purgeDeletedAgents":{
+  "applied":%APPLIED%,"auditId":%AUDIT%,"leftInPlace":[],"notes":[],
+  "targets":[{"ref":"hrn:agent:acme.com:gone","agentId":"a1","agentUrn":"hrn:agent:acme.com:gone","systemMemoryId":"m1","systemMemoryUrn":"hrn:mem:acme.com:gone-sys","purgeable":true,"blockers":[],"removes":[{"kind":"AGENT","count":1}]}]}}}`)
+}
 
 const purgeReport3557 = `{"data":{"purgeDeletedAgents":{
   "applied":%APPLIED%,"auditId":%AUDIT%,
@@ -41,7 +49,9 @@ func exec3557(t *testing.T, resp string, args ...string) run3557 {
 		var v struct {
 			Input map[string]any `json:"input"`
 		}
-		_ = json.Unmarshal(raw, &v)
+		if err := json.Unmarshal(raw, &v); err != nil {
+			t.Fatalf("request variables are not JSON: %v", err)
+		}
 		r.vars = v.Input
 		if r.vars == nil {
 			r.vars = map[string]any{}
@@ -51,15 +61,15 @@ func exec3557(t *testing.T, resp string, args ...string) run3557 {
 }
 
 func TestPurgeTombstonesDryRunIsTheDefault3557(t *testing.T) {
-	r := exec3557(t, strings.Replace(report3557(false, "null"), "\"purgeable\":false", "\"purgeable\":true", 1), "hrn:agent:acme.com:gone", "--json")
+	r := exec3557(t, clean3557(false, "null"), "hrn:agent:acme.com:gone", "--json")
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
 	if r.vars == nil {
 		t.Fatal("purgeDeletedAgents was never sent")
 	}
-	if v, ok := r.vars["apply"]; ok && v != false {
-		t.Errorf("no --apply but apply=%v was sent: a dry run must never send true", v)
+	if v, ok := r.vars["apply"]; !ok || v != false {
+		t.Errorf("no --apply: apply must be sent as false, got %v (present=%v)", v, ok)
 	}
 	refs, _ := r.vars["refs"].([]any)
 	if len(refs) != 1 || refs[0] != "hrn:agent:acme.com:gone" {
@@ -68,9 +78,12 @@ func TestPurgeTombstonesDryRunIsTheDefault3557(t *testing.T) {
 }
 
 func TestPurgeTombstonesApplySendsApplyTrue3557(t *testing.T) {
-	r := exec3557(t, strings.Replace(report3557(true, `"aud1"`), "\"purgeable\":false", "\"purgeable\":true", 1), "hrn:agent:acme.com:gone", "--apply")
+	r := exec3557(t, clean3557(true, `"aud1"`), "hrn:agent:acme.com:gone", "--apply")
 	if r.vars["apply"] != true {
 		t.Fatalf("--apply sent apply=%v", r.vars["apply"])
+	}
+	if r.err != nil {
+		t.Fatal(r.err)
 	}
 	if !strings.Contains(r.out, "aud1") {
 		t.Errorf("the audit id of the apply is not printed:\n%s", r.out)
@@ -86,13 +99,21 @@ func TestPurgeTombstonesJSONPin3557(t *testing.T) {
 	if err := json.Unmarshal([]byte(r.out), &got); err != nil {
 		t.Fatalf("stdout is not one JSON document: %v\n%s", err, r.out)
 	}
-	_ = json.Unmarshal([]byte(`{"applied":false,"auditId":null,
+	if err := json.Unmarshal([]byte(`{"applied":false,"auditId":null,
 	 "leftInPlace":["worker_sessions.agent_id"],"notes":["an App's install memory is never removed"],
 	 "targets":[
 	  {"ref":"hrn:agent:acme.com:gone","agentId":"a1","agentUrn":"hrn:agent:acme.com:gone","systemMemoryId":"m1","systemMemoryUrn":"hrn:mem:acme.com:gone-sys","purgeable":true,"blockers":[],"removes":[{"kind":"AGENT","count":1},{"kind":"SYSTEM_MEMORY","count":1},{"kind":"NODE","count":4}]},
-	  {"ref":"hrn:agent:acme.com:busy","agentId":"a2","agentUrn":"hrn:agent:acme.com:busy","systemMemoryId":null,"systemMemoryUrn":null,"purgeable":false,"blockers":[{"kind":"WORKER","count":2}],"removes":[{"kind":"AGENT","count":1}]}]}`), &want)
-	gb, _ := json.Marshal(got)
-	wb, _ := json.Marshal(want)
+	  {"ref":"hrn:agent:acme.com:busy","agentId":"a2","agentUrn":"hrn:agent:acme.com:busy","systemMemoryId":null,"systemMemoryUrn":null,"purgeable":false,"blockers":[{"kind":"WORKER","count":2}],"removes":[{"kind":"AGENT","count":1}]}]}`), &want); err != nil {
+		t.Fatal(err)
+	}
+	gb, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wb, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if string(gb) != string(wb) {
 		t.Errorf("--json is not the server's report unchanged:\n got %s\nwant %s", gb, wb)
 	}
@@ -177,6 +198,129 @@ func manyRefs3557(n int) []string {
 	return out
 }
 
+func TestPurgeTombstonesFiftyRefsAreAccepted3557(t *testing.T) {
+	r := exec3557(t, clean3557(false, "null"), manyRefs3557(50)...)
+	if r.err != nil || r.vars == nil {
+		t.Fatalf("50 refs: err=%v sent=%v", r.err, r.vars != nil)
+	}
+}
+
+func TestPurgeTombstonesInconsistentReportIsNotSuccess3557(t *testing.T) {
+	cases := map[string]struct {
+		resp string
+		args []string
+		want string
+	}{
+		"apply answered as dry run":     {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, []string{"--apply"}, "verify before retrying"},
+		"dry run answered as applied":   {clean3557(true, `"aud1"`), nil, "applied=true"},
+		"no targets":                    {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, nil, "no targets"},
+		"applied without an audit id":   {clean3557(true, "null"), []string{"--apply"}, "audit id"},
+		"null removal count":            {strings.Replace(clean3557(false, "null"), `"removes":[{"kind":"AGENT","count":1}]`, `"removes":[null]`, 1), nil, "null removal count"},
+		"applied with a refused target": {report3557(true, `"aud1"`), []string{"--apply"}, "refused target"},
+	}
+	for name, c := range cases {
+		r := exec3557(t, c.resp, append([]string{"hrn:agent:acme.com:gone"}, c.args...)...)
+		if r.err == nil || exitCodeFor(r.err) != 1 || !strings.Contains(r.err.Error(), c.want) || r.out != "" {
+			t.Errorf("%s: exit=%d err=%v out=%q", name, exitCodeFor(r.err), r.err, r.out)
+		}
+	}
+}
+
+func TestPurgeTombstonesApplyRefusedJSONEnvelope3557(t *testing.T) {
+	resp := `{"data":null,"errors":[{"message":"refused","extensions":{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":2},{"kind":"QUESTION","count":1}]},{"ref":"b","blockers":[{"kind":"APP_RUN","count":3}]}]}}]}`
+	gql, _ := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": resp})
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"admin", "purge-tombstones", "a", "b", "--apply", "--json", "--server", gql.URL})
+	err := root.Execute()
+	if exitCodeFor(err) != 5 {
+		t.Fatalf("exit = %d (%v)", exitCodeFor(err), err)
+	}
+	errOut := &strings.Builder{}
+	f.IOStreams.ErrOut = errOut
+	_ = renderError(f, err)
+	var env struct {
+		Error struct {
+			Code       int `json:"code"`
+			Extensions struct {
+				Code    string `json:"code"`
+				Refused []struct {
+					Ref      string `json:"ref"`
+					Blockers []struct {
+						Kind  string `json:"kind"`
+						Count int    `json:"count"`
+					} `json:"blockers"`
+				} `json:"refused"`
+			} `json:"extensions"`
+		} `json:"error"`
+	}
+	doc := errOut.String() + out.String()
+	if e := json.Unmarshal([]byte(doc), &env); e != nil {
+		t.Fatalf("envelope is not JSON: %v\n%s", e, doc)
+	}
+	x := env.Error.Extensions
+	if env.Error.Code != 5 || x.Code != "AGENT_PURGE_REFUSED" || len(x.Refused) != 2 || x.Refused[0].Ref != "a" || len(x.Refused[0].Blockers) != 2 ||
+		x.Refused[0].Blockers[1].Kind != "QUESTION" || x.Refused[1].Blockers[0].Count != 3 {
+		t.Errorf("the server's refused list is not preserved: %s", doc)
+	}
+}
+
+func TestPurgeTombstonesRefusalDetailsMalformed3557(t *testing.T) {
+	for name, ext := range map[string]string{
+		"missing":      `{"code":"AGENT_PURGE_REFUSED"}`,
+		"not a list":   `{"code":"AGENT_PURGE_REFUSED","refused":"x"}`,
+		"no ref":       `{"code":"AGENT_PURGE_REFUSED","refused":[{"blockers":[{"kind":"WORKER","count":1}]}]}`,
+		"fractional":   `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":1.5}]}]}`,
+		"no blockers":  `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a"}]}`,
+		"string count": `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":"2"}]}]}`,
+	} {
+		r := exec3557(t, `{"data":null,"errors":[{"message":"m","extensions":`+ext+`}]}`, "a", "--apply")
+		if exitCodeFor(r.err) != 5 || !strings.Contains(r.err.Error(), "could not be read") || strings.Contains(r.err.Error(), "system memory") {
+			t.Errorf("%s: exit=%d err=%v", name, exitCodeFor(r.err), r.err)
+		}
+	}
+}
+
+func TestPurgeTombstonesWriteFailureAfterApplyIsReported3557(t *testing.T) {
+	gql, _ := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": clean3557(true, `"aud1"`)})
+	f, _ := testFactory(t)
+	f.IOStreams.Out = failingWriter3557{}
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"admin", "purge-tombstones", "hrn:agent:acme.com:gone", "--apply", "--server", gql.URL})
+	err := root.Execute()
+	if err == nil || exitCodeFor(err) == 0 || !strings.Contains(err.Error(), "WAS applied") || !strings.Contains(err.Error(), "aud1") {
+		t.Fatalf("a failed write after an apply must be reported with the audit id: %v", err)
+	}
+}
+
+type failingWriter3557 struct{}
+
+func (failingWriter3557) Write([]byte) (int, error) { return 0, fmt.Errorf("disk full") }
+
+// lateFailingWriter3557 takes everything up to and including the table, then fails
+// on the trailing lines: the failure comes after the table's own flush.
+type lateFailingWriter3557 struct{}
+
+func (lateFailingWriter3557) Write(p []byte) (int, error) {
+	if strings.HasPrefix(string(p), "note:") {
+		return 0, fmt.Errorf("disk full")
+	}
+	return len(p), nil
+}
+
+func TestPurgeTombstonesLateWriteFailureIsReported3557(t *testing.T) {
+	resp := strings.Replace(clean3557(true, `"aud1"`), `"notes":[]`, `"notes":["a note"]`, 1)
+	gql, _ := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": resp})
+	f, _ := testFactory(t)
+	f.IOStreams.Out = lateFailingWriter3557{}
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"admin", "purge-tombstones", "hrn:agent:acme.com:gone", "--apply", "--server", gql.URL})
+	err := root.Execute()
+	if err == nil || !strings.Contains(err.Error(), "WAS applied") {
+		t.Fatalf("a write that fails after the table must be reported: %v", err)
+	}
+}
+
 func TestPurgeTombstonesHelp3557(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -190,5 +334,22 @@ func TestPurgeTombstonesHelp3557(t *testing.T) {
 		if !strings.Contains(h, want) {
 			t.Errorf("help lacks %q", want)
 		}
+	}
+}
+
+// A server string (a ref echoed back) reaches a terminal: control characters are
+// neutralised in the text rendering and in the refusal text, never printed raw.
+func TestPurgeTombstonesTerminalSafeText3557(t *testing.T) {
+	evil := `hrn:agent:acme.com:x\u001b[31mRED`
+	dry := strings.Replace(clean3557(false, "null"), `"ref":"hrn:agent:acme.com:gone"`, `"ref":"`+evil+`"`, 1)
+	dry = strings.Replace(dry, `"purgeable":true,"blockers":[]`, `"purgeable":false,"blockers":[{"kind":"WORKER","count":1}]`, 1)
+	r := exec3557(t, dry, "a")
+	if strings.Contains(r.out, "\x1b") || (r.err != nil && strings.Contains(r.err.Error(), "\x1b")) {
+		t.Errorf("a control character reached the terminal text: %q / %v", r.out, r.err)
+	}
+	resp := `{"data":null,"errors":[{"message":"m","extensions":{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"` + evil + `","blockers":[{"kind":"WO\u001b[0mRKER","count":1}]}]}}]}`
+	r = exec3557(t, resp, "a", "--apply")
+	if r.err == nil || strings.Contains(r.err.Error(), "\x1b") || !strings.Contains(r.err.Error(), "AGENT_PURGE_REFUSED") {
+		t.Errorf("refusal text: %v", r.err)
 	}
 }

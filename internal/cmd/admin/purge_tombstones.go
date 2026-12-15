@@ -58,7 +58,43 @@ type (
 	purgeRemoveNode  = gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount
 )
 
-func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport) (purgeReportDTO, error) {
+// toPurgeReportDTO validates the report against what was asked before it is
+// shown: a report that contradicts the request must never read as success.
+func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport, apply bool) (purgeReportDTO, error) {
+	verify := ""
+	if apply {
+		verify = "; the apply's outcome is unknown, so verify before retrying"
+	}
+	bad := func(why string) (purgeReportDTO, error) {
+		return purgeReportDTO{}, exitcode.Newf(exitcode.Error, "the server's purge report is inconsistent (%s); not reporting it%s", why, verify)
+	}
+	if r.Applied != apply {
+		return bad(fmt.Sprintf("applied=%t for a request with apply=%t", r.Applied, apply))
+	}
+	if len(r.Targets) == 0 {
+		return bad("no targets")
+	}
+	if apply && (r.AuditId == nil || *r.AuditId == "") {
+		return bad("an applied report without an audit id")
+	}
+	for _, t := range r.Targets {
+		if t == nil {
+			return bad("a null target")
+		}
+		if apply && !t.Purgeable {
+			return bad("an applied report with a refused target")
+		}
+		for _, c := range t.Blockers {
+			if c == nil {
+				return bad("a null blocker count")
+			}
+		}
+		for _, c := range t.Removes {
+			if c == nil {
+				return bad("a null removal count")
+			}
+		}
+	}
 	d := purgeReportDTO{
 		Applied: r.Applied, AuditID: r.AuditId,
 		LeftInPlace: append([]string{}, r.LeftInPlace...),
@@ -140,11 +176,13 @@ refused Agent and its blockers. A successful apply prints the audit id.
 A run against production needs its own grant in the authorizations register;
 merging or installing this command authorizes none.
 
---json is the server's report unchanged: applied, auditId, leftInPlace, notes
+--json is the server's report, field for field (an empty list is []): applied, auditId, leftInPlace, notes
 and targets (ref, agentId, agentUrn, systemMemoryId, systemMemoryUrn,
-purgeable, blockers, removes). It prints nothing the server did not send.`,
+purgeable, blockers, removes). It prints nothing the server did not send. An inconsistent report (applied
+does not match the request, no targets, an applied report with no audit id) is
+an error, never success; after an apply, verify before retrying.`,
 		Example: `  hadron admin purge-tombstones hrn:agent:acme.com:retired
-  hadron admin purge-tombstones hrn:agent:acme.com:retired 01a2…c0 --apply --json`,
+  hadron admin purge-tombstones hrn:agent:acme.com:retired 01a2786662057790be9c520786aec4d6 --apply --json`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return exitcode.Newf(exitcode.Usage, "name at least one Agent (id or canonical URN); there is no filter")
@@ -166,21 +204,29 @@ purgeable, blockers, removes). It prints nothing the server did not send.`,
 			}
 			resp, err := gen.PurgeDeletedAgents(cmd.Context(), client, &gen.PurgeDeletedAgentsInput{Apply: &apply, Refs: args})
 			if err != nil {
-				if refused, raw, ok := api.AgentPurgeRefused(err); ok {
-					return purgeRefused(refused, raw)
+				if refusal, ok := api.AgentPurgeRefused(err); ok {
+					return purgeRefused(refusal)
 				}
 				return api.MapError(err)
 			}
 			if resp == nil || resp.PurgeDeletedAgents == nil {
 				return exitcode.Newf(exitcode.Error, "the server returned no purge report; nothing is known to have been removed or not")
 			}
-			report, err := toPurgeReportDTO(resp.PurgeDeletedAgents)
+			report, err := toPurgeReportDTO(resp.PurgeDeletedAgents, apply)
 			if err != nil {
 				return err
 			}
 			if err := output.Write(f.IOStreams, f.JSON, report, func(w io.Writer) error {
 				return renderPurgeReport(w, report)
 			}); err != nil {
+				if apply {
+					// The delete already happened: say so, and where the proof is.
+					audit := "unknown"
+					if report.AuditID != nil {
+						audit = output.SafeCell(*report.AuditID)
+					}
+					return exitcode.Newf(exitcode.Error, "the purge WAS applied (audit %s) but its report could not be written: %v", audit, err)
+				}
 				return err
 			}
 			// A dry run that shows a refused Agent is not a clean answer: the
@@ -201,19 +247,42 @@ purgeable, blockers, removes). It prints nothing the server did not send.`,
 	return cmd
 }
 
-func purgeRefused(refused []api.PurgeRefusal, raw any) error {
+func purgeRefused(r api.AgentPurgeRefusal) error {
 	var b strings.Builder
 	b.WriteString("AGENT_PURGE_REFUSED: nothing was removed")
-	if len(refused) == 0 {
+	switch {
+	case r.Malformed:
+		b.WriteString(" (the server's refusal details could not be read; the raw extensions are in the --json error)")
+	case len(r.Refused) == 0:
 		b.WriteString(" (a system memory could not be purged)")
 	}
-	for _, r := range refused {
-		fmt.Fprintf(&b, "\n  %s: %s", output.SafeCell(r.Ref), blockersText(r.Blockers))
+	if !r.Malformed {
+		for _, x := range r.Refused {
+			fmt.Fprintf(&b, "\n  %s: %s", output.SafeCell(x.Ref), blockersText(x.Blockers))
+		}
 	}
-	return exitcode.New(exitcode.Conflict, &purgeRefusalError{msg: b.String(), raw: raw})
+	return exitcode.New(exitcode.Conflict, &purgeRefusalError{msg: b.String(), raw: r.Raw})
 }
 
-func renderPurgeReport(w io.Writer, r purgeReportDTO) error {
+// firstErrWriter keeps the first write failure so a renderer can print freely
+// and still report it: after an irreversible apply, a half-written report must
+// not read as success.
+type firstErrWriter struct {
+	w   io.Writer
+	err error
+}
+
+func (f *firstErrWriter) Write(p []byte) (int, error) {
+	if f.err != nil {
+		return 0, f.err
+	}
+	n, err := f.w.Write(p)
+	f.err = err
+	return n, err
+}
+
+func renderPurgeReport(out io.Writer, r purgeReportDTO) error {
+	w := &firstErrWriter{w: out}
 	if r.Applied {
 		audit := "—"
 		if r.AuditID != nil {
@@ -236,5 +305,5 @@ func renderPurgeReport(w io.Writer, r purgeReportDTO) error {
 	for _, n := range r.Notes {
 		fmt.Fprintf(w, "note: %s\n", output.SafeCell(n))
 	}
-	return nil
+	return w.err
 }

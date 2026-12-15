@@ -21,10 +21,10 @@ func NewCmdAdmin(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "admin <command>",
 		Short: "Audit reads and the tombstone purge for admins",
-		Long: `Audit surfaces for admins.
+		Long: `Admin surfaces: audit reads, and the permanent removal of soft-deleted Agents.
 
   impersonation     the audit record of admin-impersonation sessions
-  purge-tombstones  permanently remove soft-deleted Agents (platform admin; dry run by default)
+  purge-tombstones  permanently delete soft-deleted Agents (platform admin; dry run by default)
 
 Starting or stopping an impersonation is hadron auth impersonate; the
 impersonation commands only read the record of them. The server decides who may read what: an

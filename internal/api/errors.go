@@ -2637,33 +2637,54 @@ type PurgeRefusal struct {
 	Blockers []PurgeBlocker
 }
 
+// AgentPurgeRefusal is a decoded AGENT_PURGE_REFUSED: the refused refs, the
+// server's extensions.refused exactly as sent, and whether it decoded cleanly.
+// Malformed is true when `refused` is absent, not a list, or any entry lacks a
+// string ref, a list of blockers or an integer count: the caller must then say
+// the details could not be read, never read an empty list as "no ref named".
+type AgentPurgeRefusal struct {
+	Refused   []PurgeRefusal
+	Raw       any
+	Malformed bool
+}
+
 // AgentPurgeRefused extracts an AGENT_PURGE_REFUSED (hadron-server#5839,
-// cli#3557) from err: the refused refs with their blockers, and the server's
-// extensions.refused exactly as sent (for the --json envelope). ok is false for
-// any other error. The list is empty for the refusal that names no ref (a system
-// memory could not be purged). Call it BEFORE MapError wraps the error.
-func AgentPurgeRefused(err error) (refused []PurgeRefusal, raw any, ok bool) {
+// cli#3557) from err; ok is false for any other error. A valid empty list is the
+// refusal that names no ref (a system memory could not be purged). Call it
+// BEFORE MapError wraps the error.
+func AgentPurgeRefused(err error) (AgentPurgeRefusal, bool) {
 	for _, e := range graphQLErrors(err) {
 		if e == nil || extensionCode(e) != "AGENT_PURGE_REFUSED" {
 			continue
 		}
-		refused = []PurgeRefusal{}
-		raw = e.Extensions["refused"]
-		list, _ := raw.([]any)
+		out := AgentPurgeRefusal{Refused: []PurgeRefusal{}, Raw: e.Extensions["refused"]}
+		list, isList := out.Raw.([]any)
+		if !isList {
+			out.Malformed = true
+			return out, true
+		}
 		for _, item := range list {
 			m, _ := item.(map[string]any)
 			r := PurgeRefusal{Blockers: []PurgeBlocker{}}
-			r.Ref, _ = m["ref"].(string)
-			bl, _ := m["blockers"].([]any)
+			var okRef, okBl bool
+			r.Ref, okRef = m["ref"].(string)
+			bl, okList := m["blockers"].([]any)
+			okBl = okList
 			for _, b := range bl {
 				bm, _ := b.(map[string]any)
-				kind, _ := bm["kind"].(string)
-				n, _ := bm["count"].(float64)
+				kind, okKind := bm["kind"].(string)
+				n, okN := bm["count"].(float64)
+				if !okKind || !okN || n != float64(int(n)) || n < 0 {
+					okBl = false
+				}
 				r.Blockers = append(r.Blockers, PurgeBlocker{Kind: kind, Count: int(n)})
 			}
-			refused = append(refused, r)
+			if !okRef || r.Ref == "" || !okBl {
+				out.Malformed = true
+			}
+			out.Refused = append(out.Refused, r)
 		}
-		return refused, raw, true
+		return out, true
 	}
-	return nil, nil, false
+	return AgentPurgeRefusal{}, false
 }
