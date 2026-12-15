@@ -73,6 +73,22 @@ type movePlatform struct {
 	onTerminalRead func()
 	// onRelease runs, under mu, once the leave-alone mark is cleared.
 	onRelease func()
+	// heldAt is when the mark was written (the server's `at`); a mark a test
+	// sets directly through held gets one on first read. markSeq numbers them.
+	// beforeClear runs, under mu, as a clear arrives and before the server
+	// judges its expectedLeaveAloneAt: the window of hadron-cli#3832.
+	// oldServer rejects expectedLeaveAloneAt as an older server does.
+	heldAt      string
+	markSeq     int
+	beforeClear func()
+	oldServer   bool
+	// setInputs are the inputs of every SetWorkerLeaveAlone, setAts the times
+	// the server gave to the marks it stored. afterSet runs, under mu, once a
+	// mark is stored, before the reply. hideAt answers a mark with no time.
+	setInputs []map[string]any
+	setAts    []string
+	afterSet  func()
+	hideAt    bool
 	// ignoresHold keeps the desired state running a held worker.
 	ignoresHold bool
 	// unlisted leaves orca1 out of the registrations.
@@ -112,6 +128,16 @@ type movePlatform struct {
 	// hosts registered with the worker besides those.
 	joinedFrom, joinedTo string
 	extraRows            []string
+}
+
+// markedAt is the stored mark's time, given on first use to a mark a test set
+// directly. Each mark has its own, so a replacement is told from the original.
+func (p *movePlatform) markedAt() string {
+	if p.heldAt == "" {
+		p.markSeq++
+		p.heldAt = fmt.Sprintf("2026-12-15T08:00:%02d.000Z", p.markSeq)
+	}
+	return p.heldAt
 }
 
 func (p *movePlatform) src() string {
@@ -297,16 +323,50 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			if hook := p.onPreflightMark; p.markReads == 1 && hook != nil {
 				hook()
 			}
-			reason := "null"
+			reason, at := "null", "null"
 			if p.held {
 				raw, _ := json.Marshal(p.heldReason)
 				reason = string(raw)
+				at = fmt.Sprintf("%q", p.markedAt())
+				if p.hideAt {
+					at = "null"
+				}
 			}
-			data = fmt.Sprintf(`{"worker":{"id":"wkr1","leaveAlone":%t,"leaveAloneReason":%s,"leaveAloneBy":null,"leaveAloneAt":null}}`, p.held, reason)
+			data = fmt.Sprintf(`{"worker":{"id":"wkr1","leaveAlone":%t,"leaveAloneReason":%s,"leaveAloneBy":null,"leaveAloneAt":%s}}`, p.held, reason, at)
 		case "SetWorkerLeaveAlone":
 			in, _ := body.Variables["input"].(map[string]any)
-			p.held, _ = in["leaveAlone"].(bool)
+			on, _ := in["leaveAlone"].(bool)
+			p.setInputs = append(p.setInputs, in)
+			// A present null is read as absent here; the wire pin asserts the key
+			// is omitted, never null, on a mark.
+			expected := in["expectedLeaveAloneAt"]
+			hasExpected := expected != nil
+			w.Header().Set("Content-Type", "application/json")
+			if hasExpected && p.oldServer {
+				p.ops[len(p.ops)-1] += "(refused)"
+				_, _ = io.WriteString(w, `{"errors":[{"message":"Variable \"$input\" got invalid value; Field \"expectedLeaveAloneAt\" is not defined by type \"SetWorkerLeaveAloneInput\".","extensions":{"code":"BAD_USER_INPUT"}}]}`)
+				return
+			}
+			if !on {
+				if p.beforeClear != nil {
+					p.beforeClear()
+				}
+				// A clear naming a mark other than the stored one changes nothing.
+				if hasExpected && p.held && expected != p.markedAt() {
+					p.ops[len(p.ops)-1] += "(changed)"
+					_, _ = io.WriteString(w, `{"errors":[{"message":"the mark changed","extensions":{"code":"WORKER_LEAVE_ALONE_CHANGED"}}],"data":null}`)
+					return
+				}
+			}
+			p.held = on
 			p.heldReason, _ = in["reason"].(string)
+			p.heldAt = "" // a new mark has its own time; a cleared one has none
+			if p.held {
+				p.setAts = append(p.setAts, p.markedAt())
+				if p.afterSet != nil {
+					p.afterSet()
+				}
+			}
 			if !p.held && p.onRelease != nil {
 				p.onRelease()
 			}
@@ -315,7 +375,11 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				w.WriteHeader(http.StatusBadGateway)
 				return
 			}
-			data = fmt.Sprintf(`{"setWorkerLeaveAlone":{"workerId":"wkr1","leaveAlone":%t,"reason":null,"by":null,"at":null}}`, p.held)
+			at := "null"
+			if p.held {
+				at = fmt.Sprintf("%q", p.setAts[len(p.setAts)-1]) // the time it stored, whatever afterSet did
+			}
+			data = fmt.Sprintf(`{"setWorkerLeaveAlone":{"workerId":"wkr1","leaveAlone":%t,"reason":null,"by":null,"at":%s}}`, p.held, at)
 		case "IssueHostOperation":
 			if p.platformTarget {
 				p.trees = []string{"repo/iris"}

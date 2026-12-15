@@ -19,6 +19,10 @@ mutation SetAppSweepMode(
 # whether it is meaningful for this marker change.
 # @genqlient(for: "SetWorkerLeaveAloneInput.appRef", omitempty: true)
 # @genqlient(for: "SetWorkerLeaveAloneInput.reason", omitempty: true)
+# expectedLeaveAloneAt is sent only on a clear and names the mark it means
+# (hadron-server#6429): an omitted field is an unconditional clear, so a mark
+# must never carry it, not even as null.
+# @genqlient(for: "SetWorkerLeaveAloneInput.expectedLeaveAloneAt", omitempty: true)
 mutation SetWorkerLeaveAlone(
   $input: SetWorkerLeaveAloneInput!
   # @genqlient(omitempty: true)
