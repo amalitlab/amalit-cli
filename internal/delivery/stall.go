@@ -282,7 +282,7 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// so a draft, a new turn, or a burst of output that has already ended
 	// can appear after the first read. The same terminal must still be
 	// bound to the worker and hold an empty input at an idle prompt.
-	ev := &evidence{seen: map[string]*orcaterm.Screen{}}
+	ev := &evidence{seen: map[string]seenScreen{}}
 	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, r, ev)
 	// A terminal not found comes back as the zero value, which never has
 	// the handle checked, so the one comparison covers both.

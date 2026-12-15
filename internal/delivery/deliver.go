@@ -552,8 +552,15 @@ type evidence struct {
 	cacheOK   bool
 	usedCache bool
 	needFresh bool
-	seen      map[string]*orcaterm.Screen
+	seen      map[string]seenScreen
 	noReads   bool
+}
+
+// seenScreen is a screen this pass read, with the process it was read from:
+// a handle that now names another process has no screen here.
+type seenScreen struct {
+	sc          *orcaterm.Screen
+	incarnation string
 }
 
 func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillOwner func() bool, ev *evidence) (handle string, o Outcome, ok bool) {
@@ -811,17 +818,18 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 	for _, t := range inTree {
 		var sc *orcaterm.Screen
 		if ev.noReads {
-			var known bool
-			if sc, known = ev.seen[t.Handle]; !known {
-				// Nothing says what it is, so it may be a second agent.
+			m, known := ev.seen[t.Handle]
+			if !known || m.incarnation != t.IncarnationID {
+				// Nothing says what it is now, so it may be a second agent.
 				return none, nil, "", l.hold(HoldScreenUnknown, t.Handle), false
 			}
+			sc = m.sc
 		} else {
 			var cached bool
 			sc, cached = d.screenOf(ctx, t, ev.cacheOK)
 			ev.usedCache = ev.usedCache || cached
 			if ev.seen != nil {
-				ev.seen[t.Handle] = sc
+				ev.seen[t.Handle] = seenScreen{sc, t.IncarnationID}
 			}
 		}
 		fam := orcaterm.ScreenAgentFamily(sc)
