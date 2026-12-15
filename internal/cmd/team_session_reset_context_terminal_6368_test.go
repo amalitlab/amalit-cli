@@ -341,6 +341,7 @@ func TestResetContextOverrideClearedOnParseAndArgErrors6368(t *testing.T) {
 	for name, bad := range map[string][]string{
 		"unknown flag": {"--no-such-flag"},
 		"stray arg":    {"stray"},
+		"help":         {"--help"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			bindWorktree(t)
@@ -353,10 +354,16 @@ func TestResetContextOverrideClearedOnParseAndArgErrors6368(t *testing.T) {
 				root.SetArgs(append([]string{"team", "session", "reset-context", "--server", url, "--json"}, args...))
 				return root.Execute()
 			}
-			if err := run(append([]string{"--no-terminal-check"}, bad...)...); err == nil || exitCodeFor(err) != exitcode.Usage {
+			err := run(append([]string{"--no-terminal-check"}, bad...)...)
+			if name == "help" {
+				if err != nil {
+					t.Fatalf("--help succeeds, got %v", err)
+				}
+			} else if err == nil || exitCodeFor(err) != exitcode.Usage {
 				t.Fatalf("the bad invocation is a usage error (exit 2), got %v", err)
 			}
-			err := run()
+			// cobra keeps the help flag set after a successful help, so the normal run sets it back.
+			err = run("--help=false")
 			if err == nil || exitCodeFor(err) != exitcode.Conflict || ot.reads != 1 || *signals != 0 {
 				t.Fatalf("the next, normal run must read the terminal and refuse the draft: %v reads %d signals %d", err, ot.reads, *signals)
 			}

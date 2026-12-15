@@ -219,6 +219,12 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			return runResetContext(cmd.Context(), f, *o)
 		},
 	}
+	cmd.SetHelpFunc(func(c *cobra.Command, args []string) {
+		noTerminalCheck = false // a successful --help is a way out too: the override never outlives it
+		if p := c.Parent(); p != nil {
+			p.HelpFunc()(c, args)
+		}
+	})
 	cmd.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
 		noTerminalCheck = false // a flag that fails to parse is a way out too: the override never outlives it
 		return err
