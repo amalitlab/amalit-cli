@@ -111,6 +111,7 @@ type end3948 struct {
 	terms *terms3948
 	src   *source3948
 	op    Operation
+	took  time.Duration
 }
 
 // newEnd3948 is a platform host with Iris's tree resolved, her agent (none launched by this poller: the scan
@@ -129,7 +130,7 @@ func newEnd3948(t *testing.T, reads ...read3948) *end3948 {
 	if len(w.End) != 0 || w.StopOnEnd != "" {
 		t.Fatalf("a platform worker is built with no end argv and no stop_on_end: %+v", w)
 	}
-	w.EndWait, w.StopWait = "40ms", "40ms"
+	w.EndWait, w.StopWait = "300ms", "40ms"
 	ws["w-iris"] = w
 	c.Workers = ws
 	fx.p.live.Store(&c)
@@ -154,7 +155,9 @@ func (e *end3948) run(t *testing.T) report {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	began := time.Now()
 	e.fx.p.workerEnd(ctx, e.op)
+	e.took = time.Since(began)
 	return only(t, e.fx.srv)
 }
 
@@ -245,6 +248,9 @@ func TestPlatformEndNeverStopsALeaveAloneWorkerWhateverItsLifecycle3948(t *testi
 	if len(e.terms.prompts()) != 1 {
 		t.Errorf("the end prompt is still delivered: %q", e.terms.prompts())
 	}
+	if e.took < 280*time.Millisecond {
+		t.Errorf("a leave-alone worker gets the long end wait, not the stop wait: %s", e.took)
+	}
 	if !strings.Contains(r.reason, reasonLeaveAlone) {
 		t.Errorf("the report says why: %q", r.reason)
 	}
@@ -258,6 +264,9 @@ func TestPlatformEndDeliversThePromptToALongLivedWorkerAndNeverStopsIt3948(t *te
 	}
 	if e.stops() != 0 {
 		t.Fatalf("a long-lived worker's process is never stopped: %+v", r)
+	}
+	if e.took < 280*time.Millisecond {
+		t.Errorf("a long-lived worker gets the end wait, not the stop wait: %s", e.took)
 	}
 }
 
@@ -275,6 +284,9 @@ func TestPlatformEndTreatsAnUnknownLifecycleAsLongLived3948(t *testing.T) {
 			}
 			if len(e.terms.prompts()) != 1 {
 				t.Errorf("the prompt is still delivered: %q", e.terms.prompts())
+			}
+			if e.took < 280*time.Millisecond {
+				t.Errorf("an unknown lifecycle gets the long-lived end wait: %s", e.took)
 			}
 		})
 	}

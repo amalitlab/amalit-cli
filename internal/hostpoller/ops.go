@@ -592,7 +592,15 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 	stop := w.stopsOnEnd(op.IssuedBy)
 	note := ""
 	prompted := false
-	if len(w.End) > 0 {
+	// hadron-cli#3948: a platform host's worker has no end argv and no stop_on_end; its prompt is the built-in
+	// one and its stop follows the lifecycle the platform serves (end_platform.go).
+	platform := p.platformEnd(w)
+	if platform {
+		var lifeNote, typedNote string
+		stop, lifeNote = p.endLifecycle(ctx, op.WorkerID)
+		prompted, typedNote = p.typeBuiltinEnd(ctx, op, ref, w, agent)
+		note = typedNote + lifeNote
+	} else if len(w.End) > 0 {
 		dir, resolved := "", true
 		if t, ok := p.agentWorktree(op.WorkerID); ok {
 			dir = p.config().WorktreePath(t)
@@ -615,7 +623,7 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		wait = w.stopWait()
 	}
 	reason := fmt.Sprintf("the session did not end within %s%s", wait, note)
-	if stop && !prompted {
+	if stop && !prompted && !platform {
 		// Nobody was asked to end the session, so there is nothing to wait
 		// for: the stop is immediate.
 		wait = 0
@@ -637,6 +645,17 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		}
 	} else if ctx.Err() != nil {
 		return
+	}
+	if platform && stop {
+		// The session is not read from the wait: a fresh read decides (cor:agt:050:10, #3948).
+		ok, ended, left := p.endStopDecision(ctx, op.WorkerID, session)
+		if ended && strings.HasPrefix(reason, "the session did not end") {
+			reason = "the session ended" + note
+		}
+		if !ok {
+			reason += "; its process was left running: " + left
+		}
+		stop = ok
 	}
 	// cli#2201 C10: a short-lived worker whose end finds no agent. Only the
 	// strict census can say so; its answer is the reason's first word, which
