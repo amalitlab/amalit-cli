@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -306,15 +307,16 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 		return nil, exitcode.Newf(exitcode.Error, "token exchange failed: %v", urlsec.RedactErr(err, tokenEndpoint))
 	}
 	defer resp.Body.Close()
+	// Any other 2xx may carry a key, so it is refused before the body is read,
+	// let alone classified or echoed: a slow or endless body cannot delay the
+	// hint (cli#3929).
+	if resp.StatusCode != http.StatusOK && isSuccess(resp.StatusCode) {
+		return nil, unusableToken(resp.StatusCode)
+	}
 	body, oversized, rerr := api.ReadBoundedBody(resp.Body)
 	if rerr != nil || oversized {
 		// Never classify or echo a partial or oversized body (cli#3882).
 		return nil, tokenBodyFailure(resp.StatusCode, rerr)
-	}
-	// Any other 2xx may carry a key, so this comes before anything reads the
-	// body to classify or echo it (cli#3929).
-	if resp.StatusCode != http.StatusOK && isSuccess(resp.StatusCode) {
-		return nil, unusableToken(resp.StatusCode)
 	}
 	if resp.StatusCode != http.StatusOK {
 		if limited := tokenRateLimit(resp.StatusCode, resp.Header, body); limited != nil {
@@ -348,10 +350,48 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 		return nil, exitcode.Newf(exitcode.Error,
 			"the server granted OAuth scope %s, not %q — refusing to store a key the CLI cannot use (the issued key was not stored; revoke it on the portal's API keys page); %s",
 			// Redact before bounding: a cut could leave most of a key.
-			echoedBody([]byte(api.RedactSecretText(string(out.Scope), []string{out.AccessToken}))),
+			echoedBody([]byte(redactedScope(out.Scope, out.AccessToken))),
 			accountScope, withTokenHint)
 	}
 	return &Token{AccessToken: out.AccessToken}, nil
+}
+
+// redactedScope is the granted scope as JSON text with the issued key removed.
+// The key is matched in the DECODED strings, never in the raw text: a JSON
+// escape (\u0068dr_...) spells the same key differently on the wire.
+func redactedScope(raw json.RawMessage, key string) string {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var v any
+	if dec.Decode(&v) != nil {
+		// Cannot happen for a body that parsed; never fall back to the raw text.
+		return "(unreadable)"
+	}
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	if enc.Encode(redactStrings(v, key)) != nil {
+		return "(unreadable)"
+	}
+	return out.String()
+}
+
+func redactStrings(v any, key string) any {
+	switch t := v.(type) {
+	case string:
+		return api.RedactSecretText(t, []string{key})
+	case []any:
+		for i := range t {
+			t[i] = redactStrings(t[i], key)
+		}
+	case map[string]any:
+		red := make(map[string]any, len(t))
+		for k, e := range t {
+			red[api.RedactSecretText(k, []string{key})] = redactStrings(e, key)
+		}
+		return red
+	}
+	return v
 }
 
 // grantsAccount reports whether a PRESENT token-response scope is a JSON
@@ -430,7 +470,7 @@ func unusableToken(status int) error {
 // tokenBodyFailure is the error for a token-endpoint body that could not be
 // read whole (cli#3882).
 func tokenBodyFailure(status int, rerr error) error {
-	ok := isSuccess(status)
+	ok := status == http.StatusOK // any other 2xx is refused before its body is read
 	msg := unusableBody("token exchange", "token response", status, ok, rerr)
 	if ok {
 		msg += maybeIssuedHint
