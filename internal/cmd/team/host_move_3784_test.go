@@ -742,7 +742,7 @@ func TestHostMoveRefusesBeforeAnyWrite3784(t *testing.T) {
 		"staffing source HOST":    {platform: func(p *movePlatform) { p.source = "HOST" }, args: []string{"--yes"}, code: exitcode.Conflict, says: "not SERVER"},
 		"session ended":           {platform: func(p *movePlatform) { p.ended = true }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has ended"},
 		"not the source machine":  {args: []string{"--yes"}, unbound: true, code: exitcode.NotFound, says: "not the host it runs on"},
-		"no tree and no --repo":   {args: []string{"--yes"}, code: exitcode.Usage, says: "does not register the worktree yet"},
+		"no tree and no --repo":   {args: []string{"--yes"}, code: exitcode.Usage, says: "does not register the worktree"},
 		"no --yes off a terminal": {code: exitcode.Usage, says: "--yes"},
 		"target host not live":    {platform: func(p *movePlatform) { p.offline, p.trees = true, []string{"repo/iris"} }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has not checked in"},
 		"--to is --from":          {args: []string{"--yes", "--to", "orca1"}, code: exitcode.Usage, says: "name the same host"},

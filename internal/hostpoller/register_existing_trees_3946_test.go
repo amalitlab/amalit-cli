@@ -1,6 +1,7 @@
 package hostpoller
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -100,6 +101,46 @@ func TestCreatingAConfiguredAbsentWorktreeRegistersIt3946(t *testing.T) {
 	}
 	step(t, p)
 	if got := lastRegistered(t, srv); !slices.Equal(got, []string{"repo/iris"}) {
+		t.Fatalf("registered %v", got)
+	}
+}
+
+// What counts as there, on a real disk: any directory, a plain one or one
+// reached by a symlink included; not a file, and not a dangling link.
+func TestDirProblemOnDisk3946(t *testing.T) {
+	root := t.TempDir()
+	at := func(name string) string { return filepath.Join(root, name) }
+	if err := os.Mkdir(at("plain"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(at("file"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for link, to := range map[string]string{"link": "plain", "dangling": "nowhere"} {
+		if err := os.Symlink(at(to), at(link)); err != nil {
+			t.Skipf("symlinks: %v", err)
+		}
+	}
+	for name, want := range map[string]string{
+		"plain": "", "link": "", "missing": "does not exist", "dangling": "does not exist", "file": "not a directory", "file/below": "it ",
+	} {
+		got := ExecHost{}.DirProblem(at(name))
+		if (got == "") != (want == "") || !strings.Contains(got, want) {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
+	}
+}
+
+// A host that runs from the platform registers what Orca lists; this check is
+// the host.yaml host's, whose list nobody else has verified.
+func TestAPlatformHostRegistersWhatOrcaLists3946(t *testing.T) {
+	fx := newPlatform3237(t, iris3237())
+	fx.tree("r1", "/orca/hadron-cli/iris")
+	fx.host.mu.Lock()
+	delete(fx.host.trees, "/orca/hadron-cli/iris")
+	fx.host.mu.Unlock()
+	step(t, fx.p)
+	if got := fx.lastReg().Workers[0].Worktrees; !slices.Equal(got, []string{"hadron-cli/iris"}) {
 		t.Fatalf("registered %v", got)
 	}
 }

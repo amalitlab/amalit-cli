@@ -248,6 +248,15 @@ func (h *fakeHost) Inspect(_ context.Context, path string) (WorktreeState, error
 	return h.trees[path], nil
 }
 
+func (h *fakeHost) DirProblem(path string) string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.trees[path].Exists {
+		return ""
+	}
+	return "it does not exist"
+}
+
 func (h *fakeHost) RemoveWorktree(_ context.Context, path string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()

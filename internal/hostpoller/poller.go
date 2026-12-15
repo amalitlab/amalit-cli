@@ -259,6 +259,8 @@ type Poller struct {
 	lastRefused string
 	// refusalsUnknownSaid: the "server cannot report refusals" event was emitted.
 	refusalsUnknownSaid bool
+	// absentTrees are the worktrees last left out of the registration.
+	absentTrees map[string]bool
 
 	// DeliveryStep, when set, is told how each delivery step's batch read
 	// went (delivery.StepRead, StepReadFailed, StepOffByScope).
@@ -344,6 +346,7 @@ func New(cfg *Config, server Server, host Host, state *State, key string, emit f
 		agentIDs:     map[string]ProcessIdentity{},
 
 		agentSessions: map[string]string{},
+		absentTrees:   map[string]bool{},
 	}
 }
 
@@ -503,7 +506,7 @@ func (p *Poller) register(ctx context.Context) error {
 	for _, ref := range c.WorkerRefs() {
 		w, _ := c.Worker(ref)
 		r.Workers = append(r.Workers, RegisteredWorker{
-			Worker: ref, Family: CanonicalFamily(w.Family), Worktrees: p.state.worktreesFor(ref, w.Worktrees),
+			Worker: ref, Family: CanonicalFamily(w.Family), Worktrees: p.onDisk(c, ref, p.state.worktreesFor(ref, w.Worktrees)),
 		})
 	}
 	ans, err := p.server.Register(ctx, r)

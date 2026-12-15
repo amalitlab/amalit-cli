@@ -270,8 +270,11 @@ func TestTeamHostRunMapsARefusedHostKey(t *testing.T) {
 }
 
 func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
-	cfg := writeHostConfig(t, "    worktrees: [repo/iris]\n")
+	cfg := writeHostConfig(t, "    worktrees: [repo/iris, repo/absent]\n")
 	if err := os.WriteFile(filepath.Join(filepath.Dir(cfg), "hadron-host-state.json"), []byte(`{"created":{},"keep":{},"hostId":"h1"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(filepath.Dir(cfg), "trees", "repo", "iris"), 0o750); err != nil {
 		t.Fatal(err)
 	}
 	srv, calls := hostServerFake(t, map[string]string{
@@ -290,6 +293,7 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 		Workers []struct {
 			Worker    string   `json:"worker"`
 			Worktrees []string `json:"worktrees"`
+			Absent    []string `json:"absentWorktrees"`
 		} `json:"workers"`
 		Kept         map[string]string `json:"kept"`
 		Registration *struct {
@@ -300,7 +304,8 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	if len(dto.Workers) != 1 || dto.Workers[0].Worktrees[0] != "repo/iris" {
+	// What would be registered, and apart from it what is not on disk (hadron-cli#3946).
+	if len(dto.Workers) != 1 || strings.Join(dto.Workers[0].Worktrees, ",") != "repo/iris" || strings.Join(dto.Workers[0].Absent, ",") != "repo/absent" {
 		t.Errorf("workers: %+v", dto.Workers)
 	}
 	if dto.Kept == nil {

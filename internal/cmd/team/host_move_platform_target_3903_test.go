@@ -551,8 +551,8 @@ func TestHostMoveToAPlatformRunTargetAndBack3903(t *testing.T) {
 }
 
 // A target run without --config on a machine that holds no credential for
-// --to is not that host, and says so; a target that registers the worker but
-// not its worktree, with no --repo given, is undone like any failed placement.
+// --to is not that host, and says so; with no --repo a target that does not
+// have the worker yet is refused before any write (hadron-cli#3946).
 func TestHostMoveToAPlatformRunTargetRefusals3903(t *testing.T) {
 	t.Run("no credential for --to", func(t *testing.T) {
 		w := newToPlatformWorld(t, false)
@@ -570,17 +570,14 @@ func TestHostMoveToAPlatformRunTargetRefusals3903(t *testing.T) {
 			t.Fatalf("launched %v", w.procs.launched)
 		}
 	})
-	t.Run("registered without the worktree, no --repo", func(t *testing.T) {
+	t.Run("no --repo", func(t *testing.T) {
 		w := newToPlatformWorld(t, false)
 		_, err := w.run(w.sourceArgs("--yes")...)
 		if exitcode.FromError(err) != exitcode.Usage || !strings.Contains(err.Error(), "--repo") {
 			t.Fatalf("exit %d: %v", exitcode.FromError(err), err)
 		}
-		if got, want := strings.Join(w.platform.writes(), " "), "SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want {
-			t.Fatalf("writes = %q, want %q", got, want)
-		}
-		if len(w.procs.stoppedDirs()) != 0 {
-			t.Fatalf("stopped %v", w.procs.stoppedDirs())
+		if len(w.platform.writes()) != 0 || len(w.procs.stoppedDirs()) != 0 {
+			t.Fatalf("wrote %v, stopped %v", w.platform.writes(), w.procs.stoppedDirs())
 		}
 	})
 }

@@ -568,7 +568,7 @@ section between the markers.
 | `team host join` |  |  | y | #1054 | b253640c56a5 |  | unread |  |
 | `team host leave` |  |  | y | #1054 | 8f496c36763a |  | unread |  |
 | `team host list` | ls |  | y | #1054 | b76b099a3746 |  | unread |  |
-| `team host move` |  |  | y | #1054 | 40ca85953319 |  | unread |  |
+| `team host move` |  |  | y | #1054 | 89064f730561 |  | unread |  |
 | `team host ops` |  |  | y | #1054 | a435002b8aa7 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 6525d7a84314 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 0c5db1f2f9f3 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
@@ -577,7 +577,7 @@ section between the markers.
 | `team host settings-check` |  |  | y | #1054 | 81bca9dfd186 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ced4dce47e88 |  | unread |  |
 | `team host show` |  |  | y | #1054 | d16273fbb8d4 |  | unread |  |
-| `team host status` |  |  | y | #1054 | 9d82c33c16d4 |  | unread |  |
+| `team host status` |  |  | y | #1054 | db79462489d2 |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 91aefa274f27 |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | a0a2a9fc9c0e |  | unread |  |
 | `team host sweep status` |  |  | y | #1054 | e8fa5ab87211 |  | unread |  |
