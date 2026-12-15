@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -30,6 +31,8 @@ type fakeServer struct {
 	endedOnce map[string]bool
 	// reportErr fails every Report (a report that does not reach the server).
 	reportErr error
+	// registerErr fails every Register.
+	registerErr error
 	// startSession, when set, is the sessionId a worker.start success carries
 	// back (the server's result for a bound start).
 	startSession string
@@ -39,6 +42,9 @@ func (s *fakeServer) Register(_ context.Context, r Registration) (RegisteredHost
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.regs = append(s.regs, r)
+	if s.registerErr != nil {
+		return RegisteredHost{}, s.registerErr
+	}
 	ans := RegisteredHost{HostID: "h1"}
 	for _, w := range r.Workers {
 		ans.Workers = append(ans.Workers, RegisteredHostWorker{WorkerID: "id-" + w.Worker, Name: w.Worker})
@@ -134,6 +140,7 @@ func (a *fakeAgent) terminations() int {
 type fakeHost struct {
 	mu       sync.Mutex
 	trees    map[string]WorktreeState
+	dirErr   error // fails every CheckDirectory
 	created  []string
 	removed  []string
 	launches []OrcaLaunchSpec
@@ -246,6 +253,18 @@ func (h *fakeHost) Inspect(_ context.Context, path string) (WorktreeState, error
 		return WorktreeState{}, h.inspectErr
 	}
 	return h.trees[path], nil
+}
+
+func (h *fakeHost) CheckDirectory(path string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.dirErr != nil {
+		return h.dirErr
+	}
+	if h.trees[path].Exists {
+		return nil
+	}
+	return fs.ErrNotExist
 }
 
 func (h *fakeHost) RemoveWorktree(_ context.Context, path string) error {

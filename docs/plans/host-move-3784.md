@@ -20,7 +20,7 @@ that is already open. So the one command has two halves, chosen by
    and registers the worker; a terminal report from the source arrives; and the
    agent is proven idle (step 4's proof), so a busy one changes nothing.
 2. `worktree.create` on the target (skipped when it already registers the
-   worktree), mark the worker leave-alone, then assign the target. The source
+   worktree; needs `--repo`, see "A target worktree that is missing" below), mark the worker leave-alone, then assign the target. The source
    **stays assigned**: see "One order for every source" below.
 3. Reads the source's desired state: held, the platform must no longer run the
    worker there, so no relaunch can bring the agent back.
@@ -199,6 +199,39 @@ somebody else writes between the command's read and its clear is lost with it.
 If the source run is interrupted before it sees the takeover, its binding
 stays; a later move back replaces it. A target that takes its
 workers from the platform is covered by cli#3903, below.
+
+## A target worktree that is missing (cli#3946)
+
+A host that runs from a host.yaml used to register every worktree the file
+lists, on disk or not, so the source run skipped the creation and stopped the
+agent, and the target run then found no directory. The fix is in the
+registration, since the platform also starts workers by it (cor:agt:070:01,
+cor:agt:070:08): at every check-in the poller leaves out a worktree that is not
+a directory on disk (`onDisk`, `internal/hostpoller/worktree_on_disk.go`), says
+so once (`worktree-absent`), and registers it from the check-in after it appears
+(`worktree-present`). One it could not check (permissions, I/O) is left out
+too, since the host cannot say it exists, and is said apart
+(`worktree-unchecked`): it may be there, so creating it is not the fix. These
+events follow a registration that succeeded, and the poller remembers only the
+worktrees of that registration. They say what the host found on disk; a worker
+the platform left out of it has its own event (`worker-refused`). A plain directory counts (cli#1989). `team host status`
+lists the ones left out. Only the registration changes: the poller's own checks
+for creating, ending and removing still read the configured list. A
+platform-run host registers what Orca lists, as before.
+
+The move creates a worktree only when asked with `--repo`. Without it the run is
+refused before its first write in both cases where it might be needed:
+
+- the target has the worker and does not register the worktree;
+- the target does not have the worker yet. Only a host that has the worker
+  registers its worktrees, and finding out would take the mark and the
+  assignment. So `--repo` is needed here even if the worktree is there, and is
+  then not used. Before cli#3946 such a run assigned, found out, and undid.
+
+A registration can be one check-in old, so the target run looks at the disk
+itself and refuses with nothing changed. The way on is the source run again with
+`--repo` after the target's next check-in, which finds no agent to stop, has the
+worktree created and prints a new receipt.
 
 ## Moving onto a host that takes its workers from the platform (cli#3903)
 

@@ -48,6 +48,10 @@ func TestTeamHostMetadata1112(t *testing.T) {
 					worker["launch"] = []string{value}
 				case "created":
 					state["created"] = map[string][]string{"iris": {value}}
+					// On disk where the name allows it; the long one stays absent.
+					if err := os.MkdirAll(filepath.Join(dir, "trees", value), 0o750); err != nil && variant != "long" {
+						t.Fatal(err)
+					}
 				case "registration-id":
 					state["hostId"] = value
 					reg["hostId"] = value

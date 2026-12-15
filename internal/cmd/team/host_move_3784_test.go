@@ -91,6 +91,13 @@ type movePlatform struct {
 	hideAt    bool
 	// ignoresHold keeps the desired state running a held worker.
 	ignoresHold bool
+	// createStatuses are the statuses the reads of the worktree.create answer in
+	// turn, the last one from then on; none is SUCCEEDED.
+	createStatuses []string
+	// createSaid is the status the last of those reads answered.
+	createSaid string
+	// hangCreate never answers those reads.
+	hangCreate bool
 	// unlisted leaves orca1 out of the registrations.
 	unlisted bool
 	// others are further registered target hosts.
@@ -386,7 +393,21 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			}
 			data = `{"issueHostOperation":` + moveOp("ISSUED") + `}`
 		case "HostOperationsWithReason", "HostOperations":
-			data = `{"hostOperations":{"items":[` + moveOp("SUCCEEDED") + `],"hasNextPage":false,"endCursor":null}}`
+			if p.hangCreate {
+				p.mu.Unlock()
+				<-r.Context().Done()
+				p.mu.Lock()
+				return
+			}
+			status := "SUCCEEDED"
+			if n := len(p.createStatuses); n > 0 {
+				status = p.createStatuses[0]
+				if n > 1 {
+					p.createStatuses = p.createStatuses[1:]
+				}
+			}
+			p.createSaid = status
+			data = `{"hostOperations":{"items":[` + moveOp(status) + `],"hasNextPage":false,"endCursor":null}}`
 		case "TeamHostUnassign":
 			if p.refuseUnassign {
 				w.Header().Set("Content-Type", "application/json")
@@ -742,7 +763,7 @@ func TestHostMoveRefusesBeforeAnyWrite3784(t *testing.T) {
 		"staffing source HOST":    {platform: func(p *movePlatform) { p.source = "HOST" }, args: []string{"--yes"}, code: exitcode.Conflict, says: "not SERVER"},
 		"session ended":           {platform: func(p *movePlatform) { p.ended = true }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has ended"},
 		"not the source machine":  {args: []string{"--yes"}, unbound: true, code: exitcode.NotFound, says: "not the host it runs on"},
-		"no tree and no --repo":   {args: []string{"--yes"}, code: exitcode.Usage, says: "does not register the worktree yet"},
+		"no tree and no --repo":   {args: []string{"--yes"}, code: exitcode.Usage, says: "does not register the worktree"},
 		"no --yes off a terminal": {code: exitcode.Usage, says: "--yes"},
 		"target host not live":    {platform: func(p *movePlatform) { p.offline, p.trees = true, []string{"repo/iris"} }, args: []string{"--yes"}, code: exitcode.Conflict, says: "has not checked in"},
 		"--to is --from":          {args: []string{"--yes", "--to", "orca1"}, code: exitcode.Usage, says: "name the same host"},

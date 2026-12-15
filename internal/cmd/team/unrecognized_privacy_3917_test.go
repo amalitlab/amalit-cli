@@ -84,7 +84,7 @@ func TestHostRunSendsAndPrintsNoScreenText3917(t *testing.T) {
 					p(e)
 				}
 			}
-			p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr1"}, nil, &hostpoller.State{}, "", emit)
+			p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr1"}, hostpoller.ExecHost{}, &hostpoller.State{}, "", emit)
 			d := wireDelivery(p, cfg, srv, emit)
 			d.Now = func() time.Time { return now }
 			for range c.polls {

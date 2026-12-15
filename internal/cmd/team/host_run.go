@@ -871,12 +871,17 @@ func hostEventPrinter(f *cmdutil.Factory) func(hostpoller.Event) {
 }
 
 type hostStatusWorkerDTO struct {
-	Worker     string   `json:"worker"`
-	Family     string   `json:"family"`
-	Launch     []string `json:"launch"`
-	End        []string `json:"end"`
-	Worktrees  []string `json:"worktrees"`
-	LeaveAlone *bool    `json:"leaveAlone"`
+	Worker    string   `json:"worker"`
+	Family    string   `json:"family"`
+	Launch    []string `json:"launch"`
+	End       []string `json:"end"`
+	Worktrees []string `json:"worktrees"`
+	// AbsentWorktrees and UncheckedWorktrees are listed or created for the
+	// worker and not registered: the first are not on disk, the second could not
+	// be checked and may be there (hadron-cli#3946).
+	AbsentWorktrees    []string `json:"absentWorktrees"`
+	UncheckedWorktrees []string `json:"uncheckedWorktrees"`
+	LeaveAlone         *bool    `json:"leaveAlone"`
 }
 
 type hostStatusDTO struct {
@@ -1143,7 +1148,9 @@ func newCmdTeamHostStatus(f *cmdutil.Factory) *cobra.Command {
 		Short: "Check a host configuration and show its registration",
 		Long: `Check a host poller's configuration and key, and show what it would
 register (each worker's family, launch and end argv, and worktrees, created
-ones included), the worktrees it keeps because a worker.end on them failed,
+ones included), the worktrees it does not register because they are not on disk
+(absentWorktrees in --json) or could not be checked, so may be there
+(uncheckedWorktrees), the worktrees it keeps because a worker.end on them failed,
 and the host's registration as the server holds it, found by the host id
 saved at the poller's last registration (a label is not unique). It changes
 nothing.
@@ -1200,7 +1207,16 @@ proof.`,
 				w := cfg.Workers[ref]
 				trees := append(append([]string{}, w.Worktrees...), created[ref]...)
 				sort.Strings(trees)
-				dto.Workers[i] = hostStatusWorkerDTO{Worker: ref, Family: w.Family, Launch: append([]string{}, w.Launch...), End: append([]string{}, w.End...), Worktrees: dedupe(trees)}
+				dto.Workers[i] = hostStatusWorkerDTO{Worker: ref, Family: w.Family, Launch: append([]string{}, w.Launch...), End: append([]string{}, w.End...), Worktrees: []string{}, AbsentWorktrees: []string{}, UncheckedWorktrees: []string{}}
+				for _, tree := range dedupe(trees) {
+					list := &dto.Workers[i].Worktrees
+					if err := (hostpoller.ExecHost{}).CheckDirectory(cfg.WorktreePath(tree)); hostpoller.DirectoryAbsent(err) {
+						list = &dto.Workers[i].AbsentWorktrees
+					} else if err != nil {
+						list = &dto.Workers[i].UncheckedWorktrees
+					}
+					*list = append(*list, tree)
+				}
 				jobs <- i
 			}
 			close(jobs)
@@ -1270,6 +1286,14 @@ proof.`,
 					return err
 				}
 				fmt.Fprintf(w, "Leave-alone markers unreadable: %d\n", dto.LeaveAloneUnreadableCount)
+				for _, wk := range dto.Workers {
+					for _, tree := range wk.AbsentWorktrees {
+						fmt.Fprintf(w, "not on disk, so not registered: %s (%s)\n", output.SafeCell(tree), output.SafeCell(wk.Worker))
+					}
+					for _, tree := range wk.UncheckedWorktrees {
+						fmt.Fprintf(w, "could not be checked, so not registered: %s (%s)\n", output.SafeCell(tree), output.SafeCell(wk.Worker))
+					}
+				}
 				for _, tok := range sortedKeys(dto.Kept) {
 					fmt.Fprintf(w, "kept: %s (%s)\n", tok, dto.Kept[tok])
 				}

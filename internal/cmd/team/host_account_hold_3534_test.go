@@ -185,7 +185,7 @@ func newAccountsHoldHost3534(t *testing.T, bodies map[string][]string) *accounts
 	cfg, _ := refresh(context.Background())
 	srv, calls := deliveryFake(t, bodies)
 	srv.now = time.Now // a batch's proof life counts from its read; the fixture's fixed clock is long past
-	p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr-judy"}, nil, hostpoller.EmptyState(), "", emit)
+	p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr-judy"}, hostpoller.ExecHost{}, hostpoller.EmptyState(), "", emit)
 	p.SetPlatformRefresh(refresh)
 	wireDelivery(p, cfg, srv, emit)
 	return &accountsHoldHost3534{p: p, orca: orca, calls: calls, events: func() []hostpoller.Event { return append([]hostpoller.Event{}, events...) }}

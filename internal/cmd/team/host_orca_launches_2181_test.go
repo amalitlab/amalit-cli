@@ -103,7 +103,7 @@ func launchesInSteadyState(t *testing.T, n int) map[string]int {
 	})
 	cfg := &hostpoller.Config{StateFile: filepath.Join(t.TempDir(), "state.json"), WorktreesRoot: root, Workers: workers,
 		Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/nonexistent/orca"}}
-	p := hostpoller.New(cfg, manyRegistrar{n}, nil, &hostpoller.State{}, "", func(hostpoller.Event) {})
+	p := hostpoller.New(cfg, manyRegistrar{n}, hostpoller.ExecHost{}, &hostpoller.State{}, "", func(hostpoller.Event) {})
 	wireDelivery(p, cfg, srv, func(hostpoller.Event) {})
 	step := func() {
 		if err := p.Step(context.Background()); err != nil {

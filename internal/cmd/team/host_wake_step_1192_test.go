@@ -151,7 +151,7 @@ func runWakeStepFull(t *testing.T, screen []string, extra map[string][]string, e
 	cfg := &hostpoller.Config{StateFile: filepath.Join(stateDir, "state.json"), WorktreesRoot: root,
 		Workers:  map[string]hostpoller.WorkerConfig{"Iris": {Family: "claude", Worktrees: []string{"iris"}}},
 		Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/nonexistent/orca"}}
-	p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr1"}, nil, state, "", func(hostpoller.Event) {})
+	p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr1"}, hostpoller.ExecHost{}, state, "", func(hostpoller.Event) {})
 	wireDelivery(p, cfg, srv, emit)
 
 	for range 2 {

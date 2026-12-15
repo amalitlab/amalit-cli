@@ -12,6 +12,8 @@
       ],
       "end": [],
       "worktrees": [],
+      "absentWorktrees": [],
+      "uncheckedWorktrees": [],
       "leaveAlone": null
     }
   ],
