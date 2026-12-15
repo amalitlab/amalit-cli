@@ -324,3 +324,48 @@ func TestStallTerminalChangedAtTheSendBoundaryTypesNothing3740(t *testing.T) {
 		})
 	}
 }
+
+// Activity that lands during the final screen read, after that read's own
+// listing (LOCAL delta F1 at e5ca11b3): the stamp is taken from a listing made
+// after the screen, so the screen and the age describe the same quiet interval.
+func TestStallActivityDuringTheFinalScreenReadIsNotStalled3740(t *testing.T) {
+	h := newHarness(t)
+	h.quietFor(30 * time.Minute)
+	reads := 0
+	h.orca.onRead = func() {
+		reads++
+		if reads == 2 { // the screen read of the send-boundary check
+			h.quietFor(5 * time.Second)
+		}
+	}
+	h.wantVerdict(h.verifyStall("alarm-1", false), StallNotStalled, false)
+	h.wantNoSend()
+}
+
+// The terminal changes, or its stamp turns unusable, between the final
+// screen read and the last listing: nothing typed.
+func TestStallTerminalChangedAfterTheFinalScreenReadTypesNothing3740(t *testing.T) {
+	for name, change := range map[string]func(h *harness){
+		"terminal gone": func(h *harness) { h.orca.terms = nil },
+		"another handle": func(h *harness) {
+			h.orca.screens["term_other"] = []*orcaterm.Screen{screen(claudeIdle)}
+			h.orca.terms[0].Handle = "term_other"
+		},
+		"stamp gone": func(h *harness) { h.orca.terms[0].LastOutputAt = "" },
+		"stamp NaN":  func(h *harness) { h.orca.terms[0].LastOutputAt = "NaN" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			h.quietFor(30 * time.Minute)
+			reads := 0
+			h.orca.onRead = func() {
+				reads++
+				if reads == 2 {
+					change(h)
+				}
+			}
+			h.wantVerdict(h.verifyStall("alarm-1", false), StallHeldUnknown, false)
+			h.wantNoSend()
+		})
+	}
+}
