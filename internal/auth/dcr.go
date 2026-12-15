@@ -39,17 +39,15 @@ func registerClient(ctx context.Context, httpClient *http.Client, registrationEn
 	body, oversized, rerr := api.ReadBoundedBody(resp.Body)
 	if rerr != nil || oversized {
 		// Never classify or echo a partial or oversized body (cli#3882).
-		note := api.OversizedBodyNote
-		if rerr != nil {
-			note = api.UnreadableBodyNote
-		}
-		return "", exitcode.Newf(exitcode.Error, "client registration returned HTTP %d (%s)", resp.StatusCode, note)
+		ok := resp.StatusCode == http.StatusCreated || resp.StatusCode == http.StatusOK
+		return "", exitcode.Newf(exitcode.Error, "%s",
+			unusableBody("client registration", "client registration response", resp.StatusCode, ok, rerr))
 	}
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
 		if fault := api.PlainHTTPInternalFault(resp.Header, body); fault != nil {
 			return "", fault
 		}
-		return "", exitcode.Newf(exitcode.Error, "client registration returned HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(body))
+		return "", exitcode.Newf(exitcode.Error, "client registration returned HTTP %d: %s", resp.StatusCode, echoedBody(body))
 	}
 	var out struct {
 		ClientID string `json:"client_id"`

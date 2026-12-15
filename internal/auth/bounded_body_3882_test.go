@@ -27,6 +27,9 @@ func endpoint3882(t *testing.T, status int, mode string) *httptest.Server {
 		case "oversized":
 			w.WriteHeader(status)
 			_, _ = w.Write([]byte("PARTIAL-" + fault3882 + strings.Repeat("x", 300<<10)))
+		case "whole":
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(fault3882))
 		}
 	}))
 	t.Cleanup(srv.Close)
@@ -68,7 +71,7 @@ func TestTokenAndRegistrationBodiesAreBounded3882(t *testing.T) {
 							t.Errorf("%q leaked: %q", leak, msg)
 						}
 					}
-					want := api.UnreadableBodyNote
+					want := "response body could not be read"
 					if mode == "oversized" {
 						want = api.OversizedBodyNote
 					}
@@ -80,6 +83,17 @@ func TestTokenAndRegistrationBodiesAreBounded3882(t *testing.T) {
 					}
 				})
 			}
+		}
+	}
+}
+
+// Control: the same fault body, read whole, is classified, so the absence of a
+// fault above comes from the bounded read and not from the fixture (cli#3896).
+func TestWholeFaultBodyIsClassified3896(t *testing.T) {
+	srv := endpoint3882(t, http.StatusInternalServerError, "whole")
+	for name, do := range map[string]func(*httptest.Server) error{"exchange": exchange3896, "register": register3896} {
+		if _, isFault := api.InternalFaultOf(do(srv)); !isFault {
+			t.Errorf("%s: a whole fault body must be classified", name)
 		}
 	}
 }

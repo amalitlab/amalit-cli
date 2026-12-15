@@ -709,10 +709,10 @@ section between the markers.
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
 | `coding` |  |  | n | #1055 | 6aaf4bb8781c |  | unread |  |
-| `coding pr` |  |  | y | #1055 | 2c5ef1bfb9ae |  | unread |  |
+| `coding pr` |  |  | y | #1055 | e1ffec0c611e |  | unread |  |
 | `coding pr freeze` |  |  | y | #1055 | 3d16d85c9561 |  | unread |  |
-| `coding pr readiness` |  |  | y | #1055 | 9fd5667f34f3 |  | unread |  |
-| `coding pr ready` |  |  | y | #1055 | 33b739eb24ec |  | unread |  |
+| `coding pr readiness` |  |  | y | #1055 | 527d70511333 |  | unread |  |
+| `coding pr ready` |  |  | y | #1055 | b793a4722c8a |  | unread |  |
 | `coding pr schedule` |  |  | y | #1055 | c44db35441b1 |  | unread |  |
 | `coding pr seat` |  |  | y | #1055 | bc3dcfffbf8d |  | unread |  |
 | `coding pr verdict` |  |  | y | #1055 | 204b324a3c08 |  | unread |  |
