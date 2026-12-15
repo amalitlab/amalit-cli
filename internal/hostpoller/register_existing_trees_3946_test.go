@@ -3,6 +3,7 @@ package hostpoller
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -195,9 +196,36 @@ func TestCreatingAConfiguredAbsentWorktreeRegistersIt3946(t *testing.T) {
 	}
 }
 
+// A worktree that cannot be checked is left out, and said as that and not as
+// absent: it may be there. Found absent afterwards, it is said again (blind
+// review F2).
+func TestAWorktreeThatCannotBeCheckedIsNotCalledAbsent3946(t *testing.T) {
+	for name, cause := range map[string]error{"permission": fs.ErrPermission, "I/O": errors.New("input/output error")} {
+		t.Run(name, func(t *testing.T) {
+			p, srv, host := testPoller(t)
+			got := treeEvents(p)
+			set := func(err error) { host.mu.Lock(); host.dirErr = err; host.mu.Unlock() }
+			set(&fs.PathError{Op: "stat", Path: "/x", Err: cause})
+			step(t, p)
+			step(t, p)
+			if trees := lastRegistered(t, srv); len(trees) != 0 {
+				t.Fatalf("registered %v", trees)
+			}
+			set(fs.ErrNotExist)
+			step(t, p)
+			set(nil)
+			step(t, p)
+			if want := []string{"worktree-unchecked repo/iris", "worktree-absent repo/iris", "worktree-present repo/iris"}; !slices.Equal(*got, want) {
+				t.Fatalf("said %q, want %q", *got, want)
+			}
+		})
+	}
+}
+
 // What counts as there, on a real disk: any directory, a plain one or one
-// reached by a symlink included; not a file, and not a dangling link.
-func TestDirProblemOnDisk3946(t *testing.T) {
+// reached by a symlink included; not a file, and not a dangling link. A path
+// that cannot be followed is neither there nor absent.
+func TestCheckDirectoryOnDisk3946(t *testing.T) {
 	root := t.TempDir()
 	at := func(name string) string { return filepath.Join(root, name) }
 	if err := os.Mkdir(at("plain"), 0o750); err != nil {
@@ -206,18 +234,29 @@ func TestDirProblemOnDisk3946(t *testing.T) {
 	if err := os.WriteFile(at("file"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for link, to := range map[string]string{"link": "plain", "dangling": "nowhere"} {
-		if err := os.Symlink(at(to), at(link)); err != nil {
-			t.Skipf("symlinks: %v", err)
-		}
-	}
-	for name, want := range map[string]string{
-		"plain": "", "link": "", "missing": "does not exist", "dangling": "does not exist", "file": "not a directory", "file/below": "it ",
+	there := func(err error) bool { return err == nil }
+	unchecked := func(err error) bool { return err != nil && !DirectoryAbsent(err) }
+	for _, c := range []struct {
+		name, linkTo string
+		want         func(error) bool
+	}{
+		{"plain", "", there},
+		{"missing", "", func(err error) bool { return errors.Is(err, fs.ErrNotExist) && DirectoryAbsent(err) }},
+		{"file", "", func(err error) bool { return errors.Is(err, ErrNotDirectory) && DirectoryAbsent(err) }},
+		{"link", "plain", there},
+		{"dangling", "nowhere", DirectoryAbsent},
+		{"loop", "loop", unchecked},
 	} {
-		got := ExecHost{}.DirProblem(at(name))
-		if (got == "") != (want == "") || !strings.Contains(got, want) {
-			t.Errorf("%s: %q, want %q", name, got, want)
-		}
+		t.Run(c.name, func(t *testing.T) {
+			if c.linkTo != "" {
+				if err := os.Symlink(at(c.linkTo), at(c.name)); err != nil {
+					t.Skipf("symlinks: %v", err)
+				}
+			}
+			if err := (ExecHost{}).CheckDirectory(at(c.name)); !c.want(err) {
+				t.Errorf("CheckDirectory: %v", err)
+			}
+		})
 	}
 }
 

@@ -16,8 +16,9 @@ type Host interface {
 	CreateWorktree(ctx context.Context, repoPath, path, branch, base string) error
 	// Inspect reads a worktree's state; Exists is false for a missing path.
 	Inspect(ctx context.Context, path string) (WorktreeState, error)
-	// DirProblem says why path is not a directory here, "" when it is one.
-	DirProblem(path string) string
+	// CheckDirectory is nil when path is a directory here; DirectoryAbsent
+	// reads its error.
+	CheckDirectory(path string) error
 	// RemoveWorktree removes a clean worktree.
 	RemoveWorktree(ctx context.Context, path string) error
 	// Prompt runs a short command (worker.end's prompt) to completion.

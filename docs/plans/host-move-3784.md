@@ -209,7 +209,11 @@ registration, since the platform also starts workers by it (cor:agt:070:01,
 cor:agt:070:08): at every check-in the poller leaves out a worktree that is not
 a directory on disk (`onDisk`, `internal/hostpoller/worktree_on_disk.go`), says
 so once (`worktree-absent`), and registers it from the check-in after it appears
-(`worktree-present`). A plain directory counts (cli#1989). `team host status`
+(`worktree-present`). One it could not check (permissions, I/O) is left out
+too, since the host cannot say it exists, and is said apart
+(`worktree-unchecked`): it may be there, so creating it is not the fix. These
+events follow a registration that succeeded, and the poller remembers only the
+worktrees of that registration. A plain directory counts (cli#1989). `team host status`
 lists the ones left out. Only the registration changes: the poller's own checks
 for creating, ending and removing still read the configured list. A
 platform-run host registers what Orca lists, as before.

@@ -91,6 +91,11 @@ type movePlatform struct {
 	hideAt    bool
 	// ignoresHold keeps the desired state running a held worker.
 	ignoresHold bool
+	// createStatuses are the statuses the reads of the worktree.create answer in
+	// turn, the last one from then on; none is SUCCEEDED.
+	createStatuses []string
+	// hangCreate never answers those reads.
+	hangCreate bool
 	// unlisted leaves orca1 out of the registrations.
 	unlisted bool
 	// others are further registered target hosts.
@@ -386,7 +391,20 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			}
 			data = `{"issueHostOperation":` + moveOp("ISSUED") + `}`
 		case "HostOperationsWithReason", "HostOperations":
-			data = `{"hostOperations":{"items":[` + moveOp("SUCCEEDED") + `],"hasNextPage":false,"endCursor":null}}`
+			if p.hangCreate {
+				p.mu.Unlock()
+				<-r.Context().Done()
+				p.mu.Lock()
+				return
+			}
+			status := "SUCCEEDED"
+			if n := len(p.createStatuses); n > 0 {
+				status = p.createStatuses[0]
+				if n > 1 {
+					p.createStatuses = p.createStatuses[1:]
+				}
+			}
+			data = `{"hostOperations":{"items":[` + moveOp(status) + `],"hasNextPage":false,"endCursor":null}}`
 		case "TeamHostUnassign":
 			if p.refuseUnassign {
 				w.Header().Set("Content-Type", "application/json")

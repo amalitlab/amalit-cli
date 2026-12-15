@@ -15,6 +15,7 @@
         "a\nb\u001b[31mc‮\u2028\u2029​"
       ],
       "absentWorktrees": [],
+      "uncheckedWorktrees": [],
       "leaveAlone": null
     }
   ],

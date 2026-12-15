@@ -230,11 +230,15 @@ The session must be open. A session no longer live is given a resume claim
 just before the launch; it lasts 60 seconds, so if the agent binds later than
 that, write another (` + "`hadron team session resume-claim --session <id>`" + `).
 
---repo is needed unless the target host already registers --workdir, which it
-does only while it has the worker and the worktree is on its disk. Without it
-such a run is refused before anything is changed. With it a missing worktree is
-created before the agent is stopped, and one that is there is used as it is;
---branch defaults to <worker name>/<last part of --workdir>.
+--repo is needed unless the target host's latest registration lists --workdir,
+which needs the host to have the worker. Without it such a run is refused before
+anything is changed. With it a worktree that registration does not list is
+created before the agent is stopped, and one it lists is used as it is; --branch
+defaults to <worker name>/<last part of --workdir>. A host that runs from a
+host.yaml lists the worktrees it finds on disk at each check-in, and one that
+takes its workers from the platform those Orca lists. Either can be out of date
+by the time of the --to run, which checks the directory itself before it
+launches the agent.
 
 Exit codes: 2 usage (including no --yes off a terminal); 4 not found, or this
 is not the host named; 5 the platform or a host is not in a state the move can
@@ -891,7 +895,7 @@ func (m *hostMover) missingTree() error {
 	if m.awaitTarget {
 		return exitcode.Newf(exitcode.Usage, "the target host %s does not have the worker yet, so it is not known whether the worktree %s is there; nothing was changed. Run this again with --repo <owner/name> (and --branch if the default is wrong): the worktree is created if it is missing, and used as it is if it is there", m.o.to, tree)
 	}
-	return exitcode.Newf(exitcode.Usage, "the target host %s does not register the worktree %s: it is missing there, or not listed for the worker; nothing was changed. Run this again with --repo <owner/name> (and --branch if the default is wrong) to have it created, or put it there yourself and run this again after that host's next check-in", m.o.to, tree)
+	return exitcode.Newf(exitcode.Usage, "the target host %s does not register the worktree %s: it is missing there, could not be checked there, or is not listed for the worker (`hadron team host status` on that host tells which, if it runs from a host.yaml); nothing was changed. Run this again with --repo <owner/name> (and --branch if the default is wrong) to have it created, or put it there yourself and run this again after that host's next check-in", m.o.to, tree)
 }
 
 // sourceReports waits for a new report from the source host: without one the
@@ -1012,10 +1016,16 @@ func (m *hostMover) issueWorktree(ctx context.Context) error {
 func (m *hostMover) awaitOperation(ctx context.Context, id string) error {
 	ctx, cancel := context.WithTimeout(ctx, m.o.opTimeout)
 	defer cancel()
+	late := func() error {
+		return exitcode.Newf(exitcode.Conflict, "the target host has not finished creating the worktree (operation %s); nothing else was changed, run this again", id)
+	}
 	host, worker := m.o.to, m.row.Id
 	for {
 		page, err := readHostOperations(ctx, m.client, m.appRef, &host, nil, &worker, nil, nil)
 		if err != nil {
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return late() // the time ran out during the read
+			}
 			return err
 		}
 		for _, op := range page.Items {
@@ -1031,7 +1041,7 @@ func (m *hostMover) awaitOperation(ctx context.Context, id string) error {
 		}
 		select {
 		case <-ctx.Done():
-			return exitcode.Newf(exitcode.Conflict, "the target host has not finished creating the worktree (operation %s); nothing else was changed, run this again", id)
+			return late()
 		case <-time.After(hostMovePoll):
 		}
 	}
@@ -1289,11 +1299,16 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			if err != nil {
 				return "", nil, err
 			}
-			if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+			if err := (hostpoller.ExecHost{}).CheckDirectory(dir); err != nil {
 				if m.platformTo {
 					return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree Orca lists is not on this machine; run this on the --to host, which holds that host's `team host join` credential")
 				}
-				return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree %s is not on this machine; nothing was changed. If this is not the --to host, run this there with its own --config. If it is, the worktree is missing: after this host's next check-in run the source step again with --repo <owner/name>, which creates it, and then this step with the new receipt", cmdutil.ShellQuote(output.SafeCell(m.assignment.workdir)))
+				const left = "this step changed nothing, and what the source step did stands: the source agent stopped, the worker marked leave-alone"
+				tree := cmdutil.ShellQuote(output.SafeCell(m.assignment.workdir))
+				if !hostpoller.DirectoryAbsent(err) {
+					return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree %s could not be checked on this machine, and may be there (%s); %s. Make it readable to this user, then run this step again", tree, output.SafeCell(err.Error()), left)
+				}
+				return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree %s is not on this machine; %s. If this is not the --to host, run this there with its own --config. If it is, the worktree is missing: after this host's next check-in run the source step again with --repo <owner/name>, which creates it, and then this step with the new receipt", tree, left)
 			}
 			b := delivery.WorktreeBindingIdentity(dir)
 			if b.WorkerID == "" && b.SessionID == "" {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -139,6 +140,7 @@ func (a *fakeAgent) terminations() int {
 type fakeHost struct {
 	mu       sync.Mutex
 	trees    map[string]WorktreeState
+	dirErr   error // fails every CheckDirectory
 	created  []string
 	removed  []string
 	launches []OrcaLaunchSpec
@@ -253,13 +255,16 @@ func (h *fakeHost) Inspect(_ context.Context, path string) (WorktreeState, error
 	return h.trees[path], nil
 }
 
-func (h *fakeHost) DirProblem(path string) string {
+func (h *fakeHost) CheckDirectory(path string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.trees[path].Exists {
-		return ""
+	if h.dirErr != nil {
+		return h.dirErr
 	}
-	return "it does not exist"
+	if h.trees[path].Exists {
+		return nil
+	}
+	return fs.ErrNotExist
 }
 
 func (h *fakeHost) RemoveWorktree(_ context.Context, path string) error {

@@ -46,27 +46,47 @@ func TestHostMoveWithoutARepoRefusesAMissingTreeBeforeAnyWrite3946(t *testing.T)
 }
 
 // With --repo the missing worktree is created, and the source agent is stopped
-// only once the target has reported it created.
+// only once the target has reported that creation succeeded. One that fails, or
+// is not finished in time, stops nothing.
 func TestHostMoveCreatesAMissingTreeBeforeTheStop3946(t *testing.T) {
-	platform := movablePlatform()
-	platform.trees = nil
-	url, source, procs := onSource(t, platform, stepIdle)
-	stop := hostMoveStop
-	hostMoveStop = func(ctx context.Context, dir string) error {
-		platform.mu.Lock()
-		issued := slices.Index(platform.ops, "IssueHostOperation")
-		created := issued >= 0 && slices.ContainsFunc(platform.ops[issued:], func(op string) bool { return strings.HasPrefix(op, "HostOperations") })
-		platform.mu.Unlock()
-		if !created {
-			t.Error("the source agent was stopped before the target reported the worktree created")
-		}
-		return stop(ctx, dir)
-	}
-	if _, err := runMove(t, url, "--config", source.config, "--repo", "owner/repo", "--yes"); err != nil {
-		t.Fatalf("source: %v (%s)", err, platform.log())
-	}
-	if len(procs.stoppedDirs()) != 1 {
-		t.Fatalf("stopped %v", procs.stoppedDirs())
+	for _, c := range []struct {
+		name     string
+		statuses []string
+		args     []string
+		exit     int
+		stops    int
+		hang     bool
+	}{
+		{"created", []string{"ISSUED", "COLLECTED", "SUCCEEDED"}, nil, exitcode.OK, 1, false},
+		{"failed", []string{"ISSUED", "FAILED"}, nil, exitcode.Error, 0, false},
+		{"not finished in time", []string{"COLLECTED"}, []string{"--timeout", "200ms"}, exitcode.Conflict, 0, false},
+		{"the time runs out during a read", nil, []string{"--timeout", "200ms"}, exitcode.Conflict, 0, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			platform := movablePlatform()
+			platform.trees, platform.createStatuses, platform.hangCreate = nil, c.statuses, c.hang
+			url, source, procs := onSource(t, platform, stepIdle)
+			stop := hostMoveStop
+			hostMoveStop = func(ctx context.Context, dir string) error {
+				platform.mu.Lock()
+				left := slices.Clone(platform.createStatuses)
+				platform.mu.Unlock()
+				if !slices.Equal(left, []string{"SUCCEEDED"}) {
+					t.Errorf("the source agent was stopped with the creation still to answer %v", left)
+				}
+				return stop(ctx, dir)
+			}
+			_, err := runMove(t, url, append([]string{"--config", source.config, "--repo", "owner/repo", "--yes"}, c.args...)...)
+			if got := exitcode.FromError(err); got != c.exit {
+				t.Fatalf("exit %d, want %d: %v (%s)", got, c.exit, err, platform.log())
+			}
+			if !slices.Contains(platform.writes(), "IssueHostOperation") {
+				t.Fatalf("no worktree was asked for: %v", platform.writes())
+			}
+			if got := len(procs.stoppedDirs()); got != c.stops {
+				t.Fatalf("stopped %d, want %d", got, c.stops)
+			}
+		})
 	}
 }
 
@@ -108,13 +128,27 @@ func TestHostMoveStaleRegistrationLeavesASafeRetry3946(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.NotFound {
 		t.Fatalf("exit %d: %v", exitcode.FromError(err), err)
 	}
-	for _, says := range []string{"repo/iris", "nothing was changed", "--repo", "next check-in"} {
+	for _, says := range []string{"repo/iris", "is not on this machine", "this step changed nothing", "source agent stopped", "leave-alone", "--repo", "next check-in"} {
 		if !strings.Contains(err.Error(), says) {
 			t.Errorf("the refusal does not say %q: %v", says, err)
 		}
 	}
 	if got := platform.writes()[writes:]; len(got) != 0 || len(procs.launched) != 0 || !platform.held || !platform.assigned["orca1"] {
 		t.Fatalf("wrote %v, launched %d, held %t, assigned %v", got, len(procs.launched), platform.held, platform.assigned)
+	}
+
+	// One that cannot be checked may be there: creating it is not the way on.
+	if err := os.Symlink(target.tree, target.tree); err == nil {
+		_, err := runMove(t, url, "--config", target.config, "--receipt", first, "--yes")
+		if exitcode.FromError(err) != exitcode.NotFound || !strings.Contains(err.Error(), "could not be checked") || strings.Contains(err.Error(), "--repo") {
+			t.Fatalf("unchecked: exit %d: %v", exitcode.FromError(err), err)
+		}
+		if got := platform.writes()[writes:]; len(got) != 0 {
+			t.Fatalf("wrote %v", got)
+		}
+		if err := os.Remove(target.tree); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	// The target has checked in since: its registration leaves the tree out.

@@ -259,8 +259,9 @@ type Poller struct {
 	lastRefused string
 	// refusalsUnknownSaid: the "server cannot report refusals" event was emitted.
 	refusalsUnknownSaid bool
-	// absentTrees are the worktrees last left out of the registration.
-	absentTrees map[string]bool
+	// leftOut are the worktrees the last registration that succeeded left out,
+	// each with the event that said so.
+	leftOut map[string]string
 
 	// DeliveryStep, when set, is told how each delivery step's batch read
 	// went (delivery.StepRead, StepReadFailed, StepOffByScope).
@@ -346,7 +347,6 @@ func New(cfg *Config, server Server, host Host, state *State, key string, emit f
 		agentIDs:     map[string]ProcessIdentity{},
 
 		agentSessions: map[string]string{},
-		absentTrees:   map[string]bool{},
 	}
 }
 
@@ -503,16 +503,18 @@ func (p *Poller) Step(ctx context.Context) error {
 func (p *Poller) register(ctx context.Context) error {
 	c := p.config() // one snapshot for the whole registration
 	r := Registration{Capabilities: append([]string{}, c.Capabilities...), Label: c.Label, PollIntervalSeconds: c.PollIntervalSeconds, Workers: []RegisteredWorker{}}
+	var checks []treeCheck
 	for _, ref := range c.WorkerRefs() {
 		w, _ := c.Worker(ref)
-		r.Workers = append(r.Workers, RegisteredWorker{
-			Worker: ref, Family: CanonicalFamily(w.Family), Worktrees: p.onDisk(c, ref, p.state.worktreesFor(ref, w.Worktrees)),
-		})
+		trees, checked := p.onDisk(c, ref, p.state.worktreesFor(ref, w.Worktrees))
+		checks = append(checks, checked...)
+		r.Workers = append(r.Workers, RegisteredWorker{Worker: ref, Family: CanonicalFamily(w.Family), Worktrees: trees})
 	}
 	ans, err := p.server.Register(ctx, r)
 	if err != nil {
 		return err
 	}
+	p.reportTrees(checks)
 	if err := p.state.setHostID(ans.HostID); err != nil {
 		p.log("state-failed", "", "", "", err.Error())
 	}

@@ -15,6 +15,7 @@
         "fixture"
       ],
       "absentWorktrees": [],
+      "uncheckedWorktrees": [],
       "leaveAlone": null
     }
   ],
