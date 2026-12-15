@@ -432,3 +432,33 @@ func TestStallRecipientChangedAtTheLastListingTypesNothing3740(t *testing.T) {
 		})
 	}
 }
+
+// A shell the check already read, replaced under the same handle by a new
+// process before the last listing, is not judged from the screen of the old one
+// (LOCAL and BLIND delta F1 at 4714bed4).
+func TestStallReplacedTerminalIsNotJudgedFromItsOldScreen3740(t *testing.T) {
+	claude := "claude"
+	for name, change := range map[string]func(*orcaterm.Terminal){
+		"another process":                  func(t *orcaterm.Terminal) { t.IncarnationID = "pid-2" },
+		"an agent identity appears":        func(t *orcaterm.Terminal) { t.AgentIdentity = &claude },
+		"another process and an agent too": func(t *orcaterm.Terminal) { t.IncarnationID, t.AgentIdentity = "pid-2", &claude },
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			h.quietFor(30 * time.Minute)
+			h.orca.terms = append(h.orca.terms, orcaterm.Terminal{Handle: "term_sh", WorktreePath: h.tree, Connected: true, Writable: true, IncarnationID: "pid-1"})
+			h.orca.screens["term_sh"] = []*orcaterm.Screen{screen([]string{"orca$ "})}
+			lists := 0
+			h.orca.onList = func() {
+				lists++
+				if lists == 3 {
+					terms := append([]orcaterm.Terminal{}, h.orca.terms...)
+					change(&terms[1])
+					h.orca.terms = terms
+				}
+			}
+			h.wantVerdict(h.verifyStall("alarm-1", false), StallHeldUnknown, false)
+			h.wantNoSend()
+		})
+	}
+}
