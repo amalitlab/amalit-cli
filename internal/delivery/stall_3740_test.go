@@ -116,8 +116,26 @@ func TestStallHeldOutcomesAreRecordedOnceNeverRetried3740(t *testing.T) {
 		{"send not accepted", func(h *harness) { h.orca.receipts = []orcaterm.Receipt{{Accepted: false}} }, StallHeldUnconfirmed},
 		{"submission not proven", func(h *harness) {
 			h.orca.receipts = []orcaterm.Receipt{{Accepted: true, TurnStarted: false}}
-			h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), screen([]string{rule, "❯ " + StallWakeText, rule, claudeHint})}
+			h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), screen(claudeIdle), screen([]string{rule, "❯ " + StallWakeText, rule, claudeHint})}
 		}, StallHeldUnconfirmed},
+		// An empty input alone does not show the line was taken (BLIND F2).
+		{"accepted without a started turn, input empty", func(h *harness) {
+			h.orca.receipts = []orcaterm.Receipt{{Accepted: true, TurnStarted: false}}
+		}, StallHeldUnconfirmed},
+		// The screen changes between the first read and the send (BLIND F1,
+		// LOCAL F1): re-read at the send boundary, nothing typed.
+		{"a draft appears after the first read", func(h *harness) {
+			h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), screen([]string{"⏺ Done.", rule, "❯ half a reply", rule, claudeHint})}
+		}, StallHeldDraft},
+		{"a turn starts after the first read", func(h *harness) {
+			h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), screen(claudeBusy)}
+		}, StallHeldBusy},
+		{"our own leftover appears after the first read", func(h *harness) {
+			h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), screen([]string{"⏺ Done.", rule, "❯ " + TaskPrefix + " assigned: x", rule, claudeHint})}
+		}, StallHeldDraft},
+		// A non-finite stamp is no proof of age (BLIND F3, LOCAL F2).
+		{"a NaN output stamp", func(h *harness) { h.orca.terms[0].LastOutputAt = "NaN" }, StallHeldUnknown},
+		{"an infinite output stamp", func(h *harness) { h.orca.terms[0].LastOutputAt = "+Inf" }, StallHeldUnknown},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -206,7 +224,8 @@ func TestStallRecordHoldsNoTerminalText3740(t *testing.T) {
 
 func TestOutputStamp3740(t *testing.T) {
 	at := time.Date(2026, 12, 8, 7, 0, 0, 0, time.UTC)
-	for in, ok := range map[string]bool{strconv.FormatInt(at.UnixMilli(), 10): true, "1765177200000.5": true, "": false, "soon": false, "-5": false, "0": false} {
+	for in, ok := range map[string]bool{strconv.FormatInt(at.UnixMilli(), 10): true, "1765177200000.5": true, "": false, "soon": false, "-5": false, "0": false,
+		"NaN": false, "nan": false, "Inf": false, "+Inf": false, "-Inf": false, "1e400": false, "1e15": true, "1.0000001e15": false} {
 		if _, got := outputStamp(in); got != ok {
 			t.Fatalf("outputStamp(%q) ok %v, want %v", in, got, ok)
 		}
@@ -228,5 +247,34 @@ func TestStallIsRecordedBeforeItIsSent3740(t *testing.T) {
 	h.wantVerdict(h.verifyStall("alarm-1", false), StallWoken, false)
 	if atSend != stallSending {
 		t.Fatalf("record at send time %q, want %s", atSend, stallSending)
+	}
+}
+
+// The delivery lock lost after the observation: nothing is sent (LOCAL F3).
+// Lost before the record, nothing is written; lost after the re-read, the
+// SENDING record stands and the line is not typed.
+func TestStallLockLostBeforeTheSendTypesNothing3740(t *testing.T) {
+	for name, c := range map[string]struct {
+		okAfter    int
+		wantRecord bool
+	}{
+		"before the record": {0, false},
+		"after the re-read": {1, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			h.quietFor(30 * time.Minute)
+			calls := 0
+			owner := func() bool { calls++; return calls <= c.okAfter }
+			_, err := h.d.verifyStallLocked(context.Background(), StallCheck{AlarmEventID: "alarm-1", Window: stallWindow}, h.r, owner)
+			if err == nil {
+				t.Fatal("want the lost-lock error")
+			}
+			h.wantNoSend()
+			rec, ok, gerr := h.d.StallRecords.Get(workerID, "alarm-1")
+			if gerr != nil || ok != c.wantRecord || (ok && rec.Verdict != stallSending) {
+				t.Fatalf("record %+v present %v err %v, want present=%v as SENDING", rec, ok, gerr, c.wantRecord)
+			}
+		})
 	}
 }

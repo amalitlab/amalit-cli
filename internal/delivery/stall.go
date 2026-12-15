@@ -257,22 +257,8 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	if !found {
 		return record(StallHeldUnknown, 0, outcome.Terminal)
 	}
-	state, _ := orcaterm.ReadComposerAt(sc, family, d.Now(), OwnPrefixes...)
-	switch state {
-	case orcaterm.ComposerEmpty:
-	case orcaterm.ComposerDraft, orcaterm.ComposerOwn:
-		// Text in the input, a person's or an older line of ours: never
-		// typed over, never cleared (cor:agt:100:05).
-		return record(StallHeldDraft, 0, term.Handle)
-	default:
-		return record(StallHeldUnknown, 0, term.Handle)
-	}
-	switch live, _ := orcaterm.IdleProofAt(sc, family, d.Now()); live {
-	case orcaterm.Idle:
-	case orcaterm.Busy:
-		return record(StallHeldBusy, 0, term.Handle)
-	default:
-		return record(StallHeldUnknown, 0, term.Handle)
+	if v, ok := stallScreenVerdict(sc, family, d.Now()); !ok {
+		return record(v, 0, term.Handle)
 	}
 	last, ok := outputStamp(term.LastOutputAt)
 	if !ok {
@@ -291,19 +277,50 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	if _, err := record(stallSending, idle, term.Handle); err != nil {
 		return StallResult{}, err
 	}
+	// The screen is read again at the send boundary: the lock fences other
+	// deliveries, not a person or the agent, so a draft or a new turn can
+	// appear after the first read. A change is a final hold; the record
+	// already says nothing is typed twice.
+	if v, ok := stallScreenVerdict(d.Orca.ReadScreen(ctx, term.Handle), family, d.Now()); !ok {
+		return record(v, idle, term.Handle)
+	}
+	if !stillOwner() || ctx.Err() != nil {
+		// Nothing was typed, and SENDING stays: the next pass reads it as
+		// unconfirmed and types nothing.
+		return StallResult{}, errors.New("the delivery lock was lost before the wake was sent")
+	}
 	fin := context.WithoutCancel(ctx)
 	rc := d.Orca.Send(fin, term.Handle, StallWakeText, orcaterm.SendOptions{})
 	d.forgetScreen(term.Handle)
-	if !rc.Accepted {
+	// Only a started turn proves the line was taken: an accepted send with
+	// no turn, and an input that merely reads empty, may be a no-op, and is
+	// never retried.
+	if !rc.Accepted || !rc.TurnStarted {
 		return record(StallHeldUnconfirmed, idle, term.Handle)
 	}
-	if !rc.TurnStarted {
-		after := d.Orca.ReadScreen(fin, term.Handle)
-		if st, _ := orcaterm.ReadComposer(after, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
-			return record(StallHeldUnconfirmed, idle, term.Handle)
-		}
-	}
 	return record(StallWoken, idle, term.Handle)
+}
+
+// stallScreenVerdict judges one screen: ok is true only for an empty input
+// at an idle prompt. Otherwise it names the hold: text in the input (a
+// person's or an older line of ours) is never typed over or cleared
+// (cor:agt:100:05), a turn in progress is busy, anything unreadable unknown.
+func stallScreenVerdict(sc *orcaterm.Screen, family string, now time.Time) (StallVerdict, bool) {
+	state, _ := orcaterm.ReadComposerAt(sc, family, now, OwnPrefixes...)
+	switch state {
+	case orcaterm.ComposerEmpty:
+	case orcaterm.ComposerDraft, orcaterm.ComposerOwn:
+		return StallHeldDraft, false
+	default:
+		return StallHeldUnknown, false
+	}
+	switch live, _ := orcaterm.IdleProofAt(sc, family, now); live {
+	case orcaterm.Idle:
+		return "", true
+	case orcaterm.Busy:
+		return StallHeldBusy, false
+	}
+	return StallHeldUnknown, false
 }
 
 // outputStamp reads Orca's lastOutputAt (milliseconds since the epoch, as
@@ -314,7 +331,9 @@ func outputStamp(s string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	ms, err := strconv.ParseFloat(s, 64)
-	if err != nil || ms <= 0 || ms > 1e15 {
+	// NaN fails both bounds, so the test is written to pass only a finite
+	// value in range: a comparison against NaN is always false.
+	if err != nil || !(ms > 0 && ms <= 1e15) {
 		return time.Time{}, false
 	}
 	return time.UnixMilli(int64(ms)), true
