@@ -512,7 +512,9 @@ func TestOneRunIsBounded(t *testing.T) {
 	hang := func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
 	f.List = func(ctx context.Context) (List, error) { return List{}, hang(ctx) }
 	s := store{dir: f.Dir, now: f.Now}
-	s.changeCache(context.Background(), func(c *cache) { c.Server, c.AppID, c.List = f.Server, "app1", &List{Revision: 1, Entries: []Entry{{"TOOL", "Read"}}} })
+	s.changeCache(context.Background(), func(c *cache) {
+		c.Server, c.AppID, c.List = f.Server, "app1", &List{Revision: 1, Entries: []Entry{{"TOOL", "Read"}}}
+	})
 	f.Access = func(ctx context.Context, _ Row) error { return hang(ctx) }
 	start := time.Now()
 	f.Record(context.Background(), Call{Tool: "Read", Cwd: "/wt", Paths: []string{"a", "b", "c", "d"}})

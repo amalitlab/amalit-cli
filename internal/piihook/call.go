@@ -85,22 +85,28 @@ func ParseCall(tool string, payload []byte) (Call, error) {
 	return c, nil
 }
 
-// patchPaths are the files a Codex patch names in its headers. Every content
-// line of a patch starts with a space, + or -, so it cannot be one. A shell
+// patchPaths are the files a Codex patch names in its headers. Codex trims a
+// header before it reads it, so an indented one counts (measured, codex-cli
+// 0.174.0). A content line starts with +, - or, in an update, a space. A shell
 // command can hold other text around the patch, which is never read as a path.
 func patchPaths(patch string) (paths []string) {
-	in := false
-	for line := range strings.Lines(patch) {
-		if strings.TrimSpace(line) == "*** Begin Patch" {
-			in = true
-		} else if strings.TrimRight(line, " \t\r\n") == "*** End Patch" {
+	in, update := false, false
+	lines := strings.Split(patch, "\n")
+	for i, raw := range lines {
+		line := strings.TrimSpace(raw)
+		switch {
+		case !in:
+			in, update = line == "*** Begin Patch", false
+			continue
+		case line == "*** End Patch" && (!update || raw[0] != ' ' || patchEndsAt(lines[i+1:])):
 			in = false
-		}
-		if !in {
+			continue
+		case update && strings.HasPrefix(raw, " "):
 			continue
 		}
 		for _, header := range []string{"*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: "} {
 			if p, ok := strings.CutPrefix(line, header); ok {
+				update = header == "*** Update File: " || header == "*** Move to: "
 				if p = strings.TrimSpace(p); p != "" {
 					paths = append(paths, p)
 				}
@@ -108,4 +114,10 @@ func patchPaths(patch string) (paths []string) {
 		}
 	}
 	return paths
+}
+
+// patchEndsAt tells an indented end line from content that reads like one: the
+// patch is over when what follows it is not a line a patch can hold.
+func patchEndsAt(rest []string) bool {
+	return len(rest) == 0 || rest[0] != "" && !strings.ContainsRune(" +-@*\t\r", rune(rest[0][0]))
 }

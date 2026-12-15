@@ -261,8 +261,8 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 		}
 	}
 	groups, _ := hooks[h.event].([]any)
-	if hasToolHook(groups, h) {
-		return nil, false, nil
+	if has, err := hasToolHook(groups, h); err != nil || has {
+		return nil, false, err
 	}
 	entry := map[string]any{"type": "command", "command": h.command}
 	if h.timeout > 0 {
@@ -280,22 +280,29 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 	return out.Bytes(), true, nil
 }
 
-// hasToolHook reports whether a group already runs h for every tool. A matcher
-// limits a PreToolUse group to some tools; a Stop group has none.
-func hasToolHook(groups []any, h toolHook) bool {
+// hasToolHook reports whether a group already runs h. A matcher limits a
+// PreToolUse group to some tools (a Stop group has none). Such a group does not
+// cover the rest, and h beside it would run twice for those tools, so it is an
+// error, as is h twice: the file is the user's to change.
+func hasToolHook(groups []any, h toolHook) (bool, error) {
+	n := 0
 	for _, g := range groups {
 		group, _ := g.(map[string]any)
-		if m, ok := group["matcher"]; ok && h.event == "PreToolUse" && m != "" && m != "*" {
-			continue
-		}
 		list, _ := group["hooks"].([]any)
 		for _, v := range list {
-			if hook, _ := v.(map[string]any); hook["command"] == h.command {
-				return true
+			if hook, _ := v.(map[string]any); hook["command"] != h.command {
+				continue
+			}
+			n++
+			if m, ok := group["matcher"]; ok && h.event == "PreToolUse" && m != "" && m != "*" {
+				return false, fmt.Errorf("the existing file runs this hook only for the tools %q; remove that entry first", fmt.Sprint(m))
 			}
 		}
 	}
-	return false
+	if n > 1 && h.event == "PreToolUse" {
+		return false, errors.New("the existing file runs this hook more than once; leave one entry")
+	}
+	return n > 0, nil
 }
 
 // replaceFile writes a private temporary file beside rel and renames it over,

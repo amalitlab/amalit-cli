@@ -88,6 +88,7 @@ func recordPIIAccess(ctx context.Context, f *cmdutil.Factory, tool string, in io
 	}
 	call, err := piihook.ParseCall(tool, payload)
 	dir, plain, b := piiBinding(ctx)
+	server, serverErr := f.Server()
 	switch {
 	case err != nil:
 		piihook.Notice(dir, "", "payload", "a pre-tool payload could not be read; that call was not checked")
@@ -95,8 +96,9 @@ func recordPIIAccess(ctx context.Context, f *cmdutil.Factory, tool string, in io
 	case b == nil:
 		piihook.Notice(dir, call.SessionID, "unbound", "no session is bound to this worktree; nothing is recorded")
 		return
-	case !bindingServerMatches(f, b):
-		piihook.Notice(dir, b.SessionID, "server", "this worktree's session was started on another server than the current one; nothing is recorded")
+	case serverErr != nil || server == "" || b.Server != server:
+		// Stricter than bindingServerMatches: a path is not sent on a guess.
+		piihook.Notice(dir, b.SessionID, "server", "this worktree's session was started on another server than the current one, or one of them is not known; nothing is recorded")
 		return
 	}
 	root, err := worktreeRoot(ctx, plain)
@@ -108,7 +110,6 @@ func recordPIIAccess(ctx context.Context, f *cmdutil.Factory, tool string, in io
 		call.Cwd = root
 	}
 	client, clientErr := f.GraphQLClient()
-	server, _ := f.Server()
 	hook := piihook.Hook{
 		Dir: dir, Root: root, Server: server, AppID: b.AppID, WorkerID: b.WorkerID, SessionID: b.SessionID,
 		Harness: piiHarness(tool), Now: time.Now,
@@ -178,11 +179,12 @@ func piiBinding(ctx context.Context) (dir string, plain bool, b *binding) {
 		}
 		return dir, false, nil
 	}
+	plain = loc.plain || os.Getenv(GitDirEnv) != ""
 	b, err = readBindingAt(filepath.Join(loc.dir, bindingFileName))
 	if err != nil || b == nil || b.SessionID == "" || b.AppID == "" {
-		return loc.dir, false, nil
+		return loc.dir, plain, nil
 	}
-	return loc.dir, loc.plain || os.Getenv(GitDirEnv) != "", b
+	return loc.dir, plain, b
 }
 
 // worktreeRoot is the current directory's worktree, or for a plain one the

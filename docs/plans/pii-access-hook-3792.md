@@ -12,7 +12,7 @@ An App can name the paths and tools that hold personal data (hadron-server#6321)
 
 Any tool the list names is recorded on all of them, without a path unless it is in the table. **A shell command that reads or writes a listed file is not matched on any harness** (a test pins it). Codex reads most files through its shell, so for Codex this is the larger part.
 
-One shell form is read: a Codex model without the patch tool edits by running `apply_patch <<'EOF'` in the shell, and the hook then gets a `Bash` call (measured with gpt-6.3-astra). The patch's file headers are matched as for the tool itself; the row's tool is `Bash`, as Codex reports it.
+One shell form is read: a Codex model without the patch tool edits by running `apply_patch <<'EOF'` in the shell, and the hook then gets a `Bash` call (measured with gpt-6.3-astra). The patch's file headers are matched as for the tool itself, indented ones too, because Codex applies them (measured); the row's tool is `Bash`, as Codex reports it.
 
 Measured on Claude Code 2.1.348 and codex-cli 0.174.0; the captured payloads are the fixtures in `internal/cmd/testdata/pii-hook-3792`.
 
@@ -26,7 +26,7 @@ Trust covers the command and the timeout together: changing either asks again (m
 
 - `internal/piihook`: matching, payload parsing, the list cache, the queue. No network and no cobra; the requests are injected.
 - `internal/cmd/team/session_pii.go`: `record-pii-access` (the hook) and `install-pii-hook`.
-- `internal/hostpoller/piihook.go`: the hook's definition, the poller's step, the state for `host status`. It uses the model-report hook's add-only installer (`installToolHook`).
+- `internal/hostpoller/piihook.go`: the hook's definition, the poller's step, the state for `host status`. It uses the model-report hook's add-only installer (`installToolHook`). A file that runs the hook for only some tools, or more than once, is refused: adding beside it would record calls twice, and the entry is the user's to change.
 
 The installed line ends in `>/dev/null 2>&1 || exit 0`. Exit 2 from a pre-tool hook denies the call in both tools, and exit 2 is also this CLI's usage error, which an older `hadron` gives for a command it does not know, with a message that the redirection discards.
 
@@ -36,7 +36,7 @@ The pattern dialect is the server's, and both repos test the same table (`listPa
 
 ## Which session
 
-The worktree's binding names the App and session. Codex runs a hook in the directory the session was launched in, also when the command changes directory or has another `workdir` (measured, codex-cli 0.174.0), so its binding is the launched one too. Claude Code runs hooks in the agent's current directory, so the binding is looked up from `CLAUDE_PROJECT_DIR`: an agent that changed into another worker's worktree still records as itself. No binding, or one made on another server: nothing is sent, and one log line per session says so. The harness is `HADRON_LAUNCH_FAMILY`, set at launch, or the tool's name.
+The worktree's binding names the App and session. Codex runs a hook in the directory the session was launched in, also when the command changes directory or has another `workdir` (measured, codex-cli 0.174.0), so its binding is the launched one too. Claude Code runs hooks in the agent's current directory, so the binding is looked up from `CLAUDE_PROJECT_DIR`: an agent that changed into another worker's worktree still records as itself. No binding, or one not known to be made on the current server: nothing is sent, and one log line per session says so. The harness is `HADRON_LAUNCH_FAMILY`, set at launch, or the tool's name.
 
 ## When a post fails
 
