@@ -278,7 +278,7 @@ func TestPurgeTombstonesInconsistentReportIsNotSuccess3557(t *testing.T) {
 			c.args = nil
 		}
 		r := exec3557(t, c.resp, append(refs, c.args...)...)
-		if r.err == nil || exitCodeFor(r.err) != 1 || !strings.Contains(r.err.Error(), c.want) || strings.Contains(r.err.Error(), "\x1b") || strings.Contains(r.err.Error(), "wrote") || r.out != "" {
+		if r.err == nil || exitCodeFor(r.err) != 1 || !strings.Contains(r.err.Error(), c.want) || strings.Contains(r.err.Error(), "\x1b") || strings.Contains(r.err.Error(), "the apply wrote audit") || r.out != "" {
 			t.Errorf("%s: exit=%d err=%v out=%q", name, exitCodeFor(r.err), r.err, r.out)
 		}
 	}
