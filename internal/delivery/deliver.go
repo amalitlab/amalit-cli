@@ -170,6 +170,9 @@ type Deliverer struct {
 	// (cli#3789). Required, like Records and WakeRecords: New, the only
 	// constructor delivery uses, sets all three.
 	Unproven *Unproven
+	// Unrecognized keeps the unmatched row of an unrecognized hold on this
+	// host (cli#3902). nil keeps nothing.
+	Unrecognized *Unrecognized
 	// StopDrops is the dropped-halt outbox (hadron-cli#1629). nil records
 	// nothing, and a drop is then logged as unrecorded.
 	StopDrops *StopOutbox
@@ -273,6 +276,7 @@ func New(server Server, orca Terminals, stateDir string) *Deliverer {
 		Records:      &Records{Dir: filepath.Join(stateDir, "delivery", "records")},
 		WakeRecords:  &WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")},
 		Unproven:     &Unproven{Dir: filepath.Join(stateDir, "delivery", "unproven")},
+		Unrecognized: &Unrecognized{Path: filepath.Join(stateDir, "delivery", UnrecognizedFile)},
 		StopDrops:    &StopOutbox{Dir: StopOutboxDir(stateDir)},
 		StallRecords: &StallRecords{Dir: StallRecordsDir(stateDir)},
 		LockDir:      filepath.Join(stateDir, "delivery", "locks"),
@@ -554,6 +558,7 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	if !ok {
 		return "", o, false
 	}
+	defer func() { d.noteScreen(*r, term, sc, o, ok) }()
 	// Every later event of this delivery says how the terminal was found.
 	r.resolvedBy = "identity"
 	if term.Identity() == "" {

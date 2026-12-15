@@ -683,6 +683,13 @@ A held delivery is not reported to the
 server: it raises no server alarm, and team host
 status shows it as UNREPORTED.
 
+When a delivery is held, or deferred as busy, on a screen that "hadron orca
+terminal status" reads as unrecognized, the row it could not match (at most 80
+characters of screen text) is kept in delivery/unrecognized.json beside the
+state file, readable by its owner only (mode 0600): one entry per worker, the
+last such episode, still there after the hold ends. This command puts the row
+nowhere else: not in its output, its status or anything it sends the server.
+
 A single message longer than 131,071 bytes of UTF-8 cannot be typed (orca
 terminal send carries text as one argument). It fails as too-long-to-type,
 is never truncated or acknowledged, and stays due. The server delivers the
