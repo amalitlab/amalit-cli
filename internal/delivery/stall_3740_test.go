@@ -462,3 +462,24 @@ func TestStallReplacedTerminalIsNotJudgedFromItsOldScreen3740(t *testing.T) {
 		})
 	}
 }
+
+// A terminal row with no process id cannot show that it is the process whose
+// screen was read, so the last pass holds (LOCAL delta F1 at 48189725), as
+// `orca reset` does with the same field.
+func TestStallTerminalWithoutAProcessIDHolds3740(t *testing.T) {
+	for name, setup := range map[string]func(h *harness){
+		"the recipient": func(h *harness) { h.orca.terms[0].IncarnationID = "" },
+		"another terminal read earlier": func(h *harness) {
+			h.orca.terms = append(h.orca.terms, orcaterm.Terminal{Handle: "term_sh", WorktreePath: h.tree, Connected: true, Writable: true})
+			h.orca.screens["term_sh"] = []*orcaterm.Screen{screen([]string{"orca$ "})}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			h.quietFor(30 * time.Minute)
+			setup(h)
+			h.wantVerdict(h.verifyStall("alarm-1", false), StallHeldUnknown, false)
+			h.wantNoSend()
+		})
+	}
+}

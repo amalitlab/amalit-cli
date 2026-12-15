@@ -159,7 +159,7 @@ func newHarness(t *testing.T) *harness {
 	h := &harness{t: t, state: state, tree: tree, now: time.Date(2026, 10, 18, 7, 0, 0, 0, time.UTC),
 		bound: map[string]string{tree: workerID}}
 	h.orca = &fakeOrca{
-		terms:   []orcaterm.Terminal{{Handle: "term_j", WorktreePath: tree, AgentIdentity: ptr("claude"), Connected: true, Writable: true}},
+		terms:   []orcaterm.Terminal{{Handle: "term_j", WorktreePath: tree, AgentIdentity: ptr("claude"), Connected: true, Writable: true, IncarnationID: "pid-j"}},
 		screens: map[string][]*orcaterm.Screen{"term_j": {screen(claudeIdle)}},
 		reads:   map[string]int{},
 	}
