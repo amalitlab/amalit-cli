@@ -129,9 +129,12 @@ and the target run refused. Real agents, stopped the same way
 So the source run, after a census of zero and before the receipt, closes a
 terminal of the worktree that the agent ran in (step 4's proof names it) or that
 still shows an agent, unless it reads as a shell. It gives the tab three looks
-to settle, and closes it only if Orca names no agent in it, its own shell is the
-foreground process (`/proc`, by the `ORCA_TERMINAL_HANDLE` in its environment),
-and one more census is still zero. Otherwise it looks again, and after ten looks
+to settle, and closes it only if Orca names no agent in it, its own shell is
+alone in front, and one more census is still zero. The shell is found in `/proc`
+by the `ORCA_TERMINAL_HANDLE` in its environment; what runs beside it is counted
+by the terminal device in `/proc/<pid>/stat`, so a process without that variable,
+or with an unreadable environment, counts too. A process whose stat cannot be
+read, or the handle on two terminals, means no. Otherwise it looks again, and after ten looks
 fails without a receipt; the worker stays held and assigned, and the run is
 repeated. A background job of that shell ends with the terminal. A terminal that
 shows neither a prompt nor an agent is somebody's own: it is left and named.
