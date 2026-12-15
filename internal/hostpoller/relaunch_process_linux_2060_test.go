@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -43,9 +44,17 @@ func TestPeriodicRelaunchPinsRealProcessAfterEmptyCmdlineRead3932(t *testing.T) 
 // A process whose cmdline never becomes readable ends unverified within the
 // existing bound; the fixture must not report it as proven with a PID.
 func TestPeriodicRelaunchNeverReadableProcessStaysUnverified3932(t *testing.T) {
-	p, made, _ := runRelaunchPin2060(t, 600*time.Millisecond, func(int) ([]byte, error) { return nil, nil })
+	var reads atomic.Int64
+	p, made, _ := runRelaunchPin2060(t, 600*time.Millisecond, func(int) ([]byte, error) { reads.Add(1); return nil, nil })
 	if made == nil {
 		t.Fatal("no real agent launched")
+	}
+	// The wait polls every 25ms for 600ms (about 24 reads). Reaching the bound
+	// is proven by a loose lower bound: an exit on the first unproven read
+	// makes one or two reads. Ticks may be dropped on a loaded runner, so the
+	// floor leaves wide margin and is never an exact count.
+	if n := reads.Load(); n < 5 {
+		t.Fatalf("polling stopped after %d post-launch reads, before its timeout", n)
 	}
 	defer func() { _, _ = made.Terminate() }()
 	if p.agents["id-iris"] == made {
@@ -53,11 +62,41 @@ func TestPeriodicRelaunchNeverReadableProcessStaysUnverified3932(t *testing.T) {
 	}
 }
 
+// A fatal assertion between the launch and the callers' defers must not leave
+// the agent running: the cleanup registered at launch ends it. t.Skip leaves
+// the subtest through the same Goexit path as t.Fatal, without failing.
+func TestRelaunchPinCleanupTerminatesAgentOnEarlyExit3943(t *testing.T) {
+	// The fixture's own adapter kills its process groups at the end of the
+	// test, which would mask a missing cleanup, so the agent is observed from a
+	// cleanup registered just before the termination cleanup: it runs right
+	// after it and before the adapter's kill.
+	var stopped bool
+	t.Run("early exit", func(t *testing.T) {
+		observe := func(t *testing.T, a Agent) {
+			t.Cleanup(func() {
+				select {
+				case <-a.Done():
+					stopped = true
+				case <-time.After(3 * time.Second):
+				}
+			})
+		}
+		_, made, _ := runRelaunchPin2060(t, 3*time.Second, readProcCmdline, observe)
+		if made == nil {
+			t.Fatal("no real agent launched")
+		}
+		t.Skip("simulated fatal assertion right after the launch")
+	})
+	if !stopped {
+		t.Fatal("agent still running after its test ended")
+	}
+}
+
 func readProcCmdline(pid int) ([]byte, error) {
 	return os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "cmdline"))
 }
 
-func runRelaunchPin2060(t *testing.T, postLaunchWait time.Duration, readCmdline func(pid int) ([]byte, error)) (*Poller, Agent, *int) {
+func runRelaunchPin2060(t *testing.T, postLaunchWait time.Duration, readCmdline func(pid int) ([]byte, error), beforeCleanup ...func(*testing.T, Agent)) (*Poller, Agent, *int) {
 	t.Helper()
 	p, _, _ := testPoller(t)
 	dir := p.startCfg.WorktreePath("repo/iris")
@@ -86,6 +125,12 @@ func runRelaunchPin2060(t *testing.T, postLaunchWait time.Duration, readCmdline 
 		a, err := launcher.Launch(ctx, s)
 		if a != nil {
 			made = a
+			for _, hook := range beforeCleanup {
+				hook(t, a) // runs after the termination cleanup below (LIFO)
+			}
+			// Registered at creation so a fatal assertion before the callers'
+			// own defers still ends the process (Terminate is idempotent).
+			t.Cleanup(func() { _, _ = a.Terminate() })
 			return a, err
 		}
 		return nil, err
