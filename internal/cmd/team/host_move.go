@@ -119,10 +119,14 @@ const (
 )
 
 // censusAgain takes a whole new census after each refused one, whatever refused
-// it, up to moveCensuses. Nothing of a refused one is used.
+// it, up to moveCensuses. Nothing of a refused one is used. None is started once
+// ctx is done; one that completes still counts.
 func censusAgain[T any](ctx context.Context, dir string, take func(context.Context, string) (T, error)) (T, error) {
 	var none T
 	for n := 1; ; n++ {
+		if err := ctx.Err(); err != nil {
+			return none, err
+		}
 		got, err := take(ctx, dir)
 		if err == nil {
 			return got, nil
@@ -131,8 +135,7 @@ func censusAgain[T any](ctx context.Context, dir string, take func(context.Conte
 			return none, err
 		}
 		select {
-		case <-ctx.Done():
-			return none, ctx.Err()
+		case <-ctx.Done(): // the check above decides, as both may be ready
 		case <-time.After(moveCensusPause):
 		}
 	}
@@ -1100,10 +1103,11 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 			return err
 		}
 		owners, err := censusAgain(ctx, dir, hostMoveOwners)
-		if err != nil {
+		if err != nil && ctx.Err() == nil {
 			return err
 		}
-		idle := len(handles) > 0
+		// An error left here is the wait having ended, which is said below.
+		idle := err == nil && len(handles) > 0
 		for _, a := range owners {
 			idle = idle && slices.Contains(handles, a.Handle)
 		}
