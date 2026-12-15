@@ -696,7 +696,8 @@ macOS; on Windows that mode sets no ACL, so no owner-only access is set and
 the file has the permissions its directory gives it. This command puts the row
 nowhere else: not in its output, its status or anything it sends the server.
 A run killed while writing can leave a .unrecognized-* copy beside the file;
-the next start of this host, or the next write, removes it.
+the next start of this host, or the next write, tries to remove it. A copy that
+cannot be removed stays until a later try succeeds.
 
 A single message longer than 131,071 bytes of UTF-8 cannot be typed (orca
 terminal send carries text as one argument). It fails as too-long-to-type,
