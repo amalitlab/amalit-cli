@@ -11,7 +11,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
 	"github.com/hadron-memory/hadron-cli/internal/output"
 )
@@ -179,24 +181,39 @@ func TestHostMoveReportingTakesARefusedCensusAgain3949(t *testing.T) {
 			w.platform.onReport = func() {
 				w.platform.assigned["orca1"] = false // the target run takes over
 			}
-			after, unbind := 0, 0
+			after, unbind, refused, atRefusal := 0, 0, 0, 0
 			failCensus3949(censusRefusals3949[0], 0, func(int) bool {
 				if len(w.procs.stoppedDirs()) == 0 {
 					return false
 				}
 				after++
 				w.platform.mu.Lock()
-				taken := !w.platform.assigned["orca1"]
+				taken, ops := !w.platform.assigned["orca1"], len(w.platform.ops)
 				w.platform.mu.Unlock()
+				// Another report would first read the assignments again.
+				if refused == 1 && atRefusal >= 0 {
+					if ops != atRefusal {
+						t.Errorf("the census was not taken again in the same attempt: %d requests, then %d", atRefusal, ops)
+					}
+					atRefusal = -1
+				}
 				if taken {
 					unbind++
-					return step == "unbind" && unbind == 1
 				}
-				return step == "report" && after == 2
+				if refuse := step == "unbind" && unbind == 1 && taken || step == "report" && after == 2; refuse {
+					refused, atRefusal = refused+1, ops
+					return true
+				}
+				return false
 			})
 			streams, out, errOut := output.Test()
 			if _, err := w.runWith(streams, out, "--report-for", "5s", "--yes"); err != nil {
 				t.Fatal(err)
+			}
+			// The stop's, the report's and the unbind's, and the one taken again.
+			wantUnbind := map[string]int{"report": 1, "unbind": 2}[step]
+			if refused != 1 || after != 4 || unbind != wantUnbind {
+				t.Errorf("refused %d, taken %d after the stop, %d of them to unbind; want 1, 4, %d", refused, after, unbind, wantUnbind)
 			}
 			if s := errOut.String(); strings.Contains(s, "did not go through") || strings.Contains(s, "was left") {
 				t.Errorf("stderr: %s", s)
@@ -221,12 +238,83 @@ func TestHostMoveCancelledTakesNoOtherCensus3949(t *testing.T) {
 			if err := self.Signal(os.Interrupt); err != nil {
 				return 0, err
 			}
-			<-ctx.Done()
+			select {
+			case <-ctx.Done():
+			case <-time.After(5 * time.Second):
+				t.Error("the signal did not cancel the run")
+			}
 		}
 		return 0, errors.New(censusRefusals3949[0])
 	}
 	_, err = w.run(w.sourceArgs("--repo", "owner/repo", "--yes")...)
-	if err == nil || n != 1 || len(w.procs.stoppedDirs()) != 0 {
+	if exitcode.FromError(err) != exitcode.Cancelled || n != 1 || len(w.procs.stoppedDirs()) != 0 {
 		t.Fatalf("err %v after %d, stopped %v", err, n, w.procs.stoppedDirs())
+	}
+}
+
+func TestCensusAgain3949(t *testing.T) {
+	refused := errors.New(censusRefusals3949[0])
+	for name, c := range map[string]struct {
+		cancelAt int // the take that cancels the run, 0 before the first
+		okAt     int // the take that succeeds
+		calls    int
+		got      int
+		err      error
+	}{
+		"the third one counts":        {cancelAt: -1, okAt: 3, calls: 3, got: 30},
+		"three refused":               {cancelAt: -1, okAt: 4, calls: 3, err: refused},
+		"cancelled before the first":  {cancelAt: 0, okAt: 1, calls: 0, err: context.Canceled},
+		"cancelled during the first":  {cancelAt: 1, okAt: 2, calls: 1, err: context.Canceled},
+		"cancelled during the second": {cancelAt: 2, okAt: 3, calls: 2, err: context.Canceled},
+		"complete although cancelled": {cancelAt: 1, okAt: 1, calls: 1, got: 10},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if c.cancelAt == 0 {
+				cancel()
+			}
+			calls := 0
+			got, err := censusAgain(ctx, "", func(context.Context, string) (int, error) {
+				calls++
+				if calls == c.cancelAt {
+					cancel()
+				}
+				if calls == c.okAt {
+					return calls * 10, nil
+				}
+				return calls, refused
+			})
+			if calls != c.calls || got != c.got || !errors.Is(err, c.err) || (c.err == nil) != (err == nil) {
+				t.Fatalf("got %d, %v after %d; want %d, %v after %d", got, err, calls, c.got, c.err, c.calls)
+			}
+		})
+	}
+}
+
+// The idle timeout ending while a census is refused says the agent was not
+// proven idle, not that a deadline passed. Also on the second of the two looks
+// that prove it: the refused one is not a look that found the agent idle.
+func TestHostMoveIdleTimeoutDuringARefusedCensus3949(t *testing.T) {
+	for _, last := range []int{1, 2} {
+		t.Run(fmt.Sprintf("look %d", last), func(t *testing.T) {
+			w := newToPlatformWorld(t, false)
+			owners, n := hostMoveOwners, 0
+			hostMoveOwners = func(ctx context.Context, dir string) ([]hostpoller.AgentTerminal, error) {
+				if n++; n != last {
+					return owners(ctx, dir)
+				}
+				select {
+				case <-ctx.Done():
+				case <-time.After(5 * time.Second):
+					t.Error("the idle timeout did not end")
+				}
+				return nil, errors.New(censusRefusals3949[0])
+			}
+			_, err := w.run(w.sourceArgs("--repo", "owner/repo", "--yes", "--idle-timeout", "300ms")...)
+			if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "not proven idle within 300ms") || n != last || len(w.procs.stoppedDirs()) != 0 {
+				t.Fatalf("err %v after %d, stopped %v", err, n, w.procs.stoppedDirs())
+			}
+		})
 	}
 }
