@@ -15,8 +15,8 @@
       "absentWorktrees": [],
       "uncheckedWorktrees": [],
       "leaveAlone": null,
-      "piiHook": "needs-setup",
-      "piiHookDetail": "this worker is not launched through Orca, so run `hadron team session install-pii-hook` in its worktree"
+      "piiHook": "at-launch",
+      "piiHookDetail": null
     }
   ],
   "leaveAloneUnreadableCount": 1,

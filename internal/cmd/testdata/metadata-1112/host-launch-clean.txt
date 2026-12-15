@@ -2,6 +2,5 @@ host fixture-host for hrn:app:acme.com:eng-team, checking in every 30s
 WORKER  FAMILY  LAUNCH   WORKTREES  LEAVE ALONE
 iris    claude  fixture             unknown
 Leave-alone markers unreadable: 1
-personal-data access hook needs-setup (iris): this worker is not launched through Orca, so run `hadron team session install-pii-hook` in its worktree
 registration: host h1, live, refreshed 2026-10-27T00:00:00Z
 delivery: disabled, ack-mixed off

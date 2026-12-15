@@ -36,7 +36,7 @@ The pattern dialect is the server's, and both repos test the same table (`listPa
 
 ## Which session
 
-The worktree's binding names the App and session. Claude Code runs hooks in the agent's current directory, so the binding is looked up from `CLAUDE_PROJECT_DIR`: an agent that changed into another worker's worktree still records as itself. No binding, or one made on another server: nothing is sent, and one log line per session says so. The harness is `HADRON_LAUNCH_FAMILY`, set at launch, or the tool's name.
+The worktree's binding names the App and session. Codex names no such directory, so there the binding is the hook process's working directory; if Codex runs the hook in another bound worktree, the row names that worktree's session (not measured). Claude Code runs hooks in the agent's current directory, so the binding is looked up from `CLAUDE_PROJECT_DIR`: an agent that changed into another worker's worktree still records as itself. No binding, or one made on another server: nothing is sent, and one log line per session says so. The harness is `HADRON_LAUNCH_FAMILY`, set at launch, or the tool's name.
 
 ## When a post fails
 
@@ -57,5 +57,6 @@ A row that could not be posted waits in `hadron-pii-queue.json` (0600) beside th
 - While the list cannot be read, the last one read still applies. If none was ever read, calls are not checked, and the log says so.
 - If another process holds the queue's lock for those 2 s, the missed rows are lost; the log says how many.
 - The installed line needs a POSIX shell. It was not tested with Codex on Windows.
+- A pre-tool payload over 64 MiB is not checked; the log says so.
 - A queued row arrives with the server's later time. The GAP row says over what period that happened.
 - The files belong to the agent's own user, so this records an honest agent's access. It is not protection against one that removes the hook.

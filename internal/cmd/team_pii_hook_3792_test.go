@@ -438,8 +438,11 @@ func TestPIIHookDropsRowsPastTheWindowAndCountsThem3792(t *testing.T) {
 }
 
 func TestPIIHookDoesNotQueueARefusalThatCannotSucceed3792(t *testing.T) {
-	for _, code := range []string{"APP_NOT_FOUND", "BAD_USER_INPUT", "FORBIDDEN"} {
-		t.Run(code, func(t *testing.T) {
+	for code, logged := range map[string]string{
+		"APP_NOT_FOUND": "APP_NOT_FOUND", "BAD_USER_INPUT": "BAD_USER_INPUT", "FORBIDDEN": "FORBIDDEN",
+		"secrets/a.csv": "(refused)", // not a code, so it may be text: it stays out of the log
+	} {
+		t.Run(logged, func(t *testing.T) {
 			srv := newPIIServer(t, [2]string{"PATH", "secrets/**"})
 			tree := piiWorktree(t, srv, true)
 			srv.set(func() {
@@ -456,7 +459,7 @@ func TestPIIHookDoesNotQueueARefusalThatCannotSucceed3792(t *testing.T) {
 				t.Fatalf("a queue file is left: %v", err)
 			}
 			log, _ := os.ReadFile(filepath.Join(tree.gitDir, "hadron-pii-access.log"))
-			if !strings.Contains(string(log), code) || strings.Contains(string(log), "secrets") {
+			if !strings.Contains(string(log), logged) || strings.Contains(string(log), "secrets") {
 				t.Fatalf("log = %s", log)
 			}
 		})
