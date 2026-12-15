@@ -13,7 +13,7 @@ const prHead1664 = "0123456789abcdef0123456789abcdef01234567"
 
 func runPR1664(t *testing.T, op, reply string, args ...string) (string, int, json.RawMessage, error) {
 	t.Helper()
-	srv, count, vars := countingGraphQL(t, map[string]string{op: reply})
+	srv, count, vars := countingGraphQL(t, prReadyReplies3901(op, reply))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"coding", "pr", "--server", srv.URL}, args...))
@@ -83,7 +83,7 @@ func TestPR1664SixContracts(t *testing.T) {
 					map[string]any{"slot": "local", "currentTaskId": "s1", "state": "FINISHED", "verdict": "APPROVE", "head": prHead1664, "counts": true},
 					map[string]any{"slot": "blind", "currentTaskId": "s2", "state": "FINISHED", "verdict": "PASS", "head": prHead1664, "counts": true},
 					map[string]any{"slot": "qa:portal", "currentTaskId": nil, "state": "MISSING", "verdict": nil, "head": nil, "counts": false},
-				}}
+				}, "undisposedFindings": nil}
 				if !reflect.DeepEqual(dto, want) {
 					t.Fatal(out)
 				}
@@ -102,7 +102,12 @@ func TestPR1664SixContracts(t *testing.T) {
 				if len(task) != 3 || task["id"] != "t1" || task["handle"] != "AT0.7" || task["status"] != "STARTED" {
 					t.Fatal(out)
 				}
-				if len(dto) != 2 || dto["task"] == nil || dto["action"].(map[string]any)["state"] != "WITHHELD" {
+				// cli#3901: `pr ready` alone adds undisposedFindings to the receipt.
+				wantKeys := 2
+				if tt.cmd == "ready" {
+					wantKeys = 3
+				}
+				if len(dto) != wantKeys || dto["task"] == nil || dto["action"].(map[string]any)["state"] != "WITHHELD" {
 					t.Fatal(out)
 				}
 			}
@@ -283,7 +288,7 @@ func TestPR1664Binding(t *testing.T) {
 				if verb == "readiness" {
 					result = `{"ready":false,"head":"` + prHead1664 + `","slots":[]}`
 				}
-				srv, calls := attnServer(t, map[string]string{op: `{"data":{"` + field + `":` + result + `}}`, "TeamAppIdentity": teamAppIdentityJSON})
+				srv, calls := attnServer(t, prBindingReplies3901(op, `{"data":{"`+field+`":`+result+`}}`))
 				if bound {
 					setTeamBindingServer(t, srv.URL)
 				}

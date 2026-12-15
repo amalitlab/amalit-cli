@@ -113,7 +113,7 @@ type prRun3105 struct {
 
 func runPRPath3105(t *testing.T, group []string, op, reply string, args ...string) prRun3105 {
 	t.Helper()
-	url, calls := mgHeaderServer1503(t, map[string]string{op: reply})
+	url, calls := mgHeaderServer1503(t, prReadyReplies3901(op, reply))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs(append(append([]string{}, group...), append(args, "--server", url)...))
