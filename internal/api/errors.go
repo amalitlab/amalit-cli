@@ -1558,7 +1558,12 @@ func codeForExtension(code string) int {
 		code == "TASK_INTEGRATION_TEAM_UNKNOWN" || code == "GITHUB_INVALID_ARGUMENT" || code == "PROPERTIES_KEY_RESERVED" ||
 		// cli#3551: a __proto__ key in JSON a memory, node, edge or task write sends (hadron-server#5760),
 		// the same caller-input refusal as PROPERTIES_KEY_RESERVED from the other writers: 2.
-		code == "JSON_KEY_RESERVED":
+		code == "JSON_KEY_RESERVED" ||
+		// cli#3961 (hadron-server#6638, cor:dmo:060:01): a write that would bring a spec into an
+		// Agent's own system memory is refused from every door (agent create/update --system-memory,
+		// node create/update/move/restore, merge, import, spec new, agent clone). The caller picks
+		// another memory or drops the spec: 2, mapped once here for all of them.
+		code == "SPEC_NOT_ALLOWED_IN_AGENT_MEMORY":
 		return exitcode.Usage
 	case code == "GITHUB_PERMISSION_MISSING" || code == "GITHUB_REPOSITORY_NOT_ALLOWED" || code == "TASK_CLAIM_PRINCIPAL_UNSUPPORTED":
 		return exitcode.Forbidden

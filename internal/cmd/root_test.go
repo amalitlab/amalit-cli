@@ -40,6 +40,7 @@ func fakeGraphQL(t *testing.T, responses map[string]string) *httptest.Server {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		body.OperationName = legacyChatReadOperation(body.OperationName)
 		var reshape func(string) string
+		body.OperationName = edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		body.OperationName, reshape = grantReportAsLegacy(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		resp, ok := responses[body.OperationName]
 		if !ok && body.OperationName == "NodeBatchContent" {
@@ -153,6 +154,11 @@ func unstubbedDefault(op string) (string, bool) {
 	// Modern lifecycle tests supply their explicit response.
 	case "GetAgentLifecycle":
 		return missingFieldJSON("lifecycle"), true
+	// cli#3938: `node get --json` reads Node.edgeSetSeq in a query of its own.
+	// Unstubbed, the server predates the field (the validation refusal, so the
+	// key is null); the tests of the marker stub NodeEdgeSetSeqs themselves.
+	case "NodeEdgeSetSeqs":
+		return `{"errors":[{"message":"Cannot query field \"edgeSetSeq\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	// #3127: `spec lint` asks the server for its two content checks. Unstubbed,
 	// the stub returns an empty batch (a simplification: a real server returns
 	// every ref in nodes or unavailable), so the existing lint tests keep their
@@ -628,4 +634,17 @@ func grantReportAsLegacy(op string, has func(string) bool) (string, func(string)
 		out, _ := json.Marshal(env)
 		return string(out)
 	}
+}
+
+// edgeMarkedAsPlain answers the cli#3938 marker operations as the plain ones
+// they replaced, unless the test stubs the marker operation itself (has): the
+// older edge-command tests key on CreateEdge / UpdateEdge and their
+// captured variables, which the marker variants carry unchanged. has == nil
+// aliases always (the per-call responder fakes have no static map to ask).
+func edgeMarkedAsPlain(op string, has func(string) bool) string {
+	plain, ok := map[string]string{"CreateEdgeMarked": "CreateEdge", "UpdateEdgeMarked": "UpdateEdge"}[op]
+	if !ok || (has != nil && has(op)) {
+		return op
+	}
+	return plain
 }

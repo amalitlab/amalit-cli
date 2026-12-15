@@ -23,5 +23,7 @@ type RelaunchSnapshot struct {
 }
 type RelaunchWorker struct {
 	WorkerID, Family, Desired, Reason, SessionID string
-	Worktrees                                    []string
+	// Lifecycle is the Agent's lifecycle the row carries (LONG_LIVED or SHORT_LIVED); "" when the read did not carry it.
+	Lifecycle string
+	Worktrees []string
 }

@@ -13,3 +13,9 @@ const (
 	reasonHoldsTask  = string(gen.DesiredStateReasonHoldsTask)
 	reasonNoOpenTask = string(gen.DesiredStateReasonNoOpenTask)
 )
+
+const (
+	lifecycleShortLived = string(gen.AgentLifecycleShortLived)
+	reasonLeaveAlone    = string(gen.DesiredStateReasonLeaveAlone)
+	reasonSweepOff      = string(gen.DesiredStateReasonSweepOff)
+)

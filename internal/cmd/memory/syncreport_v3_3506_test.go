@@ -12,8 +12,8 @@ import (
 // hadron-server#5154). Version 3 is version 2 plus the `oversize` entry kind
 // (code NODE_CONTENT_TOO_LARGE) and the FAILED report code
 // OWNER_LIMIT_REACHED; both are admitted only in version 3 and later. Version 4
-// is read since hadron-cli#3527 (syncreport_v4_3527_test.go); version 5 and
-// anything later stay unavailable.
+// is read since hadron-cli#3527 (syncreport_v4_3527_test.go), versions 5 and 6 since
+// #3961 (syncreport_v6_3961_test.go); anything later stays unavailable.
 
 const v3RecordedAt = "2026-12-01T10:00:00.000Z"
 
@@ -157,10 +157,10 @@ func TestSyncReportV1V2Unchanged3506(t *testing.T) {
 	}
 }
 
-// Version 5 and later are unavailable, even when their content is valid
-// version 3 vocabulary (version 4 is read since hadron-cli#3527).
+// Version 7 and later are unavailable, even when their content is valid
+// version 3 vocabulary (versions 4, 5 and 6 are read since hadron-cli#3527 and #3961).
 func TestSyncReportV5Unavailable3506(t *testing.T) {
-	for _, v := range []int{5, 6} {
+	for _, v := range []int{7, 8} {
 		wantUnavailable(t, v3Report(v, "partial", `{"kind":"oversize","loc":"DO_NOT_PRINT","code":"NODE_CONTENT_TOO_LARGE"}`, ""))
 		wantUnavailable(t, v3Report(v, "partial", `{"kind":"reserved_key","loc":"DO_NOT_PRINT","code":"JSON_KEY_RESERVED"}`, ""))
 		wantUnavailable(t, v3Report(v, "failed", "", "OWNER_LIMIT_REACHED"))

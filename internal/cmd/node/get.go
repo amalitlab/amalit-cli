@@ -67,6 +67,14 @@ chunks than the search index holds (only the first ones are searchable), or
 null when it is fully indexed. The text form prints an "index: truncated, N
 chunks not embedded" line only for a truncated node.
 
+--json also carries edgeSetSeq: the node's edge-set marker, to compare with the
+sourceEdgeSetSeq that edge create, edge update and edge rm print. A read whose
+edgeSetSeq is at least as large reflects that edge change; the marker is read
+just before the node, so it can only lag the edges shown, never run ahead of
+them. 0 is a real marker (no edge change recorded yet); null means the server
+does not give one (an inherited, branch-only or install view, or an older
+server), and a client given null re-reads the edges. The text form omits it.
+
 Exit codes: 4 when the node is missing or you cannot read it (the server does
 not say which), and also when any ref of several is "unavailable", so a partial
 read is never mistaken for a complete one; 2 for a malformed ref, which fails
@@ -201,11 +209,22 @@ asks for that memory's passphrase for this one invocation.
 				}
 				var dto nodeDetailDTO
 				err = readConsistentlyEarly(cmd, client, revisionSelector{refs: []string{id}}, early, func() ([]*nodeDetailDTO, error) {
+					// The marker is read before the content (readEdgeSetSeqs).
+					var seqs map[string]*int
+					if f.JSON {
+						var err error
+						if seqs, err = readEdgeSetSeqs(cmd, client, revisionSelector{refs: []string{id}}); err != nil {
+							return nil, err
+						}
+					}
 					node, err := fetchNodeByID(cmd, client, id, raw)
 					if err != nil {
 						return nil, err
 					}
 					dto = detailDTO(node)
+					if f.JSON {
+						dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[node.Id]}
+					}
 					dto.Rendered = !raw
 					return []*nodeDetailDTO{&dto}, nil
 				})
@@ -268,6 +287,13 @@ asks for that memory's passphrase for this one invocation.
 			}
 			var dto nodeBatchDTO
 			err = readConsistently(cmd, client, sel, func() ([]*nodeDetailDTO, error) {
+				var seqs map[string]*int
+				if f.JSON {
+					var err error
+					if seqs, err = readEdgeSetSeqs(cmd, client, sel); err != nil {
+						return nil, err
+					}
+				}
 				nodes, unavailable, err := fetchNodeBatch(cmd, client, memory, locPrefix, args, prefixMode)
 				if err != nil {
 					return nil, err
@@ -277,7 +303,11 @@ asks for that memory's passphrase for this one invocation.
 					if n == nil {
 						continue
 					}
-					dto.Nodes = append(dto.Nodes, batchDetailDTO(n))
+					d := batchDetailDTO(n)
+					if f.JSON {
+						d.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[d.ID]}
+					}
+					dto.Nodes = append(dto.Nodes, d)
 				}
 				dto.Unavailable = append(dto.Unavailable, unavailable...)
 				dto.Unavailable = append(dto.Unavailable, absentActions...)

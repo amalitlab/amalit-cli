@@ -41,6 +41,7 @@ func queueGraphQL(t *testing.T, responses map[string][]string) (*httptest.Server
 			Variables     json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		body.OperationName = edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		captured[body.OperationName] = append(captured[body.OperationName], body.Variables)
 		queue, ok := responses[body.OperationName]
 		if !ok && body.OperationName == "NodeBatchContent" {

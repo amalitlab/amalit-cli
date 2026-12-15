@@ -920,7 +920,7 @@ upgrade that server first, including self-hosted or staging ones.`,
 	cmd.Flags().StringVar(&description, "description", "", "agent description")
 	cmd.Flags().StringVar(&typ, "type", "", "type: ASSISTANT or CHATBOT (server default when unset)")
 	cmd.Flags().StringVar(&vis, "visibility", "", "visibility: ORGANIZATION, PERSONAL, or PUBLIC (server default when unset)")
-	cmd.Flags().StringVar(&systemMemory, "system-memory", "", "an existing memory's ID or URN to use as the Agent's system memory; normally left out (the server gives each Agent one)")
+	cmd.Flags().StringVar(&systemMemory, "system-memory", "", "an existing memory's ID or URN to use as the Agent's system memory; normally left out (the server gives each Agent one); refused if the memory already holds a spec")
 	cmd.Flags().StringArrayVar(&surfaces, "surface", nil, "surface the agent is available on (repeatable)")
 	cmd.Flags().StringVar(&personaRole, "persona-role", "", "persona dressing: the role this agent presents as (metadata)")
 	cmd.Flags().StringSliceVar(&memberRoles, "member-roles", nil, "roles the agent offers an App's members, comma-separated (default owner,member; the server validates them)")
