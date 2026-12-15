@@ -44,7 +44,7 @@ func TestIncludeRefusalExits(t *testing.T) {
 		},
 		{
 			name:    "derived edge (edge rm)",
-			op:      "DeleteEdge",
+			op:      "RemoveEdge",
 			code:    "INCLUDE_EDGE_DERIVED",
 			message: `This INCLUDE edge is derived from the node's content; edit the include tag instead.`,
 			args:    []string{"edge", "rm", "e1", "--yes"},

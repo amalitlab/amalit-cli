@@ -113,6 +113,9 @@ type nodeDetailDTO struct {
 	// ApprovalStatus is the server's current-revision approval state (#1591).
 	// A null value means an older server cannot report it.
 	ApprovalStatus *approvalStatusDTO `json:"approvalStatus"`
+	// EdgeSetSeq is the node's edge-set marker (hadron-server#6049, cli#3938),
+	// present only on `node get --json`: see edgeSetSeqField.
+	EdgeSetSeq edgeSetSeqField `json:"edgeSetSeq,omitzero"`
 	// Rendered says which body `content` is (#736). true: the single-node
 	// read COMPILED its Mustache {{…}} templates against the node's data, so
 	// placeholders are gone — never edit and write that text back. false: the
