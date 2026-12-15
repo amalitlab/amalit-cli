@@ -596,10 +596,11 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 	// one and its stop follows the lifecycle the platform serves (end_platform.go).
 	platform := p.platformEnd(w)
 	if platform {
-		var lifeNote, typedNote string
-		stop, lifeNote = p.endLifecycle(ctx, op.WorkerID)
-		prompted, typedNote = p.typeBuiltinEnd(ctx, op, ref, w, agent)
-		note = typedNote + lifeNote
+		life := p.endLifecycle(ctx, op.WorkerID)
+		stop = life.stops
+		var typedNote string
+		prompted, typedNote = p.typeBuiltinEnd(ctx, op, ref, w, agent, session, life)
+		note = typedNote + life.note
 	} else if len(w.End) > 0 {
 		dir, resolved := "", true
 		if t, ok := p.agentWorktree(op.WorkerID); ok {
@@ -633,6 +634,12 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 	if agent != nil {
 		done = agent.Done()
 	}
+	if platform && !prompted {
+		// A prompt that was not typed asked nobody to end anything, so the agent's exit says nothing about the
+		// session: the full wait, then the fresh read (#3948, ruled by the coordinator on LOCAL F2).
+		done = nil
+	}
+	ranOut := false
 	if wait > 0 {
 		timer := time.NewTimer(wait)
 		defer timer.Stop()
@@ -642,20 +649,28 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		case <-done:
 			reason = "the agent process exited (" + agent.ExitDetail() + ") without its session ending" + note
 		case <-timer.C:
+			ranOut = true
 		}
 	} else if ctx.Err() != nil {
 		return
 	}
 	if platform && stop {
 		// The session is not read from the wait: a fresh read decides (cor:agt:050:10, #3948).
-		ok, ended, left := p.endStopDecision(ctx, op.WorkerID, session)
-		if ended && strings.HasPrefix(reason, "the session did not end") {
+		d := p.endStopDecision(ctx, op.WorkerID, session)
+		switch d.session {
+		case endSessionEnded:
 			reason = "the session ended" + note
+		case endSessionReplaced:
+			reason = "the worker has another open session than the one this end names" + note
+		case endSessionUnknown:
+			if ranOut {
+				reason = fmt.Sprintf("whether the session ended within %s could not be verified%s", wait, note)
+			}
 		}
-		if !ok {
-			reason += "; its process was left running: " + left
+		if !d.stop {
+			reason += "; its process was left running: " + d.left
 		}
-		stop = ok
+		stop = d.stop
 	}
 	// cli#2201 C10: a short-lived worker whose end finds no agent. Only the
 	// strict census can say so; its answer is the reason's first word, which

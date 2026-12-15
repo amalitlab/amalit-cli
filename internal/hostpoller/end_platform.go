@@ -54,16 +54,53 @@ type terminalAgent interface {
 	Terminal() (handle string, pid int, tty string)
 }
 
+// endLife is the worker's lifecycle read before the end's wait. stops is true only for a short-lived worker the
+// platform does not hold (leave-alone, sweep off); note says, for the report, why a worker is not one. row and
+// known carry the row read, for the prompt's session check.
+type endLife struct {
+	stops bool
+	known bool
+	row   RelaunchWorker
+	note  string
+}
+
 // typeBuiltinEnd types the built-in end prompt into the worker's agent terminal. typed is true only when Orca
 // accepted it; otherwise note says why not, for the report ("; the end prompt was not typed: ...").
-func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w WorkerConfig, agent Agent) (typed bool, note string) {
+//
+// The prompt asks whoever reads it to end its own session, so it goes only to a terminal positively tied to
+// THIS worker and THIS session: the worker's worktree binding names both, the terminal sits in that worktree
+// and runs the worker's family, and the platform's row (when read) shows the same session open. Anything
+// short of that is not typed (a refusal is the safe answer: the wait and the fresh read still follow).
+func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w WorkerConfig, agent Agent, session string, life endLife) (typed bool, note string) {
 	not := func(why string) (bool, string) { return false, "; the end prompt was not typed: " + why }
 	if p.endTerm == nil {
 		return not("this host has no Orca terminal client for it")
 	}
+	if session == "" {
+		return not("this end names no session, so no terminal could be tied to it")
+	}
+	if life.known && life.row.SessionID != session {
+		if life.row.SessionID == "" {
+			return not("the session this end names has already ended")
+		}
+		return not("another session of the worker than the one this end names is open")
+	}
+	dir, why := p.endWorktreeDir(op, ref, w)
+	if why != "" {
+		return not(why)
+	}
+	if ok, why := p.endBinding(dir, op.WorkerID, session); !ok {
+		return not(why)
+	}
+	p.mu.Lock()
+	launched := p.agentSessions[op.WorkerID]
+	p.mu.Unlock()
+	if launched != "" && launched != session {
+		return not("the agent this host launched serves another session than the one this end names")
+	}
 	terms, err := p.endTerm.List(ctx)
 	if err != nil {
-		return not("Orca's terminal list is unavailable")
+		return not("Orca's terminal list is unavailable (" + p.relaunchCause(err.Error()) + ")")
 	}
 	var term orcaterm.Terminal
 	if ta, ok := agent.(terminalAgent); ok && agent != nil {
@@ -79,10 +116,6 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 			return not("the terminal the agent was launched in is not in Orca's list")
 		}
 	} else {
-		dir, why := p.endWorktreeDir(op, ref, w)
-		if why != "" {
-			return not(why)
-		}
 		var in []orcaterm.Terminal
 		for _, t := range terms {
 			if filepath.Clean(t.WorktreePath) == filepath.Clean(dir) && t.Connected && t.Identity() != "" {
@@ -98,12 +131,32 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 			return not(fmt.Sprintf("%d terminals in the worker's worktree run an agent, so none was chosen", len(in)))
 		}
 	}
-	obs := orcaterm.Classify(term, p.endTerm.ReadScreen(ctx, term.Handle), p.now())
-	if obs.Status != ts.Idle {
-		why := "the terminal is " + string(obs.Status)
-		if obs.Reason != "" {
-			why += " (" + string(obs.Reason) + ")"
+	if filepath.Clean(term.WorktreePath) != filepath.Clean(dir) {
+		return not("the terminal is not in the worker's worktree")
+	}
+	// idle judges the terminal's screen now; the prompt is typed only when it reads idle, in the worker's
+	// family, twice: at the choice and again just before the send.
+	idle := func() (string, bool) {
+		obs := orcaterm.Classify(term, p.endTerm.ReadScreen(ctx, term.Handle), p.now())
+		if obs.Status != ts.Idle {
+			why := "the terminal is " + string(obs.Status)
+			if obs.Reason != "" {
+				why += " (" + string(obs.Reason) + ")"
+			}
+			return why, false
 		}
+		if want := CanonicalFamily(w.Family); want == "" || obs.Family != want {
+			return "the terminal runs " + orNone(obs.Family) + ", not the worker's family " + orNone(want), false
+		}
+		return "", true
+	}
+	if why, ok := idle(); !ok {
+		return not(why)
+	}
+	if ok, why := p.endBinding(dir, op.WorkerID, session); !ok {
+		return not(why)
+	}
+	if why, ok := idle(); !ok {
 		return not(why)
 	}
 	if rc := p.endTerm.Send(ctx, term.Handle, builtinEndPrompt, orcaterm.SendOptions{}); !rc.Accepted {
@@ -112,6 +165,23 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 			why += " (" + rc.ErrCode + ")"
 		}
 		return not(why)
+	}
+	return true, ""
+}
+
+// endBinding says whether the worktree's session binding positively names this worker and this session. An
+// empty, unreadable or other binding is not an association (the same binding rules as a stop).
+func (p *Poller) endBinding(dir, workerID, session string) (bool, string) {
+	b := p.bound(dir)
+	switch {
+	case b.Unusable:
+		return false, "the worktree's session binding cannot be read"
+	case b.WorkerID == "":
+		return false, "the worktree is bound to no worker, so the terminal could not be tied to this one"
+	case b.WorkerID != workerID:
+		return false, "the worktree is bound to another worker"
+	case b.SessionID != session:
+		return false, "the worktree is bound to another session of this worker than the one this end names"
 	}
 	return true, ""
 }
@@ -160,44 +230,74 @@ func (p *Poller) endRow(ctx context.Context, workerID string) (row RelaunchWorke
 	return RelaunchWorker{}, false, nil
 }
 
-// endLifecycle is the worker's lifecycle read before the end's wait. stops is true only for a short-lived
-// worker not marked leave-alone; note says, for the report, why a worker is not one.
-func (p *Poller) endLifecycle(ctx context.Context, workerID string) (stops bool, note string) {
+// endLifecycle reads the worker's row before the wait. Only a short-lived worker the platform does not hold
+// (leave-alone, sweep off) is eligible for a stop; a failed read or no row is long-lived.
+func (p *Poller) endLifecycle(ctx context.Context, workerID string) endLife {
 	row, found, err := p.endRow(ctx, workerID)
 	switch {
 	case err != nil:
-		return false, "; its lifecycle could not be read (" + p.relaunchCause(err.Error()) + "), so it is treated as long-lived and its process is left running"
+		return endLife{note: "; its lifecycle could not be read (" + p.relaunchCause(err.Error()) + "), so it is treated as long-lived and its process is left running"}
 	case !found:
-		return false, "; the platform shows no row for it on this host, so it is treated as long-lived and its process is left running"
-	case row.Reason == reasonLeaveAlone:
-		return false, "; it is marked leave-alone (" + reasonLeaveAlone + "), so its process is left running"
+		return endLife{note: "; the platform shows no row for it on this host, so it is treated as long-lived and its process is left running"}
+	case row.Reason == reasonLeaveAlone || row.Reason == reasonSweepOff:
+		return endLife{known: true, row: row, note: "; the platform holds it (" + row.Reason + "), so its process is left running"}
 	case row.Lifecycle != lifecycleShortLived:
-		return false, "; it is long-lived (" + orNone(row.Lifecycle) + "), so its process is left running"
+		return endLife{known: true, row: row, note: "; it is long-lived (" + orNone(row.Lifecycle) + "), so its process is left running"}
 	}
-	return true, ""
+	return endLife{stops: true, known: true, row: row}
 }
 
-// endStopDecision is the fresh read after the wait: whether the session has ended, and whether the process is
-// stopped. It stops only a short-lived worker the platform gives NO_OPEN_TASK (cor:agt:050:10: such a worker
-// keeps running while any task of its is open, one waiting on child tasks included).
-func (p *Poller) endStopDecision(ctx context.Context, workerID, session string) (stop, ended bool, left string) {
+// What the fresh read says of the session this end names.
+const (
+	endSessionOpen     = "open"
+	endSessionEnded    = "ended"
+	endSessionReplaced = "replaced"
+	endSessionUnknown  = "unknown"
+)
+
+type endDecision struct {
+	stop bool
+	// session is one of the endSession values: what the read says of the session this end names, kept apart
+	// from whether the process is stopped (a replaced or unread session is not a failure to end).
+	session string
+	// left says why the process is left running, when it is.
+	left string
+}
+
+// endStopDecision is the fresh read after the wait. It stops only a short-lived worker the platform wants
+// STOPPED for NO_OPEN_TASK, whose open session, if any, is the one this end names (cor:agt:050:10: such a
+// worker keeps running while any task of its is open, one waiting on child tasks included). Every missing,
+// unknown or contradictory value leaves the process running.
+func (p *Poller) endStopDecision(ctx context.Context, workerID, session string) endDecision {
 	row, found, err := p.endRow(ctx, workerID)
 	switch {
 	case err != nil:
-		return false, false, "its desired state could not be re-read (" + p.relaunchCause(err.Error()) + ")"
+		return endDecision{session: endSessionUnknown, left: "its desired state could not be re-read (" + p.relaunchCause(err.Error()) + ")"}
 	case !found:
-		return false, false, "the platform shows no row for it on this host"
+		return endDecision{session: endSessionUnknown, left: "the platform shows no row for it on this host"}
 	}
-	ended = row.SessionID == ""
+	d := endDecision{session: endSessionOpen}
+	switch {
+	case row.SessionID == "":
+		d.session = endSessionEnded
+	case session == "":
+		d.session = endSessionUnknown
+	case row.SessionID != session:
+		d.session = endSessionReplaced
+	}
 	switch {
 	case row.Lifecycle != lifecycleShortLived:
-		return false, ended, fmt.Sprintf("it is no longer short-lived (%s, %s)", orNone(row.Lifecycle), orNone(row.Reason))
-	case row.Reason != reasonNoOpenTask:
-		return false, ended, fmt.Sprintf("its desired state is %s (%s)", orNone(row.Desired), orNone(row.Reason))
-	case row.SessionID != "" && session != "" && row.SessionID != session:
-		return false, false, "another session of the worker is open"
+		d.left = fmt.Sprintf("it is no longer short-lived (%s, %s)", orNone(row.Lifecycle), orNone(row.Reason))
+	case row.Desired != desiredStopped || row.Reason != reasonNoOpenTask:
+		d.left = fmt.Sprintf("its desired state is %s (%s)", orNone(row.Desired), orNone(row.Reason))
+	case d.session == endSessionReplaced:
+		d.left = "another session of the worker is open"
+	case d.session == endSessionUnknown:
+		d.left = "this end names no session, so the open session could not be tied to it"
+	default:
+		d.stop = true
 	}
-	return true, ended, ""
+	return d
 }
 
 // EndPromptEnabled reports whether the built-in end prompt has its terminal client (EnableEndPrompt).

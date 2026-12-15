@@ -17,4 +17,5 @@ const (
 const (
 	lifecycleShortLived = string(gen.AgentLifecycleShortLived)
 	reasonLeaveAlone    = string(gen.DesiredStateReasonLeaveAlone)
+	reasonSweepOff      = string(gen.DesiredStateReasonSweepOff)
 )

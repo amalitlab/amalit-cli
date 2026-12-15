@@ -20,7 +20,11 @@ from the platform (`Config.FromPlatform`) **and** the worker has no end argv (`i
    first, then end your own session with `hadron team session end --handoff-file`. It is typed through
    `internal/orcaterm` (list, classify the screen, send) into the worker's agent terminal: the terminal the
    host launched the agent in, else the one connected agent terminal of the worker's worktree. Only an
-   *idle* terminal is typed into; a busy or locked one is reported ("the end prompt was not typed: the
+   *idle* terminal in the worker's family is typed into, and only one positively tied to this worker and
+   this session: the worktree's session binding names both (re-read just before the send), the launched
+   agent's recorded session and the platform's row agree with the session the end names, and the terminal
+   sits in the worker's worktree. An unreadable, empty or other binding, a session that is over or
+   replaced, or an end that names no session types nothing; a busy or locked one is reported ("the end prompt was not typed: the
    terminal is busy") and left alone. The host still ends no session and still reports FAILED.
 2. **The stop follows the lifecycle.** Before the wait the host reads the worker's row
    (`hostDesiredState`, one worker, host key, no new server field): `lifecycle`, `desired`, `reason`,
@@ -32,9 +36,13 @@ from the platform (`Config.FromPlatform`) **and** the worker has no end argv (`i
    has ended the report says so; if not, it says the session did not end. Any other reason (for example
    `HOLDS_TASK`), a lifecycle that is no longer short, leave-alone or a failed read leaves the process
    running, and the report says so and why.
-4. **A prompt that was not typed does not shorten the wait.** Before, `workerEnd` set the wait to 0 for a
+4. **A prompt that was not typed does not shorten the wait**, nor does the agent's exit during it (ruled on LOCAL F2). Before, `workerEnd` set the wait to 0 for a
    stopping worker it could not prompt; on the platform path a merely busy worker would then be stopped
    mid-turn. Here the full wait and the fresh read apply.
+
+The report separates what was seen of the session (ended, still open, replaced by another, or not verifiable
+because the read failed) from whether the process was stopped. A worker the platform holds (`LEAVE_ALONE`,
+`SWEEP_OFF`) is never stopped.
 
 The stop itself is the existing `stopWorkerProcess` (the launched agent by its group, else the
 worktree-scoped scan, both behind the session-binding checks).
