@@ -73,6 +73,7 @@ const recoveryPromptFile = "hadron-team-recovery-prompt.md"
 
 func newCmdSessionResetContext(f *cmdutil.Factory) *cobra.Command {
 	o := &shedOptions{resetContext: true}
+	var noTerminalCheck bool
 	cmd := &cobra.Command{
 		Use:   "reset-context [--note-file <path>] [--transcript <path>] [--print-prompt]",
 		Short: "Reset your context: checkpoint, end this agent, and have the host relaunch it at once",
@@ -98,6 +99,19 @@ same launcher, guards and hourly cap as its periodic relaunch. The new
 agent follows the recovery prompt: its boot prompt first
 (` + "`session boot-prompt`" + `), then ` + "`session recover`" + `, then the checkpoint, when one
 is named, as a status note only.
+
+Nobody typing: before anything is written, a host-run worker
+(the pid proof of step 4 holds) has its own prompt box read, as
+` + "`hadron orca terminal input`" + ` reads it. Text in the box refuses (reason draft), an
+open menu or question refuses (menu_or_question), and so does a screen that
+cannot be read: any unknown reason of that command, no_terminal (this worker has
+no terminal on the host) or orca_unreachable. A refusal exits 5 with nothing
+written and nothing ended; wait, or ask the person. --no-terminal-check skips
+only this read, never the pid proof; use it only when sure nobody is there. A
+busy screen with an empty box is the ordinary self-reset and goes ahead. Limits:
+a message a person already sent, queued behind the turn, is not in the box and is
+not detected; a person present but silent is not detectable; and off Linux, or on
+the exit-helper path, no agent is pinned, so no check is made.
 
 --print-prompt  print the recovery prompt this reset would hand on, and nothing
           else: no node, no claim, no stamp, no signal, no helper. The note file
@@ -181,10 +195,16 @@ Exit 0 unless the command line is wrong.`,
 				}
 				o.notes, o.notesRead = text, true
 			}
+			if !noTerminalCheck {
+				if reason := terminalRefusal(cmd.Context(), f); reason != "" {
+					return refuseResetContext(reason)
+				}
+			}
 			return runResetContext(cmd.Context(), f, *o)
 		},
 	}
 	fl := cmd.Flags()
+	fl.BoolVar(&noTerminalCheck, "no-terminal-check", false, "skip the check that nobody is typing in this worker's terminal (use only when sure nobody is there)")
 	fl.StringVar(&o.transcript, "transcript", "", "append the tail of this host transcript file to the node (opt-in; NOT scrubbed)")
 	fl.StringVar(&o.noteFile, "note-file", "", "append this file's text (UTF-8, 64 KiB at most) to the node as ## Notes (NOT scrubbed)")
 	fl.BoolVar(&o.printPrompt, "print-prompt", false, "print the recovery prompt only: no node, no claim, no stamp, nothing ended")

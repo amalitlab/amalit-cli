@@ -26,6 +26,7 @@ func TestResetContextPidChild3299(t *testing.T) {
 		t.Skip("helper process only")
 	}
 	bindWorktree(t)
+	stubEmptyOwnTerminal(t) // the child is a host-run agent: its box reads empty (hadron-cli#6368)
 	url, _ := shedServer(t, nil)
 	rig, out, _, err := runRig3299(t, url, nil, nil)
 	b, _ := json.Marshal(map[string]any{"out": out, "err": errString(err), "ran": rig.ran()})
