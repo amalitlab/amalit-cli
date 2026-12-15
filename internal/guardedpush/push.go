@@ -33,6 +33,9 @@ type Frame struct {
 	Identity, Family, Draft, Screen string
 	State                           State
 	Empty                           bool
+	// EmptyProvable: the composer could be proven empty on this screen once its
+	// text is gone. A draft on a screen without it is never cleared (cli#3897).
+	EmptyProvable bool
 	// Hold, when set, names why this terminal may not be typed into at all,
 	// draft or not (cli#3880: "plan-mode"). No key is sent.
 	Hold string
@@ -201,6 +204,11 @@ func (e *Engine) send(ctx, parent context.Context, q Request, o Options, before 
 	}
 	if err != nil || !valid(f) || f.Draft != draft || (draft == "" && !f.Empty) {
 		return hold("pre-send-changed")
+	}
+	// Judged on this last read before any key: a notice on the footer row may
+	// have come or gone during the draft wait.
+	if draft != "" && !f.EmptyProvable {
+		return hold("empty-unprovable")
 	}
 	mutated := false
 	if draft != "" {

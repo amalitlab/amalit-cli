@@ -27364,7 +27364,7 @@ func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePage) GetHasMore() b
 // #1709 — one use of a host key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
 type AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse struct {
 	HostId string `json:"hostId"`
-	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by an App key that no door of its own recorded, answered or refused (its code, count null), including a call the SDK refused for invalid arguments or an unknown tool.
+	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by a host key (an App key that holds or held host:operate; any other key records nothing, and a failed write is logged and the call's answer stands), recorded by its outcome: an answered call leaves an mcp row (refusedCode null) only when no door of its own committed a row for it, admitted or refused; a refused call (including one the SDK refused for invalid arguments or an unknown tool) leaves an mcp row with its refusedCode unless a door committed a refusal for it, so a call whose door recorded an admitted use before the tool refused leaves two rows, the door's and the mcp refusal; an mcp row's count is always null.
 	Action string `json:"action"`
 	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed).
 	Count *int `json:"count"`
@@ -59839,7 +59839,7 @@ func (v *GetAgentResponse) GetAgent() *GetAgentAgent { return v.Agent }
 // surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
 type GetAppChatbotAiConfigApp struct {
 	Id string `json:"id"`
-	// #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one of this App's OWN AI configs, used for its chats unless a chat stored its own choice. An id, never a key. Readable by an App member and by whoever manages the App; null for anyone else, and null when unset. A deleted config clears it. Set and cleared with setAppChatbotAiConfig.
+	// #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one of this App's OWN AI configs, used for its chats unless a chat stored its own choice. An id, never a key. Readable by whoever manages the App and by an App member, except a member in any role but owner of a user-owned App, or such a member of an organization's App who is not in the organization (hrn:node:hadronmemory.com:specs:cor:dmo:050:10; #5636, #5761); null for them, for anyone else, and when unset. A deleted config clears it. Set and cleared with setAppChatbotAiConfig.
 	ChatbotAiConfigId *string `json:"chatbotAiConfigId"`
 	// #2171 (R211): the member roles this App offers: the union over its installed Agents, primary first.
 	AvailableMemberRoles []string `json:"availableMemberRoles"`
@@ -105353,7 +105353,7 @@ func (v *SetAppChatbotAiConfigResponse) GetSetAppChatbotAiConfig() *SetAppChatbo
 type SetAppChatbotAiConfigSetAppChatbotAiConfigApp struct {
 	Id  string `json:"id"`
 	Urn string `json:"urn"`
-	// #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one of this App's OWN AI configs, used for its chats unless a chat stored its own choice. An id, never a key. Readable by an App member and by whoever manages the App; null for anyone else, and null when unset. A deleted config clears it. Set and cleared with setAppChatbotAiConfig.
+	// #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one of this App's OWN AI configs, used for its chats unless a chat stored its own choice. An id, never a key. Readable by whoever manages the App and by an App member, except a member in any role but owner of a user-owned App, or such a member of an organization's App who is not in the organization (hrn:node:hadronmemory.com:specs:cor:dmo:050:10; #5636, #5761); null for them, for anyone else, and when unset. A deleted config clears it. Set and cleared with setAppChatbotAiConfig.
 	ChatbotAiConfigId *string `json:"chatbotAiConfigId"`
 }
 
@@ -107231,8 +107231,15 @@ func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) __premarshalJSON() (*__pr
 }
 
 type SetWorkerLeaveAloneInput struct {
-	AppRef     *string `json:"appRef,omitempty"`
-	LeaveAlone bool    `json:"leaveAlone"`
+	AppRef *string `json:"appRef,omitempty"`
+	// #6429: optional, only when clearing: the "at" of the mark the caller means to remove (WorkerLeaveAlone.at, as the
+	// answer to the call that set it). When the worker is marked and the "at" of its mark is another, the clear is refused with
+	// WORKER_LEAVE_ALONE_CHANGED and nothing changes. A worker already unmarked answers unchanged. Omitted, a clear
+	// removes whatever mark is there; an explicit null is the same as omitting it. Sent with leaveAlone: true it is
+	// BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, so
+	// a mark, a clear and a new mark inside one millisecond share an "at", and a clear naming the first removes the last.
+	ExpectedLeaveAloneAt *string `json:"expectedLeaveAloneAt"`
+	LeaveAlone           bool    `json:"leaveAlone"`
 	// Optional, only when marking: why the sweep leaves this worker alone. At most 500 characters.
 	Reason *string `json:"reason,omitempty"`
 	// The worker: its id or URN, or its name together with appRef.
@@ -107241,6 +107248,9 @@ type SetWorkerLeaveAloneInput struct {
 
 // GetAppRef returns SetWorkerLeaveAloneInput.AppRef, and is useful for accessing the field via an interface.
 func (v *SetWorkerLeaveAloneInput) GetAppRef() *string { return v.AppRef }
+
+// GetExpectedLeaveAloneAt returns SetWorkerLeaveAloneInput.ExpectedLeaveAloneAt, and is useful for accessing the field via an interface.
+func (v *SetWorkerLeaveAloneInput) GetExpectedLeaveAloneAt() *string { return v.ExpectedLeaveAloneAt }
 
 // GetLeaveAlone returns SetWorkerLeaveAloneInput.LeaveAlone, and is useful for accessing the field via an interface.
 func (v *SetWorkerLeaveAloneInput) GetLeaveAlone() bool { return v.LeaveAlone }
@@ -107260,7 +107270,9 @@ type SetWorkerLeaveAloneResponse struct {
 	// reason, who set it and when.
 	// Refusals: WORKER_NOT_FOUND (also for a caller who is not a participant of the worker's App),
 	// WORKER_LEAVE_ALONE_NOT_PERMITTED (a participant who does not manage the App; a worker's session without an
-	// instruction), WORKER_RETIRED, BAD_USER_INPUT (a reason on a clear, or one over 500 characters). The App-manager
+	// instruction), WORKER_RETIRED, WORKER_LEAVE_ALONE_CHANGED (#6429: a clear naming expectedLeaveAloneAt when the mark on the
+	// worker is another one; judged after the permission and retired refusals, before any write), BAD_USER_INPUT (a reason
+	// on a clear, one over 500 characters, or expectedLeaveAloneAt on a mark). The App-manager
 	// arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12),
 	// recorded as one app.manager-act event, ids only.
 	SetWorkerLeaveAlone *SetWorkerLeaveAloneSetWorkerLeaveAlone `json:"setWorkerLeaveAlone"`

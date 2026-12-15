@@ -1184,6 +1184,13 @@ type AgentTask {
   priority: Int!
 
   """
+  #6316 (hrn:node:hadronmemory.com:specs:cor:agt:050:01, hrn:node:hadronmemory.com:specs:cor:agt:150): this task's project: its nearest ancestor with the project
+  marker, the task itself when it is marked, null when none (a task under AT0 or with no marked ancestor). The walk never
+  leaves this task's App, so an ancestor of another App is never returned.
+  """
+  project: AgentTask
+
+  """
   #2420 (hrn:node:hadronmemory.com:specs:cor:agt:050:28): this task's OWN optional JSON object, which the team organises
   into its own namespaces (review schedule, complexity, a seat's reviewed head). The platform stores and returns it
   and never reads a key: it is not matcher input and not authorization input. Nothing is inherited, so a child
@@ -1251,6 +1258,16 @@ type AgentTask {
   Derived (hrn:node:hadronmemory.com:specs:cor:agt:050:04): started with at least one pending or started child task. Never stored.
   """
   waitingOnChildren: Boolean!
+
+  """
+  #6207 (hrn:node:hadronmemory.com:specs:cor:agt:050:15, exception A task waiting on a gate): why the started task waits on a gate it does not own (a merge gate, a freeze). While set, the no-progress alarm skips the task and its assignee is not marked stalled for it. Null when the task carries no mark or the mark's end has passed. Set and cleared with setAgentTaskWaiting / clearAgentTaskWaiting.
+  """
+  waitingReason: String
+
+  """
+  #6207: when the waiting mark ends on its own (at most the App's waitingMaxMinutes after it was set); the no-progress window then counts from that end. Null when waitingReason is.
+  """
+  waitingUntil: DateTime
 }
 
 """
@@ -1822,10 +1839,15 @@ type AgentTaskStallSchedule {
   When the App last changed them; null while every window is the default.
   """
   updatedAt: DateTime
+
+  """
+  #6207 — the latest a task's waiting mark may end, in minutes from when it is set, and the end of a mark set with no until (hrn:node:hadronmemory.com:specs:cor:agt:050:15): 1 to 10080, default 1440 (24 hours). A change applies to marks set after it; a mark already set keeps its end.
+  """
+  waitingMaxMinutes: Int!
 }
 
 """
-An omitted field keeps its value; null returns it to the platform default. Each window is 1 to 10080 minutes; hostLapseCheckIns is 2 to 10; sessionEndGraceMinutes is 1 to 1440; hostReportTimeoutMinutes is 5 to 1440; relaunchAlarmMinutes is 1 to 10080.
+An omitted field keeps its value; null returns it to the platform default. Each window is 1 to 10080 minutes; hostLapseCheckIns is 2 to 10; sessionEndGraceMinutes is 1 to 1440; hostReportTimeoutMinutes is 5 to 1440; relaunchAlarmMinutes is 1 to 10080; waitingMaxMinutes is 1 to 10080.
 """
 input AgentTaskStallScheduleInput {
   assignmentMinutes: Int
@@ -1836,6 +1858,7 @@ input AgentTaskStallScheduleInput {
   ownerReactionMinutes: Int
   relaunchAlarmMinutes: Int
   sessionEndGraceMinutes: Int
+  waitingMaxMinutes: Int
 }
 
 """
@@ -2654,7 +2677,7 @@ type App {
   canDelete: Boolean
 
   """
-  #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one of this App's OWN AI configs, used for its chats unless a chat stored its own choice. An id, never a key. Readable by an App member and by whoever manages the App; null for anyone else, and null when unset. A deleted config clears it. Set and cleared with setAppChatbotAiConfig.
+  #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one of this App's OWN AI configs, used for its chats unless a chat stored its own choice. An id, never a key. Readable by whoever manages the App and by an App member, except a member in any role but owner of a user-owned App, or such a member of an organization's App who is not in the organization (hrn:node:hadronmemory.com:specs:cor:dmo:050:10; #5636, #5761); null for them, for anyone else, and when unset. A deleted config clears it. Set and cleared with setAppChatbotAiConfig.
   """
   chatbotAiConfigId: ID
   createUserPermission: CreateUserPermission
@@ -7625,7 +7648,7 @@ type HostDesiredState {
 """
 type HostKeyUse {
   """
-  register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by an App key that no door of its own recorded, answered or refused (its code, count null), including a call the SDK refused for invalid arguments or an unknown tool.
+  register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by a host key (an App key that holds or held host:operate; any other key records nothing, and a failed write is logged and the call's answer stands), recorded by its outcome: an answered call leaves an mcp row (refusedCode null) only when no door of its own committed a row for it, admitted or refused; a refused call (including one the SDK refused for invalid arguments or an unknown tool) leaves an mcp row with its refusedCode unless a door committed a refusal for it, so a call whose door recorded an admitted use before the tool refused leaves two rows, the door's and the mcp refusal; an mcp row's count is always null.
   """
   action: String!
 
@@ -10028,6 +10051,14 @@ type Mutation {
   clearAgentAIConfig(agentRef: ID!): Agent!
 
   """
+  #6207: clear a task's waiting mark; the same callers as setAgentTaskWaiting. The no-progress window counts from the
+  clear (or from the mark's own end, if that had passed). Idempotent: on a task with no mark it changes nothing and
+  writes no event; otherwise one task.waiting.cleared event naming the actor. Refusals: TASK_NOT_FOUND, TASK_NOT_OWNER,
+  APP_UNINSTALLED.
+  """
+  clearAgentTaskWaiting(taskRef: ID!): AgentTask!
+
+  """
   Delete ALL NodeRevision rows for a node, returning the count deleted (#617).
   'nodeRef' is the node's PK or fully-qualified URN. Auth: the node's memory
   write access. An unknown ref throws NODE_NOT_FOUND. Reachable on a
@@ -10437,7 +10468,7 @@ type Mutation {
     trainingMode: Boolean
 
     """
-    #5203: the App's slug, when the caller chose one; a taken one is refused CONFLICT. Omitted: the slug is derived
+    #5203: the App's slug, when the caller chose one; a taken one is refused APP_URN_TAKEN (#6188: that URN in extensions.urn). Omitted: the slug is derived
     from name and never refuses the create: it skips a reserved word and any taken slug, a deleted holder's included, and an address a URN alias still forwards (#5609),
     as base, base-2, base-3 (an empty or blank name is BAD_USER_INPUT; a name that yields no slug uses the base untitled).
     """
@@ -10539,7 +10570,7 @@ type Mutation {
     trainingMode: Boolean
 
     """
-    #5203: the App's slug, when the caller chose one; a taken one is refused CONFLICT. Omitted: the slug is derived
+    #5203: the App's slug, when the caller chose one; a taken one is refused APP_URN_TAKEN (#6188: that URN in extensions.urn). Omitted: the slug is derived
     from name and never refuses the create: it skips a reserved word and any taken slug, a deleted holder's included, and an address a URN alias still forwards (#5609),
     as base, base-2, base-3 (an empty or blank name is BAD_USER_INPUT; a name that yields no slug uses the base untitled).
     """
@@ -13125,6 +13156,19 @@ type Mutation {
   setAgentTaskStallSchedule(appRef: ID!, input: AgentTaskStallScheduleInput!, instruction: ActInstructionInput): AgentTaskStallSchedule!
 
   """
+  #6207 (hrn:node:hadronmemory.com:specs:cor:agt:050:15, exception "A task waiting on a gate"; hrn:node:hadronmemory.com:specs:cor:agt:060:07):
+  mark a STARTED task as waiting on a gate it does not own, or renew the mark (a set on a marked task replaces its reason
+  and end). While the mark is in effect the no-progress alarm skips the task and its assignee is not marked stalled for
+  it; every other stall alarm still applies. The task's assignee, or whoever may assign it (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
+  reason: 1 to 2000 characters, readable as the task is and never put into an event. until: in the future and no later
+  than the App's waitingMaxMinutes (agentTaskStallSchedule) from now; omitted, it is exactly that cap. The mark ends at
+  until, on clearAgentTaskWaiting, or when the task finishes, is cancelled, is handed back or is reassigned; the
+  no-progress window then counts from that end. One task.waiting.set event (payload until and renewed) naming the actor.
+  Refusals: TASK_NOT_FOUND, TASK_NOT_OWNER, TASK_ENDED, TASK_INVALID_TRANSITION (not started), BAD_USER_INPUT, APP_UNINSTALLED.
+  """
+  setAgentTaskWaiting(reason: String!, taskRef: ID!, until: DateTime): AgentTask!
+
+  """
   Append an effective-dated provider rate row (spec 046). PLATFORM ADMIN - org admins must never set the prices they are billed at. Its effectiveAt must be at least 65 seconds after the server's clock when it checks the request (the 60-second lead plus a 5-second margin that tolerates up to 5 seconds of delay before the write and clock difference with the database), and the row is never changed or deleted (hrn:node:hadronmemory.com:specs:cor:dmo:170:06).
   """
   setAiModelPrice(input: SetAiModelPriceInput!): AiModelPrice!
@@ -13374,7 +13418,9 @@ type Mutation {
   reason, who set it and when.
   Refusals: WORKER_NOT_FOUND (also for a caller who is not a participant of the worker's App),
   WORKER_LEAVE_ALONE_NOT_PERMITTED (a participant who does not manage the App; a worker's session without an
-  instruction), WORKER_RETIRED, BAD_USER_INPUT (a reason on a clear, or one over 500 characters). The App-manager
+  instruction), WORKER_RETIRED, WORKER_LEAVE_ALONE_CHANGED (#6429: a clear naming expectedLeaveAloneAt when the mark on the
+  worker is another one; judged after the permission and retired refusals, before any write), BAD_USER_INPUT (a reason
+  on a clear, one over 500 characters, or expectedLeaveAloneAt on a mark). The App-manager
   arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12),
   recorded as one app.manager-act event, ids only.
   """
@@ -16625,6 +16671,16 @@ type Query {
     overdue: Boolean
     owner: AgentTaskPartyInput
     parentTaskRef: ID
+
+    """
+    #6316: the tasks whose project is this project: the project itself and every task whose NEAREST marked ancestor it is,
+    so a task under a nested project belongs to that one and is not listed here (hrn:node:hadronmemory.com:specs:cor:agt:150,
+    count once). An id, a handle or a URN-qualified handle. An unknown id, a ref the caller cannot read and a task of another
+    App all answer TASK_NOT_FOUND alike; a task of this App that is not marked as a project is BAD_USER_INPUT. ANDed with every
+    other filter, before paging, so a project of any size, with any number of nested projects, stays pageable. Runs inside the App
+    read gate.
+    """
+    projectRef: ID
     queued: Boolean
 
     """
@@ -16722,6 +16778,16 @@ type Query {
     overdue: Boolean
     owner: AgentTaskPartyInput
     parentTaskRef: ID
+
+    """
+    #6316: the tasks whose project is this project: the project itself and every task whose NEAREST marked ancestor it is,
+    so a task under a nested project belongs to that one and is not listed here (hrn:node:hadronmemory.com:specs:cor:agt:150,
+    count once). An id, a handle or a URN-qualified handle. An unknown id, a ref the caller cannot read and a task of another
+    App all answer TASK_NOT_FOUND alike; a task of this App that is not marked as a project is BAD_USER_INPUT. ANDed with every
+    other filter, before paging, so a project of any size, with any number of nested projects, stays pageable. Runs inside the App
+    read gate.
+    """
+    projectRef: ID
     queued: Boolean
 
     """
@@ -22186,6 +22252,16 @@ input SetWorkerAvailabilityInput {
 
 input SetWorkerLeaveAloneInput {
   appRef: ID
+
+  """
+  #6429: optional, only when clearing: the "at" of the mark the caller means to remove (WorkerLeaveAlone.at, as the
+  answer to the call that set it). When the worker is marked and the "at" of its mark is another, the clear is refused with
+  WORKER_LEAVE_ALONE_CHANGED and nothing changes. A worker already unmarked answers unchanged. Omitted, a clear
+  removes whatever mark is there; an explicit null is the same as omitting it. Sent with leaveAlone: true it is
+  BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, so
+  a mark, a clear and a new mark inside one millisecond share an "at", and a clear naming the first removes the last.
+  """
+  expectedLeaveAloneAt: DateTime
   leaveAlone: Boolean!
 
   """

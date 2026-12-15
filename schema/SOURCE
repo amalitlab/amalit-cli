@@ -36,16 +36,9 @@
 #     your PR (everything merged on the server since the old server_sha): expect an
 #     unrelated diff in schema.graphql and generated.go, and say so in the PR.
 #
-# PRE-MERGE PIN (hadron-cli#3740, the verify-then-wake companion of hadron-server#6262): server_sha below
-# is the hadron-server#6494 head 8c16e9ec, not a main commit. No hand edit: schema.graphql is a plain
-# export of that head, so it differs from main's export by #6262's changes and by whatever server main
-# merged after that head's base. #6494 is not on main, so the nightly snapshot-reproduces job cannot fetch
-# server_sha until it merges. Exit: after #6494 merges, re-export at the server main SHA carrying it, set
-# server_sha to it and delete this block, before marking the PR ready.
-#
 # tsx= and graphql= are the exporter's tool versions, the single place they live: the
 # schema-drift workflow installs exactly these (scripts/read-tool-pins.sh reads them),
 # because a floating graphql minor can change printSchema bytes. Bump deliberately.
-server_sha=8c16e9ec7f8ab5983dcfd0a9996a8c8ecc2051f1
+server_sha=fc02d8e32ff4a6d6c34cd4e4b829daefe1de44cb
 tsx=4.23.15
 graphql=16.15.0
