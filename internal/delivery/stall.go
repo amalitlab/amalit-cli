@@ -307,6 +307,15 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	if _, err := record(stallSending, idle, term.Handle); err != nil {
 		return StallResult{}, err
 	}
+	// From here on a record that cannot be written leaves SENDING standing:
+	// the attempt is unconfirmed and never tried again (hadron-cli#3951).
+	recordSent := func(v StallVerdict, idle time.Duration, terminal string) (StallResult, error) {
+		res, err := record(v, idle, terminal)
+		if err != nil {
+			err = fmt.Errorf("%w: %w", err, ErrStallUnconfirmed)
+		}
+		return res, err
+	}
 	// The terminal is listed and its screen read again at the send
 	// boundary: the lock fences other deliveries, not a person or the agent,
 	// so a draft, a new turn, or a burst of output that has already ended
@@ -320,10 +329,10 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// replacement between the first two listings would have the line typed
 	// into a process this check never judged (hadron-cli#3951).
 	if term2.Handle != term.Handle || term2.IncarnationID != term.IncarnationID {
-		return record(StallHeldUnknown, idle, term.Handle)
+		return recordSent(StallHeldUnknown, idle, term.Handle)
 	}
 	if v, ok := stallScreenVerdict(sc2, family2, d.Now()); !ok {
-		return record(v, idle, term.Handle)
+		return recordSent(v, idle, term.Handle)
 	}
 	// The activity stamp is then taken from a list made AFTER that screen
 	// read, so output that ended during the read shows in it. That pass
@@ -336,14 +345,14 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	ev.noReads = true
 	term3, _, _, _, _ := d.recipientTerminal(ctx, l, r, ev)
 	if term3.Handle != term.Handle || term3.IncarnationID != term2.IncarnationID {
-		return record(StallHeldUnknown, idle, term.Handle)
+		return recordSent(StallHeldUnknown, idle, term.Handle)
 	}
 	last3, ok3 := outputStamp(term3.LastOutputAt)
 	if !ok3 {
-		return record(StallHeldUnknown, idle, term.Handle)
+		return recordSent(StallHeldUnknown, idle, term.Handle)
 	}
 	if idle3 := d.Now().Sub(last3); idle3 <= c.Window {
-		return record(StallNotStalled, max(idle3, 0), term.Handle)
+		return recordSent(StallNotStalled, max(idle3, 0), term.Handle)
 	}
 	if !stillOwner() || ctx.Err() != nil {
 		// Nothing was typed, and SENDING stays: a later check reads it as
@@ -357,9 +366,9 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// no turn, and an input that merely reads empty, may be a no-op, and is
 	// never retried.
 	if !rc.Accepted || !rc.TurnStarted {
-		return record(StallHeldUnconfirmed, idle, term.Handle)
+		return recordSent(StallHeldUnconfirmed, idle, term.Handle)
 	}
-	return record(StallWoken, idle, term.Handle)
+	return recordSent(StallWoken, idle, term.Handle)
 }
 
 // stallScreenVerdict judges one screen: ok is true only for an empty input

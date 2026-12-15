@@ -122,6 +122,41 @@ const (
 	stallRetryWithin   = 5 * time.Minute
 )
 
+// queueStallRetry queues a retry. The bound and the host's hold on the worker
+// are judged again when the job starts: it may have waited behind another job
+// on the worker's chain (hadron-cli#3951).
+func (p *Poller) queueStallRetry(ctx context.Context, src StallSource, v StallVerifier, t stallTarget) bool {
+	key := fmt.Sprintf("stall:%s:%s", t.workerID, t.alarmEventID)
+	return p.enqueue(t.workerID, key, func() {
+		if !p.stallRetryStillDue(t) {
+			return
+		}
+		r, miss := p.resolveRecipient(t.workerID)
+		if miss != missNone {
+			p.stallSettled(t)
+			return
+		}
+		p.checkStall(ctx, src, v, t, r)
+	})
+}
+
+// stallRetryStillDue reports whether a retry that is starting is still
+// inside its bound; past it, the entry is dropped with its one line.
+func (p *Poller) stallRetryStillDue(t stallTarget) bool {
+	rs := &p.stallRetries
+	rs.mu.Lock()
+	e := rs.m[t.alarmEventID]
+	late := e != nil && !e.gone.IsZero() && p.now().Sub(e.gone) > stallRetryWithin
+	if e == nil || late {
+		delete(rs.m, t.alarmEventID)
+	}
+	rs.mu.Unlock()
+	if late {
+		p.log("stall-check-gave-up", "", "", "", "a stall check was not retried within "+stallRetryWithin.String()+" of its wake leaving; no verdict is recorded")
+	}
+	return e != nil && !late
+}
+
 // stallRetry is one failed check waiting to be tried again.
 type stallRetry struct {
 	target stallTarget
@@ -172,7 +207,6 @@ func (p *Poller) retryStallChecks(ctx context.Context, src StallSource, v StallV
 	type due struct {
 		target   stallTarget
 		prevLast time.Time
-		r        delivery.Recipient
 	}
 	var queue []due
 	rs.mu.Lock()
@@ -192,18 +226,13 @@ func (p *Poller) retryStallChecks(ctx context.Context, src StallSource, v StallV
 		if now.Sub(e.last) < stallRetryEvery {
 			continue
 		}
-		r, miss := p.resolveRecipient(e.target.workerID)
-		if miss != missNone {
-			delete(rs.m, id)
-			continue
-		}
-		queue = append(queue, due{e.target, e.last, r})
+		queue = append(queue, due{e.target, e.last})
 		e.attempts++
 		e.last = now
 	}
 	rs.mu.Unlock()
 	for _, d := range queue {
-		if ctx.Err() != nil || !p.queueStallCheck(ctx, src, v, d.target, d.r) {
+		if ctx.Err() != nil || !p.queueStallRetry(ctx, src, v, d.target) {
 			// Not started: it does not count as an attempt.
 			rs.mu.Lock()
 			if e := rs.m[d.target.alarmEventID]; e != nil {
