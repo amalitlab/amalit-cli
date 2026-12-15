@@ -98,7 +98,7 @@ func TestPIIHookState3792(t *testing.T) {
 		},
 	}
 	for ref, want := range map[string]string{
-		"claude": PIIHookAtLaunch, "glm": PIIHookAtLaunch, "plain": PIIHookNeedsSetup,
+		"claude": PIIHookAtLaunch, "glm": PIIHookAtLaunch, "plain": PIIHookAtLaunch, // an empty launch_via is Orca too
 		"codex-with": PIIHookInstalled, "codex-without": PIIHookNeedsSetup, "other": PIIHookNotCovered,
 	} {
 		state, detail := c.PIIHookState(ref)
