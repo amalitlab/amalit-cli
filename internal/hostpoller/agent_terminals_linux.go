@@ -50,7 +50,11 @@ func terminalOwner(stat string, environ []byte) string {
 // TerminalAtShell reports whether the terminal's own shell, and nothing else,
 // runs in its foreground. False when that cannot be shown.
 func TerminalAtShell(handle string) (bool, error) {
-	entries, err := os.ReadDir("/proc")
+	return terminalAtShell("/proc", handle)
+}
+
+func terminalAtShell(root, handle string) (bool, error) {
+	entries, err := os.ReadDir(root)
 	if err != nil {
 		return false, err
 	}
@@ -59,7 +63,7 @@ func TerminalAtShell(handle string) (bool, error) {
 		if _, err := strconv.Atoi(e.Name()); err != nil {
 			continue
 		}
-		proc := "/proc/" + e.Name()
+		proc := root + "/" + e.Name()
 		environ, eerr := os.ReadFile(proc + "/environ") // #nosec G304
 		stat, serr := os.ReadFile(proc + "/stat")       // #nosec G304
 		if eerr != nil || serr != nil || handle == "" || terminalOwner(string(stat), environ) != handle {
