@@ -74,11 +74,13 @@ func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeRepor
 	if len(r.Targets) == 0 {
 		return bad("no targets")
 	}
-	if apply && (r.AuditId == nil || *r.AuditId == "") {
+	if apply && (r.AuditId == nil || strings.TrimSpace(*r.AuditId) == "") {
 		return bad("an applied report without an audit id")
 	}
 	// The server reports each named Agent once, by the ref as the caller named
-	// it (duplicates dropped): the report must cover exactly what was asked.
+	// it, and drops a second name for the same Agent (an id and its URN): so a
+	// report may carry fewer targets than refs, but never one that was not asked
+	// for, and never the same ref twice.
 	want := map[string]bool{}
 	for _, a := range requested {
 		want[a] = true
@@ -91,9 +93,6 @@ func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeRepor
 		if t != nil {
 			seen[t.Ref] = true
 		}
-	}
-	if len(seen) != len(want) {
-		return bad(fmt.Sprintf("%d of the %d named Agents are reported", len(seen), len(want)))
 	}
 	for _, t := range r.Targets {
 		if t == nil {

@@ -211,8 +211,29 @@ func TestPurgeTombstonesFiftyRefsAreAccepted3557(t *testing.T) {
 	if r.err != nil {
 		t.Fatalf("50 refs: %v", r.err)
 	}
-	if sent, _ := r.vars["refs"].([]any); len(sent) != 50 {
-		t.Errorf("sent %d refs, want 50", len(sent))
+	sent, _ := r.vars["refs"].([]any)
+	if len(sent) != len(refs) {
+		t.Fatalf("sent %d refs, want %d", len(sent), len(refs))
+	}
+	for i, ref := range refs {
+		if sent[i] != ref {
+			t.Errorf("ref %d sent as %v, want %s", i, sent[i], ref)
+		}
+	}
+}
+
+// The server identity-deduplicates two names for one Agent and reports the first:
+// a one-target report for two refs is valid, dry run and apply alike (local F1).
+func TestPurgeTombstonesIdAndURNOfOneAgentReportOnce3557(t *testing.T) {
+	for _, apply := range []bool{false, true} {
+		resp, args := clean3557(false, "null"), []string{"hrn:agent:acme.com:gone", "01a2786662057790be9c520786aec4d6"}
+		if apply {
+			resp, args = clean3557(true, `"aud1"`), append(args, "--apply")
+		}
+		r := exec3557(t, resp, args...)
+		if r.err != nil || r.out == "" {
+			t.Errorf("apply=%v: a valid one-target report for two names was refused: %v", apply, r.err)
+		}
 	}
 }
 
@@ -232,10 +253,10 @@ func TestPurgeTombstonesInconsistentReportIsNotSuccess3557(t *testing.T) {
 		"apply answered as dry run":     {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, []string{"--apply"}, "verify before retrying"},
 		"dry run answered as applied":   {clean3557(true, `"aud1"`), nil, "applied=true"},
 		"no targets":                    {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, nil, "no targets"},
+		"applied with a blank audit id": {clean3557(true, `"  "`), []string{"--apply"}, "audit id"},
 		"applied without an audit id":   {clean3557(true, "null"), []string{"--apply"}, "audit id"},
 		"null removal count":            {strings.Replace(clean3557(false, "null"), `"removes":[{"kind":"AGENT","count":1}]`, `"removes":[null]`, 1), nil, "null removal count"},
 		"applied with a refused target": {strings.Replace(clean3557(true, `"aud1"`), `"purgeable":true,"blockers":[]`, `"purgeable":false,"blockers":[{"kind":"WORKER","count":1}]`, 1), []string{"--apply"}, "refused target"},
-		"a subset of the named Agents":  {clean3557(false, "null"), []string{"hrn:agent:acme.com:gone", "hrn:agent:acme.com:other"}, "1 of the 2"},
 		"an unrelated target":           {strings.Replace(clean3557(false, "null"), `"ref":"hrn:agent:acme.com:gone"`, `"ref":"hrn:agent:acme.com:other"`, 1), nil, "not asked for"},
 		"a target reported twice":       {strings.Replace(clean3557(false, "null"), `"targets":[`, `"targets":[`+firstTarget3557+`,`, 1), nil, "twice"},
 		"purgeable with blockers":       {strings.Replace(clean3557(false, "null"), `"blockers":[]`, `"blockers":[{"kind":"WORKER","count":1}]`, 1), nil, "contradicts"},
@@ -411,16 +432,21 @@ func TestPurgeTombstonesTerminalSafeText3557(t *testing.T) {
 // Every server string in the text report is neutralised, not only the ref: notes,
 // leftInPlace lines, the audit id and the kinds (security F1).
 func TestPurgeTombstonesEveryFieldTerminalSafe3557(t *testing.T) {
-	bad := `\u001b[31mX\r\nforged: line\u202e`
+	bad := func(m string) string { return `\u001b[31m` + m + `\r\nforged: line\u202e` }
 	ref := "hrn:agent:acme.com:a"
-	resp := `{"data":{"purgeDeletedAgents":{"applied":true,"auditId":"` + bad + `","leftInPlace":["` + bad + `"],"notes":["` + bad + `"],
-	 "targets":[{"ref":"` + ref + `","agentId":"a1","agentUrn":null,"systemMemoryId":null,"systemMemoryUrn":null,"purgeable":true,"blockers":[],"removes":[{"kind":"` + bad + `","count":1}]}]}}}`
+	resp := `{"data":{"purgeDeletedAgents":{"applied":true,"auditId":"` + bad("AUDITMARK") + `","leftInPlace":["` + bad("LEFTMARK") + `"],"notes":["` + bad("NOTEMARK") + `"],
+	 "targets":[{"ref":"` + ref + `","agentId":"a1","agentUrn":null,"systemMemoryId":null,"systemMemoryUrn":null,"purgeable":true,"blockers":[],"removes":[{"kind":"` + bad("KINDMARK") + `","count":1}]}]}}}`
 	r := exec3557(t, resp, ref, "--apply")
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
 	if !strings.Contains(r.out, "Applied") || !strings.Contains(r.out, "note:") || !strings.Contains(r.out, "left in place:") {
 		t.Fatalf("the report was not rendered:\n%q", r.out)
+	}
+	for _, m := range []string{"AUDITMARK", "LEFTMARK", "NOTEMARK", "KINDMARK"} {
+		if !strings.Contains(r.out, m) {
+			t.Errorf("the %s value was not rendered:\n%q", m, r.out)
+		}
 	}
 	for _, c := range []string{"\x1b", "\r", "\u202e"} {
 		if strings.Contains(r.out, c) {
