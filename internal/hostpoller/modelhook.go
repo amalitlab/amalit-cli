@@ -113,6 +113,11 @@ func (p *Poller) writeModelHook(ctx context.Context, opID, opType string, t mode
 // it is (checked just before the rename; neither tool offers a lock to share,
 // so an edit landing between that check and the rename is still lost).
 func installModelHook(ctx context.Context, t modelHookTarget) (wrote bool, err error) {
+	return installToolHook(ctx, t, modelHook)
+}
+
+// installToolHook is installModelHook for any one hook (hadron-cli#3792).
+func installToolHook(ctx context.Context, t modelHookTarget, h toolHook) (wrote bool, err error) {
 	modelHookMu.Lock()
 	defer modelHookMu.Unlock()
 	root, err := os.OpenRoot(t.root)
@@ -137,7 +142,7 @@ func installModelHook(ctx context.Context, t modelHookTarget) (wrote bool, err e
 	if exists && len(bytes.TrimSpace(old)) == 0 {
 		return false, errors.New("the existing file is blank, which is not JSON")
 	}
-	merged, changed, err := mergeModelHook(old)
+	merged, changed, err := mergeToolHook(old, h)
 	if err != nil || !changed {
 		return false, err
 	}
@@ -213,9 +218,20 @@ func readHookConfig(root *os.Root, rel string) (b []byte, mode fs.FileMode, exis
 	return b, fi.Mode().Perm(), true, nil
 }
 
-// mergeModelHook adds the Stop hook to a tool config, keeping every other
-// setting. A config that is not the expected shape is an error, never replaced.
-func mergeModelHook(old []byte) ([]byte, bool, error) {
+// toolHook is one command hook: the event it runs on, its command line, and its
+// timeout in seconds (0 leaves the tool's own default).
+type toolHook struct {
+	event, command string
+	timeout        int
+}
+
+var modelHook = toolHook{event: "Stop", command: modelHookCommand}
+
+func mergeModelHook(old []byte) ([]byte, bool, error) { return mergeToolHook(old, modelHook) }
+
+// mergeToolHook adds h to a tool config, keeping every other setting. A config
+// that is not the expected shape is an error, never replaced.
+func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 	cfg := map[string]any{}
 	if len(bytes.TrimSpace(old)) > 0 {
 		dec := json.NewDecoder(bytes.NewReader(old))
@@ -239,16 +255,20 @@ func mergeModelHook(old []byte) ([]byte, bool, error) {
 			return nil, false, errors.New(`the existing "hooks" is not an object`)
 		}
 	}
-	var stop []any
-	if v, ok := hooks["Stop"]; ok {
-		if stop, ok = v.([]any); !ok {
-			return nil, false, errors.New(`the existing "hooks.Stop" is not an array`)
+	for event, v := range hooks {
+		if _, ok := v.([]any); !ok {
+			return nil, false, fmt.Errorf(`the existing "hooks.%s" is not an array`, event)
 		}
 	}
-	if hasModelHook(stop) {
+	groups, _ := hooks[h.event].([]any)
+	if hasToolHook(groups, h.command) {
 		return nil, false, nil
 	}
-	hooks["Stop"] = append(stop, map[string]any{"hooks": []any{map[string]any{"type": "command", "command": modelHookCommand}}})
+	entry := map[string]any{"type": "command", "command": h.command}
+	if h.timeout > 0 {
+		entry["timeout"] = h.timeout
+	}
+	hooks[h.event] = append(groups, map[string]any{"hooks": []any{entry}})
 	cfg["hooks"] = hooks
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)
@@ -260,13 +280,13 @@ func mergeModelHook(old []byte) ([]byte, bool, error) {
 	return out.Bytes(), true, nil
 }
 
-// hasModelHook reports whether a Stop group already runs the command.
-func hasModelHook(stop []any) bool {
-	for _, g := range stop {
+// hasToolHook reports whether a group already runs the command.
+func hasToolHook(groups []any, command string) bool {
+	for _, g := range groups {
 		group, _ := g.(map[string]any)
 		list, _ := group["hooks"].([]any)
 		for _, h := range list {
-			if hook, _ := h.(map[string]any); hook["command"] == modelHookCommand {
+			if hook, _ := h.(map[string]any); hook["command"] == command {
 				return true
 			}
 		}

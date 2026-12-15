@@ -1,0 +1,380 @@
+package piihook
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// The table is hadron-server's own (src/modules/platform/lib/piiAccess/
+// listPatterns.fixture.json at 4f2443003a), copied unchanged.
+func TestMatchPathAgreesWithTheServersTable(t *testing.T) {
+	b, err := os.ReadFile("testdata/listPatterns.fixture.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var table struct {
+		Matches []struct {
+			Pattern, Path string
+			Match         bool
+		}
+	}
+	if err := json.Unmarshal(b, &table); err != nil || len(table.Matches) < 20 {
+		t.Fatalf("%v, %d rows", err, len(table.Matches))
+	}
+	for _, r := range table.Matches {
+		if got := MatchPath(r.Pattern, r.Path); got != r.Match {
+			t.Errorf("%q against %q = %v, the server says %v", r.Pattern, r.Path, got, r.Match)
+		}
+	}
+	for _, r := range []struct {
+		pattern, path string
+		match         bool
+	}{
+		{"*/a.csv", "/a.csv", false}, {"?/a.csv", "/a.csv", false}, {"*b*c", "abxc", true}, {"*b*c", "abx", false},
+		{"a?c", "aéc", true}, {"**", "a/b", true}, {"a/**/b", "a/b", true}, {"a/**/b", "a/x/y/b", true}, {"[ab].csv", "a.csv", false},
+	} {
+		if got := MatchPath(r.pattern, r.path); got != r.match {
+			t.Errorf("%q against %q = %v", r.pattern, r.path, got)
+		}
+	}
+}
+
+func TestPathOfSeesTheWorktreeThroughASymlinkedSpelling(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, link := filepath.Join(base, "wt"), filepath.Join(base, "link")
+	if err := os.Mkdir(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(root, link); err != nil {
+		t.Skip(err)
+	}
+	for in, want := range map[string]string{
+		filepath.Join(link, "new", "a.csv"): "new/a.csv",
+		filepath.Join(base, "wt2", "a.csv"): filepath.ToSlash(filepath.Join(base, "wt2", "a.csv")),
+		"../wt/a.csv":                       "a.csv",
+		"..a/b":                             "..a/b",
+	} {
+		if got := PathOf(root, root, in); got != want {
+			t.Errorf("PathOf(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestPatchPathsReadsHeadersOnly(t *testing.T) {
+	patch := "*** Begin Patch\n*** Update File: a b.csv\n*** Move to: c.csv\n@@\n+*** Add File: content.csv\n *** Delete File: context.csv\n*** Delete File: d.csv\r\n*** End Patch"
+	if got, want := patchPaths(patch), []string{"a b.csv", "c.csv", "d.csv"}; !slices.Equal(got, want) {
+		t.Fatalf("paths %q, want %q", got, want)
+	}
+}
+
+// A Codex model without the patch tool runs apply_patch through the shell. Only
+// that form is read; any other command names no path.
+func TestParseCallReadsAShellPatchAndNoOtherCommand(t *testing.T) {
+	patch := "<<'EOF'\n*** Begin Patch\n*** Update File: d/a.csv\n@@\n-x\n+y\n*** End Patch\nEOF\n"
+	for _, c := range []struct {
+		tool, command string
+		want          []string
+	}{
+		{"codex", "apply_patch " + patch, []string{"d/a.csv"}},
+		{"codex", "cd sub && apply_patch " + patch, []string{filepath.Join("sub", "d/a.csv")}},
+		{"codex", "cd 'my dir' && applypatch " + patch, []string{filepath.Join("my dir", "d/a.csv")}},
+		{"codex", "cat d/a.csv", nil},
+		{"codex", "cat " + patch, nil},
+		{"codex", "echo apply_patch " + patch, nil},
+		{"claude", "apply_patch " + patch, nil},
+	} {
+		b, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": c.command}})
+		got, err := ParseCall(c.tool, b)
+		if err != nil || got.Tool != "Bash" || !slices.Equal(got.Paths, c.want) {
+			t.Errorf("%s %q = %+v %v, want %q", c.tool, c.command, got, err, c.want)
+		}
+	}
+}
+
+// fake is one worktree's hook with a server that answers err.
+type fake struct {
+	Hook
+	mu   sync.Mutex
+	at   time.Time
+	err  error
+	rows []Row
+	gaps []Gap
+}
+
+func newFake(t *testing.T) *fake {
+	f := &fake{at: time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)}
+	f.Hook = Hook{
+		Dir: t.TempDir(), Root: "/wt", AppID: "app1", WorkerID: "w1", SessionID: "s1", Harness: "claude",
+		Now:  func() time.Time { f.mu.Lock(); defer f.mu.Unlock(); return f.at },
+		List: func(context.Context) (List, error) { return List{Revision: 3, Entries: []Entry{{"PATH", "d/**"}}}, nil },
+		Access: func(_ context.Context, r Row) error {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if f.err == nil {
+				f.rows = append(f.rows, r)
+			}
+			return f.err
+		},
+		Gap: func(_ context.Context, g Gap) error {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if f.err == nil {
+				f.gaps = append(f.gaps, g)
+			}
+			return f.err
+		},
+	}
+	return f
+}
+
+func (f *fake) read(path string) {
+	f.Record(context.Background(), Call{Tool: "Read", Cwd: "/wt", Paths: []string{path}})
+}
+
+func (f *fake) pass(d time.Duration, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.at, f.err = f.at.Add(d), err
+}
+
+func (f *fake) stored(t *testing.T) (q queue) {
+	t.Helper()
+	if err := (store{dir: f.Dir, now: f.Now}).read(queueFile, &q); err != nil {
+		t.Fatal(err)
+	}
+	return q
+}
+
+func (f *fake) logged(t *testing.T) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(f.Dir, logFile))
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestParallelCallsLoseNothingAndSendNothingTwice(t *testing.T) {
+	f := newFake(t)
+	f.err = errors.New("down")
+	parallel := func(n int, path string) {
+		var wg sync.WaitGroup
+		for i := range n {
+			wg.Go(func() { f.read(fmt.Sprintf("d/%s%d", path, i)) })
+		}
+		wg.Wait()
+	}
+	parallel(20, "a")
+	if q := f.stored(t); len(q.Rows) != 20 || q.Gap.Count != 20 {
+		t.Fatalf("queued %d rows, gap %d", len(q.Rows), q.Gap.Count)
+	}
+	f.pass(time.Hour, nil)
+	access := f.Access
+	f.Access = func(ctx context.Context, r Row) error {
+		time.Sleep(5 * time.Millisecond) // long enough for two drains to overlap
+		return access(ctx, r)
+	}
+	parallel(8, "b")
+	f.read("x")
+	seen := map[string]int{}
+	for _, r := range f.rows {
+		seen[r.Path]++
+	}
+	for p, n := range seen {
+		if n != 1 {
+			t.Errorf("%s was sent %d times", p, n)
+		}
+	}
+	total := 0
+	for _, g := range f.gaps {
+		total += g.Count
+	}
+	if len(seen) != 28 || total != 20 {
+		t.Fatalf("sent %d distinct rows and gaps for %d", len(seen), total)
+	}
+}
+
+func TestTheQueueKeepsTheNewestThousandRows(t *testing.T) {
+	f := newFake(t)
+	f.err = errors.New("down")
+	f.read("d/first")
+	// Fill it directly: a thousand hook runs would only slow the test down.
+	s := store{dir: f.Dir, now: f.Now}
+	if err := f.queue(s, func(q *queue) {
+		for i := range maxQueuedRows - 1 {
+			q.NextID++
+			q.Rows = append(q.Rows, waiting{ID: q.NextID, At: f.at, Row: Row{Path: fmt.Sprint(i)}})
+			q.Gap.add(f.at)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	f.read("d/last")
+	q := f.stored(t)
+	if len(q.Rows) != maxQueuedRows || q.Rows[0].Row.Path != "0" || q.Rows[maxQueuedRows-1].Row.Path != "d/last" || q.Gap.Count != maxQueuedRows+1 {
+		t.Fatalf("%d rows, first %v, last %v, gap %d", len(q.Rows), q.Rows[0], q.Rows[len(q.Rows)-1], q.Gap.Count)
+	}
+	if n := strings.Count(f.logged(t), "dropped 1 unsent"); n != 1 {
+		t.Fatalf("logged %d drops: %s", n, f.logged(t))
+	}
+}
+
+func TestTheBackoffGrowsAndResets(t *testing.T) {
+	f := newFake(t)
+	f.err = errors.New("down")
+	f.read("d/a")
+	var waits []time.Duration
+	for range 7 {
+		wait := f.stored(t).RetryAt.Sub(f.Now())
+		waits = append(waits, wait)
+		f.pass(wait, f.err)
+		f.read("x")
+	}
+	want := []time.Duration{15 * time.Second, 30 * time.Second, time.Minute, 2 * time.Minute, 4 * time.Minute, 5 * time.Minute, 5 * time.Minute}
+	if !reflect.DeepEqual(waits, want) {
+		t.Fatalf("waits %v, want %v", waits, want)
+	}
+}
+
+func TestOneCallSendsABoundedPartOfALongQueue(t *testing.T) {
+	f := newFake(t)
+	f.err = errors.New("down")
+	for i := range maxDrain + 5 {
+		f.read(fmt.Sprintf("d/%d", i))
+	}
+	f.pass(time.Hour, nil)
+	f.read("x")
+	if len(f.rows) != maxDrain || len(f.gaps) != 0 {
+		t.Fatalf("sent %d rows and %d gaps", len(f.rows), len(f.gaps))
+	}
+	// A row got through, so the next failure starts the backoff over.
+	if q := f.stored(t); q.Failures != 0 || !q.RetryAt.IsZero() {
+		t.Fatalf("after a success: %d failures, retry at %v", q.Failures, q.RetryAt)
+	}
+	f.read("x")
+	if len(f.rows) != maxDrain+5 || len(f.gaps) != 1 || f.gaps[0].Count != maxDrain+5 {
+		t.Fatalf("sent %d rows, gaps %v", len(f.rows), f.gaps)
+	}
+}
+
+// A queued row keeps the session it happened in; another App's or worker's
+// rows are never sent under this one.
+func TestAQueueOutlivesItsSessionButNotItsWorkerOrApp(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		change func(*Hook)
+		sent   int
+	}{
+		{"new session", func(h *Hook) { h.SessionID = "s2" }, 1},
+		{"other worker", func(h *Hook) { h.WorkerID, h.SessionID = "w2", "s2" }, 0},
+		{"other App", func(h *Hook) { h.AppID, h.SessionID = "app2", "s2" }, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newFake(t)
+			f.err = errors.New("down")
+			f.read("d/a")
+			f.pass(time.Hour, nil)
+			c.change(&f.Hook)
+			f.read("x")
+			if len(f.rows) != c.sent || len(f.gaps) != c.sent {
+				t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
+			}
+			if c.sent == 1 && (f.rows[0].SessionID != "s1" || f.gaps[0].SessionID != "s2") {
+				t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
+			}
+			if c.sent == 0 && !strings.Contains(f.logged(t), "another App or worker") {
+				t.Fatalf("log %q", f.logged(t))
+			}
+		})
+	}
+}
+
+func TestTheLastListAppliesWhileItCannotBeRead(t *testing.T) {
+	f := newFake(t)
+	f.read("d/a")
+	reads := 0
+	f.List = func(context.Context) (List, error) { reads++; return List{}, errors.New("down") }
+	f.pass(time.Hour, nil)
+	f.read("d/b")
+	f.read("d/c")
+	if len(f.rows) != 3 || f.rows[2].Revision != 3 || reads != 1 {
+		t.Fatalf("rows %v after %d reads", f.rows, reads)
+	}
+	// Another App's list never applies.
+	f.AppID = "app2"
+	f.read("d/d")
+	if len(f.rows) != 3 || reads != 2 {
+		t.Fatalf("rows %v after %d reads", f.rows, reads)
+	}
+}
+
+func TestDamagedFilesAreReplaced(t *testing.T) {
+	f := newFake(t)
+	for _, name := range []string{cacheFile, queueFile} {
+		if err := os.WriteFile(filepath.Join(f.Dir, name), []byte("{"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.read("d/a")
+	if len(f.rows) != 1 {
+		t.Fatalf("rows %v", f.rows)
+	}
+	if _, err := os.Stat(filepath.Join(f.Dir, queueFile)); !os.IsNotExist(err) {
+		t.Fatalf("the damaged queue is still there: %v", err)
+	}
+}
+
+// The requests of one run are bounded together: a server that never answers
+// costs the tool call the budget and no more.
+func TestOneRunIsBounded(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits out the budget")
+	}
+	f := newFake(t)
+	hang := func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
+	f.List = func(ctx context.Context) (List, error) { return List{}, hang(ctx) }
+	s := store{dir: f.Dir, now: f.Now}
+	s.changeCache(func(c *cache) { c.AppID, c.List = "app1", &List{Revision: 1, Entries: []Entry{{"TOOL", "Read"}}} })
+	f.Access = func(ctx context.Context, _ Row) error { return hang(ctx) }
+	start := time.Now()
+	f.Record(context.Background(), Call{Tool: "Read", Cwd: "/wt", Paths: []string{"a", "b", "c", "d"}})
+	if took := time.Since(start); took > budget+time.Second {
+		t.Fatalf("took %v", took)
+	}
+	if q := f.stored(t); len(q.Rows) != 4 {
+		t.Fatalf("queued %d rows", len(q.Rows))
+	}
+}
+
+func TestTheLogStartsAgainWhenLong(t *testing.T) {
+	f := newFake(t)
+	name := filepath.Join(f.Dir, logFile)
+	if err := os.WriteFile(name, make([]byte, maxLog+1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store{dir: f.Dir, now: f.Now}.log("x")
+	if fi, err := os.Stat(name); err != nil || fi.Size() > 100 || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("%v %v", fi, err)
+	}
+}
+
+func TestOneCallRecordsAPathOnce(t *testing.T) {
+	f := newFake(t)
+	f.Record(context.Background(), Call{Tool: "apply_patch", Cwd: "/wt", Paths: []string{"d/a", "./d/a", "/wt/d/a", "d/b", "x"}})
+	if len(f.rows) != 2 || f.rows[0].Path != "d/a" || f.rows[1].Path != "d/b" {
+		t.Fatalf("rows %v", f.rows)
+	}
+}

@@ -112,6 +112,8 @@ holds nothing), so it has nothing to release.`,
 	cmd.AddCommand(servedprompt.NewSession(f))
 	cmd.AddCommand(newCmdSessionSyncModel(f))
 	cmd.AddCommand(newCmdSessionSetModel(f))
+	cmd.AddCommand(newCmdSessionRecordPIIAccess(f))
+	cmd.AddCommand(newCmdSessionInstallPIIHook(f))
 	return cmd
 }
 

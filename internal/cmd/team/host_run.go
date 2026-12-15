@@ -882,6 +882,11 @@ type hostStatusWorkerDTO struct {
 	AbsentWorktrees    []string `json:"absentWorktrees"`
 	UncheckedWorktrees []string `json:"uncheckedWorktrees"`
 	LeaveAlone         *bool    `json:"leaveAlone"`
+	// PIIHook is whether the worker's access to personal data is recorded
+	// (cli#3792): at-launch, installed, needs-setup or not-covered.
+	PIIHook string `json:"piiHook"`
+	// PIIHookDetail is what is missing; null when nothing is.
+	PIIHookDetail *string `json:"piiHookDetail"`
 }
 
 type hostStatusDTO struct {
@@ -1162,6 +1167,12 @@ A summary line, "Leave-alone markers unreadable: N" (leaveAloneUnreadableCount
 in --json, always present), counts the workers whose marker is unknown, for
 whatever reason; it says the marker information is incomplete, not why.
 
+piiHook in --json says whether a worker's access to personal data is recorded by the
+pre-tool hook: at-launch (the poller adds it when it launches the worker), installed (it
+is in the worker's Codex home; whether Codex trusts it is not known here), needs-setup
+(run ` + "`team session install-pii-hook`" + `), or not-covered (no hook point is known for the
+family). Each worker that is not at-launch gets a line saying what is missing.
+
 Displayed host/app labels, worker rows, registration metadata and read errors
 replace controls with spaces and cap each value at 256 runes. Use --json for
 original values. This does not describe kept-worktree diagnostics.
@@ -1208,6 +1219,11 @@ proof.`,
 				trees := append(append([]string{}, w.Worktrees...), created[ref]...)
 				sort.Strings(trees)
 				dto.Workers[i] = hostStatusWorkerDTO{Worker: ref, Family: w.Family, Launch: append([]string{}, w.Launch...), End: append([]string{}, w.End...), Worktrees: []string{}, AbsentWorktrees: []string{}, UncheckedWorktrees: []string{}}
+				if hook, detail := cfg.PIIHookState(ref); detail != "" {
+					dto.Workers[i].PIIHook, dto.Workers[i].PIIHookDetail = hook, &detail
+				} else {
+					dto.Workers[i].PIIHook = hook
+				}
 				for _, tree := range dedupe(trees) {
 					list := &dto.Workers[i].Worktrees
 					if err := (hostpoller.ExecHost{}).CheckDirectory(cfg.WorktreePath(tree)); hostpoller.DirectoryAbsent(err) {
@@ -1292,6 +1308,11 @@ proof.`,
 					}
 					for _, tree := range wk.UncheckedWorktrees {
 						fmt.Fprintf(w, "could not be checked, so not registered: %s (%s)\n", output.SafeCell(tree), output.SafeCell(wk.Worker))
+					}
+				}
+				for _, wk := range dto.Workers {
+					if wk.PIIHookDetail != nil {
+						fmt.Fprintf(w, "personal-data access hook %s (%s): %s\n", wk.PIIHook, output.SafeCell(wk.Worker), *wk.PIIHookDetail)
 					}
 				}
 				for _, tok := range sortedKeys(dto.Kept) {

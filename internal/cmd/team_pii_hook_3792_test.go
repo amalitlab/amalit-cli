@@ -622,3 +622,42 @@ func TestInstalledPIIHookLineNeverDeniesTheCall3792(t *testing.T) {
 		t.Fatalf("%v: %q", err, out)
 	}
 }
+
+// A session that belongs to another worktree than the terminal is refused by
+// this CLI itself (cli#3091). Waiting cannot change that, so nothing is queued.
+func TestPIIHookDoesNotQueueWhatThisCLIRefused3792(t *testing.T) {
+	srv := newPIIServer(t, [2]string{"PATH", "secrets/**"})
+	tree := piiWorktree(t, srv, true)
+	launcherEnv3091 = "id1::" + t.TempDir()
+	t.Cleanup(func() { launcherEnv3091 = "" })
+	runPII(t, srv, "claude", tree.payload(t, "claude-read"))
+	wantPosted(t, srv)
+	if _, err := os.Stat(filepath.Join(tree.gitDir, "hadron-pii-queue.json")); !os.IsNotExist(err) {
+		t.Fatalf("queued: %v", err)
+	}
+	if log, _ := os.ReadFile(filepath.Join(tree.gitDir, "hadron-pii-access.log")); !strings.Contains(string(log), "another worktree") {
+		t.Fatalf("log = %s", log)
+	}
+}
+
+type readerFunc3792 func([]byte) (int, error)
+
+func (f readerFunc3792) Read(b []byte) (int, error) { return f(b) }
+
+// Whatever the hook's own code does, the harness sees silence and exit 0.
+func TestPIIHookIsSilentWhateverHappensInside3792(t *testing.T) {
+	piiWorktree(t, newPIIServer(t), true)
+	f, out := testFactory(t)
+	var errOut strings.Builder
+	f.IOStreams.ErrOut = &errOut
+	f.IOStreams.In = readerFunc3792(func([]byte) (int, error) {
+		fmt.Fprint(f.IOStreams.Out, "noise")
+		fmt.Fprint(f.IOStreams.ErrOut, "noise")
+		panic("boom")
+	})
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "record-pii-access", "--tool", "claude"})
+	if err := root.Execute(); err != nil || out.String() != "" || errOut.String() != "" {
+		t.Fatalf("err %v, stdout %q, stderr %q", err, out.String(), errOut.String())
+	}
+}

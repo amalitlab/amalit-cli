@@ -91,7 +91,7 @@ type WorktreeState struct {
 // LaunchedWorkerEnvVar and LaunchedServerEnvVar likewise name the poller's own
 // agent, never a child (#3785); a relaunch sets the child's.
 var scrubbedEnv = []string{HostKeyEnv, "HADRON_TOKEN", "HADRON_LAUNCH_GRANT", StartSettingsAppliedEnvVar, delivery.AgentPIDEnv, modelreport.RecordTranscriptEnv,
-	LaunchedWorkerEnvVar, LaunchedServerEnvVar}
+	LaunchedWorkerEnvVar, LaunchedServerEnvVar, LaunchFamilyEnvVar}
 
 // agentEnv builds a launched agent's environment from the poller's: every
 // variable but the scrubbed ones and any whose value carries the host key,
