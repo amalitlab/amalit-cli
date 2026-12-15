@@ -219,3 +219,25 @@ func TestTheFiveMinutesRestartWhenTheAlarmIsDueAgain3951(t *testing.T) {
 		t.Fatalf("verified %d times, want the retry after the alarm was due again", r.v.n())
 	}
 }
+
+// A retry that could not be queued does not count as an attempt and does not
+// restart the 60 s (BLIND P2 at 8153ce9d).
+func TestARetryThatWasNotQueuedIsNotSpent3951(t *testing.T) {
+	r := newRetryRig(t, lockHeld, woken)
+	r.firstPass(t)
+	key := "stall:id-iris:ev-1"
+	r.p.mu.Lock()
+	r.p.inFlight[key] = true
+	r.p.mu.Unlock()
+	r.later(t, 61*time.Second)
+	if r.v.n() != 1 {
+		t.Fatalf("verified %d times while the chain was busy", r.v.n())
+	}
+	r.p.mu.Lock()
+	delete(r.p.inFlight, key)
+	r.p.mu.Unlock()
+	r.later(t, time.Second)
+	if r.v.n() != 2 {
+		t.Fatalf("verified %d times, want the retry on the next pass", r.v.n())
+	}
+}

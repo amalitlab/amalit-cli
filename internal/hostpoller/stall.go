@@ -170,8 +170,9 @@ func (p *Poller) retryStallChecks(ctx context.Context, src StallSource, v StallV
 	rs := &p.stallRetries
 	now := p.now()
 	type due struct {
-		e stallRetry
-		r delivery.Recipient
+		target   stallTarget
+		prevLast time.Time
+		r        delivery.Recipient
 	}
 	var queue []due
 	rs.mu.Lock()
@@ -196,18 +197,18 @@ func (p *Poller) retryStallChecks(ctx context.Context, src StallSource, v StallV
 			delete(rs.m, id)
 			continue
 		}
+		queue = append(queue, due{e.target, e.last, r})
 		e.attempts++
 		e.last = now
-		queue = append(queue, due{*e, r})
 	}
 	rs.mu.Unlock()
 	for _, d := range queue {
-		if ctx.Err() != nil || !p.queueStallCheck(ctx, src, v, d.e.target, d.r) {
+		if ctx.Err() != nil || !p.queueStallCheck(ctx, src, v, d.target, d.r) {
 			// Not started: it does not count as an attempt.
 			rs.mu.Lock()
-			if e := rs.m[d.e.target.alarmEventID]; e != nil {
+			if e := rs.m[d.target.alarmEventID]; e != nil {
 				e.attempts--
-				e.last = d.e.last
+				e.last = d.prevLast
 			}
 			rs.mu.Unlock()
 		}
