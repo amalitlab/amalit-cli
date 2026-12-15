@@ -244,8 +244,9 @@ read that runs out of time says "terminal status timed out after <duration>"
 "health sweep failed at <step>" names what failed: host_config (the host key or
 its setup), registrations (reading this host's registration) or store_terminals
 (storing the reports). The server's error code follows in parentheses when it is
-one of a fixed list, for example "store_terminals (BAD_USER_INPUT)"; without one
-the server sent no listed code or did not answer (exit 7).
+one of a fixed list, for example "store_terminals (BAD_USER_INPUT)", and is left
+out otherwise. The exit code is one of those above either way: a line with no
+code can be exit 1, 3, 7 or 8.
 Tab titles. After the batch is stored, the sweep sets the title of every Orca
 tab in a registered worker's worktree to the worker's bare name
 ("hadron team worker terminal-title"), when it differs; a second sweep changes

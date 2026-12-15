@@ -1,6 +1,7 @@
 package team
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -71,6 +72,7 @@ func TestHealth3956ServerStepsNameStepAndListedCode(t *testing.T) {
 		{"code with text after it", health3956Refusal("FORBIDDEN PRIVATE_SCREEN"), 1, ""},
 		// The code named is the first coded error's, the one --json calls serverCode.
 		{"unlisted before listed", `{"errors":[{"message":"PRIVATE_SCREEN","extensions":{"code":"PRIVATE_SCREEN"}},{"message":"x","extensions":{"code":"FORBIDDEN"}}],"data":null}`, 1, ""},
+		{"no code before listed", `{"errors":[{"message":"PRIVATE_SCREEN"},{"message":"PRIVATE_SCREEN","extensions":{"code":"FORBIDDEN"}}],"data":null}`, 1, "FORBIDDEN"},
 	}
 	for _, step := range []string{"registrations", "store_terminals"} {
 		for _, tc := range cases {
@@ -107,6 +109,8 @@ func TestHealth3956NoAnswerNamesTheStepAlone(t *testing.T) {
 
 func TestHealth3956HostConfigNamesItsStep(t *testing.T) {
 	var dir string
+	seed := health1181Seed
+	t.Cleanup(func() { health1181Seed = seed })
 	health1181Seed = func(d string) {
 		dir = d
 		// The key cannot be read: the cause names the file's path.
@@ -114,7 +118,6 @@ func TestHealth3956HostConfigNamesItsStep(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	defer func() { health1181Seed = nil }()
 	_, n, _, err := health1181Run(t, health2063OK, 0)
 	if n != 0 {
 		t.Fatalf("writes %d", n)
@@ -122,5 +125,18 @@ func TestHealth3956HostConfigNamesItsStep(t *testing.T) {
 	health3956Check(t, err, 3, "host_config")
 	if strings.Contains(err.Error(), dir) {
 		t.Fatalf("the cause's text is in the line: %v", err)
+	}
+}
+
+// The cause is not on the chain either, where a later %w or an errors.As could
+// reach its text.
+func TestHealth3956CauseIsNotOnTheChain(t *testing.T) {
+	cause := errors.New("PRIVATE_SCREEN SYNTHETIC_HOST_KEY_1181")
+	for _, err := range []error{cause, exitcode.New(exitcode.Forbidden, cause)} {
+		got := healthSafeError(healthStepStoreTerminals, err)
+		health3956Check(t, got, exitcode.FromError(err), "store_terminals")
+		if errors.Is(got, cause) {
+			t.Fatalf("the cause is on the chain of %v", got)
+		}
 	}
 }
