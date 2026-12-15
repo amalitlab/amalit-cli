@@ -44,6 +44,10 @@ func newToPlatformWorld(t *testing.T, joinedSource bool) *toPlatformWorld {
 	}
 	t.Setenv("HADRON_TOKEN", "tok")
 	w := &toPlatformWorld{platform: &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, platformTarget: true, joined: joinedSource}}
+	// Under staffing source SERVER any host, one with a host.yaml too, loses an
+	// unassigned worker from its registration at its next check-in, and its
+	// health sweep reports registered workers only (QA F1 on #3930).
+	w.platform.deafAfterUnassign = !joinedSource
 	w.url = w.platform.serve(t).URL
 	w.source, w.target = newMoveMachine(t), newMoveMachine(t)
 	w.source.bind(t)
@@ -123,7 +127,7 @@ func (w *toPlatformWorld) runHosts(from, to string, args ...string) (string, err
 func (w *toPlatformWorld) runWith(streams *output.IOStreams, out *bytes.Buffer, from, to string, args ...string) (string, error) {
 	f := &cmdutil.Factory{IOStreams: streams, ServerFlag: w.url, AppFlag: "hrn:app:example.com:team", JSON: true}
 	c := newCmdTeamHostMove(f)
-	c.SetArgs(append([]string{moveWorkerURN, "--from", from, "--to", to}, args...))
+	c.SetArgs(append([]string{moveWorkerURN, "--from", from, "--to", to, "--report-timeout", "2s"}, args...))
 	c.SetContext(context.Background())
 	c.SilenceUsage, c.SilenceErrors = true, true
 	err := c.Execute()
