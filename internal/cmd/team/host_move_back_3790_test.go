@@ -208,7 +208,7 @@ func TestHostMoveBackNeverUnassignsWithoutTheSourceReport3790(t *testing.T) {
 	w := newBackWorld(t)
 	w.platform.assigned["m1"], w.platform.held, w.procs.agents = true, true, 0
 	_, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--report-timeout", "20ms", "--yes")
-	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "source step") || len(w.platform.writes()) != 0 || len(w.procs.launched) != 0 {
+	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "a source run without --config reports") || len(w.platform.writes()) != 0 || len(w.procs.launched) != 0 {
 		t.Fatalf("err %v writes %v", err, w.platform.writes())
 	}
 }

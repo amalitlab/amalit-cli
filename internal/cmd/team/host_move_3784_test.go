@@ -52,8 +52,6 @@ type movePlatform struct {
 	loseAssigns int
 	// refuseUnassign: the server refuses every unassign.
 	refuseUnassign bool
-	// deafAfterUnassign: the source's reports stop once it is unassigned.
-	deafAfterUnassign bool
 
 	// joined: orca1 runs from the platform (cli#3790), so the only reports it
 	// sends for the worker are the ones the move itself sends.
@@ -70,6 +68,8 @@ type movePlatform struct {
 	lostMarkReply bool
 	// onTerminalRead runs, under mu, on each read of the source's report.
 	onTerminalRead func()
+	// onRelease runs, under mu, once the leave-alone mark is cleared.
+	onRelease func()
 	// ignoresHold keeps the desired state running a held worker.
 	ignoresHold bool
 	// unlisted leaves orca1 out of the registrations.
@@ -187,6 +187,12 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			case "idle":
 				status, reason = "idle", "null"
 			}
+			// Under staffing source SERVER any host, one with a host.yaml too,
+			// loses an unassigned worker from its registration at its next
+			// check-in, and its sweep reports registered workers only.
+			if !p.assigned["orca1"] {
+				host = "m1"
+			}
 			if p.joined {
 				// One stored report: the source run's last, else the target's own.
 				host, reason = p.dst(), `"no_terminal"`
@@ -295,6 +301,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			in, _ := body.Variables["input"].(map[string]any)
 			p.held, _ = in["leaveAlone"].(bool)
 			p.heldReason, _ = in["reason"].(string)
+			if !p.held && p.onRelease != nil {
+				p.onRelease()
+			}
 			p.ops[len(p.ops)-1] += fmt.Sprintf("(%t)", p.held)
 			if p.lostMarkReply && p.held {
 				w.WriteHeader(http.StatusBadGateway)
@@ -320,9 +329,6 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				if in["hostId"] == "m1" {
 					p.checkedIn, p.sinceAssign = false, 0
 				}
-			}
-			if p.deafAfterUnassign {
-				p.terminal = "silent"
 			}
 			data = `{"unassignHostWorker":true}`
 		case "TeamHostAssignWithProfile":
@@ -524,7 +530,7 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 	if err != nil {
 		t.Fatalf("source: %v (%s)", err, platform.log())
 	}
-	if got, want := strings.Join(platform.writes(), " "), "IssueHostOperation SetWorkerLeaveAlone(true) TeamHostAssignWithProfile TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want {
+	if got, want := strings.Join(platform.writes(), " "), "IssueHostOperation SetWorkerLeaveAlone(true) TeamHostAssignWithProfile"; got != want {
 		t.Fatalf("writes = %q, want %q", got, want)
 	}
 	create, _ := platform.vars["IssueHostOperation"]["input"].(map[string]any)
@@ -546,7 +552,7 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 		t.Fatal(err)
 	}
 	receipt, _ := dto["receipt"].(map[string]any)
-	if dto["phase"] != "source" || dto["sessionId"] != "s1" || receipt["sessionId"] != "s1" || receipt["from"] != "orca1" || dto["worktree"] != nil {
+	if dto["phase"] != "source" || dto["sessionId"] != "s1" || receipt["sessionId"] != "s1" || receipt["from"] != "orca1" || receipt["sourceAssigned"] != true || dto["worktree"] != nil {
 		t.Fatalf("dto = %s", out)
 	}
 
@@ -560,8 +566,8 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 	if err != nil {
 		t.Fatalf("target: %v (%s)", err, platform.log())
 	}
-	if len(platform.writes()) != 0 {
-		t.Fatalf("a live session needs no write on the target: %v", platform.writes())
+	if got, want := strings.Join(platform.writes(), " "), "TeamHostUnassign SetWorkerLeaveAlone(false)"; got != want || platform.held {
+		t.Fatalf("target writes = %q, want %q", got, want)
 	}
 	if len(procs.launched) != 1 {
 		t.Fatalf("launched = %v", procs.launched)
@@ -651,14 +657,14 @@ func TestHostMoveRefusesBeforeAnyWrite3784(t *testing.T) {
 }
 
 func TestHostMoveTargetClaimsForALapsedSessionAndRefusesWithoutAReceipt3784(t *testing.T) {
-	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}}
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true}, held: true, heldReason: backHoldReason("orca1", "s1")}
 	srv := platform.serve(t)
 	target := newMoveMachine(t)
 	target.registered(t, "m1")
 	procs := seamMove(t, target.tree, stepIdle)
 	procs.agents = 0
 	procs.bindAs = func() { target.bind(t) }
-	receipt := `{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":"2026-12-14T00:00:00Z"}`
+	receipt := `{"version":2,"sourceAssigned":true,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":"2026-12-14T00:00:00Z"}`
 	if _, err := runMove(t, srv.URL, "--config", target.config, "--receipt", "{}", "--yes"); exitcode.FromError(err) != exitcode.Usage {
 		t.Fatalf("an empty receipt must refuse: %v", err)
 	}
@@ -668,7 +674,7 @@ func TestHostMoveTargetClaimsForALapsedSessionAndRefusesWithoutAReceipt3784(t *t
 	if _, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes"); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(platform.writes(), " ") != "CreateResumeClaim" || len(procs.launched) != 1 {
+	if strings.Join(platform.writes(), " ") != "TeamHostUnassign SetWorkerLeaveAlone(false) CreateResumeClaim" || len(procs.launched) != 1 {
 		t.Fatalf("writes %v launched %d", platform.writes(), len(procs.launched))
 	}
 }
@@ -686,9 +692,9 @@ func TestHostMoveNeedsTheSourceHostsOwnReport3784(t *testing.T) {
 		t.Fatalf("err %v writes %v stopped %v", err, platform.writes(), procs.stopped)
 	}
 
-	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Format(time.RFC3339))
+	receipt := moveReceipt()
 	for _, terminal := range []string{"silent", "idle"} {
-		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true, terminal: terminal}
+		platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true}, live: true, terminal: terminal, held: true, heldReason: backHoldReason("orca1", "s1")}
 		srv := platform.serve(t)
 		target := newMoveMachine(t)
 		target.registered(t, "m1")
@@ -766,13 +772,13 @@ func TestHostMoveRefusesAnEmptyFlag3784(t *testing.T) {
 
 // A launched agent that never binds is still on record for a --json caller.
 func TestHostMovePrintsTheLaunchBeforeABindTimeout3784(t *testing.T) {
-	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true}
+	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true, "m1": true}, live: true, held: true, heldReason: backHoldReason("orca1", "s1")}
 	srv := platform.serve(t)
 	target := newMoveMachine(t)
 	target.registered(t, "m1")
 	procs := seamMove(t, target.tree, stepIdle)
 	procs.agents = 0
-	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Format(time.RFC3339))
+	receipt := moveReceipt()
 	out, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--bind-timeout", "20ms", "--yes")
 	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(out, `"launched": true`) || !strings.Contains(out, `"sessionId": "s1"`) {
 		t.Fatalf("err %v out %s", err, out)
@@ -792,7 +798,7 @@ func TestHostMoveAnsweredNoChangesNothing3784(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.Cancelled || len(platform.writes()) != 0 || len(procs.stopped) != 0 {
 		t.Fatalf("err %v writes %v stopped %v", err, platform.writes(), procs.stopped)
 	}
-	if !strings.Contains(errOut.String(), "move its assignment and stop its agent") || !strings.Contains(platform.log(), "HostRegistrationsPage") {
+	if !strings.Contains(errOut.String(), "hold it leave-alone here and stop its agent") || !strings.Contains(platform.log(), "HostRegistrationsPage") {
 		t.Fatalf("prompt %q log %q", errOut.String(), platform.log())
 	}
 }
@@ -827,28 +833,12 @@ func TestCallerRunsInSeesItsOwnWorkingDirectory3784(t *testing.T) {
 	}
 }
 
-// Moving back onto a host-file machine finds the binding the earlier move left.
-// The refusal names the file, and removing it is enough.
-func TestHostMoveBackOntoAHostFileHostNamesTheStaleBinding3790(t *testing.T) {
-	platform := &movePlatform{source: "SERVER", assigned: map[string]bool{"m1": true}, live: true}
-	srv := platform.serve(t)
-	target := newMoveMachine(t)
-	target.registered(t, "m1")
+// Moving back onto a host-file machine finds the binding the earlier move left:
+// the target run replaces it, once the source's report is accepted.
+func TestHostMoveBackOntoAHostFileHostReplacesTheStaleBinding3903(t *testing.T) {
+	url, target, procs := onTarget(t, takeoverPlatform())
 	target.bind(t)
-	procs := seamMove(t, target.tree, stepIdle)
-	procs.agents = 0
-	procs.bindAs = func() { target.bind(t) }
-	receipt := fmt.Sprintf(`{"version":1,"appId":"app1","workerId":"wkr1","sessionId":"s1","from":"orca1","to":"m1","stoppedAt":%q}`, time.Now().UTC().Add(-time.Minute).Format(time.RFC3339))
-
-	_, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes")
-	path := filepath.Join(target.tree, ".git", "hadron-team-session.json")
-	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "remove "+cmdutil.ShellQuote(path)) || len(procs.launched) != 0 {
-		t.Fatalf("err %v", err)
-	}
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := runMove(t, srv.URL, "--config", target.config, "--receipt", receipt, "--yes"); err != nil || len(procs.launched) != 1 {
-		t.Fatalf("after removing it: %v (%s)", err, platform.log())
+	if _, err := runMove(t, url, "--config", target.config, "--receipt", moveReceipt(), "--yes"); err != nil || len(procs.launched) != 1 {
+		t.Fatalf("launched %d, err %v", len(procs.launched), err)
 	}
 }

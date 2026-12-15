@@ -44,10 +44,6 @@ func newToPlatformWorld(t *testing.T, joinedSource bool) *toPlatformWorld {
 	}
 	t.Setenv("HADRON_TOKEN", "tok")
 	w := &toPlatformWorld{platform: &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, platformTarget: true, joined: joinedSource}}
-	// Under staffing source SERVER any host, one with a host.yaml too, loses an
-	// unassigned worker from its registration at its next check-in, and its
-	// health sweep reports registered workers only (QA F1 on #3930).
-	w.platform.deafAfterUnassign = !joinedSource
 	w.url = w.platform.serve(t).URL
 	w.source, w.target = newMoveMachine(t), newMoveMachine(t)
 	w.source.bind(t)
@@ -340,23 +336,25 @@ func TestHostMoveUndoesAnAssignmentTheTargetNeverTakesUp3903(t *testing.T) {
 	}
 }
 
-// While the source agent runs, m1's repair relaunch starts nothing for the
-// placed worker, even with a binding an earlier move left in m1's worktree: the
-// leave-alone mark stands from before the assignment until the agent is gone.
-// Interrupted run (a), stopped after the placement and before the source agent
+// While the leave-alone mark stands no host's repair relaunch starts an agent:
+// not m1's, even with a binding an earlier move left in its worktree, and not
+// the source's, which stays assigned and bound with its agent stopped.
+// Interrupted run (a), ended after the placement and before the source agent
 // stops, keeps that state; repeating the source run then completes the move.
 func TestHostMovePlatformTargetRepairsNothingWhileTheSourceRuns3903(t *testing.T) {
 	w := newToPlatformWorld(t, false)
 	leftBinding(t, w.target.tree, w.url)
+	leftBinding(t, w.source.tree, w.url)
 	repair := &targetRepair{t: t, url: w.url, tree: w.target.tree, journal: moveJournal{}}
+	sourceRepair := &targetRepair{t: t, host: "orca1", url: w.url, tree: w.source.tree, journal: moveJournal{}}
 
-	// (a): no source report after the unassign, so the agent is not stopped.
-	w.platform.deafAfterUnassign = true
-	_, err := w.run(w.sourceArgs("--repo", "owner/repo", "--report-timeout", "30ms", "--yes")...)
-	if err == nil || !strings.Contains(err.Error(), "nothing was stopped") || !strings.Contains(err.Error(), "--from-workdir repo/iris") {
-		t.Fatalf("source run (a): %v", err)
+	// (a): as a killed run leaves it, with nothing stopped and nothing undone.
+	w.platform.ignoresHold, w.platform.refuseUnassign = true, true
+	if _, err := w.run(w.sourceArgs("--repo", "owner/repo", "--yes")...); err == nil {
+		t.Fatal("source run (a) was to fail before the stop")
 	}
-	if !w.platform.held || !w.platform.assigned["m1"] || w.procs.agents != 1 {
+	w.platform.ignoresHold, w.platform.refuseUnassign = false, false
+	if !w.platform.held || !w.platform.assigned["m1"] || !w.platform.assigned["orca1"] || w.procs.agents != 1 {
 		t.Fatalf("after (a): held %t, assigned %v, agents %d", w.platform.held, w.platform.assigned, w.procs.agents)
 	}
 	repair.run()
@@ -366,7 +364,6 @@ func TestHostMovePlatformTargetRepairsNothingWhileTheSourceRuns3903(t *testing.T
 
 	// The repeat finds m1's placement, keeps it, and goes on; m1 sweeps once
 	// more just before the source agent is stopped.
-	w.platform.deafAfterUnassign, w.platform.terminal = false, ""
 	stop := hostMoveStop
 	hostMoveStop = func(ctx context.Context, dir string) error {
 		repair.run()
@@ -377,28 +374,29 @@ func TestHostMovePlatformTargetRepairsNothingWhileTheSourceRuns3903(t *testing.T
 	}
 	writes := len(w.platform.writes())
 	receiptPath := filepath.Join(t.TempDir(), "r.json")
-	if _, err := w.run(w.sourceArgs("--from-workdir", "repo/iris", "--receipt-out", receiptPath, "--yes")...); err != nil {
+	if _, err := w.run(w.sourceArgs("--receipt-out", receiptPath, "--yes")...); err != nil {
 		t.Fatalf("repeated source run: %v (%s)", err, w.platform.log())
 	}
-	if got := w.platform.writes()[writes:]; slices.Contains(got, "TeamHostAssignWithProfile") || slices.Contains(got, "IssueHostOperation") {
-		t.Fatalf("the repeat must keep m1's placement and worktree: %v", got)
+	if got := w.platform.writes()[writes:]; len(got) != 0 {
+		t.Fatalf("the repeat must keep m1's placement, its worktree and the mark: %v", got)
 	}
-	// An earlier move's binding names the session: the v1 target run refuses
-	// it rather than launch beside it, and names the file.
-	_, err = w.run("--receipt", receiptPath, "--yes")
-	if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "hadron-team-session.json") {
-		t.Fatalf("target run over a left binding: %v", err)
-	}
-	if err := os.Remove(filepath.Join(w.target.tree, ".git", "hadron-team-session.json")); err != nil {
-		t.Fatal(err)
+	// Until the target run takes over, the dark worker is neither host's to start.
+	repair.run()
+	sourceRepair.run()
+	if repair.launches != 0 || sourceRepair.launches != 0 {
+		t.Fatalf("relaunched while the mark stood: m1 %d, orca1 %d", repair.launches, sourceRepair.launches)
 	}
 	w.targetRun(t, receiptPath)
+	sourceRepair.run()
+	if sourceRepair.launches != 0 || w.platform.held {
+		t.Fatalf("after the move: orca1 launched %d, held %t", sourceRepair.launches, w.platform.held)
+	}
 }
 
 // Interrupted run (b), stopped after the source agent stops and before m1
-// binds: repeating the target run launches and resumes, and nothing is undone.
-// If m1's repair relaunched the worker first, once the source cleared its mark,
-// the target run starts no second agent: before its checks, or while it waits.
+// binds: repeating the target run launches and resumes, and nothing is undone,
+// also once the source is unassigned and can report no more. If m1's repair
+// relaunches the worker once the mark is off, the run starts no second agent.
 func TestHostMovePlatformTargetAfterAnInterruptedTargetRun3903(t *testing.T) {
 	newMoved := func(t *testing.T) (*toPlatformWorld, string) {
 		w := newToPlatformWorld(t, false)
@@ -422,20 +420,32 @@ func TestHostMovePlatformTargetAfterAnInterruptedTargetRun3903(t *testing.T) {
 		if boundSession(t, w.target.tree) != "" {
 			t.Fatalf("bound without an agent")
 		}
+		if w.platform.assigned["orca1"] || w.platform.held {
+			t.Fatalf("the run was to end after the unassign and the release: %s", w.platform.log())
+		}
 		hostMoveLaunch = launch
+		reads := w.platform.reports
 		w.targetRun(t, receipt)
-	})
-	t.Run("m1 relaunched it before the run", func(t *testing.T) {
-		w, receipt := newMoved(t)
-		w.target.bind(t)
-		w.procs.agents = 1
-		w.procs.bindAs = func() { t.Errorf("launched a second agent") }
-		out, err := w.run("--receipt", receipt, "--yes")
-		if err != nil || !strings.Contains(out, `"launched": false`) {
-			t.Fatalf("out %s, err %v", out, err)
+		if w.platform.reports != reads {
+			t.Errorf("the repeat read the report of a source that sends none")
 		}
 	})
-	t.Run("m1 relaunched it while the run waited", func(t *testing.T) {
+	t.Run("m1 relaunched it once the mark was off", func(t *testing.T) {
+		w, receipt := newMoved(t)
+		w.procs.agents = 0
+		w.procs.bindAs = func() { t.Errorf("launched a second agent") }
+		w.platform.onRelease = func() {
+			w.target.bind(t)
+			w.procs.setAgents(1)
+		}
+		for _, run := range []string{"the run", "its repeat"} {
+			out, err := w.run("--receipt", receipt, "--yes")
+			if err != nil || !strings.Contains(out, `"launched": false`) {
+				t.Fatalf("%s: out %s, err %v", run, out, err)
+			}
+		}
+	})
+	t.Run("something started there while the run waited", func(t *testing.T) {
 		w, receipt := newMoved(t)
 		w.procs.agents = 0
 		w.procs.bindAs = func() { t.Errorf("launched a second agent") }
@@ -444,15 +454,34 @@ func TestHostMovePlatformTargetAfterAnInterruptedTargetRun3903(t *testing.T) {
 			w.procs.setAgents(1)
 		}
 		_, err := w.run("--receipt", receipt, "--yes")
-		if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "nothing was launched") {
-			t.Fatalf("target run: %v", err)
-		}
-		w.platform.onTerminalRead = nil
-		out, err := w.run("--receipt", receipt, "--yes")
-		if err != nil || !strings.Contains(out, `"launched": false`) {
-			t.Fatalf("repeat: out %s, err %v", out, err)
+		if exitcode.FromError(err) != exitcode.Conflict || !strings.Contains(err.Error(), "nothing was launched") || !w.platform.held || !w.platform.assigned["orca1"] {
+			t.Fatalf("target run: %v (%s)", err, w.platform.log())
 		}
 	})
+}
+
+// The same move between two hosts that each run from a host.yaml.
+func TestHostMoveConfigToConfig3903(t *testing.T) {
+	platform := movablePlatform()
+	url, source, procs := onSource(t, platform, stepIdle)
+	receiptPath := filepath.Join(t.TempDir(), "r.json")
+	if _, err := runMove(t, url, "--config", source.config, "--receipt-out", receiptPath, "--yes"); err != nil {
+		t.Fatalf("source: %v (%s)", err, platform.log())
+	}
+	if !platform.assigned["orca1"] || !platform.held || len(procs.stopped) != 1 {
+		t.Fatalf("the source must stay assigned, and held: %v %t", platform.assigned, platform.held)
+	}
+	target := newMoveMachine(t)
+	target.registered(t, "m1")
+	procs = seamMove(t, target.tree, stepIdle)
+	procs.agents = 0
+	procs.bindAs = func() { target.bind(t) }
+	if _, err := runMove(t, url, "--config", target.config, "--receipt", receiptPath, "--yes"); err != nil {
+		t.Fatalf("target: %v (%s)", err, platform.log())
+	}
+	if platform.assigned["orca1"] || platform.held || len(procs.launched) != 1 {
+		t.Fatalf("assigned %v held %t launched %d", platform.assigned, platform.held, len(procs.launched))
+	}
 }
 
 // There and back: orca1 (host.yaml) to m1 (platform-run), then back off m1 by

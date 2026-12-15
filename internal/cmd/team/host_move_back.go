@@ -3,8 +3,8 @@ package team
 // `team host move` off a host that takes its workers from the platform
 // (hadron-cli#3790). That host has no host.yaml: its worktree comes from the
 // assignment and Orca's lists, and its reports are sent here, with the key
-// `team host join` stored, because the server refuses them once it is
-// unassigned and the platform poller sends none for an idle worker.
+// `team host join` stored, because the platform poller sends none for an idle
+// worker. takeOverDeps is the target half's part for either kind of source.
 
 import (
 	"context"
@@ -43,23 +43,21 @@ var (
 	hostMoveReportEvery = 10 * time.Second
 )
 
-// holdReason is the leave-alone reason this run writes. A mark is cleared only
-// when it reads exactly this, so a person's mark is left as it is, except one
-// written between release's read and its clear (hadron-server#6429). A --config
-// source's reason names the worker's move (from, to, session), so a repeat of
-// the same move takes its hold up again and a move to another host does not.
-func (m *hostMover) holdReason(sessionID string) string {
-	if m.clearsOwnHold {
-		return fmt.Sprintf("held by `team host move` off host %s to host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, m.o.to, sessionID)
-	}
-	return backHoldReason(m.o.from, sessionID)
-}
-
-// backHoldReason is the mark of a source that stays assigned, which the target
-// run clears. Its text is matched exactly, so changing it strands a move whose
-// two runs use different CLI versions.
+// backHoldReason is the leave-alone reason a source run writes and its target
+// run clears: the receipt's source host and session name it. A mark is cleared
+// only when it reads exactly this, so a person's mark is left as it is, except
+// one written between release's read and its clear (hadron-server#6429). It is
+// matched exactly, so changing it strands a move whose two runs use different
+// CLI versions.
 func backHoldReason(from, sessionID string) string {
 	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
+}
+
+// oldHoldReason is what the source run of an older hadron wrote on a --config
+// host (hadron-cli#3826). No target run clears it, so a repeat of the same move
+// replaces it with its own.
+func (m *hostMover) oldHoldReason(sessionID string) string {
+	return fmt.Sprintf("held by `team host move` off host %s to host %s for session %s (hadron-cli#3826); the source run clears it once the agent is stopped", m.o.from, m.o.to, sessionID)
 }
 
 // checkConflictingMove is conflictingMove for a write other than the hold:
@@ -118,9 +116,6 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 	}
 	others, onSource, onTarget := held.others, held.onSource, held.onTarget
 	scope := m.scopeFlags()
-	if m.clearsOwnHold {
-		scope = m.ownScopeFlags()
-	}
 	slices.Sort(others)
 	unassign := func(hosts []string) string {
 		cmds := make([]string, len(hosts))
@@ -299,7 +294,7 @@ func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason *string) 
 // marked is already held, and their mark is not replaced.
 func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Context) error, error) {
 	m.sessionID = sessionID
-	mine := m.holdReason(sessionID)
+	mine := backHoldReason(m.o.from, sessionID)
 	marked, reason, err := m.leaveAlone(ctx)
 	if err != nil {
 		return nil, err
@@ -308,7 +303,7 @@ func (m *hostMover) hold(ctx context.Context, sessionID string) (func(context.Co
 	if err := m.conflictingMove(ctx, marked, reason); err != nil {
 		return nil, err
 	}
-	if !marked {
+	if !marked || reason == m.oldHoldReason(sessionID) {
 		if err := m.setLeaveAlone(ctx, true, &mine); err != nil {
 			// The write may have landed with its reply lost, or with this
 			// run interrupted: release clears only a mark that is ours.
@@ -368,22 +363,6 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 	if errors.Is(err, hostmove.ErrNoAssignmentLeft) {
 		return exitcode.New(code, err)
 	}
-	if m.clearsOwnHold {
-		scope := m.ownScopeFlags()
-		// The mark comes off last: a failed assignment then leaves the worker held.
-		back := ""
-		if m.moved {
-			family, add := m.assignment.family, "add its model, effort and account profile"
-			// The target keeps its own settings, so they are not offered as
-			// what the source ran.
-			if m.assignmentFromTarget {
-				family, add = "<the-family-it-had-on-the-source>", "with the family, model, effort and account profile it had there"
-			}
-			back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (%s)",
-				m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(m.sourceToken())), cmdutil.ShellQuote(output.SafeCell(family)), scope, add)
-		}
-		return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, which clears the mark once the agent is stopped. To give up the move instead, take it off the target with `hadron team host unassign %s --host %s%s`%s, and only then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, back, m.row.Id, scope)
-	}
 	scope := m.scopeFlags()
 	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)
 }
@@ -403,7 +382,11 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 	if err != nil {
 		return err
 	}
-	if !marked || reason != m.holdReason(sessionID) {
+	if !marked {
+		return nil
+	}
+	if reason != backHoldReason(m.o.from, sessionID) {
+		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker's leave-alone mark is not this move's, so it was left: no host relaunches the worker until it is cleared with `hadron team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
 		return nil
 	}
 	return m.setLeaveAlone(ctx, false, nil)
@@ -579,20 +562,14 @@ func (m *hostMover) takeOverDeps(d *hostmove.TargetDeps) {
 
 // scopeFlags name this run's App and server in a command it prints, which may
 // be run from a shell with no binding. Neither is the typed value: the App is
-// the worker's, and the server is the one stored with the host credential.
+// the worker's, and the server is the one stored with the host credential, or
+// where the run used none, the one it was told to use.
 func (m *hostMover) scopeFlags() string {
-	if m.hostClient == nil {
-		return ""
-	}
-	return m.appServerFlags(m.server)
-}
-
-// ownScopeFlags is scopeFlags for a --config source, whose server is the one
-// this run was told to use.
-func (m *hostMover) ownScopeFlags() string {
-	server, err := m.f.Server()
-	if err != nil {
-		server = ""
+	server := m.server
+	if server == "" {
+		if s, err := m.f.Server(); err == nil {
+			server = s
+		}
 	}
 	return m.appServerFlags(server)
 }
