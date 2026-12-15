@@ -486,7 +486,7 @@ func (m *hostMover) reportUntilTaken(ctx context.Context) error {
 // there, a later move back would let this host's poller relaunch it as soon as
 // it is assigned again. A failure is said and does not fail the move.
 func (m *hostMover) unbindSource(ctx context.Context, dir string) {
-	n, err := hostMoveCensus(ctx, dir)
+	n, err := moveCensus(ctx, dir)
 	if err == nil && n == 0 {
 		err = delivery.RemoveBinding(dir, m.row.Id, m.sessionID)
 	}
@@ -505,7 +505,7 @@ func (m *hostMover) reportOnce(ctx context.Context, dir string) (taken bool, err
 	if a == nil {
 		return true, nil
 	}
-	n, err := hostMoveCensus(ctx, dir)
+	n, err := moveCensus(ctx, dir)
 	if err != nil {
 		return false, err
 	}
