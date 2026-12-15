@@ -20968,7 +20968,7 @@ type AgentTeamEventFields struct {
 	TaskId *string `json:"taskId"`
 	// The task's stored handle (hrn:node:hadronmemory.com:specs:cor:agt:050:01, Proposed). Null when taskId is null or the task no longer exists; never invented.
 	TaskHandle *string `json:"taskHandle"`
-	// e.g. task.created, task.assigned, task.reassigned, task.started, task.progress, task.finished, task.cancelled, task.handed-back (#2651: its payload is the reason code only, never the reason text); the alarms stall.not-started, stall.no-progress, stall.owner-unreactive, assignment.unassignable, stall.finish-by (#2648), alarm.dark-worker (#2755: task-less, subjectWorker is the worker gone dark), alarm.lead-cadence (#2763, #4375: task-less, subjectWorker is the lead that stopped assigning: a worker that at least one worker reports to; events raised before #4375 carry the type alarm.coordinator-cadence, the same alarm under its old name); alarm.relaunch-stuck (#5704: task-less, subjectWorker is the worker its host has reported, for longer than the App stall schedule relaunchAlarmMinutes, that it cannot bring back; payload is repair and repairReason, the closed codes of the latest such report and shown only to a reader of the worker internals, and limitMinutes; it climbs the worker reporting line until acknowledged and ends with its episode: a relaunch, an agent seen again, activity of its session, or the worker retired, paused, stopped or without an open session); alarm.stale-sweep (#4233: task-less and workerless: a host of an App in sweep mode OBSERVE or APPLY whose last run the server recorded more than five minutes ago (the server's clock, not the host's; a switch-on of the mode restarts the clock); payload.hostId names the host, the alarm goes to the App's managers and ends when the host records its next run); alarm.host-delivery (#5735: task-less and workerless: a host that has had a due wake of a worker it lists waiting longer than the App's hostAlarmWindowSeconds and acknowledged no delivery in that time; payload is hostId, windowSeconds, windowMinutes and, for a reader of worker internals only, episodeStart, lastAcknowledgedAt, overdueWorkerCount and oldestWakeAgeSeconds; one per (App, host) episode, to the App's managers; while it is open the dark-worker notices of a worker whose every host has one are held, with no post and no wake) and host.delivery-recovered (an ordinary event, payload hostId: that host's next accepted acknowledgement, one per episode); alarm.saturation (#3819: task-less and workerless: a family/tier/role combination the platform could not give work to, hrn:node:hadronmemory.com:specs:cor:agt:060:14; #4777: its chain names the App's workers whose roles its saturation-alarm list named when it was raised, each offered one wake while its episode is open, and is empty (waking nobody) when the list was, hrn:node:hadronmemory.com:specs:cor:agt:060:16; payload is reason (no-worker or none-eligible), family, tier and role, null for a dimension the task left open; only whoever manages the App acknowledges it, and acknowledging does not end its episode); team.dark (#4531: App-owned, task-less and workerless, with an empty chain, hrn:node:hadronmemory.com:specs:cor:agt:050:34: the team as a whole went silent past the dark window, one per episode; payload is reason (wake-unacked, no-turn or work-waiting), windowMinutes, workerCount, darkWorkerCount, oldestWakeAgeSeconds and waitingSeconds, counts and ages only; it wakes nobody and is not acknowledgeable) and team.recovered (an ordinary event, one per episode, when the condition clears); availability.changed; assignment.queued, assignment.matched (the platform's assignment, hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live key; never the label or a key); host.operation.succeeded, host.operation.failed (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes the task's assignee).
+	// e.g. task.created, task.assigned, task.reassigned, task.started, task.progress, task.finished, task.cancelled, task.handed-back (#2651: its payload is the reason code only, never the reason text); the alarms stall.not-started, stall.no-progress, stall.owner-unreactive, assignment.unassignable, stall.finish-by (#2648), alarm.dark-worker (#2755: task-less, subjectWorker is the worker gone dark), alarm.lead-cadence (#2763, #4375: task-less, subjectWorker is the lead that stopped assigning: a worker that at least one worker reports to; events raised before #4375 carry the type alarm.coordinator-cadence, the same alarm under its old name); alarm.relaunch-stuck (#5704: task-less, subjectWorker is the worker its host has reported, for longer than the App stall schedule relaunchAlarmMinutes, that it cannot bring back; payload is repair and repairReason, the closed codes of the latest such report and shown only to a reader of the worker internals, and limitMinutes; it climbs the worker reporting line until acknowledged and ends with its episode: a relaunch, an agent seen again, activity of its session, or the worker retired, paused, stopped or without an open session); alarm.stale-sweep (#4233: task-less and workerless: a host of an App in sweep mode OBSERVE or APPLY whose last run the server recorded more than five minutes ago (the server's clock, not the host's; a switch-on of the mode restarts the clock); payload.hostId names the host, the alarm goes to the App's managers and ends when the host records its next run); alarm.host-delivery (#5735: task-less and workerless: a host that has had a due wake of a worker it lists waiting longer than the App's hostAlarmWindowSeconds and acknowledged no delivery in that time; payload is hostId, windowSeconds, windowMinutes and, for a reader of worker internals only, episodeStart, lastAcknowledgedAt, overdueWorkerCount and oldestWakeAgeSeconds; one per (App, host) episode, to the App's managers; while it is open the dark-worker alarms of a worker whose every host has one are held, with no wake) and host.delivery-recovered (an ordinary event, payload hostId: that host's next accepted acknowledgement, one per episode); alarm.saturation (#3819: task-less and workerless: a family/tier/role combination the platform could not give work to, hrn:node:hadronmemory.com:specs:cor:agt:060:14; #4777: its chain names the App's workers whose roles its saturation-alarm list named when it was raised, each offered one wake while its episode is open, and is empty (waking nobody) when the list was, hrn:node:hadronmemory.com:specs:cor:agt:060:16; payload is reason (no-worker or none-eligible), family, tier and role, null for a dimension the task left open; only whoever manages the App acknowledges it, and acknowledging does not end its episode); team.dark (#4531: App-owned, task-less and workerless, with an empty chain, hrn:node:hadronmemory.com:specs:cor:agt:050:34: the team as a whole went silent past the dark window, one per episode; payload is reason (wake-unacked, no-turn or work-waiting), windowMinutes, workerCount, darkWorkerCount, oldestWakeAgeSeconds and waitingSeconds, counts and ages only; it wakes nobody and is not acknowledgeable) and team.recovered (an ordinary event, one per episode, when the condition clears); availability.changed; assignment.queued, assignment.matched (the platform's assignment, hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live key; never the label or a key); host.operation.succeeded, host.operation.failed (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes the task's assignee).
 	Type string `json:"type"`
 	// ALARM for an alarm; null for an ordinary event.
 	Severity  *AgentTeamEventSeverity `json:"severity"`
@@ -27364,7 +27364,7 @@ func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePage) GetHasMore() b
 // #1709 — one use of a host key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
 type AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse struct {
 	HostId string `json:"hostId"`
-	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by an App key that no door of its own recorded, answered or refused (its code, count null), including a call the SDK refused for invalid arguments or an unknown tool.
+	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by a host key (an App key that holds or held host:operate; any other key records nothing, and a failed write is logged and the call's answer stands), recorded by its outcome: an answered call leaves an mcp row (refusedCode null) only when no door of its own committed a row for it, admitted or refused; a refused call (including one the SDK refused for invalid arguments or an unknown tool) leaves an mcp row with its refusedCode unless a door committed a refusal for it, so a call whose door recorded an admitted use before the tool refused leaves two rows, the door's and the mcp refusal; an mcp row's count is always null.
 	Action string `json:"action"`
 	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed).
 	Count *int `json:"count"`
@@ -58053,6 +58053,10 @@ type EnsureAppMemberInstructedResponse struct {
 	// an owner-role AppMember, or owning-org ADMIN (including platform admins
 	// for org-owned Apps). The manager gate runs before target-user lookup.
 	//
+	// #6154: on an organization's App the owner role goes only to a live member of that organization
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12); anyone else is refused OWNER_NOT_ORG_MEMBER, with fixed text,
+	// before any write. Other roles and user-owned Apps are unchanged.
+	//
 	// Accepts the entity's ID or URN.
 	EnsureAppMember *EnsureAppMemberInstructedEnsureAppMember `json:"ensureAppMember"`
 }
@@ -58074,6 +58078,10 @@ type EnsureAppMemberResponse struct {
 	// OrphanAppError. Only an App member manager may call this: the user-owner,
 	// an owner-role AppMember, or owning-org ADMIN (including platform admins
 	// for org-owned Apps). The manager gate runs before target-user lookup.
+	//
+	// #6154: on an organization's App the owner role goes only to a live member of that organization
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12); anyone else is refused OWNER_NOT_ORG_MEMBER, with fixed text,
+	// before any write. Other roles and user-owned Apps are unchanged.
 	//
 	// Accepts the entity's ID or URN.
 	EnsureAppMember *EnsureAppMemberEnsureAppMember `json:"ensureAppMember"`
@@ -91444,9 +91452,9 @@ type RecordHostSweepRunResponse struct {
 	// #4233 (S10 of #4229) — a host records one run of its sweep. The host key only (HOST_KEY_REQUIRED otherwise); the
 	// host is the key's own. The whole report is validated first and a malformed one stores nothing (BAD_USER_INPUT): a
 	// mode of OBSERVE or APPLY, counts from 0, at most 50 lines of worker token, outcome and reason code, and no free
-	// text. The same runId for the same host is the same run: a replay returns it and changes nothing. A run that applied
-	// or failed something produces ONE summary post in the App's team chat, from the platform, and a run that changed
-	// nothing posts nothing. Recording a run ends the host's stale-sweep alarm episode.
+	// text. The same runId for the same host is the same run: a replay returns it and changes nothing. Recording a
+	// run posts nothing in the App's team chat (#6057; hostSweepRuns reads the runs) and ends the host's stale-sweep
+	// alarm episode.
 	RecordHostSweepRun *RecordHostSweepRunRecordHostSweepRun `json:"recordHostSweepRun"`
 }
 
@@ -106774,8 +106782,15 @@ func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) __premarshalJSON() (*__pr
 }
 
 type SetWorkerLeaveAloneInput struct {
-	AppRef     *string `json:"appRef,omitempty"`
-	LeaveAlone bool    `json:"leaveAlone"`
+	AppRef *string `json:"appRef,omitempty"`
+	// #6429: optional, only when clearing: the "at" of the mark the caller means to remove (WorkerLeaveAlone.at, as the
+	// answer to the call that set it). When the worker is marked and the "at" of its mark is another, the clear is refused with
+	// WORKER_LEAVE_ALONE_CHANGED and nothing changes. A worker already unmarked answers unchanged. Omitted, a clear
+	// removes whatever mark is there; an explicit null is the same as omitting it. Sent with leaveAlone: true it is
+	// BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, so
+	// a mark, a clear and a new mark inside one millisecond share an "at", and a clear naming the first removes the last.
+	ExpectedLeaveAloneAt *string `json:"expectedLeaveAloneAt"`
+	LeaveAlone           bool    `json:"leaveAlone"`
 	// Optional, only when marking: why the sweep leaves this worker alone. At most 500 characters.
 	Reason *string `json:"reason,omitempty"`
 	// The worker: its id or URN, or its name together with appRef.
@@ -106784,6 +106799,9 @@ type SetWorkerLeaveAloneInput struct {
 
 // GetAppRef returns SetWorkerLeaveAloneInput.AppRef, and is useful for accessing the field via an interface.
 func (v *SetWorkerLeaveAloneInput) GetAppRef() *string { return v.AppRef }
+
+// GetExpectedLeaveAloneAt returns SetWorkerLeaveAloneInput.ExpectedLeaveAloneAt, and is useful for accessing the field via an interface.
+func (v *SetWorkerLeaveAloneInput) GetExpectedLeaveAloneAt() *string { return v.ExpectedLeaveAloneAt }
 
 // GetLeaveAlone returns SetWorkerLeaveAloneInput.LeaveAlone, and is useful for accessing the field via an interface.
 func (v *SetWorkerLeaveAloneInput) GetLeaveAlone() bool { return v.LeaveAlone }
@@ -106803,7 +106821,9 @@ type SetWorkerLeaveAloneResponse struct {
 	// reason, who set it and when.
 	// Refusals: WORKER_NOT_FOUND (also for a caller who is not a participant of the worker's App),
 	// WORKER_LEAVE_ALONE_NOT_PERMITTED (a participant who does not manage the App; a worker's session without an
-	// instruction), WORKER_RETIRED, BAD_USER_INPUT (a reason on a clear, or one over 500 characters). The App-manager
+	// instruction), WORKER_RETIRED, WORKER_LEAVE_ALONE_CHANGED (#6429: a clear naming expectedLeaveAloneAt when the mark on the
+	// worker is another one; judged after the permission and retired refusals, before any write), BAD_USER_INPUT (a reason
+	// on a clear, one over 500 characters, or expectedLeaveAloneAt on a mark). The App-manager
 	// arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12),
 	// recorded as one app.manager-act event, ids only.
 	SetWorkerLeaveAlone *SetWorkerLeaveAloneSetWorkerLeaveAlone `json:"setWorkerLeaveAlone"`
@@ -142784,9 +142804,8 @@ var AllWorkerTerminalReason = []WorkerTerminalReason{
 	WorkerTerminalReasonUnrecognized,
 }
 
-// #4041 (V82, hrn:node:hadronmemory.com:hadron-dev-team-shared:decisions:2026-11-12-vera-rulings-host-repair-notice;
-// hrn:node:hadronmemory.com:specs:cor:agt:070:01) — what a host's sweep did about a dark worker. A closed set, never
-// free text. The PLATFORM posts the notice, never the host key.
+// #4041 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — what a host's sweep did about a dark worker. A closed set,
+// never free text. No outcome posts in the App's team chat (#6057); one that lasts raises alarm.relaunch-stuck (#5704).
 type WorkerTerminalRepair string
 
 const (
