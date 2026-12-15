@@ -195,9 +195,15 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 				}
 				o.notes, o.notesRead = text, true
 			}
-			if !noTerminalCheck {
-				if reason := terminalRefusal(cmd.Context(), f); reason != "" {
-					return refuseResetContext(reason)
+			// One pin decides both the terminal check and the end (hadron-cli#6368): a transient failure of a
+			// second pin can neither skip the check nor, later, succeed and signal an unchecked agent.
+			if pin, ok := pinOwn(os.Getenv(AgentPIDEnv)); ok {
+				o.pin = pin
+				if !noTerminalCheck {
+					if reason := terminalRefusal(cmd.Context(), f, true); reason != "" {
+						pin.close()
+						return refuseResetContext(reason)
+					}
 				}
 			}
 			return runResetContext(cmd.Context(), f, *o)
@@ -209,6 +215,23 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 	fl.StringVar(&o.noteFile, "note-file", "", "append this file's text (UTF-8, 64 KiB at most) to the node as ## Notes (NOT scrubbed)")
 	fl.BoolVar(&o.printPrompt, "print-prompt", false, "print the recovery prompt only: no node, no claim, no stamp, nothing ended")
 	return cmd
+}
+
+// pinOwn is pinOwnAgent; a variable only so a test can count the calls and fail one (SetPinOwnForTest).
+var pinOwn = pinOwnAgent
+
+// SetPinFailsFirstForTest makes the first pin fail and every later one succeed as it really would; it returns the
+// number of pins asked for and a restore func. TESTS ONLY, not goroutine-safe.
+func SetPinFailsFirstForTest() (*int, func()) {
+	old, calls := pinOwn, 0
+	pinOwn = func(v string) (ownAgent, bool) {
+		calls++
+		if calls == 1 {
+			return nil, false
+		}
+		return old(v)
+	}
+	return &calls, func() { pinOwn = old }
 }
 
 // printResetPrompt is reset-context --print-prompt: the prompt runShed would render, with nothing written.
@@ -248,8 +271,8 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 	var agent ownAgent
 	if d.Relaunch == relaunchPending {
 		d.Exit = agentExitNow
-		if a, ok := pinOwnAgent(os.Getenv(AgentPIDEnv)); ok {
-			agent, d.Exit = a, agentSignalPending
+		if o.pin != nil {
+			agent, d.Exit = o.pin, agentSignalPending
 		} else if path, validated, refusal, configured := lookupExitHelper(); configured {
 			// cli#3299: only on this branch, only after the checkpoint and the stamp are written. A refused
 			// helper is not run and the receipt says exit-now with the reason; a validated one is run after
@@ -269,6 +292,9 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 				agent, d.Exit, d.Reason = exitHelper{path: path, checkpoint: *out.Node, promptFile: promptFile, validated: validated}, agentHelperPending, &reason
 			}
 		}
+	}
+	if agent == nil && o.pin != nil {
+		o.pin.close() // pinned but not used (no relaunch, or no end): never leak the handle
 	}
 	finishResetContext(f.IOStreams.ErrOut, agent, func() error {
 		return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {

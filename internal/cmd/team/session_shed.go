@@ -411,6 +411,9 @@ type shedOptions struct {
 	// resetContext is `session reset-context` (cli#2161): the checkpoint goes
 	// under checkpoints: and the prompt says the agent was relaunched.
 	resetContext bool
+	// pin is this command's own agent, pinned ONCE at the start of `reset-context` (hadron-cli#6368): the same
+	// proof decides the terminal check and the end, so no later pin can succeed where the first did not.
+	pin ownAgent
 }
 
 func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome {

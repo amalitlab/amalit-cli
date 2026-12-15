@@ -3,7 +3,6 @@ package team
 import (
 	"context"
 	"fmt"
-	"os"
 
 	"github.com/hadron-memory/hadron-cli/internal/cmd/orca"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
@@ -41,21 +40,11 @@ func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, w
 	return func() { readOwnInput = old }
 }
 
-// ownHostRun is whether this command runs inside a host-launched agent: the same proof the end of the reset uses
-// (the pid the Orca launch exported, an ancestor of this command). The pin is released at once; the reset pins
-// again when it ends the agent.
-func ownHostRun() bool {
-	a, ok := pinOwnAgent(os.Getenv(AgentPIDEnv))
-	if ok {
-		a.close()
-	}
-	return ok
-}
-
-// terminalRefusal is why the reset must not run now, "" when it may. It reads nothing for a worker that is not
-// host-run, and writes nothing at all.
-func terminalRefusal(ctx context.Context, f *cmdutil.Factory) string {
-	if !ownHostRun() {
+// terminalRefusal is why the reset must not run now, "" when it may. pinned is the one proof that this command runs
+// inside a host-launched agent (the pid the Orca launch exported, an ancestor of this command): only then is a
+// terminal read. It reads nothing for a worker that is not host-run, and writes nothing at all.
+func terminalRefusal(ctx context.Context, f *cmdutil.Factory, pinned bool) string {
+	if !pinned {
 		return ""
 	}
 	b, _, err := readBindingFile(ctx)

@@ -226,3 +226,21 @@ func TestResetContextRefusesWhenTheBindingCannotBeRead6368(t *testing.T) {
 		t.Fatalf("no worker to read for, but the terminal was read %d times", ot.reads)
 	}
 }
+
+// One pin decides the check and the end: a first pin that fails (a transient error) leaves the command unpinned, so
+// it neither reads a terminal nor signals, and a later pin that would have succeeded is never asked for.
+func TestResetContextPinsOnceSoAFailedPinNeverSignals6368(t *testing.T) {
+	bindWorktree(t)
+	ot := &ownTerminal{res: input(tp.InputDraft, nil)}
+	signals := hostRun(t, ot)
+	calls, restore := team.SetPinFailsFirstForTest()
+	t.Cleanup(restore)
+	url, _ := shedServer(t, nil)
+	out, err := runResetContext(t, url, "--json")
+	if err != nil || !strings.Contains(out, `"exit": "exit-now"`) {
+		t.Fatalf("an unpinned reset asks the agent to exit itself: %v\n%s", err, out)
+	}
+	if *calls != 1 || *signals != 0 || ot.reads != 0 {
+		t.Fatalf("pins asked %d, signals %d, reads %d: a signal must never follow an unverified pin", *calls, *signals, ot.reads)
+	}
+}
