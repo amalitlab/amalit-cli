@@ -105,7 +105,7 @@ Nobody typing: before anything is written, a host-run worker
 ` + "`hadron orca terminal input`" + ` reads it. Text in the box refuses (reason draft), an
 open menu or question refuses (menu_or_question), and so does a screen that
 cannot be read: any unknown reason of that command, no_terminal (this worker has
-no terminal on the host), orca_unreachable or no_binding (the binding cannot be read). A refusal exits 5 with nothing
+no terminal on the host), orca_unreachable, no_binding (the binding cannot be read) or probe_failed (the read failed some other way). A refusal exits 5 with nothing
 written and nothing ended; wait, or ask the person. --no-terminal-check skips
 only this read, never the pid proof; use it only when sure nobody is there. A
 busy screen with an empty box is the ordinary self-reset and goes ahead. Limits:
@@ -198,6 +198,7 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			}
 			// One pin decides both the terminal check and the end (hadron-cli#6368): a transient failure of a
 			// second pin can neither skip the check nor, later, succeed and signal an unchecked agent.
+			o.pin = nil // a reused command instance never carries an earlier run's (closed) pin
 			if pin, ok := pinOwn(os.Getenv(AgentPIDEnv)); ok {
 				o.pin = pin
 				if !noTerminalCheck {

@@ -253,3 +253,26 @@ func TestResetContextPinsOnceSoAFailedPinNeverSignals6368(t *testing.T) {
 		t.Fatalf("pins asked %d, signals %d, reads %d: a signal must never follow an unverified pin", *calls, *signals, ot.reads)
 	}
 }
+
+// A command instance run twice never signals through the first run's closed pin: the second run's pin fails, so it
+// is unpinned and ends nothing.
+func TestResetContextReusedCommandNeverReusesAClosedPin6368(t *testing.T) {
+	bindWorktree(t)
+	ot := &ownTerminal{res: input(tp.InputEmpty, nil)}
+	signals := hostRun(t, ot)
+	url, _ := shedServer(t, nil)
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	run := func() error {
+		out.Reset()
+		root.SetArgs([]string{"team", "session", "reset-context", "--server", url, "--json"})
+		return root.Execute()
+	}
+	if err := run(); err != nil || *signals != 1 {
+		t.Fatalf("first run: %v signals %d", err, *signals)
+	}
+	t.Setenv(team.AgentPIDEnv, "") // the second run is not host-run: its pin fails
+	if err := run(); err != nil || *signals != 1 || !strings.Contains(out.String(), `"exit": "exit-now"`) {
+		t.Fatalf("second run must not signal through a stale pin: %v signals %d\n%s", err, *signals, out.String())
+	}
+}
