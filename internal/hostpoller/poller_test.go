@@ -30,6 +30,8 @@ type fakeServer struct {
 	endedOnce map[string]bool
 	// reportErr fails every Report (a report that does not reach the server).
 	reportErr error
+	// registerErr fails every Register.
+	registerErr error
 	// startSession, when set, is the sessionId a worker.start success carries
 	// back (the server's result for a bound start).
 	startSession string
@@ -39,6 +41,9 @@ func (s *fakeServer) Register(_ context.Context, r Registration) (RegisteredHost
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.regs = append(s.regs, r)
+	if s.registerErr != nil {
+		return RegisteredHost{}, s.registerErr
+	}
 	ans := RegisteredHost{HostID: "h1"}
 	for _, w := range r.Workers {
 		ans.Workers = append(ans.Workers, RegisteredHostWorker{WorkerID: "id-" + w.Worker, Name: w.Worker})

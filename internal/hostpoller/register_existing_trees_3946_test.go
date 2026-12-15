@@ -1,6 +1,8 @@
 package hostpoller
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -64,6 +66,94 @@ func TestRegistrationLeavesOutAWorktreeThatIsNotOnDisk3946(t *testing.T) {
 	step(t, p)
 	if got := lastRegistered(t, srv); !slices.Equal(got, []string{"repo/iris"}) || len(omitted) != 2 {
 		t.Fatalf("registered %v, omissions %q", got, omitted)
+	}
+}
+
+// treeEvents records the worktree events of p, one "<kind> <worktree>" each.
+func treeEvents(p *Poller) *[]string {
+	got := &[]string{}
+	p.emit = func(e Event) {
+		if strings.HasPrefix(e.Kind, "worktree-") {
+			_, rest, _ := strings.Cut(e.Detail, ": worktree ")
+			token, _, _ := strings.Cut(rest, " ")
+			*got = append(*got, e.Kind+" "+token)
+		}
+	}
+	return got
+}
+
+// An event speaks of a registration, so it is said once that has succeeded: a
+// failed one says nothing, and the retry still does (blind review F1).
+func TestWorktreeEventsWaitForTheRegistration3946(t *testing.T) {
+	p, srv, host := testPoller(t)
+	got := treeEvents(p)
+	dir := p.startCfg.WorktreePath("repo/iris")
+	fail := func(want ...string) {
+		t.Helper()
+		srv.registerErr = errors.New("unavailable")
+		if err := p.Step(context.Background()); err == nil {
+			t.Fatal("want the registration error")
+		}
+		srv.registerErr = nil
+		if !slices.Equal(*got, want) {
+			t.Fatalf("a failed registration said %q, want %q", *got, want)
+		}
+	}
+	host.mu.Lock()
+	was := host.trees[dir]
+	delete(host.trees, dir)
+	host.mu.Unlock()
+	fail()
+	step(t, p)
+	host.mu.Lock()
+	host.trees[dir] = was
+	host.mu.Unlock()
+	fail("worktree-absent repo/iris")
+	step(t, p)
+	step(t, p)
+	if want := []string{"worktree-absent repo/iris", "worktree-present repo/iris"}; !slices.Equal(*got, want) {
+		t.Fatalf("said %q, want %q", *got, want)
+	}
+}
+
+// A worktree, or its worker, that leaves the configuration is forgotten: back
+// in it and still absent it is said again, and back on disk it is no return
+// (blind review F3).
+func TestAWorktreeOutOfTheConfigurationIsForgotten3946(t *testing.T) {
+	for _, what := range []string{"worktree", "worker"} {
+		t.Run(what, func(t *testing.T) {
+			p, _, host := testPoller(t)
+			got := treeEvents(p)
+			iris := p.startCfg.Workers["iris"]
+			with, without := iris, iris
+			with.Worktrees, without.Worktrees = []string{"repo/iris", "repo/second"}, []string{"repo/iris"}
+			in := func() { p.startCfg.Workers["iris"] = with }
+			out := func() {
+				p.startCfg.Workers["iris"] = without
+				if what == "worker" {
+					delete(p.startCfg.Workers, "iris")
+				}
+			}
+			in()
+			step(t, p)
+			out()
+			step(t, p)
+			in()
+			step(t, p)
+			if want := []string{"worktree-absent repo/second", "worktree-absent repo/second"}; !slices.Equal(*got, want) {
+				t.Fatalf("said %q, want %q", *got, want)
+			}
+			out()
+			step(t, p)
+			host.mu.Lock()
+			host.trees[p.startCfg.WorktreePath("repo/second")] = WorktreeState{Exists: true}
+			host.mu.Unlock()
+			in()
+			step(t, p)
+			if len(*got) != 2 {
+				t.Fatalf("a worktree new to the configuration is no return: %q", *got)
+			}
+		})
 	}
 }
 
