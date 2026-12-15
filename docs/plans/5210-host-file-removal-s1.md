@@ -7,14 +7,21 @@ hadron-cli `c5c90db45`, hadron-server `260495dad`). **No production access**: ev
 throwaway test database. Nothing here carries a token, key or personal data; output shown is trimmed to the fields that
 answer the question.
 
-**What is not measured, and who can:** the macOS half of U4 and all of U5 need a Mac. Steps are at the end, for Holger.
-The reboot proof of U4 on Linux is not run (orca1 is the live team host); see U4.
+**What is not measured.** Nothing in this note is a macOS result. On 2026-12-15 Holger ruled
+([QKI](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:questions:QKI), option C) to
+**close the macOS half of U5 as not measured**; the macOS halves of U1 and U4 needed the same steps and are in the same
+state. What Hugo did run on a Mac, and why it settles nothing about Orca on macOS, is under "What was measured on a Mac".
+The Mac steps at the end stay as how to measure later. The reboot proof of U4 on Linux is not run (orca1 is the live team
+host); see U4.
 
 ## Unknowns
 
 ### U1. Does an account entry's `program` / `configDir` give a session on that account in an Orca terminal?
 
-Linux only; macOS is in the Mac steps.
+**Linux only. The macOS half of U1 has no result**: no macOS session was run on any account, so whether a launcher's
+`program` and `configDir` give a working session on a Mac, whether Orca on macOS sets `CLAUDE_CONFIG_DIR` or
+`CODEX_HOME` in its terminals, and which account is the default there are unknown. It is not measured; it is not
+assumed to match Linux.
 
 **Claude. Yes: Orca does not override `CLAUDE_CONFIG_DIR`.** Command, run on orca1 over every live `claude` process of
 the user (read-only, `/proc/<pid>/environ`, two variables):
@@ -120,12 +127,43 @@ systemctl --user show hadron-host-run.service    -p UnitFileState   -> disabled 
 - **Not measured:** an actual reboot with nobody logged in. That is C6's own acceptance (E2E container reboot) and stays
   there; it is not claimed here.
 
-**macOS:** see the Mac steps.
+**macOS: no result.** The reboot proof needs a Mac with a LaunchAgent and nobody logged in, and it was not run. The one
+macOS command that ran (`launchctl print gui/501` and `user/501` answer, on the Mac that hosts m1-qa; see "What was
+measured on a Mac") shows that `launchctl print` works over ssh. It does not show whether a LaunchAgent starts with nobody
+logged in, so the question U4 asks of macOS (a LaunchAgent needs a logged-in session) is unknown. M3 carries it.
 
 ### U5. macOS
 
-Not measured; needs a Mac. Steps below. What is still unknown until then: where Orca's CLI lives, how the daemon runs,
-the tty name of a launched agent, and which process facts exist without `/proc`. M1 to M3 cannot start before it.
+**Not measured, closed as such by Holger's ruling QKI C (2026-12-15).** Orca steps 2 to 4 could not run on the one Mac
+that was tried (it has no Orca; see the next section), and the choice was to close the macOS half of U5 rather than
+install Orca there (QKI B) or have Holger run the steps (QKI A). Still unknown on macOS:
+
+- where Orca's CLI lives and whether it is on `PATH` (the epic's "macOS bundle path", `internal/teamrouter/config.go:55-60`,
+  is an unverified assumption);
+- how Orca runs its daemon there (the Linux readiness proof asks systemd, `internal/cmd/team/host_relaunch_wiring.go:49`);
+- the tty name of a launched agent (`/dev/ttys*` is an expectation, not a measurement);
+- which process facts exist without `/proc`.
+
+M1 to M3 cannot treat any of these as known; see "Slices and rows that carried a macOS fact".
+
+### What was measured on a Mac (Hugo, 2026-12-15, steps 1, 5 and 6)
+
+Source: [issue comment 7719158440](https://github.com/hadron-memory/hadron-server/issues/5210#issuecomment-7719158440)
+(AT0.10953.3, QHJ option A), run over ssh on the Mac that hosts m1-qa, measurement only, nothing changed on the host,
+using steps 1, 5 and 6 of the Mac steps below at hadron-cli `a71ea664`. No tokens or personal data are recorded.
+
+- **Step 1.** macOS 27.2.1 (build 26B131), arm64. `orca --version` and `which -a orca`: `orca` not found. No Orca app in
+  `/Applications`; no Orca directory in `~/Library/Application Support`; `~/.config/orca` and `~/.orca` do not exist.
+- **Step 5.** `launchctl list | grep -i orca`: no line; `ps aux | grep '[o]rca'`: only the measuring shell. The role's
+  services are `io.lima-vm.autostart.hadron` (the Lima VM) and Tailscale.
+- **Step 6, print part.** `launchctl print gui/501` answers (type login, 485 services) and `user/501` answers (type user,
+  77 services). The LaunchAgent and reboot part was **not run**: it is a change to the host.
+- **Steps 2, 3 and 4 were not run**, because there is no Orca on this Mac to open a terminal in.
+
+**What this says.** On m1-qa, **Orca does not run on macOS at all**: it runs in the Linux container `qa` (Debian 13
+arm64, in the Lima VM) as the systemd unit `orca-serve`, reached by an Incus proxy and a Tailscale serve. Those are
+Linux facts about a Linux container (Hugo's `findings:m1-qa-first-seat-2026-12-13`), not macOS Orca facts, and they are
+not used as one anywhere in this note. A macOS Orca measurement needs a Mac with the Orca app installed.
 
 ### U6. Is a `hadron auth login` token admitted to the person-only key mutations?
 
@@ -154,8 +192,8 @@ Rows not listed keep the epic's outcome. "Verified" rows were re-read at the hea
 |---|---|---|
 | `worktrees_root`, `workers.*.worktrees` | As the epic: `workdir` resolved through `orca worktree list --json` + `orca repo list --json`: token = repo `displayName` + `/` + basename of `path`. Ambiguous token: refuse with the paths | U2 |
 | `repos` | As the epic: `--repo` token resolved via `orca repo list --json` `displayName`; creation through `orca worktree create --repo name:<displayName>` | U3 |
-| `orca_launch.orca_bin`, `delivery.orca_bin` | Linux: `orca` on `PATH`, else `~/.config/orca/cli/bin/orca` (the path orca1 uses: `which orca`). macOS: Mac steps | Verified on Linux |
-| `account_profiles.*.codex_home`, `workers.*.claude_config_dir`, `.codex_home` | The account entry's `configDir`, exported in the launch command as `CLAUDE_CONFIG_DIR` / `CODEX_HOME`. A Codex entry for Orca's managed account uses `<Orca user data>/codex-accounts/<id>/home` | U1 |
+| `orca_launch.orca_bin`, `delivery.orca_bin` | Linux: `orca` on `PATH`, else `~/.config/orca/cli/bin/orca` (the path orca1 uses: `which orca`). macOS: **unknown, not measured** (U5 closed as not measured); the epic's macOS bundle path is unverified | Verified on Linux; no macOS result |
+| `account_profiles.*.codex_home`, `workers.*.claude_config_dir`, `.codex_home` | The account entry's `configDir`, exported in the launch command as `CLAUDE_CONFIG_DIR` / `CODEX_HOME`. A Codex entry for Orca's managed account uses `<Orca user data>/codex-accounts/<id>/home` | U1 (Linux; no macOS result) |
 | `delivery.ack_mixed` | **Product default: on. No `AgentTeamHost.deliveryAckMixed` column.** The server change it asserts (hadron-server A′, PR #2102) merged 2026-10-19; orca1 runs `true`; no setting of `false` exists anywhere on orca1 | below |
 | `stop_on_end`, `stop_wait` | **`worker.end` stops the launched process only for a short-lived worker; a long-lived worker is never stopped. Wait: 60 s.** `stop_on_end: manager` is not carried | below |
 | `reset_on_start` | **Derived from `lifecycle`, as the epic says, but conditional:** short-lived resets, long-lived does not, *once Holger confirms `cor:agt:070:06`'s proposed reset*, which the spec still marks "Proposed, for Holger to confirm". Until then the default is off | below |
@@ -256,7 +294,7 @@ row is "off, no setting" and C4's dirty-tree-refusal acceptance drops.
 
 ## Corrections to the epic
 
-1. **U1 closed** (Claude yes, Codex yes; macOS pending); **U2, U3, U6 closed; U4 Linux partly; U5 open** (Mac).
+1. **U1 closed on Linux only** (Claude yes, Codex yes); **U2, U3, U6 closed; U4 Linux partly. U5 closed as not measured** (Holger, QKI C, 2026-12-15), and **the macOS halves of U1 and U4 have no result**; they are not measured, not assumed.
 2. **Default account differs by family inside Orca:** Codex defaults to Orca's active managed account, not `~/.codex`
    (epic row "launcher_profile.account", step 1 of "How an account name becomes a launched session").
 3. **A Codex managed account has no `home` in `orca account list`**, only an id; the home path is derived.
@@ -268,10 +306,37 @@ row is "off, no setting" and C4's dirty-tree-refusal acceptance drops.
    Holger's confirmation of `cor:agt:070:06`.
 7. **orca1's `hadron-host-run.service` is not enabled for boot** (X1/C6 note).
 8. **C1 acceptance:** add a join from a worktree that has a worker binding (person gate).
+9. **macOS (Holger, QKI C, 2026-12-15): U5 is closed as not measured, and the macOS halves of U1 and U4 have no result.**
+   The epic row `orca_launch.orca_bin` / `delivery.orca_bin` (macOS bundle path), the account-launch row and U1, and
+   slices C2, C3, C4, C6, M1, M2, M3 and the macOS first-run test carry macOS facts as **unknown** (table above). Hugo's
+   m1-qa Mac has no Orca (Orca runs in the Linux container there), so it measured nothing about Orca on macOS.
 
-## Steps for the Mac (U5 and the macOS half of U4), for Holger
+## Slices and rows that carried a macOS fact
 
-Run on the Mac the first-run test will use; paste the output on #5210 with tokens removed.
+Each of these rested on a macOS fact that was to come from U5 (or the macOS halves of U1 and U4). None was measured, so
+each now carries that fact **as unknown**. No macOS fact is invented here to fill them.
+
+| Where | What it rested on | State now |
+|---|---|---|
+| Outcome row `orca_launch.orca_bin`, `delivery.orca_bin` | The macOS bundle path as the fallback for finding `orca` (`internal/teamrouter/config.go:55-60`) | Linux verified; macOS location **unknown** |
+| Outcome row `account_profiles.*.codex_home`, `workers.*.claude_config_dir`, `.codex_home`; epic U1 | That a `program` and `configDir` give a session on that account, and what the default account is, on a Mac | Linux only; macOS **unknown** |
+| **C2** (detect facts, `host doctor`) | Acceptance asks for recorded Orca JSON "Linux and macOS"; the macOS detection of Orca's CLI | Linux fixtures only; no macOS recording exists, so the macOS half of that acceptance has no input |
+| **C3** (`host run` from the platform) | The account launch (U1) and Orca's CLI location on a Mac | Linux only; macOS **unknown** |
+| **C4** (worker behaviour without file settings) | `worker.end` stopping the launched process and the terminal interface, which on Linux use `/proc` and a pty name | Linux only; the macOS process facts and tty name are **unknown** (M1, M2) |
+| **C6** (install as a service) and **M3** (launchd) | The macOS half of U4: whether a LaunchAgent runs with nobody logged in, and what replaces systemd's start limit and failure hook | **Unknown**; only `launchctl print` answering over ssh is known |
+| **M1** (process facts without `/proc`) | Which process facts a Mac can read without `/proc` | **Unknown** |
+| **M2** (launch and relaunch on a Mac) | The tty name of a launched agent and what replaces the systemd daemon-readiness proof | **Unknown** |
+| First-run test on a Mac (epic acceptance; R1 rules macOS in) | All of the above | Cannot be planned from measured facts |
+
+Consequence: M1 to M3 (and the macOS parts of C2 to C4) begin with their own measurement on a Mac that has Orca installed;
+they cannot start from a result of this slice. Who can run it, and with what host change, is a separate ask; it was
+Holger's QKI, answered C.
+
+## Steps for the Mac (U5 and the macOS half of U4): how to measure later
+
+Not run, by ruling QKI C. They stay as the method for whoever measures later, on a Mac with the Orca app installed and
+the first-run test's tools; paste the output with tokens removed. Hugo ran steps 1, 5 and 6 (print part) on the m1-qa
+Mac, which has no Orca; see "What was measured on a Mac". Steps 2 to 4 and the reboot part of 6 have never been run.
 
 1. `sw_vers; uname -m; orca --version; which -a orca; ls /Applications | grep -i orca; ls ~/Library/Application\ Support | grep -i orca`
 2. `orca status`, `orca account list --json` (the keys only: `home`, `systemDefaultHome`, `activeAccountId`), `orca repo list --json | head`, `orca worktree list --json | head`.
