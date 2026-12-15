@@ -27,6 +27,7 @@ type ownTerminal struct {
 	err     error
 	reads   int
 	workers []string // the worker id each read was made for
+	apps    []string // the App each read was made in
 }
 
 // hostRun makes this test a host-run worker whose terminal reads as ot says. It returns the signals sent.
@@ -35,9 +36,10 @@ func hostRun(t *testing.T, ot *ownTerminal) *int {
 	t.Setenv(team.AgentPIDEnv, strconv.Itoa(os.Getppid()))
 	signals := 0
 	t.Cleanup(team.SetAgentSignalForTest(func(int) error { signals++; return nil }))
-	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker string) (tp.InputResult, error) {
+	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker, app string) (tp.InputResult, error) {
 		ot.reads++
 		ot.workers = append(ot.workers, worker)
+		ot.apps = append(ot.apps, app)
 		return ot.res, ot.err
 	}))
 	return &signals
@@ -100,6 +102,10 @@ func TestResetContextGoesAheadOnAnEmptyBox6368(t *testing.T) {
 	if len(ot.workers) != 1 || ot.workers[0] != "wkr1" {
 		t.Fatalf("the terminal read is for the bound worker wkr1, got %v", ot.workers)
 	}
+	// The worker's own App comes from its binding, so no --app is needed on a host with several Apps.
+	if len(ot.apps) != 1 || ot.apps[0] != "capp100000000000000000000" {
+		t.Fatalf("the terminal read is in the binding's App, got %v", ot.apps)
+	}
 	if ot.reads != 1 || *signals != 1 || len(rig.calls) == 0 {
 		t.Fatalf("reads %d, signals %d, calls %v", ot.reads, *signals, rig.calls)
 	}
@@ -149,9 +155,10 @@ func TestResetContextNotHostRunReadsNoTerminal6368(t *testing.T) {
 	bindWorktree(t)
 	t.Setenv(team.AgentPIDEnv, "")
 	ot := &ownTerminal{res: input(tp.InputDraft, nil)}
-	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker string) (tp.InputResult, error) {
+	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker, app string) (tp.InputResult, error) {
 		ot.reads++
 		ot.workers = append(ot.workers, worker)
+		ot.apps = append(ot.apps, app)
 		return ot.res, ot.err
 	}))
 	url, _ := shedServer(t, nil)
@@ -173,9 +180,10 @@ func TestResetContextANonAncestorPidReadsNoTerminal6368(t *testing.T) {
 	signals := 0
 	t.Cleanup(team.SetAgentSignalForTest(func(int) error { signals++; return nil }))
 	ot := &ownTerminal{res: input(tp.InputDraft, nil)}
-	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker string) (tp.InputResult, error) {
+	t.Cleanup(team.SetOwnInputReaderForTest(func(_ context.Context, _ *cmdutil.Factory, worker, app string) (tp.InputResult, error) {
 		ot.reads++
 		ot.workers = append(ot.workers, worker)
+		ot.apps = append(ot.apps, app)
 		return ot.res, ot.err
 	}))
 	url, _ := shedServer(t, nil)
@@ -210,7 +218,7 @@ func TestShedReadsNoTerminal6368(t *testing.T) {
 // box reads empty, so the reset that those tests exercise goes ahead as before.
 func stubEmptyOwnTerminal(t *testing.T) {
 	t.Helper()
-	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string) (tp.InputResult, error) {
+	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string, string) (tp.InputResult, error) {
 		return input(tp.InputEmpty, nil), nil
 	}))
 }

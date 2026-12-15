@@ -17,8 +17,9 @@ import (
 // A host-run worker runs this command mid-turn, so its screen is always busy: busy is never a refusal here (that is
 // `orca terminal context reset`'s gate, for a host typing from outside). Only the prompt box counts.
 //
-// LIMITS, stated in the command help: a message a person already sent and that is queued behind the turn sits
-// outside the prompt box and is not detected; a person present but silent is not detectable; and `pinOwnAgent` pins
+// LIMITS, stated in the command help: Claude Code draws a message queued behind the turn as a hint in the prompt
+// box ("Press up to edit queued messages", seen by QA), which reads as a draft and refuses; other agents are not known
+// to. A person present but silent is not detectable; and `pinOwnAgent` pins
 // nothing off Linux and on the exit-helper path, so those hosts get no check.
 
 const (
@@ -34,7 +35,7 @@ const (
 var readOwnInput = orca.ReadWorkerInput
 
 // SetOwnInputReaderForTest replaces the terminal read and returns a restore func. TESTS ONLY, not goroutine-safe.
-func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, workerID string) (tp.InputResult, error)) func() {
+func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, workerID, appID string) (tp.InputResult, error)) func() {
 	old := readOwnInput
 	readOwnInput = fn
 	return func() { readOwnInput = old }
@@ -53,7 +54,7 @@ func terminalRefusal(ctx context.Context, f *cmdutil.Factory, pinned bool) strin
 		// later successful read inside the reset can never get past the check.
 		return refusalNoBinding
 	}
-	res, err := readOwnInput(ctx, f, b.WorkerID)
+	res, err := readOwnInput(ctx, f, b.WorkerID, b.AppID)
 	if err != nil {
 		switch exitcode.FromError(err) {
 		case exitcode.NotFound:

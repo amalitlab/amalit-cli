@@ -109,8 +109,9 @@ no terminal on the host), orca_unreachable or no_binding (the binding cannot be 
 written and nothing ended; wait, or ask the person. --no-terminal-check skips
 only this read, never the pid proof; use it only when sure nobody is there. A
 busy screen with an empty box is the ordinary self-reset and goes ahead. Limits:
-a message a person already sent, queued behind the turn, is not in the box and is
-not detected; a person present but silent is not detectable; and off Linux, or on
+Claude Code draws a queued message as a hint in the box, which reads as a draft and
+refuses, so a queued message is covered there (other agents are not known to);
+a person present but silent is not detectable; and off Linux, or on
 the exit-helper path, no agent is pinned, so no check is made.
 
 --print-prompt  print the recovery prompt this reset would hand on, and nothing
