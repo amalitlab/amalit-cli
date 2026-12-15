@@ -302,7 +302,7 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// the record already says nothing is typed twice.
 	ev.noReads = true
 	term3, _, _, _, _ := d.recipientTerminal(ctx, l, r, ev)
-	if term3.Handle != term.Handle || term3.IncarnationID != term2.IncarnationID {
+	if term3.Handle != term.Handle || term3.IncarnationID == "" || term3.IncarnationID != term2.IncarnationID {
 		return record(StallHeldUnknown, idle, term.Handle)
 	}
 	last3, ok3 := outputStamp(term3.LastOutputAt)

@@ -557,7 +557,8 @@ type evidence struct {
 }
 
 // seenScreen is a screen this pass read, with the process it was read from:
-// a handle that now names another process has no screen here.
+// a handle that now names another process has no screen here. A row with no
+// process id cannot show which process it is, so it has none either.
 type seenScreen struct {
 	sc          *orcaterm.Screen
 	incarnation string
@@ -819,7 +820,7 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 		var sc *orcaterm.Screen
 		if ev.noReads {
 			m, known := ev.seen[t.Handle]
-			if !known || m.incarnation != t.IncarnationID {
+			if !known || t.IncarnationID == "" || m.incarnation != t.IncarnationID {
 				// Nothing says what it is now, so it may be a second agent.
 				return none, nil, "", l.hold(HoldScreenUnknown, t.Handle), false
 			}
