@@ -5554,9 +5554,9 @@ other fields, so an older server refuses it (exit 2) with nothing else written; 
 such a write). The server refuses a caller who does not manage the Agent. When the home write succeeded and a later request of the same command fails, the command exits with that later error and prints a stderr note that the default chat home was already set.
 
 `agent create|update --context-cap <tokens>` (cli#2162, hadron-server#4258) sets the
-Agent's context cap, a whole number from 1: a long-lived worker whose context
-grows past it, and whose host reports it idle at an empty prompt, is reset (at
-most once an hour per worker; a busy worker never is). `agent update
+Agent's context cap, a whole number from 1. It is a recorded setting only: no
+host in this CLI resets a worker's context, so with these hosts the cap has no
+effect. `agent update
 --no-context-cap` removes it (an explicit null on the wire); omitted preserves
 it on update and means no cap on create; both flags together, `--context-cap` below
 1 and `--no-context-cap=false` are usage errors before any request. A write that
