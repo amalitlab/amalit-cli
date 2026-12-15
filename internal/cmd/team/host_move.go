@@ -70,6 +70,8 @@ var (
 		}
 		return pids, nil
 	}
+	// hostMoveCensus is one census, as hostMoveOwners is: a step of the move takes
+	// either through censusAgain.
 	hostMoveCensus = func(ctx context.Context, dir string) (int, error) {
 		o, err := hostpoller.ProbeWorktreeAgents(ctx, dir)
 		if err != nil {
@@ -107,6 +109,38 @@ var (
 	// hostMoveAtShell reports whether only its own shell runs in front in a terminal.
 	hostMoveAtShell = hostpoller.TerminalAtShell
 )
+
+// A census is refused when a process starts or ends under it, so a move takes a
+// refused one again before it gives up (hadron-cli#3949): as often, and with the
+// same pause, as the relaunch loop.
+const (
+	moveCensuses    = 3
+	moveCensusPause = 20 * time.Millisecond
+)
+
+// censusAgain takes a whole new census after each refused one, whatever refused
+// it, up to moveCensuses. Nothing of a refused one is used.
+func censusAgain[T any](ctx context.Context, dir string, take func(context.Context, string) (T, error)) (T, error) {
+	var none T
+	for n := 1; ; n++ {
+		got, err := take(ctx, dir)
+		if err == nil {
+			return got, nil
+		}
+		if n == moveCensuses {
+			return none, err
+		}
+		select {
+		case <-ctx.Done():
+			return none, ctx.Err()
+		case <-time.After(moveCensusPause):
+		}
+	}
+}
+
+func moveCensus(ctx context.Context, dir string) (int, error) {
+	return censusAgain(ctx, dir, hostMoveCensus)
+}
 
 type hostMoveOptions struct {
 	from, to, config, workdir, fromWorkdir string
@@ -724,7 +758,7 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 		},
 		WaitIdle: m.waitIdle,
 		Stop:     hostMoveStop,
-		Census:   hostMoveCensus,
+		Census:   moveCensus,
 
 		ClearStopped: m.clearStopped,
 		Now:          func() string { return time.Now().UTC().Format(time.RFC3339) },
@@ -1052,7 +1086,7 @@ func (m *hostMover) awaitOperation(ctx context.Context, id string) error {
 // on two reads in a row. Anything else can not be proven idle, and is never
 // stopped.
 func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
-	n, err := hostMoveCensus(ctx, dir)
+	n, err := moveCensus(ctx, dir)
 	if err != nil || n == 0 {
 		return err // nothing runs there: an earlier run already stopped it
 	}
@@ -1065,7 +1099,7 @@ func (m *hostMover) waitIdle(ctx context.Context, dir string) error {
 		if err != nil {
 			return err
 		}
-		owners, err := hostMoveOwners(ctx, dir)
+		owners, err := censusAgain(ctx, dir, hostMoveOwners)
 		if err != nil {
 			return err
 		}
@@ -1169,8 +1203,7 @@ func (m *hostMover) clearStopped(ctx context.Context, dir string) error {
 				if errors.Is(err, errAgentReturned) {
 					return exitcode.New(exitcode.Conflict, err)
 				}
-				// A census is refused when a process ends under it; the next
-				// look takes another.
+				// After a refused census the next look takes another.
 				if why = ""; err != nil {
 					why = " (" + output.SafeLine(err.Error(), 300) + ")"
 				}
@@ -1195,7 +1228,8 @@ func closeStopped(ctx context.Context, orca *orcaterm.Client, dir string, t orca
 	if atShell, err := hostMoveAtShell(t.Handle); err != nil || !atShell {
 		return err
 	}
-	// Last, so an agent started since the stop is seen.
+	// Last, so an agent started since the stop is seen. One census: the caller
+	// takes a refused one again by looking again.
 	n, err := hostMoveCensus(ctx, dir)
 	if err != nil {
 		return err
@@ -1316,7 +1350,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			}
 			return dir, &hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
 		},
-		Census:  hostMoveCensus,
+		Census:  moveCensus,
 		Confirm: m.confirm,
 		Report:  m.terminalReport,
 		Wait:    func(ctx context.Context) error { return m.waitReport(ctx, reportDeadline()) },
