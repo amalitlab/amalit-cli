@@ -117,6 +117,38 @@ func TestWorktreeEventsWaitForTheRegistration3946(t *testing.T) {
 	}
 }
 
+// A registration that succeeds can still leave a worker out. The return of its
+// worktree is then said as what this host found and lists, never as registered
+// (blind delta N1); the refusal has its own event.
+func TestAWorktreeBackWhileItsWorkerIsRefusedIsNotCalledRegistered3946(t *testing.T) {
+	p, srv, host := testPoller(t)
+	refused := []RefusedWorker{{Worker: "iris", Code: "NOT_ASSIGNED_TO_HOST"}}
+	p.server = &refusingServer{fakeServer: srv, sets: [][]RefusedWorker{refused, refused, nil}}
+	var said []string
+	p.emit = func(e Event) {
+		if e.Kind == "worktree-present" || strings.HasPrefix(e.Kind, "worker-refus") {
+			said = append(said, e.Kind)
+		}
+		if e.Kind == "worktree-present" && (!strings.Contains(e.Detail, "is on disk now, so this host lists it") || strings.Contains(e.Detail, "registered") || strings.Contains(e.Detail, "in the registration")) {
+			t.Errorf("claims more than this host knows: %s", e.Detail)
+		}
+	}
+	dir := p.startCfg.WorktreePath("repo/iris")
+	host.mu.Lock()
+	was := host.trees[dir]
+	delete(host.trees, dir)
+	host.mu.Unlock()
+	step(t, p) // absent, refused
+	host.mu.Lock()
+	host.trees[dir] = was
+	host.mu.Unlock()
+	step(t, p) // back, still refused
+	step(t, p) // accepted
+	if want := []string{"worker-refused", "worktree-present", "worker-refusals-cleared"}; !slices.Equal(said, want) {
+		t.Fatalf("said %q, want %q", said, want)
+	}
+}
+
 // A worktree, or its worker, that leaves the configuration is forgotten: back
 // in it and still absent it is said again, and back on disk it is no return
 // (blind review F3).
@@ -243,6 +275,7 @@ func TestCheckDirectoryOnDisk3946(t *testing.T) {
 		{"plain", "", there},
 		{"missing", "", func(err error) bool { return errors.Is(err, fs.ErrNotExist) && DirectoryAbsent(err) }},
 		{"file", "", func(err error) bool { return errors.Is(err, ErrNotDirectory) && DirectoryAbsent(err) }},
+		{"file/below", "", DirectoryAbsent}, // nothing can be below a file
 		{"link", "plain", there},
 		{"dangling", "nowhere", DirectoryAbsent},
 		{"loop", "loop", unchecked},

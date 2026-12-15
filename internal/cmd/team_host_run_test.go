@@ -271,6 +271,7 @@ func TestTeamHostRunMapsARefusedHostKey(t *testing.T) {
 
 func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 	cfg := writeHostConfig(t, "    worktrees: [repo/iris, repo/absent, repo/loop]\n")
+	unchecked := "repo/loop"
 	if err := os.WriteFile(filepath.Join(filepath.Dir(cfg), "hadron-host-state.json"), []byte(`{"created":{},"keep":{},"hostId":"h1"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -279,8 +280,9 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 	}
 	// A path that cannot be followed cannot be checked: it is not called absent.
 	loop := filepath.Join(filepath.Dir(cfg), "trees", "repo", "loop")
+	absent := "repo/absent"
 	if err := os.Symlink(loop, loop); err != nil {
-		t.Skipf("symlinks: %v", err)
+		absent, unchecked = "repo/absent,repo/loop", "" // no symlinks here: it is just missing
 	}
 	srv, calls := hostServerFake(t, map[string]string{
 		"HostRegistrations": `{"data":{"hostRegistrations":[{"hostId":"h1","label":"box1","pollIntervalSeconds":30,
@@ -311,7 +313,7 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
 	// What would be registered, and apart from it what is not on disk (hadron-cli#3946).
-	if len(dto.Workers) != 1 || strings.Join(dto.Workers[0].Worktrees, ",") != "repo/iris" || strings.Join(dto.Workers[0].Absent, ",") != "repo/absent" || strings.Join(dto.Workers[0].Unchecked, ",") != "repo/loop" {
+	if len(dto.Workers) != 1 || strings.Join(dto.Workers[0].Worktrees, ",") != "repo/iris" || strings.Join(dto.Workers[0].Absent, ",") != absent || strings.Join(dto.Workers[0].Unchecked, ",") != unchecked {
 		t.Errorf("workers: %+v", dto.Workers)
 	}
 	if dto.Kept == nil {

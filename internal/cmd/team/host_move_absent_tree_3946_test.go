@@ -69,10 +69,10 @@ func TestHostMoveCreatesAMissingTreeBeforeTheStop3946(t *testing.T) {
 			stop := hostMoveStop
 			hostMoveStop = func(ctx context.Context, dir string) error {
 				platform.mu.Lock()
-				left := slices.Clone(platform.createStatuses)
+				said := platform.createSaid
 				platform.mu.Unlock()
-				if !slices.Equal(left, []string{"SUCCEEDED"}) {
-					t.Errorf("the source agent was stopped with the creation still to answer %v", left)
+				if said != "SUCCEEDED" {
+					t.Errorf("the source agent was stopped when the creation had answered %q", said)
 				}
 				return stop(ctx, dir)
 			}
@@ -176,4 +176,35 @@ func TestHostMoveStaleRegistrationLeavesASafeRetry3946(t *testing.T) {
 	if len(procs.launched) != 1 || platform.held || platform.assigned["orca1"] {
 		t.Fatalf("launched %d, held %t, assigned %v", len(procs.launched), platform.held, platform.assigned)
 	}
+}
+
+// The same on a target that takes its workers from the platform: a worktree
+// Orca lists that cannot be checked may be there, and one that is gone is not
+// on this machine (blind delta N3).
+func TestHostMovePlatformTargetTellsUncheckedFromMissing3946(t *testing.T) {
+	w := newToPlatformWorld(t, false)
+	receipt := filepath.Join(t.TempDir(), "r.json")
+	if _, err := w.run(w.sourceArgs("--repo", "owner/repo", "--receipt-out", receipt, "--yes")...); err != nil {
+		t.Fatalf("source: %v (%s)", err, w.platform.log())
+	}
+	w.procs.setAgents(0)
+	if err := os.RemoveAll(w.target.tree); err != nil {
+		t.Fatal(err)
+	}
+	refused := func(says, not string) {
+		t.Helper()
+		writes := len(w.platform.writes())
+		_, err := w.run("--receipt", receipt, "--yes")
+		if exitcode.FromError(err) != exitcode.NotFound || !strings.Contains(err.Error(), says) || strings.Contains(err.Error(), not) {
+			t.Fatalf("exit %d, want %q without %q: %v", exitcode.FromError(err), says, not, err)
+		}
+		if got := w.platform.writes()[writes:]; len(got) != 0 || len(w.procs.launched) != 0 {
+			t.Fatalf("wrote %v, launched %d", got, len(w.procs.launched))
+		}
+	}
+	refused("is not on this machine", "could not be checked")
+	if err := os.Symlink(w.target.tree, w.target.tree); err != nil {
+		t.Skipf("symlinks: %v", err)
+	}
+	refused("could not be checked", "is not on this machine")
 }

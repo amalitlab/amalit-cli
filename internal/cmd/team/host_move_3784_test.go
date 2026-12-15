@@ -94,6 +94,8 @@ type movePlatform struct {
 	// createStatuses are the statuses the reads of the worktree.create answer in
 	// turn, the last one from then on; none is SUCCEEDED.
 	createStatuses []string
+	// createSaid is the status the last of those reads answered.
+	createSaid string
 	// hangCreate never answers those reads.
 	hangCreate bool
 	// unlisted leaves orca1 out of the registrations.
@@ -404,6 +406,7 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 					p.createStatuses = p.createStatuses[1:]
 				}
 			}
+			p.createSaid = status
 			data = `{"hostOperations":{"items":[` + moveOp(status) + `],"hasNextPage":false,"endCursor":null}}`
 		case "TeamHostUnassign":
 			if p.refuseUnassign {
