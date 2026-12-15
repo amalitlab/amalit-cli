@@ -112,13 +112,14 @@ func TestResetContextRefusesWhenTheScreenCannotBeRead6368(t *testing.T) {
 		err    error
 		reason string
 	}{
-		"no screen":          {input(tp.InputUnknown, reasonOf(tp.NoScreen)), nil, "no_screen"},
-		"unrecognized":       {input(tp.InputUnknown, reasonOf(tp.Unrecognized)), nil, "unrecognized"},
-		"several terminals":  {input(tp.InputUnknown, reasonOf(tp.MultipleTerminals)), nil, "multiple_terminals"},
-		"rate limited":       {input(tp.InputUnknown, reasonOf(tp.RateLimited)), nil, "rate_limited"},
-		"unknown, no reason": {input(tp.InputUnknown, nil), nil, "unrecognized"},
-		"no terminal found":  {tp.InputResult{}, exitcode.Newf(exitcode.NotFound, "no such worker or terminal"), "no_terminal"},
-		"orca not answering": {tp.InputResult{}, exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable"), "orca_unreachable"},
+		"no screen":             {input(tp.InputUnknown, reasonOf(tp.NoScreen)), nil, "no_screen"},
+		"unrecognized":          {input(tp.InputUnknown, reasonOf(tp.Unrecognized)), nil, "unrecognized"},
+		"several terminals":     {input(tp.InputUnknown, reasonOf(tp.MultipleTerminals)), nil, "multiple_terminals"},
+		"rate limited":          {input(tp.InputUnknown, reasonOf(tp.RateLimited)), nil, "rate_limited"},
+		"unknown, no reason":    {input(tp.InputUnknown, nil), nil, "unrecognized"},
+		"unknown, empty reason": {input(tp.InputUnknown, reasonOf("")), nil, "unrecognized"},
+		"no terminal found":     {tp.InputResult{}, exitcode.Newf(exitcode.NotFound, "no such worker or terminal"), "no_terminal"},
+		"orca not answering":    {tp.InputResult{}, exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable"), "orca_unreachable"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			bindWorktree(t)

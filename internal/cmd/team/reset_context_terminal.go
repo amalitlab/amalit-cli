@@ -71,10 +71,10 @@ func terminalRefusal(ctx context.Context, f *cmdutil.Factory, pinned bool) strin
 	case tp.InputMenu:
 		return refusalMenu
 	}
-	if res.Reason != nil {
+	if res.Reason != nil && *res.Reason != "" {
 		return string(*res.Reason)
 	}
-	return string(tp.Unrecognized)
+	return string(tp.Unrecognized) // an unknown screen with no (or an empty) reason still refuses
 }
 
 // refuseResetContext is the refusal as an error: exit 5, with the reason and the way past it.
