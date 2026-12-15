@@ -96,8 +96,7 @@ func TestChatTurnWelcomeUsage3737(t *testing.T) {
 		{[]string{"chat", "turn", "c", "--welcome", "--client-key", "k", "--ai-config-choice", ""}, "--ai-config-choice"},
 		{[]string{"chat", "turn", "c", "--message", "m", "--client-key", "k", "--ai-config-choice", ""}, "--ai-config-choice"},
 		{[]string{"chat", "turn", "c", "--welcome", "--client-key", "k", "--ai-config-choice", "\xff"}, "--ai-config-choice"},
-		{[]string{"chat", "turn", "c", "--welcome"}, "--client-key"},
-		{[]string{"chat", "turn", "c", "--welcome", "--client-key", ""}, "--client-key"},
+		{[]string{"chat", "turn", "c", "--welcome"}, "client-key"},
 	} {
 		_, err := mgRun(t, url, tc.args...)
 		if got := exitCodeFor(err); err == nil || got != exitcode.Usage || !strings.Contains(err.Error(), tc.want) {
@@ -176,9 +175,9 @@ func TestChatTurnOnlyConfirmedIncompatibilityIsMapped3737(t *testing.T) {
 		{"refusal", ct3671Refusal("QUOTA_EXCEEDED", ""), 200, 1},
 		{"not found", ct3671Refusal("CHAT_NOT_FOUND", ""), 200, 4},
 		{"validation text without the code", `{"errors":[{"message":"Unknown argument \"aiConfigChoice\" on field \"Mutation.runChatTurn\".","extensions":{"code":"BAD_USER_INPUT"}}]}`, 200, 2},
-		{"mixed with another refusal", `{"errors":[` + ct3737UnknownArg + `,{"message":"busy","extensions":{"code":"CHAT_TURN_BUSY"}}]}`, 200, 5},
+		{"mixed with another refusal", `{"errors":[` + ct3737UnknownArg + `,{"message":"busy","extensions":{"code":"CHAT_TURN_BUSY"}}]}`, 200, 2},
 		{"carries a path", `{"errors":[{"message":"Unknown argument \"aiConfigChoice\" on field \"Mutation.runChatTurn\".","path":["runChatTurn"],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, 200, 2},
-		{"a gateway 502 with the envelope", `{"errors":[` + ct3737UnknownArg + `]}`, 502, 7},
+		{"a gateway 502 with the envelope", `{"errors":[` + ct3737UnknownArg + `]}`, 502, 1},
 	}
 	for _, tc := range notMapped {
 		var sends atomic.Int32

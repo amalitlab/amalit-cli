@@ -677,7 +677,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 42: 24 gap, 18 excluded
+[Arguments] 41: 23 gap, 18 excluded
 Mutation.createAgent(mayEditAnyTask)  gap #3980
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -699,7 +699,6 @@ Mutation.mergeNodes(input.authoredWith.reason)  gap #3980
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
 Mutation.retireSpec(input.authoredWith.reason)  gap #3980
-Mutation.runChatTurn(aiConfigChoice)  gap #3737
 Mutation.searchReplaceInNodes(input.authoredWith.reason)  gap #3980
 Mutation.searchReplaceInSpecNodes(input.authoredWith.reason)  gap #3980
 Mutation.setAgentTaskStallSchedule(input.waitingMaxMinutes)  gap #3916
