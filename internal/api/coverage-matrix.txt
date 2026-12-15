@@ -284,7 +284,7 @@ worker  command team worker get
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 389: 358 command, 13 gap, 18 excluded
+[Mutation] 389: 359 command, 12 gap, 18 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -485,7 +485,7 @@ processChatResponse  gap #64
 publishAgentImport  command agent import publish
 publishAgentImportWithGrantReport  command agent import publish
 publishRevision  command agent revision publish
-purgeDeletedAgents  gap #3557
+purgeDeletedAgents  command admin purge-tombstones
 purgeUnansweredQuestion  command question purge
 pushMemoryToGit  command memory sync push
 reAdoptAutomation  command automation re-adopt

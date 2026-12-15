@@ -1,0 +1,20 @@
+# cli#3557: a platform admin hard-deletes named soft-deleted Agents (hadron-server#5839).
+# `apply` is sent explicitly (true or false) so a dry run is stated, never inferred from absence.
+mutation PurgeDeletedAgents($input: PurgeDeletedAgentsInput!) {
+  purgeDeletedAgents(input: $input) {
+    applied
+    auditId
+    leftInPlace
+    notes
+    targets {
+      ref
+      agentId
+      agentUrn
+      systemMemoryId
+      systemMemoryUrn
+      purgeable
+      blockers { kind count }
+      removes { kind count }
+    }
+  }
+}
