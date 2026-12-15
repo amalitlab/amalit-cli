@@ -506,8 +506,10 @@ func confirmRun(t *testing.T, ctx context.Context, lose bool, read func(ctx cont
 	f, e := harness()
 	f.confirm = false
 	inner := e.Observe
+	confirmReads := 0
 	e.Observe = func(c context.Context) (Frame, error) {
 		if len(f.sends) > 0 {
+			confirmReads++
 			return read(c, f, inner)
 		}
 		return inner(c)
@@ -518,8 +520,12 @@ func confirmRun(t *testing.T, ctx context.Context, lose bool, read func(ctx cont
 		}
 	}
 	o := Defaults()
-	o.Confirm, o.Poll = 30*time.Millisecond, time.Millisecond
-	return e.Run(ctx, request(), o), f
+	o.Confirm, o.Poll = 100*time.Millisecond, time.Millisecond
+	r := e.Run(ctx, request(), o)
+	if confirmReads == 0 {
+		t.Fatalf("the replacement confirmation read never ran: %+v", r)
+	}
+	return r, f
 }
 
 func TestConfirmLimitExpiringDuringAReadIsNotConfirmed(t *testing.T) {
@@ -527,6 +533,10 @@ func TestConfirmLimitExpiringDuringAReadIsNotConfirmed(t *testing.T) {
 		"read returns the context error": func(c context.Context, _ *fake, inner func(context.Context) (Frame, error)) (Frame, error) {
 			<-c.Done()
 			return Frame{}, c.Err()
+		},
+		"read returns an ordinary error after the limit": func(c context.Context, _ *fake, _ func(context.Context) (Frame, error)) (Frame, error) {
+			<-c.Done() // the production runner kills the read at the bound and returns a non-context error
+			return Frame{}, errors.New("call exceeded the bound and was killed")
 		},
 		"read returns the unchanged frame late": func(c context.Context, _ *fake, inner func(context.Context) (Frame, error)) (Frame, error) {
 			<-c.Done()
@@ -559,7 +569,6 @@ func TestConfirmationIdentityStillReportedWhenSomethingChanged(t *testing.T) {
 	for name, c := range map[string]struct {
 		lose bool
 		read func(context.Context, *fake, func(context.Context) (Frame, error)) (Frame, error)
-		ctx  func() (context.Context, context.CancelFunc)
 	}{
 		"identity changed":             {read: changed(func(f *Frame) { f.Identity = "other" })},
 		"family changed":               {read: changed(func(f *Frame) { f.Family = "codex" })},
@@ -570,23 +579,20 @@ func TestConfirmationIdentityStillReportedWhenSomethingChanged(t *testing.T) {
 		"read error that is not the limit": {read: func(context.Context, *fake, func(context.Context) (Frame, error)) (Frame, error) {
 			return Frame{}, errors.New("boom")
 		}},
-		"caller cancelled": {read: func(c context.Context, _ *fake, _ func(context.Context) (Frame, error)) (Frame, error) {
-			<-c.Done()
-			return Frame{}, c.Err()
-		}, ctx: func() (context.Context, context.CancelFunc) {
-			ctx, cancel := context.WithCancel(context.Background())
-			time.AfterFunc(10*time.Millisecond, cancel)
-			return ctx, cancel
-		}},
+		"caller cancelled": {read: nil},
 	} {
 		t.Run(name, func(t *testing.T) {
-			ctx := context.Background()
-			if c.ctx != nil {
-				var cancel context.CancelFunc
-				ctx, cancel = c.ctx()
-				defer cancel()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			read := c.read
+			if name == "caller cancelled" { // the caller cancels inside the confirmation read itself
+				read = func(c context.Context, _ *fake, _ func(context.Context) (Frame, error)) (Frame, error) {
+					cancel()
+					<-c.Done()
+					return Frame{}, c.Err()
+				}
 			}
-			r, f := confirmRun(t, ctx, c.lose, c.read)
+			r, f := confirmRun(t, ctx, c.lose, read)
 			if r.Outcome != Unconfirmed || r.Reason != "confirmation-identity" || len(f.sends) != 1 {
 				t.Fatalf("%+v sends%d", r, len(f.sends))
 			}
