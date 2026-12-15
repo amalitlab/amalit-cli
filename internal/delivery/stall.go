@@ -68,8 +68,22 @@ const stallSending = "SENDING"
 // for Holger to confirm.
 const StallWakeText = TaskPrefix + " Your stall alarm was checked: you look idle. Continue your task or record progress."
 
+// ErrStallUnconfirmed marks a check that failed after its SENDING record
+// was written: the line may have been typed, so the check is never retried
+// (cor:agt:050:19).
+var ErrStallUnconfirmed = errors.New("the stall wake may have been sent and is unconfirmed")
+
+// StallStanding re-reads whether a worker is in the skip set. A StallCheck
+// that carries one has it read again inside the delivery lock, before the
+// SENDING record (hadron-cli#3951).
+type StallStanding interface {
+	StallExempt(ctx context.Context, workerID string) (bool, error)
+}
+
 // StallCheck is one alarm to verify against one worker this host holds.
 type StallCheck struct {
+	// Standing, when set, is read again inside the lock (see StallStanding).
+	Standing StallStanding
 	// AlarmEventID is the alarm's event id: the record's key, so one
 	// alarm is verified once however many wakes carry it.
 	AlarmEventID string
