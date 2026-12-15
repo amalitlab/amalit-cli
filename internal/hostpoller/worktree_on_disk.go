@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"strconv"
+	"syscall"
 )
 
 // ErrNotDirectory is CheckDirectory's answer for a path that is something else.
@@ -26,9 +27,10 @@ func (ExecHost) CheckDirectory(path string) error {
 }
 
 // DirectoryAbsent reports whether a CheckDirectory error proves that no
-// directory is there. Any other error (permissions, I/O) proves nothing.
+// directory is there: nothing has the path, something else does, or a part of it
+// is a file. Any other error (permissions, I/O) proves nothing.
 func DirectoryAbsent(err error) bool {
-	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, ErrNotDirectory)
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, ErrNotDirectory) || errors.Is(err, syscall.ENOTDIR)
 }
 
 // treeCheck is what one registration found at one worktree: kind is the event
@@ -51,7 +53,7 @@ func (p *Poller) onDisk(c *Config, ref string, trees []string) ([]string, []tree
 		switch err := p.host.CheckDirectory(path); {
 		case err == nil:
 			out = append(out, token)
-			check.detail = fmt.Sprintf("%s: worktree %s is on disk now and is in the registration (%s)", ref, token, path)
+			check.detail = fmt.Sprintf("%s: worktree %s is on disk now, so this host lists it when it registers (%s)", ref, token, path)
 		case DirectoryAbsent(err):
 			check.kind = "worktree-absent"
 			check.detail = fmt.Sprintf("%s: worktree %s is left out of the registration until it is there: %v (%s)", ref, token, err, path)
@@ -65,7 +67,9 @@ func (p *Poller) onDisk(c *Config, ref string, trees []string) ([]string, []tree
 }
 
 // reportTrees says what changed since the last registration that succeeded: a
-// worktree left out, once per reason, and one that is back. It remembers only
+// worktree left out, once per reason, and one that is back. Each is what this
+// host found and lists, not the platform's answer: a worker it refuses has its
+// own event (reportRefused). It remembers only
 // the worktrees of this registration, so one taken out of the configuration is
 // new when it returns.
 func (p *Poller) reportTrees(checks []treeCheck) {

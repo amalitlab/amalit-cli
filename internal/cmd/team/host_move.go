@@ -1300,7 +1300,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 				return "", nil, err
 			}
 			if err := (hostpoller.ExecHost{}).CheckDirectory(dir); err != nil {
-				if m.platformTo {
+				if m.platformTo && hostpoller.DirectoryAbsent(err) {
 					return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree Orca lists is not on this machine; run this on the --to host, which holds that host's `team host join` credential")
 				}
 				const left = "this step changed nothing, and what the source step did stands: the source agent stopped, the worker marked leave-alone"

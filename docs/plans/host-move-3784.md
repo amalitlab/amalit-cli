@@ -213,7 +213,8 @@ so once (`worktree-absent`), and registers it from the check-in after it appears
 too, since the host cannot say it exists, and is said apart
 (`worktree-unchecked`): it may be there, so creating it is not the fix. These
 events follow a registration that succeeded, and the poller remembers only the
-worktrees of that registration. A plain directory counts (cli#1989). `team host status`
+worktrees of that registration. They say what the host found on disk; a worker
+the platform left out of it has its own event (`worker-refused`). A plain directory counts (cli#1989). `team host status`
 lists the ones left out. Only the registration changes: the poller's own checks
 for creating, ending and removing still read the configured list. A
 platform-run host registers what Orca lists, as before.
