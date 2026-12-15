@@ -2674,12 +2674,12 @@ func AgentPurgeRefused(err error) (AgentPurgeRefusal, bool) {
 				bm, _ := b.(map[string]any)
 				kind, okKind := bm["kind"].(string)
 				n, okN := bm["count"].(float64)
-				if !okKind || !okN || n != float64(int(n)) || n < 0 {
+				if !okKind || strings.TrimSpace(kind) == "" || !okN || n != float64(int(n)) || n < 0 {
 					okBl = false
 				}
 				r.Blockers = append(r.Blockers, PurgeBlocker{Kind: kind, Count: int(n)})
 			}
-			if !okRef || r.Ref == "" || !okBl {
+			if !okRef || strings.TrimSpace(r.Ref) == "" || !okBl {
 				out.Malformed = true
 			}
 			out.Refused = append(out.Refused, r)

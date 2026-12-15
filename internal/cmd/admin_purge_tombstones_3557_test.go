@@ -18,6 +18,8 @@ func clean3557(applied bool, audit string) string {
   "targets":[{"ref":"hrn:agent:acme.com:gone","agentId":"a1","agentUrn":"hrn:agent:acme.com:gone","systemMemoryId":"m1","systemMemoryUrn":"hrn:mem:acme.com:gone-sys","purgeable":true,"blockers":[],"removes":[{"kind":"AGENT","count":1}]}]}}}`)
 }
 
+const firstTarget3557 = `{"ref":"hrn:agent:acme.com:gone","agentId":null,"agentUrn":null,"systemMemoryId":null,"systemMemoryUrn":null,"purgeable":true,"blockers":[],"removes":[{"kind":"AGENT","count":1}]}`
+
 const purgeReport3557 = `{"data":{"purgeDeletedAgents":{
   "applied":%APPLIED%,"auditId":%AUDIT%,
   "leftInPlace":["worker_sessions.agent_id"],"notes":["an App's install memory is never removed"],
@@ -199,9 +201,25 @@ func manyRefs3557(n int) []string {
 }
 
 func TestPurgeTombstonesFiftyRefsAreAccepted3557(t *testing.T) {
-	r := exec3557(t, clean3557(false, "null"), manyRefs3557(50)...)
-	if r.err != nil || r.vars == nil {
-		t.Fatalf("50 refs: err=%v sent=%v", r.err, r.vars != nil)
+	refs := manyRefs3557(50)
+	var targets []string
+	for _, ref := range refs {
+		targets = append(targets, `{"ref":"`+ref+`","agentId":null,"agentUrn":null,"systemMemoryId":null,"systemMemoryUrn":null,"purgeable":true,"blockers":[],"removes":[{"kind":"AGENT","count":1}]}`)
+	}
+	resp := `{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[` + strings.Join(targets, ",") + `]}}}`
+	r := exec3557(t, resp, refs...)
+	if r.err != nil {
+		t.Fatalf("50 refs: %v", r.err)
+	}
+	if sent, _ := r.vars["refs"].([]any); len(sent) != 50 {
+		t.Errorf("sent %d refs, want 50", len(sent))
+	}
+}
+
+func TestPurgeTombstonesExplicitApplyFalseIsADryRun3557(t *testing.T) {
+	r := exec3557(t, clean3557(false, "null"), "hrn:agent:acme.com:gone", "--apply=false")
+	if r.err != nil || r.vars["apply"] != false {
+		t.Fatalf("err=%v apply=%v", r.err, r.vars["apply"])
 	}
 }
 
@@ -216,10 +234,22 @@ func TestPurgeTombstonesInconsistentReportIsNotSuccess3557(t *testing.T) {
 		"no targets":                    {`{"data":{"purgeDeletedAgents":{"applied":false,"auditId":null,"leftInPlace":[],"notes":[],"targets":[]}}}`, nil, "no targets"},
 		"applied without an audit id":   {clean3557(true, "null"), []string{"--apply"}, "audit id"},
 		"null removal count":            {strings.Replace(clean3557(false, "null"), `"removes":[{"kind":"AGENT","count":1}]`, `"removes":[null]`, 1), nil, "null removal count"},
-		"applied with a refused target": {report3557(true, `"aud1"`), []string{"--apply"}, "refused target"},
+		"applied with a refused target": {strings.Replace(clean3557(true, `"aud1"`), `"purgeable":true,"blockers":[]`, `"purgeable":false,"blockers":[{"kind":"WORKER","count":1}]`, 1), []string{"--apply"}, "refused target"},
+		"a subset of the named Agents":  {clean3557(false, "null"), []string{"hrn:agent:acme.com:gone", "hrn:agent:acme.com:other"}, "1 of the 2"},
+		"an unrelated target":           {strings.Replace(clean3557(false, "null"), `"ref":"hrn:agent:acme.com:gone"`, `"ref":"hrn:agent:acme.com:other"`, 1), nil, "not asked for"},
+		"a target reported twice":       {strings.Replace(clean3557(false, "null"), `"targets":[`, `"targets":[`+firstTarget3557+`,`, 1), nil, "twice"},
+		"purgeable with blockers":       {strings.Replace(clean3557(false, "null"), `"blockers":[]`, `"blockers":[{"kind":"WORKER","count":1}]`, 1), nil, "contradicts"},
+		"blocked with no blockers":      {strings.Replace(clean3557(false, "null"), `"purgeable":true`, `"purgeable":false`, 1), nil, "contradicts"},
+		"empty removal kind":            {strings.Replace(clean3557(false, "null"), `"kind":"AGENT"`, `"kind":" "`, 1), nil, "no kind"},
+		"negative removal count":        {strings.Replace(clean3557(false, "null"), `"count":1`, `"count":-1`, 1), nil, "negative"},
 	}
 	for name, c := range cases {
-		r := exec3557(t, c.resp, append([]string{"hrn:agent:acme.com:gone"}, c.args...)...)
+		refs := []string{"hrn:agent:acme.com:gone"}
+		if len(c.args) > 0 && !strings.HasPrefix(c.args[0], "--") {
+			refs = c.args
+			c.args = nil
+		}
+		r := exec3557(t, c.resp, append(refs, c.args...)...)
 		if r.err == nil || exitCodeFor(r.err) != 1 || !strings.Contains(r.err.Error(), c.want) || r.out != "" {
 			t.Errorf("%s: exit=%d err=%v out=%q", name, exitCodeFor(r.err), r.err, r.out)
 		}
@@ -227,41 +257,60 @@ func TestPurgeTombstonesInconsistentReportIsNotSuccess3557(t *testing.T) {
 }
 
 func TestPurgeTombstonesApplyRefusedJSONEnvelope3557(t *testing.T) {
-	resp := `{"data":null,"errors":[{"message":"refused","extensions":{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":2},{"kind":"QUESTION","count":1}]},{"ref":"b","blockers":[{"kind":"APP_RUN","count":3}]}]}}]}`
-	gql, _ := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": resp})
-	f, out := testFactory(t)
-	root := NewRootCmd(f)
-	root.SetArgs([]string{"admin", "purge-tombstones", "a", "b", "--apply", "--json", "--server", gql.URL})
-	err := root.Execute()
-	if exitCodeFor(err) != 5 {
-		t.Fatalf("exit = %d (%v)", exitCodeFor(err), err)
+	cases := map[string]struct{ ext, want string }{
+		"two refs": {`{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":2},{"kind":"QUESTION","count":1}]},{"ref":"b","blockers":[{"kind":"APP_RUN","count":3}]}]}`,
+			`{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":2},{"kind":"QUESTION","count":1}]},{"ref":"b","blockers":[{"kind":"APP_RUN","count":3}]}]}`},
+		"empty list (a system memory could not be purged)": {`{"code":"AGENT_PURGE_REFUSED","refused":[]}`, `{"code":"AGENT_PURGE_REFUSED","refused":[]}`},
+		"malformed list": {`{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":"x"}]}]}`,
+			`{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":"x"}]}]}`},
+		"not a list": {`{"code":"AGENT_PURGE_REFUSED","refused":"x"}`, `{"code":"AGENT_PURGE_REFUSED","refused":"x"}`},
+		"missing":    {`{"code":"AGENT_PURGE_REFUSED"}`, `{"code":"AGENT_PURGE_REFUSED","refused":null}`},
 	}
-	errOut := &strings.Builder{}
-	f.IOStreams.ErrOut = errOut
-	_ = renderError(f, err)
-	var env struct {
-		Error struct {
-			Code       int `json:"code"`
-			Extensions struct {
-				Code    string `json:"code"`
-				Refused []struct {
-					Ref      string `json:"ref"`
-					Blockers []struct {
-						Kind  string `json:"kind"`
-						Count int    `json:"count"`
-					} `json:"blockers"`
-				} `json:"refused"`
-			} `json:"extensions"`
-		} `json:"error"`
-	}
-	doc := errOut.String() + out.String()
-	if e := json.Unmarshal([]byte(doc), &env); e != nil {
-		t.Fatalf("envelope is not JSON: %v\n%s", e, doc)
-	}
-	x := env.Error.Extensions
-	if env.Error.Code != 5 || x.Code != "AGENT_PURGE_REFUSED" || len(x.Refused) != 2 || x.Refused[0].Ref != "a" || len(x.Refused[0].Blockers) != 2 ||
-		x.Refused[0].Blockers[1].Kind != "QUESTION" || x.Refused[1].Blockers[0].Count != 3 {
-		t.Errorf("the server's refused list is not preserved: %s", doc)
+	for name, c := range cases {
+		gql, _ := captureGraphQL(t, map[string]string{"PurgeDeletedAgents": `{"data":null,"errors":[{"message":"refused","extensions":` + c.ext + `}]}`})
+		f, out := testFactory(t)
+		errOut := &strings.Builder{}
+		f.IOStreams.ErrOut = errOut
+		root := NewRootCmd(f)
+		root.SetArgs([]string{"admin", "purge-tombstones", "a", "b", "--apply", "--json", "--server", gql.URL})
+		err := root.Execute()
+		if exitCodeFor(err) != 5 {
+			t.Errorf("%s: exit = %d (%v)", name, exitCodeFor(err), err)
+			continue
+		}
+		_ = renderError(f, err)
+		if errOut.String() != "" {
+			t.Errorf("%s: the envelope belongs on stdout, stderr has %q", name, errOut.String())
+		}
+		var env struct {
+			Code       int             `json:"code"`
+			Extensions json.RawMessage `json:"extensions"`
+		}
+		var wrap struct {
+			Error json.RawMessage `json:"error"`
+		}
+		doc := out.String()
+		if e := json.Unmarshal([]byte(doc), &wrap); e != nil {
+			t.Errorf("%s: stdout is not JSON: %v\n%s", name, e, doc)
+			continue
+		}
+		if e := json.Unmarshal(wrap.Error, &env); e != nil {
+			t.Errorf("%s: %v\n%s", name, e, doc)
+			continue
+		}
+		var got, want any
+		if e := json.Unmarshal(env.Extensions, &got); e != nil {
+			t.Errorf("%s: no extensions in %s", name, doc)
+			continue
+		}
+		if e := json.Unmarshal([]byte(c.want), &want); e != nil {
+			t.Fatal(e)
+		}
+		gb, _ := json.Marshal(got)
+		wb, _ := json.Marshal(want)
+		if env.Code != 5 || string(gb) != string(wb) {
+			t.Errorf("%s: extensions not preserved unchanged:\n got %s\nwant %s", name, gb, wb)
+		}
 	}
 }
 
@@ -272,6 +321,8 @@ func TestPurgeTombstonesRefusalDetailsMalformed3557(t *testing.T) {
 		"no ref":       `{"code":"AGENT_PURGE_REFUSED","refused":[{"blockers":[{"kind":"WORKER","count":1}]}]}`,
 		"fractional":   `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":1.5}]}]}`,
 		"no blockers":  `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a"}]}`,
+		"empty kind":   `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":" ","count":1}]}]}`,
+		"blank ref":    `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"  ","blockers":[{"kind":"WORKER","count":1}]}]}`,
 		"string count": `{"code":"AGENT_PURGE_REFUSED","refused":[{"ref":"a","blockers":[{"kind":"WORKER","count":"2"}]}]}`,
 	} {
 		r := exec3557(t, `{"data":null,"errors":[{"message":"m","extensions":`+ext+`}]}`, "a", "--apply")
@@ -343,7 +394,10 @@ func TestPurgeTombstonesTerminalSafeText3557(t *testing.T) {
 	evil := `hrn:agent:acme.com:x\u001b[31mRED`
 	dry := strings.Replace(clean3557(false, "null"), `"ref":"hrn:agent:acme.com:gone"`, `"ref":"`+evil+`"`, 1)
 	dry = strings.Replace(dry, `"purgeable":true,"blockers":[]`, `"purgeable":false,"blockers":[{"kind":"WORKER","count":1}]`, 1)
-	r := exec3557(t, dry, "a")
+	r := exec3557(t, dry, "hrn:agent:acme.com:x\x1b[31mRED")
+	if exitCodeFor(r.err) != 5 || !strings.Contains(r.out, "RED") || !strings.Contains(r.out, "WORKER") {
+		t.Fatalf("the report was not rendered: exit=%d out=%q err=%v", exitCodeFor(r.err), r.out, r.err)
+	}
 	if strings.Contains(r.out, "\x1b") || (r.err != nil && strings.Contains(r.err.Error(), "\x1b")) {
 		t.Errorf("a control character reached the terminal text: %q / %v", r.out, r.err)
 	}

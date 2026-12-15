@@ -60,7 +60,7 @@ type (
 
 // toPurgeReportDTO validates the report against what was asked before it is
 // shown: a report that contradicts the request must never read as success.
-func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport, apply bool) (purgeReportDTO, error) {
+func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport, apply bool, requested []string) (purgeReportDTO, error) {
 	verify := ""
 	if apply {
 		verify = "; the apply's outcome is unknown, so verify before retrying"
@@ -77,9 +77,30 @@ func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeRepor
 	if apply && (r.AuditId == nil || *r.AuditId == "") {
 		return bad("an applied report without an audit id")
 	}
+	// The server reports each named Agent once, by the ref as the caller named
+	// it (duplicates dropped): the report must cover exactly what was asked.
+	want := map[string]bool{}
+	for _, a := range requested {
+		want[a] = true
+	}
+	seen := map[string]bool{}
+	for _, t := range r.Targets {
+		if t != nil && (!want[t.Ref] || seen[t.Ref]) {
+			return bad("a target that was not asked for, or one reported twice")
+		}
+		if t != nil {
+			seen[t.Ref] = true
+		}
+	}
+	if len(seen) != len(want) {
+		return bad(fmt.Sprintf("%d of the %d named Agents are reported", len(seen), len(want)))
+	}
 	for _, t := range r.Targets {
 		if t == nil {
 			return bad("a null target")
+		}
+		if t.Purgeable != (len(t.Blockers) == 0) {
+			return bad("purgeable contradicts the blockers")
 		}
 		if apply && !t.Purgeable {
 			return bad("an applied report with a refused target")
@@ -88,10 +109,16 @@ func toPurgeReportDTO(r *gen.PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeRepor
 			if c == nil {
 				return bad("a null blocker count")
 			}
+			if strings.TrimSpace(c.Kind) == "" || c.Count < 0 {
+				return bad("a blocker with no kind or a negative count")
+			}
 		}
 		for _, c := range t.Removes {
 			if c == nil {
 				return bad("a null removal count")
+			}
+			if strings.TrimSpace(c.Kind) == "" || c.Count < 0 {
+				return bad("a removal with no kind or a negative count")
 			}
 		}
 	}
@@ -210,9 +237,9 @@ an error, never success; after an apply, verify before retrying.`,
 				return api.MapError(err)
 			}
 			if resp == nil || resp.PurgeDeletedAgents == nil {
-				return exitcode.Newf(exitcode.Error, "the server returned no purge report; nothing is known to have been removed or not")
+				return exitcode.Newf(exitcode.Error, "the server returned no purge report; whether anything was removed is unknown%s", map[bool]string{true: ", so verify before retrying", false: ""}[apply])
 			}
-			report, err := toPurgeReportDTO(resp.PurgeDeletedAgents, apply)
+			report, err := toPurgeReportDTO(resp.PurgeDeletedAgents, apply, args)
 			if err != nil {
 				return err
 			}
