@@ -440,3 +440,55 @@ func TestNodeGetBatchAndPrefixJSONCarryEdgeSetSeq3938(t *testing.T) {
 		t.Errorf("each node carries its own marker (3, null), got %s", raw)
 	}
 }
+
+// A byte-capped marker answer is followed through its omitted refs, as the
+// revision probe does: a node the first answer left out is not a node without a
+// marker (blind F4).
+func TestNodeGetBatchFollowsATruncatedMarkerRead3938(t *testing.T) {
+	var mu sync.Mutex
+	asked := [][]string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			OperationName string `json:"operationName"`
+			Variables     struct {
+				Refs []string `json:"refs"`
+			} `json:"variables"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		w.Header().Set("Content-Type", "application/json")
+		switch body.OperationName {
+		case "NodeEdgeSetSeqs":
+			mu.Lock()
+			asked = append(asked, body.Variables.Refs)
+			mu.Unlock()
+			if len(body.Variables.Refs) == 2 {
+				_, _ = w.Write([]byte(`{"data":{"nodeBatch":{"truncated":true,"omitted":["n2"],"nodes":[{"id":"n1","edgeSetSeq":3}]}}}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"data":{"nodeBatch":{"truncated":false,"omitted":[],"nodes":[{"id":"n2","edgeSetSeq":9}]}}}`))
+		case "NodeBatch":
+			_, _ = w.Write([]byte(nodeBatchResult([]string{batchNodeJSON("n1", "findings:a"), batchNodeJSON("n2", "findings:b")}, "")))
+		default:
+			if d, ok := unstubbedDefault(body.OperationName); ok {
+				_, _ = w.Write([]byte(d))
+				return
+			}
+			t.Errorf("unexpected operation %q", body.OperationName)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	dto, raw, err := runCmd(t, srv.URL, "node", "get", "hrn:node:acme.com:kb:findings:a", "hrn:node:acme.com:kb:findings:b", "--json")
+	if err != nil {
+		t.Fatalf("node get: %v", err)
+	}
+	var nodes []map[string]json.RawMessage
+	_ = json.Unmarshal(dto["nodes"], &nodes)
+	if len(nodes) != 2 || string(nodes[0]["edgeSetSeq"]) != "3" || string(nodes[1]["edgeSetSeq"]) != "9" {
+		t.Errorf("the omitted node's marker must be read on the continuation (3, 9), got %s", raw)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(asked) != 2 || len(asked[1]) != 1 || asked[1][0] != "n2" {
+		t.Errorf("the continuation must ask only for the omitted ref, got %v", asked)
+	}
+}
