@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -44,6 +45,8 @@ type terms3948 struct {
 	lists        int
 	// afterFirst, when set, mutates every terminal from the second List on.
 	afterFirst func(*orcaterm.Terminal)
+	// onList runs on every List, with the number of lists made before it.
+	onList func(n int)
 }
 
 func (f *terms3948) List(context.Context) ([]orcaterm.Terminal, error) {
@@ -51,6 +54,9 @@ func (f *terms3948) List(context.Context) ([]orcaterm.Terminal, error) {
 	defer f.mu.Unlock()
 	if f.listErr != nil {
 		return nil, f.listErr
+	}
+	if f.onList != nil {
+		f.onList(f.lists)
 	}
 	out := append([]orcaterm.Terminal{}, f.terms...)
 	if len(f.incarnations) > 0 {
@@ -390,7 +396,11 @@ func TestPlatformEndTypesOnlyIntoTheWorkersOwnAgentTerminal3948(t *testing.T) {
 type termAgent3948 struct {
 	*fakeAgent
 	handle string
+	dead   atomic.Bool
 }
+
+// Alive is the direct liveness check on the pinned process (false: gone, or the check failed).
+func (a *termAgent3948) Alive() bool { return !a.dead.Load() }
 
 func (a *termAgent3948) Terminal() (string, int, string) { return a.handle, 7, "" }
 
@@ -736,4 +746,54 @@ func TestTrackingALaunchRecordsTheTerminalsIncarnation3948(t *testing.T) {
 	if got != "inc-7" {
 		t.Errorf("recorded %q", got)
 	}
+}
+
+func TestTrackingRecordsNoIncarnationWhenThePinnedProcessIsGone3948(t *testing.T) {
+	// the process is gone after the row was read, or the liveness check failed: nothing is recorded (Peter, F1)
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.fx.p.mu.Lock()
+	delete(e.fx.p.agentIncarnations, "id-w-iris")
+	e.fx.p.mu.Unlock()
+	e.terms.incarnations = []string{"inc-7"}
+	e.agent.dead.Store(true)
+	e.fx.p.trackAgent("id-w-iris", "tree", e.agent)
+	e.fx.p.mu.Lock()
+	got := e.fx.p.agentIncarnations["id-w-iris"]
+	e.fx.p.mu.Unlock()
+	if got != "" {
+		t.Errorf("recorded %q for a gone process", got)
+	}
+}
+
+func TestTrackingRecordsNothingForALaunchThatIsNoLongerTheTrackedOne3948(t *testing.T) {
+	// the lookup returns after a newer launch was tracked: its incarnation is not the newer agent's
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.fx.p.mu.Lock()
+	delete(e.fx.p.agentIncarnations, "id-w-iris")
+	e.fx.p.mu.Unlock()
+	e.terms.incarnations = []string{"inc-7"}
+	newer := newTermAgent3948("term_b")
+	e.terms.onList = func(int) {
+		e.fx.p.mu.Lock()
+		e.fx.p.agents["id-w-iris"] = newer
+		e.fx.p.mu.Unlock()
+	}
+	e.fx.p.trackAgent("id-w-iris", "tree", e.agent)
+	e.fx.p.mu.Lock()
+	got := e.fx.p.agentIncarnations["id-w-iris"]
+	e.fx.p.mu.Unlock()
+	if got != "" {
+		t.Errorf("recorded %q for a superseded launch", got)
+	}
+}
+
+func TestPlatformEndTypesNothingWhenTheAgentIsGoneBeforeTheSend3948(t *testing.T) {
+	// the terminal outlives its agent: an unchanged incarnation alone does not show the agent still runs there
+	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.terms.onList = func(n int) {
+		if n >= 1 {
+			e.agent.dead.Store(true)
+		}
+	}
+	e.notTyped(t, e.run(t), "no longer running")
 }

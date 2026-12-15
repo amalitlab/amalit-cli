@@ -926,7 +926,9 @@ func (p *Poller) trackAgent(workerID, token string, a Agent, tool ...string) {
 	p.mu.Unlock()
 	if inc := p.launchIncarnation(a); inc != "" {
 		p.mu.Lock()
-		p.agentIncarnations[workerID] = inc
+		if p.agents[workerID] == a {
+			p.agentIncarnations[workerID] = inc
+		}
 		p.mu.Unlock()
 	}
 	start := ""

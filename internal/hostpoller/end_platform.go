@@ -178,6 +178,10 @@ func (p *Poller) typeBuiltinEnd(ctx context.Context, op Operation, ref string, w
 	if ok, why := p.endBinding(dir, op.WorkerID, session); !ok {
 		return not(why)
 	}
+	// The terminal outlives its agent, so an equal incarnation alone does not show this agent still runs there.
+	if !agentAlive(agent) {
+		return not("the agent launched in the terminal is no longer running")
+	}
 	if rc := p.endTerm.Send(ctx, term.Handle, builtinEndPrompt, orcaterm.SendOptions{}); !rc.Accepted {
 		why := "Orca did not accept it"
 		if rc.ErrCode != "" {
@@ -347,10 +351,25 @@ func (p *Poller) launchIncarnation(a Agent) string {
 	if err != nil {
 		return ""
 	}
+	inc := ""
 	for _, t := range terms {
 		if t.Handle == handle {
-			return t.IncarnationID
+			inc = t.IncarnationID
 		}
 	}
-	return ""
+	// The row is read first, then the pinned process is checked directly: a process alive after the read had
+	// not exited and been replaced when the row was read. Gone or unknown records nothing.
+	if inc == "" || !agentAlive(a) {
+		return ""
+	}
+	return inc
+}
+
+// aliveAgent is an agent whose pinned process can be checked directly.
+type aliveAgent interface{ Alive() bool }
+
+// agentAlive is true only when the agent can say, now, that its process is running.
+func agentAlive(a Agent) bool {
+	l, ok := a.(aliveAgent)
+	return ok && a != nil && l.Alive()
 }

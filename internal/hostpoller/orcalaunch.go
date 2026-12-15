@@ -592,6 +592,25 @@ func (a *OrcaAgent) gone() bool {
 	return errors.Is(err, syscall.ESRCH)
 }
 
+// Alive reads the pinned process directly (the same pidfd check gone makes, not the lagging Done): true only on
+// a positive answer. A gone process, a released handle or a failed check is false (cli#3948).
+func (a *OrcaAgent) Alive() bool {
+	select {
+	case <-a.done:
+		return false
+	default:
+	}
+	if a.h == nil {
+		return false
+	}
+	t0, err := a.l.Proc.Now()
+	if err != nil {
+		return false
+	}
+	_, err = a.h.SignalWithin(syscall.Signal(0), t0, time.Hour, a.l.Proc.Now)
+	return err == nil
+}
+
 func (a *OrcaAgent) Done() <-chan struct{} { return a.done }
 func (a *OrcaAgent) PID() int              { return a.pid }
 
