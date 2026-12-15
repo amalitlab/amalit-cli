@@ -340,6 +340,7 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 	}
 	p := hostpoller.New(cfg, h.srv, hostpoller.ExecHost{}, state, e.Key, emit)
 	p.SetScrubKeys(keys)
+	sweepHostState(cfg)
 	p.SetPlatformRefresh(func(ctx context.Context) (*hostpoller.Config, error) {
 		r, err := readPlatform(ctx, h)
 		if err != nil {

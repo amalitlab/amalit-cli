@@ -284,7 +284,7 @@ worker  command team worker get
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 387: 358 command, 11 gap, 18 excluded
+[Mutation] 389: 358 command, 13 gap, 18 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -485,6 +485,7 @@ processChatResponse  gap #64
 publishAgentImport  command agent import publish
 publishAgentImportWithGrantReport  command agent import publish
 publishRevision  command agent revision publish
+purgeDeletedAgents  gap #3557
 purgeUnansweredQuestion  command question purge
 pushMemoryToGit  command memory sync push
 reAdoptAutomation  command automation re-adopt
@@ -512,6 +513,7 @@ removeAgentTaskBlocker  command team task add-blocker
 removeAgentTeamHost  command team host leave
 removeAgentTickerSubscription  command agent ticker-subscriptions remove
 removeAppMember  command app member remove
+removeEdge  gap #3938
 removeMemoryFromAgent  command agent memory rm
 removeMemoryMember  command memory member rm
 removeOrgMember  command org member rm

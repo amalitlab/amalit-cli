@@ -241,7 +241,18 @@ func (e *Engine) send(ctx, parent context.Context, q Request, o Options, before 
 	deadline := e.Now().Add(o.Confirm)
 	for e.Now().Before(deadline) && confirmCtx.Err() == nil {
 		f, err = e.Observe(confirmCtx)
-		if confirmCtx.Err() != nil || err != nil || f.Identity != before.Identity || f.Family != before.Family || !owned() {
+		// The confirm limit running out during a read is not a changed
+		// terminal: it is the same "no turn seen in time" as running out
+		// between reads. A frame that did arrive is still judged first, and a
+		// cancelled caller (parent) or a read error with the limit still
+		// running keeps its reason.
+		if (err == nil && (f.Identity != before.Identity || f.Family != before.Family)) || !owned() {
+			return uncertain("confirmation-identity")
+		}
+		if confirmCtx.Err() != nil || err != nil {
+			if confirmCtx.Err() != nil && parent.Err() == nil {
+				break
+			}
 			return uncertain("confirmation-identity")
 		}
 		if f.State == Busy && f.Draft == "" && strings.Contains(f.Screen, Marker(q.Attempt)) {
