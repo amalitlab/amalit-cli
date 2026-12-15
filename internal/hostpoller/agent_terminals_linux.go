@@ -106,11 +106,18 @@ func terminalAtShell(root, handle string) (bool, error) {
 }
 
 // ttyOf is the controlling terminal's device number in a /proc/<pid>/stat line,
-// "0" for none.
+// "0" for none. Not ok unless every field foregroundOfItsTerminal judges by is a
+// number, since that answers false for a line it cannot read.
 func ttyOf(stat string) (string, bool) {
-	f := strings.Fields(stat[strings.LastIndexByte(stat, ')')+1:])
-	if len(f) < 6 || !strings.Contains(stat, ")") {
+	end := strings.LastIndexByte(stat, ')')
+	f := strings.Fields(stat[end+1:])
+	if end < 0 || len(f) < 6 {
 		return "", false
+	}
+	for _, v := range []string{f[2], f[4], f[5]} { // pgrp, tty_nr, tpgid
+		if _, err := strconv.Atoi(v); err != nil {
+			return "", false
+		}
 	}
 	return f[4], true
 }
