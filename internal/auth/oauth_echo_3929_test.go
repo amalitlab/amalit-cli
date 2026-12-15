@@ -283,9 +283,11 @@ func TestAdvertisedScopesAreOneShortLine3929(t *testing.T) {
 		t.Fatal("a list without account must be refused")
 	}
 	oneLine3929(t, err.Error())
-	if echo := echoOf3929(t, err.Error(), "(it advertises: ", ")"); !strings.HasPrefix(echo, "mcp, denied") {
+	echo := echoOf3929(t, err.Error(), "(it advertises: ", ")")
+	if !strings.HasPrefix(echo, "mcp, denied") {
 		t.Errorf("the start of the list is gone: %.80q", echo)
 	}
+	bounded3929(t, echo)
 	if !strings.Contains(err.Error(), "(it advertises: mcp, denied") {
 		t.Errorf("the start of the list is gone: %.160q", err.Error())
 	}
