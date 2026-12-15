@@ -50,7 +50,7 @@ func readPRUndisposed(ctx context.Context, client graphql.Client, buildRef strin
 	if err != nil {
 		return nil, 0, mapTaskError(err)
 	}
-	if build == nil || build.AgentTask == nil {
+	if build == nil || build.AgentTask == nil || build.AgentTask.Id == "" || build.AgentTask.AppId == "" {
 		return nil, 0, exitcode.Newf(exitcode.NotFound, "the build task is not readable")
 	}
 	tasks, total, offset := []prUndisposedTaskDTO{}, 0, 0
@@ -63,20 +63,24 @@ func readPRUndisposed(ctx context.Context, client graphql.Client, buildRef strin
 			return nil, 0, malformedTaskPage("the page or its items are missing")
 		}
 		page := r.AgentTasksPage
-		if len(page.Items) == 0 && page.HasMore {
+		if page.HasMore == nil {
+			return nil, 0, malformedTaskPage("the page does not say whether more remain")
+		}
+		if len(page.Items) == 0 && *page.HasMore {
 			return nil, 0, malformedTaskPage("an empty page claims more remain")
 		}
 		for _, item := range page.Items {
-			if item == nil || item.Result == nil || item.Result.Findings == nil || item.FindingDispositions == nil {
+			if item == nil || item.Result == nil || item.Result.Findings == nil || item.Result.Findings.Total == nil ||
+				item.FindingDispositions == nil || item.FindingDispositions.Total == nil {
 				return nil, 0, malformedTaskPage("a task came without its finding totals")
 			}
 			// Zero or less: disposed between the list's filter and these totals.
-			if n := item.Result.Findings.Total - item.FindingDispositions.Total; n > 0 {
+			if n := *item.Result.Findings.Total - *item.FindingDispositions.Total; n > 0 {
 				tasks = append(tasks, prUndisposedTaskDTO{ID: item.Id, Handle: item.Handle, Count: n})
 				total += n
 			}
 		}
-		if !page.HasMore {
+		if !*page.HasMore {
 			return tasks, total, nil
 		}
 		offset += len(page.Items)

@@ -85157,12 +85157,12 @@ func (v *PRSeatResponse) GetAssignReviewSeat() *PRSeatAssignReviewSeatPrProtocol
 //
 // #2212 A3 — one page of an App's agent tasks, counted over the same filter and read gate.
 type PRUndisposedSeatsAgentTasksPageAgentTaskPage struct {
-	HasMore bool                                                          `json:"hasMore"`
+	HasMore *bool                                                         `json:"hasMore"`
 	Items   []*PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask `json:"items"`
 }
 
 // GetHasMore returns PRUndisposedSeatsAgentTasksPageAgentTaskPage.HasMore, and is useful for accessing the field via an interface.
-func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPage) GetHasMore() bool { return v.HasMore }
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPage) GetHasMore() *bool { return v.HasMore }
 
 // GetItems returns PRUndisposedSeatsAgentTasksPageAgentTaskPage.Items, and is useful for accessing the field via an interface.
 func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPage) GetItems() []*PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask {
@@ -85214,11 +85214,11 @@ func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask) GetFindingD
 //
 // #2663: current dispositions, ordered by finding order, capped pages.
 type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage struct {
-	Total int `json:"total"`
+	Total *int `json:"total"`
 }
 
 // GetTotal returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage.Total, and is useful for accessing the field via an interface.
-func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage) GetTotal() int {
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskFindingDispositionsAgentTaskFindingDispositionPage) GetTotal() *int {
 	return v.Total
 }
 
@@ -85241,11 +85241,11 @@ func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResult) GetFi
 //
 // #2662: findings in supplied order, capped pages (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage struct {
-	Total int `json:"total"`
+	Total *int `json:"total"`
 }
 
 // GetTotal returns PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage.Total, and is useful for accessing the field via an interface.
-func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage) GetTotal() int {
+func (v *PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTaskResultFindingsAgentTaskFindingPage) GetTotal() *int {
 	return v.Total
 }
 
@@ -191749,7 +191749,8 @@ query PRBuildTask ($taskRef: ID!) {
 // findings of the build task that have no disposition. A notice, never a gate. PRBuildTask names
 // the build task's App and id; PRUndisposedSeats pages its direct children that hold such a
 // finding. `limit: 0` asks each connection for its total only, and a task's undisposed count is
-// findings.total minus findingDispositions.total (one current disposition per finding).
+// findings.total minus findingDispositions.total (one current disposition per finding). hasMore and
+// both totals are pointers, so a missing or null one is refused and never read as false or zero.
 func PRBuildTask(
 	ctx_ context.Context,
 	client_ graphql.Client,

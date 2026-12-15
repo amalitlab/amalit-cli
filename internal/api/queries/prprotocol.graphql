@@ -71,19 +71,29 @@ mutation TaskLinkDefect(
 # findings of the build task that have no disposition. A notice, never a gate. PRBuildTask names
 # the build task's App and id; PRUndisposedSeats pages its direct children that hold such a
 # finding. `limit: 0` asks each connection for its total only, and a task's undisposed count is
-# findings.total minus findingDispositions.total (one current disposition per finding).
+# findings.total minus findingDispositions.total (one current disposition per finding). hasMore and
+# both totals are pointers, so a missing or null one is refused and never read as false or zero.
 query PRBuildTask($taskRef: ID!) {
   agentTask(ref: $taskRef) { id appId }
 }
 
 query PRUndisposedSeats($appRef: ID!, $parentTaskRef: ID!, $limit: Int!, $offset: Int!) {
   agentTasksPage(appRef: $appRef, parentTaskRef: $parentTaskRef, unresolvedFindings: true, limit: $limit, offset: $offset) {
+    # @genqlient(pointer: true)
     hasMore
     items {
       id
       handle
-      result { findings(limit: 0) { total } }
-      findingDispositions(limit: 0) { total }
+      result {
+        findings(limit: 0) {
+          # @genqlient(pointer: true)
+          total
+        }
+      }
+      findingDispositions(limit: 0) {
+        # @genqlient(pointer: true)
+        total
+      }
     }
   }
 }

@@ -25,5 +25,5 @@ tasks), the line says the findings could not be counted, and no number is printe
 
 `count` is `null`, `tasks` is `[]` and `unavailable` holds the reason when the count could not be read.
 
-A READY answer now costs two or more requests instead of one. The hidden `hadron team pr` alias
+A READY answer now costs three or more requests instead of one. The hidden `hadron team pr` alias
 behaves the same way.
