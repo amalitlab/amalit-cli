@@ -51,8 +51,11 @@ func Normalize(s string) string { return jsSpaceRun.ReplaceAllString(s, "") }
 
 func indent(s string) int { return len([]rune(leadSpace.FindString(s))) }
 
+// codexEmptyPrompt is the placeholder of an idle Codex composer.
+const codexEmptyPrompt = "Ask Codex to do anything"
+
 // codexPlaceholders is what an idle, EMPTY Codex composer shows.
-var codexPlaceholders = map[string]bool{"Ask Codex to do anything": true}
+var codexPlaceholders = map[string]bool{codexEmptyPrompt: true}
 
 // claudeModeFooter is the ONE line Claude Code draws under an empty
 // composer's box: its permission-mode line. The router required the
@@ -247,6 +250,34 @@ func PromptLineIsEmpty(lines []string, family string) bool {
 // draft check is part of the proof, never left to the caller.
 func showsTryHint(sc *Screen, family string) bool {
 	return family == "claude" && sc.Draft == "" && emptyPrompt(sc.Tail, family, claudeTryHint)
+}
+
+// EmptyProvable reports whether this screen would prove an empty composer once
+// its typed text is gone: the same proof, with the box (Claude) or the prompt
+// line (Codex) read as empty, whatever it and the draft hold now. A false means
+// that clearing the composer cannot end in a send, so no key should be spent on
+// it (cli#3897). It proves nothing about what the composer holds.
+func EmptyProvable(sc *Screen, family string) bool {
+	if !sc.usable() {
+		return false
+	}
+	lines := slices.Clone(sc.Tail)
+	switch family {
+	case "claude":
+		open, closing, ok := claudeBox(lines)
+		if !ok {
+			return false
+		}
+		lines[open+1] = "❯"
+		clear(lines[open+2 : closing])
+	case "codex":
+		at := lastPromptLine(lines)
+		if at < 0 {
+			return false
+		}
+		lines[at] = "› " + codexEmptyPrompt
+	}
+	return PromptLineIsEmpty(lines, family)
 }
 
 // emptyPrompt is PromptLineIsEmpty with the pattern Claude's first box line

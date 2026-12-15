@@ -35,12 +35,16 @@ type composer3822 struct {
 	submitted string // what a push got to the agent
 	mode      string
 	sends     []string
-	entered   bool // the submit has been made
-	unclaimed bool // no lock can be made in the worktree
+	entered   bool   // the submit has been made
+	unclaimed bool   // no lock can be made in the worktree
+	footer    string // replaces the captured frame's footer row (cli#3897)
 }
 
 func (c *composer3822) tail() []string {
 	lines := pushIdle("claude")
+	if c.footer != "" {
+		lines[len(lines)-1] = c.footer
+	}
 	if c.busy {
 		lines = append([]string{"Claude Code v2.1.303", c.submitted, "Working (1s)"}, lines[len(lines)-4:]...)
 	}
