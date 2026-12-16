@@ -583,7 +583,7 @@ func workerLookupReason(err error) string {
 	return fmt.Sprintf("the worker lookup failed (%s)", detail)
 }
 
-// lookupFailureDetail is the one bounded phrase of workerLookupReason: the server's error code, else the HTTP status, else the transport cause, else a statement that none came.
+// lookupFailureDetail is the one bounded phrase of workerLookupReason: the server's error code, else the HTTP status, else the transport cause, else that the request was canceled, that the server's error had no usable code, or that the CLI could not use the answer.
 func lookupFailureDetail(err error) string {
 	if code := api.ServerCodeOf(err); validServerCode(code) {
 		return code
