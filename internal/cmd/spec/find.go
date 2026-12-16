@@ -37,7 +37,8 @@ count: "msg:010" matches as written, but to find a literal "." or "(" escape
 it ("v1\.2").
 
 Without -m, the search covers the memory chosen by ` + "`hadron spec use`" + ` (noted
-on stderr) and, when none is chosen, every memory you can read.
+on stderr) and, when none is chosen, every memory you can read, except public
+memories you have no tie to; naming such a memory with -m still searches it.
 
 Results are filtered to spec nodes.`,
 		Example: `  hadron spec find "win back users who never engaged" -m hrn:mem:micromentor.org:platform-specs
@@ -111,7 +112,7 @@ Results are filtered to spec nodes.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to search (ID or fully-qualified URN; default: the memory from spec use, else every memory you can read)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to search (ID or fully-qualified URN; default: the memory from spec use, else every memory you can read but unrelated public ones)")
 	cmd.Flags().BoolVar(&matchExactly, "match-exactly", false, "regular-expression match over name/loc/description/tags instead of semantic search (alias: --exact)")
 	cmd.Flags().IntVar(&limit, "limit", specFindDefaultLimit, "maximum number of spec results")
 	cmd.Flags().StringArrayVar(&tags, "tag", nil, "additional tag filter (repeatable; --match-exactly only)")
