@@ -861,12 +861,12 @@ prints is the --expected-revision of the next amend, answer, retract or withdraw
 }
 
 func newCmdList(f *cmdutil.Factory) *cobra.Command {
-	var app, logRef, tier, sort, assignee, askedByWorker, askedByApp, answeredSince string
+	var app, logRef, tier, sort, assignee, askedByWorker, askedByApp, answeredSince, search string
 	var states, priorities []string
 	var awaitingMe, authorizes, answered, unassigned, askedByMe bool
 	var limit, offset int
 	cmd := &cobra.Command{
-		Use:     "list (--app <app> | --log <log> | --awaiting-me) [--answered[=false]] [--state <s>...] [--priority <p>...] [--tier <t>] [--assignee <user>] [--unassigned] [--asked-by-me] [--asked-by-worker <worker-ref>] [--asked-by-app <app-ref>] [--answered-since <time>] [--authorizes[=false]] [--sort <s>] [--limit <n>] [--offset <n>]",
+		Use:     "list (--app <app> | --log <log> | --awaiting-me) [--answered[=false]] [--state <s>...] [--priority <p>...] [--tier <t>] [--assignee <user>] [--unassigned] [--asked-by-me] [--asked-by-worker <worker-ref>] [--asked-by-app <app-ref>] [--answered-since <time>] [--authorizes[=false]] [--search <text>] [--sort <s>] [--limit <n>] [--offset <n>]",
 		Aliases: []string{"ls"},
 		Short:   "List the questions of an App or a log, or those awaiting you",
 		Long: `List the questions of one App (--app: every question in the Memories of that App
@@ -875,7 +875,8 @@ you decide across every Memory you can read. Give at least one of the three (--a
 may stand alone or sit beside --app or --log), and not --app with --log. One page per call: --limit (server default 20) and --offset page
 through; total counts every match. The server derives each state before
 filtering; a list above 5000 candidates refuses a filter
-(QUESTION_LOG_TOO_LARGE_FOR_FILTER).
+(QUESTION_LOG_TOO_LARGE_FOR_FILTER). --search is a filter too, so it does not
+get around that limit: a scope over 5000 questions is refused however few match.
 
 --app, --log and --awaiting-me are the SCOPE; everything below is a filter on it.
 Every filter is sent only when its flag was given:
@@ -891,6 +892,12 @@ Every filter is sent only when its flag was given:
   --asked-by-worker, --asked-by-app   asked by that worker or App (by id or URN)
   --answered-since     answered at or after this time (RFC 3339)
   --authorizes         keeps grant questions; --authorizes=false keeps the others
+  --search <text>      keep questions whose code or title contains the text: it
+                       matches code and title only (not backgrounds, options or
+                       answers), ignores case, and treats % and _ as plain text.
+                       Surrounding spaces are trimmed by the server, over 200
+                       characters is refused, and an empty or blank text is a
+                       usage error here (the server would read it as no search)
   --sort               PORTAL_DEFAULT (the server default), CODE, ASKED_AT_DESC,
                        ASKED_AT_ASC, PRIORITY_DESC or ANSWERED_AT_DESC
 
@@ -899,6 +906,7 @@ ASSIGNEE is the effective assignee: the explicit one, else the holder of the wor
 asked (so it can be inferred, not named by the asker), else a dash.`,
 		Example: `  hadron question list --app hrn:app:acme.com:ops --answered=false --priority HIGH,URGENT
   hadron question list --awaiting-me --json
+  hadron question list --app hrn:app:acme.com:ops --search "rotate key" --answered=false
   hadron question list --log hrn:node:acme.com:eng:questions --asked-by-me --answered-since 2026-11-01T00:00:00Z`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -921,6 +929,11 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 				if fl.Changed(b.name) && strings.TrimSpace(b.val) == "" {
 					return exitcode.Newf(exitcode.Usage, "--%s is empty: give an id", b.name)
 				}
+			}
+			if fl.Changed("search") && strings.TrimSpace(search) == "" {
+				// The server reads empty or blank as "no search": an empty shell
+				// variable would list everything. The length is the server's to judge.
+				return exitcode.Newf(exitcode.Usage, "--search is empty: give the text to look for in a code or title")
 			}
 			var sinceVar *string
 			if fl.Changed("answered-since") {
@@ -963,24 +976,57 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.Questions(cmd.Context(), client,
-				optString(cmd, "app", app), optString(cmd, "log", logRef),
-				boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
-				sinceVar, boolFlag("asked-by-me", &askedByMe),
-				optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
-				optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
-				stateVals, tierPtr, priorityVals, sortPtr, intFlag("limit", &limit), intFlag("offset", &offset))
-			if err != nil {
-				return api.MapError(err)
-			}
-			if resp.Questions == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no question page")
-			}
-			page := questionPageDTO{Total: resp.Questions.Total, Items: []questionDTO{}}
-			for _, it := range resp.Questions.Items {
-				if it != nil {
-					page.Items = append(page.Items, questionFrom(&it.QuestionFields))
+			// Without --search the plain Questions document goes out: it does not
+			// name `search`, so a server that lacks the argument still lists (#3989).
+			var total int
+			var found []*gen.QuestionFields
+			if fl.Changed("search") {
+				resp, err := gen.QuestionsSearch(cmd.Context(), client, search,
+					optString(cmd, "app", app), optString(cmd, "log", logRef),
+					boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
+					sinceVar, boolFlag("asked-by-me", &askedByMe),
+					optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
+					optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
+					stateVals, tierPtr, priorityVals, sortPtr, intFlag("limit", &limit), intFlag("offset", &offset))
+				if err != nil {
+					if api.IsUnknownGraphQLArgument(err, "search", "Query.questions") {
+						return exitcode.Newf(exitcode.Usage, "this server does not support --search on question list (its questions query has no search argument); upgrade the server or list without --search")
+					}
+					return api.MapError(err)
 				}
+				if resp.Questions == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no question page")
+				}
+				total = resp.Questions.Total
+				for _, it := range resp.Questions.Items {
+					if it != nil {
+						found = append(found, &it.QuestionFields)
+					}
+				}
+			} else {
+				resp, err := gen.Questions(cmd.Context(), client,
+					optString(cmd, "app", app), optString(cmd, "log", logRef),
+					boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
+					sinceVar, boolFlag("asked-by-me", &askedByMe),
+					optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
+					optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
+					stateVals, tierPtr, priorityVals, sortPtr, intFlag("limit", &limit), intFlag("offset", &offset))
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp.Questions == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no question page")
+				}
+				total = resp.Questions.Total
+				for _, it := range resp.Questions.Items {
+					if it != nil {
+						found = append(found, &it.QuestionFields)
+					}
+				}
+			}
+			page := questionPageDTO{Total: total, Items: []questionDTO{}}
+			for _, qf := range found {
+				page.Items = append(page.Items, questionFrom(qf))
 			}
 			return output.Write(f.IOStreams, f.JSON, page, func(w io.Writer) error {
 				t := output.NewTable(w, "CODE", "STATE", "PRIORITY", "TIER", "ASSIGNEE", "REV", "TITLE")
@@ -1017,6 +1063,7 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 	fl.StringVar(&askedByApp, "asked-by-app", "", "keep the questions this App asked, by id or URN")
 	fl.StringVar(&answeredSince, "answered-since", "", "keep questions answered at or after this time (RFC 3339)")
 	fl.BoolVar(&authorizes, "authorizes", false, "keep grant questions (=false keeps the others)")
+	fl.StringVar(&search, "search", "", "keep questions whose code or title contains this text (case-insensitive; % and _ are plain text)")
 	fl.StringVar(&sort, "sort", "", "PORTAL_DEFAULT, CODE, ASKED_AT_DESC, ASKED_AT_ASC, PRIORITY_DESC or ANSWERED_AT_DESC")
 	fl.IntVar(&limit, "limit", 0, "page size (server default 20)")
 	fl.IntVar(&offset, "offset", 0, "skip this many matches")
