@@ -1,0 +1,374 @@
+# #3986 (hadron-server#2753, cor:api:120:05): the task-list readers that follow the
+# server's cursor. Each document is its twin in agenttasks.graphql plus `after` and
+# `nextCursor`, and the twins stay as they are: an older server rejects a document
+# that names the new argument or field, so `team task list` tries these first and
+# falls back to the twin on exactly that rejection (api.IsAgentTasksCursorUnsupported).
+# `after` is never sent with `offset`, nor with a limit of 0 or less: the command
+# refuses both before any request.
+
+query AgentTaskListCursor(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $assignee: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $owner: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $parentTaskId: ID
+  # @genqlient(omitempty: true)
+  $queued: Boolean
+  # @genqlient(omitempty: true)
+  $rootsOnly: Boolean
+  # @genqlient(omitempty: true)
+  $status: [AgentTaskStatus!]
+  # @genqlient(omitempty: true)
+  $tag: String
+) {
+  agentTasksPage(
+    appRef: $appRef
+    after: $after
+    assignee: $assignee
+    limit: $limit
+    offset: $offset
+    owner: $owner
+    parentTaskRef: $parentTaskId
+    queued: $queued
+    rootsOnly: $rootsOnly
+    status: $status
+    tag: $tag
+  ) {
+    items {
+      ...AgentTaskFields
+    }
+    total
+    hasMore
+    nextCursor
+  }
+}
+
+query AgentTaskListTextCursor(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $assignee: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $owner: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $parentTaskId: ID
+  # @genqlient(omitempty: true)
+  $queued: Boolean
+  # @genqlient(omitempty: true)
+  $rootsOnly: Boolean
+  # @genqlient(omitempty: true)
+  $status: [AgentTaskStatus!]
+  # @genqlient(omitempty: true)
+  $tag: String
+  # @genqlient(omitempty: true)
+  $text: String
+) {
+  agentTasksPage(
+    appRef: $appRef
+    after: $after
+    assignee: $assignee
+    limit: $limit
+    offset: $offset
+    owner: $owner
+    parentTaskRef: $parentTaskId
+    queued: $queued
+    rootsOnly: $rootsOnly
+    status: $status
+    tag: $tag
+    text: $text
+  ) {
+    items {
+      ...AgentTaskFields
+    }
+    total
+    hasMore
+    nextCursor
+  }
+}
+
+# @genqlient(for: "AgentTaskReferenceFilter.kind", omitempty: true)
+query AgentTaskListFilteredCursor(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $assignee: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $createdAfter: DateTime
+  # @genqlient(omitempty: true)
+  $createdBefore: DateTime
+  # @genqlient(omitempty: true)
+  $finishedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $finishedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $matchFailed: Boolean
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $overdue: Boolean
+  # @genqlient(omitempty: true)
+  $owner: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $parentTaskId: ID
+  # @genqlient(omitempty: true)
+  $queued: Boolean
+  # @genqlient(omitempty: true)
+  $rootsOnly: Boolean
+  # @genqlient(omitempty: true)
+  $reference: AgentTaskReferenceFilter
+  # @genqlient(omitempty: true)
+  $source: String
+  # cli#1524 C1 (V46), cli#2264: the exact externalId, how a caller finds the holder after TASK_EXTERNAL_ID_TAKEN. It can match several tasks (at most one ACTIVE plus finished or cancelled history, newest first). With status [BACKLOG, PENDING, STARTED] and no other filter, in the App of the refused create, this is the live-holder lookup (empty = no active match under those filters).
+  # @genqlient(omitempty: true)
+  $externalId: String
+  # @genqlient(omitempty: true)
+  $startedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $startedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $status: [AgentTaskStatus!]
+  # @genqlient(omitempty: true)
+  $tag: String
+  # @genqlient(omitempty: true)
+  $tagsAll: [String!]
+  # @genqlient(omitempty: true)
+  $tagsAny: [String!]
+  # @genqlient(omitempty: true)
+  $text: String
+) {
+  agentTasksPage(
+    appRef: $appRef
+    after: $after
+    assignee: $assignee
+    createdAfter: $createdAfter
+    createdBefore: $createdBefore
+    finishedAfter: $finishedAfter
+    finishedBefore: $finishedBefore
+    matchFailed: $matchFailed
+    limit: $limit
+    offset: $offset
+    overdue: $overdue
+    owner: $owner
+    parentTaskRef: $parentTaskId
+    queued: $queued
+    reference: $reference
+    rootsOnly: $rootsOnly
+    source: $source
+    externalId: $externalId
+    startedAfter: $startedAfter
+    startedBefore: $startedBefore
+    status: $status
+    tag: $tag
+    tagsAll: $tagsAll
+    tagsAny: $tagsAny
+    text: $text
+  ) {
+    items {
+      ...AgentTaskFields
+    }
+    total
+    hasMore
+    nextCursor
+  }
+}
+
+query AgentTaskListUnresolvedCursor(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $unresolvedFindings: Boolean
+  # @genqlient(omitempty: true)
+  $assignee: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $createdAfter: DateTime
+  # @genqlient(omitempty: true)
+  $createdBefore: DateTime
+  # @genqlient(omitempty: true)
+  $finishedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $finishedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $matchFailed: Boolean
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $overdue: Boolean
+  # @genqlient(omitempty: true)
+  $owner: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $parentTaskId: ID
+  # @genqlient(omitempty: true)
+  $queued: Boolean
+  # @genqlient(omitempty: true)
+  $rootsOnly: Boolean
+  # @genqlient(omitempty: true)
+  $reference: AgentTaskReferenceFilter
+  # @genqlient(omitempty: true)
+  $source: String
+  # cli#1524 C1 (V46), cli#2264: the exact externalId. It can match several tasks. This variant lists FINISHED tasks with undisposed findings only, so it is not the live-holder lookup and cannot find an active holder.
+  # @genqlient(omitempty: true)
+  $externalId: String
+  # @genqlient(omitempty: true)
+  $startedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $startedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $status: [AgentTaskStatus!]
+  # @genqlient(omitempty: true)
+  $tag: String
+  # @genqlient(omitempty: true)
+  $tagsAll: [String!]
+  # @genqlient(omitempty: true)
+  $tagsAny: [String!]
+  # @genqlient(omitempty: true)
+  $text: String
+) {
+  agentTasksPage(
+    appRef: $appRef
+    after: $after
+    unresolvedFindings: $unresolvedFindings
+    assignee: $assignee
+    createdAfter: $createdAfter
+    createdBefore: $createdBefore
+    finishedAfter: $finishedAfter
+    finishedBefore: $finishedBefore
+    matchFailed: $matchFailed
+    limit: $limit
+    offset: $offset
+    overdue: $overdue
+    owner: $owner
+    parentTaskRef: $parentTaskId
+    queued: $queued
+    reference: $reference
+    rootsOnly: $rootsOnly
+    source: $source
+    externalId: $externalId
+    startedAfter: $startedAfter
+    startedBefore: $startedBefore
+    status: $status
+    tag: $tag
+    tagsAll: $tagsAll
+    tagsAny: $tagsAny
+    text: $text
+  ) {
+    items {
+      ...AgentTaskFields
+    }
+    total
+    hasMore
+    nextCursor
+  }
+}
+
+query AgentTaskListCreatorCursor(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $unresolvedFindings: Boolean
+  # @genqlient(omitempty: true)
+  $assignee: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $createdAfter: DateTime
+  # @genqlient(omitempty: true)
+  $createdBefore: DateTime
+  # @genqlient(omitempty: true)
+  $finishedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $finishedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $matchFailed: Boolean
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $overdue: Boolean
+  # @genqlient(omitempty: true)
+  $owner: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $parentTaskId: ID
+  # @genqlient(omitempty: true)
+  $queued: Boolean
+  # @genqlient(omitempty: true)
+  $rootsOnly: Boolean
+  # @genqlient(omitempty: true)
+  $reference: AgentTaskReferenceFilter
+  # @genqlient(omitempty: true)
+  $source: String
+  # cli#1524 C1 (V46), cli#2264: the exact externalId. It can match several tasks. This variant is narrowed to one creator, so it is not the live-holder lookup: another creator's active task is hidden.
+  # @genqlient(omitempty: true)
+  $externalId: String
+  # @genqlient(omitempty: true)
+  $startedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $startedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $status: [AgentTaskStatus!]
+  # @genqlient(omitempty: true)
+  $tag: String
+  # @genqlient(omitempty: true)
+  $tagsAll: [String!]
+  # @genqlient(omitempty: true)
+  $tagsAny: [String!]
+  # @genqlient(omitempty: true)
+  $text: String
+  # @genqlient(omitempty: true)
+  $creator: AgentTaskPartyInput
+) {
+  agentTasksPage(
+    appRef: $appRef
+    after: $after
+    creator: $creator
+    unresolvedFindings: $unresolvedFindings
+    assignee: $assignee
+    createdAfter: $createdAfter
+    createdBefore: $createdBefore
+    finishedAfter: $finishedAfter
+    finishedBefore: $finishedBefore
+    matchFailed: $matchFailed
+    limit: $limit
+    offset: $offset
+    overdue: $overdue
+    owner: $owner
+    parentTaskRef: $parentTaskId
+    queued: $queued
+    reference: $reference
+    rootsOnly: $rootsOnly
+    source: $source
+    externalId: $externalId
+    startedAfter: $startedAfter
+    startedBefore: $startedBefore
+    status: $status
+    tag: $tag
+    tagsAll: $tagsAll
+    tagsAny: $tagsAny
+    text: $text
+  ) {
+    items {
+      ...AgentTaskFields
+    }
+    total
+    hasMore
+    nextCursor
+  }
+}
