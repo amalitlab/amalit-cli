@@ -686,8 +686,8 @@ section between the markers.
 | `team usage collect` |  |  | y | #1054 | 8c7ed0cd3468 |  | unread |  |
 | `team usage install` |  |  | y | #1054 | 7bf5d0e56bdc | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team usage owner` |  |  | y | #1054 | 45444542043d |  | unread |  |
-| `team usage owner clear` |  |  | y | #1054 | f807942dc1fc |  | unread |  |
-| `team usage owner set` |  |  | y | #1054 | 5807cfe546cc |  | unread |  |
+| `team usage owner clear` |  |  | y | #1054 | 2ae1d5aece7f |  | unread |  |
+| `team usage owner set` |  |  | y | #1054 | 489339115af5 |  | unread |  |
 | `team usage project` |  |  | y | #1054 | 99e654b36799 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team usage show` |  |  | y | #1054 | 149c0d5e5557 |  | unread |  |
 | `team usage status` |  |  | y | #1054 | bf15aac44c75 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
