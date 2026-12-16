@@ -77,16 +77,16 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var claim *gen.ActInstructionInput
-			var snap instructionSnapshot
 			if cmd.Flags().Changed("instruction") {
 				c, err := parseInstruction(instructionRaw)
 				if err != nil {
 					return err
 				}
 				claim = c
-				// Before the first lookup: a rebind during it is refused.
-				snap = snapshotForInstruction(cmd.Context())
 			}
+			// Before the first lookup: a rebind during it, or while the prompt
+			// waits, is refused.
+			snap := snapshotForInstruction(cmd.Context())
 			w, err := workerForArg(cmd, f, args[0])
 			if err != nil {
 				return err
@@ -96,35 +96,19 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 				return err
 			}
 
-			// route is who the rename is sent as. It is resolved before the
-			// counts are read, so a binding that can't carry the edit refuses
-			// first, and again after the prompt, so a rebind during it does too.
-			route := func() (context.Context, string, error) {
-				ctx := cmd.Context()
-				var session string
-				if claim == nil {
-					s, err := signingSession(ctx, f)
-					if err != nil {
-						return nil, "", err
-					}
-					session = s
-				} else {
-					s, why, err := instructedSession(ctx, f, snap, w.AppId)
-					if err != nil {
-						return nil, "", err
-					}
-					if why != "" {
-						return nil, "", instructionRefusal(snap, why)
-					}
-					session = s
+			// route is the session the rename goes out through ("" from an
+			// unbound shell). It is checked before the counts are read, so a
+			// binding that can't carry the rename refuses first, and again
+			// after the prompt.
+			route := func() (string, error) {
+				session, why, err := instructedSession(cmd.Context(), f, snap, w.AppId)
+				if err == nil && why != "" {
+					err = exitcode.Newf(exitcode.Usage, "this worktree has a session binding, but %s, so the rename can't go out through it; nothing was written. Run it from an unbound shell as yourself, or in a worktree bound to a worker of the target's App", why)
 				}
-				if session != "" {
-					ctx = api.WithSession(ctx, session)
-				}
-				return ctx, session, nil
+				return session, err
 			}
 
-			if _, _, err := route(); err != nil {
+			if _, err := route(); err != nil {
 				return err
 			}
 			// A lookup like the others: it carries no session.
@@ -139,12 +123,14 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 				return err
 			}
 
-			ctx, session, err := route()
+			session, err := route()
 			if err != nil {
 				return err
 			}
-			if claim != nil && session != "" {
+			ctx := cmd.Context()
+			if session != "" {
 				noteEndedBinding(ctx, snap.b)
+				ctx = api.WithSession(ctx, session)
 			}
 			var renamed *gen.WorkerFields
 			if claim == nil {

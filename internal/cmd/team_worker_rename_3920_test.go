@@ -250,3 +250,26 @@ func TestWorkerHelpNoLongerDeniesRename3920(t *testing.T) {
 		}
 	}
 }
+
+// A binding for another App can't carry the rename, with or without a claim.
+func TestWorkerRenameOtherAppBindingRefuses3920(t *testing.T) {
+	calls, run := run1592{bound: true, response: responses3920(), mutate: func(b map[string]any) { b["appId"] = otherApp1592 }}.
+		exec(t, renameArgs3920("--yes")...)
+	if exitOf(run.err) != exitcode.Usage || !strings.Contains(run.all(), "nothing was written") {
+		t.Fatalf("%s", run.all())
+	}
+	wantNoRename3920(t, calls)
+}
+
+// A rebind while the counts are read is refused after them: nothing is written.
+func TestWorkerRenameRebindBeforeTheWriteRefuses3920(t *testing.T) {
+	calls, run := run1592{bound: true, response: responses3920(), onOp: func(op string) {
+		if op == countsOp3920 {
+			rewriteBinding1592(t, func(b map[string]any) { b["sessionId"] = "successor" })
+		}
+	}}.exec(t, renameArgs3920("--yes")...)
+	if exitOf(run.err) != exitcode.Usage || !strings.Contains(run.all(), "changed") {
+		t.Fatalf("%s", run.all())
+	}
+	wantNoRename3920(t, calls)
+}
