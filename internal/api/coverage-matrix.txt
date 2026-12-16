@@ -290,7 +290,7 @@ worker  command team worker get
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 393: 361 command, 14 gap, 18 excluded
+[Mutation] 396: 361 command, 18 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -321,7 +321,6 @@ assignHostWorker  command team host assign
 assignReviewSeat  command coding pr seat
 attachMemoryToApp  command memory attach
 authorizeContextResetStop  excluded host-protocol: the host-side stop authorization went with the removed reset handler (cli#3017); nothing claims or stops a reset, so the mutation is never sent
-beginAssetUpload  excluded not-a-capability: the v1 twin of beginAssetUploadV2, which `asset upload` reaches; it adds no capability
 beginAssetUploadV2  command asset upload
 beginMergeUsersConsent  gap #1304
 calendarCreateEvent  command calendar event create
@@ -336,6 +335,7 @@ changeWorkerAgent  command team worker change-agent
 claimContextReset  excluded host-protocol: claiming a reset went with the removed host-side handler (cli#3017); a collected reset op is answered FAILED instead, so the claim is never sent
 clearAgentAIConfig  command agent ai-config clear
 clearAgentTaskWaiting  gap #3916
+clearAppAIConfig  gap #4006
 clearNodeHistory  command node revision clear
 clearOwnerLimits  command billing limits clear
 cloneAgent  command agent clone
@@ -512,6 +512,7 @@ registerContextResetRecovery  excluded host-protocol: the host-side reset-recove
 registerHost  command team host run
 registerSessionCheckpoint  command team session shed
 reinstallApp  command app reinstall
+rejectAgentTask  gap #3670
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
 releaseWorker  command team worker release
@@ -530,6 +531,7 @@ reopenCommentThread  command comment resolve
 repairAgentSystemMemory  command agent repair-system-memory
 replaceSubtree  excluded deprecated: @deprecated: Retired (#454): every authorized call refuses with REPLACE_SUBTREE_RETIRED and writes nothing. Use the canonical node write mutations.
 replyToComment  command comment reply
+reportAccountLoginExpiry  gap #3753
 reportContextResetAgentStopped  excluded host-protocol: agent-stop reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no stop is reported
 reportContextResetRelaunchFailed  excluded host-protocol: relaunch-failure reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch failure is reported
 reportContextResetRelaunched  excluded host-protocol: relaunch reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch is reported
@@ -569,6 +571,7 @@ searchReplaceInNodes  command replace text
 searchReplaceInSpecNodes  command spec replace
 sendChatMessage  gap #64
 sendContactMessage  excluded not-a-capability: a public website form (waiting list, contact), not a platform capability
+setAccountOwner  gap #3962
 setAgentAssetUploadEnabled  command app asset-upload enable
 setAgentBase  command agent set-base
 setAgentBootPrompt  command agent set-boot-prompt
@@ -685,7 +688,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 51: 33 gap, 18 excluded
+[Arguments] 52: 34 gap, 18 excluded
 Mutation.createAgent(waitingTaskWeight)  gap #3894
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -713,6 +716,7 @@ Mutation.retireSpec(input.authoredWith.reason)  gap #3980
 Mutation.searchReplaceInNodes(input.authoredWith.reason)  gap #3980
 Mutation.searchReplaceInSpecNodes(input.authoredWith.reason)  gap #3980
 Mutation.setAgentTaskStallSchedule(input.waitingMaxMinutes)  gap #3916
+Mutation.setAppDeliverySettings(input.wakeCeilingAlarmSeconds)  gap #4007
 Mutation.updateAgent(waitingTaskWeight)  gap #3894
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
