@@ -3,6 +3,9 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -334,5 +337,131 @@ func TestTaskMineStaysOnTheOffsetDocument3986(t *testing.T) {
 	}
 	if c := taskListCall(t, calls); strings.Contains(c.Query, "nextCursor") || strings.Contains(c.Query, "after") {
 		t.Fatalf("the offset document never names the cursor: %s", c.Query)
+	}
+}
+
+// ---- review round 1 (Jill, BLIND) ----------------------------------------
+
+// The --team view walks every page, so it follows the cursor: a list that changes
+// between pages must not skip or repeat a task.
+func TestTeamViewWalksTheCursor3986(t *testing.T) {
+	r := taskResponses()
+	r["TeamReportingLines"] = r["TeamRoster"]
+	r["AgentTaskListCursor"] = cursorPage3986(taskWithID2734("v1"), 2, true, "P2")
+	seen := 0
+	stage := func(op string) {
+		if op != "AgentTaskListCursor" {
+			return
+		}
+		if seen++; seen == 2 {
+			setAttnResponse(r, "AgentTaskListCursor", cursorPage3986(taskWithID2734("v2"), 2, false, ""))
+		}
+	}
+	calls, out, _, err := runTeamTaskStaged2734(t, r, stage, "team", "task", "list", "--team")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reads []attnCall
+	for _, c := range *calls {
+		if strings.HasPrefix(c.RawOp, "AgentTaskList") {
+			reads = append(reads, c)
+		}
+	}
+	if len(reads) != 2 || reads[0].RawOp != "AgentTaskListCursor" || reads[1].RawOp != "AgentTaskListCursor" {
+		t.Fatalf("two cursor reads: %+v", reads)
+	}
+	if reads[1].Vars["after"] != "P2" {
+		t.Fatalf("page 2 continues from the cursor: %v", reads[1].Vars)
+	}
+	if _, has := reads[1].Vars["offset"]; has {
+		t.Fatalf("no offset beside the cursor: %v", reads[1].Vars)
+	}
+	if n := strings.Count(out, "Fix the flaky CI build"); n != 2 {
+		t.Fatalf("both tasks render once: %d: %s", n, out)
+	}
+}
+
+// A server that hands the same cursor back would loop: refused.
+func TestTeamViewRefusesARepeatedCursor3986(t *testing.T) {
+	r := taskResponses()
+	r["TeamReportingLines"] = r["TeamRoster"]
+	pages := 0
+	stage := func(op string) {
+		if op != "AgentTaskListCursor" {
+			return
+		}
+		pages++
+		setAttnResponse(r, "AgentTaskListCursor", cursorPage3986(taskWithID2734(fmt.Sprintf("w%d", pages)), 9, true, "SAME"))
+	}
+	_, _, _, err := runTeamTaskStaged2734(t, r, stage, "team", "task", "list", "--team")
+	if err == nil || !strings.Contains(err.Error(), "did not advance") || pages != 2 {
+		t.Fatalf("a repeated cursor is refused at once: %v after %d pages", err, pages)
+	}
+}
+
+// nextCursor null means no task remains, so hasMore with none is not trustworthy:
+// printing an --offset from it would send the reader back to the start.
+func TestTaskListRefusesHasMoreWithoutACursor3986(t *testing.T) {
+	for name, page := range map[string]string{
+		"null":  cursorPage3986(taskFieldsJSON, 5, true, ""),
+		"empty": `{"data":{"agentTasksPage":{"items":[` + taskFieldsJSON + `],"total":5,"hasMore":true,"nextCursor":""}}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := taskResponses()
+			r["AgentTaskListCursor"] = page
+			res := runTeamTaskFactory(t, r, "team", "task", "list", "--after", "C")
+			if res.Err == nil || exitOf(res.Err) != exitcode.Error || !strings.Contains(res.Err.Error(), "cursor") {
+				t.Fatalf("malformed: %v", res.Err)
+			}
+			if res.Out.Len() != 0 {
+				t.Fatalf("nothing printed: %q", res.Out.String())
+			}
+		})
+	}
+}
+
+// An older server may refuse something else in the same document. Validation is
+// before execution, so the offset twin answers for itself.
+func TestTaskListFallsBackWhenTheOldServerRefusesMoreThanTheCursor3986(t *testing.T) {
+	r := taskResponses()
+	r["AgentTaskListCursor"] = strings.TrimSuffix(cursorOld3986, "]}") + `,{"message":"Unknown argument \"text\" on field \"Query.agentTasksPage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	calls, _, err := runTeamTask(t, r, "team", "task", "list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listCalls3986(t, calls, "AgentTaskList")
+}
+
+// Many servers answer a validation error with HTTP 400; the fallback must fire there too.
+func TestTaskListFallsBackOnAnHTTP400Rejection3986(t *testing.T) {
+	writeTeamBinding(t)
+	responses := taskResponses()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			OperationName string `json:"operationName"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		w.Header().Set("Content-Type", "application/json")
+		if body.OperationName == "AgentTaskListCursor" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, cursorOld3986)
+			return
+		}
+		resp, ok := responses[body.OperationName]
+		if !ok {
+			resp = `{"errors":[{"message":"unstaged","extensions":{"code":"NOT_FOUND"}}]}`
+		}
+		_, _ = io.WriteString(w, resp)
+	}))
+	t.Cleanup(srv.Close)
+	setTeamBindingServer(t, srv.URL)
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"--server", srv.URL, "team", "task", "list"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Fix the flaky CI build") {
+		t.Fatalf("the offset twin's page: %q", out.String())
 	}
 }
