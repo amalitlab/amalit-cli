@@ -28882,6 +28882,35 @@ type AppScopeAgentNameResponse struct {
 // GetAgent returns AppScopeAgentNameResponse.Agent, and is useful for accessing the field via an interface.
 func (v *AppScopeAgentNameResponse) GetAgent() *AppScopeAgentNameAgent { return v.Agent }
 
+// AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer includes the requested fields of the GraphQL type AppSecurityReviewer.
+// The GraphQL type's documentation follows.
+//
+// A person the App's managers named to read its personal-data access record.
+type AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer struct {
+	UserId string `json:"userId"`
+	Name   string `json:"name"`
+}
+
+// GetUserId returns AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer.UserId, and is useful for accessing the field via an interface.
+func (v *AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer) GetUserId() string {
+	return v.UserId
+}
+
+// GetName returns AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer.Name, and is useful for accessing the field via an interface.
+func (v *AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer) GetName() string { return v.Name }
+
+// AppSecurityReviewersResponse is returned by AppSecurityReviewers on success.
+type AppSecurityReviewersResponse struct {
+	// The people named to read the App's personal-data access record and still eligible to. For whoever manages the App, as a
+	// person. At most 20.
+	AppSecurityReviewers []*AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer `json:"appSecurityReviewers"`
+}
+
+// GetAppSecurityReviewers returns AppSecurityReviewersResponse.AppSecurityReviewers, and is useful for accessing the field via an interface.
+func (v *AppSecurityReviewersResponse) GetAppSecurityReviewers() []*AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer {
+	return v.AppSecurityReviewers
+}
+
 // #4490: where an App stands for the caller on joining it themselves (joinApp). OPEN: joinApp would accept the caller as the
 // role in AppSelfJoin.role. CLOSED: it would refuse (the App has not opted in, is uninstalled, or has nothing installed).
 // MEMBER: the caller is already a member, whatever the App's policy says.
@@ -86425,6 +86454,18 @@ type PasskeyRevokeUrlServerInfo struct {
 // GetPasskeyRevokeUrl returns PasskeyRevokeUrlServerInfo.PasskeyRevokeUrl, and is useful for accessing the field via an interface.
 func (v *PasskeyRevokeUrlServerInfo) GetPasskeyRevokeUrl() string { return v.PasskeyRevokeUrl }
 
+type PiiAccessActorKind string
+
+const (
+	PiiAccessActorKindPerson PiiAccessActorKind = "PERSON"
+	PiiAccessActorKindWorker PiiAccessActorKind = "WORKER"
+)
+
+var AllPiiAccessActorKind = []PiiAccessActorKind{
+	PiiAccessActorKindPerson,
+	PiiAccessActorKindWorker,
+}
+
 // One entry for an App's personal-data access record. It carries no actor and no time (the server sets both), no outcome, and
 // never content: no file text, no tool argument beyond the path, no prompt. A field that is too long is refused, never cut.
 type PiiAccessEntryInput struct {
@@ -86488,6 +86529,18 @@ var AllPiiAccessEntryKind = []PiiAccessEntryKind{
 	PiiAccessEntryKindGap,
 }
 
+type PiiAccessListEntryInput struct {
+	Kind PiiAccessListEntryKind `json:"kind"`
+	// At most 1024 characters for PATH, 128 for TOOL. Stored as given.
+	Pattern string `json:"pattern"`
+}
+
+// GetKind returns PiiAccessListEntryInput.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessListEntryInput) GetKind() PiiAccessListEntryKind { return v.Kind }
+
+// GetPattern returns PiiAccessListEntryInput.Pattern, and is useful for accessing the field via an interface.
+func (v *PiiAccessListEntryInput) GetPattern() string { return v.Pattern }
+
 // What an entry of an App's personal-data list watches: a path pattern or one tool.
 type PiiAccessListEntryKind string
 
@@ -86501,6 +86554,201 @@ const (
 var AllPiiAccessListEntryKind = []PiiAccessListEntryKind{
 	PiiAccessListEntryKindPath,
 	PiiAccessListEntryKindTool,
+}
+
+type PiiAccessRecordKind string
+
+const (
+	PiiAccessRecordKindAccess PiiAccessRecordKind = "ACCESS"
+	PiiAccessRecordKindGap    PiiAccessRecordKind = "GAP"
+	// The App's list was replaced. entries holds the whole new list.
+	PiiAccessRecordKindListChange PiiAccessRecordKind = "LIST_CHANGE"
+	// The App's security reviewers were replaced. reviewerUserIds holds the whole new set.
+	PiiAccessRecordKindReviewersChange PiiAccessRecordKind = "REVIEWERS_CHANGE"
+)
+
+var AllPiiAccessRecordKind = []PiiAccessRecordKind{
+	PiiAccessRecordKindAccess,
+	PiiAccessRecordKindGap,
+	PiiAccessRecordKindListChange,
+	PiiAccessRecordKindReviewersChange,
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage includes the requested fields of the GraphQL type PiiAccessRecordsPage.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage struct {
+	// Whether older rows remain past this page.
+	HasMore bool `json:"hasMore"`
+	// Pass as after for the next page. Null on an empty page.
+	EndCursor *string                                                                     `json:"endCursor"`
+	Items     []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord `json:"items"`
+}
+
+// GetHasMore returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage.HasMore, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage) GetHasMore() bool { return v.HasMore }
+
+// GetEndCursor returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage.EndCursor, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage) GetEndCursor() *string {
+	return v.EndCursor
+}
+
+// GetItems returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage.Items, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage) GetItems() []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord {
+	return v.Items
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord includes the requested fields of the GraphQL type PiiAccessRecord.
+// The GraphQL type's documentation follows.
+//
+// One row of an App's personal-data access record. Never changed, and deleted 13 months after recordedAt.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord struct {
+	Id         string                                                                                       `json:"id"`
+	Kind       PiiAccessRecordKind                                                                          `json:"kind"`
+	RecordedAt string                                                                                       `json:"recordedAt"`
+	Actor      *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor `json:"actor"`
+	ToolName   *string                                                                                      `json:"toolName"`
+	Harness    *string                                                                                      `json:"harness"`
+	Path       *string                                                                                      `json:"path"`
+	// The worker session, when the actor is a worker.
+	SessionId       *string                                                                                              `json:"sessionId"`
+	ListRevision    *int                                                                                                 `json:"listRevision"`
+	MissedCount     *int                                                                                                 `json:"missedCount"`
+	GapFirstAt      *string                                                                                              `json:"gapFirstAt"`
+	GapLastAt       *string                                                                                              `json:"gapLastAt"`
+	Entries         []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry `json:"entries"`
+	ReviewerUserIds []string                                                                                             `json:"reviewerUserIds"`
+}
+
+// GetId returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Id, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetId() string {
+	return v.Id
+}
+
+// GetKind returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetKind() PiiAccessRecordKind {
+	return v.Kind
+}
+
+// GetRecordedAt returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.RecordedAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetRecordedAt() string {
+	return v.RecordedAt
+}
+
+// GetActor returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Actor, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetActor() *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor {
+	return v.Actor
+}
+
+// GetToolName returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.ToolName, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetToolName() *string {
+	return v.ToolName
+}
+
+// GetHarness returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Harness, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetHarness() *string {
+	return v.Harness
+}
+
+// GetPath returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Path, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetPath() *string {
+	return v.Path
+}
+
+// GetSessionId returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.SessionId, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetSessionId() *string {
+	return v.SessionId
+}
+
+// GetListRevision returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.ListRevision, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetListRevision() *int {
+	return v.ListRevision
+}
+
+// GetMissedCount returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.MissedCount, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetMissedCount() *int {
+	return v.MissedCount
+}
+
+// GetGapFirstAt returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.GapFirstAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetGapFirstAt() *string {
+	return v.GapFirstAt
+}
+
+// GetGapLastAt returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.GapLastAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetGapLastAt() *string {
+	return v.GapLastAt
+}
+
+// GetEntries returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Entries, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetEntries() []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry {
+	return v.Entries
+}
+
+// GetReviewerUserIds returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.ReviewerUserIds, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetReviewerUserIds() []string {
+	return v.ReviewerUserIds
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor includes the requested fields of the GraphQL type PiiAccessActor.
+// The GraphQL type's documentation follows.
+//
+// Who a record names. An account or worker that no longer exists keeps its id and shows no name.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor struct {
+	Id     string             `json:"id"`
+	Kind   PiiAccessActorKind `json:"kind"`
+	Name   *string            `json:"name"`
+	Erased bool               `json:"erased"`
+}
+
+// GetId returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Id, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetId() string {
+	return v.Id
+}
+
+// GetKind returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetKind() PiiAccessActorKind {
+	return v.Kind
+}
+
+// GetName returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Name, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetName() *string {
+	return v.Name
+}
+
+// GetErased returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Erased, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetErased() bool {
+	return v.Erased
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry includes the requested fields of the GraphQL type PiiAccessListEntry.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry struct {
+	Kind    PiiAccessListEntryKind `json:"kind"`
+	Pattern string                 `json:"pattern"`
+}
+
+// GetKind returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry) GetKind() PiiAccessListEntryKind {
+	return v.Kind
+}
+
+// GetPattern returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry.Pattern, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry) GetPattern() string {
+	return v.Pattern
+}
+
+// PiiAccessRecordsResponse is returned by PiiAccessRecords on success.
+type PiiAccessRecordsResponse struct {
+	// An App's personal-data access record, newest first. For whoever manages the App and its named security reviewers, each as
+	// a person; never a worker session, an App key, a run or an impersonated session, and not a person merely because the record
+	// names them. Everyone else gets APP_NOT_FOUND. Default 20, at most 200; pass endCursor as after for the next page.
+	// An append still being written while the pages are read can land above a cursor already passed, and the later pages then
+	// leave it out, like one written after the read began. So a complete audit starts again from the top, and the newest entry
+	// seen is not a mark that everything before it has been read.
+	PiiAccessRecords *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage `json:"piiAccessRecords"`
+}
+
+// GetPiiAccessRecords returns PiiAccessRecordsResponse.PiiAccessRecords, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsResponse) GetPiiAccessRecords() *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage {
+	return v.PiiAccessRecords
 }
 
 // PlanNodeMovePlanNodeMoveNodeMovePlan includes the requested fields of the GraphQL type NodeMovePlan.
@@ -106190,6 +106438,59 @@ func (v *SetAppModelGroupSetAppModelGroup) GetPatterns() []string { return v.Pat
 // GetUpdatedAt returns SetAppModelGroupSetAppModelGroup.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *SetAppModelGroupSetAppModelGroup) GetUpdatedAt() string { return v.UpdatedAt }
 
+// SetAppPiiAccessListResponse is returned by SetAppPiiAccessList on success.
+type SetAppPiiAccessListResponse struct {
+	// Replace the whole list of personal-data paths and tools the App watches. For whoever manages the App, as a person; anyone
+	// else gets APP_NOT_FOUND. From 1 to 200 entries, 32768 characters of patterns together: PII_ACCESS_LIST_EMPTY,
+	// PII_ACCESS_LIST_TOO_LARGE, or PII_ACCESS_PATTERN_INVALID for an entry that is not in the pattern syntax. Each replace moves
+	// the revision and is itself a row of the record.
+	SetAppPiiAccessList *SetAppPiiAccessListSetAppPiiAccessList `json:"setAppPiiAccessList"`
+}
+
+// GetSetAppPiiAccessList returns SetAppPiiAccessListResponse.SetAppPiiAccessList, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListResponse) GetSetAppPiiAccessList() *SetAppPiiAccessListSetAppPiiAccessList {
+	return v.SetAppPiiAccessList
+}
+
+// SetAppPiiAccessListSetAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
+// The GraphQL type's documentation follows.
+//
+// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// and no entries, and its hooks record nothing.
+type SetAppPiiAccessListSetAppPiiAccessList struct {
+	AppId string `json:"appId"`
+	// Goes up by one with each replace. An access entry names the revision it matched under.
+	Revision int                                                                `json:"revision"`
+	Entries  []*SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry `json:"entries"`
+}
+
+// GetAppId returns SetAppPiiAccessListSetAppPiiAccessList.AppId, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessList) GetAppId() string { return v.AppId }
+
+// GetRevision returns SetAppPiiAccessListSetAppPiiAccessList.Revision, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessList) GetRevision() int { return v.Revision }
+
+// GetEntries returns SetAppPiiAccessListSetAppPiiAccessList.Entries, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessList) GetEntries() []*SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry {
+	return v.Entries
+}
+
+// SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry includes the requested fields of the GraphQL type PiiAccessListEntry.
+type SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry struct {
+	Kind    PiiAccessListEntryKind `json:"kind"`
+	Pattern string                 `json:"pattern"`
+}
+
+// GetKind returns SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry.Kind, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry) GetKind() PiiAccessListEntryKind {
+	return v.Kind
+}
+
+// GetPattern returns SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry.Pattern, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry) GetPattern() string {
+	return v.Pattern
+}
+
 // SetAppPropertiesInstructedResponse is returned by SetAppPropertiesInstructed on success.
 type SetAppPropertiesInstructedResponse struct {
 	// #3125 S1 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20) — replace the App's properties with this JSON object; null
@@ -106315,6 +106616,39 @@ func (v *SetAppPropertiesSetAppPropertiesApp) GetPropertiesRevision() *int {
 
 // GetProperties returns SetAppPropertiesSetAppPropertiesApp.Properties, and is useful for accessing the field via an interface.
 func (v *SetAppPropertiesSetAppPropertiesApp) GetProperties() *json.RawMessage { return v.Properties }
+
+// SetAppSecurityReviewersResponse is returned by SetAppSecurityReviewers on success.
+type SetAppSecurityReviewersResponse struct {
+	// Replace the whole set of people who may read the App's personal-data access record besides its managers; an empty set
+	// names nobody. For whoever manages the App, as a person; anyone else gets APP_NOT_FOUND. At most 20, each a member of the
+	// App's organization, or the owner of a person-owned App (SECURITY_REVIEWER_NOT_ELIGIBLE). Each replace is itself a row of
+	// the record.
+	SetAppSecurityReviewers []*SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer `json:"setAppSecurityReviewers"`
+}
+
+// GetSetAppSecurityReviewers returns SetAppSecurityReviewersResponse.SetAppSecurityReviewers, and is useful for accessing the field via an interface.
+func (v *SetAppSecurityReviewersResponse) GetSetAppSecurityReviewers() []*SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer {
+	return v.SetAppSecurityReviewers
+}
+
+// SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer includes the requested fields of the GraphQL type AppSecurityReviewer.
+// The GraphQL type's documentation follows.
+//
+// A person the App's managers named to read its personal-data access record.
+type SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer struct {
+	UserId string `json:"userId"`
+	Name   string `json:"name"`
+}
+
+// GetUserId returns SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer.UserId, and is useful for accessing the field via an interface.
+func (v *SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer) GetUserId() string {
+	return v.UserId
+}
+
+// GetName returns SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer.Name, and is useful for accessing the field via an interface.
+func (v *SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer) GetName() string {
+	return v.Name
+}
 
 // SetAppSweepModeResponse is returned by SetAppSweepMode on success.
 type SetAppSweepModeResponse struct {
@@ -146990,6 +147324,14 @@ type __AppScopeAgentNameInput struct {
 // GetRef returns __AppScopeAgentNameInput.Ref, and is useful for accessing the field via an interface.
 func (v *__AppScopeAgentNameInput) GetRef() string { return v.Ref }
 
+// __AppSecurityReviewersInput is used internally by genqlient
+type __AppSecurityReviewersInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AppSecurityReviewersInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AppSecurityReviewersInput) GetAppRef() string { return v.AppRef }
+
 // __ApplyAgentTickerTemplatesInput is used internally by genqlient
 type __ApplyAgentTickerTemplatesInput struct {
 	WorkerRef string `json:"workerRef"`
@@ -153860,6 +154202,22 @@ func (v *__PRWithdrawInstructedInput) GetReceipt() *string { return v.Receipt }
 // GetInstruction returns __PRWithdrawInstructedInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__PRWithdrawInstructedInput) GetInstruction() *ActInstructionInput { return v.Instruction }
 
+// __PiiAccessRecordsInput is used internally by genqlient
+type __PiiAccessRecordsInput struct {
+	AppRef string  `json:"appRef"`
+	After  *string `json:"after,omitempty"`
+	Limit  *int    `json:"limit,omitempty"`
+}
+
+// GetAppRef returns __PiiAccessRecordsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__PiiAccessRecordsInput) GetAppRef() string { return v.AppRef }
+
+// GetAfter returns __PiiAccessRecordsInput.After, and is useful for accessing the field via an interface.
+func (v *__PiiAccessRecordsInput) GetAfter() *string { return v.After }
+
+// GetLimit returns __PiiAccessRecordsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__PiiAccessRecordsInput) GetLimit() *int { return v.Limit }
+
 // __PlanNodeMoveInput is used internally by genqlient
 type __PlanNodeMoveInput struct {
 	SourceRef       string  `json:"sourceRef"`
@@ -155636,6 +155994,18 @@ func (v *__SetAppModelGroupInstructedInput) GetInstruction() *ActInstructionInpu
 	return v.Instruction
 }
 
+// __SetAppPiiAccessListInput is used internally by genqlient
+type __SetAppPiiAccessListInput struct {
+	AppRef  string                     `json:"appRef"`
+	Entries []*PiiAccessListEntryInput `json:"entries,omitempty"`
+}
+
+// GetAppRef returns __SetAppPiiAccessListInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__SetAppPiiAccessListInput) GetAppRef() string { return v.AppRef }
+
+// GetEntries returns __SetAppPiiAccessListInput.Entries, and is useful for accessing the field via an interface.
+func (v *__SetAppPiiAccessListInput) GetEntries() []*PiiAccessListEntryInput { return v.Entries }
+
 // __SetAppPropertiesInput is used internally by genqlient
 type __SetAppPropertiesInput struct {
 	AppRef           string           `json:"appRef"`
@@ -155673,6 +156043,18 @@ func (v *__SetAppPropertiesInstructedInput) GetExpectedRevision() *int { return 
 func (v *__SetAppPropertiesInstructedInput) GetInstruction() *ActInstructionInput {
 	return v.Instruction
 }
+
+// __SetAppSecurityReviewersInput is used internally by genqlient
+type __SetAppSecurityReviewersInput struct {
+	AppRef   string   `json:"appRef"`
+	UserRefs []string `json:"userRefs"`
+}
+
+// GetAppRef returns __SetAppSecurityReviewersInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__SetAppSecurityReviewersInput) GetAppRef() string { return v.AppRef }
+
+// GetUserRefs returns __SetAppSecurityReviewersInput.UserRefs, and is useful for accessing the field via an interface.
+func (v *__SetAppSecurityReviewersInput) GetUserRefs() []string { return v.UserRefs }
 
 // __SetAppSweepModeInput is used internally by genqlient
 type __SetAppSweepModeInput struct {
@@ -170827,6 +171209,41 @@ func AppScopeAgentName(
 	}
 
 	data_ = &AppScopeAgentNameResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AppSecurityReviewers.
+const AppSecurityReviewers_Operation = `
+query AppSecurityReviewers ($appRef: ID!) {
+	appSecurityReviewers(appRef: $appRef) {
+		userId
+		name
+	}
+}
+`
+
+func AppSecurityReviewers(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AppSecurityReviewersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AppSecurityReviewers",
+		Query:  AppSecurityReviewers_Operation,
+		Variables: &__AppSecurityReviewersInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AppSecurityReviewersResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -194162,6 +194579,71 @@ func PasskeyRevokeUrl(
 	return data_, err_
 }
 
+// The query executed by PiiAccessRecords.
+const PiiAccessRecords_Operation = `
+query PiiAccessRecords ($appRef: ID!, $after: String, $limit: Int) {
+	piiAccessRecords(appRef: $appRef, after: $after, limit: $limit) {
+		hasMore
+		endCursor
+		items {
+			id
+			kind
+			recordedAt
+			actor {
+				id
+				kind
+				name
+				erased
+			}
+			toolName
+			harness
+			path
+			sessionId
+			listRevision
+			missedCount
+			gapFirstAt
+			gapLastAt
+			entries {
+				kind
+				pattern
+			}
+			reviewerUserIds
+		}
+	}
+}
+`
+
+// An omitted page argument is absent, never null: the server reads absence as
+// "the default page" and the first page.
+func PiiAccessRecords(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	after *string,
+	limit *int,
+) (data_ *PiiAccessRecordsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PiiAccessRecords",
+		Query:  PiiAccessRecords_Operation,
+		Variables: &__PiiAccessRecordsInput{
+			AppRef: appRef,
+			After:  after,
+			Limit:  limit,
+		},
+	}
+
+	data_ = &PiiAccessRecordsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by PlanNodeMove.
 const PlanNodeMove_Operation = `
 mutation PlanNodeMove ($sourceRef: ID!, $targetUrn: String, $targetMemoryRef: ID, $limit: Int) {
@@ -201311,6 +201793,47 @@ func SetAppModelGroupInstructed(
 	return data_, err_
 }
 
+// The mutation executed by SetAppPiiAccessList.
+const SetAppPiiAccessList_Operation = `
+mutation SetAppPiiAccessList ($appRef: ID!, $entries: [PiiAccessListEntryInput!]!) {
+	setAppPiiAccessList(appRef: $appRef, entries: $entries) {
+		appId
+		revision
+		entries {
+			kind
+			pattern
+		}
+	}
+}
+`
+
+func SetAppPiiAccessList(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	entries []*PiiAccessListEntryInput,
+) (data_ *SetAppPiiAccessListResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppPiiAccessList",
+		Query:  SetAppPiiAccessList_Operation,
+		Variables: &__SetAppPiiAccessListInput{
+			AppRef:  appRef,
+			Entries: entries,
+		},
+	}
+
+	data_ = &SetAppPiiAccessListResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by SetAppProperties.
 const SetAppProperties_Operation = `
 mutation SetAppProperties ($appRef: String!, $properties: JSON, $expectedRevision: Int) {
@@ -201388,6 +201911,43 @@ func SetAppPropertiesInstructed(
 	}
 
 	data_ = &SetAppPropertiesInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetAppSecurityReviewers.
+const SetAppSecurityReviewers_Operation = `
+mutation SetAppSecurityReviewers ($appRef: ID!, $userRefs: [ID!]!) {
+	setAppSecurityReviewers(appRef: $appRef, userRefs: $userRefs) {
+		userId
+		name
+	}
+}
+`
+
+func SetAppSecurityReviewers(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	userRefs []string,
+) (data_ *SetAppSecurityReviewersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppSecurityReviewers",
+		Query:  SetAppSecurityReviewers_Operation,
+		Variables: &__SetAppSecurityReviewersInput{
+			AppRef:   appRef,
+			UserRefs: userRefs,
+		},
+	}
+
+	data_ = &SetAppSecurityReviewersResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

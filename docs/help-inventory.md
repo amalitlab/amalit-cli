@@ -364,7 +364,7 @@ section between the markers.
 | `ai-config test` |  |  | y | #1053 | 8b0b0baf351b |  | unread |  |
 | `ai-config tool-choice` |  |  | y | #1053 | 05c4b8878f32 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
 | `ai-config update` |  |  | y | #1053 | d0cd218ec801 |  | unread |  |
-| `app` | apps |  | n | #1053 | 52ff65d5042e |  | unread |  |
+| `app` | apps |  | n | #1053 | e008a2090dd3 |  | unread |  |
 | `app action` |  |  | n | #1053 | 17ad7a4db49e | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app action record` |  |  | y | #1053 | a326136ffce4 |  | unread |  |
 | `app agent` | agents |  | n | #1053 | 3af50fd2fcf9 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
@@ -409,6 +409,13 @@ section between the markers.
 | `app model-group list` | ls |  | y | #1053 | 9aabafbce112 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
 | `app model-group set` |  |  | y | #1053 | f19f27b72a0f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app nodes` |  |  | y | #1053 | 1964915b9bb7 |  | unread |  |
+| `app pii` |  |  | n | #1053 | 6354226983c4 |  | unread |  |
+| `app pii list` |  |  | y | #1053 | 8ef0aba8664b |  | unread |  |
+| `app pii record` |  |  | y | #1053 | b0545a508744 |  | unread |  |
+| `app pii reviewers` |  |  | n | #1053 | 9db72edbfa80 |  | unread |  |
+| `app pii reviewers list` |  |  | y | #1053 | 8ed0b4832df2 |  | unread |  |
+| `app pii reviewers set` |  |  | y | #1053 | 4eb30dce5144 |  | unread |  |
+| `app pii set` |  |  | y | #1053 | 49f7f16f0302 |  | unread |  |
 | `app properties` |  |  | n | #1053 | a298eb54ed61 |  | unread |  |
 | `app properties clear` |  |  | y | #1053 | dbbac044f9a2 |  | unread |  |
 | `app properties get` |  |  | y | #1053 | 8da394b352a5 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |

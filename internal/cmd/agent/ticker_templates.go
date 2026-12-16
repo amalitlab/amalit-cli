@@ -100,29 +100,10 @@ func templateWriteSession(ctx context.Context, f *cmdutil.Factory) (cmdutil.Work
 
 // agentWriteSession is templateWriteSession for any Agent-management write: subject and remedy
 // are the wording of its refusals; boundRecovery is the whole advice after "no write was sent."
-// when the worktree became bound during a prompt. The resolver still attaches a valid bound
-// session; it does not decide authority. Agent-management writes are refused from worker sessions.
-// A newly bound template write must be retried outside the worktree as the person.
+// when the worktree became bound during a prompt. It is cmdutil.PersonOnlyWriteSession, shared
+// with `app pii` (cli#3979).
 func agentWriteSession(ctx context.Context, f *cmdutil.Factory, subject, remedy, boundRecovery string) (cmdutil.WorkerWriteContext, error) {
-	wctx, err := f.ResolveWorkerSessionIfBoundForPersonOnly(ctx, subject, remedy)
-	if err != nil || wctx != nil {
-		return wctx, err
-	}
-	return func(ctx context.Context, _ ...string) (context.Context, error) {
-		now, err := f.ResolveWorkerSessionIfBoundForPersonOnly(ctx, subject, remedy)
-		if err != nil {
-			return nil, err
-		}
-		// A valid new binding has been through the resolver, which sends
-		// #914's read of that session's end (allowed, Xylon at 25ceb07f), so
-		// this refusal says no WRITE was sent, not that nothing was.
-		if now != nil {
-			return nil, exitcode.Newf(exitcode.Usage,
-				"this worktree became bound to a worker session after %s began as yours; no write was sent. %s",
-				subject, boundRecovery)
-		}
-		return ctx, nil
-	}, nil
+	return cmdutil.PersonOnlyWriteSession(ctx, f, subject, remedy, boundRecovery)
 }
 
 // templateWriteContext is the mutation's context from templateWriteSession's
