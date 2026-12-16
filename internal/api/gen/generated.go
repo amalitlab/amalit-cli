@@ -1553,7 +1553,9 @@ type AddMemoryMemberResponse struct {
 	// Idempotent on the (memoryId, userId) PK: re-calling with a
 	// different role upserts the role.
 	//
-	// The caller MUST be an owner of the Memory (role = owner). The
+	// The caller MUST be an owner of the Memory (role = owner), or, while the
+	// Memory has no owner member (its last owner deleted their account), an
+	// OWNER of its organization, acting as themself (#801, hrn:node:hadronmemory.com:specs:cor:dmo:060:07). The
 	// bootstrap case is handled by createMemory itself, which adds the
 	// creator as the first owner of a newly-created group memory.
 	//
@@ -58035,6 +58037,9 @@ type DetachMemoryFromAppResponse struct {
 	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
 	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
 	// soft-deleted memory cannot be detached; they sit inert until it is restored. Person only, as 'attachMemoryToApp'.
+	// #5276: name the App with exactly one of 'appRef' and 'linkHandle' (a row's handle from Memory.appLinksPage, which detaches an
+	// App you may not see); both or neither is BAD_USER_INPUT. A handle that is not this memory's (edited, forged, or from another
+	// memory) is answered as an unknown App is. A handle whose links are already gone is success.
 	DetachMemoryFromApp bool `json:"detachMemoryFromApp"`
 }
 
