@@ -74,3 +74,24 @@ func TestHostStatusNamesBothFamilies4017(t *testing.T) {
 		t.Errorf("--json lacks %s: %s", want, out)
 	}
 }
+
+// The recorded episode stays on the status line through a family-mismatch hold.
+func TestHostStatusKeepsNoScreenThroughAFamilyMismatchHold4017(t *testing.T) {
+	cfg := &hostpoller.Config{StateFile: filepath.Join(t.TempDir(), "state.json"), PollIntervalSeconds: 30, Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
+	now := time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)
+	since := now.Add(-20 * time.Minute)
+	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
+	e := delivery.Event{Time: since, Worker: "andi", WorkerID: "wkr1", Kind: delivery.Held, Reason: "family-mismatch", Terminal: "term_a"}
+	book.Observe(e)
+	book.NoScreen(delivery.NoScreenEpisode{Worker: "andi", WorkerID: "wkr1", Terminal: "term_a", HeldSince: since, Pending: 1})
+	e.Time = now
+	book.Observe(e)
+	if err := book.Step(now, delivery.StepRead); err != nil {
+		t.Fatal(err)
+	}
+	var buf strings.Builder
+	writeHostDelivery(&buf, hostDeliveryStatus(cfg, now))
+	if !strings.Contains(buf.String(), "NOTHING TYPED since") {
+		t.Errorf("the episode was dropped: %s", buf.String())
+	}
+}

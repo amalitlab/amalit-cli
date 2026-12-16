@@ -268,7 +268,7 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 			return outcome
 		},
 	}
-	term, sc, family, _, found := d.recipientTerminal(ctx, l, r, &evidence{})
+	term, sc, family, _, found := d.recipientTerminal(ctx, l, &r, &evidence{})
 	if !found {
 		return record(StallHeldUnknown, 0, outcome.Terminal)
 	}
@@ -322,7 +322,7 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// can appear after the first read. The same terminal must still be
 	// bound to the worker and hold an empty input at an idle prompt.
 	ev := &evidence{seen: map[string]seenScreen{}}
-	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, r, ev)
+	term2, sc2, family2, _, _ := d.recipientTerminal(ctx, l, &r, ev)
 	// A terminal not found comes back as the zero value, which never has
 	// the handle checked, so the one comparison covers both.
 	// The process behind the handle must be the one first listed too: a
@@ -343,7 +343,7 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// closes without an atomic terminal operation. A change is a final hold;
 	// the record already says nothing is typed twice.
 	ev.noReads = true
-	term3, _, _, _, _ := d.recipientTerminal(ctx, l, r, ev)
+	term3, _, _, _, _ := d.recipientTerminal(ctx, l, &r, ev)
 	if term3.Handle != term.Handle || term3.IncarnationID != term2.IncarnationID {
 		return recordSent(StallHeldUnknown, idle, term.Handle)
 	}

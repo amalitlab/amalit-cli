@@ -64,10 +64,19 @@ type WorkerStatus struct {
 	// cleared only by a delivered or reconciled event (cli#1178). Nil when
 	// no hold is outstanding.
 	HeldSince *time.Time `json:"heldSince,omitempty"`
-	// NoScreen is set when a run of screen-unknown holds crossed NoScreenAfter
+	// NoScreen is set when a run of screen-unknown or family-mismatch holds crossed NoScreenAfter
 	// (cli#2678): which terminal to open, since when, how many wakes wait. Cleared
 	// when the worker's screen is read again.
 	NoScreen *NoScreenStatus `json:"noScreen,omitempty"`
+	// FamilyMismatch is set while the newest event is a family-mismatch hold
+	// (cli#4017).
+	FamilyMismatch *FamilyMismatch `json:"familyMismatch,omitempty"`
+}
+
+// FamilyMismatch names the family a terminal runs and the one the config says.
+type FamilyMismatch struct {
+	Terminal string `json:"terminal"`
+	Config   string `json:"config"`
 }
 
 // NoScreenStatus is a recorded no-screen episode: handle, time and count only.
@@ -152,7 +161,11 @@ func (b *StatusBook) Observe(e Event) {
 	if endsNoScreen(e) {
 		noScreen = nil // a screen was read again: the episode is over
 	}
-	b.st.Workers[e.WorkerID] = WorkerStatus{Name: e.Worker, Kind: e.Kind, Reason: e.Reason, At: e.Time, ResolvedBy: e.ResolvedBy, Wake: e.Wake, Unreported: e.Unreported, HeldSince: held, NoScreen: noScreen}
+	var mismatch *FamilyMismatch
+	if e.Kind == Held && e.Reason == HoldFamilyMismatch {
+		mismatch = &FamilyMismatch{Terminal: e.TerminalFamily, Config: e.ConfigFamily}
+	}
+	b.st.Workers[e.WorkerID] = WorkerStatus{FamilyMismatch: mismatch, Name: e.Worker, Kind: e.Kind, Reason: e.Reason, At: e.Time, ResolvedBy: e.ResolvedBy, Wake: e.Wake, Unreported: e.Unreported, HeldSince: held, NoScreen: noScreen}
 }
 
 // NoScreen records ep on its worker's status line. It writes nothing: Step does.
