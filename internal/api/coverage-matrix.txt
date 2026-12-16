@@ -574,7 +574,7 @@ searchReplaceInNodes  command replace text
 searchReplaceInSpecNodes  command spec replace
 sendChatMessage  gap #64
 sendContactMessage  excluded not-a-capability: a public website form (waiting list, contact), not a platform capability
-setAccountOwner  gap #3962
+setAccountOwner  command team usage owner set
 setAgentAssetUploadEnabled  command app asset-upload enable
 setAgentBase  command agent set-base
 setAgentBootPrompt  command agent set-boot-prompt
