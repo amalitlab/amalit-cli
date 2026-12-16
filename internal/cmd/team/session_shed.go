@@ -565,7 +565,7 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 func workerLookupReason(err error) string {
 	detail := lookupFailureDetail(err)
 	if exitcode.FromError(api.MapError(err)) == exitcode.Unavailable {
-		return fmt.Sprintf("the worker lookup failed (%s); nothing was written, so it is safe to retry", detail)
+		return fmt.Sprintf("the worker lookup failed (%s); no node, claim or stamp was written, so it is safe to retry", detail)
 	}
 	return fmt.Sprintf("the worker lookup failed (%s)", detail)
 }
@@ -580,6 +580,9 @@ func lookupFailureDetail(err error) string {
 	}
 	if cause, ok := api.TransportCause(err); ok {
 		return cause
+	}
+	if len(api.ServerMessages(err)) > 0 {
+		return "the server returned an error without a usable code"
 	}
 	return "an answer the CLI could not use"
 }

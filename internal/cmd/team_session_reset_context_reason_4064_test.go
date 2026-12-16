@@ -77,6 +77,9 @@ func TestResetContextNamesWhyTheWorkerLookupFailed4064(t *testing.T) {
 			if got := strings.Contains(*d.Reason, "safe to retry"); got != tc.retry {
 				t.Errorf("reason %q: says safe to retry = %v, want %v", *d.Reason, got, tc.retry)
 			}
+			if tc.retry && !strings.Contains(*d.Reason, "no node, claim or stamp was written") {
+				t.Errorf("the retry promise says what was and was not written: %q", *d.Reason)
+			}
 			if tc.mustNotBlameMemory && strings.Contains(*d.Reason, memoryUnreadable4064) {
 				t.Errorf("a server failure must not read as a memory fault: %q", *d.Reason)
 			}
@@ -184,13 +187,17 @@ func TestResetContextRejectsAMalformedServerCode4064(t *testing.T) {
 		t.Fatal(err)
 	}
 	var d resetContextDTO
-	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Reason == nil || strings.Contains(*d.Reason, "secret") || strings.Contains(*d.Reason, "(HX)") || !strings.Contains(*d.Reason, "could not use") {
+	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Reason == nil || strings.Contains(*d.Reason, "secret") || strings.Contains(*d.Reason, "(H)") || !strings.Contains(*d.Reason, "without a usable code") {
 		t.Errorf("a malformed code is not echoed or stripped: %s (%v)", out, e)
 	}
 	html := getWorkerServer4064(t, 200, `<html>oops</html>`)
-	out, _ = runResetContext(t, html.URL, "--json")
-	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Reason == nil || !strings.Contains(*d.Reason, "could not use") {
-		t.Errorf("a 200 HTML answer is named as unusable: %s (%v)", out, e)
+	htmlOut, err := runResetContext(t, html.URL, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var h resetContextDTO
+	if e := json.Unmarshal([]byte(htmlOut), &h); e != nil || h.Reason == nil || !strings.Contains(*h.Reason, "could not use") {
+		t.Errorf("a 200 HTML answer is named as unusable: %s (%v)", htmlOut, e)
 	}
 }
 
