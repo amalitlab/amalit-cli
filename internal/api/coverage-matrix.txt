@@ -291,7 +291,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 398: 365 command, 16 gap, 17 excluded
+[Mutation] 398: 366 command, 15 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -513,7 +513,7 @@ registerContextResetRecovery  excluded host-protocol: the host-side reset-recove
 registerHost  command team host run
 registerSessionCheckpoint  command team session shed
 reinstallApp  command app reinstall
-reinstallAppWithGrantReport  gap #4026
+reinstallAppWithGrantReport  command app reinstall
 rejectAgentTask  gap #3670
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
