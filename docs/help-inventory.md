@@ -175,7 +175,7 @@ section between the markers.
 | `question answer` |  |  | y | #1051 | 8ba973eec8bf |  | unread |  |
 | `question ask` |  |  | y | #1051 | dd2c5e5a9a2e |  | unread |  |
 | `question get` |  |  | y | #1051 | d2cc5b6b5cc8 |  | unread |  |
-| `question list` | ls |  | y | #1051 | 8c2d356f77f9 |  | unread |  |
+| `question list` | ls |  | y | #1051 | b52555875a17 |  | unread |  |
 | `question log` |  |  | n | #1051 | c71966a00115 |  | unread |  |
 | `question log create` |  |  | y | #1051 | 5e8e2792eb41 |  | unread |  |
 | `question log get` |  |  | y | #1051 | ea1ba800ff9d |  | unread |  |
