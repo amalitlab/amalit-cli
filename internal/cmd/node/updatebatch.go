@@ -214,9 +214,6 @@ func updateBatchError(err error, dryRun bool) error {
 	case api.IsUpdateNodesUnsupported(err):
 		return api.WithCause(exitcode.Newf(exitcode.FromError(mapped),
 			"this server does not support batch updates yet; nothing was written"), err)
-	case api.HasErrorCode(err, "NODE_BATCH_TOO_LARGE"):
-		// The caller's own list, so theirs to shorten; the server's words.
-		return api.WithCause(exitcode.New(exitcode.Usage, mapped), err)
 	case dryRun || api.IsRefusedBeforeCommit(err) || api.RequestNotProcessed(err):
 		return mapped
 	}

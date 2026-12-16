@@ -310,3 +310,29 @@ func TestNodeUpdateBatchFailedCall4068(t *testing.T) {
 		t.Errorf("refusal: exit %d, %v", got, err)
 	}
 }
+
+// A qualified ref the batch refuses exits before ANY request, the -m memory
+// lookup included, as in `node get`.
+func TestNodeUpdateBatchBadRefSendsNothing4068(t *testing.T) {
+	gql, captured := captureGraphQL(t, map[string]string{})
+	_, err := run4068(t, gql.URL, "hrn:mem:acme.com:kb", "findings:a",
+		"-m", "0123456789abcdef0123456789abcdef", "--type", "info", "--reason", "r")
+	if got := exitCodeFor(err); got != exitcode.Usage {
+		t.Fatalf("exit %d (%v), want %d", got, err, exitcode.Usage)
+	}
+	if len(captured) != 0 {
+		t.Errorf("a request was sent: %v", captured)
+	}
+}
+
+// A result list shorter than the request is never read as success.
+func TestNodeUpdateBatchShortResults4068(t *testing.T) {
+	gql := fakeGraphQL(t, map[string]string{"UpdateNodes": results4068(false, row4068(ref4068a, "UNCHANGED", ""))})
+	out, err := run4068(t, gql.URL, ref4068a, ref4068b, "--type", "info", "--reason", "r")
+	if err == nil || !strings.Contains(err.Error(), "one result per node") {
+		t.Fatalf("error %v", err)
+	}
+	if out != "" {
+		t.Errorf("stdout %q", out)
+	}
+}
