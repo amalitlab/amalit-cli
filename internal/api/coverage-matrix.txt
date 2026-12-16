@@ -291,7 +291,7 @@ workerHistoryCounts  gap #3920
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 398: 367 command, 14 gap, 17 excluded
+[Mutation] 398: 368 command, 13 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
