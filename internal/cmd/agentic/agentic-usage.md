@@ -8158,14 +8158,15 @@ no reviews. A row is keyed (family, model, modelReported) and carries
 `shareConfirmed` (null when `findings` is 0), `approvingReviews`,
 `negativeReviews` (changes requested, fail or refused) and
 `withdrawnNegativeReviews` (a negative verdict later withdrawn; every review is
-exactly one of these three; both are null, — in the table, only on a server
-without them, hadron-cli#4009, hadron-server#6818),
+exactly one of these three; both are null in `--json` and print `—` in the
+table, never 0, when the server does not report both, hadron-cli#4009,
+hadron-server#6818),
 `defectsMissed` (an integer, 0 with no links) and
 `defectsMissedPerApprovingReview` (null only when `approvingReviews` is 0).
 The one not-recorded row (`recorded:false`, family/model/modelReported null) is
-last and never counted under a family. Nulls stay null in `--json` and print
-empty in the table. `asOf` is when the numbers were worked out: a past month
-can still change.
+last and never counted under a family. Nulls stay null in `--json`; a null
+ratio prints empty in the table. `asOf` is when the numbers were worked out: a
+past month can still change.
 
 `hadron team app sweep-mode [OFF|OBSERVE|APPLY]` reads with no argument and
 sets with one. OFF is the default and acts on no workers; OBSERVE reports
