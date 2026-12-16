@@ -1563,7 +1563,10 @@ func codeForExtension(code string) int {
 		// Agent's own system memory is refused from every door (agent create/update --system-memory,
 		// node create/update/move/restore, merge, import, spec new, agent clone). The caller picks
 		// another memory or drops the spec: 2, mapped once here for all of them.
-		code == "SPEC_NOT_ALLOWED_IN_AGENT_MEMORY":
+		code == "SPEC_NOT_ALLOWED_IN_AGENT_MEMORY" ||
+		// cli#4011 (hadron-server#6780): the sibling refusal for a memory that is part of an App, or a
+		// personal or private memory. The same caller-input class: 2, the server's message unchanged.
+		code == "SPEC_NOT_ALLOWED_IN_MEMORY":
 		return exitcode.Usage
 	case code == "GITHUB_PERMISSION_MISSING" || code == "GITHUB_REPOSITORY_NOT_ALLOWED" || code == "TASK_CLAIM_PRINCIPAL_UNSUPPORTED":
 		return exitcode.Forbidden
