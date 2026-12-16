@@ -30,8 +30,10 @@ the issue body plus Patrick's attach amendment 1 (the amendment wins).
   `appId`, not the App context: the scheduled run has no binding, and an ambient
   App could file the login under the wrong team. Codex records no lapse time and
   glm is an API key, so neither reports. A failed report is a stderr line and a
-  `loginExpiry` entry, never an exit code. A read failure carries no detail, as a
-  decoder's error can quote the secret it was reading.
+  `loginExpiry` entry, never an exit code. The App is read once per pass: if that
+  read fails, every claude account with a readable lapse is `failed` for the
+  pass, and the next scheduled collect tries again. A failure to read the login
+  file carries no detail, as a decoder's error can quote the secret it was reading.
 - Writes only account-usage objects and login expiries (server) and, for `install`, the scheduler
   entry. Never a harness `settings.json`; never runs `npx` or ccusage.
 - `collect` validates every account before the first write; any problem is exit
