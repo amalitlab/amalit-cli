@@ -209,7 +209,7 @@ func TestTaskListRefusedCursorSurfacesItsError3986(t *testing.T) {
 	if err == nil {
 		t.Fatalf("a refused cursor is an error, got output %q", out)
 	}
-	if exitOf(err) != exitcode.Usage || !strings.Contains(err.Error(), "cursor") {
+	if exitOf(err) != exitcode.Usage || !strings.Contains(err.Error(), "that cursor is not valid for this list") {
 		t.Fatalf("exit %d with %v", exitOf(err), err)
 	}
 	if strings.Contains(out, "app:") {
@@ -385,6 +385,7 @@ func TestTeamViewWalksTheCursor3986(t *testing.T) {
 func TestTeamViewRefusesARepeatedCursor3986(t *testing.T) {
 	r := taskResponses()
 	r["TeamReportingLines"] = r["TeamRoster"]
+	r["AgentTaskListCursor"] = cursorPage3986(taskWithID2734("w0"), 9, true, "SAME")
 	pages := 0
 	stage := func(op string) {
 		if op != "AgentTaskListCursor" {

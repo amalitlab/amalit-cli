@@ -180,11 +180,16 @@ func readAllTasks(ctx context.Context, f *cmdutil.Factory, appRef string, text *
 	seen := map[string]bool{}
 	limit := teamEventPageCap
 	offset := 0
+	// The walk follows the server's cursor (#3986), so a task that changes
+	// between pages is neither skipped nor read twice. A server without the
+	// cursor answers page 1 through the offset documents and is walked by offset.
+	useCursor := true
+	var after *string
 	for page := 0; ; page++ {
 		if page >= teamTaskPageLimit {
 			return nil, exitcode.Newf(exitcode.Error, "the App's task read did not end after %d pages of %d; nothing shown", page, limit)
 		}
-		rows, info, err := taskListPage(ctx, client, appRef, taskListQuery{limit: limit, offset: offset, text: text, status: status})
+		rows, info, err := taskListPage(ctx, client, appRef, taskListQuery{limit: limit, offset: offset, after: after, cursor: useCursor, text: text, status: status})
 		if err != nil {
 			return nil, err
 		}
@@ -199,6 +204,15 @@ func readAllTasks(ctx context.Context, f *cmdutil.Factory, appRef string, text *
 		}
 		if !info.HasMore {
 			return tasks, nil
+		}
+		useCursor = info.CursorServed
+		if info.CursorServed {
+			// taskPageOf has refused a hasMore with no cursor.
+			if after != nil && *info.NextCursor == *after {
+				return nil, exitcode.Newf(exitcode.Error, "the App's task read did not advance: the server handed the same cursor back; nothing shown")
+			}
+			after = info.NextCursor
+			continue
 		}
 		if added == 0 {
 			// "every row it served", not "a full page": the page can be short

@@ -912,6 +912,12 @@ func taskPageOf[E any, I interface {
 	if len(items) == 0 && info.HasMore {
 		return nil, taskPageInfo{}, malformedTaskPage("an empty page claims more remain")
 	}
+	// A cursor page says null exactly when no task remains (cor:api:120:05): more
+	// rows with no cursor cannot be continued, and an offset made up from here
+	// would send the reader back to rows already read.
+	if info.CursorServed && info.HasMore && (info.NextCursor == nil || *info.NextCursor == "") {
+		return nil, taskPageInfo{}, malformedTaskPage("more tasks remain but there is no cursor to continue from")
+	}
 	tasks := []taskDTO{}
 	for i, it := range items {
 		if it == nil {
@@ -1266,7 +1272,7 @@ func listTasks(ctx context.Context, f *cmdutil.Factory, scope appScope, q taskLi
 		if info.HasMore && info.NextCursor != nil {
 			// #3986: the server's cursor continues the list without skipping or
 			// repeating a task that changed in between; --offset cannot promise that.
-			_, err := fmt.Fprintf(f.IOStreams.ErrOut, "more tasks remain of %d total: continue with --after %s\n", info.Total, output.SafeLine(*info.NextCursor, 2048))
+			_, err := fmt.Fprintf(f.IOStreams.ErrOut, "more tasks remain of %d total: continue with --after %s\n", info.Total, output.SafeLine(*info.NextCursor, 1<<16))
 			return err
 		}
 		if info.HasMore {

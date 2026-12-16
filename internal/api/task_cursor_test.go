@@ -18,16 +18,18 @@ func TestIsAgentTasksCursorUnsupported(t *testing.T) {
 		err  error
 		want bool
 	}{
-		"argument":               {gqlerror.List{arg}, true},
-		"field":                  {gqlerror.List{field}, true},
-		"both":                   {gqlerror.List{arg, field}, true},
-		"another field too":      {gqlerror.List{field, validation(`Cannot query field "hasMore" on type "AgentTaskPage".`)}, false},
-		"same field, other type": {gqlerror.List{validation(`Cannot query field "nextCursor" on type "Other".`)}, false},
-		"other argument":         {gqlerror.List{validation(`Unknown argument "first" on field "Query.agentTasksPage".`)}, false},
-		"refused cursor":         {gqlerror.List{{Message: `BAD_USER_INPUT: the after cursor`, Extensions: map[string]any{"code": "BAD_USER_INPUT"}}}, false},
-		"with a path":            {gqlerror.List{{Message: arg.Message, Extensions: arg.Extensions, Path: ast.Path{ast.PathName("x")}}}, false},
-		"not a graphql envelope": {errors.New(arg.Message), false},
-		"nil":                    {nil, false},
+		"argument":                {gqlerror.List{arg}, true},
+		"field":                   {gqlerror.List{field}, true},
+		"both":                    {gqlerror.List{arg, field}, true},
+		"another field too":       {gqlerror.List{field, validation(`Cannot query field "hasMore" on type "AgentTaskPage".`)}, true},
+		"only another field":      {gqlerror.List{validation(`Cannot query field "hasMore" on type "AgentTaskPage".`)}, false},
+		"beside a resolver error": {gqlerror.List{field, {Message: "x", Extensions: map[string]any{"code": "FORBIDDEN"}}}, false},
+		"same field, other type":  {gqlerror.List{validation(`Cannot query field "nextCursor" on type "Other".`)}, false},
+		"other argument":          {gqlerror.List{validation(`Unknown argument "first" on field "Query.agentTasksPage".`)}, false},
+		"refused cursor":          {gqlerror.List{{Message: `BAD_USER_INPUT: the after cursor`, Extensions: map[string]any{"code": "BAD_USER_INPUT"}}}, false},
+		"with a path":             {gqlerror.List{{Message: arg.Message, Extensions: arg.Extensions, Path: ast.Path{ast.PathName("x")}}}, false},
+		"not a graphql envelope":  {errors.New(arg.Message), false},
+		"nil":                     {nil, false},
 	} {
 		if got := IsAgentTasksCursorUnsupported(tc.err); got != tc.want {
 			t.Errorf("%s: got %t, want %t", name, got, tc.want)
