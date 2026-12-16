@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -59,5 +61,23 @@ func TestReadLoginExpiryFailuresCarryNoDetail3753(t *testing.T) {
 		if _, ok, err := ReadLoginExpiry(Account{Family: "claude", ConfigDir: dir}); ok || !errors.Is(err, ErrLoginUnreadable) || err.Error() != ErrLoginUnreadable.Error() {
 			t.Errorf("%s: got %v %v", name, ok, err)
 		}
+	}
+}
+
+// hadron-cli#4060: an OS error other than "not found" names the path, and the returned error
+// does not. The config dir is a regular file, so the read fails for root too, which a
+// permission-bit fixture would not.
+func TestReadLoginExpiryOSErrorNamesNoPath4060(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a file used as a directory is \"not found\" on Windows")
+	}
+	notADir := filepath.Join(writeLogin3753(t, loginFixture3753), LoginRel)
+	_, osErr := os.Lstat(filepath.Join(notADir, LoginRel))
+	if osErr == nil || errors.Is(osErr, os.ErrNotExist) || !strings.Contains(osErr.Error(), notADir) {
+		t.Fatalf("fixture: want an OS error, not \"not found\", that names the path; got %v", osErr)
+	}
+	at, ok, err := ReadLoginExpiry(Account{Family: "claude", ConfigDir: notADir})
+	if ok || !at.IsZero() || !errors.Is(err, ErrLoginUnreadable) || err.Error() != ErrLoginUnreadable.Error() {
+		t.Errorf("want only ErrLoginUnreadable, got %v %v %v", at, ok, err)
 	}
 }
