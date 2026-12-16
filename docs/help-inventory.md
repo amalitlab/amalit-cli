@@ -535,9 +535,9 @@ section between the markers.
 | `team chat search` |  |  | y | #1054 | 761bf8adfcb1 |  | unread |  |
 | `team composition` |  |  | n | #1054 | 56db72727109 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
 | `team dark` |  |  | y | #1054 | 5dd8bdfaa067 |  | unread |  |
-| `team delivery-settings` |  |  | n | #1054 | ded88a9bb77f |  | unread |  |
-| `team delivery-settings get` |  |  | n | #1054 | d390f927ea9b |  | unread |  |
-| `team delivery-settings set` |  |  | y | #1054 | f3f02ce8ed7c |  | unread |  |
+| `team delivery-settings` |  |  | n | #1054 | 04cc63401f7a |  | unread |  |
+| `team delivery-settings get` |  |  | n | #1054 | 057cd99d02e0 |  | unread |  |
+| `team delivery-settings set` |  |  | y | #1054 | f471146d4aaf |  | unread |  |
 | `team events` |  |  | n | #1054 | b07b158ca58f |  | unread |  |
 | `team external-tasks` |  |  | n | #1054 | 524804e05036 |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 93c4ed08f746 |  | unread |  |
@@ -753,7 +753,7 @@ section between the markers.
 | `skill plugin` |  |  | y | #1055 | 768b30355008 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `skill status` |  |  | y | #1055 | 27eea1c4afc7 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec` | specs |  | n | #1055 | 3726056147dd |  | unread |  |
-| `spec backlinks` |  |  | y | #1055 | 3f4d0beac51d |  | unread |  |
+| `spec backlinks` |  |  | y | #1055 | c5c28d80957b |  | unread |  |
 | `spec check-tools` |  |  | y | #1055 | 47114400e0bc |  | unread |  |
 | `spec citations` | check-citations |  | y | #1055 | c70c0c2f8857 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec describe` | desc |  | y | #1055 | 7d983fc3bb5e |  | unread |  |
@@ -778,7 +778,7 @@ section between the markers.
 | `spec rescind` |  |  | y | #1055 | 76de76307931 |  | unread |  |
 | `spec reserve` |  |  | y | #1055 | 8c7d191f268f |  | unread |  |
 | `spec supersede` |  |  | y | #1055 | d5f6fcf62bba |  | unread |  |
-| `spec unresolved` |  |  | y | #1055 | 8efaa424307a |  | unread |  |
+| `spec unresolved` |  |  | y | #1055 | 22af61cb1467 |  | unread |  |
 | `spec use` | set-active |  | y | #1055 | ceb876a40351 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 <!-- group:1055 end -->
 
