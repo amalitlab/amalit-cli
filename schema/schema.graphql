@@ -12283,6 +12283,9 @@ type Mutation {
   APP_KEY_SCOPE_HOST_CONFLICT: revoke host:operate first. #5259: the host must be joined to the App
   (joinAgentTeamHost, hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed): a host the App does not have, or has
   removed, is refused HOST_NOT_FOUND.
+  #6716: granting host:operate ends the key's MCP access for good: from its next call every MCP tool refuses it
+  HOST_KEY_MCP_REFUSED (hrn:node:hadronmemory.com:specs:cor:agt:070:04), and revoking the scope does not bring it back.
+  A host that also needs MCP uses a separate App key. GraphQL access is unchanged.
   """
   grantAppKeyScope(hostId: String, id: ID!, scope: String!): AppKey!
 
