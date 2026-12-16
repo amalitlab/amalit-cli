@@ -144,7 +144,13 @@ func TestGrantUse3885UnknownOutcome(t *testing.T) {
 			if err == nil || exitCodeFor(err) != exitcode.Unavailable || out.String() != "" {
 				t.Fatalf("exit %d err %v out %q", exitCodeFor(err), err, out.String())
 			}
-			for _, part := range []string{"may already have been recorded", "not retried", "hadron team grant get <grant>"} {
+			// UX on #4089: no shared transport hint may invite a second use.
+			for _, part := range []string{"retry shortly", "before retrying"} {
+				if strings.Contains(err.Error(), part) {
+					t.Fatalf("message invites a retry (%q): %v", part, err)
+				}
+			}
+			for _, part := range []string{"may already be recorded", "was not retried", "Do not run this again yet", "hadron team grant get <grant-id>", "useCount"} {
 				if !strings.Contains(err.Error(), part) {
 					t.Fatalf("message lacks %q: %v", part, err)
 				}
@@ -158,10 +164,44 @@ func TestGrantUse3885UnknownOutcome(t *testing.T) {
 
 func TestGrantUse3885OlderServer(t *testing.T) {
 	old := `{"errors":[{"message":"Cannot query field \"recordGrantUse\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
-	_, _, err := runTeamTask(t, map[string]string{op3885: old}, args3885()...)
-	if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "needs a newer server") {
+	for _, status := range []int{200, 400} {
+		err := run3885AtStatus(t, status, old)
+		if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "needs a newer server") {
+			t.Fatalf("HTTP %d: exit %d err %v", status, exitCodeFor(err), err)
+		}
+	}
+}
+
+// Nothing was sent, so nothing was recorded: saying otherwise would be false.
+func TestGrantUse3885NeverSent(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	url := srv.URL
+	srv.Close()
+	writeTeamBinding(t)
+	setTeamBindingServer(t, url)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs(append([]string{"--server", url}, args3885()...))
+	err := root.Execute()
+	if exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), "no use was recorded") || strings.Contains(err.Error(), "may") {
 		t.Fatalf("exit %d err %v", exitCodeFor(err), err)
 	}
+}
+
+func run3885AtStatus(t *testing.T, status int, body string) error {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(srv.Close)
+	writeTeamBinding(t)
+	setTeamBindingServer(t, srv.URL)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs(append([]string{"--server", srv.URL}, args3885()...))
+	return root.Execute()
 }
 
 // Unbound, the command binds nothing: it sends without a session, says so on
@@ -221,7 +261,7 @@ func TestGrantUse3885DefiniteFailuresAreNotUnknown(t *testing.T) {
 	}
 }
 
-// Peter #188002: a value is split at the FIRST '=' only; the rest goes unchanged.
+// A value is split at the FIRST '=' only; the rest goes unchanged.
 func TestGrantUse3885ValueSplitsAtFirstEquals(t *testing.T) {
 	calls, _, err := runTeamTask(t, map[string]string{op3885: receipt3885("null", "null")},
 		"team", "grant", "use", "g1", "--value", "k== a=b, c= ", "--value", "empty=", "--detail", "d")
