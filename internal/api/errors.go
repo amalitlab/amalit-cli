@@ -867,10 +867,11 @@ func IsFrameworkValidationOnlyFor(err error, names ...string) bool {
 // server answers one field with an error and the rest of the response is
 // intact, so a caller that can stand that field missing may carry on with the
 // data; an error anywhere else, or one with no path, is still the operation's
-// failure (hadron-cli#4022).
+// failure (hadron-cli#4022). An empty path names no field and matches nothing
+// (hadron-cli#4045).
 func IsErrorOnlyAtOrUnder(err error, path ...string) bool {
 	list := graphQLErrors(err)
-	if len(list) == 0 {
+	if len(path) == 0 || len(list) == 0 {
 		return false
 	}
 	for _, e := range list {

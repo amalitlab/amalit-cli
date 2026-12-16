@@ -5,8 +5,9 @@ package team
 // time as Hadron objects (collection account-usage), and show which account
 // runs out first. Not `hadron usage`, which reads server-recorded AI-call
 // events. The CLI reads two files per account (the status line's snapshot and
-// an operator-produced ccusage JSON), runs no subprocess, and writes nothing
-// outside the paths it was given.
+// an operator-produced ccusage JSON) and a claude login's lapse time (cli#3753,
+// usage_login_expiry.go), runs no subprocess, and writes nothing outside the
+// paths it was given.
 
 import (
 	"encoding/json"
@@ -170,6 +171,8 @@ type collectDTO struct {
 	Memory  string            `json:"memory"`
 	Records []collectedDTO    `json:"records"`
 	Skipped []skippedUsageDTO `json:"skipped"`
+	// LoginExpiry has one entry per claude account, [] when there is none.
+	LoginExpiry []loginExpiryDTO `json:"loginExpiry"`
 }
 
 func newUsageCollect(f *cmdutil.Factory) *cobra.Command {
@@ -190,10 +193,24 @@ In --json,
 these accounts are in skipped with their label, family and reason; it is an
 empty array when none are skipped.
 
-Reads only <configDir>/hadron-usage/rate-limits.json and the named ccusage
-file (a glm account: only hadron-usage/glm-quota.json; a codex account: its
-rollout) (a symlink is refused); runs no subprocess, holds no key and makes no
-network call to a provider; writes only to the server.
+Then, for each claude account, it reads when the login lapses and reports it to
+the server, which warns the team before it does. The time is
+claudeAiOauth.refreshTokenExpiresAt in <configDir>/.credentials.json, reported as
+recorded even when it is past; no other content of that file is kept, printed,
+logged or sent. A file with no claudeAiOauth, or marked loginEnded, reports
+nothing. A codex or glm account reports no login expiry: codex records no lapse
+time and glm is an API key. The report goes to the App the memory belongs to,
+under the record's own label, host and family, with the credential that wrote
+the records; the server refuses a host key, and collect says so. An expiry that
+cannot be read or reported is a line on stderr and never changes the exit code
+or the records. In --json, loginExpiry has {label, status, expiresAt, reason}
+per claude account: status is reported, none, unreadable or failed; expiresAt is
+present when it was read, reason (an error code or a fixed word) when failed.
+
+Reads only <configDir>/hadron-usage/rate-limits.json, the named ccusage file and
+that one login value (a glm account: only hadron-usage/glm-quota.json; a codex
+account: its rollout) (a symlink is refused); runs no subprocess, holds no key
+and makes no network call to a provider; writes only to the server.
 Nothing from a file is echoed in an error.
 
 Exit 0 after processing, 2 for refused input, otherwise as any server write.`,
@@ -220,7 +237,7 @@ Exit 0 after processing, 2 for refused input, otherwise as any server write.`,
 				host, _ = os.Hostname()
 			}
 			now := usageNow().UTC()
-			dto := collectDTO{Memory: mem, Records: []collectedDTO{}, Skipped: []skippedUsageDTO{}}
+			dto := collectDTO{Memory: mem, Records: []collectedDTO{}, Skipped: []skippedUsageDTO{}, LoginExpiry: []loginExpiryDTO{}}
 			for _, p := range prepared {
 				if p.NoReader {
 					dto.Skipped = append(dto.Skipped, skippedUsageDTO{Label: p.Account.Label, Family: p.Account.Family, Reason: "no usage reader"})
@@ -255,10 +272,12 @@ Exit 0 after processing, 2 for refused input, otherwise as any server write.`,
 			if err != nil {
 				return err
 			}
+			accts := []accountusage.Account{}
 			for _, p := range prepared {
 				if p.NoReader {
 					continue
 				}
+				accts = append(accts, p.Account)
 				var since accountusage.Previous
 				if p.Blocks != nil {
 					since, err = previousCheckpoint(cmd, client, mem, p.Account.Label, host, p.Account.Family)
@@ -276,6 +295,7 @@ Exit 0 after processing, 2 for refused input, otherwise as any server write.`,
 				id := objectID(resp.CreateObject)
 				dto.Records = append(dto.Records, collectedDTO{Label: label, ObjectID: id, Record: rec, HasWindows: rec.FiveHourPct != nil || rec.SevenDayPct != nil || rec.PrimaryPct != nil || rec.SecondaryPct != nil})
 			}
+			dto.LoginExpiry = reportLoginExpiries(cmd.Context(), client, f.IOStreams.ErrOut, mem, host, accts)
 			return writeResult()
 		},
 	}

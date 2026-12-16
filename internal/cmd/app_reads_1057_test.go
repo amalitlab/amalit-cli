@@ -62,7 +62,7 @@ func TestAppReads1057(t *testing.T) {
 						}
 						wantVars := 1
 						if keys {
-							wantVars = 3
+							wantVars = 2
 						}
 						if req.OperationName != op || len(req.Variables) != wantVars || req.Variables[arg] != appRead1057 {
 							t.Errorf("unexpected lookup/write %+v", req)
@@ -318,7 +318,7 @@ func TestAppReads1057CanonicalRefs(t *testing.T) {
 					}
 					wantVars := 1
 					if keys {
-						wantVars = 3
+						wantVars = 2
 					}
 					if len(q.Variables) != wantVars || q.Variables[arg] != want {
 						t.Errorf("ref changed: %+v", q)
@@ -393,16 +393,16 @@ func assertApp1057Document(t *testing.T, query string, keys bool) {
 	}
 	selections := root.SelectionSet
 	if keys {
-		if len(selections) != 3 {
+		if len(selections) != 4 {
 			t.Fatal("page projection changed")
 		}
-		for i, name := range []string{"hasMore", "total"} {
+		for i, name := range []string{"hasMore", "nextCursor", "total"} {
 			f, ok := selections[i].(*ast.Field)
 			if !ok || f.Name != name || len(f.SelectionSet) != 0 || len(f.Arguments) != 0 {
 				t.Fatal("wrong page envelope projection")
 			}
 		}
-		items, ok := selections[2].(*ast.Field)
+		items, ok := selections[3].(*ast.Field)
 		if !ok || items.Name != "items" {
 			t.Fatal("no items projection")
 		}

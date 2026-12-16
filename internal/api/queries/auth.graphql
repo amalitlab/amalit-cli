@@ -17,12 +17,14 @@ fragment UserApiKeyFields on UserApiKey {
 # out rather than sent, and a hidden key stays hidden unless asked for (#1344).
 query MyUserApiKeys(
   $limit: Int!
-  $offset: Int!
+  # @genqlient(omitempty: true)
+  $after: String
   # @genqlient(omitempty: true)
   $includeHidden: Boolean
 ) {
-  myUserApiKeysPage(includeHidden: $includeHidden, limit: $limit, offset: $offset) {
+  myUserApiKeysPage(includeHidden: $includeHidden, limit: $limit, after: $after) {
     hasMore
+    nextCursor
     total
     items {
       ...UserApiKeyFields
