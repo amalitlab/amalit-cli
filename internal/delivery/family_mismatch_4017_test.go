@@ -168,8 +168,12 @@ func TestFamilyMismatchEventsCarryBothFamilies4017(t *testing.T) {
 	})
 	t.Run("another hold", func(t *testing.T) {
 		h := newHarness(t)
+		h.r.TUI = "claude"
 		h.orca.screens["term_j"] = []*orcaterm.Screen{screen([]string{"Do you want to proceed?", "❯ 1. Yes", "  2. No"})}
-		h.deliver(h.batch())
+		h.wantHold(h.deliver(h.batch()), HoldQuestion)
+		if len(h.events) == 0 {
+			t.Fatal("no event to check")
+		}
 		for _, e := range h.events {
 			if e.TerminalFamily != "" || e.ConfigFamily != "" || e.LaunchedFamily != "" {
 				t.Fatalf("event %+v carries families", e)

@@ -47,7 +47,7 @@ func TestFamilyMismatchAlarmNamesItLocallyAndReportsNoScreen4017(t *testing.T) {
 // poller last launched.
 func TestHostStatusNamesBothFamilies4017(t *testing.T) {
 	cases := map[string]struct{ config, launched, text, json string }{
-		"config": {"codex", "", "FAMILY MISMATCH: the terminal runs claude, the config says codex (correct the worker's configured or assigned family",
+		"config": {"codex", "", "FAMILY MISMATCH: the terminal runs claude, the config says codex (relaunch it on codex, or change its configured or assigned family and relaunch it through the poller)",
 			`"familyMismatch":{"terminal":"claude","config":"codex","launched":null}`},
 		"last launch": {"claude", "codex", "FAMILY MISMATCH: the terminal runs claude, the poller last launched it on codex (the config says claude; relaunch",
 			`"familyMismatch":{"terminal":"claude","config":"claude","launched":"codex"}`},

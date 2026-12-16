@@ -1005,11 +1005,11 @@ type hostNoScreenDTO struct {
 const screenUnknownHint = "the poller could not confirm this worker's terminal: no agent terminal in its worktree, one that is not connected or writable, no agent family it can trust, or a screen it cannot classify"
 
 // familyExpectation says what a mismatched terminal was held against, and the
-// remedy that clears that hold: editing the config does nothing while a launch
-// record overrides it.
+// remedy that clears that hold. Editing the config alone is never offered: a
+// launch record that agreed with the old value overrides the new one.
 func familyExpectation(m hostFamilyMismatchDTO) string {
 	if m.Launched == nil {
-		return "the config says " + m.Config + " (correct the worker's configured or assigned family, or relaunch it on that family)"
+		return "the config says " + m.Config + " (relaunch it on " + m.Config + ", or change its configured or assigned family and relaunch it through the poller)"
 	}
 	configured := "the config says " + m.Config
 	if m.Config == "" {
