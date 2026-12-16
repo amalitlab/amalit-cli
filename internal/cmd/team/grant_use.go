@@ -151,24 +151,16 @@ func grantUseError(err error, dataSeen bool) error {
 	return grantUseNotConfirmed(api.MapError(err).Error(), err)
 }
 
-// grantUseRefusal keeps the server's message and code. The exits of the codes
-// only this door answers are set here, not in the shared table, so another
-// command that meets one keeps its own.
+// grantUseRefusal keeps the server's message and puts its code in front, so a
+// text reader sees which refusal it is. A refusal that is not this door's (not
+// signed in, a dead session) keeps the ordinary rendering.
 func grantUseRefusal(err error) error {
 	mapped := api.MapError(err)
 	code := api.ServerCodeOf(err)
-	exit := exitcode.FromError(mapped)
-	switch code {
-	case "GRANT_NOT_RECORDABLE", "GRANT_PENDING", "GRANT_SPENT", "GRANT_REVOKED",
-		"GRANT_WITHDRAWN", "GRANT_HOLDER_GONE", "GRANT_NOT_STARTED":
-		exit = exitcode.Conflict
-	case "GRANT_NOT_COVERING":
-		exit = exitcode.Forbidden
-	}
 	if !strings.HasPrefix(code, "GRANT_") && code != "BAD_USER_INPUT" {
 		return api.MapErrorKeepingCode(err)
 	}
-	return api.WithCode(exitcode.Newf(exit, "%s: %s", code, mapped.Error()), code)
+	return api.WithCode(exitcode.Newf(exitcode.FromError(mapped), "%s: %s", code, mapped.Error()), code)
 }
 
 func grantUseNotConfirmed(why string, cause error) error {
