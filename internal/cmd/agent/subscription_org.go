@@ -98,7 +98,7 @@ server". A failed call is never retried or repeated with the older one.`,
 				}
 				return orgAgentGrantDTO{AgentID: id, OrgID: orgID, IsActive: active, CreatedAt: created, ActivatedAt: activated, ExpiresAt: expires, RevokedAt: revoked}, nil
 			}
-			made, _, err := cmdutil.WithGrantReportFallback("createAgentOrgGrantWithGrantReport",
+			made, fellBack, err := cmdutil.WithGrantReportFallback("createAgentOrgGrantWithGrantReport",
 				func() (*subscribedOrgGrant, error) {
 					resp, err := gen.SubscribeOrgToAgentWithGrantReport(cmd.Context(), client, agent, org)
 					if err != nil {
@@ -135,7 +135,12 @@ server". A failed call is never retried or repeated with the older one.`,
 				if errors.As(err, &coded) {
 					return err
 				}
-				return orgGrantWriteError(err, "subscribe", "createAgentOrgGrant")
+				// cli#4043: classify at the field of the mutation that answered.
+				answered := "createAgentOrgGrantWithGrantReport"
+				if fellBack {
+					answered = "createAgentOrgGrant"
+				}
+				return orgGrantWriteError(err, "subscribe", answered)
 			}
 			if made == nil {
 				return orgGrantUnknown("subscribe", nil)
