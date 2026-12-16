@@ -52,7 +52,7 @@ func TestRetiredSelections1743ContinuingPaths(t *testing.T) {
 			}
 			want := 6
 			if strings.HasPrefix(tc.name, "delivery") {
-				want = 7 // cli#3580 added hostAlarmWindowSeconds to the delivery settings DTO
+				want = 8 // cli#3580 added hostAlarmWindowSeconds and cli#4007 wakeCeilingAlarmSeconds to the delivery settings DTO
 			}
 			if len(dto) != want {
 				t.Errorf("continuing shape has %d keys want%d: %s", len(dto), want, out)
