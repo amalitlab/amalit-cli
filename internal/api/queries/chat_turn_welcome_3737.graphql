@@ -1,0 +1,36 @@
+# cli#3737 (hadron-server#6226, #6394, #6655): the same turn with the two options a
+# server from before #6226 does not have. userMessage is nullable here: omitted
+# (never null) asks for the welcome. aiConfigChoice is the caller's, sent exactly
+# as given and omitted when not asked for. An ordinary turn without either option
+# keeps RunChatTurn (chat_turn_3671.graphql), so an older server still answers it;
+# this document is sent only when an option is used, and an older server refuses
+# it in validation, before anything runs.
+mutation RunChatTurnOptions(
+  $chatId: String!
+  # @genqlient(omitempty: true)
+  $userMessage: String
+  $clientKey: String!
+  # @genqlient(omitempty: true)
+  $aiConfigChoice: String
+) {
+  runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey, aiConfigChoice: $aiConfigChoice) {
+    turnId
+    state
+    replayed
+    assistantMessageId
+    errorCode
+    response {
+      chatEnded
+      conversationCompleted
+      conversationHandoff
+      detourReturned
+      displayMessage
+      newStageName
+      offTrackReason
+      onTrack
+      rejectedNextStage
+      routingSkipped
+      stageTransitioned
+    }
+  }
+}

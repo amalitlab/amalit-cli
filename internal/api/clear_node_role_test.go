@@ -12,6 +12,7 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
 )
 
 func TestClearRoleGeneratedDocuments(t *testing.T) {
@@ -65,7 +66,7 @@ func TestClearRoleOtherFieldsAndOmission(t *testing.T) {
 						case reflect.TypeOf((*gen.InstallTargetInput)(nil)):
 							// No CLI install-target flag; the dedicated clear rejects
 							// this alternative separately instead of dropping it.
-						case reflect.TypeOf((*gen.AuthoredWithInput)(nil)):
+						case reflect.TypeOf((*gqltypes.AuthoredWithInput)(nil)):
 							// Explicit attestation is covered separately by
 							// TestAuthoredKindDoors1685; this pins legacy omission.
 						case reflect.TypeOf([]*gen.NodeEdgeInput{}):
