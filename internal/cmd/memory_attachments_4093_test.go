@@ -301,3 +301,30 @@ func TestMemoryAttachmentsSendNoWorkerSession4093(t *testing.T) {
 		}
 	}
 }
+
+// Shipped text says attachment, never "link" (D-2026-11-26-001), and the help
+// states what a handle detach removes.
+func TestMemoryAttachmentsWording4093(t *testing.T) {
+	help := func(args ...string) string {
+		f, out := testFactory(t)
+		root := NewRootCmd(f)
+		root.SetOut(f.IOStreams.Out)
+		root.SetArgs(args)
+		if err := root.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(strings.Fields(out.String()), " ")
+	}
+	list := help("memory", "attachments", "--help")
+	if m := retiredTerm3277.FindString(list); m != "" {
+		t.Errorf("attachments help says %q:\n%s", m, list)
+	}
+	for _, want := range []string{"not shown to them", "an App in another organization", "inactive", "uninstalled or deleted"} {
+		if !strings.Contains(list, want) {
+			t.Errorf("attachments help missing %q", want)
+		}
+	}
+	if h := help("memory", "detach", "--help"); !strings.Contains(h, "removes every attachment of the memory to that App") {
+		t.Errorf("detach help must say what a handle removes:\n%s", h)
+	}
+}

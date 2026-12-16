@@ -58026,6 +58026,28 @@ var AllDesiredStateReason = []DesiredStateReason{
 	DesiredStateReasonTeamPaused,
 }
 
+// DetachMemoryFromAppByHandleResponse is returned by DetachMemoryFromAppByHandle on success.
+type DetachMemoryFromAppByHandleResponse struct {
+	// #5185 — remove the link of a memory to an App; the memory is never changed. The person who attached it removes their own
+	// link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
+	// that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
+	// shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
+	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided, D-2026-12-01-R2). No link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+	// needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
+	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
+	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
+	// soft-deleted memory cannot be detached; they sit inert until it is restored. Person only, as 'attachMemoryToApp'.
+	// #5276: name the App with exactly one of 'appRef' and 'linkHandle' (a row's handle from Memory.appLinksPage, which detaches an
+	// App you may not see); both or neither is BAD_USER_INPUT. A handle that is not this memory's (edited, forged, or from another
+	// memory) is answered as an unknown App is. A handle whose links are already gone is success.
+	DetachMemoryFromApp bool `json:"detachMemoryFromApp"`
+}
+
+// GetDetachMemoryFromApp returns DetachMemoryFromAppByHandleResponse.DetachMemoryFromApp, and is useful for accessing the field via an interface.
+func (v *DetachMemoryFromAppByHandleResponse) GetDetachMemoryFromApp() bool {
+	return v.DetachMemoryFromApp
+}
+
 // DetachMemoryFromAppResponse is returned by DetachMemoryFromApp on success.
 type DetachMemoryFromAppResponse struct {
 	// #5185 — remove the link of a memory to an App; the memory is never changed. The person who attached it removes their own
@@ -79430,6 +79452,142 @@ type MemoryAssetsResponse struct {
 func (v *MemoryAssetsResponse) GetMemoryAssets() *MemoryAssetsMemoryAssetsAssetListResult {
 	return v.MemoryAssets
 }
+
+// MemoryAttachmentsMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// A Hadron memory (git repo + branch settings).
+type MemoryAttachmentsMemory struct {
+	Id string `json:"id"`
+	// #5276 — the Apps this memory is attached to, one row per link ('attachMemoryToApp'), so its owner and its organization's
+	// administrators can find what to detach (hrn:node:hadronmemory.com:specs:cor:dmo:060:22). Read by the memory's owner and, for an
+	// organization's shared memory (knowledge, group, app; never personal or private), an ADMIN or OWNER of that organization.
+	// null means WITHHELD from this caller: anyone else who reads the memory gets null, never an empty page. Person only:
+	// UNAUTHENTICATED signed out; FORBIDDEN for an App key, run, worker session or impersonation. No platform-admin bypass.
+	// An App is named only when you may see it; any other row has 'app' and its attacher null and carries nothing of the App
+	// (clients show it as "an App in another organization"), and is still detached with its 'linkHandle'. Only links that can be
+	// detached are listed: none to an App that is deleted or uninstalled, or whose organization or owning user is deleted (such a
+	// link grants nothing; a reinstalled App's links are listed again). Ordered by 'createdAt', then 'linkHandle'; limit default 20, cap 200, 0 = count only
+	// (hrn:node:hadronmemory.com:specs:cor:api:120:02).
+	AppLinksPage *MemoryAttachmentsMemoryAppLinksPage `json:"appLinksPage"`
+}
+
+// GetId returns MemoryAttachmentsMemory.Id, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemory) GetId() string { return v.Id }
+
+// GetAppLinksPage returns MemoryAttachmentsMemory.AppLinksPage, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemory) GetAppLinksPage() *MemoryAttachmentsMemoryAppLinksPage {
+	return v.AppLinksPage
+}
+
+// MemoryAttachmentsMemoryAppLinksPage includes the requested fields of the GraphQL type MemoryAppLinksPage.
+// The GraphQL type's documentation follows.
+//
+// #5276 — one page of a memory's App links (Memory.appLinksPage).
+type MemoryAttachmentsMemoryAppLinksPage struct {
+	Total int                                                      `json:"total"`
+	Items []*MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink `json:"items"`
+}
+
+// GetTotal returns MemoryAttachmentsMemoryAppLinksPage.Total, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPage) GetTotal() int { return v.Total }
+
+// GetItems returns MemoryAttachmentsMemoryAppLinksPage.Items, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPage) GetItems() []*MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink {
+	return v.Items
+}
+
+// MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink includes the requested fields of the GraphQL type MemoryAppLink.
+// The GraphQL type's documentation follows.
+//
+// #5276 — one link of a memory to an App, seen from the memory.
+type MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink struct {
+	// The opaque handle of this memory's links in this App: pass it to detachMemoryFromApp(memoryRef, linkHandle) to remove them.
+	// The same on every row of one App within this memory, different on another memory, and stable across reads. It carries
+	// nothing readable; never parse or build one.
+	LinkHandle string `json:"linkHandle"`
+	// The App, when you may see it. null means WITHHELD: an App you may not see (clients show it as 'an App in another organization').
+	App *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp `json:"app"`
+	// The user who attached it. null means WITHHELD: on a withheld App's row always; on a named row as the App's member list is (#2089).
+	AttachedById     *string `json:"attachedById"`
+	AttachedByHandle *string `json:"attachedByHandle"`
+	CreatedAt        string  `json:"createdAt"`
+	// Whether the link stands right now, as AppAttachedMemory.active says.
+	Active bool `json:"active"`
+}
+
+// GetLinkHandle returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.LinkHandle, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetLinkHandle() string {
+	return v.LinkHandle
+}
+
+// GetApp returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.App, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetApp() *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp {
+	return v.App
+}
+
+// GetAttachedById returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.AttachedById, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetAttachedById() *string {
+	return v.AttachedById
+}
+
+// GetAttachedByHandle returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.AttachedByHandle, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetAttachedByHandle() *string {
+	return v.AttachedByHandle
+}
+
+// GetCreatedAt returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.CreatedAt, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetActive returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.Active, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetActive() bool { return v.Active }
+
+// MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp.Id, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp) GetId() string { return v.Id }
+
+// GetUrn returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp.Urn, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp) GetUrn() string { return v.Urn }
+
+// GetName returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp.Name, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp) GetName() string { return v.Name }
+
+// MemoryAttachmentsResponse is returned by MemoryAttachments on success.
+type MemoryAttachmentsResponse struct {
+	// Fetch a single Memory (org member, shared-read gate, or platform ADMIN).
+	// Missing and unreadable refs both return null without an error, so a caller
+	// cannot use this field to test whether a private memory exists. Malformed
+	// refs still fail as caller errors, and operational faults still propagate.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Memory *MemoryAttachmentsMemory `json:"memory"`
+}
+
+// GetMemory returns MemoryAttachmentsResponse.Memory, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsResponse) GetMemory() *MemoryAttachmentsMemory { return v.Memory }
 
 type MemoryClass string
 
@@ -158430,6 +158588,18 @@ func (v *__DeliveryBatchesInput) GetFirst() int { return v.First }
 // GetAfter returns __DeliveryBatchesInput.After, and is useful for accessing the field via an interface.
 func (v *__DeliveryBatchesInput) GetAfter() *string { return v.After }
 
+// __DetachMemoryFromAppByHandleInput is used internally by genqlient
+type __DetachMemoryFromAppByHandleInput struct {
+	MemoryRef  string `json:"memoryRef"`
+	LinkHandle string `json:"linkHandle"`
+}
+
+// GetMemoryRef returns __DetachMemoryFromAppByHandleInput.MemoryRef, and is useful for accessing the field via an interface.
+func (v *__DetachMemoryFromAppByHandleInput) GetMemoryRef() string { return v.MemoryRef }
+
+// GetLinkHandle returns __DetachMemoryFromAppByHandleInput.LinkHandle, and is useful for accessing the field via an interface.
+func (v *__DetachMemoryFromAppByHandleInput) GetLinkHandle() string { return v.LinkHandle }
+
 // __DetachMemoryFromAppInput is used internally by genqlient
 type __DetachMemoryFromAppInput struct {
 	MemoryRef string `json:"memoryRef"`
@@ -160667,6 +160837,22 @@ func (v *__MemoryAssetsInput) GetSkip() *int { return v.Skip }
 
 // GetCount returns __MemoryAssetsInput.Count, and is useful for accessing the field via an interface.
 func (v *__MemoryAssetsInput) GetCount() *int { return v.Count }
+
+// __MemoryAttachmentsInput is used internally by genqlient
+type __MemoryAttachmentsInput struct {
+	Ref    string `json:"ref"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetRef returns __MemoryAttachmentsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__MemoryAttachmentsInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __MemoryAttachmentsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MemoryAttachmentsInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __MemoryAttachmentsInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MemoryAttachmentsInput) GetOffset() int { return v.Offset }
 
 // __MemoryConfigInput is used internally by genqlient
 type __MemoryConfigInput struct {
@@ -191228,6 +191414,42 @@ func DetachMemoryFromApp(
 	return data_, err_
 }
 
+// The mutation executed by DetachMemoryFromAppByHandle.
+const DetachMemoryFromAppByHandle_Operation = `
+mutation DetachMemoryFromAppByHandle ($memoryRef: ID!, $linkHandle: String!) {
+	detachMemoryFromApp(memoryRef: $memoryRef, linkHandle: $linkHandle)
+}
+`
+
+// Detach by the opaque handle of an attachment row (hadron-server#5276). Its own
+// operation, so `detach --app` keeps working against a server without linkHandle.
+func DetachMemoryFromAppByHandle(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	memoryRef string,
+	linkHandle string,
+) (data_ *DetachMemoryFromAppByHandleResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "DetachMemoryFromAppByHandle",
+		Query:  DetachMemoryFromAppByHandle_Operation,
+		Variables: &__DetachMemoryFromAppByHandleInput{
+			MemoryRef:  memoryRef,
+			LinkHandle: linkHandle,
+		},
+	}
+
+	data_ = &DetachMemoryFromAppByHandleResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by DriveCreateDoc.
 const DriveCreateDoc_Operation = `
 mutation DriveCreateDoc ($connectionRef: ID!, $nodeRef: ID!, $folderId: ID, $title: String) {
@@ -200098,6 +200320,61 @@ func MemoryAssets(
 	}
 
 	data_ = &MemoryAssetsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MemoryAttachments.
+const MemoryAttachments_Operation = `
+query MemoryAttachments ($ref: ID!, $limit: Int!, $offset: Int!) {
+	memory(ref: $ref) {
+		id
+		appLinksPage(limit: $limit, offset: $offset) {
+			total
+			items {
+				linkHandle
+				app {
+					id
+					urn
+					name
+				}
+				attachedById
+				attachedByHandle
+				createdAt
+				active
+			}
+		}
+	}
+}
+`
+
+// The memory-side list of attachments (hadron-server#5276). appLinksPage is null
+// when the list is withheld from this caller, which is not an empty page.
+func MemoryAttachments(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit int,
+	offset int,
+) (data_ *MemoryAttachmentsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryAttachments",
+		Query:  MemoryAttachments_Operation,
+		Variables: &__MemoryAttachmentsInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &MemoryAttachmentsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

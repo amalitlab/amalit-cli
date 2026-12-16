@@ -14,22 +14,29 @@ import (
 )
 
 // detachDTO is the stable --json shape: the refs as sent and the server's answer.
+// Exactly one of App and Handle is set; the other is null.
 type detachDTO struct {
-	Memory   string `json:"memory"`
-	App      string `json:"app"`
-	Detached bool   `json:"detached"`
+	Memory   string  `json:"memory"`
+	App      *string `json:"app"`
+	Handle   *string `json:"handle"`
+	Detached bool    `json:"detached"`
 }
 
 func newCmdDetach(f *cmdutil.Factory) *cobra.Command {
-	var app string
+	var app, handle string
 	var yes bool
 	cmd := &cobra.Command{
-		Use:   "detach <memoryRef> --app <app-id-or-urn>",
+		Use:   "detach <memoryRef> (--app <app-id-or-urn> | --handle <handle>)",
 		Short: "Detach a memory from an App",
 		Long: `Detach a memory from an App: remove the attachment that memory attach made.
 The memory itself is unchanged: it keeps its name, URN, class, owner and
 content, and any attachment to another App stays. Detaching an attachment
 that is not there succeeds and changes nothing.
+
+Name the App with --app, or one of its rows in memory attachments with
+--handle: exactly one of the two. --handle also detaches an App you may not
+see. Detaching by handle removes every attachment of the memory to that App
+(only your own, if all you did was attach it).
 
 The server decides who may detach: whoever attached it (even after they can
 no longer read the memory), the memory's owner, whoever manages the App, and
@@ -43,19 +50,40 @@ It asks before it detaches on a terminal, and needs --yes otherwise. To undo
 it, attach it again with memory attach. Memory and App references accept an
 ID or a URN, with or without the hrn: prefix.`,
 		Example: `  hadron memory detach hrn:mem:acme.com:handbook --app hrn:app:acme.com:coach
-  hadron memory detach hrn:mem:acme.com:handbook --app acme.com:coach --yes --json`,
+  hadron memory detach hrn:mem:acme.com:handbook --app acme.com:coach --yes --json
+  hadron memory detach hrn:mem:acme.com:handbook --handle <handle>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if app == "" {
-				return exitcode.Newf(exitcode.Usage, "memory detach requires --app")
-			}
-			appRef, err := cmdutil.CanonicalAppRef("--app", app)
-			if err != nil {
-				return err
+			byHandle := cmd.Flags().Changed("handle")
+			if cmd.Flags().Changed("app") == byHandle {
+				return exitcode.Newf(exitcode.Usage, "memory detach requires exactly one of --app and --handle")
 			}
 			memoryRef := cmdutil.CanonicalMemoryRef(args[0])
-			if err := cmdutil.Confirm(f.IOStreams, yes,
-				"Detach "+output.SafeCell(memoryRef)+" from "+output.SafeCell(appRef)+"?"); err != nil {
+			dto := detachDTO{Memory: memoryRef, Detached: true}
+			// target is how the prompt and the receipt name what is detached. A
+			// handle cannot name its App: the CLI has not read the row.
+			var target, prompt string
+			if byHandle {
+				if handle == "" {
+					return exitcode.Newf(exitcode.Usage, "--handle is empty; copy one from memory attachments")
+				}
+				dto.Handle = &handle
+				target = "the App behind handle " + wholeCell(handle)
+				prompt = "Detach " + output.SafeCell(memoryRef) + " from " + target + "? This removes every attachment of " +
+					output.SafeCell(memoryRef) + " to that App (only your own, if all you did was attach it)."
+			} else {
+				if app == "" {
+					return exitcode.Newf(exitcode.Usage, "--app is empty; give an App ID or URN, or use --handle")
+				}
+				appRef, err := cmdutil.CanonicalAppRef("--app", app)
+				if err != nil {
+					return err
+				}
+				dto.App = &appRef
+				target = output.SafeCell(appRef)
+				prompt = "Detach " + output.SafeCell(memoryRef) + " from " + target + "?"
+			}
+			if err := cmdutil.Confirm(f.IOStreams, yes, prompt); err != nil {
 				return err
 			}
 			client, err := f.GraphQLClient()
@@ -64,21 +92,38 @@ ID or a URN, with or without the hrn: prefix.`,
 			}
 			// One mutation, no client-side authority check (cor:api:240:01): the
 			// server answers with the refusal table's code and message.
-			resp, err := gen.DetachMemoryFromApp(cmd.Context(), client, memoryRef, appRef)
-			if err != nil {
-				return api.MapErrorKeepingCode(err)
+			var detached bool
+			if byHandle {
+				resp, err := gen.DetachMemoryFromAppByHandle(cmd.Context(), client, memoryRef, handle)
+				if err != nil {
+					return api.MapErrorKeepingCode(err)
+				}
+				detached = resp != nil && resp.DetachMemoryFromApp
+			} else {
+				resp, err := gen.DetachMemoryFromApp(cmd.Context(), client, memoryRef, *dto.App)
+				if err != nil {
+					return api.MapErrorKeepingCode(err)
+				}
+				detached = resp != nil && resp.DetachMemoryFromApp
 			}
-			if resp == nil || !resp.DetachMemoryFromApp {
+			if !detached {
 				return exitcode.Newf(exitcode.Error, "the server did not confirm the detach; nothing is claimed")
 			}
-			dto := detachDTO{Memory: memoryRef, App: appRef, Detached: true}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ detached %s from %s\n", output.SafeCell(memoryRef), output.SafeCell(appRef))
+				if _, err := fmt.Fprintf(w, "✓ detached %s from %s\n", output.SafeCell(memoryRef), target); err != nil {
+					return err
+				}
+				if !byHandle {
+					return nil
+				}
+				// One handle can cover several rows: what is left is the server's to say.
+				_, err := fmt.Fprintf(w, "See what remains: hadron memory attachments %s\n", output.SafeCell(memoryRef))
 				return err
 			})
 		},
 	}
-	cmd.Flags().StringVar(&app, "app", "", "App ID or URN (required)")
+	cmd.Flags().StringVar(&app, "app", "", "App ID or URN (this or --handle)")
+	cmd.Flags().StringVar(&handle, "handle", "", "attachment handle from memory attachments (this or --app)")
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip the confirmation prompt")
 	return cmd
 }
