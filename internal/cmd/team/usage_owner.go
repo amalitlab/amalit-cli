@@ -172,7 +172,7 @@ func runUsageOwner(cmd *cobra.Command, f *cmdutil.Factory, input *gen.SetAccount
 	}
 	resp, err := gen.SetAccountOwner(ctx, client, input)
 	if err != nil {
-		return api.MapError(err)
+		return usageOwnerFailure(err)
 	}
 	r := resp.SetAccountOwner
 	if r == nil {
@@ -190,6 +190,23 @@ func runUsageOwner(cmd *cobra.Command, f *cmdutil.Factory, input *gen.SetAccount
 		}
 		return writeAccountLogin(w, dto)
 	})
+}
+
+// usageOwnerRefusalCodes are setAccountOwner's typed refusals. The code leads
+// the message and is --json's serverCode: several share an exit code.
+var usageOwnerRefusalCodes = []string{
+	"HOST_ASSIGNMENT_NOT_PERMITTED", "APP_NOT_FOUND", "WORKER_NOT_FOUND",
+	"USER_NOT_FOUND", "BAD_USER_INPUT", "ACCOUNT_LOGIN_LIMIT_REACHED",
+}
+
+func usageOwnerFailure(err error) error {
+	mapped := api.MapError(err)
+	for _, code := range usageOwnerRefusalCodes {
+		if api.HasErrorCode(err, code) {
+			return api.WithCode(exitcode.Newf(exitcode.FromError(mapped), "%s: %s", code, mapped.Error()), code)
+		}
+	}
+	return mapped
 }
 
 func writeAccountLogin(w io.Writer, d accountLoginDTO) error {
