@@ -603,7 +603,7 @@ section between the markers.
 | `team register candidates` |  |  | y | #1054 | cf0d17f1f8c0 |  | unread |  |
 | `team register pick` |  |  | y | #1054 | 470d9b576fdf |  | unread |  |
 | `team resume` |  |  | y | #1054 | f9f1ef2d0053 |  | unread |  |
-| `team review-stats` |  |  | y | #1054 | 35b1b28ad90b |  | unread |  |
+| `team review-stats` |  |  | y | #1054 | 0a8b93d190c0 |  | unread |  |
 | `team role` | roles |  | n | #1054 | 659799a1fff8 |  | unread |  |
 | `team role create` |  |  | y | #1054 | 8f4d4d7f6a84 |  | unread |  |
 | `team role get` |  |  | y | #1054 | f80ad4194e34 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |

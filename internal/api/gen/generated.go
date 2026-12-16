@@ -102766,6 +102766,82 @@ func (v *RevealSecretRevealSecretSecretRevealed) GetValue() string { return v.Va
 // GetReadsLeft returns RevealSecretRevealSecretSecretRevealed.ReadsLeft, and is useful for accessing the field via an interface.
 func (v *RevealSecretRevealSecretSecretRevealed) GetReadsLeft() *int { return v.ReadsLeft }
 
+// The measures every server with the report has (#4281 / hadron-cli#2190).
+type ReviewQualityRowFields struct {
+	// False for the one not-recorded row: the reviews whose verdict carries no model family or no model (a person's verdict, a worker with no open session, a session that recorded none, or a verdict from before the snapshot existed). They are never counted under a family.
+	Recorded bool `json:"recorded"`
+	// The reviewer's model family as the verdict recorded it (a self-report); null on the not-recorded row.
+	Family *string `json:"family"`
+	// The reviewer's model as the verdict recorded it (a self-report); null on the not-recorded row.
+	Model *string `json:"model"`
+	// Whether the session had reported its model when the verdict was recorded (the verdict's modelReportedAt is set); null on the not-recorded row.
+	ModelReported *bool `json:"modelReported"`
+	// Finished review seats whose latest verdict falls in the month.
+	Reviews int `json:"reviews"`
+	// All findings on those seats' tasks.
+	Findings int `json:"findings"`
+	// findings / reviews.
+	FindingsPerReview float64 `json:"findingsPerReview"`
+	// Findings whose latest disposition is fixed, accepted or deferred.
+	ConfirmedFindings int `json:"confirmedFindings"`
+	// Findings whose latest disposition is rejected: not confirmed.
+	RejectedFindings int `json:"rejectedFindings"`
+	// Findings with no disposition yet: their own count, in neither of the two above.
+	UndisposedFindings int `json:"undisposedFindings"`
+	// confirmedFindings / findings; null when there are no findings.
+	ShareConfirmed *float64 `json:"shareConfirmed"`
+	// Reviews whose latest verdict is APPROVE, PASS or CARRY.
+	ApprovingReviews int `json:"approvingReviews"`
+	// #4287 — defects missed by the approving reviews, from the defect links (linkDefectToPullRequest, #4280): an approving review misses each defect linked to its PR whose introducedAtHead is the head it approved or an earlier one, in the order the PR's heads were first frozen, and every defect linked with no introducedAtHead. A head approved before the defect was introduced never contained it. 0 when nothing is linked.
+	DefectsMissed int `json:"defectsMissed"`
+	// defectsMissed / approvingReviews; null only when there is no approving review.
+	DefectsMissedPerApprovingReview *float64 `json:"defectsMissedPerApprovingReview"`
+}
+
+// GetRecorded returns ReviewQualityRowFields.Recorded, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetRecorded() bool { return v.Recorded }
+
+// GetFamily returns ReviewQualityRowFields.Family, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetFamily() *string { return v.Family }
+
+// GetModel returns ReviewQualityRowFields.Model, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetModel() *string { return v.Model }
+
+// GetModelReported returns ReviewQualityRowFields.ModelReported, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetModelReported() *bool { return v.ModelReported }
+
+// GetReviews returns ReviewQualityRowFields.Reviews, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetReviews() int { return v.Reviews }
+
+// GetFindings returns ReviewQualityRowFields.Findings, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetFindings() int { return v.Findings }
+
+// GetFindingsPerReview returns ReviewQualityRowFields.FindingsPerReview, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetFindingsPerReview() float64 { return v.FindingsPerReview }
+
+// GetConfirmedFindings returns ReviewQualityRowFields.ConfirmedFindings, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetConfirmedFindings() int { return v.ConfirmedFindings }
+
+// GetRejectedFindings returns ReviewQualityRowFields.RejectedFindings, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetRejectedFindings() int { return v.RejectedFindings }
+
+// GetUndisposedFindings returns ReviewQualityRowFields.UndisposedFindings, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetUndisposedFindings() int { return v.UndisposedFindings }
+
+// GetShareConfirmed returns ReviewQualityRowFields.ShareConfirmed, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetShareConfirmed() *float64 { return v.ShareConfirmed }
+
+// GetApprovingReviews returns ReviewQualityRowFields.ApprovingReviews, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetApprovingReviews() int { return v.ApprovingReviews }
+
+// GetDefectsMissed returns ReviewQualityRowFields.DefectsMissed, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetDefectsMissed() int { return v.DefectsMissed }
+
+// GetDefectsMissedPerApprovingReview returns ReviewQualityRowFields.DefectsMissedPerApprovingReview, and is useful for accessing the field via an interface.
+func (v *ReviewQualityRowFields) GetDefectsMissedPerApprovingReview() *float64 {
+	return v.DefectsMissedPerApprovingReview
+}
+
 // #3448 — a typed review outcome; the command records it without finishing the task (hrn:node:hadronmemory.com:specs:cor:agt:050:08).
 type ReviewVerdict string
 
@@ -126010,6 +126086,212 @@ func (v *TeamRequestGrantSignatureResponse) GetRequestGrantSignature() *TeamRequ
 	return v.RequestGrantSignature
 }
 
+// TeamReviewQualityReportBasicResponse is returned by TeamReviewQualityReportBasic on success.
+type TeamReviewQualityReportBasicResponse struct {
+	// #4281 — an App's review quality measures for one calendar month, one row per reviewer model family and model. month is YYYY-MM, a UTC calendar month; anything else is
+	// BAD_USER_INPUT. A review is one finished review-seat task carrying at least one verdict; its latest verdict
+	// (hrn:node:hadronmemory.com:specs:cor:agt:130:02) decides its row and its month, and its findings are the seat task's
+	// result findings with their latest dispositions (hrn:node:hadronmemory.com:specs:cor:agt:050:30). Findings and
+	// dispositions recorded after the month still count in it, so the answer for a past month can change: asOf says when it
+	// was worked out. Readers: as the App's tasks and events are read (hrn:node:hadronmemory.com:specs:cor:agt:050:21 and
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:23): the App's participants and its own key; anyone else is refused
+	// APP_NOT_FOUND. Descriptive only: never an input to readiness or matching
+	// (hrn:node:hadronmemory.com:specs:cor:agt:130:03).
+	ReviewQualityReport *TeamReviewQualityReportBasicReviewQualityReport `json:"reviewQualityReport"`
+}
+
+// GetReviewQualityReport returns TeamReviewQualityReportBasicResponse.ReviewQualityReport, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicResponse) GetReviewQualityReport() *TeamReviewQualityReportBasicReviewQualityReport {
+	return v.ReviewQualityReport
+}
+
+// TeamReviewQualityReportBasicReviewQualityReport includes the requested fields of the GraphQL type ReviewQualityReport.
+// The GraphQL type's documentation follows.
+//
+// #4281 — an App's review quality measures for one UTC calendar month.
+type TeamReviewQualityReportBasicReviewQualityReport struct {
+	// The month asked for, YYYY-MM.
+	Month string `json:"month"`
+	// When the numbers were worked out (the database clock). A past month's numbers can still change after this.
+	AsOf string `json:"asOf"`
+	// One row per family and model, a reported model apart from an unreported one, ordered by family, model, then reported first; the not-recorded row, when there is one, is last. Empty when the month has no reviews.
+	Rows []*TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow `json:"rows"`
+}
+
+// GetMonth returns TeamReviewQualityReportBasicReviewQualityReport.Month, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReport) GetMonth() string { return v.Month }
+
+// GetAsOf returns TeamReviewQualityReportBasicReviewQualityReport.AsOf, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReport) GetAsOf() string { return v.AsOf }
+
+// GetRows returns TeamReviewQualityReportBasicReviewQualityReport.Rows, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReport) GetRows() []*TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow {
+	return v.Rows
+}
+
+// TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow includes the requested fields of the GraphQL type ReviewQualityRow.
+// The GraphQL type's documentation follows.
+//
+// #4281 — one reviewer row of the review quality measures. Every
+// ratio comes with its numerator and denominator: findingsPerReview = findings / reviews; shareConfirmed =
+// confirmedFindings / findings; defectsMissedPerApprovingReview = defectsMissed / approvingReviews.
+type TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow struct {
+	ReviewQualityRowFields `json:"-"`
+}
+
+// GetRecorded returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.Recorded, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetRecorded() bool {
+	return v.ReviewQualityRowFields.Recorded
+}
+
+// GetFamily returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.Family, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetFamily() *string {
+	return v.ReviewQualityRowFields.Family
+}
+
+// GetModel returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.Model, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetModel() *string {
+	return v.ReviewQualityRowFields.Model
+}
+
+// GetModelReported returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.ModelReported, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetModelReported() *bool {
+	return v.ReviewQualityRowFields.ModelReported
+}
+
+// GetReviews returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.Reviews, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetReviews() int {
+	return v.ReviewQualityRowFields.Reviews
+}
+
+// GetFindings returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.Findings, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetFindings() int {
+	return v.ReviewQualityRowFields.Findings
+}
+
+// GetFindingsPerReview returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.FindingsPerReview, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetFindingsPerReview() float64 {
+	return v.ReviewQualityRowFields.FindingsPerReview
+}
+
+// GetConfirmedFindings returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.ConfirmedFindings, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetConfirmedFindings() int {
+	return v.ReviewQualityRowFields.ConfirmedFindings
+}
+
+// GetRejectedFindings returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.RejectedFindings, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetRejectedFindings() int {
+	return v.ReviewQualityRowFields.RejectedFindings
+}
+
+// GetUndisposedFindings returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.UndisposedFindings, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetUndisposedFindings() int {
+	return v.ReviewQualityRowFields.UndisposedFindings
+}
+
+// GetShareConfirmed returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.ShareConfirmed, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetShareConfirmed() *float64 {
+	return v.ReviewQualityRowFields.ShareConfirmed
+}
+
+// GetApprovingReviews returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.ApprovingReviews, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetApprovingReviews() int {
+	return v.ReviewQualityRowFields.ApprovingReviews
+}
+
+// GetDefectsMissed returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.DefectsMissed, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetDefectsMissed() int {
+	return v.ReviewQualityRowFields.DefectsMissed
+}
+
+// GetDefectsMissedPerApprovingReview returns TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow.DefectsMissedPerApprovingReview, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) GetDefectsMissedPerApprovingReview() *float64 {
+	return v.ReviewQualityRowFields.DefectsMissedPerApprovingReview
+}
+
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ReviewQualityRowFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow struct {
+	Recorded bool `json:"recorded"`
+
+	Family *string `json:"family"`
+
+	Model *string `json:"model"`
+
+	ModelReported *bool `json:"modelReported"`
+
+	Reviews int `json:"reviews"`
+
+	Findings int `json:"findings"`
+
+	FindingsPerReview float64 `json:"findingsPerReview"`
+
+	ConfirmedFindings int `json:"confirmedFindings"`
+
+	RejectedFindings int `json:"rejectedFindings"`
+
+	UndisposedFindings int `json:"undisposedFindings"`
+
+	ShareConfirmed *float64 `json:"shareConfirmed"`
+
+	ApprovingReviews int `json:"approvingReviews"`
+
+	DefectsMissed int `json:"defectsMissed"`
+
+	DefectsMissedPerApprovingReview *float64 `json:"defectsMissedPerApprovingReview"`
+}
+
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow) __premarshalJSON() (*__premarshalTeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow, error) {
+	var retval __premarshalTeamReviewQualityReportBasicReviewQualityReportRowsReviewQualityRow
+
+	retval.Recorded = v.ReviewQualityRowFields.Recorded
+	retval.Family = v.ReviewQualityRowFields.Family
+	retval.Model = v.ReviewQualityRowFields.Model
+	retval.ModelReported = v.ReviewQualityRowFields.ModelReported
+	retval.Reviews = v.ReviewQualityRowFields.Reviews
+	retval.Findings = v.ReviewQualityRowFields.Findings
+	retval.FindingsPerReview = v.ReviewQualityRowFields.FindingsPerReview
+	retval.ConfirmedFindings = v.ReviewQualityRowFields.ConfirmedFindings
+	retval.RejectedFindings = v.ReviewQualityRowFields.RejectedFindings
+	retval.UndisposedFindings = v.ReviewQualityRowFields.UndisposedFindings
+	retval.ShareConfirmed = v.ReviewQualityRowFields.ShareConfirmed
+	retval.ApprovingReviews = v.ReviewQualityRowFields.ApprovingReviews
+	retval.DefectsMissed = v.ReviewQualityRowFields.DefectsMissed
+	retval.DefectsMissedPerApprovingReview = v.ReviewQualityRowFields.DefectsMissedPerApprovingReview
+	return &retval, nil
+}
+
 // TeamReviewQualityReportResponse is returned by TeamReviewQualityReport on success.
 type TeamReviewQualityReportResponse struct {
 	// #4281 — an App's review quality measures for one calendar month, one row per reviewer model family and model. month is YYYY-MM, a UTC calendar month; anything else is
@@ -126060,104 +126342,180 @@ func (v *TeamReviewQualityReportReviewQualityReport) GetRows() []*TeamReviewQual
 // ratio comes with its numerator and denominator: findingsPerReview = findings / reviews; shareConfirmed =
 // confirmedFindings / findings; defectsMissedPerApprovingReview = defectsMissed / approvingReviews.
 type TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow struct {
-	// False for the one not-recorded row: the reviews whose verdict carries no model family or no model (a person's verdict, a worker with no open session, a session that recorded none, or a verdict from before the snapshot existed). They are never counted under a family.
-	Recorded bool `json:"recorded"`
-	// The reviewer's model family as the verdict recorded it (a self-report); null on the not-recorded row.
-	Family *string `json:"family"`
-	// The reviewer's model as the verdict recorded it (a self-report); null on the not-recorded row.
-	Model *string `json:"model"`
-	// Whether the session had reported its model when the verdict was recorded (the verdict's modelReportedAt is set); null on the not-recorded row.
-	ModelReported *bool `json:"modelReported"`
-	// Finished review seats whose latest verdict falls in the month.
-	Reviews int `json:"reviews"`
-	// All findings on those seats' tasks.
-	Findings int `json:"findings"`
-	// findings / reviews.
-	FindingsPerReview float64 `json:"findingsPerReview"`
-	// Findings whose latest disposition is fixed, accepted or deferred.
-	ConfirmedFindings int `json:"confirmedFindings"`
-	// Findings whose latest disposition is rejected: not confirmed.
-	RejectedFindings int `json:"rejectedFindings"`
-	// Findings with no disposition yet: their own count, in neither of the two above.
-	UndisposedFindings int `json:"undisposedFindings"`
-	// confirmedFindings / findings; null when there are no findings.
-	ShareConfirmed *float64 `json:"shareConfirmed"`
-	// Reviews whose latest verdict is APPROVE, PASS or CARRY.
-	ApprovingReviews int `json:"approvingReviews"`
-	// #4287 — defects missed by the approving reviews, from the defect links (linkDefectToPullRequest, #4280): an approving review misses each defect linked to its PR whose introducedAtHead is the head it approved or an earlier one, in the order the PR's heads were first frozen, and every defect linked with no introducedAtHead. A head approved before the defect was introduced never contained it. 0 when nothing is linked.
-	DefectsMissed int `json:"defectsMissed"`
-	// defectsMissed / approvingReviews; null only when there is no approving review.
-	DefectsMissedPerApprovingReview *float64 `json:"defectsMissedPerApprovingReview"`
+	ReviewQualityRowFields `json:"-"`
+	// #4885 — reviews whose latest verdict is CHANGES_REQUESTED, FAIL or REFUSED and has not been withdrawn. Every review is exactly one of approvingReviews, negativeReviews or withdrawnNegativeReviews.
+	NegativeReviews int `json:"negativeReviews"`
+	// #4885 — reviews whose latest verdict is a negative one that was withdrawn (withdrawReviewVerdict): the finding did not hold, so it is not a negative. Still a review of this row, with its findings; never approving. A newer verdict on the seat supersedes the withdrawal.
+	WithdrawnNegativeReviews int `json:"withdrawnNegativeReviews"`
+}
+
+// GetNegativeReviews returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.NegativeReviews, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetNegativeReviews() int {
+	return v.NegativeReviews
+}
+
+// GetWithdrawnNegativeReviews returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.WithdrawnNegativeReviews, and is useful for accessing the field via an interface.
+func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetWithdrawnNegativeReviews() int {
+	return v.WithdrawnNegativeReviews
 }
 
 // GetRecorded returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.Recorded, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetRecorded() bool {
-	return v.Recorded
+	return v.ReviewQualityRowFields.Recorded
 }
 
 // GetFamily returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.Family, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetFamily() *string {
-	return v.Family
+	return v.ReviewQualityRowFields.Family
 }
 
 // GetModel returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.Model, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetModel() *string {
-	return v.Model
+	return v.ReviewQualityRowFields.Model
 }
 
 // GetModelReported returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.ModelReported, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetModelReported() *bool {
-	return v.ModelReported
+	return v.ReviewQualityRowFields.ModelReported
 }
 
 // GetReviews returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.Reviews, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetReviews() int {
-	return v.Reviews
+	return v.ReviewQualityRowFields.Reviews
 }
 
 // GetFindings returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.Findings, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetFindings() int {
-	return v.Findings
+	return v.ReviewQualityRowFields.Findings
 }
 
 // GetFindingsPerReview returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.FindingsPerReview, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetFindingsPerReview() float64 {
-	return v.FindingsPerReview
+	return v.ReviewQualityRowFields.FindingsPerReview
 }
 
 // GetConfirmedFindings returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.ConfirmedFindings, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetConfirmedFindings() int {
-	return v.ConfirmedFindings
+	return v.ReviewQualityRowFields.ConfirmedFindings
 }
 
 // GetRejectedFindings returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.RejectedFindings, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetRejectedFindings() int {
-	return v.RejectedFindings
+	return v.ReviewQualityRowFields.RejectedFindings
 }
 
 // GetUndisposedFindings returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.UndisposedFindings, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetUndisposedFindings() int {
-	return v.UndisposedFindings
+	return v.ReviewQualityRowFields.UndisposedFindings
 }
 
 // GetShareConfirmed returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.ShareConfirmed, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetShareConfirmed() *float64 {
-	return v.ShareConfirmed
+	return v.ReviewQualityRowFields.ShareConfirmed
 }
 
 // GetApprovingReviews returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.ApprovingReviews, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetApprovingReviews() int {
-	return v.ApprovingReviews
+	return v.ReviewQualityRowFields.ApprovingReviews
 }
 
 // GetDefectsMissed returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.DefectsMissed, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetDefectsMissed() int {
-	return v.DefectsMissed
+	return v.ReviewQualityRowFields.DefectsMissed
 }
 
 // GetDefectsMissedPerApprovingReview returns TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow.DefectsMissedPerApprovingReview, and is useful for accessing the field via an interface.
 func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) GetDefectsMissedPerApprovingReview() *float64 {
-	return v.DefectsMissedPerApprovingReview
+	return v.ReviewQualityRowFields.DefectsMissedPerApprovingReview
+}
+
+func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ReviewQualityRowFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamReviewQualityReportReviewQualityReportRowsReviewQualityRow struct {
+	NegativeReviews int `json:"negativeReviews"`
+
+	WithdrawnNegativeReviews int `json:"withdrawnNegativeReviews"`
+
+	Recorded bool `json:"recorded"`
+
+	Family *string `json:"family"`
+
+	Model *string `json:"model"`
+
+	ModelReported *bool `json:"modelReported"`
+
+	Reviews int `json:"reviews"`
+
+	Findings int `json:"findings"`
+
+	FindingsPerReview float64 `json:"findingsPerReview"`
+
+	ConfirmedFindings int `json:"confirmedFindings"`
+
+	RejectedFindings int `json:"rejectedFindings"`
+
+	UndisposedFindings int `json:"undisposedFindings"`
+
+	ShareConfirmed *float64 `json:"shareConfirmed"`
+
+	ApprovingReviews int `json:"approvingReviews"`
+
+	DefectsMissed int `json:"defectsMissed"`
+
+	DefectsMissedPerApprovingReview *float64 `json:"defectsMissedPerApprovingReview"`
+}
+
+func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamReviewQualityReportReviewQualityReportRowsReviewQualityRow) __premarshalJSON() (*__premarshalTeamReviewQualityReportReviewQualityReportRowsReviewQualityRow, error) {
+	var retval __premarshalTeamReviewQualityReportReviewQualityReportRowsReviewQualityRow
+
+	retval.NegativeReviews = v.NegativeReviews
+	retval.WithdrawnNegativeReviews = v.WithdrawnNegativeReviews
+	retval.Recorded = v.ReviewQualityRowFields.Recorded
+	retval.Family = v.ReviewQualityRowFields.Family
+	retval.Model = v.ReviewQualityRowFields.Model
+	retval.ModelReported = v.ReviewQualityRowFields.ModelReported
+	retval.Reviews = v.ReviewQualityRowFields.Reviews
+	retval.Findings = v.ReviewQualityRowFields.Findings
+	retval.FindingsPerReview = v.ReviewQualityRowFields.FindingsPerReview
+	retval.ConfirmedFindings = v.ReviewQualityRowFields.ConfirmedFindings
+	retval.RejectedFindings = v.ReviewQualityRowFields.RejectedFindings
+	retval.UndisposedFindings = v.ReviewQualityRowFields.UndisposedFindings
+	retval.ShareConfirmed = v.ReviewQualityRowFields.ShareConfirmed
+	retval.ApprovingReviews = v.ReviewQualityRowFields.ApprovingReviews
+	retval.DefectsMissed = v.ReviewQualityRowFields.DefectsMissed
+	retval.DefectsMissedPerApprovingReview = v.ReviewQualityRowFields.DefectsMissedPerApprovingReview
+	return &retval, nil
 }
 
 // TeamRevokeGrantInstructedResponse is returned by TeamRevokeGrantInstructed on success.
@@ -162193,6 +162551,18 @@ type __TeamRequestGrantSignatureInput struct {
 
 // GetGrantRef returns __TeamRequestGrantSignatureInput.GrantRef, and is useful for accessing the field via an interface.
 func (v *__TeamRequestGrantSignatureInput) GetGrantRef() string { return v.GrantRef }
+
+// __TeamReviewQualityReportBasicInput is used internally by genqlient
+type __TeamReviewQualityReportBasicInput struct {
+	AppRef string `json:"appRef"`
+	Month  string `json:"month"`
+}
+
+// GetAppRef returns __TeamReviewQualityReportBasicInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamReviewQualityReportBasicInput) GetAppRef() string { return v.AppRef }
+
+// GetMonth returns __TeamReviewQualityReportBasicInput.Month, and is useful for accessing the field via an interface.
+func (v *__TeamReviewQualityReportBasicInput) GetMonth() string { return v.Month }
 
 // __TeamReviewQualityReportInput is used internally by genqlient
 type __TeamReviewQualityReportInput struct {
@@ -213997,26 +214367,31 @@ query TeamReviewQualityReport ($appRef: ID!, $month: String!) {
 		month
 		asOf
 		rows {
-			recorded
-			family
-			model
-			modelReported
-			reviews
-			findings
-			findingsPerReview
-			confirmedFindings
-			rejectedFindings
-			undisposedFindings
-			shareConfirmed
-			approvingReviews
-			defectsMissed
-			defectsMissedPerApprovingReview
+			... ReviewQualityRowFields
+			negativeReviews
+			withdrawnNegativeReviews
 		}
 	}
 }
+fragment ReviewQualityRowFields on ReviewQualityRow {
+	recorded
+	family
+	model
+	modelReported
+	reviews
+	findings
+	findingsPerReview
+	confirmedFindings
+	rejectedFindings
+	undisposedFindings
+	shareConfirmed
+	approvingReviews
+	defectsMissed
+	defectsMissedPerApprovingReview
+}
 `
 
-// #4281 / hadron-cli#2190: one month of review-quality measures, read only.
+// One month of review-quality measures, read only.
 func TeamReviewQualityReport(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -214033,6 +214408,64 @@ func TeamReviewQualityReport(
 	}
 
 	data_ = &TeamReviewQualityReportResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamReviewQualityReportBasic.
+const TeamReviewQualityReportBasic_Operation = `
+query TeamReviewQualityReportBasic ($appRef: ID!, $month: String!) {
+	reviewQualityReport(appRef: $appRef, month: $month) {
+		month
+		asOf
+		rows {
+			... ReviewQualityRowFields
+		}
+	}
+}
+fragment ReviewQualityRowFields on ReviewQualityRow {
+	recorded
+	family
+	model
+	modelReported
+	reviews
+	findings
+	findingsPerReview
+	confirmedFindings
+	rejectedFindings
+	undisposedFindings
+	shareConfirmed
+	approvingReviews
+	defectsMissed
+	defectsMissedPerApprovingReview
+}
+`
+
+// The same report from a server without the two counts (hadron-cli#4009,
+// hadron-server#6818): sent only after such a server refused the query above.
+func TeamReviewQualityReportBasic(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	month string,
+) (data_ *TeamReviewQualityReportBasicResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamReviewQualityReportBasic",
+		Query:  TeamReviewQualityReportBasic_Operation,
+		Variables: &__TeamReviewQualityReportBasicInput{
+			AppRef: appRef,
+			Month:  month,
+		},
+	}
+
+	data_ = &TeamReviewQualityReportBasicResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
