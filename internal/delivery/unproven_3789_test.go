@@ -45,10 +45,17 @@ func (h *harness) unprovenBatch(b Batch) {
 	h.wantHold(h.deliver(b), HoldNotSubmitted)
 }
 
+// stuckNotProvenIdle is our line left in the composer of an agent not proven
+// idle, so the pass that typed it sends no second Enter (cli#4051) and the line
+// is left for a later pass.
+func stuckNotProvenIdle(text string) *orcaterm.Screen {
+	return &orcaterm.Screen{Source: "screen", Tail: claudeQuiet, Draft: text}
+}
+
 func (h *harness) unprovenWake(w Wake) {
 	h.t.Helper()
 	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
-	h.show(screen(claudeIdle), holdsLine(tickLine))
+	h.show(screen(claudeIdle), stuckNotProvenIdle(tickLine))
 	if o := h.deliverWake(w); o.Kind != Held || o.Reason != HoldNotSubmitted {
 		h.t.Fatalf("outcome %+v, want held not-submitted", o)
 	}
