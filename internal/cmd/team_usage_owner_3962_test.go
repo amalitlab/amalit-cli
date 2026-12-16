@@ -26,7 +26,8 @@ func ownerLogin3962(expiry, worker, user string) string {
 func runOwner3962(t *testing.T, answer string, argv ...string) (*[]attnCall, string, string, error) {
 	t.Helper()
 	writeTeamBinding(t)
-	srv, calls := attnServer(t, map[string]string{"SetAccountOwner": answer})
+	// The receipt names the App; a null answer leaves the ref as given.
+	srv, calls := attnServer(t, map[string]string{"SetAccountOwner": answer, "TeamAppIdentity": `{"data":{"app":null}}`})
 	setTeamBindingServer(t, srv.URL)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -62,7 +63,8 @@ func TestUsageOwner3962SendsExactInput(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(*calls) != 1 || (*calls)[0].Op != "SetAccountOwner" {
+			// The write is first; the text receipt then reads the App's name.
+			if len(*calls) == 0 || (*calls)[0].Op != "SetAccountOwner" {
 				t.Fatalf("calls %+v", *calls)
 			}
 			if got := (*calls)[0].Vars["input"]; !reflect.DeepEqual(got, tc.want) {
@@ -137,7 +139,7 @@ func TestUsageOwner3962Output(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"team-main", "orca1", "claude", "worker w-1", noExpiry3962, "check the label, host and family"} {
+		for _, want := range []string{"app: hrn:app:acme.com:eng (from --app)", "team-main", "orca1", "claude", "worker w-1", noExpiry3962, "check the label, host and family"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("output lacks %q:\n%s", want, out)
 			}

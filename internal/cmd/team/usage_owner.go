@@ -38,8 +38,9 @@ const usageNoExpiryLine = "No expiry has been reported for this login, so check 
 
 // usageOwnerHelp is what both commands say about the account they name.
 const usageOwnerHelp = `<label>, --host and --family name one account login. Read them from
-"hadron team usage show --json": its table prints the label only. It lists the
-recorded usage snapshots, not the logins the server stores.
+"hadron team usage show --json": its table prints the label only. "hadron team
+usage accounts" prints all three. Both list recorded usage snapshots, not the
+logins the server stores.
 
 A mistyped account is not refused. The server stores a new login for it, which
 takes one of the App's 200 places. When the answer has no expiry, the command
@@ -182,7 +183,13 @@ func runUsageOwner(cmd *cobra.Command, f *cmdutil.Factory, input *gen.SetAccount
 	if f.JSON && dto.LoginExpiresAt == nil {
 		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, usageNoExpiryLine)
 	}
-	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return writeAccountLogin(w, dto) })
+	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+		// A write says which App it wrote to and what chose it.
+		if _, err := fmt.Fprintf(w, "app: %s (%s)\n", describeApp(ctx, f, scope.Ref), scope.Source); err != nil {
+			return err
+		}
+		return writeAccountLogin(w, dto)
+	})
 }
 
 func writeAccountLogin(w io.Writer, d accountLoginDTO) error {
