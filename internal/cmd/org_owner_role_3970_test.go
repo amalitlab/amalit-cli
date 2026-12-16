@@ -25,25 +25,25 @@ var ownerRoleDoors = []struct {
 	{"invite create --role OWNER", "CreateUserInvitation", []string{"org", "invite", "create", "a@b.com", "--org", "org1", "--role", "OWNER"}},
 }
 
-func runOwnerRoleDoor(t *testing.T, args []string, op, resp string) (error, string) {
+func runOwnerRoleDoor(t *testing.T, args []string, op, resp string) (string, error) {
 	t.Helper()
 	gql, _ := captureGraphQL(t, map[string]string{op: resp})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs(append(append([]string{}, args...), "--server", gql.URL))
 	err := root.Execute()
-	return err, out.String()
+	return out.String(), err
 }
 
 func TestOrgOwnerRoleForbiddenStatesTheRule3970(t *testing.T) {
 	forbidden := `{"data":null,"errors":[{"message":"Forbidden","extensions":{"code":"FORBIDDEN"}}]}`
 	for _, door := range ownerRoleDoors {
 		t.Run(door.name, func(t *testing.T) {
-			err, out := runOwnerRoleDoor(t, door.args, door.op, forbidden)
+			out, err := runOwnerRoleDoor(t, door.args, door.op, forbidden)
 			if err == nil {
 				t.Fatalf("expected a refusal, got success: %s", out)
 			}
-			if got := exitcode.FromError(err); got != exitcode.Forbidden {
+			if got := exitCodeFor(err); got != exitcode.Forbidden {
 				t.Errorf("exit = %d, want %d (Forbidden): %v", got, exitcode.Forbidden, err)
 			}
 			if !strings.Contains(err.Error(), ownerRoleRule) {
@@ -63,11 +63,11 @@ func TestOrgOwnerRoleMCPOnlyKeepsItsMessage3970(t *testing.T) {
 	mcpOnly := `{"data":null,"errors":[{"message":"This OAuth credential is limited to the MCP surface","extensions":{"code":"FORBIDDEN"}}]}`
 	for _, door := range ownerRoleDoors {
 		t.Run(door.name, func(t *testing.T) {
-			err, _ := runOwnerRoleDoor(t, door.args, door.op, mcpOnly)
+			_, err := runOwnerRoleDoor(t, door.args, door.op, mcpOnly)
 			if err == nil {
 				t.Fatal("expected a refusal")
 			}
-			if got := exitcode.FromError(err); got != exitcode.AuthRequired {
+			if got := exitCodeFor(err); got != exitcode.AuthRequired {
 				t.Errorf("exit = %d, want %d (AuthRequired): %v", got, exitcode.AuthRequired, err)
 			}
 			if strings.Contains(err.Error(), ownerRoleRule) {
@@ -82,11 +82,11 @@ func TestOrgOwnerRoleOtherRefusalsKeepTheirMessages3970(t *testing.T) {
 		resp := `{"data":null,"errors":[{"message":"the server sentence","extensions":{"code":"` + code + `"}}]}`
 		for _, door := range ownerRoleDoors {
 			t.Run(code+" "+door.name, func(t *testing.T) {
-				err, _ := runOwnerRoleDoor(t, door.args, door.op, resp)
+				_, err := runOwnerRoleDoor(t, door.args, door.op, resp)
 				if err == nil {
 					t.Fatal("expected a refusal")
 				}
-				if got := exitcode.FromError(err); got != want {
+				if got := exitCodeFor(err); got != want {
 					t.Errorf("exit = %d, want %d: %v", got, want, err)
 				}
 				if strings.Contains(err.Error(), ownerRoleRule) {

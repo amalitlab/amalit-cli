@@ -38,6 +38,28 @@ func InstallForbiddenGuidance(err error) error {
 		unwrapMessage(mapped))
 }
 
+// OrgOwnerRoleRule is the sentence the four org doors that cor:dmo:040:03 and
+// :04 govern append to a FORBIDDEN (#3970). The server answers the same code
+// and message whichever rule refused, and whoever the target is, so the CLI
+// states the rule and never a cause: it does not say the target is an owner.
+const OrgOwnerRoleRule = "not permitted: managing members and invitations needs ADMIN or OWNER; " +
+	"giving the OWNER role, or changing or removing an OWNER, needs OWNER (or a platform admin)"
+
+// OrgOwnerRoleForbiddenGuidance reports a refused org member or invitation call
+// with the rule (#3970). Only FORBIDDEN gets the text: CONFLICT (the last owner,
+// already a member) and NOT_FOUND keep their own messages. An MCP-only key is
+// refused with the same FORBIDDEN and the rule is a false remedy for it, so it
+// is left to MapError, which names the credential fix. There is deliberately no
+// client-side role check: the server judges the caller's role at that moment,
+// and a platform admin may hold no role in the org.
+func OrgOwnerRoleForbiddenGuidance(err error) error {
+	if !api.HasErrorCode(err, "FORBIDDEN") || api.OAuthScopeRefusal(err) != "" {
+		return api.MapError(err)
+	}
+	mapped := api.MapError(err)
+	return exitcode.Newf(exitcode.FromError(mapped), "%v — %s", unwrapMessage(mapped), OrgOwnerRoleRule)
+}
+
 // unwrapMessage strips the exitcode wrapper so the server's own sentence can be
 // interpolated without its code prefix.
 func unwrapMessage(err error) error {
