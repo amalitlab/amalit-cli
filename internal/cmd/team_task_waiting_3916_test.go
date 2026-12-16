@@ -274,3 +274,43 @@ func TestTaskListProjectRefusals3916(t *testing.T) {
 		}
 	}
 }
+
+// The assignee is usually a worker: the mark's writes carry its session, or
+// the server judges them as the person holding the name.
+func TestTaskWaitingWritesAreTheWorkers3916(t *testing.T) {
+	for op, argv := range map[string][]string{
+		"AgentTaskSetWaiting":   {"set-waiting", "task2", "--reason", "r"},
+		"AgentTaskClearWaiting": {"clear-waiting", "task2"},
+	} {
+		calls, _, err := runTeamTask(t, waitingResponses3916(), append([]string{"team", "task"}, argv...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if waitingCall3916(t, calls, op).Session == "" {
+			t.Fatalf("%s carried no worker session", op)
+		}
+	}
+}
+
+// A null answer with no error is an unknown outcome, never a receipt.
+func TestTaskWaitingNullAnswer3916(t *testing.T) {
+	r := waitingResponses3916()
+	r["AgentTaskSetWaiting"] = `{"data":{"setAgentTaskWaiting":null}}`
+	_, out, err := runTeamTask(t, r, "team", "task", "set-waiting", "task2", "--reason", "r")
+	if err == nil || !strings.Contains(err.Error(), "outcome is unknown") || strings.Contains(out, "✓") {
+		t.Fatalf("out %q err %v", out, err)
+	}
+}
+
+// --project takes a task ref like --parent: an explicit --app qualifies a bare handle.
+func TestTaskListProjectQualifiesHandle3916(t *testing.T) {
+	r := taskResponses()
+	r["AgentTaskListProject"] = `{"data":{"agentTasksPage":{"items":[],"total":0,"hasMore":false}}}`
+	calls, _, err := runTeamTask(t, r, "team", "task", "list", "--app", "acme.com:eng-team", "--project", "AT1.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := waitingCall3916(t, calls, "AgentTaskListProject").Vars["projectRef"]; got != "hrn:agenttask:acme.com:eng-team:AT1.2" {
+		t.Fatalf("projectRef %v", got)
+	}
+}

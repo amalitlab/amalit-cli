@@ -1151,6 +1151,102 @@ query AgentTaskListCreator(
   }
 }
 
+# cli#3916 (cor:agt:150): `task list --project`. Every other list filter is
+# repeated here so they compose; the other documents stay as they were, so a
+# server without projectRef still answers a list that does not ask for it.
+query AgentTaskListProject(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $unresolvedFindings: Boolean
+  # @genqlient(omitempty: true)
+  $assignee: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $createdAfter: DateTime
+  # @genqlient(omitempty: true)
+  $createdBefore: DateTime
+  # @genqlient(omitempty: true)
+  $finishedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $finishedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $matchFailed: Boolean
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $overdue: Boolean
+  # @genqlient(omitempty: true)
+  $owner: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $parentTaskId: ID
+  # @genqlient(omitempty: true)
+  $queued: Boolean
+  # @genqlient(omitempty: true)
+  $rootsOnly: Boolean
+  # @genqlient(omitempty: true)
+  $reference: AgentTaskReferenceFilter
+  # @genqlient(omitempty: true)
+  $source: String
+  # cli#1524 C1 (V46), cli#2264: the exact externalId. It can match several tasks. This variant is narrowed to one project, so it is not the live-holder lookup.
+  # @genqlient(omitempty: true)
+  $externalId: String
+  # @genqlient(omitempty: true)
+  $startedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $startedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $status: [AgentTaskStatus!]
+  # @genqlient(omitempty: true)
+  $tag: String
+  # @genqlient(omitempty: true)
+  $tagsAll: [String!]
+  # @genqlient(omitempty: true)
+  $tagsAny: [String!]
+  # @genqlient(omitempty: true)
+  $text: String
+  # @genqlient(omitempty: true)
+  $creator: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $projectRef: ID
+) {
+  agentTasksPage(
+    appRef: $appRef
+    creator: $creator
+    projectRef: $projectRef
+    unresolvedFindings: $unresolvedFindings
+    assignee: $assignee
+    createdAfter: $createdAfter
+    createdBefore: $createdBefore
+    finishedAfter: $finishedAfter
+    finishedBefore: $finishedBefore
+    matchFailed: $matchFailed
+    limit: $limit
+    offset: $offset
+    overdue: $overdue
+    owner: $owner
+    parentTaskRef: $parentTaskId
+    queued: $queued
+    reference: $reference
+    rootsOnly: $rootsOnly
+    source: $source
+    externalId: $externalId
+    startedAfter: $startedAfter
+    startedBefore: $startedBefore
+    status: $status
+    tag: $tag
+    tagsAll: $tagsAll
+    tagsAny: $tagsAny
+    text: $text
+  ) {
+    items {
+      ...AgentTaskFields
+    }
+    total
+    hasMore
+  }
+}
+
 # Advisory current utilization by family/tier/role (hadron-server#3828, cli#1836
 # slice 1) — `team utilization` renders it. Optional filters carry omitempty so
 # an unset flag is OMITTED (server default), never sent as null.
@@ -1296,6 +1392,7 @@ query TeamStallScheduleRelaunch($appRef: ID!) {
   agentTaskStallSchedule(appRef: $appRef) {
     ...AgentTaskStallScheduleFields
     relaunchAlarmMinutes
+    waitingMaxMinutes
   }
 }
 
@@ -1303,6 +1400,7 @@ mutation TeamStallScheduleSetRelaunch($appRef: ID!, $input: AgentTaskStallSchedu
   setAgentTaskStallSchedule(appRef: $appRef, input: $input) {
     ...AgentTaskStallScheduleFields
     relaunchAlarmMinutes
+    waitingMaxMinutes
   }
 }
 
@@ -1315,5 +1413,46 @@ query AgentTaskFinishWithChildProbe { agentTask(ref: "unused") @skip(if: true) {
 query AgentTaskByRef($ref: ID!) {
   agentTask(ref: $ref) {
     ...AgentTaskFields
+  }
+}
+
+# cli#3916 (server #6207, cor:agt:050:15): the waiting mark on a started task.
+# The two fields ride these documents only, so no other task command needs a
+# server that has them. $until is omitted when not given: the server then ends
+# the mark at the App's cap. The server judges every bound.
+mutation AgentTaskSetWaiting(
+  $taskRef: ID!
+  $reason: String!
+  # @genqlient(omitempty: true)
+  $until: DateTime
+) {
+  setAgentTaskWaiting(taskRef: $taskRef, reason: $reason, until: $until) {
+    ...AgentTaskFields
+    waitingReason
+    waitingUntil
+  }
+}
+
+mutation AgentTaskClearWaiting($taskRef: ID!) {
+  clearAgentTaskWaiting(taskRef: $taskRef) {
+    ...AgentTaskFields
+    waitingReason
+    waitingUntil
+  }
+}
+
+# cli#3916: the newest stall-schedule documents. The Relaunch and plain ones
+# serve older servers.
+query TeamStallScheduleNoWaiting($appRef: ID!) {
+  agentTaskStallSchedule(appRef: $appRef) {
+    ...AgentTaskStallScheduleFields
+    relaunchAlarmMinutes
+  }
+}
+
+mutation TeamStallScheduleSetNoWaiting($appRef: ID!, $input: AgentTaskStallScheduleInput!) {
+  setAgentTaskStallSchedule(appRef: $appRef, input: $input) {
+    ...AgentTaskStallScheduleFields
+    relaunchAlarmMinutes
   }
 }
