@@ -38211,11 +38211,12 @@ type CastWorkerInstructedResponse struct {
 	//
 	// The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
 	// WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-	// name is permanent within the App, so it is chosen and never derived, and a
-	// nameless cast refuses WORKER_NAME_REQUIRED rather than minting a permanent
-	// identifier nobody picked. The workers_app_name_uniq constraint IS the
+	// name stays bound to its worker within the App, so it is chosen and never
+	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+	// an identifier nobody picked. The database's unique constraints ARE the
 	// arbiter. Names are unique per App, case-insensitively, FOREVER (two Apps
-	// may each have an Iris; retirement and uninstall never free a name).
+	// may each have an Iris; retirement, uninstall and renameWorker never free a
+	// name).
 	// Names whose mention token is a broadcast word are refused
 	// WORKER_NAME_RESERVED; choose a name whose token does not broadcast.
 	// #1677: NFKC-normalized Unicode 16 UTS #39 skeletons (original-case and
@@ -38273,7 +38274,7 @@ type CastWorkerPreviewCastWorkerPreview struct {
 	AgentId   string `json:"agentId"`
 	AgentName string `json:"agentName"`
 	// The boot prompt a bind of this casting would be served now, with the
-	// name and role filled — reviewable BEFORE the name is permanent. Null when
+	// name and role filled — reviewable BEFORE the name is allocated for good. Null when
 	// no prompt can be served yet (no worker pointer exists before the cast).
 	Prompt            *string             `json:"prompt"`
 	TeamPlacement     WorkerTeamPlacement `json:"teamPlacement"`
@@ -38321,7 +38322,7 @@ type CastWorkerPreviewInstructedCastWorkerPreview struct {
 	AgentId   string `json:"agentId"`
 	AgentName string `json:"agentName"`
 	// The boot prompt a bind of this casting would be served now, with the
-	// name and role filled — reviewable BEFORE the name is permanent. Null when
+	// name and role filled — reviewable BEFORE the name is allocated for good. Null when
 	// no prompt can be served yet (no worker pointer exists before the cast).
 	Prompt            *string             `json:"prompt"`
 	TeamPlacement     WorkerTeamPlacement `json:"teamPlacement"`
@@ -38425,11 +38426,12 @@ type CastWorkerResponse struct {
 	//
 	// The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
 	// WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-	// name is permanent within the App, so it is chosen and never derived, and a
-	// nameless cast refuses WORKER_NAME_REQUIRED rather than minting a permanent
-	// identifier nobody picked. The workers_app_name_uniq constraint IS the
+	// name stays bound to its worker within the App, so it is chosen and never
+	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+	// an identifier nobody picked. The database's unique constraints ARE the
 	// arbiter. Names are unique per App, case-insensitively, FOREVER (two Apps
-	// may each have an Iris; retirement and uninstall never free a name).
+	// may each have an Iris; retirement, uninstall and renameWorker never free a
+	// name).
 	// Names whose mention token is a broadcast word are refused
 	// WORKER_NAME_RESERVED; choose a name whose token does not broadcast.
 	// #1677: NFKC-normalized Unicode 16 UTS #39 skeletons (original-case and
@@ -57477,8 +57479,8 @@ type DeleteTeamRoleResponse struct {
 	// no second write to compensate for.
 	//
 	// What that machinery protected is unchanged, and was never the register's
-	// doing: a Worker's name is permanent per App (cor:agt:020:02, enforced by
-	// workers_app_name_uniq irrespective of any role), so deleting a role can no
+	// doing: a name stays bound to its Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
+	// enforced by unique constraints irrespective of any role), so deleting a role can no
 	// more free a taken name than it could before. Superseding a role is now
 	// create-the-successor then delete-the-old; the names were never the thing
 	// being moved.
@@ -98381,6 +98383,105 @@ type ReinstallAppResponse struct {
 
 // GetReinstallApp returns ReinstallAppResponse.ReinstallApp, and is useful for accessing the field via an interface.
 func (v *ReinstallAppResponse) GetReinstallApp() bool { return v.ReinstallApp }
+
+// ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload includes the requested fields of the GraphQL type ReinstallAppWithGrantReportPayload.
+type ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload struct {
+	GrantRequests *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport `json:"grantRequests"`
+}
+
+// GetGrantRequests returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload.GrantRequests, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload) GetGrantRequests() *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport {
+	return v.GrantRequests
+}
+
+// ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport includes the requested fields of the GraphQL type InstallGrantRequestsReport.
+// The GraphQL type's documentation follows.
+//
+// The result of an install's grant requests (hrn:node:hadronmemory.com:specs:cor:acl:140:01). A request allows nothing; the grants written are pending and need a fresh signature.
+type ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport struct {
+	GrantReportFields `json:"-"`
+}
+
+// GetWritten returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport.Written, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) GetWritten() []*GrantReportFieldsWrittenInstallGrantWritten {
+	return v.GrantReportFields.Written
+}
+
+// GetAlreadyPending returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport.AlreadyPending, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) GetAlreadyPending() []*GrantReportFieldsAlreadyPendingInstallGrantWritten {
+	return v.GrantReportFields.AlreadyPending
+}
+
+// GetSkipped returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport.Skipped, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) GetSkipped() []*GrantReportFieldsSkippedInstallGrantSkipped {
+	return v.GrantReportFields.Skipped
+}
+
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantReportFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport struct {
+	Written []*GrantReportFieldsWrittenInstallGrantWritten `json:"written"`
+
+	AlreadyPending []*GrantReportFieldsAlreadyPendingInstallGrantWritten `json:"alreadyPending"`
+
+	Skipped []*GrantReportFieldsSkippedInstallGrantSkipped `json:"skipped"`
+}
+
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) __premarshalJSON() (*__premarshalReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport, error) {
+	var retval __premarshalReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport
+
+	retval.Written = v.GrantReportFields.Written
+	retval.AlreadyPending = v.GrantReportFields.AlreadyPending
+	retval.Skipped = v.GrantReportFields.Skipped
+	return &retval, nil
+}
+
+// ReinstallAppWithGrantReportResponse is returned by ReinstallAppWithGrantReport on success.
+type ReinstallAppWithGrantReportResponse struct {
+	// #5547 — reinstallApp with the install report: the same gate, the same writes (the import edges published while the App was
+	// uninstalled become installed, and their Agents' grant requests become pending grants, hrn:node:hadronmemory.com:specs:cor:acl:140:01),
+	// returning the App and what those installs did. Only the newly installed pairs are judged, so a repeat or an Agent installed before
+	// the uninstall reports nothing. The report covers the App only for a person acting as themselves who manages it
+	// (hrn:node:hadronmemory.com:specs:cor:acl:140:05); for any other caller every list is empty and no count is given, so an empty report
+	// does not mean nothing was written.
+	ReinstallAppWithGrantReport *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload `json:"reinstallAppWithGrantReport"`
+}
+
+// GetReinstallAppWithGrantReport returns ReinstallAppWithGrantReportResponse.ReinstallAppWithGrantReport, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportResponse) GetReinstallAppWithGrantReport() *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload {
+	return v.ReinstallAppWithGrantReport
+}
 
 // ReleaseEditorLockResponse is returned by ReleaseEditorLock on success.
 type ReleaseEditorLockResponse struct {
@@ -145641,8 +145742,8 @@ type UpdateWorkerSigningInstructedResponse struct {
 	// A mixed update is atomic. These values reach the next compose/bind via S4.
 	// A retired worker refuses WORKER_RETIRED.
 	//
-	// `name` is permanent by law (hrn:node:hadronmemory.com:specs:cor:agt:020:02). The agent
-	// (and with it the role) is changed by changeWorkerAgent, not here. A call naming
+	// The name is changed by renameWorker, and the agent
+	// (and with it the role) by changeWorkerAgent, not here. A call naming
 	// neither field changes nothing and keeps castWorker staffing authorization.
 	// workerRef is the worker's id or URN (#991).
 	UpdateWorker *UpdateWorkerSigningInstructedUpdateWorker `json:"updateWorker"`
@@ -145932,8 +146033,8 @@ type UpdateWorkerSigningResponse struct {
 	// A mixed update is atomic. These values reach the next compose/bind via S4.
 	// A retired worker refuses WORKER_RETIRED.
 	//
-	// `name` is permanent by law (hrn:node:hadronmemory.com:specs:cor:agt:020:02). The agent
-	// (and with it the role) is changed by changeWorkerAgent, not here. A call naming
+	// The name is changed by renameWorker, and the agent
+	// (and with it the role) by changeWorkerAgent, not here. A call naming
 	// neither field changes nothing and keeps castWorker staffing authorization.
 	// workerRef is the worker's id or URN (#991).
 	UpdateWorker *UpdateWorkerSigningUpdateWorker `json:"updateWorker"`
@@ -148407,7 +148508,7 @@ type WorkerFields struct {
 	// the fixed arity cannot take means no URN to build one from.
 	PortalUrl *string `json:"portalUrl"`
 	// The URN atom, derived from the name at cast time and permanent thereafter
-	// (#991). Lowercased, sanitized to the URN slug charset, and iterated
+	// (#991): renameWorker changes the name, never this. Lowercased, sanitized to the URN slug charset, and iterated
 	// ('iris', 'iris-2', …) until free within the App — so deriving it NEVER
 	// refuses a cast, and the name collision stays the only allocation failure a
 	// caller sees (cor:agt:020:02).
@@ -149078,7 +149179,7 @@ type WorkerRosterFields struct {
 	// the fixed arity cannot take means no URN to build one from.
 	PortalUrl *string `json:"portalUrl"`
 	// The URN atom, derived from the name at cast time and permanent thereafter
-	// (#991). Lowercased, sanitized to the URN slug charset, and iterated
+	// (#991): renameWorker changes the name, never this. Lowercased, sanitized to the URN slug charset, and iterated
 	// ('iris', 'iris-2', …) until free within the App — so deriving it NEVER
 	// refuses a cast, and the name collision stays the only allocation failure a
 	// caller sees (cor:agt:020:02).
@@ -160916,6 +161017,14 @@ type __ReinstallAppInput struct {
 
 // GetRef returns __ReinstallAppInput.Ref, and is useful for accessing the field via an interface.
 func (v *__ReinstallAppInput) GetRef() string { return v.Ref }
+
+// __ReinstallAppWithGrantReportInput is used internally by genqlient
+type __ReinstallAppWithGrantReportInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __ReinstallAppWithGrantReportInput.Ref, and is useful for accessing the field via an interface.
+func (v *__ReinstallAppWithGrantReportInput) GetRef() string { return v.Ref }
 
 // __ReleaseEditorLockInput is used internally by genqlient
 type __ReleaseEditorLockInput struct {
@@ -204980,6 +205089,62 @@ func ReinstallApp(
 	}
 
 	data_ = &ReinstallAppResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ReinstallAppWithGrantReport.
+const ReinstallAppWithGrantReport_Operation = `
+mutation ReinstallAppWithGrantReport ($ref: ID!) {
+	reinstallAppWithGrantReport(ref: $ref) {
+		grantRequests {
+			... GrantReportFields
+		}
+	}
+}
+fragment GrantReportFields on InstallGrantRequestsReport {
+	written {
+		grantId
+		requestNodeId
+		appId
+	}
+	alreadyPending {
+		grantId
+		requestNodeId
+		appId
+	}
+	skipped {
+		reason
+		requestNodeId
+		appId
+	}
+}
+`
+
+// cli#4026 (hadron-server#5547, cor:acl:140:01): the same reinstall, with what
+// it did. `app` is not selected: it is null for a caller who may not read the
+// App, and the command prints only the ref the caller gave.
+func ReinstallAppWithGrantReport(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *ReinstallAppWithGrantReportResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReinstallAppWithGrantReport",
+		Query:  ReinstallAppWithGrantReport_Operation,
+		Variables: &__ReinstallAppWithGrantReportInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &ReinstallAppWithGrantReportResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
