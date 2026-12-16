@@ -97199,6 +97199,105 @@ type ReinstallAppResponse struct {
 // GetReinstallApp returns ReinstallAppResponse.ReinstallApp, and is useful for accessing the field via an interface.
 func (v *ReinstallAppResponse) GetReinstallApp() bool { return v.ReinstallApp }
 
+// ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload includes the requested fields of the GraphQL type ReinstallAppWithGrantReportPayload.
+type ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload struct {
+	GrantRequests *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport `json:"grantRequests"`
+}
+
+// GetGrantRequests returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload.GrantRequests, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload) GetGrantRequests() *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport {
+	return v.GrantRequests
+}
+
+// ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport includes the requested fields of the GraphQL type InstallGrantRequestsReport.
+// The GraphQL type's documentation follows.
+//
+// The result of an install's grant requests (hrn:node:hadronmemory.com:specs:cor:acl:140:01). A request allows nothing; the grants written are pending and need a fresh signature.
+type ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport struct {
+	GrantReportFields `json:"-"`
+}
+
+// GetWritten returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport.Written, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) GetWritten() []*GrantReportFieldsWrittenInstallGrantWritten {
+	return v.GrantReportFields.Written
+}
+
+// GetAlreadyPending returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport.AlreadyPending, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) GetAlreadyPending() []*GrantReportFieldsAlreadyPendingInstallGrantWritten {
+	return v.GrantReportFields.AlreadyPending
+}
+
+// GetSkipped returns ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport.Skipped, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) GetSkipped() []*GrantReportFieldsSkippedInstallGrantSkipped {
+	return v.GrantReportFields.Skipped
+}
+
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantReportFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport struct {
+	Written []*GrantReportFieldsWrittenInstallGrantWritten `json:"written"`
+
+	AlreadyPending []*GrantReportFieldsAlreadyPendingInstallGrantWritten `json:"alreadyPending"`
+
+	Skipped []*GrantReportFieldsSkippedInstallGrantSkipped `json:"skipped"`
+}
+
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport) __premarshalJSON() (*__premarshalReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport, error) {
+	var retval __premarshalReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayloadGrantRequestsInstallGrantRequestsReport
+
+	retval.Written = v.GrantReportFields.Written
+	retval.AlreadyPending = v.GrantReportFields.AlreadyPending
+	retval.Skipped = v.GrantReportFields.Skipped
+	return &retval, nil
+}
+
+// ReinstallAppWithGrantReportResponse is returned by ReinstallAppWithGrantReport on success.
+type ReinstallAppWithGrantReportResponse struct {
+	// #5547 — reinstallApp with the install report: the same gate, the same writes (the import edges published while the App was
+	// uninstalled become installed, and their Agents' grant requests become pending grants, hrn:node:hadronmemory.com:specs:cor:acl:140:01),
+	// returning the App and what those installs did. Only the newly installed pairs are judged, so a repeat or an Agent installed before
+	// the uninstall reports nothing. The report covers the App only for a person acting as themselves who manages it
+	// (hrn:node:hadronmemory.com:specs:cor:acl:140:05); for any other caller every list is empty and no count is given, so an empty report
+	// does not mean nothing was written.
+	ReinstallAppWithGrantReport *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload `json:"reinstallAppWithGrantReport"`
+}
+
+// GetReinstallAppWithGrantReport returns ReinstallAppWithGrantReportResponse.ReinstallAppWithGrantReport, and is useful for accessing the field via an interface.
+func (v *ReinstallAppWithGrantReportResponse) GetReinstallAppWithGrantReport() *ReinstallAppWithGrantReportReinstallAppWithGrantReportReinstallAppWithGrantReportPayload {
+	return v.ReinstallAppWithGrantReport
+}
+
 // ReleaseEditorLockResponse is returned by ReleaseEditorLock on success.
 type ReleaseEditorLockResponse struct {
 	// Release the editor lock for an Agent's system memory. The lock is ADVISORY
@@ -159127,6 +159226,14 @@ type __ReinstallAppInput struct {
 // GetRef returns __ReinstallAppInput.Ref, and is useful for accessing the field via an interface.
 func (v *__ReinstallAppInput) GetRef() string { return v.Ref }
 
+// __ReinstallAppWithGrantReportInput is used internally by genqlient
+type __ReinstallAppWithGrantReportInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __ReinstallAppWithGrantReportInput.Ref, and is useful for accessing the field via an interface.
+func (v *__ReinstallAppWithGrantReportInput) GetRef() string { return v.Ref }
+
 // __ReleaseEditorLockInput is used internally by genqlient
 type __ReleaseEditorLockInput struct {
 	AgentRef string `json:"agentRef"`
@@ -202639,6 +202746,62 @@ func ReinstallApp(
 	}
 
 	data_ = &ReinstallAppResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ReinstallAppWithGrantReport.
+const ReinstallAppWithGrantReport_Operation = `
+mutation ReinstallAppWithGrantReport ($ref: ID!) {
+	reinstallAppWithGrantReport(ref: $ref) {
+		grantRequests {
+			... GrantReportFields
+		}
+	}
+}
+fragment GrantReportFields on InstallGrantRequestsReport {
+	written {
+		grantId
+		requestNodeId
+		appId
+	}
+	alreadyPending {
+		grantId
+		requestNodeId
+		appId
+	}
+	skipped {
+		reason
+		requestNodeId
+		appId
+	}
+}
+`
+
+// cli#4026 (hadron-server#5547, cor:acl:140:01): the same reinstall, with what
+// it did. `app` is not selected: it is null for a caller who may not read the
+// App, and the command prints only the ref the caller gave.
+func ReinstallAppWithGrantReport(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *ReinstallAppWithGrantReportResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReinstallAppWithGrantReport",
+		Query:  ReinstallAppWithGrantReport_Operation,
+		Variables: &__ReinstallAppWithGrantReportInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &ReinstallAppWithGrantReportResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
