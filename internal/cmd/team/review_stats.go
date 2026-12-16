@@ -1,11 +1,13 @@
 package team
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"regexp"
 	"strconv"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
@@ -17,7 +19,8 @@ import (
 var reviewStatsMonth = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])$`)
 
 // reviewStatsRowDTO is one row of the --json document: exactly the server's
-// fields, nulls kept as null (hadron-cli#2190).
+// fields, nulls kept as null (hadron-cli#2190). NegativeReviews and
+// WithdrawnNegativeReviews are null only on a server without them (#4009).
 type reviewStatsRowDTO struct {
 	Recorded                        bool     `json:"recorded"`
 	Family                          *string  `json:"family"`
@@ -31,6 +34,8 @@ type reviewStatsRowDTO struct {
 	UndisposedFindings              int      `json:"undisposedFindings"`
 	ShareConfirmed                  *float64 `json:"shareConfirmed"`
 	ApprovingReviews                int      `json:"approvingReviews"`
+	NegativeReviews                 *int     `json:"negativeReviews"`
+	WithdrawnNegativeReviews        *int     `json:"withdrawnNegativeReviews"`
 	DefectsMissed                   int      `json:"defectsMissed"`
 	DefectsMissedPerApprovingReview *float64 `json:"defectsMissedPerApprovingReview"`
 }
@@ -56,6 +61,12 @@ Rows are keyed (family, model, reported): a model the session reported and one
 it did not are separate rows, so two rows with the same family and model are
 not duplicates. The not-recorded row (reviews whose verdict carries no model
 family or model) prints last and is never counted under a family.
+
+Every review is exactly one of approving (approvingReviews), negative
+(negativeReviews: changes requested, a QA fail, or refused) or withdrawn
+(withdrawnNegativeReviews: a negative verdict later withdrawn because its
+finding did not hold). A server too old to report the last two gives null in
+--json and — in the table, never 0.
 
 Every ratio sits beside its numerator and denominator: findingsPerReview =
 findings / reviews; shareConfirmed = confirmedFindings / findings (empty when
@@ -92,24 +103,9 @@ func newCmdTeamReviewStats(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			r, err := gen.TeamReviewQualityReport(cmd.Context(), client, scope.Ref, month)
+			d, err := readReviewStats(cmd.Context(), client, scope.Ref, month)
 			if err != nil {
-				return api.MapErrorKeepingCode(err)
-			}
-			if r == nil || r.ReviewQualityReport == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no review-quality report")
-			}
-			rep := r.ReviewQualityReport
-			d := reviewStatsDTO{Month: rep.Month, AsOf: rep.AsOf, Rows: []reviewStatsRowDTO{}}
-			for _, w := range rep.Rows {
-				d.Rows = append(d.Rows, reviewStatsRowDTO{
-					Recorded: w.Recorded, Family: w.Family, Model: w.Model, ModelReported: w.ModelReported,
-					Reviews: w.Reviews, Findings: w.Findings, FindingsPerReview: w.FindingsPerReview,
-					ConfirmedFindings: w.ConfirmedFindings, RejectedFindings: w.RejectedFindings,
-					UndisposedFindings: w.UndisposedFindings, ShareConfirmed: w.ShareConfirmed,
-					ApprovingReviews: w.ApprovingReviews, DefectsMissed: w.DefectsMissed,
-					DefectsMissedPerApprovingReview: w.DefectsMissedPerApprovingReview,
-				})
+				return err
 			}
 			label := lazyAppLabel(cmd.Context(), f, scope)
 			return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
@@ -119,6 +115,59 @@ func newCmdTeamReviewStats(f *cmdutil.Factory) *cobra.Command {
 	}
 	c.Flags().StringVar(&month, "month", "", "the UTC calendar month, YYYY-MM (required)")
 	return c
+}
+
+// readReviewStats reads the report. A server that refuses the query only for the
+// two review counts (hadron-server#6818) is read again without them, and they
+// stay nil: unknown, never 0. Any other refusal surfaces.
+func readReviewStats(ctx context.Context, client graphql.Client, app, month string) (reviewStatsDTO, error) {
+	r, err := gen.TeamReviewQualityReport(ctx, client, app, month)
+	if api.IsFrameworkValidationOnlyFor(err, "negativeReviews", "withdrawnNegativeReviews") {
+		return readReviewStatsBasic(ctx, client, app, month)
+	}
+	if err != nil {
+		return reviewStatsDTO{}, api.MapErrorKeepingCode(err)
+	}
+	if r == nil || r.ReviewQualityReport == nil {
+		return reviewStatsDTO{}, errNoReviewStats()
+	}
+	d := reviewStatsDTO{Month: r.ReviewQualityReport.Month, AsOf: r.ReviewQualityReport.AsOf, Rows: []reviewStatsRowDTO{}}
+	for _, w := range r.ReviewQualityReport.Rows {
+		row := reviewStatsRow(w.ReviewQualityRowFields)
+		row.NegativeReviews, row.WithdrawnNegativeReviews = &w.NegativeReviews, &w.WithdrawnNegativeReviews
+		d.Rows = append(d.Rows, row)
+	}
+	return d, nil
+}
+
+func readReviewStatsBasic(ctx context.Context, client graphql.Client, app, month string) (reviewStatsDTO, error) {
+	r, err := gen.TeamReviewQualityReportBasic(ctx, client, app, month)
+	if err != nil {
+		return reviewStatsDTO{}, api.MapErrorKeepingCode(err)
+	}
+	if r == nil || r.ReviewQualityReport == nil {
+		return reviewStatsDTO{}, errNoReviewStats()
+	}
+	d := reviewStatsDTO{Month: r.ReviewQualityReport.Month, AsOf: r.ReviewQualityReport.AsOf, Rows: []reviewStatsRowDTO{}}
+	for _, w := range r.ReviewQualityReport.Rows {
+		d.Rows = append(d.Rows, reviewStatsRow(w.ReviewQualityRowFields))
+	}
+	return d, nil
+}
+
+func errNoReviewStats() error {
+	return exitcode.Newf(exitcode.Error, "server returned no review-quality report")
+}
+
+func reviewStatsRow(w gen.ReviewQualityRowFields) reviewStatsRowDTO {
+	return reviewStatsRowDTO{
+		Recorded: w.Recorded, Family: w.Family, Model: w.Model, ModelReported: w.ModelReported,
+		Reviews: w.Reviews, Findings: w.Findings, FindingsPerReview: w.FindingsPerReview,
+		ConfirmedFindings: w.ConfirmedFindings, RejectedFindings: w.RejectedFindings,
+		UndisposedFindings: w.UndisposedFindings, ShareConfirmed: w.ShareConfirmed,
+		ApprovingReviews: w.ApprovingReviews, DefectsMissed: w.DefectsMissed,
+		DefectsMissedPerApprovingReview: w.DefectsMissedPerApprovingReview,
+	}
 }
 
 func writeReviewStats(w io.Writer, app string, d reviewStatsDTO) error {
@@ -131,7 +180,7 @@ func writeReviewStats(w io.Writer, app string, d reviewStatsDTO) error {
 		return err
 	}
 	t := output.NewTable(w, "FAMILY", "MODEL", "REPORTED", "REVIEWS", "FINDINGS", "PER REVIEW",
-		"CONFIRMED", "REJECTED", "UNDISPOSED", "SHARE CONFIRMED", "APPROVING", "DEFECTS MISSED", "PER APPROVING")
+		"CONFIRMED", "REJECTED", "UNDISPOSED", "SHARE CONFIRMED", "APPROVING", "NEGATIVE", "WITHDRAWN", "DEFECTS MISSED", "PER APPROVING")
 	// The server puts the not-recorded row last; keep it there whatever order
 	// arrives, as its own labelled row and never under a family.
 	for _, recorded := range []bool{true, false} {
@@ -152,7 +201,7 @@ func writeReviewStats(w io.Writer, app string, d reviewStatsDTO) error {
 			t.Row(family, model, reported,
 				strconv.Itoa(r.Reviews), strconv.Itoa(r.Findings), ratio(&r.FindingsPerReview),
 				strconv.Itoa(r.ConfirmedFindings), strconv.Itoa(r.RejectedFindings), strconv.Itoa(r.UndisposedFindings),
-				ratio(r.ShareConfirmed), strconv.Itoa(r.ApprovingReviews), strconv.Itoa(r.DefectsMissed),
+				ratio(r.ShareConfirmed), strconv.Itoa(r.ApprovingReviews), countOrDash(r.NegativeReviews), countOrDash(r.WithdrawnNegativeReviews), strconv.Itoa(r.DefectsMissed),
 				ratio(r.DefectsMissedPerApprovingReview))
 		}
 	}
@@ -164,6 +213,14 @@ func strOrDash(s *string) string {
 		return "—"
 	}
 	return *s
+}
+
+// countOrDash prints a count, or — when the server does not report it.
+func countOrDash(n *int) string {
+	if n == nil {
+		return "—"
+	}
+	return strconv.Itoa(*n)
 }
 
 // ratio prints a server ratio to two places; a null (no denominator) prints
