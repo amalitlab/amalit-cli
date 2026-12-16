@@ -63,15 +63,17 @@ func TestPlainDir4039RenamedWorkerStartsUnderItsNewName(t *testing.T) {
 		name  string
 		state boundState4039
 		force bool
+		// lapsed: the post-bind note names the replaced session.
+		lapsed bool
 	}{
 		{name: "force over a live session", state: live4039, force: true},
 		{name: "ended session without force", state: ended4039},
-		{name: "lapsed session without force", state: lapsed4039},
+		{name: "lapsed session without force", state: lapsed4039, lapsed: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir, stubs := renamed4039(t, tc.state)
 			gql, captured := captureGraphQL(t, stubs)
-			f, _ := testFactory(t)
+			f, out := testFactory(t)
 			root := NewRootCmd(f)
 			args := []string{"team", "session", "start", "--as", "Nova", "--server", gql.URL}
 			if tc.force {
@@ -97,6 +99,13 @@ func TestPlainDir4039RenamedWorkerStartsUnderItsNewName(t *testing.T) {
 				if vars.ID != "s-old" {
 					t.Errorf("--force must end the cached session s-old, ended %q", vars.ID)
 				}
+			}
+			note := f.IOStreams.ErrOut.(*strings.Builder).String()
+			if got := strings.Contains(note, "replaced lapsed local binding for session s-old"); got != tc.lapsed {
+				t.Errorf("lapsed-binding note printed = %v, want %v: %q", got, tc.lapsed, note)
+			}
+			if !strings.Contains(out.String(), "started session s-new as Nova") {
+				t.Errorf("the bind must be reported under the new name, got: %q", out.String())
 			}
 			b := readPlainBinding1391(t, dir)
 			if b["sessionId"] != "s-new" || b["workerName"] != "Nova" {
@@ -141,7 +150,7 @@ func TestPlainDir4039RenamedWorkerOverALiveSessionIsAlreadyBound(t *testing.T) {
 func TestPlainDir4039AlreadyBoundNames(t *testing.T) {
 	for _, tc := range []struct {
 		name, as, want  string
-		unknownLiveness bool
+		unknownLiveness bool // the refusal must say liveness was not checked
 	}{
 		{name: "unchanged name", as: "Iris", want: "already bound to worker Iris (session s-old"},
 		{name: "renamed, liveness unknown", as: "Nova", want: "already bound to worker Iris, now named Nova (session s-old", unknownLiveness: true},
@@ -166,6 +175,9 @@ func TestPlainDir4039AlreadyBoundNames(t *testing.T) {
 			}
 			if !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("want %q in: %v", tc.want, err)
+			}
+			if got := strings.Contains(err.Error(), "could not be checked"); got != tc.unknownLiveness {
+				t.Errorf("unchecked-liveness refusal = %v, want %v: %v", got, tc.unknownLiveness, err)
 			}
 		})
 	}
@@ -204,6 +216,11 @@ func TestPlainDir4039CacheWithoutWorkerIDIsRefused(t *testing.T) {
 			err = root.Execute()
 			if code := exitCodeFor(err); code != exitcode.Conflict {
 				t.Fatalf("exit %d, want Conflict: %v", code, err)
+			}
+			for _, want := range []string{"this directory already holds worker Iris's session binding", "session s-old", "a plain directory binds one worker"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("want the directory-held refusal with %q, got: %v", want, err)
+				}
 			}
 			for _, op := range []string{"StartTeamSession", "EndTeamSession"} {
 				if _, called := captured[op]; called {
