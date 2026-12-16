@@ -43,35 +43,41 @@ func TestFamilyMismatchAlarmNamesItLocallyAndReportsNoScreen4017(t *testing.T) {
 	}
 }
 
-// The whole path: a real Deliverer hold, through the status book, names both
-// families in `host status`.
+// `host status` names the families, and says which the config says and which the
+// poller last launched.
 func TestHostStatusNamesBothFamilies4017(t *testing.T) {
-	dir := t.TempDir()
-	cfg := &hostpoller.Config{StateFile: filepath.Join(dir, "state.json"), PollIntervalSeconds: 30, Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
-	now := time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)
-	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
-	var e delivery.Event
-	// Built from JSON so this test compiles before the fields exist.
-	if err := json.Unmarshal([]byte(`{"Worker":"andi","WorkerID":"wkr1","Kind":"held","Reason":"family-mismatch","TerminalFamily":"claude","ConfigFamily":"codex"}`), &e); err != nil {
-		t.Fatal(err)
+	cases := map[string]struct{ config, launched, text, json string }{
+		"config": {"codex", "", "FAMILY MISMATCH: the terminal runs claude, the config says codex (correct the worker's configured or assigned family",
+			`"familyMismatch":{"terminal":"claude","config":"codex","launched":null}`},
+		"last launch": {"claude", "codex", "FAMILY MISMATCH: the terminal runs claude, the poller last launched it on codex (the config says claude; relaunch",
+			`"familyMismatch":{"terminal":"claude","config":"claude","launched":"codex"}`},
+		"no configured family": {"", "codex", "the poller last launched it on codex (the config names none; relaunch",
+			`"familyMismatch":{"terminal":"claude","config":"","launched":"codex"}`},
 	}
-	e.Time = now.Add(-10 * time.Second)
-	book.Observe(e)
-	if err := book.Step(now, delivery.StepRead); err != nil {
-		t.Fatal(err)
-	}
-	d := hostDeliveryStatus(cfg, now)
-	var buf strings.Builder
-	writeHostDelivery(&buf, d)
-	if want := "FAMILY MISMATCH: the terminal runs claude, the config says codex"; !strings.Contains(buf.String(), want) {
-		t.Errorf("status lacks %q: %s", want, buf.String())
-	}
-	out, err := json.Marshal(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `"familyMismatch":{"terminal":"claude","config":"codex"}`; !strings.Contains(string(out), want) {
-		t.Errorf("--json lacks %s: %s", want, out)
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			cfg := &hostpoller.Config{StateFile: filepath.Join(t.TempDir(), "state.json"), PollIntervalSeconds: 30, Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
+			now := time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)
+			book := delivery.NewStatusBook(cfg.DeliveryStateDir())
+			book.Observe(delivery.Event{Time: now.Add(-10 * time.Second), Worker: "andi", WorkerID: "wkr1", Kind: delivery.Held, Reason: delivery.HoldFamilyMismatch,
+				TerminalFamily: "claude", ConfigFamily: c.config, LaunchedFamily: c.launched})
+			if err := book.Step(now, delivery.StepRead); err != nil {
+				t.Fatal(err)
+			}
+			d := hostDeliveryStatus(cfg, now)
+			var buf strings.Builder
+			writeHostDelivery(&buf, d)
+			if !strings.Contains(buf.String(), c.text) {
+				t.Errorf("status lacks %q: %s", c.text, buf.String())
+			}
+			out, err := json.Marshal(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(out), c.json) {
+				t.Errorf("--json lacks %s: %s", c.json, out)
+			}
+		})
 	}
 }
 

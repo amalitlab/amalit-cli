@@ -77,6 +77,8 @@ type WorkerStatus struct {
 type FamilyMismatch struct {
 	Terminal string `json:"terminal"`
 	Config   string `json:"config"`
+	// Launched is the poller's last launch tool, when the hold is against it.
+	Launched string `json:"launched,omitempty"`
 }
 
 // NoScreenStatus is a recorded no-screen episode: handle, time and count only.
@@ -163,7 +165,7 @@ func (b *StatusBook) Observe(e Event) {
 	}
 	var mismatch *FamilyMismatch
 	if e.Kind == Held && e.Reason == HoldFamilyMismatch {
-		mismatch = &FamilyMismatch{Terminal: e.TerminalFamily, Config: e.ConfigFamily}
+		mismatch = &FamilyMismatch{Terminal: e.TerminalFamily, Config: e.ConfigFamily, Launched: e.LaunchedFamily}
 	}
 	b.st.Workers[e.WorkerID] = WorkerStatus{FamilyMismatch: mismatch, Name: e.Worker, Kind: e.Kind, Reason: e.Reason, At: e.Time, ResolvedBy: e.ResolvedBy, Wake: e.Wake, Unreported: e.Unreported, HeldSince: held, NoScreen: noScreen}
 }

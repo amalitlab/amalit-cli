@@ -981,13 +981,15 @@ type hostDeliveryWorkerDTO struct {
 	// when, and how many wakes wait. Nothing is typed into that terminal.
 	NoScreen *hostNoScreenDTO `json:"noScreen"`
 	// FamilyMismatch is null unless the newest event is a family-mismatch hold
-	// (cli#4017): the family the terminal runs, and the config's.
+	// (cli#4017): the family the terminal runs, the configured one ("" when none),
+	// and the poller's last launch tool when the hold is against that instead.
 	FamilyMismatch *hostFamilyMismatchDTO `json:"familyMismatch"`
 }
 
 type hostFamilyMismatchDTO struct {
-	Terminal string `json:"terminal"`
-	Config   string `json:"config"`
+	Terminal string  `json:"terminal"`
+	Config   string  `json:"config"`
+	Launched *string `json:"launched"`
 }
 
 type hostNoScreenDTO struct {
@@ -1001,6 +1003,20 @@ type hostNoScreenDTO struct {
 // of its causes are in the host's setup. These are the ways the
 // deliverer returns it (internal/delivery/deliver.go).
 const screenUnknownHint = "the poller could not confirm this worker's terminal: no agent terminal in its worktree, one that is not connected or writable, no agent family it can trust, or a screen it cannot classify"
+
+// familyExpectation says what a mismatched terminal was held against, and the
+// remedy that clears that hold: editing the config does nothing while a launch
+// record overrides it.
+func familyExpectation(m hostFamilyMismatchDTO) string {
+	if m.Launched == nil {
+		return "the config says " + m.Config + " (correct the worker's configured or assigned family, or relaunch it on that family)"
+	}
+	configured := "the config says " + m.Config
+	if m.Config == "" {
+		configured = "the config names none"
+	}
+	return "the poller last launched it on " + *m.Launched + " (" + configured + "; relaunch it through the poller, or on " + *m.Launched + ")"
+}
 
 // heldTooLong is when `team host status` flags a worker's run of holds
 // (cli#1178): the #2746 class held workers for two days with no readable
@@ -1056,7 +1072,14 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 			row.NoScreen = &hostNoScreenDTO{Terminal: shaped(safeTerminal, ns.Terminal), Since: ns.Since.UTC().Format(time.RFC3339), Pending: ns.Pending}
 		}
 		if m := w.FamilyMismatch; m != nil {
-			row.FamilyMismatch = &hostFamilyMismatchDTO{Terminal: shaped(safeFamily, m.Terminal), Config: shaped(safeFamily, m.Config)}
+			row.FamilyMismatch = &hostFamilyMismatchDTO{Terminal: shaped(safeFamily, m.Terminal), Config: m.Config}
+			if m.Config != "" {
+				row.FamilyMismatch.Config = shaped(safeFamily, m.Config)
+			}
+			if m.Launched != "" {
+				launched := shaped(safeFamily, m.Launched)
+				row.FamilyMismatch.Launched = &launched
+			}
 		}
 		confirmed, err := recs.List(id)
 		row.ConfirmedUnacked, row.ConfirmedUnackedUnavailable = len(confirmed), err != nil
@@ -1127,7 +1150,7 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 			held += ", SCREEN UNKNOWN: " + screenUnknownHint
 		}
 		if m := wk.FamilyMismatch; m != nil {
-			held += ", FAMILY MISMATCH: the terminal runs " + m.Terminal + ", the config says " + m.Config + " (correct the worker's configured family, or relaunch it on that family)"
+			held += ", FAMILY MISMATCH: the terminal runs " + m.Terminal + ", " + familyExpectation(*m)
 		}
 		if ns := wk.NoScreen; ns != nil {
 			label := ", NO SCREEN since "
@@ -1202,8 +1225,9 @@ current run of holds began, and HELD OVER 30m once that run is older than
 SCREEN UNKNOWN and what it can mean (no agent terminal in the worker's
 worktree, one not connected or writable, no agent family it can trust, or a
 screen it cannot classify). A hold with the code family-mismatch means the
-terminal was read and its family is not the worker's configured tui: it prints
-FAMILY MISMATCH with both (familyMismatch in --json). After 15 minutes of either
+terminal was read and its family is not the one expected: the configured tui, or
+the tool this poller last launched, which overrides it. It prints FAMILY
+MISMATCH saying which (familyMismatch in --json). After 15 minutes of either
 with wakes or chat batches pending, the poller reports the worker once as locked (reason
 no_screen) and logs one delivery-no-screen event naming the terminal, since
 when and how many wakes wait; it never types into a terminal it cannot see. A held worker is re-evaluated every cycle; a

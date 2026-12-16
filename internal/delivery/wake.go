@@ -428,7 +428,7 @@ func (d *Deliverer) emitWake(w Wake, r Recipient, o Outcome) Outcome {
 // (cli#3777): it carries what the proof names, never the proof.
 func (d *Deliverer) emitWakeAck(w Wake, r Recipient, o Outcome, ack *WakeAck) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: w.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), ResolvedBy: r.resolvedBy, Wake: true, Ack: ack})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: w.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o), ResolvedBy: r.resolvedBy, Wake: true, Ack: ack})
 	}
 	return o
 }
@@ -641,7 +641,7 @@ func (d *Deliverer) flagDroppedHalts(r Recipient, untyped []WakeReason, o Outcom
 		}
 		if d.Emit != nil {
 			d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: "stop:HALT:" + c.Stop.EventID,
-				Kind: Held, Reason: reason, Terminal: o.Terminal, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), ResolvedBy: r.resolvedBy, Wake: true})
+				Kind: Held, Reason: reason, Terminal: o.Terminal, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o), ResolvedBy: r.resolvedBy, Wake: true})
 		}
 	}
 }

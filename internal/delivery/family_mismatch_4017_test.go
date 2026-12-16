@@ -95,8 +95,112 @@ func TestFamilyMismatchKeepsTheNoScreenEpisode4017(t *testing.T) {
 		for m := 8; m <= 15; m++ {
 			tr.Observe(mismatch(m))
 		}
-		if len(fires) != 1 || !fires[0].HeldSince.Equal(t0) {
-			t.Fatalf("fires = %+v, want one held since %v", fires, t0)
+		if len(fires) != 1 || !fires[0].HeldSince.Equal(t0) || fires[0].Reason != "family-mismatch" {
+			t.Fatalf("fires = %+v, want one held since %v, reason family-mismatch", fires, t0)
 		}
 	})
+	t.Run("turning into screen-unknown", func(t *testing.T) {
+		var fires []NoScreenEpisode
+		tr := newTracker(&fires)
+		for m := 0; m < 8; m++ {
+			tr.Observe(mismatch(m))
+		}
+		cycles(tr, t0, 8, 15, "ticks:1")
+		if len(fires) != 1 || fires[0].Reason != HoldScreenUnknown {
+			t.Fatalf("fires = %+v, want one with the newest reason", fires)
+		}
+	})
+}
+
+// Every hold that is emitted carries both families, on the path that produces
+// them; no other event does.
+func TestFamilyMismatchEventsCarryBothFamilies4017(t *testing.T) {
+	check := func(t *testing.T, h *harness, held int) {
+		t.Helper()
+		n := 0
+		for _, e := range h.events {
+			if e.Reason == "family-mismatch" || e.Reason == StopDropped {
+				n++
+				if e.TerminalFamily != "claude" || e.ConfigFamily != "codex" || e.LaunchedFamily != "" {
+					t.Errorf("event %+v, want terminal claude, config codex, nothing launched", e)
+				}
+			}
+		}
+		if n != held {
+			t.Errorf("family events = %d, want %d: %+v", n, held, h.events)
+		}
+	}
+	t.Run("batch", func(t *testing.T) {
+		h := newHarness(t)
+		h.r.TUI = "codex"
+		h.deliver(h.batch())
+		check(t, h, 1)
+	})
+	t.Run("wake", func(t *testing.T) {
+		h := newHarness(t)
+		h.r.TUI = "codex"
+		h.deliverWake(h.wake(tick("tk1", tickAt)))
+		check(t, h, 1)
+	})
+	t.Run("halt", func(t *testing.T) {
+		h := newHarness(t)
+		h.r.TUI = "codex"
+		h.d.StopDrops = nil // the dropped notice is still emitted, as unrecorded
+		h.deliverWake(h.wake(stopReason("ev1", "HALT", "STOP")))
+		n := 0
+		for _, e := range h.events {
+			if e.TerminalFamily == "claude" && e.ConfigFamily == "codex" {
+				n++
+			}
+		}
+		if n != 2 {
+			t.Errorf("want the hold and the dropped HALT to carry both families: %+v", h.events)
+		}
+	})
+	t.Run("a launch record that overrides the config", func(t *testing.T) {
+		h := newHarness(t)
+		h.r.TUI, h.r.ConfiguredTUI, h.r.TUIFromLaunch = "codex", "claude", true
+		h.deliver(h.batch())
+		e := h.events[len(h.events)-1]
+		if e.Reason != "family-mismatch" || e.TerminalFamily != "claude" || e.ConfigFamily != "claude" || e.LaunchedFamily != "codex" {
+			t.Fatalf("event %+v, want terminal claude, config claude, launched codex", e)
+		}
+	})
+	t.Run("another hold", func(t *testing.T) {
+		h := newHarness(t)
+		h.orca.screens["term_j"] = []*orcaterm.Screen{screen([]string{"Do you want to proceed?", "❯ 1. Yes", "  2. No"})}
+		h.deliver(h.batch())
+		for _, e := range h.events {
+			if e.TerminalFamily != "" || e.ConfigFamily != "" || e.LaunchedFamily != "" {
+				t.Fatalf("event %+v carries families", e)
+			}
+		}
+	})
+}
+
+// The whole path: a real Deliverer hold, through the status book.
+func TestFamilyMismatchReachesTheStatusSnapshot4017(t *testing.T) {
+	h := newHarness(t)
+	h.r.TUI = "codex"
+	dir := t.TempDir()
+	book := NewStatusBook(dir)
+	h.d.Emit = book.Observe
+	h.deliver(h.batch())
+	if err := book.Step(h.now, StepRead); err != nil {
+		t.Fatal(err)
+	}
+	st, err := ReadStatus(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := st.Workers[workerID].FamilyMismatch
+	if m == nil || *m != (FamilyMismatch{Terminal: "claude", Config: "codex"}) {
+		t.Fatalf("familyMismatch = %+v", m)
+	}
+}
+
+func TestFamilyMismatchHasAHoldGloss4017(t *testing.T) {
+	if got := holdGloss[HoldFamilyMismatch]; got == "" {
+		t.Fatal("a dropped HALT would show the bare code")
+	}
 }

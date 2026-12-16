@@ -43,6 +43,10 @@ type Recipient struct {
 	// "codex"), when the host knows it. Empty means the screen's own family
 	// and Orca's agent identity must agree instead.
 	TUI string
+	// TUIFromLaunch: TUI is the tool the poller last launched, which overrides
+	// a different configured one, kept in ConfiguredTUI ("" when none).
+	TUIFromLaunch bool
+	ConfiguredTUI string
 	// Worktrees are its registered worktrees, absolute.
 	Worktrees []string
 
@@ -53,8 +57,8 @@ type Recipient struct {
 	mismatchedFamily string
 }
 
-// terminalFamily and configFamily are an event's two family fields: empty on
-// every outcome but a family-mismatch hold (or its failed report).
+// terminalFamily, configFamily and launchedFamily are an event's family
+// fields: empty on every outcome but a family-mismatch hold (or its failed report).
 func (r Recipient) terminalFamily(o Outcome) string {
 	if o.Reason != HoldFamilyMismatch {
 		return ""
@@ -64,6 +68,16 @@ func (r Recipient) terminalFamily(o Outcome) string {
 
 func (r Recipient) configFamily(o Outcome) string {
 	if o.Reason != HoldFamilyMismatch {
+		return ""
+	}
+	if r.TUIFromLaunch {
+		return r.ConfiguredTUI
+	}
+	return r.TUI
+}
+
+func (r Recipient) launchedFamily(o Outcome) string {
+	if o.Reason != HoldFamilyMismatch || !r.TUIFromLaunch {
 		return ""
 	}
 	return r.TUI
@@ -154,7 +168,9 @@ type Event struct {
 	Code string
 	// TerminalFamily and ConfigFamily are set on a family-mismatch hold only
 	// (cli#4017): what the terminal runs, and what the config's tui says.
-	TerminalFamily, ConfigFamily string
+	// LaunchedFamily is the poller's last launch tool when that, not the
+	// config, is what the terminal was held against.
+	TerminalFamily, ConfigFamily, LaunchedFamily string
 	// Ack: what a wake's proof names and what became of its ack (cli#3777);
 	// nil on every other event.
 	Ack *WakeAck
@@ -309,7 +325,7 @@ func New(server Server, orca Terminals, stateDir string) *Deliverer {
 
 func (d *Deliverer) emit(b Batch, r Recipient, o Outcome) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o)})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o)})
 	}
 	return o
 }
