@@ -90,7 +90,7 @@ func TestARefusedSecondEnterHolds4066(t *testing.T) {
 	h.show(screen(claudeIdle), unsubmitted(), screen(claudeIdle))
 	o := h.deliverWake(h.wake(tick("tk1", tickAt)))
 	h.wantWakeHeld(o)
-	h.wantOneSendThenOneEnter(tickLine)
+	h.wantOneSendThenOneEnter()
 	if len(h.wakeServer().acks) != 0 || len(h.wakeRecords()) != 0 {
 		t.Fatalf("acks %v records %+v, want none: the line is not proven submitted", h.wakeServer().acks, h.wakeRecords())
 	}
@@ -108,7 +108,7 @@ func TestAHeldWakeLineIsSubmittedByEnterAloneOnTheNextPass4066(t *testing.T) {
 	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt, unprovenReceipt}
 	h.show(screen(claudeIdle), unsubmitted(), unsubmitted())
 	h.wantWakeHeld(h.deliverWake(w))
-	h.wantOneSendThenOneEnter(tickLine)
+	h.wantOneSendThenOneEnter()
 
 	h.show(unsubmitted(), screen(claudeIdle))
 	if o := h.deliverWake(w); o.Kind != Delivered {
