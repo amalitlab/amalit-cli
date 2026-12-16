@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,6 +21,7 @@ type shedRig struct {
 	captured map[string]json.RawMessage
 	// dynamic, when set, answers an op first (a stateful answer, such as a retry that succeeds; cli#3360).
 	dynamic func(op string) (string, bool)
+	server  *httptest.Server // for a test that puts a proxy in front (cli#3749)
 }
 
 func (r *shedRig) count(op string) int {
@@ -85,7 +87,7 @@ func shedServer(t *testing.T, override map[string]string) (string, *shedRig) {
 	}
 	gql, c := captureGraphQLFunc(t, respond)
 	captured = c
-	rig.captured = c
+	rig.captured, rig.server = c, gql
 	return gql.URL, rig
 }
 
