@@ -40,6 +40,7 @@ func NewCmdApp(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(newCmdChatbotAiConfig(f))
 	cmd.AddCommand(newCmdProperties(f))
 	cmd.AddCommand(newCmdAction(f))
+	cmd.AddCommand(newCmdPii(f))
 	return cmd
 }
 
