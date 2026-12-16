@@ -289,3 +289,25 @@ func TestChatTurnOtherFailureHasNoSupersededText3737(t *testing.T) {
 		t.Fatalf("exit %d, text %q", exitCodeFor(err), text)
 	}
 }
+
+// Review: the options operation must render exactly what the legacy one renders for the same result — a
+// fully populated one with non-default routing, an APPLIED replay with a null response, and every state.
+func TestChatTurnOptionsOutputParity3737(t *testing.T) {
+	populated := `{"turnId":"t1","state":"APPLIED","replayed":false,"assistantMessageId":"m1","errorCode":null,"response":{"chatEnded":true,"conversationCompleted":true,"conversationHandoff":"agent-7","detourReturned":true,"displayMessage":"Bye now","newStageName":"wrap-up","offTrackReason":"asked about weather","onTrack":false,"rejectedNextStage":"billing","routingSkipped":true,"stageTransitioned":true}}`
+	replay := `{"turnId":"t2","state":"APPLIED","replayed":true,"assistantMessageId":null,"errorCode":null,"response":null}`
+	wrap := func(r string) string { return `{"data":{"runChatTurn":` + r + `}}` }
+	results := []string{populated, replay}
+	for _, s := range []string{"FAILED", "UNKNOWN", "PENDING", "RUNNING"} {
+		results = append(results, `{"turnId":"t3","state":"`+s+`","replayed":false,"assistantMessageId":null,"errorCode":"X","response":null}`)
+	}
+	for _, r := range results {
+		url, _, _ := mgCountingGraphQL(t, map[string]string{"RunChatTurn": wrap(r), ctOptionsOp: wrap(r)})
+		for _, extra := range [][]string{{"--json"}, {}} {
+			legacy, lerr := mgRun(t, url, append([]string{"chat", "turn", "c", "--message", "hi", "--client-key", "k"}, extra...)...)
+			opts, oerr := mgRun(t, url, append([]string{"chat", "turn", "c", "--message", "hi", "--client-key", "k", "--ai-config-choice", "default"}, extra...)...)
+			if legacy != opts || exitCodeFor(lerr) != exitCodeFor(oerr) {
+				t.Errorf("%v: legacy %q exit %d, options %q exit %d", extra, legacy, exitCodeFor(lerr), opts, exitCodeFor(oerr))
+			}
+		}
+	}
+}

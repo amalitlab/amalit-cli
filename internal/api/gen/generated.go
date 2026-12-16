@@ -18738,7 +18738,7 @@ func (v *AgentTaskResultFindingsResponse) GetAgentTask() *AgentTaskResultFinding
 
 type AgentTaskResultInput struct {
 	// #3672: for a worker finishing a task assigned to a person who is not itself: that person's words, quoted (hrn:node:hadronmemory.com:specs:cor:agt:050:08). Kept exactly as given, up to 20,000 characters; blank is none. Required for such a finish, refused (BAD_USER_INPUT) from the assignee.
-	CarriedWords *string `json:"carriedWords"`
+	CarriedWords *string `json:"carriedWords,omitempty"`
 	Evidence     *string `json:"evidence"`
 	// #2662: optional immutable findings, at most 100 (hrn:node:hadronmemory.com:specs:cor:agt:050:30); omitted/null preserves legacy finish.
 	Findings []*AgentTaskFindingInput `json:"findings,omitempty"`
@@ -163704,6 +163704,7 @@ fragment AgentTaskPartyFields on AgentTaskParty {
 
 // cli#2514: workedFromRoleTaskRefs is omitted, never null, when --worked-from is absent, so the request is
 // byte-identical to the pre-flag one.
+// cli#3737 (review): carriedWords is omitted, never null, on an ordinary finish (a server without the field refuses a null).
 func AgentTaskFinish(
 	ctx_ context.Context,
 	client_ graphql.Client,

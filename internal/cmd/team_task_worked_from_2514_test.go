@@ -236,3 +236,36 @@ func TestTaskGetShowsWorkedFromRefs2514(t *testing.T) {
 		t.Fatalf("--json gained a key: %s", plainJSON)
 	}
 }
+
+// cli#3737 review: an ordinary finish (bare, and with findings) must not put the new carriedWords key on the
+// wire, not even as null — a server without the field refuses it.
+func TestTaskFinishOmitsCarriedWords3737(t *testing.T) {
+	findings := findingsFile1550(t, `[{"severity":"P1","text":"x"}]`)
+	for name, args := range map[string][]string{
+		"bare":     {"team", "task", "finish", "task1", "--outcome", "succeeded"},
+		"worked":   {"team", "task", "finish", "task1", "--outcome", "succeeded", "--worked-from", refA2514},
+		"findings": {"team", "task", "finish", "task1", "--outcome", "succeeded", "--findings-file", findings},
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp := finishResponses2514(t)
+			resp["AgentTaskFinishWithFindings"] = finishReply1550(t, `{"items":[{"id":"F1","severity":"P1","text":"x"}],"total":1,"hasMore":false}`)
+			calls, _, err := runTeamTask(t, resp, args...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			seen := false
+			for _, c := range *calls {
+				if strings.HasPrefix(c.Op, "AgentTaskFinish") {
+					seen = true
+					res, _ := c.Vars["result"].(map[string]any)
+					if _, present := res["carriedWords"]; present {
+						t.Errorf("carriedWords on the wire: %v", res)
+					}
+				}
+			}
+			if !seen {
+				t.Error("no finish call captured")
+			}
+		})
+	}
+}

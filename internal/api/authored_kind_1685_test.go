@@ -60,6 +60,12 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 							if json.Unmarshal(raw, &got) != nil || got != *claim {
 								t.Errorf("claim dropped: %s", raw)
 							}
+							// Independent of the production type: exactly task and revision, no reason
+							// (not even null), and a zero revision still present.
+							var keys map[string]json.RawMessage
+							if json.Unmarshal(raw, &keys) != nil || len(keys) != 2 || keys["task"] == nil || keys["revision"] == nil {
+								t.Errorf("claim wire keys must be exactly task and revision: %s", raw)
+							}
 						} else if present {
 							t.Errorf("unset claim emitted: %s", raw)
 						}

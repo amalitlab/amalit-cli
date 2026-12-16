@@ -23,8 +23,14 @@ func TestSchemaSnapshotCarriesWelcomeContract3737(t *testing.T) {
 	if i < 0 {
 		t.Fatal("snapshot lacks runChatTurn(aiConfigChoice: String, chatId: String!, clientKey: String!, userMessage: String): the delivered #6226 signature")
 	}
-	start := strings.LastIndex(sdl[:i], `"""`)
-	start = strings.LastIndex(sdl[:start], `"""`)
+	end := strings.LastIndex(sdl[:i], `"""`)
+	if end < 0 || strings.TrimSpace(sdl[end+3:i]) != "" {
+		t.Fatal("runChatTurn has no description directly above it")
+	}
+	start := strings.LastIndex(sdl[:end], `"""`)
+	if start < 0 {
+		t.Fatal("runChatTurn's description has no opening delimiter")
+	}
 	desc := strings.Join(strings.Fields(sdl[start:i]), " ")
 	for _, want := range []string{
 		"omit userMessage or pass null to greet an empty chat",
