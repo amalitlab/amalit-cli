@@ -40,7 +40,7 @@ func TestAgentUpdate3403ReusedCommandPrintsNoStaleHomeNote(t *testing.T) {
 	errOut := f.IOStreams.ErrOut.(*strings.Builder)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"--server", srv.URL, "agent", "update", "agt1", "--default-chat-home", "PERSONAL", "--name", "Renamed"})
-	const note = "default chat home was already set"
+	const note = "earlier changes in this command were already written"
 
 	if err := root.Execute(); err == nil || !strings.Contains(errOut.String(), note) {
 		t.Fatalf("first run must fail and name the partial write: %v\n%s", err, errOut.String())

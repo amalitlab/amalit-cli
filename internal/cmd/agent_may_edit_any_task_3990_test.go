@@ -3,10 +3,14 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
+
 	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
@@ -296,10 +300,10 @@ func TestAgentMayEditAnyTaskFollowUpRequestsStillRun3990(t *testing.T) {
 	}
 }
 
-// When the combined write was refused, the default chat home was NOT set, so the partial-failure
-// note must stay silent; when a later request fails, the home was set and the note says so.
+// When the combined write was refused, nothing was written, so the partial-failure note must stay
+// silent; when a later request fails, the first write happened and the note says so.
 func TestAgentMayEditAnyTaskHomeNote3990(t *testing.T) {
-	const note = "default chat home was already set"
+	const note = "earlier changes in this command were already written"
 	args := []string{"agent", "update", "agt1", "--may-edit-any-task", "--default-chat-home", "PERSONAL", "--tasks-index", "hrn:node:acme.com:sys:tasks"}
 	_, stderr, code, _ := mg3624Run(t, "", map[string]string{updateMay3990: mg3624Err("FORBIDDEN")}, args...)
 	if code == 0 || strings.Contains(stderr, note) {
@@ -367,24 +371,74 @@ func TestAgentGetShowsMayEditAnyTask3990(t *testing.T) {
 	}
 }
 
-// Split selection: no document an older server must keep answering names the field.
+// Split selection: no document an older server must keep answering names the field. Every
+// .graphql document is scanned, so a new one is checked without being listed (#4004 F7): only an
+// operation whose name says MayEditAnyTask may name it, itself or through a fragment.
 func TestNoSharedAgentDocumentNamesMayEditAnyTask3990(t *testing.T) {
-	for name, q := range map[string]string{
-		"GetAgent": gen.GetAgent_Operation, "Agents": gen.Agents_Operation, "CreateAgent": gen.CreateAgent_Operation, "UpdateAgent": gen.UpdateAgent_Operation,
-		"CreateAgentSlug": gen.CreateAgentSlug_Operation, "CreateAgentWithLifecycle": gen.CreateAgentWithLifecycle_Operation,
-		"CreateAgentWithLifecycleSlug": gen.CreateAgentWithLifecycleSlug_Operation, "UpdateAgentWithLifecycle": gen.UpdateAgentWithLifecycle_Operation,
-		"CreateAgentWithContextCap": gen.CreateAgentWithContextCap_Operation, "CreateAgentWithContextCapSlug": gen.CreateAgentWithContextCapSlug_Operation,
-		"UpdateAgentWithContextCap": gen.UpdateAgentWithContextCap_Operation, "CreateAgentWithOpenTaskLimit": gen.CreateAgentWithOpenTaskLimit_Operation,
-		"UpdateAgentWithOpenTaskLimit": gen.UpdateAgentWithOpenTaskLimit_Operation, "SetAgentDefaultChatHome": gen.SetAgentDefaultChatHome_Operation,
-		"GetAgentOpenTaskLimit": gen.GetAgentOpenTaskLimit_Operation, "CloneAgent": gen.CloneAgent_Operation,
-	} {
-		if strings.Contains(q, "mayEditAnyTask") {
-			t.Errorf("%s names mayEditAnyTask; a server older than #5902 would reject it", name)
+	files, err := filepath.Glob("../api/queries/*.graphql")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no documents to scan: %v", err)
+	}
+	doc := &ast.QueryDocument{}
+	for _, file := range files {
+		body, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
 		}
+		parsed, err := parser.ParseQuery(&ast.Source{Name: file, Input: string(body)})
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		doc.Operations = append(doc.Operations, parsed.Operations...)
+		doc.Fragments = append(doc.Fragments, parsed.Fragments...)
+	}
+	var names func(ast.SelectionSet) bool
+	names = func(set ast.SelectionSet) bool {
+		for _, sel := range set {
+			switch v := sel.(type) {
+			case *ast.Field:
+				if v.Name == "mayEditAnyTask" || v.Arguments.ForName("mayEditAnyTask") != nil || names(v.SelectionSet) {
+					return true
+				}
+				for _, arg := range v.Arguments {
+					for _, child := range arg.Value.Children {
+						if child.Name == "mayEditAnyTask" {
+							return true
+						}
+					}
+				}
+			case *ast.InlineFragment:
+				if names(v.SelectionSet) {
+					return true
+				}
+			case *ast.FragmentSpread:
+				frag := doc.Fragments.ForName(v.Name)
+				if frag == nil {
+					t.Fatalf("unknown fragment %s", v.Name)
+				}
+				if names(frag.SelectionSet) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	var found int
+	for _, op := range doc.Operations {
+		if !names(op.SelectionSet) {
+			continue
+		}
+		if !strings.Contains(op.Name, "MayEditAnyTask") {
+			t.Errorf("%s names mayEditAnyTask; a server older than #5902 would reject it", op.Name)
+		}
+		found++
+	}
+	if found == 0 {
+		t.Fatal("the scan found no operation naming mayEditAnyTask, so it checks nothing")
 	}
 }
 
-// Acceptance 6 and Vera's delta 1: the help names the four fields and promises no more.
+// cor:agt:050:09: the help names the four fields and promises no more.
 func TestAgentMayEditAnyTaskHelp3990(t *testing.T) {
 	wants := []string{
 		"title, description, tags and references",
@@ -420,5 +474,85 @@ func TestAgentMayEditAnyTaskHelp3990(t *testing.T) {
 		if !strings.Contains(entry, want) {
 			t.Errorf("agentic-usage entry lacks %q", want)
 		}
+	}
+}
+
+// #4004 F2: any write that happened before a later request failed is reported, with or without a
+// default chat home; a command whose first write failed says nothing.
+func TestAgentUpdatePartialWriteNote4004(t *testing.T) {
+	const note = "note: earlier changes in this command were already written before this failure; the remaining changes may not have been applied"
+	ok := `{"data":{"updateAgent":` + agentJSON + `}}`
+	set := `{"data":{"setAgentIndexRefs":` + agentJSON + `}}`
+	const tasks = "hrn:node:acme.com:sys:tasks"
+	for name, tc := range map[string]struct {
+		responses map[string]string
+		args      []string
+		want      bool
+	}{
+		"fields then index": {map[string]string{"UpdateAgent": ok, "SetAgentIndexRefs": mg3624Err("FORBIDDEN")},
+			[]string{"--name", "N", "--tasks-index", tasks}, true},
+		"set then clear": {map[string]string{"SetAgentIndexRefs": set, "ClearAgentProcessesIndex": mg3624Err("FORBIDDEN")},
+			[]string{"--tasks-index", tasks, "--processes-index", ""}, true},
+		"clear then clear": {map[string]string{"ClearAgentTasksIndex": set, "ClearAgentProcessesIndex": mg3624Err("FORBIDDEN")},
+			[]string{"--tasks-index", "", "--processes-index", ""}, true},
+		"first write refused": {map[string]string{"UpdateAgent": mg3624Err("FORBIDDEN")},
+			[]string{"--name", "N", "--tasks-index", tasks}, false},
+		"index alone refused": {map[string]string{"SetAgentIndexRefs": mg3624Err("FORBIDDEN")},
+			[]string{"--tasks-index", tasks}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, stderr, code, _ := mg3624Run(t, "", tc.responses, append([]string{"agent", "update", "agt1"}, tc.args...)...)
+			if code != exitcode.Forbidden {
+				t.Fatalf("exit %d, want %d: %s", code, exitcode.Forbidden, stderr)
+			}
+			if got := strings.Contains(stderr, note); got != tc.want {
+				t.Fatalf("note shown = %t, want %t: %s", got, tc.want, stderr)
+			}
+		})
+	}
+}
+
+// #4004 F9: the Agent exists when the install after a create fails, so it is still printed with
+// the setting the server returned.
+func TestAgentCreateMayEditAnyTaskInstallFails4004(t *testing.T) {
+	r := mayOK3990("true")
+	r["InstallAgentIntoApp"] = mg3624Err("FORBIDDEN")
+	calls, out, err := runTeamTask(t, r, "agent", "create", "--name", "Engineer", "--may-edit-any-task",
+		"--install-into", "hrn:app:acme.com:eng-team", "--json")
+	if code := exitCodeFor(err); code != exitcode.Forbidden {
+		t.Fatalf("exit %d, want %d: %v", code, exitcode.Forbidden, err)
+	}
+	if len(*calls) != 2 {
+		t.Fatalf("want the create then the install, got %v", *calls)
+	}
+	for _, want := range []string{`"mayEditAnyTask": true`, `"status": "failed"`, `"id": "agt1"`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("the created agent must still be printed with %s:\n%s", want, out)
+		}
+	}
+}
+
+// #4004 F9: no Agent from the first read is not found, and nothing else is asked.
+func TestAgentGetNoAgentAsksNothingElse4004(t *testing.T) {
+	calls, out, err := runTeamTask(t, map[string]string{"GetAgent": `{"data":{"agent":null}}`}, "agent", "get", "agt1")
+	if code := exitCodeFor(err); code != exitcode.NotFound {
+		t.Fatalf("exit %d, want %d: %v", code, exitcode.NotFound, err)
+	}
+	if len(*calls) != 1 || out != "" {
+		t.Fatalf("want one read and no output, got %v: %q", *calls, out)
+	}
+}
+
+// #4004 F9: the read of the bound session is advisory (#914). When it fails, the write still
+// carries the session and the server decides; it is never sent as the person.
+func TestAgentMayEditAnyTaskSessionReadFails4004(t *testing.T) {
+	r := mayOK3990("true")
+	r["GetBoundSessionEnd"] = mg3624Err("INTERNAL_SERVER_ERROR")
+	calls, stderr, code, _ := mg3624Run(t, "ok", r, "agent", "update", "agt1", "--may-edit-any-task")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if got := mg3624Only(t, calls, updateMay3990).Session; got != "s-new" {
+		t.Fatalf("sent session %q, want s-new", got)
 	}
 }

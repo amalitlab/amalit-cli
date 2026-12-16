@@ -337,7 +337,7 @@ func TestAgentUpdate3335FailuresOfEitherRequest(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	if findCall(t, calls, "SetAgentDefaultChatHome").Vars["defaultChatHome"] != "PERSONAL" || !strings.Contains(stderr, "default chat home was already set") {
+	if findCall(t, calls, "SetAgentDefaultChatHome").Vars["defaultChatHome"] != "PERSONAL" || !strings.Contains(stderr, "earlier changes in this command were already written") {
 		t.Fatalf("partial failure must be named:\n%s", stderr)
 	}
 }
