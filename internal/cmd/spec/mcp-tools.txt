@@ -68,6 +68,7 @@ hadron_list_scopes
 hadron_list_secrets
 hadron_lock_memory
 hadron_log
+hadron_match_paths
 hadron_move_node
 hadron_preview_automation
 hadron_re_adopt_automation
