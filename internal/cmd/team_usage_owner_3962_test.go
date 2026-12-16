@@ -115,19 +115,39 @@ func TestUsageOwner3962Refusals(t *testing.T) {
 		"BAD_USER_INPUT":                exitcode.Usage,
 		"ACCOUNT_LOGIN_LIMIT_REACHED":   exitcode.Conflict,
 	} {
-		t.Run(code, func(t *testing.T) {
-			answer := `{"data":null,"errors":[{"message":"refused: ` + code + `","path":["setAccountOwner"],"extensions":{"code":"` + code + `"}}]}`
-			_, out, _, err := runOwner3962(t, answer, args3962("clear")...)
-			if err == nil || !strings.Contains(err.Error(), code) {
-				t.Fatalf("err = %v", err)
-			}
-			if got := exitCodeFor(err); got != want {
-				t.Fatalf("exit %d, want %d", got, want)
-			}
-			if out != "" {
-				t.Fatalf("stdout on a refusal: %q", out)
-			}
-		})
+		// The server's message does not name its code; the CLI must (QA F1).
+		for _, mode := range []string{"text", "json"} {
+			t.Run(code+" "+mode, func(t *testing.T) {
+				answer := `{"data":null,"errors":[{"message":"refused.","path":["setAccountOwner"],"extensions":{"code":"` + code + `"}}]}`
+				writeTeamBinding(t)
+				srv, _ := attnServer(t, map[string]string{"SetAccountOwner": answer})
+				setTeamBindingServer(t, srv.URL)
+				f, out := testFactory(t)
+				argv := append([]string{"--server", srv.URL, "--app", "acme.com:eng", "team", "usage", "owner"}, args3962("clear")...)
+				if mode == "json" {
+					argv = append(argv, "--json")
+				}
+				root := NewRootCmd(f)
+				root.SetArgs(argv)
+				err := root.Execute()
+				if err == nil {
+					t.Fatal("no error")
+				}
+				if got := renderError(f, err); got != want {
+					t.Fatalf("exit %d, want %d", got, want)
+				}
+				rendered := out.String() + f.IOStreams.ErrOut.(*strings.Builder).String()
+				says := code + ": refused."
+				if mode == "json" {
+					says = `"serverCode": "` + code + `"`
+				} else if out.String() != "" {
+					t.Fatalf("stdout on a refusal: %q", out.String())
+				}
+				if !strings.Contains(rendered, says) {
+					t.Fatalf("output lacks %q:\n%s", says, rendered)
+				}
+			})
+		}
 	}
 }
 
