@@ -64,6 +64,9 @@ func TestSpecNotAllowedInMemoryIsUsage4011(t *testing.T) {
 					}
 					return
 				}
+				if stderr.String() != "" {
+					t.Errorf("--json failure wrote to stderr: %q", stderr.String())
+				}
 				var envelope struct {
 					Error struct {
 						Code    int    `json:"code"`

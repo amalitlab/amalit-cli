@@ -98,9 +98,9 @@ func TestSyncReportV4FailedRendersAsV3Does3527(t *testing.T) {
 
 // Acceptance 4 (controls, green on main for the refusals): `reserved_key`
 // and JSON_KEY_RESERVED exist only in version 4. In versions 1-3 they leave
-// the report unavailable; version 5 and later read as their own vocabulary
-// (#3961). Version 8 stays unavailable even with valid version 4 content, and
-// the pairing is closed in both directions.
+// the report unavailable; versions 5 to 7 read as their own vocabulary
+// (#3961, #4011). Version 8 stays unavailable even with valid version 4
+// content, and the pairing is closed in both directions.
 func TestSyncReportV4VocabularyClosed3527(t *testing.T) {
 	for _, v := range []int{1, 2, 3} {
 		t.Run("reserved_key in v"+strconv.Itoa(v), func(t *testing.T) {
