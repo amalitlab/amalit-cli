@@ -17,6 +17,9 @@ func TestWorkerLookupReasonPromisesARetryOnlyWhereItIsSafe4064(t *testing.T) {
 	if strings.Contains(cancelled, "safe to retry") {
 		t.Errorf("a request this command cancelled promises no retry: %q", cancelled)
 	}
+	if !strings.Contains(cancelled, "canceled") {
+		t.Errorf("a cancelled lookup says it was canceled, not that an answer was unusable: %q", cancelled)
+	}
 	if !strings.HasPrefix(cancelled, "the worker lookup failed (") {
 		t.Errorf("a cancelled lookup is still named a failed lookup: %q", cancelled)
 	}

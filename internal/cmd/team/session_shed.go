@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -580,6 +581,9 @@ func lookupFailureDetail(err error) string {
 	}
 	if cause, ok := api.TransportCause(err); ok {
 		return cause
+	}
+	if errors.Is(err, context.Canceled) {
+		return "the request was canceled"
 	}
 	if len(api.ServerMessages(err)) > 0 {
 		return "the server returned an error without a usable code"
