@@ -506,10 +506,54 @@ mutation UpdateMemory(
 }
 
 # GetMemoryDetail is `memory get`'s read: GetMemory plus the sync outcome
-# (hadron-cli#1014, provider hadron-server#2366). Kept apart from the shared
+# (hadron-cli#1014, provider hadron-server#2366) and the vector-index health
+# (hadron-cli#4022, provider hadron-server#6771). Kept apart from the shared
 # GetMemory, which a dozen commands resolve through, so a server that predates
-# lastSyncReport fails only `memory get`, not every memory-ref lookup.
+# lastSyncReport fails only `memory get`, not every memory-ref lookup. A server
+# that predates vectorIndex refuses this document; memory get then asks
+# GetMemoryDetailNoVectorIndex, the same read without the field.
 query GetMemoryDetail($ref: ID!) {
+  memory(ref: $ref) {
+    id
+    urn
+    name
+    shortDescription
+    description
+    class
+    visibility
+    organizationId
+    isEncrypted
+    tags
+    source
+    syncStatus
+    lastSyncedAt
+    syncError
+    # Version 1 JSON text, or null after a clean completed sync. Parsed and
+    # validated client-side (internal/cmd/memory/syncreport.go).
+    lastSyncReport
+    vectorIndexEnabled
+    maxRevCount
+    listedOnMarketplace
+    schema
+    createdAt
+    updatedAt
+    # Raw, so null (the server withholds it from a non-manager) and an absent key
+    # (an older server) stay different: a json.RawMessage is nil when the key is
+    # not in the answer and holds "null" when the server sent null.
+    # @genqlient(bind: "encoding/json.RawMessage")
+    vectorIndex {
+      indexed
+      waiting
+      failed
+      lastError
+      lastErrorAt
+    }
+  }
+}
+
+# GetMemoryDetailNoVectorIndex is GetMemoryDetail for a server without
+# Memory.vectorIndex (hadron-cli#4022): the same read, without the field.
+query GetMemoryDetailNoVectorIndex($ref: ID!) {
   memory(ref: $ref) {
     id
     urn

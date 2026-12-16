@@ -505,6 +505,7 @@ func taskListScope(ctx context.Context, f *cmdutil.Factory) (appScope, *binding,
 
 func newCmdTeamTaskList(f *cmdutil.Factory) *cobra.Command {
 	var statuses []string
+	var project string
 	var assignee, owner, creator, parent, tag, team, staleOver, text string
 	var queued, rootsOnly, tree, overdue, matchFailed, unresolved bool
 	var tagsAny, tagsAll []string
@@ -543,7 +544,9 @@ alternatives (--status PENDING --status STARTED lists both). --status takes
 PENDING, BACKLOG, STARTED, FINISHED or CANCELLED. --assignee, --owner and
 --creator name a party (worker:<id, URN or name> or user:<id or handle>);
 --queued keeps only pending tasks with no assignee; --roots-only drops
-children; --parent lists one task's children. --text matches a
+children; --project
+lists a project task and the tasks under it (an older server refuses it,
+exit 2). --parent lists one task's children. --text matches a
 case-insensitive substring of title and description only; the server trims it
 and refuses a blank or over-200-character value (BAD_USER_INPUT, exit 2).
 Tags: --tag filters by one tag, and --tag-any (at least one) and --tag-all
@@ -743,11 +746,23 @@ ageFrom; --tree changes text only.`,
 				}
 				parent = q
 			}
+			var projectIn *string
+			if cmd.Flags().Changed("project") {
+				if project == "" {
+					return exitcode.Newf(exitcode.Usage, "--project takes a task ref, got an empty value")
+				}
+				q, err := qualifyTaskRef(f, project)
+				if err != nil {
+					return err
+				}
+				projectIn = &q
+			}
 			scope, _, err := taskListScope(ctx, f)
 			if err != nil {
 				return err
 			}
 			return listTasks(ctx, f, scope, taskListQuery{
+				project:  projectIn,
 				assignee: assigneeIn, owner: ownerIn, creator: creatorIn, parent: optStr(parent), queued: optBool(queued),
 				rootsOnly: optBool(rootsOnly), status: status, tag: optStr(tag), text: textArg, limit: limit, offset: offset,
 				after: afterArg, cursor: true,
@@ -764,6 +779,7 @@ ageFrom; --tree changes text only.`,
 	cmd.Flags().StringVar(&creator, "creator", "", "creator party filter (worker:<…> / user:<…>); not with --team")
 	cmd.Flags().StringVar(&owner, "owner", "", "party filter (worker:<…> / user:<…>)")
 	cmd.Flags().StringVar(&parent, "parent", "", "list this task's children")
+	cmd.Flags().StringVar(&project, "project", "", "a project task and the tasks under it, not those under a nested project; not with --team")
 	cmd.Flags().StringVar(&tag, "tag", "", "tag filter")
 	cmd.Flags().StringArrayVar(&tagsAny, "tag-any", nil, "match at least one of these tags, repeatable (a comma is part of the tag)")
 	cmd.Flags().StringArrayVar(&tagsAll, "tag-all", nil, "match every one of these tags, repeatable (a comma is part of the tag)")
@@ -815,6 +831,8 @@ type taskListQuery struct {
 	queued, rootsOnly        *bool
 	status                   []gen.AgentTaskStatus
 	limit, offset            int
+	// project routes the read through AgentTaskListProject (#3916).
+	project *string
 	// after is --after (#3986): the cursor to continue from, never with offset.
 	after *string
 	// cursor reads through the cursor documents (`team task list` only): the
@@ -942,6 +960,27 @@ func taskPageOf[E any, I interface {
 // It returns the page's metadata so callers never guess completeness from a
 // full page (cli#2734).
 func taskListPage(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
+	// The project document carries after and nextCursor itself: a server with
+	// projectRef is newer than the cursor, so there is nothing to fall back to.
+	if q.project != nil {
+		off := &q.offset
+		if q.after != nil {
+			off = nil
+		}
+		r, err := gen.AgentTaskListProject(ctx, client, appRef, q.after, q.unresolved, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
+			q.matchFailed, &q.limit, off, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
+			q.status, q.tag, q.tagsAll, q.tagsAny, q.text, q.creator, q.project)
+		if err != nil {
+			return nil, taskPageInfo{}, mapFindingError(err)
+		}
+		if r.AgentTasksPage == nil {
+			return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+		}
+		return taskPageOf(r.AgentTasksPage.Items, cursorInfo(r.AgentTasksPage.Total, r.AgentTasksPage.HasMore, r.AgentTasksPage.NextCursor),
+			func(t *gen.AgentTaskListProjectAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+				return t.AgentTaskFields
+			})
+	}
 	if !q.cursor {
 		return taskListPageOffset(ctx, client, appRef, q)
 	}

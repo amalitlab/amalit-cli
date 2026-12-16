@@ -41,8 +41,11 @@ type stallScheduleDTO struct {
 	// #3480: minutes a host may report a worker it cannot bring back before
 	// alarm.relaunch-stuck is raised — the server's effective value, never
 	// computed here. nil (JSON null) when the server predates the field.
-	RelaunchAlarmMinutes *int    `json:"relaunchAlarmMinutes"`
-	UpdatedAt            *string `json:"updatedAt"`
+	RelaunchAlarmMinutes *int `json:"relaunchAlarmMinutes"`
+	// #3916: the latest a task's waiting mark may end, in minutes from when it
+	// is set. nil (JSON null) when the server predates the field.
+	WaitingMaxMinutes *int    `json:"waitingMaxMinutes"`
+	UpdatedAt         *string `json:"updatedAt"`
 }
 
 func stallScheduleDTOFrom(s *gen.AgentTaskStallScheduleFields) stallScheduleDTO {
@@ -79,7 +82,7 @@ func newCmdTeamStallScheduleGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "get",
 		Short: "Show the App's stall schedule",
-		Long:  `Show the App's four stall windows, in minutes, its host-lapse count, in check-ins, its host report timeout and session-end grace, in minutes, and when the App last changed them. Every value is the one the server returns, the platform default included.`,
+		Long:  `Show the App's four stall windows and waiting limit, in minutes, its host-lapse count, in check-ins, its host report timeout and session-end grace, in minutes, and when the App last changed them. Every value is the one the server returns, the platform default included.`,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -96,31 +99,40 @@ func newCmdTeamStallScheduleGet(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			var dto stallScheduleDTO
-			resp, legacy, usedLegacy, err := callWithSkewFallback(
-				func() (*gen.TeamStallScheduleRelaunchResponse, error) {
-					return gen.TeamStallScheduleRelaunch(ctx, client, scope.Ref)
+			answer, err := stallLadder(
+				func() (stallAnswer, error) {
+					resp, err := gen.TeamStallScheduleRelaunch(ctx, client, scope.Ref)
+					if err != nil || resp.AgentTaskStallSchedule == nil {
+						return stallAnswer{}, err
+					}
+					v := resp.AgentTaskStallSchedule
+					return stallAnswer{&v.AgentTaskStallScheduleFields, &v.RelaunchAlarmMinutes, &v.WaitingMaxMinutes}, nil
 				},
-				func() (*gen.TeamStallScheduleResponse, error) {
-					return gen.TeamStallSchedule(ctx, client, scope.Ref)
+				func() (stallAnswer, error) {
+					resp, err := gen.TeamStallScheduleNoWaiting(ctx, client, scope.Ref)
+					if err != nil || resp.AgentTaskStallSchedule == nil {
+						return stallAnswer{}, err
+					}
+					v := resp.AgentTaskStallSchedule
+					return stallAnswer{&v.AgentTaskStallScheduleFields, &v.RelaunchAlarmMinutes, nil}, nil
 				},
-				false, api.MapError)
+				func() (stallAnswer, error) {
+					resp, err := gen.TeamStallSchedule(ctx, client, scope.Ref)
+					if err != nil || resp.AgentTaskStallSchedule == nil {
+						return stallAnswer{}, err
+					}
+					return stallAnswer{fields: &resp.AgentTaskStallSchedule.AgentTaskStallScheduleFields}, nil
+				},
+				false, false, api.MapError)
 			if err != nil {
 				return err
 			}
 			// A success answer can still carry a null selected read (cli#2537,
 			// the class of cli#2477): a command error, never a panic.
-			switch {
-			case !usedLegacy && resp.AgentTaskStallSchedule != nil:
-				dto = stallScheduleDTOFrom(&resp.AgentTaskStallSchedule.AgentTaskStallScheduleFields)
-				v := resp.AgentTaskStallSchedule.RelaunchAlarmMinutes
-				dto.RelaunchAlarmMinutes = &v
-			case usedLegacy && legacy.AgentTaskStallSchedule != nil:
-				// The value stays null / "not available".
-				dto = stallScheduleDTOFrom(&legacy.AgentTaskStallSchedule.AgentTaskStallScheduleFields)
-			default:
+			if answer.fields == nil {
 				return exitcode.Newf(exitcode.Error, "the server returned no stall schedule and no error; the read cannot be trusted")
 			}
+			dto := answer.dto()
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
 					return err
@@ -157,6 +169,8 @@ var stallScheduleFlags = []stallScheduleFlag{
 		func(in *gqltypes.AgentTaskStallScheduleInput, v json.RawMessage) { in.RelaunchAlarmMinutes = v }, 0, 0},
 	{"host-report-timeout-minutes", "minutes a host has to report an operation it collected (5–1440, platform default 60), or default",
 		func(in *gqltypes.AgentTaskStallScheduleInput, v json.RawMessage) { in.HostReportTimeoutMinutes = v }, 5, 1440},
+	{"waiting-max-minutes", "longest a task's waiting mark may last, and its length when set with no --until, in minutes, or default",
+		func(in *gqltypes.AgentTaskStallScheduleInput, v json.RawMessage) { in.WaitingMaxMinutes = v }, 0, 0},
 	{"session-end-grace-minutes", "minutes a worker asked to end its session has before the platform ends it (1–1440, platform default 10), or default",
 		func(in *gqltypes.AgentTaskStallScheduleInput, v json.RawMessage) { in.SessionEndGraceMinutes = v }, 1, 1440},
 }
@@ -186,7 +200,7 @@ func newCmdTeamStallScheduleSet(f *cmdutil.Factory) *cobra.Command {
 	values := make([]string, len(stallScheduleFlags))
 	var rawInstruction string
 	cmd := &cobra.Command{
-		Use:   "set [--assignment-minutes N|default] [--not-started-minutes N|default] [--no-progress-minutes N|default] [--owner-reaction-minutes N|default] [--host-lapse-check-ins N|default] [--relaunch-alarm-minutes N|default] [--host-report-timeout-minutes N|default] [--session-end-grace-minutes N|default]",
+		Use:   "set [--assignment-minutes N|default] [--not-started-minutes N|default] [--no-progress-minutes N|default] [--owner-reaction-minutes N|default] [--host-lapse-check-ins N|default] [--relaunch-alarm-minutes N|default] [--host-report-timeout-minutes N|default] [--session-end-grace-minutes N|default] [--waiting-max-minutes N|default]",
 		Short: "Change the App's stall schedule",
 		Long: `Change one or more of the App's stall-schedule values. A flag you leave
 out keeps its current value; ` + "`default`" + ` returns that value to the
@@ -196,15 +210,20 @@ the relaunch alarm limit (how long a host may report a worker it cannot bring
 back before alarm.relaunch-stuck is raised) is 1 to 10080 minutes, the host
 report timeout 5 to 1440 minutes and the session-end grace 1 to 1440 minutes. Those last two are checked here, before anything is sent, so a
 set with any value out of its range changes nothing.
-The CLI does not check the relaunch alarm limit's range; the server does.
+The waiting limit is the longest a task's waiting mark may last (team task
+set-waiting), and its length when set with no --until; a change applies to
+marks set after it.
+The CLI does not check the relaunch alarm or waiting limits' ranges; the
+server does.
 Only whoever manages the App may set it (APP_MANAGER_REQUIRED otherwise).
 
 Without --instruction the write is the signed-in person's, including from a
 bound worktree. --instruction opens the App-manager's held-worker path; the
 server decides admission. Only set accepts this flag; get stays a read.
 Needs server ` + taskInstructionFloor + ` or later;
---relaunch-alarm-minutes also needs a server that has the setting: on an older
-one it fails and changes nothing (the other flags still work there).
+--relaunch-alarm-minutes and --waiting-max-minutes also need a server that has
+the setting: on an older one the command fails and changes nothing (the other
+flags still work there).
 
 ` + instructionHelpFor(taskInstructionFloor),
 		Args: cobra.NoArgs,
@@ -224,7 +243,7 @@ one it fails and changes nothing (the other flags still work there).
 				changed = true
 			}
 			if !changed {
-				return exitcode.Newf(exitcode.Usage, "name at least one value to change: --assignment-minutes, --not-started-minutes, --no-progress-minutes, --owner-reaction-minutes, --host-lapse-check-ins, --relaunch-alarm-minutes, --host-report-timeout-minutes or --session-end-grace-minutes")
+				return exitcode.Newf(exitcode.Usage, "name at least one value to change: --assignment-minutes, --not-started-minutes, --no-progress-minutes, --owner-reaction-minutes, --host-lapse-check-ins, --relaunch-alarm-minutes, --host-report-timeout-minutes, --session-end-grace-minutes or --waiting-max-minutes")
 			}
 			claim, err := taskClaim(cmd, rawInstruction)
 			if err != nil {
@@ -248,33 +267,35 @@ one it fails and changes nothing (the other flags still work there).
 			if err != nil {
 				return err
 			}
-			var fields gen.AgentTaskStallScheduleFields
-			var relaunch *int
+			setsWaiting, setsRelaunch := input.WaitingMaxMinutes != nil, input.RelaunchAlarmMinutes != nil
+			var answer stallAnswer
 			if claim == nil {
-				resp, legacy, usedLegacy, callErr := callWithSkewFallback(
-					func() (*gen.TeamStallScheduleSetRelaunchResponse, error) {
-						return gen.TeamStallScheduleSetRelaunch(ctx, client, scope.Ref, &input)
+				answer, err = stallLadder(
+					func() (stallAnswer, error) {
+						resp, err := gen.TeamStallScheduleSetRelaunch(ctx, client, scope.Ref, &input)
+						if err != nil || resp.SetAgentTaskStallSchedule == nil {
+							return stallAnswer{}, err
+						}
+						v := resp.SetAgentTaskStallSchedule
+						return stallAnswer{&v.AgentTaskStallScheduleFields, &v.RelaunchAlarmMinutes, &v.WaitingMaxMinutes}, nil
 					},
-					func() (*gen.TeamStallScheduleSetResponse, error) {
-						return gen.TeamStallScheduleSet(ctx, client, scope.Ref, &input)
+					func() (stallAnswer, error) {
+						resp, err := gen.TeamStallScheduleSetNoWaiting(ctx, client, scope.Ref, &input)
+						if err != nil || resp.SetAgentTaskStallSchedule == nil {
+							return stallAnswer{}, err
+						}
+						v := resp.SetAgentTaskStallSchedule
+						return stallAnswer{&v.AgentTaskStallScheduleFields, &v.RelaunchAlarmMinutes, nil}, nil
 					},
-					input.RelaunchAlarmMinutes != nil, api.MapError)
-				if callErr != nil {
-					return callErr
-				}
-				if usedLegacy {
-					if legacy.SetAgentTaskStallSchedule == nil {
-						return nullMutationResult("setAgentTaskStallSchedule", "stall schedule", stallScheduleInspectHint)
-					}
-					fields = legacy.SetAgentTaskStallSchedule.AgentTaskStallScheduleFields
-				} else {
-					if resp.SetAgentTaskStallSchedule == nil {
-						return nullMutationResult("setAgentTaskStallSchedule", "stall schedule", stallScheduleInspectHint)
-					}
-					fields = resp.SetAgentTaskStallSchedule.AgentTaskStallScheduleFields
-					v := resp.SetAgentTaskStallSchedule.RelaunchAlarmMinutes
-					relaunch = &v
-				}
+					func() (stallAnswer, error) {
+						resp, err := gen.TeamStallScheduleSet(ctx, client, scope.Ref, &input)
+						if err != nil || resp.SetAgentTaskStallSchedule == nil {
+							return stallAnswer{}, err
+						}
+
+						return stallAnswer{fields: &resp.SetAgentTaskStallSchedule.AgentTaskStallScheduleFields}, nil
+					},
+					setsWaiting, setsRelaunch, api.MapError)
 			} else {
 				// InstructedWrite's contract (instruction.go): targetAppID is
 				// "" because this command holds the App as a ref (scope.Ref),
@@ -287,33 +308,40 @@ one it fails and changes nothing (the other flags still work there).
 				if err != nil {
 					return err
 				}
-				resp, legacy, usedLegacy, callErr := callWithSkewFallback(
-					func() (*gen.TeamStallScheduleSetInstructedRelaunchResponse, error) {
-						return gen.TeamStallScheduleSetInstructedRelaunch(ctx, client, scope.Ref, &input, claim)
+				answer, err = stallLadder(
+					func() (stallAnswer, error) {
+						resp, err := gen.TeamStallScheduleSetInstructedRelaunch(ctx, client, scope.Ref, &input, claim)
+						if err != nil || resp.SetAgentTaskStallSchedule == nil {
+							return stallAnswer{}, err
+						}
+						v := resp.SetAgentTaskStallSchedule
+						return stallAnswer{&v.AgentTaskStallScheduleFields, &v.RelaunchAlarmMinutes, &v.WaitingMaxMinutes}, nil
 					},
-					func() (*gen.TeamStallScheduleSetInstructedResponse, error) {
-						return gen.TeamStallScheduleSetInstructed(ctx, client, scope.Ref, &input, claim)
+					func() (stallAnswer, error) {
+						resp, err := gen.TeamStallScheduleSetInstructedNoWaiting(ctx, client, scope.Ref, &input, claim)
+						if err != nil || resp.SetAgentTaskStallSchedule == nil {
+							return stallAnswer{}, err
+						}
+						v := resp.SetAgentTaskStallSchedule
+						return stallAnswer{&v.AgentTaskStallScheduleFields, &v.RelaunchAlarmMinutes, nil}, nil
 					},
-					input.RelaunchAlarmMinutes != nil, api.MapErrorKeepingCode)
-				if callErr != nil {
-					return callErr
-				}
-				if usedLegacy {
-					if legacy.SetAgentTaskStallSchedule == nil {
-						return nullMutationResult("setAgentTaskStallSchedule", "stall schedule", stallScheduleInspectHint)
-					}
-					fields = legacy.SetAgentTaskStallSchedule.AgentTaskStallScheduleFields
-				} else {
-					if resp.SetAgentTaskStallSchedule == nil {
-						return nullMutationResult("setAgentTaskStallSchedule", "stall schedule", stallScheduleInspectHint)
-					}
-					fields = resp.SetAgentTaskStallSchedule.AgentTaskStallScheduleFields
-					v := resp.SetAgentTaskStallSchedule.RelaunchAlarmMinutes
-					relaunch = &v
-				}
+					func() (stallAnswer, error) {
+						resp, err := gen.TeamStallScheduleSetInstructed(ctx, client, scope.Ref, &input, claim)
+						if err != nil || resp.SetAgentTaskStallSchedule == nil {
+							return stallAnswer{}, err
+						}
+
+						return stallAnswer{fields: &resp.SetAgentTaskStallSchedule.AgentTaskStallScheduleFields}, nil
+					},
+					setsWaiting, setsRelaunch, api.MapErrorKeepingCode)
 			}
-			dto := stallScheduleDTOFrom(&fields)
-			dto.RelaunchAlarmMinutes = relaunch
+			if err != nil {
+				return err
+			}
+			if answer.fields == nil {
+				return nullMutationResult("setAgentTaskStallSchedule", "stall schedule", stallScheduleInspectHint)
+			}
+			dto := answer.dto()
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "✓ stall schedule set for %s\n", appLabel()); err != nil {
 					return err
@@ -341,6 +369,11 @@ func renderStallSchedule(w io.Writer, dto stallScheduleDTO) error {
 		relaunch = fmt.Sprintf("%d min", *dto.RelaunchAlarmMinutes)
 	}
 	t.Row("relaunch alarm", relaunch, "cor:agt:070:01")
+	waiting := "not available (older server)"
+	if dto.WaitingMaxMinutes != nil {
+		waiting = fmt.Sprintf("%d min", *dto.WaitingMaxMinutes)
+	}
+	t.Row("waiting limit", waiting, "cor:agt:050:15")
 	t.Row("host report timeout", fmt.Sprintf("%d min", dto.HostReportTimeoutMinutes), "cor:agt:070:02")
 	t.Row("session-end grace", fmt.Sprintf("%d min", dto.SessionEndGraceMinutes), "cor:agt:050:10")
 	if err := t.Flush(); err != nil {
@@ -357,27 +390,55 @@ func relaunchSkewError() error {
 	return exitcode.Newf(exitcode.Unavailable, "this server does not have the relaunch alarm limit (--relaunch-alarm-minutes), so nothing was changed: upgrade the server, or leave the flag out")
 }
 
-// callWithSkewFallback runs newCall; when the server rejects its document as
-// schema skew (#3480: a server without relaunchAlarmMinutes, #5704) it runs
-// legacyCall instead and reports usedLegacy. refuseFallback is true for a write
-// that carries relaunchAlarmMinutes: the legacy document would silently drop
-// the value, so the skew is returned as relaunchSkewError and nothing is
-// retried. Only api.IsSchemaSkew falls back; every other error, and a legacy
-// call's own error, goes through mapErr.
-func callWithSkewFallback[N, L any](newCall func() (N, error), legacyCall func() (L, error), refuseFallback bool, mapErr func(error) error) (n N, l L, usedLegacy bool, err error) {
-	n, err = newCall()
-	if err == nil {
-		return n, l, false, nil
+// waitingSkewError is relaunchSkewError for --waiting-max-minutes (#3916).
+func waitingSkewError() error {
+	return exitcode.Newf(exitcode.Unavailable, "this server does not have the waiting limit (--waiting-max-minutes), so nothing was changed: upgrade the server, or leave the flag out")
+}
+
+// stallAnswer is one document's answer: fields is nil when the server
+// returned a null object, and a value the document did not ask for is nil.
+type stallAnswer struct {
+	fields            *gen.AgentTaskStallScheduleFields
+	relaunch, waiting *int
+}
+
+func (a stallAnswer) dto() stallScheduleDTO {
+	dto := stallScheduleDTOFrom(a.fields)
+	dto.RelaunchAlarmMinutes, dto.WaitingMaxMinutes = a.relaunch, a.waiting
+	return dto
+}
+
+// stallLadder runs the newest document and, when the server rejects it as
+// schema skew, an older one: noWaiting when only waitingMaxMinutes is unknown,
+// else base (a server without relaunchAlarmMinutes, #3480). A write that
+// carries a value the older document's server lacks is refused instead: it
+// would fail or drop the value, so nothing is retried. Every other error, and
+// an older call's own error, goes through mapErr.
+func stallLadder(full, noWaiting, base func() (stallAnswer, error), setsWaiting, setsRelaunch bool, mapErr func(error) error) (stallAnswer, error) {
+	a, err := full()
+	switch {
+	case err == nil:
+		return a, nil
+	case !api.IsSchemaSkew(err):
+		return a, mapErr(err)
+	case setsWaiting:
+		return a, waitingSkewError()
 	}
-	if !api.IsSchemaSkew(err) {
-		return n, l, false, mapErr(err)
+	if api.IsFrameworkValidationOnlyFor(err, "waitingMaxMinutes") {
+		a, err = noWaiting()
+		switch {
+		case err == nil:
+			return a, nil
+		case !api.IsSchemaSkew(err):
+			return a, mapErr(err)
+		}
 	}
-	if refuseFallback {
-		return n, l, false, relaunchSkewError()
+	if setsRelaunch {
+		return a, relaunchSkewError()
 	}
-	l, err = legacyCall()
+	a, err = base()
 	if err != nil {
-		return n, l, true, mapErr(err)
+		return a, mapErr(err)
 	}
-	return n, l, true, nil
+	return a, nil
 }

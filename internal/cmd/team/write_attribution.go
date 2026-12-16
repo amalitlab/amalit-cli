@@ -228,6 +228,8 @@ func authoredWriteField(field string) bool {
 		// cli#1962: release is a cancel-grade act (cor:agt:050:09, V87).
 		"releaseAgentTaskExternalId",
 		"setAgentTaskPriority", "addAgentTaskBlocker", "removeAgentTaskBlocker",
+		// cli#3916: the assignee or assigner sets and clears the waiting mark.
+		"setAgentTaskWaiting", "clearAgentTaskWaiting",
 		"acknowledgeAlarm",
 		// #1664: owner-chain and assignee gates admit bound workers.
 		"setReviewSchedule", "freezePullRequestHead", "assignReviewSeat",
