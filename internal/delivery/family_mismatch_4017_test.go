@@ -203,8 +203,11 @@ func TestFamilyMismatchReachesTheStatusSnapshot4017(t *testing.T) {
 	}
 }
 
+// cli#4057: the expected family may be the config's or the last launch's, so
+// the gloss names neither.
 func TestFamilyMismatchHasAHoldGloss4017(t *testing.T) {
-	if got := holdGloss[HoldFamilyMismatch]; got == "" {
-		t.Fatal("a dropped HALT would show the bare code")
+	want := "family-mismatch: its agent family differs from the one expected"
+	if got := holdText(HoldFamilyMismatch); got != want {
+		t.Fatalf("holdText = %q, want %q", got, want)
 	}
 }
