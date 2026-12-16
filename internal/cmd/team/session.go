@@ -1051,15 +1051,6 @@ ends the recovered session: run start again to pick it up.`,
 			if err != nil {
 				return err
 			}
-			// A plain directory binds one worker (cli#1391, ruling 0230):
-			// another worker's binding there refuses BEFORE anything else,
-			// --force included — a takeover would end that worker's session
-			// and then share its directory. A launch grant's worker is only
-			// known after the bind; writeBinding's check under the lock
-			// refuses that one, and the bind is rolled back below.
-			if plainDir && existing != nil && strings.TrimSpace(as) != "" && !namesBoundWorker(existing, as) {
-				return errDirectoryHeld(heldCachePath(), existing)
-			}
 			// The client opens early only for the plain-directory read below;
 			// everywhere else it opens after the existing-binding check, as
 			// before, so that refusal still comes ahead of a sign-in error.
@@ -1087,13 +1078,15 @@ ends the recovered session: run start again to pick it up.`,
 			}
 			var w gen.WorkerFields
 			resolved := false
-			// The name check above only refuses; a MATCH proves nothing, because
-			// a worker name is App-scoped and a URN's last segment is only a
-			// slug — "Iris" may resolve to another App's Iris (Gizelle's LOCAL
-			// F1 on #1968). So in a plain directory the decision is the
-			// RESOLVED worker's id against the cached one, taken with reads
-			// only, before --force ends the cached session and before any
-			// start. A cache with no worker id cannot prove sameness: refused.
+			// A plain directory binds one worker (cli#1391, ruling 0230), and
+			// the decision is the RESOLVED worker's id against the cached one,
+			// never the cached name: a rename keeps the id (cli#4039), and a
+			// name is App-scoped, so "Iris" may resolve to another App's Iris
+			// (Gizelle's LOCAL F1 on #1968). Taken with reads only, before
+			// --force ends the cached session and before any start. A cache
+			// with no worker id cannot prove sameness: refused. A launch
+			// grant's worker is only known after the bind; writeBinding's check
+			// under the lock refuses that one, and the bind is rolled back below.
 			if plainDir && existing != nil && strings.TrimSpace(as) != "" {
 				if client, err = f.GraphQLClient(); err != nil {
 					return err
@@ -2977,24 +2970,6 @@ func appForTeamMemory(ctx context.Context, client graphql.Client, teamMem string
 			"the memory (the ref given is not shown) is not an App memory — the worklog lives in a team App's shared memory")
 	}
 	return *resp.Memory.AppId, nil
-}
-
-// namesBoundWorker reports whether --as COULD name the worker a binding
-// records: its name (case-insensitively), id or URN slug. It is a fast, local
-// refusal only — a non-match is certainly another worker, but a match is not
-// proof of sameness, since names are App-scoped and a slug repeats across
-// Apps; the plain-directory start decides on the resolved worker's id
-// (Gizelle's LOCAL F1 on #1968). The same worker under an unmatched spelling
-// is refused with a message naming it.
-func namesBoundWorker(b *binding, as string) bool {
-	as = strings.TrimSpace(as)
-	if strings.EqualFold(as, b.WorkerName) || (b.WorkerID != "" && as == b.WorkerID) {
-		return true
-	}
-	if i := strings.LastIndex(as, ":"); i >= 0 && strings.HasPrefix(as, "hrn:worker:") {
-		return strings.EqualFold(as[i+1:], b.WorkerName)
-	}
-	return false
 }
 
 // defaultRepo qualifies bare artifact numbers/shas: the binding's recorded

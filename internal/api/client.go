@@ -558,6 +558,20 @@ type gatewayError struct {
 
 const gatewaySnippetMax = 120
 
+// HTTPStatusOf is the HTTP status of a gateway or non-200 answer carried by err, or 0 when err holds none (a
+// refusal inside a 200 answer, or a request that never got one). Call it on the RAW error (hadron-cli#4064).
+func HTTPStatusOf(err error) int {
+	var ge *gatewayError
+	if errors.As(err, &ge) {
+		return ge.status
+	}
+	var he *graphql.HTTPError
+	if errors.As(err, &he) {
+		return he.StatusCode
+	}
+	return 0
+}
+
 func (e *gatewayError) Error() string {
 	snippet := strings.Join(strings.Fields(string(e.body)), " ")
 	if len(snippet) > gatewaySnippetMax {
