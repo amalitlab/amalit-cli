@@ -32128,7 +32128,8 @@ func (v *AppScopeAgentNameResponse) GetAgent() *AppScopeAgentNameAgent { return 
 // A person the App's managers named to read its personal-data access record.
 type AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer struct {
 	UserId string `json:"userId"`
-	Name   string `json:"name"`
+	// Null when the person has no name or the caller may not see it.
+	Name *string `json:"name"`
 }
 
 // GetUserId returns AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer.UserId, and is useful for accessing the field via an interface.
@@ -32137,7 +32138,9 @@ func (v *AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer) GetUserId(
 }
 
 // GetName returns AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer.Name, and is useful for accessing the field via an interface.
-func (v *AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer) GetName() string { return v.Name }
+func (v *AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer) GetName() *string {
+	return v.Name
+}
 
 // AppSecurityReviewersResponse is returned by AppSecurityReviewers on success.
 type AppSecurityReviewersResponse struct {
@@ -90618,10 +90621,12 @@ func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecor
 //
 // Who a record names. An account or worker that no longer exists keeps its id and shows no name.
 type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor struct {
-	Id     string             `json:"id"`
-	Kind   PiiAccessActorKind `json:"kind"`
-	Name   *string            `json:"name"`
-	Erased bool               `json:"erased"`
+	Id   string             `json:"id"`
+	Kind PiiAccessActorKind `json:"kind"`
+	// Null when erased, when the person has no name, and when the caller may not see it.
+	Name *string `json:"name"`
+	// Whether the account or worker no longer exists. A null name alone does not say so.
+	Erased bool `json:"erased"`
 }
 
 // GetId returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Id, and is useful for accessing the field via an interface.
@@ -90665,6 +90670,9 @@ type PiiAccessRecordsResponse struct {
 	// An App's personal-data access record, newest first. For whoever manages the App and its named security reviewers, each as
 	// a person; never a worker session, an App key, a run or an impersonated session, and not a person merely because the record
 	// names them. Everyone else gets APP_NOT_FOUND. Default 20, at most 200; pass endCursor as after for the next page.
+	// Once the App is deleted, or while it is uninstalled, only two may read it: an ADMIN or OWNER of its organization at the
+	// time of the read, or the person who owned it. They name it by its id, never by a URN, which may name a newer App. Its
+	// reviewers and other managers, and a platform admin, get APP_NOT_FOUND; after reinstallApp the usual readers read again.
 	// An append still being written while the pages are read can land above a cursor already passed, and the later pages then
 	// leave it out, like one written after the read began. So a complete audit starts again from the top, and the newest entry
 	// seen is not a mark that everything before it has been read.
@@ -92310,7 +92318,11 @@ type PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTarget
 	// LIVE_SYSTEM_MEMORY, NOT_OWN_SYSTEM_MEMORY, BASE_OF_AGENT, AGENT_IMPORT, WORKER, APP_INSTALL, AGENT_ORG_GRANT,
 	// INSTALL_MEMORY, AGENT_MEMORY, OPEN_SESSION, APP_RUN, AGENT_SCHEDULE, AGENT_WEBHOOK, SHARED_SYSTEM_MEMORY,
 	// MEMORY_SUBSCRIPTION, APP_MEMORY_LINK, MEMORY_SHARE, SCOPE_MEMORY, AGENT_MEMORY_ITEM, MEMORY_OPEN_SESSION,
-	// MEMORY_WORKER, QUESTION, and BASE_CYCLE (the named Agents' bases form a loop, which the database refuses to store).
+	// MEMORY_WORKER, QUESTION, AGENT_INDEX_REF (another live Agent's tasks or processes index points into the system
+	// memory), APP_DEFAULT_CHANNEL (a live App's team chat channel is in it), ROLE_RULE_POINTER and TEMPLATE_RULE_POINTER
+	// (a live role rule or template rule names a node in it as author task, validation task or description),
+	// SCOPE_TRIGGER (a live schedule or webhook carries one of the Agent's scopes, which a purge would turn into app-wide),
+	// and BASE_CYCLE (the named Agents' bases form a loop, which the database refuses to store).
 	Blockers []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetBlockersAgentPurgeCount `json:"blockers"`
 	// The rows an apply would remove with it, by kind (AGENT, SYSTEM_MEMORY, AGENT_ALIAS, MEMORY_ALIAS, NODE, EDGE, INCOMING_EDGE and the rest), counted now. Filled for a refused target too: what it would remove once its blockers are cleared. A system memory two named Agents share is counted with the first; each row is counted once per call.
 	Removes []*PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReportTargetsAgentPurgeTargetRemovesAgentPurgeCount `json:"removes"`
@@ -111963,8 +111975,8 @@ func (v *SetAppPropertiesSetAppPropertiesApp) GetProperties() *json.RawMessage {
 type SetAppSecurityReviewersResponse struct {
 	// Replace the whole set of people who may read the App's personal-data access record besides its managers; an empty set
 	// names nobody. For whoever manages the App, as a person; anyone else gets APP_NOT_FOUND. At most 20, each a member of the
-	// App's organization, or the owner of a person-owned App (SECURITY_REVIEWER_NOT_ELIGIBLE). Each replace is itself a row of
-	// the record.
+	// App's organization or, for a person-owned App, its owner or a member of the App (SECURITY_REVIEWER_NOT_ELIGIBLE). One who
+	// leaves reads nothing from then on. Each replace is itself a row of the record.
 	SetAppSecurityReviewers []*SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer `json:"setAppSecurityReviewers"`
 }
 
@@ -111979,7 +111991,8 @@ func (v *SetAppSecurityReviewersResponse) GetSetAppSecurityReviewers() []*SetApp
 // A person the App's managers named to read its personal-data access record.
 type SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer struct {
 	UserId string `json:"userId"`
-	Name   string `json:"name"`
+	// Null when the person has no name or the caller may not see it.
+	Name *string `json:"name"`
 }
 
 // GetUserId returns SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer.UserId, and is useful for accessing the field via an interface.
@@ -111988,7 +112001,7 @@ func (v *SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer) GetU
 }
 
 // GetName returns SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer.Name, and is useful for accessing the field via an interface.
-func (v *SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer) GetName() string {
+func (v *SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer) GetName() *string {
 	return v.Name
 }
 

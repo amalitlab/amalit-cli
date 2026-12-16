@@ -7312,6 +7312,7 @@ hadron app pii reviewers set <app-ref> (--user <ref> ... | --none) [--json]
 hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
 ```
 
+- **Reviewer names can be null.** `reviewers list|set --json` carries `"name": null` (text: `-`) when the person has no name or you may not see it (cli#4074).
 - **A person's own acts.** Writing the list, naming the reviewers and reading the record
   are never a worker's, not even when its holder says so. From a worktree bound to a worker
   session, `set`, `reviewers list`, `reviewers set` and `record` SEND that session and the
