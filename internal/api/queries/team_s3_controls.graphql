@@ -52,26 +52,37 @@ query GetWorkerLeaveAlone(
   }
 }
 
-# #4281 / hadron-cli#2190: one month of review-quality measures, read only.
+# The measures every server with the report has (#4281 / hadron-cli#2190).
+fragment ReviewQualityRowFields on ReviewQualityRow {
+  recorded
+  family
+  model
+  modelReported
+  reviews
+  findings
+  findingsPerReview
+  confirmedFindings
+  rejectedFindings
+  undisposedFindings
+  shareConfirmed
+  approvingReviews
+  defectsMissed
+  defectsMissedPerApprovingReview
+}
+# One month of review-quality measures, read only.
 query TeamReviewQualityReport($appRef: ID!, $month: String!) {
   reviewQualityReport(appRef: $appRef, month: $month) {
     month
     asOf
-    rows {
-      recorded
-      family
-      model
-      modelReported
-      reviews
-      findings
-      findingsPerReview
-      confirmedFindings
-      rejectedFindings
-      undisposedFindings
-      shareConfirmed
-      approvingReviews
-      defectsMissed
-      defectsMissedPerApprovingReview
-    }
+    rows { ...ReviewQualityRowFields negativeReviews withdrawnNegativeReviews }
+  }
+}
+# The same report from a server without the two counts (hadron-cli#4009,
+# hadron-server#6818): sent only after such a server refused the query above.
+query TeamReviewQualityReportBasic($appRef: ID!, $month: String!) {
+  reviewQualityReport(appRef: $appRef, month: $month) {
+    month
+    asOf
+    rows { ...ReviewQualityRowFields }
   }
 }
