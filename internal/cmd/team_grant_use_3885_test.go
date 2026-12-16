@@ -120,6 +120,7 @@ func TestGrantUse3885UnknownOutcome(t *testing.T) {
 		"null result":   {200, `{"data":{"recordGrantUse":null}}`},
 		"below field":   {200, `{"errors":[{"message":"x","path":["recordGrantUse","uses"],"extensions":{"code":"GRANT_SPENT"}}]}`},
 		"cut-off reply": {200, `{"data":{"recordGr`},
+		"dropped":       {0, ""}, // the request is read, then the connection closes
 		"data beside":   {200, `{"data":{"recordGrantUse":{"grantId":"g1","uses":1}},"errors":[{"message":"x","extensions":{"code":"FORBIDDEN"}}]}`},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -130,8 +131,11 @@ func TestGrantUse3885UnknownOutcome(t *testing.T) {
 				if strings.Contains(string(b), op3885) {
 					n.Add(1)
 				}
+				if tc.status == 0 && strings.Contains(string(b), op3885) {
+					panic(http.ErrAbortHandler)
+				}
 				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(tc.status)
+				w.WriteHeader(max(tc.status, 200))
 				_, _ = io.WriteString(w, tc.body)
 			}))
 			defer srv.Close()
@@ -150,7 +154,7 @@ func TestGrantUse3885UnknownOutcome(t *testing.T) {
 					t.Fatalf("message invites a retry (%q): %v", part, err)
 				}
 			}
-			for _, part := range []string{"may already be recorded", "was not retried", "Do not run this again yet", "hadron team grant get <grant-id>", "useCount"} {
+			for _, part := range []string{"may already be recorded", "was not retried", "Do not run this again yet", "`hadron team grant get <grant-id>` (the id you passed)", "useCount"} {
 				if !strings.Contains(err.Error(), part) {
 					t.Fatalf("message lacks %q: %v", part, err)
 				}
@@ -242,7 +246,11 @@ func TestGrantUse3885DefiniteFailuresAreNotUnknown(t *testing.T) {
 		"forbidden":          {200, exitcode.Forbidden, `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`},
 	} {
 		t.Run(name, func(t *testing.T) {
+			var n atomic.Int32
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if b, _ := io.ReadAll(r.Body); strings.Contains(string(b), op3885) {
+					n.Add(1)
+				}
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(tc.status)
 				_, _ = io.WriteString(w, tc.body)
@@ -254,7 +262,7 @@ func TestGrantUse3885DefiniteFailuresAreNotUnknown(t *testing.T) {
 			root := NewRootCmd(f)
 			root.SetArgs(append([]string{"--server", srv.URL}, args3885()...))
 			err := root.Execute()
-			if exitCodeFor(err) != tc.want || strings.Contains(err.Error(), "may already") || strings.Contains(err.Error(), "FORBIDDEN:") {
+			if exitCodeFor(err) != tc.want || strings.Contains(err.Error(), "may already") || strings.Contains(err.Error(), "FORBIDDEN:") || n.Load() != 1 {
 				t.Fatalf("exit %d err %v", exitCodeFor(err), err)
 			}
 		})
@@ -271,5 +279,29 @@ func TestGrantUse3885ValueSplitsAtFirstEquals(t *testing.T) {
 	want := `{"detail":"d","grantRef":"g1","values":{"empty":"","k":"= a=b, c= "}}`
 	if got := canonicalJSON3885(t, (*calls)[0].RawVars); got != want {
 		t.Fatalf("variables %s, want %s", got, want)
+	}
+}
+
+// An action may have no parameters: an empty object goes, and the server judges.
+func TestGrantUse3885NoValues(t *testing.T) {
+	calls, _, err := runTeamTask(t, map[string]string{op3885: receipt3885("null", "null")}, "team", "grant", "use", "g1", "--detail", "d")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := canonicalJSON3885(t, (*calls)[0].RawVars), `{"detail":"d","grantRef":"g1","values":{}}`; got != want {
+		t.Fatalf("variables %s, want %s", got, want)
+	}
+}
+
+func TestGrantUse3885OtherServerSendsNothing(t *testing.T) {
+	writeTeamBinding(t)
+	srv, calls := attnServer(t, map[string]string{})
+	setTeamBindingServer(t, "https://other.invalid")
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs(append([]string{"--server", srv.URL}, args3885()...))
+	err := root.Execute()
+	if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "another server") || len(*calls) != 0 {
+		t.Fatalf("exit %d err %v calls %d", exitCodeFor(err), err, len(*calls))
 	}
 }

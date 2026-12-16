@@ -43,8 +43,8 @@ and must name EVERY one of them, exactly as you are about to act ('hadron team
 grant action <name>' lists them). The text after the first '=' is the value, as
 typed. The server judges names and values.
 
---detail says what you are about to do, 1 to 500 characters. Never put a secret
-in it: it is stored with the grant's record.
+--detail says what you are about to do, 1 to 500 characters. It is stored with
+the grant's record. Never put a secret in --detail or --value.
 
 Only a bound worker session may record a use, so the command acts as this
 worktree's worker session and never binds one itself. Run unbound it sends
@@ -174,8 +174,9 @@ func grantUseRefusal(err error) error {
 	return api.WithCode(exitcode.Newf(exitcode.FromError(mapped), "%s: %s", code, mapped.Error()), code)
 }
 
+// The grant id stays a placeholder: a refusal never repeats a typed argument (#2898).
 func grantUseNotConfirmed(why string, cause error) error {
-	e := exitcode.Newf(exitcode.Unavailable, "grant use not confirmed (%s). The use may already be recorded, and a one-use grant is then spent. It was not retried. Do not run this again yet: read the grant first with `hadron team grant get <grant-id>` and compare useCount", why)
+	e := exitcode.Newf(exitcode.Unavailable, "grant use not confirmed (%s). The use may already be recorded, and a one-use grant is then spent. It was not retried. Do not run this again yet: read the grant first with `hadron team grant get <grant-id>` (the id you passed) and compare useCount", why)
 	if cause != nil {
 		return api.WithServerCode(e, cause)
 	}
