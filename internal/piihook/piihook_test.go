@@ -82,14 +82,56 @@ func TestPatchPathsReadsHeadersOnly(t *testing.T) {
 	}
 }
 
-// A Codex model without the patch tool runs apply_patch through the shell. Only
-// that form is read; any other command names no path.
-// Text of a shell command outside the patch is not the patch's.
+// Codex reads a patch only when its first line begins one and its last line
+// ends it, after trimming (measured, codex-cli 0.174.0); it refuses any other
+// whole, so none of that text is a path.
 func TestPatchPathsIgnoresTextOutsideThePatch(t *testing.T) {
-	text := "apply_patch <<'E'\n*** Begin Patch\n*** Delete File: a\n*** End Patch\nE\ncat <<'E'\n*** Add File: some private text\nE\n" +
-		"apply_patch <<'E'\n*** Begin Patch\n*** Delete File: b\n*** End Patch\nE\n"
-	if got := patchPaths(text); !reflect.DeepEqual(got, []string{"a", "b"}) {
-		t.Fatalf("got %q", got)
+	const a = "*** Begin Patch\n*** Delete File: a\n"
+	for _, c := range []struct {
+		patch string
+		want  []string
+	}{
+		{"\n\n" + a + "*** End Patch\n\n \n", []string{"a"}},
+		{"<<'EOF'\n" + a + "*** End Patch\nEOF\n", []string{"a"}},
+		{"*** Add File: private\n" + a + "*** End Patch", nil},
+		{a + "*** End Patch\n*** Add File: private", nil},
+		{a + "*** End Patch\n*** Add File: private\n*** End Patch", nil},
+		{a + " *** End Patch\n*** Add File: private\n*** End Patch", nil},
+		{a, nil},
+		{"", nil},
+	} {
+		if got := patchPaths(c.patch); !slices.Equal(got, c.want) {
+			t.Errorf("%q: got %q, want %q", c.patch, got, c.want)
+		}
+	}
+}
+
+// A shell command's text outside apply_patch's own here-document is never read,
+// however the patch in it ends.
+func TestParseCallReadsOnlyThePatchHereDocument(t *testing.T) {
+	const update = "*** Begin Patch\n*** Update File: a\n@@\n-x\n+y\n"
+	const private = "cat <<'T'\n*** Add File: private\n*** End Patch\nT\n"
+	for _, c := range []struct {
+		command string
+		want    []string
+	}{
+		{"apply_patch <<'E'\n" + update + " *** End Patch\n\nE\n" + private, []string{"a"}},
+		{"apply_patch <<'E'\n" + update + "\t*** End Patch\nE\n" + private, []string{"a"}},
+		{"apply_patch <<'E'\n" + update + "E\n" + private, nil},
+		{"apply_patch <<\"E\" && echo ok\n" + update + "*** End Patch\nE\n" + private, []string{"a"}},
+		{"apply_patch <<E\n" + update + "*** End Patch\nE\n" + private, []string{"a"}},
+		{"apply_patch <<-E\n\t*** Begin Patch\n\t*** Update File: a\n\t@@\n\t-x\n\t*** Delete File: b\n\t*** End Patch\n\tE\n" + private, []string{"a", "b"}},
+		{"apply_patch <<'E'\n" + update + "*** End Patch", []string{"a"}},
+		{"apply_patch <<'E' <<'T'\n" + update + "*** End Patch\nE\nprivate\nT\n", nil},
+		// One apply_patch right after another is read too, where each one runs.
+		{"cd d && apply_patch <<'E'\n" + update + "*** End Patch\nE\ncd e && apply_patch <<'E'\n" + update + "*** End Patch\nE\n" + private,
+			[]string{filepath.Join("d", "a"), filepath.Join("d", "e", "a")}},
+	} {
+		b, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": c.command}})
+		got, err := ParseCall("codex", b)
+		if err != nil || !slices.Equal(got.Paths, c.want) {
+			t.Errorf("%q = %q %v, want %q", c.command, got.Paths, err, c.want)
+		}
 	}
 }
 
@@ -103,8 +145,11 @@ func TestPatchPathsReadsIndentedHeaders(t *testing.T) {
 		{"*** Begin Patch\n  *** Add File: a\n+x\n\t*** Add File: b\n+x\n*** End Patch", []string{"a", "b"}},
 		{"*** Begin Patch\n*** Update File: a\n\t*** Delete File: b\n*** End Patch", []string{"a", "b"}},
 		{"*** Begin Patch\n*** Update File: a\n *** Delete File: content\n *** End Patch\n-x\n*** Delete File: b\n*** End Patch", []string{"a", "b"}},
-		{"  *** Begin Patch\n*** Add File: a\n+x\n  *** End Patch\nE\n*** Add File: private", []string{"a"}},
-		{"*** Begin Patch\n*** Update File: a\n-x\n *** End Patch\nE\n*** Add File: private", []string{"a"}},
+		{"  *** Begin Patch\n*** Add File: a\n+x\n  *** End Patch", []string{"a"}},
+		{"*** Begin Patch\n*** Update File: a\n@@\n-x\n *** End Patch", []string{"a"}},
+		// After an update Codex reads a space-led header as content: it refuses
+		// the patch, or matches the line in the file.
+		{"*** Begin Patch\n*** Update File: a\n@@\n-x\n  *** Update File: content\n*** End Patch", []string{"a"}},
 	} {
 		if got := patchPaths(c.patch); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%q: got %q, want %q", c.patch, got, c.want)
@@ -112,6 +157,8 @@ func TestPatchPathsReadsIndentedHeaders(t *testing.T) {
 	}
 }
 
+// A Codex model without the patch tool runs apply_patch through the shell. Only
+// that form is read; any other command names no path.
 func TestParseCallReadsAShellPatchAndNoOtherCommand(t *testing.T) {
 	patch := "<<'EOF'\n*** Begin Patch\n*** Update File: d/a.csv\n@@\n-x\n+y\n*** End Patch\nEOF\n"
 	for _, c := range []struct {
