@@ -654,9 +654,17 @@ func writePiiRecord(w io.Writer, page piiRecordPageDTO) error {
 	for _, r := range page.Items {
 		actor := "-"
 		if r.Actor != nil {
-			name := "(erased)"
-			if r.Actor.Name != nil {
+			// A null name is not an erased account (hadron-server#6837): only
+			// `erased` says the account or worker is gone. Otherwise the person
+			// has no name, or the caller may not see it, so show the id.
+			var name string
+			switch {
+			case r.Actor.Erased:
+				name = "(erased)"
+			case r.Actor.Name != nil:
 				name = output.SafeCell(*r.Actor.Name)
+			default:
+				name = output.SafeCell(r.Actor.ID)
 			}
 			actor = name + " (" + r.Actor.Kind + ")"
 		}

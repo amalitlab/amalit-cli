@@ -7324,13 +7324,13 @@ hadron app pii deleted [--limit <1-200>] [--after <endCursor>] [--json]
   A list can be shortened but never emptied. The server's refusals are shown in words, its text
   kept: `PII_ACCESS_LIST_EMPTY`, `PII_ACCESS_LIST_TOO_LARGE`, `PII_ACCESS_PATTERN_INVALID`.
   Prints the stored list (same shape as `list`).
-- **`reviewers list|set`** `--json` is `{reviewers: [{userId, name}]}` (`[]` when none). `set`
+- **`reviewers list|set`** `--json` is `{reviewers: [{userId, name}]}` (`[]` when none; `name` is `null` when the person has no name or you may not see it, shown as `-` in the table). `set`
   replaces the whole set: `--user` repeated, or `--none` to name nobody (sent as an explicit empty
   set); naming neither, both, a blank or a repeated person is exit 2. `SECURITY_REVIEWER_NOT_ELIGIBLE`
   is shown in words; eligibility is the server's rule and follows hadron-server#6737 with no client change.
 - **`record`** reads one page, newest first (`--limit` 1 to 200, omitted: the server's 20; `--after` a previous
   `endCursor`). `--json` is `{hasMore, endCursor, items: [{id, kind: ACCESS|GAP|LIST_CHANGE|REVIEWERS_CHANGE,
-  recordedAt, actor: {id, kind: PERSON|WORKER, name, erased}, toolName, harness, path, sessionId,
+  recordedAt, actor: {id, kind: PERSON|WORKER, name, erased} (`name` is `null` when erased, nameless or not visible to you; only `erased: true` means the account or worker is gone, and the table then prints `(erased)`, otherwise the actor id), toolName, harness, path, sessionId,
   listRevision, missedCount, gapFirstAt, gapLastAt, entries, reviewerUserIds}]}` (absent values are `null`). A page is
   never a complete audit: when `hasMore`, stderr names the `--after` cursor and says a row still being
   written can land above a cursor, so a complete read starts again from the top.
