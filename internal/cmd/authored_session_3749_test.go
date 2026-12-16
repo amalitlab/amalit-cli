@@ -31,6 +31,10 @@ func TestClaimDoorsWriteAsTheWorker3749(t *testing.T) {
 				}
 				_ = json.Unmarshal(body, &req)
 				sessions[req.OperationName] = r.Header.Get("X-Hadron-Session")
+				if req.OperationName == "GetBoundSessionEnd" { // asked of every bound write; not the fakes' subject
+					_, _ = w.Write([]byte(`{"data":{"session":{"id":"s-new","endedAt":null}}}`))
+					return
+				}
 				inner.Config.Handler.ServeHTTP(w, r)
 			}))
 			defer srv.Close()
