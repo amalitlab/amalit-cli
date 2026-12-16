@@ -80,6 +80,12 @@ type probed struct {
 // name or id of the App) and reads it through client. Orca is listed first, so
 // off the host every probe exits 10 before anything else is asked.
 func resolveProbe(ctx context.Context, f *cmdutil.Factory, env Env, client *orcaterm.Client, arg string) (probed, error) {
+	return resolveProbeIn(ctx, f, env, client, arg, "")
+}
+
+// resolveProbeIn is resolveProbe with the App already known (pinnedApp, "" when it is not): a caller that is the
+// worker itself knows its App from its own binding, so a host with terminals of several Apps is not ambiguous.
+func resolveProbeIn(ctx context.Context, f *cmdutil.Factory, env Env, client *orcaterm.Client, arg, pinnedApp string) (probed, error) {
 	terms, err := client.List(ctx)
 	if err != nil {
 		return probed{}, exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host: `hadron orca` reads Orca terminals and needs the Orca CLI and app here")
@@ -95,7 +101,7 @@ func resolveProbe(ctx context.Context, f *cmdutil.Factory, env Env, client *orca
 			p.worker = &name
 		}
 	} else {
-		app, source, err := resolveApp(f, bound.all, "")
+		app, source, err := resolveApp(f, bound.all, pinnedApp)
 		if err != nil {
 			return probed{}, err
 		}

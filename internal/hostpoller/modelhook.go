@@ -225,6 +225,15 @@ type toolHook struct {
 	timeout        int
 }
 
+// entry is h as a tool's config holds it.
+func (h toolHook) entry() map[string]any {
+	e := map[string]any{"type": "command", "command": h.command}
+	if h.timeout > 0 {
+		e["timeout"] = h.timeout
+	}
+	return e
+}
+
 var modelHook = toolHook{event: "Stop", command: modelHookCommand}
 
 func mergeModelHook(old []byte) ([]byte, bool, error) { return mergeToolHook(old, modelHook) }
@@ -264,11 +273,7 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 	if has, err := hasToolHook(groups, h); err != nil || has {
 		return nil, false, err
 	}
-	entry := map[string]any{"type": "command", "command": h.command}
-	if h.timeout > 0 {
-		entry["timeout"] = h.timeout
-	}
-	hooks[h.event] = append(groups, map[string]any{"hooks": []any{entry}})
+	hooks[h.event] = append(groups, map[string]any{"hooks": []any{h.entry()}})
 	cfg["hooks"] = hooks
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)
@@ -283,19 +288,29 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 // hasToolHook reports whether a group already runs h. A matcher limits a
 // PreToolUse group to some tools (a Stop group has none). Such a group does not
 // cover the rest, and h beside it would run twice for those tools, so it is an
-// error, as is h twice: the file is the user's to change.
+// error, as is h twice: the file is the user's to change. So is a PreToolUse
+// entry that is not h exactly: it may not run, may be cut short, or is not the
+// one a person trusted.
 func hasToolHook(groups []any, h toolHook) (bool, error) {
 	n := 0
+	want, err := json.Marshal(h.entry())
+	if err != nil {
+		return false, err
+	}
 	for _, g := range groups {
 		group, _ := g.(map[string]any)
 		list, _ := group["hooks"].([]any)
 		for _, v := range list {
-			if hook, _ := v.(map[string]any); hook["command"] != h.command {
+			hook, _ := v.(map[string]any)
+			if hook["command"] != h.command {
 				continue
 			}
 			n++
 			if m, ok := group["matcher"]; ok && h.event == "PreToolUse" && m != "" && m != "*" {
 				return false, fmt.Errorf("the existing file runs this hook only for the tools %q; remove that entry first", fmt.Sprint(m))
+			}
+			if got, err := json.Marshal(hook); h.event == "PreToolUse" && (err != nil || !bytes.Equal(got, want)) {
+				return false, fmt.Errorf("the existing file has this hook with other settings than exactly type \"command\" and timeout %d; remove that entry, then install it again", h.timeout)
 			}
 		}
 	}

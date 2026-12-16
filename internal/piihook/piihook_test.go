@@ -126,6 +126,15 @@ func TestParseCallReadsOnlyThePatchHereDocument(t *testing.T) {
 		// One apply_patch right after another is read too, where each one runs.
 		{"cd d && apply_patch <<'E'\n" + update + "*** End Patch\nE\ncd e && apply_patch <<'E'\n" + update + "*** End Patch\nE\n" + private,
 			[]string{filepath.Join("d", "a"), filepath.Join("d", "e", "a")}},
+		{"cd d && apply_patch <<'E'\n" + update + "*** End Patch\nE\ncd /e && apply_patch <<'E'\n" + update + "*** End Patch\nE\n",
+			[]string{filepath.Join("d", "a"), "/e/a"}},
+		// What else is on the line may change the directory, so nothing after
+		// that patch is read: its path would be guessed.
+		{"apply_patch <<'E' && cd e\n" + update + "*** End Patch\nE\napply_patch <<'E'\n" + update + "*** End Patch\nE\n", []string{"a"}},
+		{"cd d && apply_patch <<'E'; cd ..\n" + update + "*** End Patch\nE\napply_patch <<'E'\n" + update + "*** End Patch\nE\n", []string{filepath.Join("d", "a")}},
+		{"x\napply_patch <<'E'\n" + update + "*** End Patch\nE\n", nil},
+		// A patch inside another command's here-document is that command's text.
+		{"cat <<'T'\napply_patch <<'E'\n" + update + "*** End Patch\nE\nT\n", nil},
 	} {
 		b, _ := json.Marshal(map[string]any{"tool_name": "Bash", "tool_input": map[string]string{"command": c.command}})
 		got, err := ParseCall("codex", b)

@@ -43,8 +43,8 @@ a command, or any other argument. A path inside the worktree is matched and
 recorded relative to its root; a path outside it is absolute.
 
 Covered: Read, Edit, Write, MultiEdit and NotebookEdit in Claude Code; apply_patch
-(also when Codex runs it through the shell) and view_image in Codex; and any tool the
-list names. NOT covered: any other shell command that reads or writes a listed file.
+(also when a Codex shell command starts with it, after an optional cd) and view_image
+in Codex; and any tool the list names. NOT covered: any other shell command that reads or writes a listed file.
 
 The list is read at the first call of a session and again once it is ` + fmt.Sprint(int(piihook.ListPoll.Minutes())) + ` minutes
 old. With no list, or no session bound to this worktree, nothing is recorded, and

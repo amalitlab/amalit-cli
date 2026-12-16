@@ -102,11 +102,11 @@ allows (see memory member). Only an owner of the memory may add members.
 			if err != nil {
 				return err
 			}
-			memID, err := resolveMemoryID(cmd, client, args[0])
+			memRef, err := memberWriteRef(args[0])
 			if err != nil {
 				return err
 			}
-			resp, err := gen.AddMemoryMember(cmd.Context(), client, memID, user, r)
+			resp, err := gen.AddMemoryMember(cmd.Context(), client, memRef, user, r)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -140,11 +140,11 @@ func newCmdMemberSetRole(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			memID, err := resolveMemoryID(cmd, client, args[0])
+			memRef, err := memberWriteRef(args[0])
 			if err != nil {
 				return err
 			}
-			resp, err := gen.UpdateMemoryMemberRole(cmd.Context(), client, memID, user, r)
+			resp, err := gen.UpdateMemoryMemberRole(cmd.Context(), client, memRef, user, r)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -176,14 +176,14 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			memID, err := resolveMemoryID(cmd, client, args[0])
+			memRef, err := memberWriteRef(args[0])
 			if err != nil {
 				return err
 			}
 			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, "member "+user+" from memory "+args[0]); err != nil {
 				return err
 			}
-			if _, err := gen.RemoveMemoryMember(cmd.Context(), client, memID, user); err != nil {
+			if _, err := gen.RemoveMemoryMember(cmd.Context(), client, memRef, user); err != nil {
 				return api.MapError(err)
 			}
 			dto := map[string]string{"memory": args[0], "user": user, "status": "removed"}
@@ -197,4 +197,17 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	_ = cmd.MarkFlagRequired("user")
 	return cmd
+}
+
+// memberWriteRef is the memory ref a member write sends: the URN as given
+// (validated and canonicalized locally), never resolved through memory(ref:).
+// That read is null for an organization OWNER who is not a member of an
+// owner-less group memory, whom the server's write admits (hadron-server#801,
+// #6765), so a pre-lookup would stop the caller in the client (cli#3988). The
+// mutation answers an unknown memory itself.
+func memberWriteRef(ref string) (string, error) {
+	if err := validateMemoryRef(ref); err != nil {
+		return "", err
+	}
+	return cmdutil.CanonicalMemoryRef(ref), nil
 }
