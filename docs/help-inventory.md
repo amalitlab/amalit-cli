@@ -586,7 +586,7 @@ section between the markers.
 | `team host settings-check` |  |  | y | #1054 | 81bca9dfd186 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ced4dce47e88 |  | unread |  |
 | `team host show` |  |  | y | #1054 | d16273fbb8d4 |  | unread |  |
-| `team host status` |  |  | y | #1054 | f38052565779 |  | unread |  |
+| `team host status` |  |  | y | #1054 | dee19f433cf1 |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 91aefa274f27 |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | a0a2a9fc9c0e |  | unread |  |
 | `team host sweep status` |  |  | y | #1054 | e8fa5ab87211 |  | unread |  |
@@ -683,7 +683,7 @@ section between the markers.
 | `team ticker settings set` |  |  | y | #1054 | aa056f945581 |  | unread |  |
 | `team usage` |  |  | y | #1054 | 0a7e7b7d720c |  | unread |  |
 | `team usage accounts` |  |  | y | #1054 | 7a3a1fa5c0e3 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team usage collect` |  |  | y | #1054 | 8c7ed0cd3468 |  | unread |  |
+| `team usage collect` |  |  | y | #1054 | 4949aed443c2 |  | unread |  |
 | `team usage install` |  |  | y | #1054 | 7bf5d0e56bdc | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team usage project` |  |  | y | #1054 | 99e654b36799 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team usage show` |  |  | y | #1054 | 149c0d5e5557 |  | unread |  |

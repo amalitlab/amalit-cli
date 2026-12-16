@@ -100432,6 +100432,54 @@ func (v *ReplyToCommentResponse) GetReplyToComment() *ReplyToCommentReplyToComme
 	return v.ReplyToComment
 }
 
+type ReportAccountLoginExpiryInput struct {
+	AppRef    string `json:"appRef"`
+	ExpiresAt string `json:"expiresAt"`
+	// claude or codex.
+	Family string `json:"family"`
+	Host   string `json:"host"`
+	Label  string `json:"label"`
+}
+
+// GetAppRef returns ReportAccountLoginExpiryInput.AppRef, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetAppRef() string { return v.AppRef }
+
+// GetExpiresAt returns ReportAccountLoginExpiryInput.ExpiresAt, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetExpiresAt() string { return v.ExpiresAt }
+
+// GetFamily returns ReportAccountLoginExpiryInput.Family, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetFamily() string { return v.Family }
+
+// GetHost returns ReportAccountLoginExpiryInput.Host, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetHost() string { return v.Host }
+
+// GetLabel returns ReportAccountLoginExpiryInput.Label, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetLabel() string { return v.Label }
+
+// ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin includes the requested fields of the GraphQL type AccountLogin.
+// The GraphQL type's documentation follows.
+//
+// #6309 — one login of a model account of a team App: its expiry, owner and which warnings were posted.
+type ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin struct {
+	Label string `json:"label"`
+}
+
+// GetLabel returns ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin.Label, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin) GetLabel() string {
+	return v.Label
+}
+
+// ReportAccountLoginExpiryResponse is returned by ReportAccountLoginExpiry on success.
+type ReportAccountLoginExpiryResponse struct {
+	// #6309 (a Proposed rule, not yet in the corpus) — report when one model account's login lapses. A caller with write access to the App's team space; a host key is refused (ACCOUNT_LOGIN_NOT_PERMITTED). The platform warns the account's owner in the team chat at 24 hours and at 6 hours before it, once each; a later expiry beyond 24 hours clears both. host is the reporter's claim, not proven. Only claude and codex logins have an expiry.
+	ReportAccountLoginExpiry *ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin `json:"reportAccountLoginExpiry"`
+}
+
+// GetReportAccountLoginExpiry returns ReportAccountLoginExpiryResponse.ReportAccountLoginExpiry, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryResponse) GetReportAccountLoginExpiry() *ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin {
+	return v.ReportAccountLoginExpiry
+}
+
 type ReportHostOperationInput struct {
 	AppRef string `json:"appRef"`
 	// FAILED only: why, 1 to 2000 characters.
@@ -161374,6 +161422,14 @@ func (v *__ReplyToCommentInput) GetRef() string { return v.Ref }
 // GetBody returns __ReplyToCommentInput.Body, and is useful for accessing the field via an interface.
 func (v *__ReplyToCommentInput) GetBody() string { return v.Body }
 
+// __ReportAccountLoginExpiryInput is used internally by genqlient
+type __ReportAccountLoginExpiryInput struct {
+	Input *ReportAccountLoginExpiryInput `json:"input,omitempty"`
+}
+
+// GetInput returns __ReportAccountLoginExpiryInput.Input, and is useful for accessing the field via an interface.
+func (v *__ReportAccountLoginExpiryInput) GetInput() *ReportAccountLoginExpiryInput { return v.Input }
+
 // __ReportHostOperationInput is used internally by genqlient
 type __ReportHostOperationInput struct {
 	Input *ReportHostOperationInput `json:"input,omitempty"`
@@ -206239,6 +206295,43 @@ func ReplyToComment(
 	}
 
 	data_ = &ReplyToCommentResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ReportAccountLoginExpiry.
+const ReportAccountLoginExpiry_Operation = `
+mutation ReportAccountLoginExpiry ($input: ReportAccountLoginExpiryInput!) {
+	reportAccountLoginExpiry(input: $input) {
+		label
+	}
+}
+`
+
+// cli#3753: one model account login's lapse time (hadron-server#6309). A
+// SEPARATE document on purpose, like usage_accounts.graphql: a server without
+// the mutation refuses this document only, and the collect carries on.
+func ReportAccountLoginExpiry(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *ReportAccountLoginExpiryInput,
+) (data_ *ReportAccountLoginExpiryResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReportAccountLoginExpiry",
+		Query:  ReportAccountLoginExpiry_Operation,
+		Variables: &__ReportAccountLoginExpiryInput{
+			Input: input,
+		},
+	}
+
+	data_ = &ReportAccountLoginExpiryResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

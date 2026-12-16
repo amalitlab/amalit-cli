@@ -330,7 +330,7 @@ func TestHeldScreenUnknownIsExplainedInHostStatus2623(t *testing.T) {
 			iris = line
 		}
 	}
-	for _, want := range []string{"billie: held screen-unknown", "SCREEN UNKNOWN:", "differs from the worker's tui in the config"} {
+	for _, want := range []string{"billie: held screen-unknown", "SCREEN UNKNOWN:", "no agent family it can trust"} {
 		if !strings.Contains(billie, want) {
 			t.Errorf("billie's status line lacks %q: %q", want, billie)
 		}

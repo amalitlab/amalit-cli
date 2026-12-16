@@ -28,7 +28,7 @@ screen for a worker's terminal, the poller **surfaces** it and **never types**.
 ## Decisions to know
 
 - **Never types.** The tracker holds no Orca handle (it sees events only), and the
-  deliverer's `screen-unknown` hold is unchanged. The incident test runs 66
+  deliverer's `screen-unknown` hold is unchanged. (Since cli#4017 a `family-mismatch` hold counts toward the same episode, and the local event carries the newest hold's reason.) The incident test runs 66
   one-minute cycles against a terminal whose screen is unavailable and asserts no
   send at any cycle; a mutant that falls through to typing after the hold fails
   it (and two older guard tests).

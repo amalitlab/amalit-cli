@@ -340,7 +340,8 @@ func (p *Poller) resolveRecipient(workerID string) (delivery.Recipient, recipien
 		return delivery.Recipient{}, missAccountTool
 	}
 	recipient := c.Recipient(p.state, ref, workerID)
-	if tool != "" {
+	if tool != "" && tool != recipient.TUI {
+		recipient.ConfiguredTUI, recipient.TUIFromLaunch = recipient.TUI, true
 		recipient.TUI = tool
 	}
 	return recipient, missNone
