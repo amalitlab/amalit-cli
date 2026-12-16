@@ -90,12 +90,16 @@ whole App covers. One row per memory, with every reason it is in scope:
                   Agent that builds on it
   TEAM_SPACE      the App's own team space
   APP_MEMORY      the memory that belongs to the App itself
+  ATTACHED        a memory attached to the App itself ("hadron memory attach")
 
 An Agent's name is shown after its kind when you may read that Agent;
 otherwise the kind is shown alone.
 
 Who sees what: App participants also get the team space; reading the App's
-organization does not, by itself, add it.
+organization does not, by itself, add it. ATTACHED is shown only to a caller who
+can read the memory, and a memory in scope only because it is attached is
+listed only to them, so two members of one App can see different lists. Being
+listed gives no access.
 
 The WRITE (ADVISORY) column says whether you may create nodes there: yes, no,
 or "inherited" for a memory you could write that is in scope only as an
