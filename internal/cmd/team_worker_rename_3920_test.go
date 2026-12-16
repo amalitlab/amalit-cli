@@ -228,10 +228,17 @@ func TestWorkerRenameForeignBindingRefuses3920(t *testing.T) {
 }
 
 func TestWorkerHelpNoLongerDeniesRename3920(t *testing.T) {
-	for _, args := range [][]string{
-		{"team", "--help"}, {"team", "worker", "--help"}, {"team", "worker", "cast", "--help"},
-		{"team", "role", "--help"}, {"team", "role", "rm", "--help"},
+	for _, c := range []struct {
+		args        []string
+		wantPointer bool
+	}{
+		{[]string{"team", "--help"}, false},
+		{[]string{"team", "worker", "--help"}, true},
+		{[]string{"team", "worker", "cast", "--help"}, true},
+		{[]string{"team", "role", "--help"}, false},
+		{[]string{"team", "role", "rm", "--help"}, false},
 	} {
+		args := c.args
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
 		root.SetOut(f.IOStreams.Out)
@@ -245,7 +252,7 @@ func TestWorkerHelpNoLongerDeniesRename3920(t *testing.T) {
 				t.Errorf("%v still says %q", args, stale)
 			}
 		}
-		if len(args) < 4 && args[len(args)-2] == "worker" && !strings.Contains(help, "worker rename") {
+		if c.wantPointer && !strings.Contains(help, "worker rename") {
 			t.Errorf("%v does not point at `worker rename`", args)
 		}
 	}
@@ -272,4 +279,46 @@ func TestWorkerRenameRebindBeforeTheWriteRefuses3920(t *testing.T) {
 		t.Fatalf("%s", run.all())
 	}
 	wantNoRename3920(t, calls)
+}
+
+// A mutation with no trustworthy answer may or may not have renamed.
+func TestWorkerRenameLostAnswerSaysOutcomeUnknown3920(t *testing.T) {
+	for name, reply := range map[string]string{
+		"uncoded":    `{"errors":[{"message":"boom"}]}`,
+		"internal":   gqlErrorJSON("INTERNAL_SERVER_ERROR"),
+		"unreadable": `not json`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := responses3920()
+			r[renameOp3920] = reply
+			_, run := run1592{response: r}.exec(t, renameArgs3920("--yes")...)
+			if run.err == nil || !strings.Contains(run.all(), "outcome is unknown") {
+				t.Fatalf("%s", run.all())
+			}
+		})
+	}
+	r := responses3920()
+	r[renameOp3920] = gqlErrorJSON("WORKER_NAME_TAKEN")
+	_, run := run1592{response: r}.exec(t, renameArgs3920("--yes")...)
+	if strings.Contains(run.all(), "outcome is unknown") {
+		t.Fatalf("a refusal is not unknown: %s", run.all())
+	}
+}
+
+// The name-rule codes map the same on `cast`.
+func TestWorkerCastNameRuleExitCodes3920(t *testing.T) {
+	for code, exit := range map[string]int{
+		"WORKER_NAME_RESERVED":             exitcode.Usage,
+		"WORKER_NAME_RESERVED_TEAM_PREFIX": exitcode.Usage,
+		"WORKER_NAME_CONFUSABLE":           exitcode.Conflict,
+	} {
+		t.Run(code, func(t *testing.T) {
+			r := responses3920()
+			r["CastWorker"] = gqlErrorJSON(code)
+			_, run := run1592{response: r}.exec(t, "team", "worker", "cast", "--app", "acme.com:eng-team", "--role", "backend-engineer", "--name", "Dara", "--no-team")
+			if exitOf(run.err) != exit {
+				t.Fatalf("exit=%d %s", exitOf(run.err), run.all())
+			}
+		})
+	}
 }
