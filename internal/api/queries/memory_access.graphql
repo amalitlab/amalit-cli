@@ -9,8 +9,24 @@ fragment MemUserFields on User {
   handle
 }
 
+# member list (cli#3988): memoryMembers also admits an organization OWNER or
+# ADMIN who is not a member, for whom memory(ref) is null (hadron-server#6784).
+query MemoryMemberList($ref: ID!, $limit: Int!, $offset: Int!) {
+  memoryMembers(memoryRef: $ref, limit: $limit, offset: $offset) {
+    items {
+      role
+      user {
+        ...MemUserFields
+      }
+    }
+    total
+    hasMore
+  }
+}
+
 # memory(ref) — PK id or URN (hadron-server#473) — is the path to a memory's
-# member/share rows.
+# member/share rows. MemoryMembers is member list's read against a server
+# without memoryMembers.
 query MemoryMembers($ref: ID!) {
   memory(ref: $ref) {
     id
