@@ -64,7 +64,8 @@ bindings:
   # with an empty list — see gqltypes.NodeClassificationPatch (cli#4068).
   NodeClassificationPatch:
     type: github.com/hadron-memory/hadron-cli/internal/api/gqltypes.NodeClassificationPatch
-  # One type in every authored write, so its wire shape is stated once, without
-  # the optional reason — see gqltypes.AuthoredWithInput (cli#3792).
+  # One type in every authored write, so its wire shape is stated once: the
+  # optional fields are omitted, never null — see gqltypes.AuthoredWithInput
+  # (cli#3792, cli#3749).
   AuthoredWithInput:
     type: github.com/hadron-memory/hadron-cli/internal/api/gqltypes.AuthoredWithInput

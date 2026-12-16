@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -21,7 +22,7 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 				t.Run(fmt.Sprintf("%s/%s/%t", door, action, claimSet), func(t *testing.T) {
 					var claim *gqltypes.AuthoredWithInput
 					if claimSet {
-						claim = &gqltypes.AuthoredWithInput{Task: "task1", Revision: 4}
+						claim = &gqltypes.AuthoredWithInput{Task: "task1", Revision: intp3749(4)}
 					}
 					expectedAction := action
 					if action == "Clear" {
@@ -57,7 +58,7 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 						raw, present := vars["authoredWith"]
 						if claimSet {
 							var got gqltypes.AuthoredWithInput
-							if json.Unmarshal(raw, &got) != nil || got != *claim {
+							if json.Unmarshal(raw, &got) != nil || !reflect.DeepEqual(got, *claim) {
 								t.Errorf("claim dropped: %s", raw)
 							}
 							// Independent of the production type: exactly task and revision, no reason
@@ -112,3 +113,5 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 		}
 	}
 }
+
+func intp3749(n int) *int { return &n }

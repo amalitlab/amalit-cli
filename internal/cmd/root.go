@@ -565,6 +565,10 @@ func renderError(f *cmdutil.Factory, err error) int {
 				break
 			}
 		}
+		// cli#3749: a refusal about the task a write followed keeps the server's code.
+		if claimCode := api.ClaimRefusalCode(err); claimCode != "" {
+			failure["serverCode"] = claimCode
+		}
 		// #1327/#936: chat-search and team-tag refusals span exits, so they are keyed
 		// on the code itself rather than the exit; a ledger replay conflict (#3071)
 		// is told apart from other conflicts the same way.

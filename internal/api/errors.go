@@ -1523,6 +1523,20 @@ func ExtensionCount(err error, code string) int {
 
 func codeForExtension(code string) int {
 	switch {
+	// cli#3749 (hadron-server#6623, cor:dmo:060:16): the refusals about the role
+	// task a write says it followed. Each has an exit of its own, because the next
+	// action differs: name a task or none, name another task, add the reason, or
+	// name the node's author task. Literal rows ahead of the suffix rules:
+	// TASK_USED_REQUIRED would ride _REQUIRED into usage, though on a command
+	// without the flags no argument can answer it.
+	case code == "TASK_USED_REQUIRED":
+		return exitcode.TaskUsedRequired
+	case code == "TASK_USED_NOT_IN_LIST":
+		return exitcode.TaskUsedNotInList
+	case code == "TASK_USED_NONE_NEEDS_REASON":
+		return exitcode.TaskUsedNeedsReason
+	case code == "AUTHORING_ATTESTATION_MISSING":
+		return exitcode.AuthoringClaimMissing
 	// cli#3557 (hadron-server#5839): a purge of named Agents refused whole
 	// because a live row still refers to one (or a system memory could not be
 	// purged). The state blocks it until the blockers are cleared: a conflict.

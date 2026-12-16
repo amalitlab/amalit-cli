@@ -18,6 +18,7 @@ import (
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
@@ -412,6 +413,10 @@ type shedOptions struct {
 	// resetContext is `session reset-context` (cli#2161): the checkpoint goes
 	// under checkpoints: and the prompt says the agent was relaunched.
 	resetContext bool
+	// claim is the role task the checkpoint write says it followed (cli#3749); claimRefusal is why --auto could not
+	// read one from its flags, a fixed line that shows no flag's value.
+	claim        *gqltypes.AuthoredWithInput
+	claimRefusal string
 	// pin is this command's own agent, pinned ONCE at the start of `reset-context` (hadron-cli#6368): the same
 	// proof decides the terminal check and the end, so no later pin can succeed where the first did not.
 	pin ownAgent
@@ -479,6 +484,9 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	// The notes are read only on a run that will write a node: never for
 	// --print-prompt, a cooldown skip or a claim-only retry (all returned
 	// above), and before any write so a refusal leaves no node, claim or stamp.
+	if o.claimRefusal != "" && !o.printPrompt {
+		return failUncleared(ctx, b.SessionID, o.claimRefusal)
+	}
 	notes := o.notes
 	if o.noteFileSet && !o.notesRead && !o.printPrompt {
 		text, refusal := shedNotesOf(o.noteFile)
@@ -524,7 +532,11 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	nt := "info"
 	created, err := gen.CreateNode(rctx, client, &gen.CreateNodeInput{
 		MemoryRef: memoryID, Loc: loc, Name: checkpointName(now, o, b), Content: &body, NodeType: &nt,
+		AuthoredWith: o.claim,
 	})
+	if code := api.ClaimRefusalCode(err); code != "" { // the caller's to fix, so it is named; still no server prose
+		return failClear("the checkpoint node could not be written (" + code + ")")
+	}
 	if err != nil || created.CreateNode == nil {
 		return failClear("the checkpoint node could not be written")
 	}
@@ -679,7 +691,7 @@ func finishClaim(ctx context.Context, client graphql.Client, b *binding, stampPa
 func newCmdSessionShed(f *cmdutil.Factory) *cobra.Command {
 	o := &shedOptions{}
 	cmd := &cobra.Command{
-		Use:   "shed [--auto] [--print-prompt] [--offline] [--cooldown <d>] [--transcript <path>] [--note-file <path>]",
+		Use:   "shed [--auto] [--print-prompt] [--offline] [--cooldown <d>] [--transcript <path>] [--note-file <path>] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]",
 		Short: "Write the shed checkpoint node and resume claim, and print the recovery prompt",
 		Long: `Checkpoint this worktree's worker session before a deliberate context reset
 that keeps it open: write one ` + "`sheds:`" + ` node into the worker's own memory,
@@ -857,6 +869,14 @@ func runShedCommand(cmd *cobra.Command, f *cmdutil.Factory, o *shedOptions, args
 		}
 		o.notes, o.notesRead = text, true
 	}
+	claim, err := cmdutil.ClaimFromFlags(cmd.Flags())
+	if err != nil {
+		if !auto {
+			return err
+		}
+		o.claimRefusal = err.Error()
+	}
+	o.claim = claim
 	o.now = time.Now
 	return shedEmit(f, auto, runShed(cmd.Context(), f, *o))
 }

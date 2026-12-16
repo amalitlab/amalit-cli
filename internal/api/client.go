@@ -636,6 +636,7 @@ func (c *nullSafeGraphQLClient) MakeRequest(ctx context.Context, req *graphql.Re
 	}
 	switch e := err.(type) {
 	case gqlerror.List: // HTTP 200
+		hideClaimReason(ctx, e)
 		recordGraphQLErrorShape(ctx, e)
 		clean := nonNullGraphQLErrors(e)
 		resp.Errors = clean
@@ -647,6 +648,7 @@ func (c *nullSafeGraphQLClient) MakeRequest(ctx context.Context, req *graphql.Re
 		}
 		return withHeaderRequestID(clean, hc.h)
 	case *graphql.HTTPError: // non-200 with a parsed GraphQL body
+		hideClaimReason(ctx, e.Response.Errors)
 		recordGraphQLErrorShape(ctx, e.Response.Errors)
 		if len(e.Response.Errors) == 0 {
 			return err

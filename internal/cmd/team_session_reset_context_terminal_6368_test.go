@@ -305,6 +305,7 @@ func TestResetContextOverrideClearedOnEarlyReturns6368(t *testing.T) {
 		"print-prompt":     {"--print-prompt"},
 		"unreadable note":  {"--note-file", "/nonexistent/note.md"},
 		"empty transcript": {"--transcript", ""},
+		"refused claim":    {"--authored-reason", " "},
 	} {
 		t.Run(name, func(t *testing.T) {
 			bindWorktree(t)
@@ -327,7 +328,7 @@ func TestResetContextOverrideClearedOnEarlyReturns6368(t *testing.T) {
 			if werr := os.WriteFile(note, []byte("n"), 0o600); werr != nil {
 				t.Fatal(werr)
 			}
-			err := run("--print-prompt=false", "--note-file", note, "--transcript", note)
+			err := run("--print-prompt=false", "--note-file", note, "--transcript", note, "--authored-with", "none", "--authored-reason", "r")
 			if err == nil || exitCodeFor(err) != exitcode.Conflict || ot.reads != 1 || *signals != 0 {
 				t.Fatalf("the next, normal run must read the terminal and refuse the draft: %v reads %d signals %d", err, ot.reads, *signals)
 			}

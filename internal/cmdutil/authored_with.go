@@ -3,15 +3,77 @@ package cmdutil
 import (
 	"context"
 	"fmt"
+	"math"
+	"strings"
+
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/spf13/pflag"
 )
+
+// noTask is the task a write names to say that it followed none.
+const noTask = "none"
+
+// ClaimHelp is what every command with the claim flags says about them.
+const ClaimHelp = `To say that no task was followed, pass --authored-with none with
+--authored-reason <text> and no revision. A reason may also go with a named
+task. The reason is shown to every reader of the node, and is stored as plain
+text even in an encrypted memory, so keep secrets out of it.
+
+On a node whose rule names an author task, ` + "`none`" + ` counts as no claim: the write
+is refused AUTHORING_ATTESTATION_MISSING. A worker session may name only a task
+on its Agent's list (` + "`hadron agent tasks list <agent>`" + `).`
+
+// AddClaimFlags adds the flags ClaimFromFlags reads.
+func AddClaimFlags(flags *pflag.FlagSet) {
+	flags.String("authored-with", "", "task URN or id used to author the write (pair with --authored-revision), or none (with --authored-reason)")
+	flags.Int("authored-revision", 0, "the revision of that task you read (not with none)")
+	flags.String("authored-reason", "", "why: required with none, optional with a task; readers of the node see it")
+}
+
+// ClaimFromFlags is the claim the flags state, nil when none is given. It refuses
+// what can be judged without the server; no refusal shows a flag's value. None
+// without a reason is the server's to refuse (TASK_USED_NONE_NEEDS_REASON), as is
+// a reason that is too long.
+func ClaimFromFlags(flags *pflag.FlagSet) (*gqltypes.AuthoredWithInput, error) {
+	taskSet, revSet, reasonSet := flags.Changed("authored-with"), flags.Changed("authored-revision"), flags.Changed("authored-reason")
+	task, _ := flags.GetString("authored-with")
+	task = strings.TrimSpace(task)
+	rev, _ := flags.GetInt("authored-revision")
+	reason, _ := flags.GetString("authored-reason")
+	switch {
+	case !taskSet && !revSet && !reasonSet:
+		return nil, nil
+	case !taskSet && !revSet:
+		return nil, exitcode.Newf(exitcode.Usage, "--authored-reason needs --authored-with (a task, or none); nothing was requested")
+	case reasonSet && strings.TrimSpace(reason) == "":
+		return nil, exitcode.Newf(exitcode.Usage, "--authored-reason was empty (an unset variable?); nothing was requested")
+	case task == noTask && revSet:
+		return nil, exitcode.Newf(exitcode.Usage, "--authored-with none takes no --authored-revision; nothing was requested")
+	case task != noTask && taskSet != revSet:
+		return nil, exitcode.Newf(exitcode.Usage, "pass both --authored-with and --authored-revision, or neither (only --authored-with none takes no revision); nothing was requested")
+	case task == "" || int64(rev) < math.MinInt32 || int64(rev) > math.MaxInt32:
+		return nil, exitcode.Newf(exitcode.Usage, "--authored-with must name a task and --authored-revision must be a GraphQL integer")
+	}
+	claim := &gqltypes.AuthoredWithInput{Task: task}
+	if revSet {
+		claim.Revision = &rev
+	}
+	if reasonSet {
+		claim.Reason = &reason
+	}
+	return claim, nil
+}
 
 type authoredWithKey struct{}
 
 // WithAuthoredWith carries only an explicit caller claim through multi-write commands.
 func WithAuthoredWith(ctx context.Context, claim *gqltypes.AuthoredWithInput) context.Context {
+	if claim != nil && claim.Reason != nil {
+		ctx = api.WithClaimReason(ctx, *claim.Reason)
+	}
 	return context.WithValue(ctx, authoredWithKey{}, claim)
 }
 
