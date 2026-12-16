@@ -191,45 +191,60 @@ asks for that memory's passphrase for this one invocation.
 					// resolve or content read never leaves its request running.
 					defer stopProbe()
 				}
-				// A full node URN names its node outright, so the bracket's
-				// before-probe can be asked in the same breath as the resolve.
-				var early *earlyBefore
-				if !bodyOnly && memory == "" && strings.HasPrefix(args[0], "hrn:node:") {
-					early = startEarlyBefore(cmd, client, args[0])
-				}
 				id, err := cmdutil.ResolveNodeRef(cmd, client, memory, args[0])
 				if err != nil {
-					if early != nil {
-						<-early.done // never leave a request running past the command
-					}
 					return err
 				}
 				if bodyOnly {
 					return writeBodyOnly(cmd, f, client, id)
 				}
 				var dto nodeDetailDTO
-				err = readConsistentlyEarly(cmd, client, revisionSelector{refs: []string{id}}, early, func() ([]*nodeDetailDTO, error) {
-					// The marker is read before the content (readEdgeSetSeqs).
-					var seqs map[string]*int
-					if f.JSON {
-						var err error
-						if seqs, err = readEdgeSetSeqs(cmd, client, revisionSelector{refs: []string{id}}); err != nil {
-							return nil, err
-						}
+				// cli#4091: the revision and its stamps ride the content request.
+				// The edge-set marker (--json) is still read before the content.
+				var seqs map[string]*int
+				seqsFresh := false // a marker read that has not yet been followed by a content read
+				if f.JSON {
+					if seqs, err = readEdgeSetSeqs(cmd, client, revisionSelector{refs: []string{id}}); err != nil {
+						return err
 					}
-					node, err := fetchNodeByID(cmd, client, id, raw)
-					if err != nil {
-						return nil, err
-					}
-					dto = detailDTO(node)
-					if f.JSON {
-						dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[node.Id]}
-					}
-					dto.Rendered = !raw
-					return []*nodeDetailDTO{&dto}, nil
-				})
+					seqsFresh = true
+				}
+				live, ok, err := fetchLiveNode(cmd, client, id, raw)
 				if err != nil {
 					return err
+				}
+				if ok {
+					dto = *live
+					if f.JSON {
+						dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[dto.ID]}
+					}
+					dto.Rendered = !raw
+				} else {
+					// A server that predates the revision or its stamps keeps the
+					// bracketed read, exactly as before.
+					err = readConsistently(cmd, client, revisionSelector{refs: []string{id}}, func() ([]*nodeDetailDTO, error) {
+						// The marker is read before the content, on every attempt.
+						if f.JSON && !seqsFresh {
+							var err error
+							if seqs, err = readEdgeSetSeqs(cmd, client, revisionSelector{refs: []string{id}}); err != nil {
+								return nil, err
+							}
+						}
+						seqsFresh = false
+						node, err := fetchNodeByID(cmd, client, id, raw)
+						if err != nil {
+							return nil, err
+						}
+						dto = detailDTO(node)
+						if f.JSON {
+							dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[node.Id]}
+						}
+						dto.Rendered = !raw
+						return []*nodeDetailDTO{&dto}, nil
+					})
+					if err != nil {
+						return err
+					}
 				}
 				// cli#1677: the three advisories below read independent things
 				// of the resolved id, so they run together and cost one
@@ -624,6 +639,9 @@ const (
 	supportMixed
 )
 
+// Used by the several-ref and prefix forms of node get, and by the single-node form
+// against a server that predates the live read (get_live.go, cli#4091).
+//
 // readConsistently reads nodes BETWEEN two revision reads and keeps them only
 // when every node's revision is the same before and after (@codex on #724).
 // A revision advances on every authoring change, so equal brackets mean the
@@ -644,59 +662,13 @@ const (
 // is correctly absent from a read of that moment; every node that IS printed
 // carries the revision of the content printed.
 func readConsistently(cmd *cobra.Command, client graphql.Client, sel revisionSelector, read func() ([]*nodeDetailDTO, error)) error {
-	return readConsistentlyEarly(cmd, client, sel, nil, read)
-}
-
-// earlyBefore is the before-probe of the FIRST attempt, started before the
-// node's id was known and awaited here (cli#1677). It is the same bracket read,
-// asked by the node URN the caller typed instead of the resolved id, so it still
-// completes before the content read starts; it only overlaps the URN resolve
-// that used to precede it.
-type earlyBefore struct {
-	stamps  *stampReads
-	done    chan struct{}
-	revs    map[string]int
-	support revisionSupport
-	err     error
-}
-
-// startEarlyBefore asks the before-probe for ref in the background.
-func startEarlyBefore(cmd *cobra.Command, client graphql.Client, ref string) *earlyBefore {
-	e := &earlyBefore{stamps: &stampReads{}, done: make(chan struct{})}
-	go func() {
-		defer close(e.done)
-		e.revs, e.support, e.err = liveRevisions(cmd, client, revisionSelector{refs: []string{ref}}, e.stamps)
-	}()
-	return e
-}
-
-// readConsistentlyEarly is readConsistently with an optional early first
-// before-probe. A probe that failed, or that saw no node, is discarded and the
-// attempt asks again by the resolved id exactly as before, so the early read can
-// only save a round trip, never change an answer.
-func readConsistentlyEarly(cmd *cobra.Command, client graphql.Client, sel revisionSelector, early *earlyBefore, read func() ([]*nodeDetailDTO, error)) error {
 	// Stamp support is learned once and kept across attempts: a server that
 	// refused the stamps once is not asked again (cli#752).
 	stamps := &stampReads{}
-	var usable *earlyBefore
-	if early != nil {
-		<-early.done
-		if early.err == nil && len(early.revs) > 0 {
-			usable = early
-			stamps = early.stamps
-		}
-	}
 	for attempt := 1; ; attempt++ {
-		var before map[string]int
-		var supportBefore revisionSupport
-		var err error
-		if attempt == 1 && usable != nil {
-			before, supportBefore = usable.revs, usable.support
-		} else {
-			before, supportBefore, err = liveRevisions(cmd, client, sel, stamps)
-			if err != nil {
-				return err
-			}
+		before, supportBefore, err := liveRevisions(cmd, client, sel, stamps)
+		if err != nil {
+			return err
 		}
 		dtos, err := read()
 		if err != nil {
