@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
@@ -392,6 +393,16 @@ func TestNoSharedAgentDocumentNamesMayEditAnyTask3990(t *testing.T) {
 		doc.Operations = append(doc.Operations, parsed.Operations...)
 		doc.Fragments = append(doc.Fragments, parsed.Fragments...)
 	}
+	// valueNames finds the setting as a key of an input object, at any depth.
+	var valueNames func(*ast.Value) bool
+	valueNames = func(v *ast.Value) bool {
+		for _, child := range v.Children {
+			if child.Name == "mayEditAnyTask" || valueNames(child.Value) {
+				return true
+			}
+		}
+		return false
+	}
 	var names func(ast.SelectionSet) bool
 	names = func(set ast.SelectionSet) bool {
 		for _, sel := range set {
@@ -401,10 +412,8 @@ func TestNoSharedAgentDocumentNamesMayEditAnyTask3990(t *testing.T) {
 					return true
 				}
 				for _, arg := range v.Arguments {
-					for _, child := range arg.Value.Children {
-						if child.Name == "mayEditAnyTask" {
-							return true
-						}
+					if valueNames(arg.Value) {
+						return true
 					}
 				}
 			case *ast.InlineFragment:
@@ -425,7 +434,7 @@ func TestNoSharedAgentDocumentNamesMayEditAnyTask3990(t *testing.T) {
 	}
 	var found int
 	for _, op := range doc.Operations {
-		if !names(op.SelectionSet) {
+		if !names(op.SelectionSet) && op.VariableDefinitions.ForName("mayEditAnyTask") == nil {
 			continue
 		}
 		if !strings.Contains(op.Name, "MayEditAnyTask") {
@@ -564,3 +573,28 @@ func TestAgentMayEditAnyTaskSessionReadFails4004(t *testing.T) {
 		t.Fatalf("sent session %q, want s-new", got)
 	}
 }
+
+// #4004: everything was written when only printing the result fails, so there is no partial-write
+// note.
+func TestAgentUpdateUnprintableResultPrintsNoNote4004(t *testing.T) {
+	r := map[string]string{"UpdateAgent": `{"data":{"updateAgent":` + agentJSON + `}}`}
+	url, _ := mgHeaderServer1503(t, r)
+	teamGitDir(t)
+	f, _ := testFactory(t)
+	var errOut bytes.Buffer
+	f.IOStreams.Out, f.IOStreams.ErrOut = brokenWriter4004{}, &errOut
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"--server", url, "agent", "update", "agt1", "--name", "N", "--json"})
+	root.SetOut(f.IOStreams.Out)
+	root.SetErr(&errOut)
+	if err := root.Execute(); err == nil {
+		t.Fatal("a result that cannot be printed must fail the command")
+	}
+	if strings.Contains(errOut.String(), "already written") {
+		t.Fatalf("nothing is left unapplied: %s", errOut.String())
+	}
+}
+
+type brokenWriter4004 struct{}
+
+func (brokenWriter4004) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }

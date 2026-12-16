@@ -91,7 +91,7 @@ mutation UpdateAgentWithOpenTaskLimit(
   $surfaces: [String!]
   # @genqlient(omitempty: true)
   $urn: String
-  # An unset role is omitted, which preserves it; an explicit null would clear it.
+  # An unset role is omitted, which preserves it.
   # @genqlient(omitempty: true)
   $personaRole: String
   # @genqlient(omitempty: true)

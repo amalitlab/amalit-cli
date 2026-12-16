@@ -1303,8 +1303,9 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 					value := string(resp.UpdateAgent.Lifecycle)
 					lifecycleValue = &value
 				}
+				// Every failing path above returns, so the server accepted this write.
+				wrote = true
 			}
-			wrote = updated != nil
 			// The two index refs are their own mutation (setAgentIndexRefs):
 			// a value sets, an explicit empty clears, absent preserves.
 			fields, err := applyAgentIndexRefChanges(cmd.Context(), client, args[0],
