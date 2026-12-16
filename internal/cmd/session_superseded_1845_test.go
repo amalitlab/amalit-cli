@@ -12,6 +12,7 @@ import (
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
 type supersededResult1845 struct {
@@ -318,7 +319,8 @@ func TestSupersededMixedAuthoredControl2251(t *testing.T) {
 	for _, order := range []struct {
 		name    string
 		reverse bool
-	}{{"superseded-first", false}, {"authored-first", true}} {
+		exit    int // the first error's; the claim refusal has its own since cli#3749
+	}{{"superseded-first", false, exitcode.Error}, {"authored-first", true, exitcode.AuthoringClaimMissing}} {
 		for _, mode := range []struct {
 			name     string
 			jsonMode bool
@@ -342,8 +344,8 @@ func TestSupersededMixedAuthoredControl2251(t *testing.T) {
 				var stderr bytes.Buffer
 				f.IOStreams.ErrOut = &stderr
 				f.JSON = mode.jsonMode
-				if code := renderError(f, err); code != 1 {
-					t.Fatalf("exit = %d, want 1", code)
+				if code := renderError(f, err); code != order.exit {
+					t.Fatalf("exit = %d, want %d", code, order.exit)
 				}
 				const message = "the authoring task is unreadable or unusable; an owner must fix access or the rule"
 				if strings.Contains(out.String()+stderr.String(), "private task detail") {

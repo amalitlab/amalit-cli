@@ -79,6 +79,23 @@ const (
 	// neither "not visible" (4) nor a refused bind (5). Its sibling on the same
 	// read, an ended session, exits SessionEnded.
 	SessionNotWorkerBound = 16
+	// The next four (cli#3749; hadron-server#6623, cor:dmo:060:16 and 060:17) are
+	// a node write refused for the role task it says it followed. That
+	// write was not made. They are four codes because a script's next step differs.
+	//
+	// TaskUsedRequired is TASK_USED_REQUIRED: this deployment refuses a worker
+	// session's write that names no task. Name one, or none with a reason.
+	TaskUsedRequired = 17
+	// TaskUsedNotInList is TASK_USED_NOT_IN_LIST: the named task is not one the
+	// caller may record. Name another.
+	TaskUsedNotInList = 18
+	// TaskUsedNeedsReason is TASK_USED_NONE_NEEDS_REASON: none came without a
+	// reason. Add it.
+	TaskUsedNeedsReason = 19
+	// AuthoringClaimMissing is AUTHORING_ATTESTATION_MISSING: the node's rule
+	// names an author task and the write claims none (none counts as no claim).
+	// Load that task and name it. It exited Error (1) before.
+	AuthoringClaimMissing = 20
 )
 
 // CodedError carries an exit code alongside an error. The root

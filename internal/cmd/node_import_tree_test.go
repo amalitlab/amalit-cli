@@ -27,9 +27,8 @@ type createNodeInput struct {
 
 // recordingCreateServer records every CreateNode input (in call order) and
 // replies with an id derived from the loc, so a parent's `contains` edge can be
-// checked against its child's returned id. Any other op fails the test unless
-// listed in extra.
-func recordingCreateServer(t *testing.T, extra map[string]string) (*httptest.Server, *[]createNodeInput) {
+// checked against its child's returned id. Any other op fails the test.
+func recordingCreateServer(t *testing.T) (*httptest.Server, *[]createNodeInput) {
 	t.Helper()
 	var mu sync.Mutex
 	creates := &[]createNodeInput{}
@@ -50,10 +49,6 @@ func recordingCreateServer(t *testing.T, extra map[string]string) (*httptest.Ser
 			mu.Unlock()
 			fmt.Fprintf(w, `{"data":{"createNode":{"id":"nid:%s","memoryId":"mem1","loc":%q,"name":%q,"nodeType":null,"tags":[],"seq":null,"isRunnable":null,"updatedAt":"2026-01-01T00:00:00Z"}}}`,
 				v.Input.Loc, v.Input.Loc, v.Input.Name)
-			return
-		}
-		if resp, ok := extra[body.OperationName]; ok {
-			_, _ = w.Write([]byte(resp))
 			return
 		}
 		t.Errorf("unexpected operation %q", body.OperationName)
@@ -90,7 +85,7 @@ func TestNodeImportTree(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "docs")
 	writeTree(t, dir)
 
-	gql, creates := recordingCreateServer(t, nil)
+	gql, creates := recordingCreateServer(t)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"node", "import", "-r", dir, "-m", "acme.com::kb", "--server", gql.URL})
@@ -148,7 +143,7 @@ func TestNodeImportTreeDryRun(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "docs")
 	writeTree(t, dir)
 
-	gql, creates := recordingCreateServer(t, nil)
+	gql, creates := recordingCreateServer(t)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"node", "import", "-r", dir, "-m", "acme.com::kb", "--dry-run", "--server", gql.URL})
@@ -169,7 +164,7 @@ func TestNodeImportTreeJSON(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "docs")
 	writeTree(t, dir)
 
-	gql, _ := recordingCreateServer(t, nil)
+	gql, _ := recordingCreateServer(t)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"node", "import", "-r", dir, "-m", "acme.com::kb", "--json", "--server", gql.URL})

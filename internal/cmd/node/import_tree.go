@@ -379,7 +379,7 @@ func (e *treeExecutor) create(n *planNode) (string, error) {
 		}
 	}
 
-	input := &gen.CreateNodeInput{MemoryRef: e.memory, Loc: n.loc, Name: n.name}
+	input := &gen.CreateNodeInput{MemoryRef: e.memory, Loc: n.loc, Name: n.name, AuthoredWith: cmdutil.AuthoredWith(e.ctx)}
 	if n.content != "" {
 		input.Content = &n.content
 	}

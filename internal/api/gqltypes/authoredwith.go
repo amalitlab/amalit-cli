@@ -1,11 +1,13 @@
 package gqltypes
 
-// AuthoredWithInput is the authored-node claim the CLI sends: a task and the
-// revision it was read at. hadron-server 4f2443003a made revision optional and
-// added reason, for a claim of no task. No command sends that yet (#3980), and
-// the generated type would put an explicit "reason": null in every claim, which
-// a server without the field refuses.
+// AuthoredWithInput is the claim of the role task a write followed
+// (hadron-server#6360, cor:dmo:060:16): a task and the revision it was read at,
+// or the task "none" with a reason and no revision. The optional fields are left
+// out when nil, never sent as null: a server older than hadron-server#6623
+// refuses a request that contains `reason`, and every server refuses a revision
+// beside "none".
 type AuthoredWithInput struct {
-	Task     string `json:"task"`
-	Revision int    `json:"revision"`
+	Task     string  `json:"task"`
+	Revision *int    `json:"revision,omitempty"`
+	Reason   *string `json:"reason,omitempty"`
 }
