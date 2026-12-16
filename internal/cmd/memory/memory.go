@@ -200,7 +200,7 @@ func annotateMemoryRefHelp(cmd *cobra.Command) {
 // take memoryRef (an id or URN, #4137), and the other commands that call this
 // (encrypt, export, reembed, set, share, subscription, validate) keep the
 // lookup: it fails fast on an unknown memory before the write is sent. The
-// member writes do not (memberWriteRef, cli#3988).
+// member commands do not (memberRef, cli#3988).
 func resolveMemoryID(cmd *cobra.Command, client graphql.Client, ref string) (string, error) {
 	if err := validateMemoryRef(ref); err != nil {
 		return "", err

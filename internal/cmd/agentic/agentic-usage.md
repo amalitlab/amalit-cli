@@ -2284,7 +2284,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `--json` a clean `[]`.
 - `memory member` and `memory share` control who can access a memory.
   `member list|add|set-role|rm <memory> --user <id> --role <owner|writer|reader>`
-  manages team membership (rows exist only on group-class memories);
+  manages team membership (rows exist only on group-class memories).
+  `member list` prints every member, and also answers an organization OWNER or
+  ADMIN who is not a member; against a server without `memoryMembers` it reads
+  through the memory record, which that caller cannot open (not found).
   `share list <memory>` and `share create|set-role <memory> --grantee <user-ref>
   --role <writer|reader>` grant individual users access (`--grantee` accepts a
   user id, email, handle, or `hrn:user:<handle>` — resolved to a user id

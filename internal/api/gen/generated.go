@@ -30966,7 +30966,7 @@ type AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemory struct 
 	MemoryUrn string      `json:"memoryUrn"`
 	Name      string      `json:"name"`
 	Class     MemoryClass `json:"class"`
-	// Every reason this memory is in scope. Never empty. Ordered by kind (AGENT_SYSTEM, AGENT_LINK, INHERITED_BASE, TEAM_SPACE, APP_MEMORY), then by agent install order.
+	// Every reason this memory is in scope. Never empty. Ordered by kind (AGENT_SYSTEM, AGENT_LINK, INHERITED_BASE, TEAM_SPACE, APP_MEMORY, ATTACHED), then by agent install order.
 	Sources []*AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemorySourcesAppMemorySource `json:"sources"`
 	// Advisory: whether this caller, in this request's context, may create a node
 	// in this memory (the createNode gate). Memory-level only: it never makes an
@@ -31014,7 +31014,7 @@ func (v *AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemory) Ge
 // #2190: one reason a memory is in an App's scope.
 type AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemorySourcesAppMemorySource struct {
 	Kind AppMemorySourceKind `json:"kind"`
-	// The installed or base Agent, for AGENT_SYSTEM, AGENT_LINK and INHERITED_BASE; null for TEAM_SPACE and APP_MEMORY. An id only: when it does not resolve to an Agent this caller may read, show the source kind without a name.
+	// The installed or base Agent, for AGENT_SYSTEM, AGENT_LINK and INHERITED_BASE; null for TEAM_SPACE, APP_MEMORY and ATTACHED. An id only: when it does not resolve to an Agent this caller may read, show the source kind without a name.
 	AgentId *string `json:"agentId"`
 }
 
@@ -31057,6 +31057,8 @@ const (
 	AppMemorySourceKindAgentSystem AppMemorySourceKind = "AGENT_SYSTEM"
 	// A free-standing app memory of this App, the kind createAppMemory makes: app-class, no Agent links it, not the team space. Listed for App participants only, never for an org reader who is not one (hrn:node:hadronmemory.com:specs:cor:dmo:050:17, hadron-server#2861).
 	AppMemorySourceKindAppMemory AppMemorySourceKind = "APP_MEMORY"
+	// A memory attached to this App (attachMemoryToApp), listed only for a caller who can read that memory in their own right: anyone else gets no row, no count and none of its nodes. A memory that is in scope for two reasons stays one row with both sources, and one attached by two people has one ATTACHED source. An attachment that does not count now (attacher lost read, App uninstalled) is not listed, and neither is a personal or private memory attached to an organization's App (Proposed, not decided, in hrn:node:hadronmemory.com:specs:cor:dmo:050:17). A person's own knowledge memory they attached is listed. It gives no access (hrn:node:hadronmemory.com:specs:cor:dmo:050:17, hrn:node:hadronmemory.com:specs:cor:dmo:060:22, hadron-server#6563).
+	AppMemorySourceKindAttached AppMemorySourceKind = "ATTACHED"
 	// A base Agent's system memory, with nodes inherited by an installed Agent's system memory (hrn:node:hadronmemory.com:specs:cor:dmo:050:14).
 	AppMemorySourceKindInheritedBase AppMemorySourceKind = "INHERITED_BASE"
 	// The App's own team space, listed for App participants only.
@@ -31067,6 +31069,7 @@ var AllAppMemorySourceKind = []AppMemorySourceKind{
 	AppMemorySourceKindAgentLink,
 	AppMemorySourceKindAgentSystem,
 	AppMemorySourceKindAppMemory,
+	AppMemorySourceKindAttached,
 	AppMemorySourceKindInheritedBase,
 	AppMemorySourceKindTeamSpace,
 }
@@ -40597,7 +40600,13 @@ type ChatMessagesResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -62766,7 +62775,13 @@ type FindNodesResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -63048,7 +63063,13 @@ type FindNodesWithCommentSummaryResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -69485,7 +69506,12 @@ type GlobalSearchResponse struct {
 	// id lookup, a URN-shaped input matches URNs, anything else matches name + URN.
 	// Pass `fields` to force specific fields (overrides the sniff) and
 	// `entityTypes` to restrict the kinds searched. Every hit is access-scoped to
-	// the caller exactly as the per-kind queries are. Distinct from `findNodes`,
+	// the caller exactly as the per-kind queries are, except that a search which
+	// names no memory leaves out the PUBLIC memories (and their nodes) you have no
+	// tie to: your organization owns or subscribes to it, it reaches you through an
+	// App you take part in; a platform role is not a tie. A saved `scope` that
+	// lists a memory still searches it; direct reads are unchanged
+	// (hrn:node:hadronmemory.com:specs:cor:api:100:01). Distinct from `findNodes`,
 	// which is the node-only, vector-aware retrieval surface.
 	//
 	// orgRef (optional) narrows the org-anchored slices to a single organization:
@@ -81055,6 +81081,142 @@ type MemoryLocSegmentsTypesResponse struct {
 // GetMemoryLocSegments returns MemoryLocSegmentsTypesResponse.MemoryLocSegments, and is useful for accessing the field via an interface.
 func (v *MemoryLocSegmentsTypesResponse) GetMemoryLocSegments() *MemoryLocSegmentsTypesMemoryLocSegmentsLocSegmentsPage {
 	return v.MemoryLocSegments
+}
+
+// MemoryMemberListMemoryMembersMemoryMembersPage includes the requested fields of the GraphQL type MemoryMembersPage.
+// The GraphQL type's documentation follows.
+//
+// Paged envelope for memoryMembers (#6784): hasMore is whether rows remain past this page.
+type MemoryMemberListMemoryMembersMemoryMembersPage struct {
+	Items   []*MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember `json:"items"`
+	Total   int                                                                `json:"total"`
+	HasMore bool                                                               `json:"hasMore"`
+}
+
+// GetItems returns MemoryMemberListMemoryMembersMemoryMembersPage.Items, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPage) GetItems() []*MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember {
+	return v.Items
+}
+
+// GetTotal returns MemoryMemberListMemoryMembersMemoryMembersPage.Total, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns MemoryMemberListMemoryMembersMemoryMembersPage.HasMore, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPage) GetHasMore() bool { return v.HasMore }
+
+// MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember includes the requested fields of the GraphQL type MemoryMember.
+// The GraphQL type's documentation follows.
+//
+// 023-app-shape US4: symmetric team-membership row for group-class
+// memory. The "Company Brain" model — multiple users collaboratively
+// read/write a shared memory, governance by role, no single owner
+// on the Memory itself.
+type MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember struct {
+	Role MemoryMemberRole                                                     `json:"role"`
+	User *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser `json:"user"`
+}
+
+// GetRole returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember.Role, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember) GetRole() MemoryMemberRole {
+	return v.Role
+}
+
+// GetUser returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember.User, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember) GetUser() *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser {
+	return v.User
+}
+
+// MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser includes the requested fields of the GraphQL type User.
+type MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser struct {
+	MemUserFields `json:"-"`
+}
+
+// GetId returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Id, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetId() string {
+	return v.MemUserFields.Id
+}
+
+// GetName returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Name, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetName() *string {
+	return v.MemUserFields.Name
+}
+
+// GetEmail returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Email, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetEmail() *string {
+	return v.MemUserFields.Email
+}
+
+// GetHandle returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Handle, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetHandle() *string {
+	return v.MemUserFields.Handle
+}
+
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.MemUserFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser struct {
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Email *string `json:"email"`
+
+	Handle *string `json:"handle"`
+}
+
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) __premarshalJSON() (*__premarshalMemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser, error) {
+	var retval __premarshalMemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser
+
+	retval.Id = v.MemUserFields.Id
+	retval.Name = v.MemUserFields.Name
+	retval.Email = v.MemUserFields.Email
+	retval.Handle = v.MemUserFields.Handle
+	return &retval, nil
+}
+
+// MemoryMemberListResponse is returned by MemoryMemberList on success.
+type MemoryMemberListResponse struct {
+	// #6784 — a group memory's member list, paged (default 20, above 200 served as 200) in createdAt then userId order.
+	// The audience is exactly Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
+	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER.
+	// A missing, deleted or unreadable memory answers MEMORY_NOT_FOUND alike; a memory of another class the caller can
+	// open answers an empty page. MemoryMember.memory applies the memory's own gate, so it may be null for this caller.
+	MemoryMembers *MemoryMemberListMemoryMembersMemoryMembersPage `json:"memoryMembers"`
+}
+
+// GetMemoryMembers returns MemoryMemberListResponse.MemoryMembers, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListResponse) GetMemoryMembers() *MemoryMemberListMemoryMembersMemoryMembersPage {
+	return v.MemoryMembers
 }
 
 // 023-app-shape US4: role on a MemoryMember row. Symmetric team
@@ -102803,7 +102965,7 @@ type ResumeSessionInput struct {
 	Family *string `json:"family,omitempty"`
 	// Recorded on a session the redemption starts only.
 	Host *string `json:"host,omitempty"`
-	// Recorded on a session the redemption starts, and refreshed on an open session it resumes (#2086). Omitted or null never clears.
+	// Recorded on a session the redemption starts, and refreshed on an open session it resumes (#2086). Omitted or null never clears; an empty or blank value is refused (BAD_USER_INPUT).
 	LlmModel *string `json:"llmModel,omitempty"`
 	// Pick one of a CHOOSE answer's candidates by its sessionId.
 	Session *string `json:"session,omitempty"`
@@ -107117,7 +107279,13 @@ type SearchNodesResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -109366,7 +109534,8 @@ type SessionInput struct {
 	// The grant's own worker skips the #1937 worker read gate, because the grant already told its holder that worker
 	// exists: a holder who has lost the App gets LAUNCH_REFUSED with its reason rather than WORKER_NOT_FOUND, and so
 	// may learn that this one worker was retired (#1945). Any other workerRef sent with a grant is gated first.
-	LaunchGrant     *string `json:"launchGrant,omitempty"`
+	LaunchGrant *string `json:"launchGrant,omitempty"`
+	// The model the client reports. Omit it to report none; an empty or blank value is refused (BAD_USER_INPUT).
 	LlmModel        *string `json:"llmModel,omitempty"`
 	ParentSessionId *string `json:"parentSessionId,omitempty"`
 	// The session's stated intent (Session.plan) - what this session is about. MCP's hadron_start_session description lands here.
@@ -115834,7 +116003,13 @@ type SpecPlaceholderScanResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -145772,7 +145947,8 @@ type UpdateTeamSessionResponse struct {
 	// person is behind), never a host-launched one, and a key ever granted
 	// host:operate updates none (#1934, hrn:node:hadronmemory.com:specs:cor:agt:070:04).
 	// Updates on an ended session stay allowed (late PR-merge attribution).
-	// #1931 — llmModel refreshes the model-family derivation; an explicit family wins.
+	// #1931 — llmModel refreshes the model-family derivation; an explicit family wins. An empty or blank llmModel is refused
+	// (BAD_USER_INPUT) and changes nothing.
 	// Null or omitted family metadata preserves the existing family. Unclassified models do not clear it.
 	// #4291 — effort reports the effort the session now runs at; null or omitted leaves it as last recorded. A report
 	// (model, family or effort) on a worker's OPEN session is also written to that worker's last-used record
@@ -160355,6 +160531,22 @@ func (v *__MemoryLocSegmentsTypesInput) GetAfter() *string { return v.After }
 
 // GetNodeTypes returns __MemoryLocSegmentsTypesInput.NodeTypes, and is useful for accessing the field via an interface.
 func (v *__MemoryLocSegmentsTypesInput) GetNodeTypes() []string { return v.NodeTypes }
+
+// __MemoryMemberListInput is used internally by genqlient
+type __MemoryMemberListInput struct {
+	Ref    string `json:"ref"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetRef returns __MemoryMemberListInput.Ref, and is useful for accessing the field via an interface.
+func (v *__MemoryMemberListInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __MemoryMemberListInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MemoryMemberListInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __MemoryMemberListInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MemoryMemberListInput) GetOffset() int { return v.Offset }
 
 // __MemoryMembersInput is used internally by genqlient
 type __MemoryMembersInput struct {
@@ -200042,6 +200234,59 @@ func MemoryLocSegmentsTypes(
 	return data_, err_
 }
 
+// The query executed by MemoryMemberList.
+const MemoryMemberList_Operation = `
+query MemoryMemberList ($ref: ID!, $limit: Int!, $offset: Int!) {
+	memoryMembers(memoryRef: $ref, limit: $limit, offset: $offset) {
+		items {
+			role
+			user {
+				... MemUserFields
+			}
+		}
+		total
+		hasMore
+	}
+}
+fragment MemUserFields on User {
+	id
+	name
+	email
+	handle
+}
+`
+
+// member list (cli#3988): memoryMembers also admits an organization OWNER or
+// ADMIN who is not a member, for whom memory(ref) is null (hadron-server#6784).
+func MemoryMemberList(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit int,
+	offset int,
+) (data_ *MemoryMemberListResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryMemberList",
+		Query:  MemoryMemberList_Operation,
+		Variables: &__MemoryMemberListInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &MemoryMemberListResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by MemoryMembers.
 const MemoryMembers_Operation = `
 query MemoryMembers ($ref: ID!) {
@@ -200065,7 +200310,8 @@ fragment MemUserFields on User {
 `
 
 // memory(ref) — PK id or URN (hadron-server#473) — is the path to a memory's
-// member/share rows.
+// member/share rows. MemoryMembers is member list's read against a server
+// without memoryMembers.
 func MemoryMembers(
 	ctx_ context.Context,
 	client_ graphql.Client,
