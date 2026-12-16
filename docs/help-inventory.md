@@ -501,7 +501,7 @@ section between the markers.
 | `chat read` | pull |  | y | #1054 | 837e2e5a8bcb |  | unread |  |
 | `chat served-prompts` |  |  | y | #1054 | b76c874719e7 |  | unread |  |
 | `chat tool-choice` |  |  | y | #1054 | 7579a9d1656b |  | unread |  |
-| `chat turn` |  |  | y | #1054 | f42df2a7f3ac |  | unread |  |
+| `chat turn` |  |  | y | #1054 | 4b2c31e67e4c |  | unread |  |
 | `conversation` |  |  | n | #1054 | c71d23434b0c |  | unread |  |
 | `conversation history` |  |  | y | #1054 | 4d3106ca064a |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | b8756089f217 |  | unread |  |

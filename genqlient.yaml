@@ -60,3 +60,7 @@ bindings:
   # (pollIntervalSeconds, deliveryEnabled) — see gqltypes.AgentTeamHostUpdateInput (cli#3239).
   UpdateAgentTeamHostInput:
     type: github.com/hadron-memory/hadron-cli/internal/api/gqltypes.AgentTeamHostUpdateInput
+  # One type in every authored write, so its wire shape is stated once, without
+  # the optional reason — see gqltypes.AuthoredWithInput (cli#3792).
+  AuthoredWithInput:
+    type: github.com/hadron-memory/hadron-cli/internal/api/gqltypes.AuthoredWithInput

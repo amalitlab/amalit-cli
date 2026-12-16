@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
@@ -44,7 +44,7 @@ func installAuthoredWith(root *cobra.Command) {
 				if taskSet != revSet {
 					return exitcode.Newf(exitcode.Usage, "pass both --authored-with and --authored-revision, or neither; nothing was requested")
 				}
-				var claim *gen.AuthoredWithInput
+				var claim *gqltypes.AuthoredWithInput
 				if taskSet {
 					task, _ := cmd.Flags().GetString("authored-with")
 					task = strings.TrimSpace(task)
@@ -52,7 +52,7 @@ func installAuthoredWith(root *cobra.Command) {
 					if task == "" || int64(rev) < math.MinInt32 || int64(rev) > math.MaxInt32 {
 						return exitcode.Newf(exitcode.Usage, "--authored-with must name a task and --authored-revision must be a GraphQL integer")
 					}
-					claim = &gen.AuthoredWithInput{Task: task, Revision: rev}
+					claim = &gqltypes.AuthoredWithInput{Task: task, Revision: rev}
 				}
 				previous := cmd.Context()
 				cmd.SetContext(cmdutil.WithAuthoredWith(previous, claim))
