@@ -3329,6 +3329,11 @@ type AppKeyCreated {
 type AppKeyPage {
   hasMore: Boolean!
   items: [AppKey!]!
+
+  """
+  #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+  """
+  nextCursor: String
   total: Int!
 }
 
@@ -4726,7 +4731,7 @@ type CastWorkerPreview {
 
   """
   The boot prompt a bind of this casting would be served now, with the
-  name and role filled — reviewable BEFORE the name is permanent. Null when
+  name and role filled — reviewable BEFORE the name is allocated for good. Null when
   no prompt can be served yet (no worker pointer exists before the cast).
   """
   prompt: String
@@ -9095,6 +9100,12 @@ type Memory {
   """
   userId: ID
   userMemoryOfAgentId: String
+
+  """
+  #358: this memory's vector-index health (counts of its nodes indexed, waiting and failed, and the last failure).
+  Null for anyone who may not manage the memory, whatever its indexing state.
+  """
+  vectorIndex: MemoryVectorIndex
   vectorIndexEnabled: Boolean!
 
   """
@@ -9711,6 +9722,34 @@ type MemoryValidationSkippedCheck {
 }
 
 """
+#358: a memory's vector-index health. The three counts are disjoint (a node is counted once, failed before waiting
+before indexed) and leave out soft-deleted nodes; waiting and indexed also leave out nodes that are never embedded.
+A memory that is not indexed reads as zeros.
+"""
+type MemoryVectorIndex {
+  """
+  Nodes with embeddingFailedAt set, including one that will retry. Equals the EMBED_FAILED findings of validateMemory.
+  """
+  failed: Int!
+
+  """
+  Nodes with a stored vector that are neither failed nor waiting (a node with some passages omitted counts).
+  """
+  indexed: Int!
+
+  """
+  A code for the most recent failure: timeout, http-4xx, http-5xx, dimension-mismatch, encrypted-no-plaintext, bad-response or unknown. Never the stored error text. Null when nothing has failed.
+  """
+  lastError: String
+
+  """When the most recent failure happened."""
+  lastErrorAt: DateTime
+
+  """Nodes queued for embedding: embeddingPendingAt set and not failed."""
+  waiting: Int!
+}
+
+"""
 035-visibility-enum-cleanup: meaningful only for knowledge
 (PUBLIC/ORGANIZATION) and group (GROUP); null otherwise. PERSONAL/PRIVATE
 were dropped — privacy is the personal/private memory CLASS now.
@@ -10286,11 +10325,12 @@ type Mutation {
   
   The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
   WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-  name is permanent within the App, so it is chosen and never derived, and a
-  nameless cast refuses WORKER_NAME_REQUIRED rather than minting a permanent
-  identifier nobody picked. The workers_app_name_uniq constraint IS the
+  name stays bound to its worker within the App, so it is chosen and never
+  derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+  an identifier nobody picked. The database's unique constraints ARE the
   arbiter. Names are unique per App, case-insensitively, FOREVER (two Apps
-  may each have an Iris; retirement and uninstall never free a name).
+  may each have an Iris; retirement, uninstall and renameWorker never free a
+  name).
   Names whose mention token is a broadcast word are refused
   WORKER_NAME_RESERVED; choose a name whose token does not broadcast.
   #1677: NFKC-normalized Unicode 16 UTS #39 skeletons (original-case and
@@ -11887,8 +11927,8 @@ type Mutation {
   no second write to compensate for.
   
   What that machinery protected is unchanged, and was never the register's
-  doing: a Worker's name is permanent per App (cor:agt:020:02, enforced by
-  workers_app_name_uniq irrespective of any role), so deleting a role can no
+  doing: a name stays bound to its Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
+  enforced by unique constraints irrespective of any role), so deleting a role can no
   more free a taken name than it could before. Superseding a role is now
   create-the-successor then delete-the-old; the names were never the thing
   being moved.
@@ -12930,6 +12970,16 @@ type Mutation {
   reinstallApp(ref: ID!): Boolean!
 
   """
+  #5547 — reinstallApp with the install report: the same gate, the same writes (the import edges published while the App was
+  uninstalled become installed, and their Agents' grant requests become pending grants, hrn:node:hadronmemory.com:specs:cor:acl:140:01),
+  returning the App and what those installs did. Only the newly installed pairs are judged, so a repeat or an Agent installed before
+  the uninstall reports nothing. The report covers the App only for a person acting as themselves who manages it
+  (hrn:node:hadronmemory.com:specs:cor:acl:140:05); for any other caller every list is empty and no count is given, so an empty report
+  does not mean nothing was written.
+  """
+  reinstallAppWithGrantReport(ref: ID!): ReinstallAppWithGrantReportPayload!
+
+  """
   #6054: the assignee rejects a pending or started task to backlog, clearing its assignment and leaving it out of
   the matcher (hrn:node:hadronmemory.com:specs:cor:agt:050:02). The optional reason text is trimmed and limited to
   2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
@@ -13114,6 +13164,24 @@ type Mutation {
     """#764 — the user as an id / email / handle / hrn:user:<handle> URN."""
     userRef: ID!
   ): Boolean!
+
+  """
+  #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
+  allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
+  and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+  
+  The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
+  WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+  
+  Who: whoever manages the App, as themselves, or their held worker with an instruction
+  (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
+  or a run is FORBIDDEN. One worker.renamed team event records each change; the name the worker already has changes nothing.
+  
+  Error codes (extensions.code), the cast's own for the name: WORKER_NAME_TAKEN, WORKER_NAME_CONFUSABLE,
+  WORKER_NAME_REQUIRED (blank), WORKER_NAME_RESERVED, WORKER_NAME_RESERVED_TEAM_PREFIX (only while TEAM_TAGS_ENABLED);
+  and WORKER_RETIRED, WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+  """
+  renameWorker(instruction: ActInstructionInput, name: String!, workerRef: ID!): Worker!
 
   """
   #1449 — renumber a spec: move it and its subtree from fromLoc to toLoc
@@ -14927,8 +14995,8 @@ type Mutation {
   A mixed update is atomic. These values reach the next compose/bind via S4.
   A retired worker refuses WORKER_RETIRED.
   
-  `name` is permanent by law (hrn:node:hadronmemory.com:specs:cor:agt:020:02). The agent
-  (and with it the role) is changed by changeWorkerAgent, not here. A call naming
+  The name is changed by renameWorker, and the agent
+  (and with it the role) by changeWorkerAgent, not here. A call naming
   neither field changes nothing and keeps castWorker staffing authorization.
   workerRef is the worker's id or URN (#991).
   """
@@ -17800,7 +17868,16 @@ type Query {
   
   Accepts the entity's ID or URN.
   """
-  appKeysPage(appRef: ID!, instruction: ActInstructionInput, limit: Int, offset: Int): AppKeyPage!
+  appKeysPage(
+    """
+    #3232: continue after the previous page's nextCursor (hrn:node:hadronmemory.com:specs:cor:api:120:05); never with offset, and not with a limit of 0 or less.
+    """
+    after: String
+    appRef: ID!
+    instruction: ActInstructionInput
+    limit: Int
+    offset: Int
+  ): AppKeyPage!
 
   """
   #2190 (hrn:node:hadronmemory.com:specs:cor:dmo:050:17): the memories appNodes
@@ -19124,6 +19201,11 @@ type Query {
   """
   myUserApiKeysPage(
     """
+    #3232: continue after the previous page's nextCursor (hrn:node:hadronmemory.com:specs:cor:api:120:05); never with offset, and not with a limit of 0 or less.
+    """
+    after: String
+
+    """
     #2298: include keys the owner hid with setUserApiKeyHidden. Default false.
     """
     includeHidden: Boolean = false
@@ -20415,6 +20497,14 @@ type Query {
   worker(appRef: ID, ref: ID!): Worker
 
   """
+  #1077 — the worker's history in numbers, for the warning a client shows before renameWorker
+  (hrn:node:hadronmemory.com:specs:cor:agt:020:02). The server enforces nothing on them. For whoever may read the App's
+  workers; anyone else gets WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+  Totals only, over everything the worker did: they include messages in channels the caller may not read.
+  """
+  workerHistoryCounts(workerRef: ID!): WorkerHistoryCounts!
+
+  """
   #1747 — one worker's wake settings (defaults when it has none), readable by the App's participants (hrn:node:hadronmemory.com:specs:cor:agt:080:03).
   """
   workerWakeSettings(workerRef: String!): WorkerWakeSettings!
@@ -21225,6 +21315,14 @@ type RegisterViewRow {
   """Phase 7 — the attendee's cursor; null until read-state lands."""
   lastSeenSeq: Int
   namedBy: RegisterNamedBy!
+}
+
+type ReinstallAppWithGrantReportPayload {
+  """
+  Null for a caller who may not read the App (a platform admin on a person's App).
+  """
+  app: App
+  grantRequests: InstallGrantRequestsReport!
 }
 
 """
@@ -25811,6 +25909,11 @@ type UserApiKeyDeletion {
 type UserApiKeyPage {
   hasMore: Boolean!
   items: [UserApiKey!]!
+
+  """
+  #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+  """
+  nextCursor: String
   total: Int!
 }
 
@@ -26289,7 +26392,7 @@ type Worker {
 
   """
   The URN atom, derived from the name at cast time and permanent thereafter
-  (#991). Lowercased, sanitized to the URN slug charset, and iterated
+  (#991): renameWorker changes the name, never this. Lowercased, sanitized to the URN slug charset, and iterated
   ('iris', 'iris-2', …) until free within the App — so deriving it NEVER
   refuses a cast, and the name collision stays the only allocation failure a
   caller sees (cor:agt:020:02).
@@ -26542,6 +26645,22 @@ type WorkerDesiredState {
   The reason for wouldBe; never LEAVE_ALONE or SWEEP_OFF. Null when wouldBe is.
   """
   wouldBeReason: DesiredStateReason
+}
+
+"""
+#1077 — how much history one worker has: what a client shows before renameWorker, because these records keep the name
+they were written with (hrn:node:hadronmemory.com:specs:cor:agt:020:02). Numbers only.
+"""
+type WorkerHistoryCounts {
+  """Chat messages the worker posted, deleted ones left out."""
+  chatMessages: Int!
+
+  """Every session the worker was ever bound to, ended ones included."""
+  sessions: Int!
+
+  """The App's work records (recordTeamWork) that name the worker."""
+  workRecords: Int!
+  workerId: ID!
 }
 
 """
