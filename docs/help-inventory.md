@@ -501,7 +501,7 @@ section between the markers.
 | `chat read` | pull |  | y | #1054 | 837e2e5a8bcb |  | unread |  |
 | `chat served-prompts` |  |  | y | #1054 | b76c874719e7 |  | unread |  |
 | `chat tool-choice` |  |  | y | #1054 | 7579a9d1656b |  | unread |  |
-| `chat turn` |  |  | y | #1054 | f42df2a7f3ac |  | unread |  |
+| `chat turn` |  |  | y | #1054 | 4b2c31e67e4c |  | unread |  |
 | `conversation` |  |  | n | #1054 | c71d23434b0c |  | unread |  |
 | `conversation history` |  |  | y | #1054 | 4d3106ca064a |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | b8756089f217 |  | unread |  |
@@ -621,7 +621,7 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 447243aadda4 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | a95841380989 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | 6b3a1ff14aa9 |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | ba8418b0551f |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 6b37300e85f0 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 0498c3bc78f1 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 766da90e0ff4 |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | d668bb78f149 |  | unread |  |

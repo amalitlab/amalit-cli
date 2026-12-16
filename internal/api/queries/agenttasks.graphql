@@ -198,6 +198,7 @@ mutation AgentTaskProgress($taskId: ID!) {
 # cli#2514: workedFromRoleTaskRefs is omitted, never null, when --worked-from is absent, so the request is
 # byte-identical to the pre-flag one.
 # @genqlient(for: "AgentTaskResultInput.workedFromRoleTaskRefs", omitempty: true)
+# cli#3737 (review): carriedWords is omitted, never null, on an ordinary finish (a server without the field refuses a null).
 # @genqlient(for: "AgentTaskResultInput.carriedWords", omitempty: true)
 mutation AgentTaskFinish(
   $taskId: ID!

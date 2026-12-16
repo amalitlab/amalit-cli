@@ -73,6 +73,7 @@ const recoveryPromptFile = "hadron-team-recovery-prompt.md"
 
 func newCmdSessionResetContext(f *cmdutil.Factory) *cobra.Command {
 	o := &shedOptions{resetContext: true}
+	var noTerminalCheck bool
 	cmd := &cobra.Command{
 		Use:   "reset-context [--note-file <path>] [--transcript <path>] [--print-prompt]",
 		Short: "Reset your context: checkpoint, end this agent, and have the host relaunch it at once",
@@ -98,6 +99,21 @@ same launcher, guards and hourly cap as its periodic relaunch. The new
 agent follows the recovery prompt: its boot prompt first
 (` + "`session boot-prompt`" + `), then ` + "`session recover`" + `, then the checkpoint, when one
 is named, as a status note only.
+
+Nobody typing: before anything is written, a host-run worker
+(the pid proof of step 4 holds) has its own prompt box read, as
+` + "`hadron orca terminal input`" + ` reads it. Text in the box refuses (reason draft), an
+open menu or question refuses (menu_or_question), and so does a screen that
+cannot be read: any unknown reason of that command, no_terminal (this worker has
+no terminal on the host), orca_unreachable, no_binding (the binding cannot be read) or probe_failed (the read failed some other way). A refusal exits 5 with nothing
+written and nothing ended; wait, or ask the person. --no-terminal-check skips
+only this read, never the pid proof; use it only when sure nobody is there. A
+busy screen with an empty box is the ordinary self-reset and goes ahead. Limits:
+Claude Code draws a queued message as a hint in the box, which reads as a draft and
+refuses, so a queued message is covered there (other agents are not known to);
+a person present but silent is not detectable; and off Linux, or on
+the exit-helper path, no agent is pinned, so no check is made. The box is read once,
+before anything is written: text typed after that read, before the agent ends, is not seen.
 
 --print-prompt  print the recovery prompt this reset would hand on, and nothing
           else: no node, no claim, no stamp, no signal, no helper. The note file
@@ -160,11 +176,18 @@ a directory only you can enter. A symlink on the way is followed, must be
 yours or root's, and the directory holding it is checked too. All of this is
 checked again just before the helper runs. A refused helper is not run:
 "exit-now" with the reason.
-Exit 0 unless the command line is wrong.`,
+Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5).`,
 		Example: `  # reset with your own narrative carried into the checkpoint
   hadron team session reset-context --note-file reset-notes.md --json`,
-		Args: cobra.NoArgs,
+		Args: func(cmd *cobra.Command, args []string) error {
+			err := cobra.NoArgs(cmd, args)
+			if err != nil {
+				noTerminalCheck = false // a refused argument list is a way out too: the override never outlives it
+			}
+			return err
+		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			defer func() { noTerminalCheck = false }() // the override is for this run only, never a reused instance's next
 			o.transcriptEmpty = cmd.Flags().Changed("transcript") && strings.TrimSpace(o.transcript) == ""
 			if o.transcriptEmpty {
 				return exitcode.Newf(exitcode.Usage, "--transcript names a file but was empty (an unset variable?); omit it for no transcript tail")
@@ -181,14 +204,54 @@ Exit 0 unless the command line is wrong.`,
 				}
 				o.notes, o.notesRead = text, true
 			}
+			// One pin decides both the terminal check and the end (hadron-cli#6368): a transient failure of a
+			// second pin can neither skip the check nor, later, succeed and signal an unchecked agent.
+			o.pin = nil // a reused command instance never carries an earlier run's (closed) pin
+			if pin, ok := pinOwn(os.Getenv(AgentPIDEnv)); ok {
+				o.pin = pin
+				if !noTerminalCheck {
+					if reason := terminalRefusal(cmd.Context(), f, true); reason != "" {
+						pin.close()
+						return refuseResetContext(reason)
+					}
+				}
+			}
 			return runResetContext(cmd.Context(), f, *o)
 		},
 	}
+	cmd.SetHelpFunc(func(c *cobra.Command, args []string) {
+		noTerminalCheck = false // a successful --help is a way out too: the override never outlives it
+		if p := c.Parent(); p != nil {
+			p.HelpFunc()(c, args)
+		}
+	})
+	cmd.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
+		noTerminalCheck = false // a flag that fails to parse is a way out too: the override never outlives it
+		return err
+	})
 	fl := cmd.Flags()
+	fl.BoolVar(&noTerminalCheck, "no-terminal-check", false, "skip the check that nobody is typing in this worker's terminal (use only when sure nobody is there)")
 	fl.StringVar(&o.transcript, "transcript", "", "append the tail of this host transcript file to the node (opt-in; NOT scrubbed)")
 	fl.StringVar(&o.noteFile, "note-file", "", "append this file's text (UTF-8, 64 KiB at most) to the node as ## Notes (NOT scrubbed)")
 	fl.BoolVar(&o.printPrompt, "print-prompt", false, "print the recovery prompt only: no node, no claim, no stamp, nothing ended")
 	return cmd
+}
+
+// pinOwn is pinOwnAgent; a variable only so a test can count the calls and fail one (SetPinOwnForTest).
+var pinOwn = pinOwnAgent
+
+// SetPinFailsFirstForTest makes the first pin fail and every later one succeed as it really would; it returns the
+// number of pins asked for and a restore func. TESTS ONLY, not goroutine-safe.
+func SetPinFailsFirstForTest() (*int, func()) {
+	old, calls := pinOwn, 0
+	pinOwn = func(v string) (ownAgent, bool) {
+		calls++
+		if calls == 1 {
+			return nil, false
+		}
+		return old(v)
+	}
+	return &calls, func() { pinOwn = old }
 }
 
 // printResetPrompt is reset-context --print-prompt: the prompt runShed would render, with nothing written.
@@ -228,8 +291,8 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 	var agent ownAgent
 	if d.Relaunch == relaunchPending {
 		d.Exit = agentExitNow
-		if a, ok := pinOwnAgent(os.Getenv(AgentPIDEnv)); ok {
-			agent, d.Exit = a, agentSignalPending
+		if o.pin != nil {
+			agent, d.Exit = o.pin, agentSignalPending
 		} else if path, validated, refusal, configured := lookupExitHelper(); configured {
 			// cli#3299: only on this branch, only after the checkpoint and the stamp are written. A refused
 			// helper is not run and the receipt says exit-now with the reason; a validated one is run after
@@ -249,6 +312,9 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 				agent, d.Exit, d.Reason = exitHelper{path: path, checkpoint: *out.Node, promptFile: promptFile, validated: validated}, agentHelperPending, &reason
 			}
 		}
+	}
+	if agent == nil && o.pin != nil {
+		o.pin.close() // pinned but not used (no relaunch, or no end): never leak the handle
 	}
 	finishResetContext(f.IOStreams.ErrOut, agent, func() error {
 		return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
