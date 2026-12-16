@@ -14,7 +14,7 @@ import (
 // src/integrations/github/syncReport.ts) is JSON text — version 1, version 2
 // since hadron-server#3612's reviewed vocabulary, or version 3 since
 // hadron-server#5154 (cor:int:010:01; read here since hadron-cli#3506), up to
-// version 6 (hadron-cli#3527, #3961) — the
+// version 7 (hadron-cli#3527, #3961, #4011) — the
 // server writes after
 // every sync attempt, or null after a clean completed one. The CLI renders it
 // and never repairs it: anything it cannot read is "report unavailable",

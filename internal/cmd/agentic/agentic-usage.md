@@ -5859,7 +5859,9 @@ inventory. The report covers caller-visible data only.
   list). `--all` stops at 10000 rows with exit 1 naming where the walk was cut (never
   a long prefix passed off as the set). `--org` keeps its bare-array shape.
 - `agent subscription add --org <ref> --agent <ref>` (createAgentOrgGrant) sends ONE
-  write and never replays. A coded refusal keeps its normal exit (nothing changed);
+  write and never replays. A coded refusal keeps its normal exit (nothing changed): one
+  at the field of the mutation that answered (the successor, or the legacy one after the
+  fallback), or none; an error below that field stays unknown (cli#4043);
   a lost answer, INTERNAL error or null payload is exit 7 "outcome unknown" with a
   check-first `agent subscription list --org <org>` (a server cause keeps its `serverCode`
   and `requestId` in the `--json` envelope, cli#2855). `--json` is the grant

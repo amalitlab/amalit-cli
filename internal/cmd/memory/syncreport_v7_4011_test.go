@@ -33,15 +33,21 @@ func TestSyncReportV7RendersSpecNotAllowedInMemory4011(t *testing.T) {
 // Version 7 is version 6 plus its addition: the Agent-memory code and every older kind still read.
 func TestSyncReportV7CarriesVersion6AndOlderEntries4011(t *testing.T) {
 	text, dto := renderSyncReport(t, v3Report(7, "partial",
-		`{"kind":"protected","loc":"a:b","code":"PROTECTED_LOC"},`+v5RoleEntry+","+v7AgentSpecEntry+","+v7SpecEntry, ""))
+		`{"kind":"protected","loc":"a:b","code":"PROTECTED_LOC"},`+
+			`{"kind":"attestation_refused","loc":"c:d","code":"AUTHOR_TASK_BROKEN"},`+
+			`{"kind":"oversize","loc":"big:node","code":"NODE_CONTENT_TOO_LARGE"},`+
+			v4ReservedEntry+","+v5RoleEntry+","+v7AgentSpecEntry+","+v7SpecEntry, ""))
 	wantContains(t, text,
-		"4 file(s) skipped or held",
+		"7 file(s) skipped or held",
 		`- protected: "a:b" (PROTECTED_LOC)`,
+		`- attestation refused: "c:d" (AUTHOR_TASK_BROKEN)`,
+		`- too large: "big:node" (NODE_CONTENT_TOO_LARGE)`,
+		`- reserved key: "cfg:settings" (JSON_KEY_RESERVED)`,
 		`- instruction placement: "inst:a" (INSTRUCTION_ROLE_INVALID)`,
 		`- spec placement: "spec:c" (SPEC_NOT_ALLOWED_IN_AGENT_MEMORY)`,
 		`- spec placement: "spec:d" (SPEC_NOT_ALLOWED_IN_MEMORY)`)
 	rep, _ := dto["syncReport"].(map[string]any)
-	if entries, _ := rep["entries"].([]any); dto["syncReportStatus"] != "recorded" || len(entries) != 4 {
+	if entries, _ := rep["entries"].([]any); dto["syncReportStatus"] != "recorded" || len(entries) != 7 {
 		t.Fatalf("json = %v", dto)
 	}
 }
