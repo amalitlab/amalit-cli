@@ -7334,7 +7334,6 @@ hadron app pii deleted [--limit <1-200>] [--after <endCursor>] [--json]
   listRevision, missedCount, gapFirstAt, gapLastAt, entries, reviewerUserIds}]}` (absent values are `null`). A page is
   never a complete audit: when `hasMore`, stderr names the `--after` cursor and says a row still being
   written can land above a cursor, so a complete read starts again from the top.
-- Reading a deleted App's record is not here: a deleted App has no ref these commands take.
 - **`deleted`** (cli#4082) lists your deleted Apps that still have a record, latest deletion first, paged like
   `record`. `--json` is `{items: [{appId, name, deletedAt}], hasMore, endCursor}` (`items` `[]` when none; `name` is
   the name at deletion). Those of the organizations you are an ADMIN or OWNER of now, and those you owned; anyone

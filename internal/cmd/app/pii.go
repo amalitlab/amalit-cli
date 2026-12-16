@@ -44,7 +44,7 @@ const (
 	piiBoundRecovery  = "Run it outside a bound worktree to act as yourself"
 	// maxPiiFileBytes bounds --file: a list is at most 200 short entries.
 	maxPiiFileBytes = 1 << 20
-	piiRecordMax    = 200
+	piiPageMax      = 200
 )
 
 type piiEntryDTO struct {
@@ -560,8 +560,8 @@ APP_NOT_FOUND); run it outside a worker's worktree.`,
 			if err != nil {
 				return err
 			}
-			if cmd.Flags().Changed("limit") && (limit < 1 || limit > piiRecordMax) {
-				return exitcode.Newf(exitcode.Usage, "--limit must be from 1 to %d", piiRecordMax)
+			if cmd.Flags().Changed("limit") && (limit < 1 || limit > piiPageMax) {
+				return exitcode.Newf(exitcode.Usage, "--limit must be from 1 to %d", piiPageMax)
 			}
 			if cmd.Flags().Changed("after") && strings.TrimSpace(after) == "" {
 				return exitcode.Newf(exitcode.Usage, "--after was given a blank value; pass the endCursor of the previous page")

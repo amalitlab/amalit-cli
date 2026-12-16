@@ -59,8 +59,8 @@ worker's worktree.`,
   hadron app pii deleted --after <endCursor>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if cmd.Flags().Changed("limit") && (limit < 1 || limit > piiRecordMax) {
-				return exitcode.Newf(exitcode.Usage, "--limit must be from 1 to %d", piiRecordMax)
+			if cmd.Flags().Changed("limit") && (limit < 1 || limit > piiPageMax) {
+				return exitcode.Newf(exitcode.Usage, "--limit must be from 1 to %d", piiPageMax)
 			}
 			if cmd.Flags().Changed("after") && strings.TrimSpace(after) == "" {
 				return exitcode.Newf(exitcode.Usage, "--after was given a blank value; pass the endCursor of the previous page")
@@ -99,10 +99,13 @@ worker's worktree.`,
 					page.Items = append(page.Items, piiDeletedAppDTO{AppID: it.AppId, Name: it.Name, DeletedAt: it.DeletedAt})
 				}
 			}
-			if page.HasMore && page.EndCursor != nil {
+			switch {
+			case page.HasMore && page.EndCursor != nil:
 				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "More Apps follow: hadron app pii deleted --after %s\n", piiQuote(*page.EndCursor))
+			case page.HasMore:
+				_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "More Apps follow, but the server gave no cursor to continue from: this list is incomplete.")
 			}
-			return output.Write(f.IOStreams, f.JSON, page, func(w io.Writer) error { return writePiiDeleted(w, page) })
+			return output.Write(f.IOStreams, f.JSON, page, func(w io.Writer) error { return writePiiDeleted(w, page, cmd.Flags().Changed("after")) })
 		},
 	}
 	cmd.Flags().IntVar(&limit, "limit", 0, "Apps per page, 1 to 200 (omitted: the server's default, 20)")
@@ -115,18 +118,30 @@ worker's worktree.`,
 func piiDeletedError(err error, sessionSent bool) error {
 	const field = "deletedAppsWithPiiAccessRecord"
 	if api.IsUnknownQueryField(err, field) {
-		return exitcode.Newf(exitcode.Error, "this hadron-server is too old to list deleted Apps with an access record (no %s field; needs hadron-server #6837) — upgrade the server (server said: %s)", field, err.Error())
+		return exitcode.Newf(exitcode.Error, "this hadron-server is too old to list deleted Apps with an access record (no %s field; needs hadron-server #6837) — upgrade the server (server said: %s)", field, strings.TrimSpace(err.Error()))
 	}
 	mapped := api.MapErrorKeepingCode(err)
-	if sessionSent && api.HasErrorCode(err, "APP_NOT_FOUND") {
-		return api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s\nThis is the server's answer to a worker session. The list is for a person acting as themselves: run this outside the worker's worktree.", mapped.Error()), err)
+	if !api.HasErrorCode(err, "APP_NOT_FOUND") {
+		return mapped
 	}
-	return mapped
+	// Without a session the refused caller is an App key, a run or an
+	// impersonated session.
+	why := "The list is only for a person acting as themselves."
+	if sessionSent {
+		why = "This is the server's answer to a worker session. The list is for a person acting as themselves: run this outside the worker's worktree."
+	}
+	return api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s\n%s", mapped.Error(), why), err)
 }
 
-func writePiiDeleted(w io.Writer, page piiDeletedPageDTO) error {
+// writePiiDeleted: later says this page followed a cursor, so an empty one is the
+// end of the list and not an empty list.
+func writePiiDeleted(w io.Writer, page piiDeletedPageDTO, later bool) error {
 	if len(page.Items) == 0 {
-		_, _ = fmt.Fprintln(w, "no deleted App whose record you may read")
+		if later {
+			_, _ = fmt.Fprintln(w, "no more deleted Apps whose record you may read")
+		} else {
+			_, _ = fmt.Fprintln(w, "no deleted App whose record you may read")
+		}
 		return nil
 	}
 	table := output.NewTable(w, "APP ID", "DELETED", "NAME")
