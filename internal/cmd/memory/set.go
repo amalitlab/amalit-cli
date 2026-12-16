@@ -82,8 +82,16 @@ hrn:mem:<your handle>:<slug>. Its slug always comes from --name and cannot be
 changed, so --slug is refused (exit 2) before anything is created.
 
 Settings:
-  --max-rev-count <n>  how many earlier versions each node keeps (default 10);
-                       each new version deletes the oldest beyond n.
+  --max-rev-count <n>  how many earlier versions each node keeps (min 1, default
+                       10); each new version deletes the oldest beyond that.
+                       The platform caps this number (10 unless the deployment
+                       sets another), and a node keeps the lower of the two,
+                       so a larger value is stored but not kept.
+                       memory get shows only this memory's own number as set:
+                       it does not show the platform cap or the limit a node
+                       keeps, which can differ (20 shows as 20 when the cap is
+                       10) or happen to match. See
+                       hadron-docs docs/explanation/memory-config.md#revision-cap.
   --schema, --schema-file  the collections and typed fields of the memory's
                        records (see hadron object). "" or "null" clears it; a
                        malformed schema is refused.
@@ -485,7 +493,7 @@ Apps:
 	cmd.Flags().StringVar(&app, "app", "", "App ID or URN (create only; with --agent an App-scoped memory, alone with --class app a free-standing app memory)")
 	cmd.Flags().StringVar(&agent, "agent", "", "installed Agent ID or URN (App-scoped create only; requires --app; omit it for --app --class app)")
 	cmd.Flags().StringArrayVar(&tags, "tag", nil, "tag (repeatable; replaces tags on update)")
-	cmd.Flags().IntVar(&maxRevCount, "max-rev-count", 0, "how many earlier versions each node keeps (min 1; default 10)")
+	cmd.Flags().IntVar(&maxRevCount, "max-rev-count", 0, "how many earlier versions each node keeps (min 1; default 10); the platform cap also limits it and a node keeps the lower of the two; memory get shows only the memory's own number as set, not the platform cap or the limit a node keeps, which can differ or happen to match")
 	cmd.Flags().StringVar(&schema, "schema", "", `the memory's record schema as JSON (see hadron object); "" or "null" clears it`)
 	cmd.Flags().StringVar(&schemaFile, "schema-file", "", "read the property schema JSON from a file")
 	settings.register(cmd)
