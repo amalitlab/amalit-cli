@@ -267,6 +267,8 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 				Content:     &body,
 				Tags:        mergeTags(nil, tags),
 				Edges:       edges,
+
+				AuthoredWith: cmdutil.AuthoredWith(ctx),
 			}
 			if cmd.Flags().Changed("seq") {
 				input.Seq = &seq
@@ -634,7 +636,7 @@ func appendRoutingLine(ctx context.Context, client graphql.Client, routerRef, se
 	if err != nil || plan.Skipped {
 		return plan, err // Skipped: already linked by hand, nothing to add
 	}
-	input := gen.UpdateNodeInput{Ref: &fresh.Node.Id, Content: &plan.Body}
+	input := gen.UpdateNodeInput{Ref: &fresh.Node.Id, Content: &plan.Body, AuthoredWith: cmdutil.AuthoredWith(ctx)}
 	if _, err := gen.UpdateNode(ctx, client, &input); err != nil {
 		return routingPlan{}, api.MapError(err)
 	}

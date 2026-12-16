@@ -75,7 +75,7 @@ func newCmdSessionResetContext(f *cmdutil.Factory) *cobra.Command {
 	o := &shedOptions{resetContext: true}
 	var noTerminalCheck bool
 	cmd := &cobra.Command{
-		Use:   "reset-context [--note-file <path>] [--transcript <path>] [--print-prompt]",
+		Use:   "reset-context [--note-file <path>] [--transcript <path>] [--print-prompt] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]",
 		Short: "Reset your context: checkpoint, end this agent, and have the host relaunch it at once",
 		Long: `Reset this worktree's worker context and come back at once, in the same
 session. In order:
@@ -192,6 +192,11 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			if o.transcriptEmpty {
 				return exitcode.Newf(exitcode.Usage, "--transcript names a file but was empty (an unset variable?); omit it for no transcript tail")
 			}
+			claim, err := cmdutil.ClaimFromFlags(cmd.Flags())
+			if err != nil {
+				return err
+			}
+			o.claim = claim
 			o.noteFileSet = cmd.Flags().Changed("note-file")
 			o.now = time.Now
 			if o.printPrompt {

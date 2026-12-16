@@ -211,6 +211,9 @@ func authoredWriteField(field string) bool {
 	case "createNode", "createSpecNode", "createTaskNode", "createReviewNode",
 		"updateNode", "updateSpecNode", "updateTaskNode", "updateReviewNode",
 		"deleteNode", "importNode", "moveNode", "cloneNode", "mergeNodes", "updateNodeData",
+		// cli#3749: these take the authoredWith claim as well, and the server asks
+		// only a worker session for one.
+		"updateNodeProperties", "retireSpec",
 		"createEdge", "updateEdge", "deleteEdge", "searchReplaceInNodes", "searchReplaceInSpecNodes",
 		"createObject", "updateObject", "deleteObject", "restoreNodeRevision",
 		"createAssetReferenceNode", "extractParentNodeToMemory",
