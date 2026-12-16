@@ -162,7 +162,8 @@ scope --help" and "hadron team host --help"). A key with none shows [].
 how many of the key's uses are shown, such as "host uses: 10 of 214 (more
 remain)"; --json adds hostUsesTotal and hostUsesHasMore beside hostUses. The
 server serves at most 200 per key: a larger n is served as 200, with a note on
-stderr. 
+stderr.
+
 The command reads every page of keys by the server's cursor, so a key present
 throughout the read is neither skipped nor listed twice. A key created while it
 runs may be missing, since the list is newest first and the key can sort before

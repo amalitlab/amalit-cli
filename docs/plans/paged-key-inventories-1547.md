@@ -106,7 +106,9 @@ Supersedes "Traversal and output" above for these two lists. hadron-server#3232
   Rows are still never deduplicated.
 - `total` is no longer compared across pages: under a cursor it may legitimately
   move when a key is created or revoked mid-read, and the cursor continues after
-  the last row seen, so every live key is listed once. This is the acceptance
+  the last row seen, so a key present throughout the read is listed once (a key
+  created mid-read sorts newest-first before the pages already read and may be
+  missing). This is the acceptance
   case of #3985 (pinned by `TestKeyPaginationCursorSurvivesChurn3985`).
 - Server without the cursor: the document names `after`/`nextCursor`, so an
   older server refuses it at validation and the CLI reports the existing

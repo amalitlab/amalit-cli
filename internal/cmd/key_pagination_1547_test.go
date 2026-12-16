@@ -341,8 +341,8 @@ func TestKeyPaginationOldServerRefused3985(t *testing.T) {
 	}
 }
 
-// cli#3985: the first page omits `after` rather than sending null, for every
-// document (a null is "clear" on the wire's reading of optional variables).
+// cli#3985: the first page omits `after` rather than sending null, for the
+// documents it drives (a null is "clear" on the wire's reading of optional variables).
 func TestKeyPaginationFirstPageOmitsAfter3985(t *testing.T) {
 	for _, args := range [][]string{
 		{"auth", "token", "list"},
