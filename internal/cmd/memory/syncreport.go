@@ -11,14 +11,13 @@ import (
 )
 
 // Memory.lastSyncReport (hadron-cli#1014; provider hadron-server#2366,
-// src/integrations/github/syncReport.ts) is JSON text — version 1, version 2
-// since hadron-server#3612's reviewed vocabulary, or version 3 since
+// src/integrations/github/syncReport.ts) is JSON text the server writes after
+// every sync attempt, or null after a clean completed one. It is version 1,
+// version 2 since hadron-server#3612's reviewed vocabulary, or version 3 since
 // hadron-server#5154 (cor:int:010:01; read here since hadron-cli#3506), up to
-// version 7 (hadron-cli#3527, #3961, #4011) — the
-// server writes after
-// every sync attempt, or null after a clean completed one. The CLI renders it
-// and never repairs it: anything it cannot read is "report unavailable",
-// never a clean or a failed claim of its own.
+// version 7 (hadron-cli#3527, #3961, #4011). The CLI renders it and never
+// repairs it: anything it cannot read is "report unavailable", never a clean
+// or a failed claim of its own.
 
 // syncReportDTO is the parsed report in `memory get --json`; Version carries
 // the wire version.

@@ -47,8 +47,23 @@ func TestSyncReportV7CarriesVersion6AndOlderEntries4011(t *testing.T) {
 		`- spec placement: "spec:c" (SPEC_NOT_ALLOWED_IN_AGENT_MEMORY)`,
 		`- spec placement: "spec:d" (SPEC_NOT_ALLOWED_IN_MEMORY)`)
 	rep, _ := dto["syncReport"].(map[string]any)
-	if entries, _ := rep["entries"].([]any); dto["syncReportStatus"] != "recorded" || len(entries) != 7 {
+	entries, _ := rep["entries"].([]any)
+	if dto["syncReportStatus"] != "recorded" || len(entries) != 7 {
 		t.Fatalf("json = %v", dto)
+	}
+	for i, want := range [][3]string{
+		{"protected", "a:b", "PROTECTED_LOC"},
+		{"attestation_refused", "c:d", "AUTHOR_TASK_BROKEN"},
+		{"oversize", "big:node", "NODE_CONTENT_TOO_LARGE"},
+		{"reserved_key", "cfg:settings", "JSON_KEY_RESERVED"},
+		{"instruction_placement", "inst:a", "INSTRUCTION_ROLE_INVALID"},
+		{"spec_placement", "spec:c", "SPEC_NOT_ALLOWED_IN_AGENT_MEMORY"},
+		{"spec_placement", "spec:d", "SPEC_NOT_ALLOWED_IN_MEMORY"},
+	} {
+		e, _ := entries[i].(map[string]any)
+		if e["kind"] != want[0] || e["loc"] != want[1] || e["code"] != want[2] {
+			t.Errorf("--json entries[%d] = %v, want %v", i, e, want)
+		}
 	}
 }
 
