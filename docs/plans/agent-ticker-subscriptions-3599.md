@@ -9,7 +9,7 @@
   as typed, with no read-back.
 - **Worker session.** The writes send a bound worktree's session so the server
   refuses it (`cor:agt:080:35`); `list` sends none. They use the shared
-  Agent-management write guard (`agentWriteSession`, cli#3623/#3624), and
+  Agent-management write guard (`personWriteSession`, cli#3623/#3624), and
   `SESSION_NOT_LIVE` exits 5 as there.
 - **Binding checks.** Resolved before the `remove` prompt and re-verified just
   before the mutation. A worktree that was unbound and became bound in between
