@@ -514,7 +514,7 @@ section between the markers.
 | `conversation` |  |  | n | #1054 | c71d23434b0c |  | unread |  |
 | `conversation history` |  |  | y | #1054 | 4d3106ca064a |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | b8756089f217 |  | unread |  |
-| `team` |  |  | n | #1054 | 72b798bdf054 |  | unread |  |
+| `team` |  |  | n | #1054 | d2ad83e3a7ae |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 6a3faf0039a1 |  | unread |  |
 | `team alarm ack` |  |  | y | #1054 | 95a04dc98dac |  | unread |  |
 | `team alarms` |  |  | y | #1054 | a8a9d8d2b7ed |  | unread |  |
@@ -604,11 +604,11 @@ section between the markers.
 | `team register pick` |  |  | y | #1054 | 470d9b576fdf |  | unread |  |
 | `team resume` |  |  | y | #1054 | f9f1ef2d0053 |  | unread |  |
 | `team review-stats` |  |  | y | #1054 | 58a81c640df4 |  | unread |  |
-| `team role` | roles |  | n | #1054 | cc66149dd689 |  | unread |  |
+| `team role` | roles |  | n | #1054 | 659799a1fff8 |  | unread |  |
 | `team role create` |  |  | y | #1054 | 8f4d4d7f6a84 |  | unread |  |
 | `team role get` |  |  | y | #1054 | f80ad4194e34 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
 | `team role list` | ls |  | y | #1054 | 0c7024c4bb5e |  | unread |  |
-| `team role rm` | delete |  | y | #1054 | 2ef5e88356e0 |  | unread |  |
+| `team role rm` | delete |  | y | #1054 | 2a1869c57712 |  | unread |  |
 | `team role update` |  |  | y | #1054 | 2dd5af276e7a |  | unread |  |
 | `team role-lists` |  |  | n | #1054 | a4fd15d98f3a |  | unread |  |
 | `team role-lists get` |  |  | n | #1054 | b0cd1272978d |  | unread |  |
@@ -696,9 +696,9 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | c4e1d7ef9f55 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 83e9d1f80545 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | f8648da2101d |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | 8da1cc915f07 |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 8dc22f6e23b2 |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | e95302acd288 |  | unread |  |
-| `team worker cast` |  |  | y | #1054 | 36d2b591c8c0 |  | unread |  |
+| `team worker cast` |  |  | y | #1054 | 4098639b4ab1 |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 39a1b59930dc |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | a5272c7ca28d |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | bf492824353c |  | unread |  |
@@ -708,6 +708,7 @@ section between the markers.
 | `team worker list` | ls |  | y | #1054 | e7047796bd62 |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | 682a8798b604 |  | unread |  |
 | `team worker release` |  |  | y | #1054 | 8eb38abed75a |  | unread |  |
+| `team worker rename` |  |  | y | #1054 | 5ea0c995674a |  | unread |  |
 | `team worker retire` |  |  | y | #1054 | 9c700f8cd752 |  | unread |  |
 | `team worker rm` | delete |  | y | #1054 | 9a66b4aba134 |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | d16deff01332 |  | unread |  |

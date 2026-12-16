@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 262: 230 command, 8 gap, 24 excluded
+[Query] 262: 231 command, 7 gap, 24 excluded
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
 action  command team grant action
@@ -287,11 +287,11 @@ verifyQuestion  command question verify
 webPolls  excluded not-a-capability: legacy unpaged spelling; webPollsPage carries the same capability (cli#2032); Proposed class unruled under #1334 (33-row review)
 webPollsPage  command web-poll list
 worker  command team worker get
-workerHistoryCounts  gap #3920
+workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 398: 368 command, 13 gap, 17 excluded
+[Mutation] 398: 369 command, 12 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -528,7 +528,7 @@ removeEdge  command edge rm
 removeMemoryFromAgent  command agent memory rm
 removeMemoryMember  command memory member rm
 removeOrgMember  command org member rm
-renameWorker  gap #3920
+renameWorker  command team worker rename
 renumberSpec  command spec renumber
 reopenCommentThread  command comment resolve
 repairAgentSystemMemory  command agent repair-system-memory
