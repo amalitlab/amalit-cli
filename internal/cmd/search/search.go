@@ -171,10 +171,11 @@ first:
 
   hadron search "how do users report a bad actor"
 
-Without -m or --scope it searches every memory you can read, unless you have
-saved a default scope (hadron scope use <scope>): then it searches that scope,
-and the first line of the result says so ("scope: ... [your default scope
-...]"). --scope on the command line wins over the default, and
+Without -m or --scope it searches every memory you can read, except public
+memories you have no tie to; naming such a memory with -m still searches it.
+If you have saved a default scope (hadron scope use <scope>), it searches that
+scope instead, and the first line of the result says so ("scope: ... [your
+default scope ...]"). --scope on the command line wins over the default, and
 hadron scope use "" clears it. -m/--memory (an id or hrn:mem: URN,
 repeatable) narrows the search to those memories, inside the scope if one
 applies.

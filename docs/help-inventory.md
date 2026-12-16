@@ -135,7 +135,7 @@ section between the markers.
 | `node export` |  |  | y | #1051 | 2132b51744ba |  | unread |  |
 | `node get` |  |  | y | #1051 | a979ff2856d5 |  | unread |  |
 | `node import` |  |  | y | #1051 | 59b73dee40d7 |  | unread |  |
-| `node list` | ls |  | y | #1051 | 9b574bd2dfe5 |  | unread |  |
+| `node list` | ls |  | y | #1051 | 99521f98c0ef |  | unread |  |
 | `node merge` |  |  | y | #1051 | 88db7880fb81 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node move` | mv |  | y | #1051 | 4cc531a0f34e | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node next` |  |  | y | #1051 | cafc0f64fc0c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
@@ -187,7 +187,7 @@ section between the markers.
 | `question withdraw` |  |  | y | #1051 | c19be2dfc92e |  | unread |  |
 | `replace` |  |  | y | #1051 | 369a60e32405 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
 | `replace text` |  |  | y | #1051 | 06b94f5754e7 |  | unread |  |
-| `search` |  |  | y | #1051 | 7c628ccd0831 |  | unread |  |
+| `search` |  |  | y | #1051 | 12405a5110dd |  | unread |  |
 <!-- group:1051 end -->
 
 ## Group: identity and access commands (#1052)
@@ -760,7 +760,7 @@ section between the markers.
 | `spec document` |  |  | y | #1055 | 7a960c48592e |  | unread |  |
 | `spec edit` |  |  | y | #1055 | 569970b0cc97 |  | unread |  |
 | `spec extract` |  |  | y | #1055 | e39082d68d8e |  | unread |  |
-| `spec find` |  |  | y | #1055 | 394a26503004 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass3 |
+| `spec find` |  |  | y | #1055 | e5875ea29601 |  | unread |  |
 | `spec get` |  |  | y | #1055 | 2193e0f9175e |  | unread |  |
 | `spec grep` |  |  | y | #1055 | 50c517081e9e | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec import` |  |  | n | #1055 | 3f49677a12c6 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
@@ -770,7 +770,7 @@ section between the markers.
 | `spec ledger` |  |  | y | #1055 | 2b9a2948d456 |  | unread |  |
 | `spec link` |  |  | y | #1055 | 64d9652ebaae |  | unread |  |
 | `spec lint` | check, validate |  | y | #1055 | 83f8d4612d33 |  | unread |  |
-| `spec list` | ls |  | y | #1055 | 87111d411351 |  | unread |  |
+| `spec list` | ls |  | y | #1055 | f0a3f70ab6e4 |  | unread |  |
 | `spec new` | scaffold |  | y | #1055 | a31f12bba517 |  | unread |  |
 | `spec register` | reg |  | y | #1055 | 2f690e3f6081 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec renumber` |  |  | y | #1055 | ee328d4d5820 |  | unread |  |
