@@ -26,7 +26,7 @@ Trust covers the command and the timeout together: changing either asks again (m
 
 - `internal/piihook`: matching, payload parsing, the list cache, the queue. No network and no cobra; the requests are injected.
 - `internal/cmd/team/session_pii.go`: `record-pii-access` (the hook) and `install-pii-hook`.
-- `internal/hostpoller/piihook.go`: the hook's definition, the poller's step, the state for `host status`. It uses the model-report hook's add-only installer (`installToolHook`). A file that runs the hook for only some tools, or more than once, is refused: adding beside it would record calls twice, and the entry is the user's to change.
+- `internal/hostpoller/piihook.go`: the hook's definition, the poller's step, the state for `host status`. It uses the model-report hook's add-only installer (`installToolHook`). A file that runs the hook for only some tools, more than once, or with any setting other than the installed ones (type, timeout, or one more field) is refused, and `host status` does not count it as installed: adding beside it would record calls twice, another timeout can cut the hook short, and the entry is the user's to change.
 
 The installed line ends in `>/dev/null 2>&1 || exit 0`. Exit 2 from a pre-tool hook denies the call in both tools, and exit 2 is also this CLI's usage error, which an older `hadron` gives for a command it does not know, with a message that the redirection discards.
 
