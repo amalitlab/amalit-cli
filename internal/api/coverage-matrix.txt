@@ -534,7 +534,7 @@ reopenCommentThread  command comment resolve
 repairAgentSystemMemory  command agent repair-system-memory
 replaceSubtree  excluded deprecated: @deprecated: Retired (#454): every authorized call refuses with REPLACE_SUBTREE_RETIRED and writes nothing. Use the canonical node write mutations.
 replyToComment  command comment reply
-reportAccountLoginExpiry  gap #3753
+reportAccountLoginExpiry  command team usage collect
 reportContextResetAgentStopped  excluded host-protocol: agent-stop reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no stop is reported
 reportContextResetRelaunchFailed  excluded host-protocol: relaunch-failure reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch failure is reported
 reportContextResetRelaunched  excluded host-protocol: relaunch reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch is reported

@@ -310,6 +310,21 @@ func TestUsageCollectReportFailureNeverFailsTheCollect3753(t *testing.T) {
 	noSecrets(t, s, out, errOut)
 }
 
+// A code that is not a plain server code is never printed.
+func TestUsageCollectReportFailureWithoutAPlainCode3753(t *testing.T) {
+	cfg, _ := loginFixture(t, loginAccount{"acct-a", "claude", loginJSON(lapseMs)})
+	srv, s := newLoginServer(t)
+	s.reportErr["acct-a"] = "odd " + sentinelOther
+	out, errOut, err := runLoginCollect(t, srv, cfg, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(errOut, "acct-a: login expiry not reported (request-failed)") {
+		t.Errorf("stderr: %q", errOut)
+	}
+	noSecrets(t, s, out, errOut)
+}
+
 // A host key may not report: said once, and no further account is tried.
 func TestUsageCollectHostKeyReportsNoExpiryAndSaysSo3753(t *testing.T) {
 	cfg, _ := loginFixture(t, loginAccount{"acct-a", "claude", loginJSON(lapseMs)}, loginAccount{"acct-b", "claude", loginJSON(lapseMs)})
