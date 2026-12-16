@@ -29,7 +29,7 @@ func TestMemorySetMaxRevCountHelpStatesLowerOfTwo(t *testing.T) {
 		t.Fatal("--max-rev-count not found")
 	}
 	for name, text := range map[string]string{"flag usage": flag.Usage, "long help": set.Long} {
-		for _, want := range []string{"platform cap", "lower of the two", "memory get shows only", "own number"} {
+		for _, want := range []string{"platform cap", "lower of the two", "memory get shows only", "own number as set", "can differ", "happen to match"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%s does not say %q:\n%s", name, want, text)
 			}
