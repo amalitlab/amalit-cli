@@ -16,10 +16,10 @@ import (
 
 // The App lifecycle (cli#1917, hadron-server#3774, cor:dmo:050:21; Holger's
 // option A, R4): each command calls exactly one mutation (reinstall falls back to
-// the legacy one on an older server, cli#4026) and reports the
-// RESULTING state in the spec's words. uninstallApp/reinstallApp answer true
-// for a real move and for a repeat alike, so no output claims a transition;
-// a repeat deleteApp is refused (APP_DELETED by id, hadron-server#3975).
+// the legacy one on an older server, cli#4026) and reports the RESULTING state
+// in the spec's words. A real move and a repeat of uninstall or reinstall answer
+// alike, so no output claims a transition; a repeat deleteApp is refused
+// (APP_DELETED by id, hadron-server#3975).
 const (
 	appStateDeleted     = "deleted"
 	appStateUninstalled = "uninstalled"
