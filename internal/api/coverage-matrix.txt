@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 265: 232 command, 9 gap, 24 excluded
+[Query] 267: 232 command, 11 gap, 24 excluded
 accountLogins  gap #3982
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -125,6 +125,7 @@ dashboardWidgetPresetsPage  excluded graphical: saved display settings for a por
 dashboardWidgets  excluded graphical: places portal dashboard widgets on a 12-column grid (position, span, rowSpan)
 dashboardWidgetsPage  excluded graphical: places portal dashboard widgets on a 12-column grid (position, span, rowSpan); the paged spelling of dashboardWidgets, which is excluded for the same reason
 deleteWorkerPreview  command team worker rm
+deletedAppsWithPiiAccessRecord  gap #4082
 deliveryBatches  command team chat inbox
 driveFile  command drive get
 driveFileExport  command drive export
@@ -167,6 +168,7 @@ latestAppRun  command run latest
 marketplaceAgents  command marketplace agents
 marketplaceMemories  command marketplace memories
 marketplaceOrganizations  command marketplace orgs
+matchPaths  gap #3928
 mcpServer  command mcp-server get
 mcpServerTools  command mcp-server tools
 mcpServers  command mcp-server list
@@ -696,7 +698,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 50: 30 gap, 20 excluded
+[Arguments] 52: 32 gap, 20 excluded
 Mutation.createAgent(waitingTaskWeight)  gap #3894
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -708,6 +710,7 @@ Mutation.createAppWithGrantReport(aiModel)  excluded deprecated: legacy shim; ai
 Mutation.createAppWithGrantReport(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(role)  excluded deprecated: @deprecated: Deprecated (#4464): App.role is a constant READER and the role input is accepted and ignored; the field and the input will be removed no earlier than 2026-12-21.
 Mutation.createMemory(draftCorpus)  excluded deprecated: @deprecated: Accepted and ignored.
+Mutation.createMemoryShare(endsAt)  gap #3996
 Mutation.createNode(input.authoredWith.reason)  gap #3980
 Mutation.createReviewNode(input.authoredWith.reason)  gap #3980
 Mutation.createSpecNode(input.authoredWith.reason)  gap #3980
@@ -730,6 +733,7 @@ Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config crea
 Mutation.updateApp(role)  excluded deprecated: the App's own role was removed (cli#2515, ruled in cli#2497); the server still accepts and ignores it until its notice period ends, so the CLI refuses the flag locally (exit 2, cli#2515) and never puts a role on the wire
 Mutation.updateApp(teamDarkWindowSeconds)  gap #3912
 Mutation.updateMemory(orgRef)  excluded not-a-capability: updateMemory accepts only the memory's current organization and refuses any other with USE_TRANSFER_MEMORY_OWNERSHIP; moving a memory is `memory transfer` (transferMemoryOwnership); Proposed class unruled under #1334 (33-row review)
+Mutation.updateMemoryShareRole(endsAt)  gap #3996
 Mutation.updateNode(input.authoredWith.reason)  gap #3980
 Mutation.updateNodeData(authoredWith.reason)  gap #3980
 Mutation.updateNodeProperties(authoredWith.reason)  gap #3980

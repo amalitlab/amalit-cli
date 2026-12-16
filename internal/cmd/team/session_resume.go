@@ -139,7 +139,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 					existing.WorkerName, existing.SessionID)
 			}
 		}
-		lapsedBinding, err = checkExistingBinding(ctx, f, existing)
+		lapsedBinding, err = checkExistingBinding(ctx, f, existing, "")
 		if err != nil {
 			return err
 		}
