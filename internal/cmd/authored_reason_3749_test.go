@@ -13,6 +13,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/hadron-memory/hadron-cli/internal/delivery"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
@@ -175,6 +177,13 @@ func flows3749(t *testing.T) []flow3749 {
 				_, rig := shedServer(t, nil)
 				return rig.server
 			}},
+		{"team session reset-context", []string{"team", "session", "reset-context"}, map[string]int{"CreateNode": 1}, "createNode",
+			func(t *testing.T) *httptest.Server {
+				bindWorktree(t)
+				t.Setenv(team.AgentPIDEnv, "") // not host-run: nothing is signalled
+				_, rig := shedServer(t, nil)
+				return rig.server
+			}},
 	}
 }
 
@@ -269,6 +278,7 @@ func TestClaimRefusedBeforeAnyRequest3749(t *testing.T) {
 		"review create":        {"coding", "review", "create", "x", "-m", codingMem, "--trigger", "a thing changes", "--description", "d"},
 		"agent tasks create":   append([]string{"agent", "tasks", "create"}, roleTaskArgs2990(t)...),
 		"shed":                 {"team", "session", "shed"},
+		"reset-context":        {"team", "session", "reset-context"},
 	}
 	for name, args := range commands {
 		for _, c := range []struct {
@@ -282,7 +292,7 @@ func TestClaimRefusedBeforeAnyRequest3749(t *testing.T) {
 			{"a task and a reason, no revision", "--authored-revision", []string{"--authored-with", "task1", "--authored-reason", reason3749}},
 		} {
 			t.Run(name+"/"+c.name, func(t *testing.T) {
-				if name == "shed" {
+				if name == "shed" || name == "reset-context" {
 					bindWorktree(t)
 				}
 				r := drive3749(t, inner, "", append(append([]string{}, args...), c.flags...)...)
@@ -441,15 +451,43 @@ func TestShedClaim3749(t *testing.T) {
 			t.Errorf("an unsent clear is reported: %q", r.errOut)
 		}
 	})
-	for _, code := range []string{"TASK_USED_REQUIRED", "TASK_USED_NOT_IN_LIST", "TASK_USED_NONE_NEEDS_REASON", "AUTHORING_ATTESTATION_MISSING"} {
-		t.Run(code, func(t *testing.T) {
-			bindWorktree(t)
-			_, rig := shedServer(t, map[string]string{"CreateNode": `{"errors":[{"message":"SERVER PROSE","extensions":{"code":"` + code + `"}}]}`})
-			r := drive3749(t, rig.server, "", "team", "session", "shed")
-			if r.code != 0 || !strings.Contains(r.errOut, "could not be written ("+code+")") || strings.Contains(r.errOut, "SERVER PROSE") {
-				t.Fatalf("exit %d: %q", r.code, r.errOut)
-			}
-		})
+	for _, command := range []string{"shed", "reset-context"} {
+		for _, code := range []string{"TASK_USED_REQUIRED", "TASK_USED_NOT_IN_LIST", "TASK_USED_NONE_NEEDS_REASON", "AUTHORING_ATTESTATION_MISSING"} {
+			t.Run(command+"/"+code, func(t *testing.T) {
+				bindWorktree(t)
+				t.Setenv(team.AgentPIDEnv, "")
+				_, rig := shedServer(t, map[string]string{"CreateNode": `{"errors":[{"message":"SERVER PROSE","extensions":{"code":"` + code + `"}}]}`})
+				r := drive3749(t, rig.server, "", "team", "session", command)
+				if r.code != 0 || !strings.Contains(r.errOut, "could not be written ("+code+")") || strings.Contains(r.errOut, "SERVER PROSE") {
+					t.Fatalf("exit %d: %q", r.code, r.errOut)
+				}
+				// Nothing is handed to the host, so a refused checkpoint resets no one.
+				if _, err := os.Lstat(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile)); !os.IsNotExist(err) {
+					t.Errorf("a refused checkpoint left a relaunch stamp: %v", err)
+				}
+			})
+		}
+	}
+}
+
+// The other authoring refusals keep exit 1 and carry the server's code too.
+func TestOtherClaimRefusalsKeepTheirCode3749(t *testing.T) {
+	for _, code := range []string{"AUTHORING_ATTESTATION_WRONG_TASK", "AUTHORING_ATTESTATION_STALE", "AUTHOR_TASK_BROKEN"} {
+		inner := fakeGraphQL(t, map[string]string{"CreateNode": `{"errors":[{"message":"m","extensions":{"code":"` + code + `","taskAccess":"READABLE","task":"t","taskId":"t1","taskRevision":4}}]}`})
+		r := drive3749(t, inner, "", append([]string{"node", "create", "-m", "acme.com::kb", "--loc", "x", "--name", "X", "--json"}, named3749...)...)
+		if r.code != exitcode.Error || !strings.Contains(r.out, `"serverCode": "`+code+`"`) {
+			t.Errorf("%s: exit %d: %s", code, r.code, r.out)
+		}
+	}
+}
+
+// --template creates nothing, so it refuses a claim flag by name, half pair or not.
+func TestTemplateRefusesTheClaimFlags3749(t *testing.T) {
+	for _, flags := range [][]string{{"--authored-with", "task1"}, named3749, none3749} {
+		run := runRoleTask2990(t, map[string]string{}, append([]string{"--template"}, flags...)...)
+		if exitcode.FromError(run.err) != exitcode.Usage || !strings.Contains(run.err.Error(), "--template prints the template") || !strings.Contains(run.err.Error(), "--authored-with") {
+			t.Errorf("%v: %v", flags, run.err)
+		}
 	}
 }
 
@@ -459,7 +497,7 @@ func TestClaimHelp3749(t *testing.T) {
 	for _, path := range []string{
 		"node create", "node update", "node set-properties", "node merge", "node import", "node authoring-check", "replace text",
 		"spec new", "spec edit", "spec replace", "spec supersede", "spec rescind", "spec extract",
-		"coding preflight create", "coding review create", "agent tasks create", "team session shed",
+		"coding preflight create", "coding review create", "agent tasks create", "team session shed", "team session reset-context",
 	} {
 		t.Run(path, func(t *testing.T) {
 			f, out := testFactory(t)
@@ -481,7 +519,7 @@ func TestClaimHelp3749(t *testing.T) {
 		})
 	}
 	// Outside the list nothing changes.
-	for _, path := range []string{"node move", "node delete", "node get", "edge create", "comment create", "team session reset-context"} {
+	for _, path := range []string{"node move", "node delete", "node get", "edge create", "comment create", "team session take-checkpoint"} {
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
 		root.SetArgs(append(strings.Fields(path), "--help"))

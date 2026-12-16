@@ -17,8 +17,8 @@ func TestServerMessageHidesTheClaimReason3749(t *testing.T) {
 	const reason = "say \"no\" \\ <now>\u2028end"
 	asJS := `"say \"no\" \\ <now>` + "\u2028" + `end"`
 	for name, body := range map[string]string{
-		"an unparsed body": `{"errors":[{"message":"got invalid value { reason: ` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(asJS) + ` }; not defined"}]`,
-		"a plain one":      `got invalid value { reason: ` + asJS + ` }; not defined`,
+		"truncated JSON": `{"errors":[{"message":"got invalid value { reason: ` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(asJS) + ` }; not defined"}]`,
+		"not JSON":       `got invalid value { reason: ` + asJS + ` }; not defined`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
