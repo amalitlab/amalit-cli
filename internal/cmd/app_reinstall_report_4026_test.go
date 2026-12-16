@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
@@ -28,11 +29,13 @@ func reinstall4026(t *testing.T, reply string, extra ...string) (string, []strin
 	t.Helper()
 	out, captured, calls, err := runLifecycleOrdered(t, map[string]string{reinstallOp4026: reply},
 		append([]string{"app", "reinstall", lifecycleID}, extra...)...)
-	if raw, ok := captured[reinstallOp4026]; ok {
-		var vars map[string]any
-		if e := json.Unmarshal(raw, &vars); e != nil || vars["ref"] != lifecycleID {
-			t.Errorf("variables %s, want ref %s", raw, lifecycleID)
-		}
+	raw, ok := captured[reinstallOp4026]
+	if !ok {
+		t.Fatalf("%s was never sent (calls %v, err %v)", reinstallOp4026, calls, err)
+	}
+	var vars map[string]any
+	if e := json.Unmarshal(raw, &vars); e != nil || vars["ref"] != lifecycleID {
+		t.Errorf("variables %s, want ref %s", raw, lifecycleID)
 	}
 	return out, calls, err
 }
@@ -77,8 +80,12 @@ func TestAppReinstall4026ShowsAFilledReport(t *testing.T) {
 
 // An empty report, with the App and without it (a platform admin on a person's
 // App gets app: null): both succeed, keep the caller's ref and say that empty
-// does not mean nothing was written.
+// does not mean nothing was written. The query does not select app, so the CLI
+// decodes the same data either way; if it starts to, cover app: null for real.
 func TestAppReinstall4026EmptyReportAndNullApp(t *testing.T) {
+	if doc := strings.Join(strings.Fields(gen.ReinstallAppWithGrantReport_Operation), " "); strings.Contains(doc, "app {") {
+		t.Errorf("the document now selects app: %s", doc)
+	}
 	for name, app := range map[string]string{"app returned": `{"id":"` + lifecycleID + `"}`, "app null": `null`} {
 		reply := reinstallReply4026(app, reinstallEmpty4026)
 		out, calls, err := reinstall4026(t, reply)
@@ -117,10 +124,10 @@ func TestAppReinstall4026OldServerRunsTheLegacyMutationAndReportsUnavailable(t *
 			t.Fatalf("%v: err %v calls %v", extra, err, calls)
 		}
 		if extra == nil {
-			for _, w := range []string{"is installed", "no report from this server"} {
-				if !strings.Contains(out, w) {
-					t.Errorf("text lacks %q:\n%s", w, out)
-				}
+			want := "✓ App " + lifecycleID + " is installed: the same App, with its id, keys, members and memories.\n" +
+				"grant requests: no report from this server (it predates the grant-request report), so what happened to them is unknown\n"
+			if out != want {
+				t.Errorf("text %q, want %q", out, want)
 			}
 			continue
 		}
@@ -128,6 +135,37 @@ func TestAppReinstall4026OldServerRunsTheLegacyMutationAndReportsUnavailable(t *
 		if got := decode4026(t, out); !reflect.DeepEqual(got, want) {
 			t.Errorf("json %v, want %v", got, want)
 		}
+	}
+}
+
+// cli#4041: a successor that answers without its report (a payload with no
+// report, or no payload at all) still committed the reinstall. The text covers
+// every Agent of the App, not one Agent's install, and says where to look.
+func TestAppReinstall4041MissingReport(t *testing.T) {
+	for name, reply := range map[string]string{
+		"payload without report": `{"data":{"reinstallAppWithGrantReport":{"grantRequests":null}}}`,
+		"null payload":           `{"data":{"reinstallAppWithGrantReport":null}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, calls, err := reinstall4026(t, reply)
+			if err != nil || !reflect.DeepEqual(calls, []string{reinstallOp4026}) {
+				t.Fatalf("err %v calls %v", err, calls)
+			}
+			want := "✓ App " + lifecycleID + " is installed: the same App, with its id, keys, members and memories.\n" +
+				"grant requests: the server sent no report (a contract break, not an empty report) and it cannot be fetched again; " +
+				"check the pending grants of each App concerned with \"hadron team grant app-list <app-ref>\"\n"
+			if out != want {
+				t.Errorf("text %q, want %q", out, want)
+			}
+			out, _, err = reinstall4026(t, reply, "--json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantJSON := map[string]any{"app": lifecycleID, "status": "installed", "grantRequestsStatus": "missing"}
+			if got := decode4026(t, out); !reflect.DeepEqual(got, wantJSON) {
+				t.Errorf("json %v, want %v", got, wantJSON)
+			}
+		})
 	}
 }
 
