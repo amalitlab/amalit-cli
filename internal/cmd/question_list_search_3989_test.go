@@ -146,7 +146,7 @@ func TestQuestionListSearchOnOlderServerRefusesClearly3989(t *testing.T) {
 		return 400, `{"errors":[{"message":"Unknown argument \"search\" on field \"Query.questions\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	})
 	errOut, code := runQuestionList3989(t, s.url, "--log", "l1", "--search", "x")
-	if code == 0 || !strings.Contains(errOut, "--search") || !strings.Contains(strings.ToLower(errOut), "server") {
+	if code != 2 || !strings.Contains(errOut, "--search") || !strings.Contains(strings.ToLower(errOut), "server") {
 		t.Fatalf("want a clear refusal naming --search and the server, got exit %d: %q", code, errOut)
 	}
 }
@@ -164,5 +164,60 @@ func TestQuestionListHelpDescribesSearch3989(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(strings.Fields(help), " "), "5000") {
 		t.Errorf("help must say a scope over 5000 questions is refused however few match")
+	}
+}
+
+// Every other filter must reach QuestionsSearch under the same variable name and
+// value as it reaches Questions: the two calls take eighteen positional arguments
+// with several of the same type, so a transposition would pass a test that sets
+// one filter at a time (blind review of #4000).
+func TestQuestionListSearchCarriesEveryOtherFilter3989(t *testing.T) {
+	filters := []string{
+		"--app", "app-1", "--awaiting-me", "--authorizes", "--answered", "--answered-since", "2026-11-01T00:00:00Z",
+		"--asked-by-me", "--asked-by-worker", "worker-1", "--asked-by-app", "asked-app-1", "--assignee", "user-1",
+		"--unassigned", "--state", "OPEN,STALE", "--tier", "SIGNED", "--priority", "HIGH,URGENT",
+		"--sort", "CODE", "--limit", "5", "--offset", "10",
+	}
+	vars := func(args ...string) map[string]any {
+		s := newQuestionSearchServer3989(t, func(string) (int, string) { return 200, emptyQuestionPage3989 })
+		if errOut, code := runQuestionList3989(t, s.url, args...); code != 0 {
+			t.Fatalf("exit %d: %s", code, errOut)
+		}
+		n, req := s.questionRequests()
+		if n != 1 {
+			t.Fatalf("want one request, got %d", n)
+		}
+		return req.Vars
+	}
+	plain := vars(filters...)
+	searched := vars(append([]string{"--search", "key"}, filters...)...)
+	if len(plain) != 16 {
+		t.Fatalf("the fixture must set every filter: got %d variables: %v", len(plain), plain)
+	}
+	if searched["search"] != "key" {
+		t.Fatalf("search missing: %v", searched)
+	}
+	delete(searched, "search")
+	pj, _ := json.Marshal(plain)
+	sj, _ := json.Marshal(searched)
+	if string(pj) != string(sj) {
+		t.Errorf("filters differ between Questions and QuestionsSearch:\nplain    %s\nsearched %s", pj, sj)
+	}
+}
+
+func TestQuestionListSearchJSONKeepsShapeAndServerTotal3989(t *testing.T) {
+	s := newQuestionSearchServer3989(t, func(string) (int, string) { return 200, emptyQuestionPage3989 })
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"question", "list", "--log", "l1", "--search", "x", "--json", "--server", s.url})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(out.String()), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || string(got["total"]) != "7" || string(got["items"]) != "[]" {
+		t.Errorf("want exactly total 7 and items [], got %s", out.String())
 	}
 }
