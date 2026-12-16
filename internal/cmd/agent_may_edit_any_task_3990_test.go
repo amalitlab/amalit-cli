@@ -464,6 +464,14 @@ func TestAgentMayEditAnyTaskHelp3990(t *testing.T) {
 			t.Errorf("agent %s --help states the same-owner rule, which the server does not enforce yet", verb)
 		}
 	}
+	// #4004 F5: get uses the same phrase and the same four fields.
+	_, got, err := runTeamTask(t, nil, "agent", "get", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if help := squash3605(got); !strings.Contains(help, "may edit any task, that is its title, description, tags and references") || strings.Contains(help, "other workers' tasks") {
+		t.Errorf("agent get --help:\n%s", got)
+	}
 	doc := squash3605(agentic.Doc())
 	i := strings.Index(doc, "`agent create|update --may-edit-any-task[=false]`")
 	if i < 0 {

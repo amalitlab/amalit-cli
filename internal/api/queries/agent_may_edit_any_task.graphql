@@ -98,7 +98,7 @@ mutation UpdateAgentWithMayEditAnyTask(
   $surfaces: [String!]
   # @genqlient(omitempty: true)
   $urn: String
-  # An unset role is omitted and preserved; the shared prompt follows the
+  # An unset role is omitted, which preserves it; an explicit null would clear it.
   # @genqlient(omitempty: true)
   $personaRole: String
   # @genqlient(omitempty: true)
