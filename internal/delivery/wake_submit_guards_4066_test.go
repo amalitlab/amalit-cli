@@ -77,7 +77,7 @@ func TestARefusedSecondEnterHolds4066(t *testing.T) {
 	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt, {ErrCode: "terminal_handle_stale"}}
 	h.show(screen(claudeIdle), unsubmitted(), screen(claudeIdle))
 	h.wantWakeHeld(h.deliverWake(h.wake(tick("tk1", tickAt))))
-	h.wantOneSendThenOneEnter(tickLine)
+	h.wantOneSendThenOneEnter()
 	if len(h.wakeRecords()) != 0 || len(h.wakeServer().acks) != 0 {
 		t.Fatalf("records %+v acks %v, want none", h.wakeRecords(), h.wakeServer().acks)
 	}
@@ -91,7 +91,7 @@ func TestTheNextPassAfterAHeldSecondEnterSendsEnterAlone4066(t *testing.T) {
 	h.orca.receipts = []orcaterm.Receipt{unprovenReceipt}
 	h.show(screen(claudeIdle), unsubmitted())
 	h.wantWakeHeld(h.deliverWake(w))
-	h.wantOneSendThenOneEnter(tickLine)
+	h.wantOneSendThenOneEnter()
 	h.show(unsubmitted(), screen(claudeIdle))
 	if o := h.deliverWake(w); o.Kind != Delivered {
 		t.Fatalf("next pass %+v, want delivered", o)
