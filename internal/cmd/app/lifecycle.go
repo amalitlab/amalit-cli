@@ -15,28 +15,39 @@ import (
 )
 
 // The App lifecycle (cli#1917, hadron-server#3774, cor:dmo:050:21; Holger's
-// option A, R4): each command calls exactly one mutation and reports the
-// RESULTING state in the spec's words. uninstallApp/reinstallApp answer true
-// for a real move and for a repeat alike, so no output claims a transition;
-// a repeat deleteApp is refused (APP_DELETED by id, hadron-server#3975).
+// option A, R4): each command calls exactly one mutation (reinstall falls back to
+// the legacy one on an older server, cli#4026) and reports the RESULTING state
+// in the spec's words. A real move and a repeat of uninstall or reinstall answer
+// alike, so no output claims a transition; a repeat deleteApp is refused
+// (APP_DELETED by id, hadron-server#3975).
 const (
 	appStateDeleted     = "deleted"
 	appStateUninstalled = "uninstalled"
 	appStateInstalled   = "installed"
 )
 
-// appStateDTO is the --json shape of all three: {app, status}.
+// appStateDTO is the --json shape of delete and uninstall: {app, status}.
+// reinstall embeds it beside the install report (reinstallDTO).
 type appStateDTO struct {
 	App    string `json:"app"`
 	Status string `json:"status"`
+}
+
+// reinstallDTO adds the install report's outcome to the state: the only copy of
+// the report (cor:acl:140:01), so it is in --json as well as in the text.
+type reinstallDTO struct {
+	appStateDTO
+	cmdutil.GrantReportOutcome
 }
 
 // lifecycleOptions keeps each command's mutation, confirmation and receipt together.
 type lifecycleOptions struct {
 	confirm func(ref string) error
 	call    func(ctx context.Context, client graphql.Client, ref string) error
-	state   string
-	text    func(ref string) string
+	// report, when set, is what call learned beyond the state (reinstall only).
+	report func() *cmdutil.GrantReportOutcome
+	state  string
+	text   func(ref string) string
 }
 
 // runAppLifecycle canonicalizes the reference without a lookup or preflight.
@@ -59,9 +70,21 @@ func runAppLifecycle(cmd *cobra.Command, f *cmdutil.Factory, raw string, opts li
 	if err := opts.call(cmd.Context(), client, appRef); err != nil {
 		return api.MapErrorKeepingCode(err)
 	}
-	return output.Write(f.IOStreams, f.JSON, appStateDTO{App: appRef, Status: opts.state}, func(w io.Writer) error {
-		_, err := fmt.Fprintln(w, opts.text(appRef))
-		return err
+	state := appStateDTO{App: appRef, Status: opts.state}
+	var dto any = state
+	var report *cmdutil.GrantReportOutcome
+	if opts.report != nil {
+		report = opts.report()
+		dto = reinstallDTO{state, *report}
+	}
+	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+		if _, err := fmt.Fprintln(w, opts.text(appRef)); err != nil {
+			return err
+		}
+		if report == nil {
+			return nil
+		}
+		return cmdutil.WriteGrantReportOutcome(w, *report)
 	})
 }
 
@@ -183,21 +206,57 @@ Name the App by ID, by URN, or as org:slug. A URN names the installed App that
 holds it, else the one uninstalled App that has it; if two or more uninstalled
 Apps have it, name one by ID.
 
-Prints "✓ App <ref> is installed"; --json is {"app": <ref>, "status":
-"installed"}. A repeat on an installed App changes nothing and prints the same.`,
+A reinstall turns the grant requests of import edges published while the App was
+uninstalled into pending grants, and reports what it wrote and skipped. The
+report is filled only for a person acting as themselves who manages the App;
+App keys, runs, impersonated sessions, worker sessions and anyone who does not
+manage it get empty lists, so an empty report does not mean nothing was written.
+The server keeps no copy: the report cannot be fetched again. The pending grants
+are still listed by "hadron team grant app-list <app-ref>".
+
+Prints "✓ App <ref> is installed" and then the report. --json is {"app": <ref>,
+"status": "installed", "grantRequestsStatus": "reported", "grantRequests":
+{"written": [], "alreadyPending": [], "skipped": []}}. A server older than the
+report gives grantRequestsStatus "unavailable", and "missing" means the server
+sent none; neither has grantRequests. A repeat on an installed App changes
+nothing and reports nothing.`,
 		Example: `  hadron app reinstall capp100000000000000000000`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			var outcome cmdutil.GrantReportOutcome
 			return runAppLifecycle(cmd, f, args[0], lifecycleOptions{
 				call: func(ctx context.Context, c graphql.Client, ref string) error {
-					_, err := gen.ReinstallApp(ctx, c, ref)
+					var err error
+					outcome, err = reinstallWithReport(ctx, c, ref)
 					return err
 				},
-				state: appStateInstalled,
+				report: func() *cmdutil.GrantReportOutcome { return &outcome },
+				state:  appStateInstalled,
 				text: func(ref string) string {
 					return fmt.Sprintf("✓ App %s is installed: the same App, with its id, keys, members and memories.", ref)
 				},
 			})
 		},
 	}
+}
+
+// reinstallWithReport runs reinstallAppWithGrantReport, and reinstallApp only
+// when the server does not know the former (nothing has run then).
+func reinstallWithReport(ctx context.Context, c graphql.Client, ref string) (cmdutil.GrantReportOutcome, error) {
+	outcome, _, err := cmdutil.WithGrantReportFallback("reinstallAppWithGrantReport",
+		func() (cmdutil.GrantReportOutcome, error) {
+			resp, err := gen.ReinstallAppWithGrantReport(ctx, c, ref)
+			if err != nil {
+				return cmdutil.GrantReportOutcome{}, err
+			}
+			if resp.ReinstallAppWithGrantReport == nil {
+				return cmdutil.GrantReportOutcome{Status: cmdutil.GrantReportMissing}, nil
+			}
+			return cmdutil.GrantReportFrom(resp.ReinstallAppWithGrantReport.GrantRequests), nil
+		},
+		func() (cmdutil.GrantReportOutcome, error) {
+			_, err := gen.ReinstallApp(ctx, c, ref)
+			return cmdutil.GrantReportUnavailableOutcome(), err
+		})
+	return outcome, err
 }

@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | `app delete` | `rm` | `ConfirmDeletion` ("cannot be undone") | `deleteApp` | `deleted` |
 | `app uninstall` | none | `Confirm` (names read-only + `app reinstall`) | `uninstallApp` | `uninstalled` |
-| `app reinstall` | none | none (restores the same App) | `reinstallApp` | `installed` |
+| `app reinstall` | none | none (restores the same App) | `reinstallAppWithGrantReport` (cli#4026: plus the install report; `reinstallApp` on an older server) | `installed` |
 
 Victor's four FIT conditions (6799896107), and where each is met:
 1. **The spec's words:** the help, text and `status` use deleted/uninstalled/installed.
