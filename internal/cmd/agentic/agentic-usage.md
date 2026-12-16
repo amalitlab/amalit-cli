@@ -5567,7 +5567,8 @@ chat takes when it names neither a memory nor a scope. There is no GROUP value (
 names its host memory at start). `--clear-default-chat-home` removes it (an explicit null on
 the wire, never an empty string); omitted preserves it; both together, any other value
 (including lowercase and empty) and `--clear-default-chat-home=false` are usage errors
-before any request. It is its own request (`SetAgentDefaultChatHome`), sent BEFORE the
+before any request. It is its own request (`SetAgentDefaultChatHome`; with
+`--may-edit-any-task` it rides in that write instead), sent BEFORE the
 other fields, so an older server refuses it (exit 2) with nothing else written; the receipt prints
 `default chat home: X` or `none` (JSON `defaultChatHome`, a string or null, present only on
 such a write). The server refuses a caller who does not manage the Agent. When the home write succeeded and a later request of the same command fails, the command exits with that later error and prints a stderr note that the default chat home was already set.
@@ -5606,6 +5607,23 @@ command is unchanged, so an older server keeps working and rejects only the limi
 write (exit 2). `agent get` shows `open task limit:` the same way (JSON
 `openTaskLimit`, absent and "unknown (server before #5769)" when the server has
 no such field).
+
+`agent create|update --may-edit-any-task[=false]` (cli#3990, hadron-server#5902,
+cor:agt:050:09) lets the Agent's workers edit the title, description, tags and references
+of any task, only in the App the worker works in. An edit that names any other field is
+refused whole (`TASK_NOT_OWNER`, exit 8). It never lets them assign, reassign, cancel, park or
+make ready a task, or set its priority or blockers. Off by default, and not inherited from a
+base Agent. Omitted sends nothing (never null); `=false` is sent as false. Whoever manages the
+Agent sets it, never a worker: from a bound worktree the write carries the worker session and
+the server refuses it (`AGENT_MANAGEMENT_WORKER_SESSION_REFUSED`, exit 8); an unreadable,
+incomplete or other-server binding exits 2 with nothing sent, and a session that is no longer
+live exits 5. Nothing falls back to the person. Without this flag `agent create|update` send no
+session. Every other field passed with it, `--default-chat-home` included, rides in the same
+request, so a refusal changes nothing; `--tasks-index`/`--processes-index` and `--install-into`
+are requests of their own, sent only after it succeeded. The receipt prints `may edit any
+task: true|false` (JSON `mayEditAnyTask`, a bool, present only on such a write). `agent get`
+shows the same line and JSON key, and leaves both out when the server has no such field; such a
+server refuses the write (exit 2) and every other agent command keeps working.
 
 `agent create --uses-tasks[=false] --reset-context-after-task[=false]` (cli#58
 slice 2) set the same two settings at creation. Pass a flag only to choose a
@@ -7214,6 +7232,51 @@ vocabulary and treat a limit stop as incomplete.
   the message names `--adapter` / `$HADRON_INTAKE_ADAPTER` (never a bare
   "unknown flag"). `--assignee` and `--owner` keep their meaning on the
   adapter's `--track` claim. Use `find-untracked --adapter` (above).
+
+## App personal-data access: `app pii` (cli#3979, hadron-server#6321)
+
+An App's managers list the paths and tools that hold personal data; an agent harness's
+hook records each access to one in the App's append-only record (kept 13 months); the
+managers and the security reviewers they name read it. The hook is `team session
+record-pii-access` (cli#3792). The rule is the drafted pii-access-record spec (no corpus
+citation for it yet). Every limit and who may be named is the server's.
+
+```
+hadron app pii list <app-ref> [--json]
+hadron app pii set <app-ref> --file <path>|- [--json]
+hadron app pii reviewers list <app-ref> [--json]
+hadron app pii reviewers set <app-ref> (--user <ref> ... | --none) [--json]
+hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
+```
+
+- **A person's own acts.** Writing the list, naming the reviewers and reading the record
+  are never a worker's, not even when its holder says so. From a worktree bound to a worker
+  session, `set`, `reviewers list`, `reviewers set` and `record` SEND that session and the
+  server refuses it as `APP_NOT_FOUND` (the answer for an App the caller cannot see); the CLI
+  adds a line saying these are a person's own acts, to be run outside the worker's worktree.
+  One request, never retried without the session. A binding that cannot be read, is
+  incomplete or names another server exits 2 before any request. Outside a bound worktree no
+  session is sent and the person acts as themselves. `list` is open to a worker session (the
+  hook matches against it).
+- **`list`** `--json` is `{revision, entries: [{kind: "PATH"|"TOOL", pattern}]}`; an App with no
+  list is revision 0 and `entries: []`.
+- **`set`** replaces the WHOLE list from `--file` (or `-`): one JSON array of
+  `{kind, pattern}`, unknown fields, other kinds, a blank pattern, `null`, `[]` (a list can never be emptied) and trailing data are exit 2 before
+  any request. No expected revision: the last save wins, and stderr says so before the write.
+  A list can be shortened but never emptied. The server's refusals are shown in words, its text
+  kept: `PII_ACCESS_LIST_EMPTY`, `PII_ACCESS_LIST_TOO_LARGE`, `PII_ACCESS_PATTERN_INVALID`.
+  Prints the stored list (same shape as `list`).
+- **`reviewers list|set`** `--json` is `{reviewers: [{userId, name}]}` (`[]` when none). `set`
+  replaces the whole set: `--user` repeated, or `--none` to name nobody (sent as an explicit empty
+  set); naming neither, both, a blank or a repeated person is exit 2. `SECURITY_REVIEWER_NOT_ELIGIBLE`
+  is shown in words; eligibility is the server's rule and follows hadron-server#6737 with no client change.
+- **`record`** reads one page, newest first (`--limit` 1 to 200, omitted: the server's 20; `--after` a previous
+  `endCursor`). `--json` is `{hasMore, endCursor, items: [{id, kind: ACCESS|GAP|LIST_CHANGE|REVIEWERS_CHANGE,
+  recordedAt, actor: {id, kind: PERSON|WORKER, name, erased}, toolName, harness, path, sessionId,
+  listRevision, missedCount, gapFirstAt, gapLastAt, entries, reviewerUserIds}]}` (absent values are `null`). A page is
+  never a complete audit: when `hasMore`, stderr names the `--after` cursor and says a row still being
+  written can land above a cursor, so a complete read starts again from the top.
+- Reading a deleted App's record is not here: a deleted App has no ref these commands take.
 
 ## nodeBatch selected-edge cap (cli#1210)
 

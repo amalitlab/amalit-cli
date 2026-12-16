@@ -383,6 +383,39 @@ func (f *Factory) ResolveWorkerSessionIfBoundForPersonOnly(ctx context.Context, 
 	return f.ResolveWorkerSessionIfBound(ctx, targetApps...)
 }
 
+// PersonOnlyWriteSession resolves this worktree's worker session for a call that is
+// a person's own act (no --as-worker flag), BEFORE any request or prompt, and
+// returns the guard the call makes right before it sends. subject and remedy are the
+// wording of its refusals; boundRecovery is the whole advice after "no write was
+// sent." when the worktree became bound during a prompt. Bound: the guard re-verifies
+// the binding and attaches its session; the resolver does not decide authority, the
+// server does. Unbound (a person acts, with no session): the guard re-checks that the
+// worktree is still unbound, so a binding that appeared during a prompt stops the call
+// instead of a worker's worktree sending as the person. A binding that cannot be read,
+// is incomplete or names another server is an error (exit 2, nothing sent), now or at
+// the guard. Agent-management writes (cli#3623) and `app pii` (cli#3979) share it.
+func PersonOnlyWriteSession(ctx context.Context, f *Factory, subject, remedy, boundRecovery string) (WorkerWriteContext, error) {
+	wctx, err := f.ResolveWorkerSessionIfBoundForPersonOnly(ctx, subject, remedy)
+	if err != nil || wctx != nil {
+		return wctx, err
+	}
+	return func(ctx context.Context, _ ...string) (context.Context, error) {
+		now, err := f.ResolveWorkerSessionIfBoundForPersonOnly(ctx, subject, remedy)
+		if err != nil {
+			return nil, err
+		}
+		// A valid new binding has been through the resolver, which sends
+		// #914's read of that session's end (allowed, Xylon at 25ceb07f), so
+		// this refusal says no WRITE was sent, not that nothing was.
+		if now != nil {
+			return nil, exitcode.Newf(exitcode.Usage,
+				"this worktree became bound to a worker session after %s began as yours; no write was sent. %s",
+				subject, boundRecovery)
+		}
+		return ctx, nil
+	}, nil
+}
+
 // BindingSnapshotOf builds a binding snapshot string; BindingSnapshotSession reads the session id
 // back out of one ("" for the empty, unbound snapshot). One definition, so the writer
 // (team.BindingSnapshot) and a reader that must compare the resolver's actual session with the

@@ -171,6 +171,9 @@ func unstubbedDefault(op string) (string, bool) {
 	// #3564: an unstubbed legacy server has no Agent.openTaskLimit (#5769).
 	case "GetAgentOpenTaskLimit":
 		return missingFieldJSON("openTaskLimit"), true
+	// #3990: an unstubbed legacy server has no Agent.mayEditAnyTask (#5902).
+	case "GetAgentMayEditAnyTask":
+		return missingFieldJSON("mayEditAnyTask"), true
 	// cli#1655 defaults model ONLY the synthetic exact missing-capability
 	// policy. They are not a stock pre-2708 provider (its missing
 	// installMethod/importer produce mixed errors). Modern preview/provenance

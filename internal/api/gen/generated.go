@@ -28882,6 +28882,35 @@ type AppScopeAgentNameResponse struct {
 // GetAgent returns AppScopeAgentNameResponse.Agent, and is useful for accessing the field via an interface.
 func (v *AppScopeAgentNameResponse) GetAgent() *AppScopeAgentNameAgent { return v.Agent }
 
+// AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer includes the requested fields of the GraphQL type AppSecurityReviewer.
+// The GraphQL type's documentation follows.
+//
+// A person the App's managers named to read its personal-data access record.
+type AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer struct {
+	UserId string `json:"userId"`
+	Name   string `json:"name"`
+}
+
+// GetUserId returns AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer.UserId, and is useful for accessing the field via an interface.
+func (v *AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer) GetUserId() string {
+	return v.UserId
+}
+
+// GetName returns AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer.Name, and is useful for accessing the field via an interface.
+func (v *AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer) GetName() string { return v.Name }
+
+// AppSecurityReviewersResponse is returned by AppSecurityReviewers on success.
+type AppSecurityReviewersResponse struct {
+	// The people named to read the App's personal-data access record and still eligible to. For whoever manages the App, as a
+	// person. At most 20.
+	AppSecurityReviewers []*AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer `json:"appSecurityReviewers"`
+}
+
+// GetAppSecurityReviewers returns AppSecurityReviewersResponse.AppSecurityReviewers, and is useful for accessing the field via an interface.
+func (v *AppSecurityReviewersResponse) GetAppSecurityReviewers() []*AppSecurityReviewersAppSecurityReviewersAppSecurityReviewer {
+	return v.AppSecurityReviewers
+}
+
 // #4490: where an App stands for the caller on joining it themselves (joinApp). OPEN: joinApp would accept the caller as the
 // role in AppSelfJoin.role. CLOSED: it would refuse (the App has not opted in, is uninstalled, or has nothing installed).
 // MEMBER: the caller is already a member, whatever the App's policy says.
@@ -45585,6 +45614,303 @@ func (v *CreateAgentWithLifecycleSlugResponse) GetCreateAgent() *CreateAgentWith
 	return v.CreateAgent
 }
 
+// CreateAgentWithMayEditAnyTaskCreateAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type CreateAgentWithMayEditAnyTaskCreateAgent struct {
+	AgentFields `json:"-"`
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
+	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
+	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
+	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	ContextCap *int `json:"contextCap"`
+	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
+	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
+	// other. A higher value lets the matcher assign while the worker holds fewer open tasks than this. It bounds the
+	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
+	// to 100. Set by whoever manages the Agent, like usesTasks.
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+}
+
+// GetLifecycle returns CreateAgentWithMayEditAnyTaskCreateAgent.Lifecycle, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetLifecycle() AgentLifecycle { return v.Lifecycle }
+
+// GetContextCap returns CreateAgentWithMayEditAnyTaskCreateAgent.ContextCap, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetContextCap() *int { return v.ContextCap }
+
+// GetOpenTaskLimit returns CreateAgentWithMayEditAnyTaskCreateAgent.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns CreateAgentWithMayEditAnyTaskCreateAgent.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetMayEditAnyTask() bool { return v.MayEditAnyTask }
+
+// GetId returns CreateAgentWithMayEditAnyTaskCreateAgent.Id, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetId() string { return v.AgentFields.Id }
+
+// GetUrn returns CreateAgentWithMayEditAnyTaskCreateAgent.Urn, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetUrn() string { return v.AgentFields.Urn }
+
+// GetName returns CreateAgentWithMayEditAnyTaskCreateAgent.Name, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetName() string { return v.AgentFields.Name }
+
+// GetDescription returns CreateAgentWithMayEditAnyTaskCreateAgent.Description, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetDescription() *string {
+	return v.AgentFields.Description
+}
+
+// GetType returns CreateAgentWithMayEditAnyTaskCreateAgent.Type, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetType() AgentType { return v.AgentFields.Type }
+
+// GetVisibility returns CreateAgentWithMayEditAnyTaskCreateAgent.Visibility, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetVisibility() AgentVisibility {
+	return v.AgentFields.Visibility
+}
+
+// GetOrganizationId returns CreateAgentWithMayEditAnyTaskCreateAgent.OrganizationId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetOrganizationId() *string {
+	return v.AgentFields.OrganizationId
+}
+
+// GetSurfaces returns CreateAgentWithMayEditAnyTaskCreateAgent.Surfaces, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetSurfaces() []string {
+	return v.AgentFields.Surfaces
+}
+
+// GetSystemMemoryId returns CreateAgentWithMayEditAnyTaskCreateAgent.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetSystemMemoryId() *string {
+	return v.AgentFields.SystemMemoryId
+}
+
+// GetTasksIndexRef returns CreateAgentWithMayEditAnyTaskCreateAgent.TasksIndexRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetTasksIndexRef() *string {
+	return v.AgentFields.TasksIndexRef
+}
+
+// GetProcessesIndexRef returns CreateAgentWithMayEditAnyTaskCreateAgent.ProcessesIndexRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetProcessesIndexRef() *string {
+	return v.AgentFields.ProcessesIndexRef
+}
+
+// GetExtendsAgentId returns CreateAgentWithMayEditAnyTaskCreateAgent.ExtendsAgentId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetExtendsAgentId() *string {
+	return v.AgentFields.ExtendsAgentId
+}
+
+// GetBootPromptRef returns CreateAgentWithMayEditAnyTaskCreateAgent.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetBootPromptRef() *string {
+	return v.AgentFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns CreateAgentWithMayEditAnyTaskCreateAgent.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetBootPromptTargetDeleted() *bool {
+	return v.AgentFields.BootPromptTargetDeleted
+}
+
+// GetAiProvider returns CreateAgentWithMayEditAnyTaskCreateAgent.AiProvider, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetAiProvider() *string {
+	return v.AgentFields.AiProvider
+}
+
+// GetAiModel returns CreateAgentWithMayEditAnyTaskCreateAgent.AiModel, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetAiModel() *string { return v.AgentFields.AiModel }
+
+// GetHasAiApiKey returns CreateAgentWithMayEditAnyTaskCreateAgent.HasAiApiKey, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetHasAiApiKey() bool {
+	return v.AgentFields.HasAiApiKey
+}
+
+// GetPersonaRole returns CreateAgentWithMayEditAnyTaskCreateAgent.PersonaRole, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetPersonaRole() *string {
+	return v.AgentFields.PersonaRole
+}
+
+// GetUsesTasks returns CreateAgentWithMayEditAnyTaskCreateAgent.UsesTasks, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetUsesTasks() bool {
+	return v.AgentFields.UsesTasks
+}
+
+// GetResetContextAfterTask returns CreateAgentWithMayEditAnyTaskCreateAgent.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetResetContextAfterTask() bool {
+	return v.AgentFields.ResetContextAfterTask
+}
+
+// GetListedOnMarketplace returns CreateAgentWithMayEditAnyTaskCreateAgent.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetListedOnMarketplace() bool {
+	return v.AgentFields.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns CreateAgentWithMayEditAnyTaskCreateAgent.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetRegisterDefaults() *AgentFieldsRegisterDefaults {
+	return v.AgentFields.RegisterDefaults
+}
+
+// GetInstallationPolicy returns CreateAgentWithMayEditAnyTaskCreateAgent.InstallationPolicy, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetInstallationPolicy() *AgentFieldsInstallationPolicy {
+	return v.AgentFields.InstallationPolicy
+}
+
+// GetCreatedAt returns CreateAgentWithMayEditAnyTaskCreateAgent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) GetCreatedAt() string {
+	return v.AgentFields.CreatedAt
+}
+
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CreateAgentWithMayEditAnyTaskCreateAgent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CreateAgentWithMayEditAnyTaskCreateAgent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCreateAgentWithMayEditAnyTaskCreateAgent struct {
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+
+	ContextCap *int `json:"contextCap"`
+
+	OpenTaskLimit int `json:"openTaskLimit"`
+
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Description *string `json:"description"`
+
+	Type AgentType `json:"type"`
+
+	Visibility AgentVisibility `json:"visibility"`
+
+	OrganizationId *string `json:"organizationId"`
+
+	Surfaces []string `json:"surfaces"`
+
+	SystemMemoryId *string `json:"systemMemoryId"`
+
+	TasksIndexRef *string `json:"tasksIndexRef"`
+
+	ProcessesIndexRef *string `json:"processesIndexRef"`
+
+	ExtendsAgentId *string `json:"extendsAgentId"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	AiProvider *string `json:"aiProvider"`
+
+	AiModel *string `json:"aiModel"`
+
+	HasAiApiKey bool `json:"hasAiApiKey"`
+
+	PersonaRole *string `json:"personaRole"`
+
+	UsesTasks bool `json:"usesTasks"`
+
+	ResetContextAfterTask bool `json:"resetContextAfterTask"`
+
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+
+	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
+
+	CreatedAt string `json:"createdAt"`
+}
+
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CreateAgentWithMayEditAnyTaskCreateAgent) __premarshalJSON() (*__premarshalCreateAgentWithMayEditAnyTaskCreateAgent, error) {
+	var retval __premarshalCreateAgentWithMayEditAnyTaskCreateAgent
+
+	retval.Lifecycle = v.Lifecycle
+	retval.ContextCap = v.ContextCap
+	retval.OpenTaskLimit = v.OpenTaskLimit
+	retval.MayEditAnyTask = v.MayEditAnyTask
+	retval.Id = v.AgentFields.Id
+	retval.Urn = v.AgentFields.Urn
+	retval.Name = v.AgentFields.Name
+	retval.Description = v.AgentFields.Description
+	retval.Type = v.AgentFields.Type
+	retval.Visibility = v.AgentFields.Visibility
+	retval.OrganizationId = v.AgentFields.OrganizationId
+	retval.Surfaces = v.AgentFields.Surfaces
+	retval.SystemMemoryId = v.AgentFields.SystemMemoryId
+	retval.TasksIndexRef = v.AgentFields.TasksIndexRef
+	retval.ProcessesIndexRef = v.AgentFields.ProcessesIndexRef
+	retval.ExtendsAgentId = v.AgentFields.ExtendsAgentId
+	retval.BootPromptRef = v.AgentFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.AgentFields.BootPromptTargetDeleted
+	retval.AiProvider = v.AgentFields.AiProvider
+	retval.AiModel = v.AgentFields.AiModel
+	retval.HasAiApiKey = v.AgentFields.HasAiApiKey
+	retval.PersonaRole = v.AgentFields.PersonaRole
+	retval.UsesTasks = v.AgentFields.UsesTasks
+	retval.ResetContextAfterTask = v.AgentFields.ResetContextAfterTask
+	retval.ListedOnMarketplace = v.AgentFields.ListedOnMarketplace
+	retval.RegisterDefaults = v.AgentFields.RegisterDefaults
+	retval.InstallationPolicy = v.AgentFields.InstallationPolicy
+	retval.CreatedAt = v.AgentFields.CreatedAt
+	return &retval, nil
+}
+
+// CreateAgentWithMayEditAnyTaskResponse is returned by CreateAgentWithMayEditAnyTask on success.
+type CreateAgentWithMayEditAnyTaskResponse struct {
+	// Create an agent. Provide orgRef to create an ORG-owned agent (requires org
+	// ADMIN); OMIT orgRef to create a USER-OWNED agent owned by the caller — its
+	// URN is rooted on the caller's bare handle (hrn:agent:<handle>:<slug>, grammar
+	// v2 — no @ sigil) and its system memory is user-owned too. Exactly one owner
+	// (org XOR user).
+	//
+	// personaRole is the persona dressing (hrn:node:hadronmemory.com:specs:cor:agt:020:01), the reusable role.
+	// A new Agent has no boot prompt: write its boot:source, compile it and
+	// approve the compiled revision (hrn:node:hadronmemory.com:specs:cor:agt:040:10,
+	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
+	// Worker, cast with castWorker; names never live on agents.
+	//
+	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// systemMemoryRef means none (a system memory is provisioned).
+	CreateAgent *CreateAgentWithMayEditAnyTaskCreateAgent `json:"createAgent"`
+}
+
+// GetCreateAgent returns CreateAgentWithMayEditAnyTaskResponse.CreateAgent, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithMayEditAnyTaskResponse) GetCreateAgent() *CreateAgentWithMayEditAnyTaskCreateAgent {
+	return v.CreateAgent
+}
+
 // CreateAgentWithOpenTaskLimitCreateAgent includes the requested fields of the GraphQL type Agent.
 // The GraphQL type's documentation follows.
 //
@@ -59930,6 +60256,39 @@ type GetAgentLifecycleResponse struct {
 
 // GetAgent returns GetAgentLifecycleResponse.Agent, and is useful for accessing the field via an interface.
 func (v *GetAgentLifecycleResponse) GetAgent() *GetAgentLifecycleAgent { return v.Agent }
+
+// GetAgentMayEditAnyTaskAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type GetAgentMayEditAnyTaskAgent struct {
+	Id string `json:"id"`
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+}
+
+// GetId returns GetAgentMayEditAnyTaskAgent.Id, and is useful for accessing the field via an interface.
+func (v *GetAgentMayEditAnyTaskAgent) GetId() string { return v.Id }
+
+// GetMayEditAnyTask returns GetAgentMayEditAnyTaskAgent.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *GetAgentMayEditAnyTaskAgent) GetMayEditAnyTask() bool { return v.MayEditAnyTask }
+
+// GetAgentMayEditAnyTaskResponse is returned by GetAgentMayEditAnyTask on success.
+type GetAgentMayEditAnyTaskResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *GetAgentMayEditAnyTaskAgent `json:"agent"`
+}
+
+// GetAgent returns GetAgentMayEditAnyTaskResponse.Agent, and is useful for accessing the field via an interface.
+func (v *GetAgentMayEditAnyTaskResponse) GetAgent() *GetAgentMayEditAnyTaskAgent { return v.Agent }
 
 // GetAgentOpenTaskLimitAgent includes the requested fields of the GraphQL type Agent.
 // The GraphQL type's documentation follows.
@@ -86425,6 +86784,18 @@ type PasskeyRevokeUrlServerInfo struct {
 // GetPasskeyRevokeUrl returns PasskeyRevokeUrlServerInfo.PasskeyRevokeUrl, and is useful for accessing the field via an interface.
 func (v *PasskeyRevokeUrlServerInfo) GetPasskeyRevokeUrl() string { return v.PasskeyRevokeUrl }
 
+type PiiAccessActorKind string
+
+const (
+	PiiAccessActorKindPerson PiiAccessActorKind = "PERSON"
+	PiiAccessActorKindWorker PiiAccessActorKind = "WORKER"
+)
+
+var AllPiiAccessActorKind = []PiiAccessActorKind{
+	PiiAccessActorKindPerson,
+	PiiAccessActorKindWorker,
+}
+
 // One entry for an App's personal-data access record. It carries no actor and no time (the server sets both), no outcome, and
 // never content: no file text, no tool argument beyond the path, no prompt. A field that is too long is refused, never cut.
 type PiiAccessEntryInput struct {
@@ -86488,6 +86859,18 @@ var AllPiiAccessEntryKind = []PiiAccessEntryKind{
 	PiiAccessEntryKindGap,
 }
 
+type PiiAccessListEntryInput struct {
+	Kind PiiAccessListEntryKind `json:"kind"`
+	// At most 1024 characters for PATH, 128 for TOOL. Stored as given.
+	Pattern string `json:"pattern"`
+}
+
+// GetKind returns PiiAccessListEntryInput.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessListEntryInput) GetKind() PiiAccessListEntryKind { return v.Kind }
+
+// GetPattern returns PiiAccessListEntryInput.Pattern, and is useful for accessing the field via an interface.
+func (v *PiiAccessListEntryInput) GetPattern() string { return v.Pattern }
+
 // What an entry of an App's personal-data list watches: a path pattern or one tool.
 type PiiAccessListEntryKind string
 
@@ -86501,6 +86884,201 @@ const (
 var AllPiiAccessListEntryKind = []PiiAccessListEntryKind{
 	PiiAccessListEntryKindPath,
 	PiiAccessListEntryKindTool,
+}
+
+type PiiAccessRecordKind string
+
+const (
+	PiiAccessRecordKindAccess PiiAccessRecordKind = "ACCESS"
+	PiiAccessRecordKindGap    PiiAccessRecordKind = "GAP"
+	// The App's list was replaced. entries holds the whole new list.
+	PiiAccessRecordKindListChange PiiAccessRecordKind = "LIST_CHANGE"
+	// The App's security reviewers were replaced. reviewerUserIds holds the whole new set.
+	PiiAccessRecordKindReviewersChange PiiAccessRecordKind = "REVIEWERS_CHANGE"
+)
+
+var AllPiiAccessRecordKind = []PiiAccessRecordKind{
+	PiiAccessRecordKindAccess,
+	PiiAccessRecordKindGap,
+	PiiAccessRecordKindListChange,
+	PiiAccessRecordKindReviewersChange,
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage includes the requested fields of the GraphQL type PiiAccessRecordsPage.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage struct {
+	// Whether older rows remain past this page.
+	HasMore bool `json:"hasMore"`
+	// Pass as after for the next page. Null on an empty page.
+	EndCursor *string                                                                     `json:"endCursor"`
+	Items     []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord `json:"items"`
+}
+
+// GetHasMore returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage.HasMore, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage) GetHasMore() bool { return v.HasMore }
+
+// GetEndCursor returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage.EndCursor, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage) GetEndCursor() *string {
+	return v.EndCursor
+}
+
+// GetItems returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage.Items, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage) GetItems() []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord {
+	return v.Items
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord includes the requested fields of the GraphQL type PiiAccessRecord.
+// The GraphQL type's documentation follows.
+//
+// One row of an App's personal-data access record. Never changed, and deleted 13 months after recordedAt.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord struct {
+	Id         string                                                                                       `json:"id"`
+	Kind       PiiAccessRecordKind                                                                          `json:"kind"`
+	RecordedAt string                                                                                       `json:"recordedAt"`
+	Actor      *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor `json:"actor"`
+	ToolName   *string                                                                                      `json:"toolName"`
+	Harness    *string                                                                                      `json:"harness"`
+	Path       *string                                                                                      `json:"path"`
+	// The worker session, when the actor is a worker.
+	SessionId       *string                                                                                              `json:"sessionId"`
+	ListRevision    *int                                                                                                 `json:"listRevision"`
+	MissedCount     *int                                                                                                 `json:"missedCount"`
+	GapFirstAt      *string                                                                                              `json:"gapFirstAt"`
+	GapLastAt       *string                                                                                              `json:"gapLastAt"`
+	Entries         []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry `json:"entries"`
+	ReviewerUserIds []string                                                                                             `json:"reviewerUserIds"`
+}
+
+// GetId returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Id, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetId() string {
+	return v.Id
+}
+
+// GetKind returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetKind() PiiAccessRecordKind {
+	return v.Kind
+}
+
+// GetRecordedAt returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.RecordedAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetRecordedAt() string {
+	return v.RecordedAt
+}
+
+// GetActor returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Actor, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetActor() *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor {
+	return v.Actor
+}
+
+// GetToolName returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.ToolName, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetToolName() *string {
+	return v.ToolName
+}
+
+// GetHarness returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Harness, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetHarness() *string {
+	return v.Harness
+}
+
+// GetPath returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Path, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetPath() *string {
+	return v.Path
+}
+
+// GetSessionId returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.SessionId, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetSessionId() *string {
+	return v.SessionId
+}
+
+// GetListRevision returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.ListRevision, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetListRevision() *int {
+	return v.ListRevision
+}
+
+// GetMissedCount returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.MissedCount, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetMissedCount() *int {
+	return v.MissedCount
+}
+
+// GetGapFirstAt returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.GapFirstAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetGapFirstAt() *string {
+	return v.GapFirstAt
+}
+
+// GetGapLastAt returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.GapLastAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetGapLastAt() *string {
+	return v.GapLastAt
+}
+
+// GetEntries returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.Entries, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetEntries() []*PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry {
+	return v.Entries
+}
+
+// GetReviewerUserIds returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord.ReviewerUserIds, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecord) GetReviewerUserIds() []string {
+	return v.ReviewerUserIds
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor includes the requested fields of the GraphQL type PiiAccessActor.
+// The GraphQL type's documentation follows.
+//
+// Who a record names. An account or worker that no longer exists keeps its id and shows no name.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor struct {
+	Id     string             `json:"id"`
+	Kind   PiiAccessActorKind `json:"kind"`
+	Name   *string            `json:"name"`
+	Erased bool               `json:"erased"`
+}
+
+// GetId returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Id, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetId() string {
+	return v.Id
+}
+
+// GetKind returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetKind() PiiAccessActorKind {
+	return v.Kind
+}
+
+// GetName returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Name, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetName() *string {
+	return v.Name
+}
+
+// GetErased returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor.Erased, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordActorPiiAccessActor) GetErased() bool {
+	return v.Erased
+}
+
+// PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry includes the requested fields of the GraphQL type PiiAccessListEntry.
+type PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry struct {
+	Kind    PiiAccessListEntryKind `json:"kind"`
+	Pattern string                 `json:"pattern"`
+}
+
+// GetKind returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry) GetKind() PiiAccessListEntryKind {
+	return v.Kind
+}
+
+// GetPattern returns PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry.Pattern, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPageItemsPiiAccessRecordEntriesPiiAccessListEntry) GetPattern() string {
+	return v.Pattern
+}
+
+// PiiAccessRecordsResponse is returned by PiiAccessRecords on success.
+type PiiAccessRecordsResponse struct {
+	// An App's personal-data access record, newest first. For whoever manages the App and its named security reviewers, each as
+	// a person; never a worker session, an App key, a run or an impersonated session, and not a person merely because the record
+	// names them. Everyone else gets APP_NOT_FOUND. Default 20, at most 200; pass endCursor as after for the next page.
+	// An append still being written while the pages are read can land above a cursor already passed, and the later pages then
+	// leave it out, like one written after the read began. So a complete audit starts again from the top, and the newest entry
+	// seen is not a mark that everything before it has been read.
+	PiiAccessRecords *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage `json:"piiAccessRecords"`
+}
+
+// GetPiiAccessRecords returns PiiAccessRecordsResponse.PiiAccessRecords, and is useful for accessing the field via an interface.
+func (v *PiiAccessRecordsResponse) GetPiiAccessRecords() *PiiAccessRecordsPiiAccessRecordsPiiAccessRecordsPage {
+	return v.PiiAccessRecords
 }
 
 // PlanNodeMovePlanNodeMoveNodeMovePlan includes the requested fields of the GraphQL type NodeMovePlan.
@@ -106763,6 +107341,59 @@ func (v *SetAppModelGroupSetAppModelGroup) GetPatterns() []string { return v.Pat
 // GetUpdatedAt returns SetAppModelGroupSetAppModelGroup.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *SetAppModelGroupSetAppModelGroup) GetUpdatedAt() string { return v.UpdatedAt }
 
+// SetAppPiiAccessListResponse is returned by SetAppPiiAccessList on success.
+type SetAppPiiAccessListResponse struct {
+	// Replace the whole list of personal-data paths and tools the App watches. For whoever manages the App, as a person; anyone
+	// else gets APP_NOT_FOUND. From 1 to 200 entries, 32768 characters of patterns together: PII_ACCESS_LIST_EMPTY,
+	// PII_ACCESS_LIST_TOO_LARGE, or PII_ACCESS_PATTERN_INVALID for an entry that is not in the pattern syntax. Each replace moves
+	// the revision and is itself a row of the record.
+	SetAppPiiAccessList *SetAppPiiAccessListSetAppPiiAccessList `json:"setAppPiiAccessList"`
+}
+
+// GetSetAppPiiAccessList returns SetAppPiiAccessListResponse.SetAppPiiAccessList, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListResponse) GetSetAppPiiAccessList() *SetAppPiiAccessListSetAppPiiAccessList {
+	return v.SetAppPiiAccessList
+}
+
+// SetAppPiiAccessListSetAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
+// The GraphQL type's documentation follows.
+//
+// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// and no entries, and its hooks record nothing.
+type SetAppPiiAccessListSetAppPiiAccessList struct {
+	AppId string `json:"appId"`
+	// Goes up by one with each replace. An access entry names the revision it matched under.
+	Revision int                                                                `json:"revision"`
+	Entries  []*SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry `json:"entries"`
+}
+
+// GetAppId returns SetAppPiiAccessListSetAppPiiAccessList.AppId, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessList) GetAppId() string { return v.AppId }
+
+// GetRevision returns SetAppPiiAccessListSetAppPiiAccessList.Revision, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessList) GetRevision() int { return v.Revision }
+
+// GetEntries returns SetAppPiiAccessListSetAppPiiAccessList.Entries, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessList) GetEntries() []*SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry {
+	return v.Entries
+}
+
+// SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry includes the requested fields of the GraphQL type PiiAccessListEntry.
+type SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry struct {
+	Kind    PiiAccessListEntryKind `json:"kind"`
+	Pattern string                 `json:"pattern"`
+}
+
+// GetKind returns SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry.Kind, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry) GetKind() PiiAccessListEntryKind {
+	return v.Kind
+}
+
+// GetPattern returns SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry.Pattern, and is useful for accessing the field via an interface.
+func (v *SetAppPiiAccessListSetAppPiiAccessListEntriesPiiAccessListEntry) GetPattern() string {
+	return v.Pattern
+}
+
 // SetAppPropertiesInstructedResponse is returned by SetAppPropertiesInstructed on success.
 type SetAppPropertiesInstructedResponse struct {
 	// #3125 S1 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20) — replace the App's properties with this JSON object; null
@@ -106888,6 +107519,39 @@ func (v *SetAppPropertiesSetAppPropertiesApp) GetPropertiesRevision() *int {
 
 // GetProperties returns SetAppPropertiesSetAppPropertiesApp.Properties, and is useful for accessing the field via an interface.
 func (v *SetAppPropertiesSetAppPropertiesApp) GetProperties() *json.RawMessage { return v.Properties }
+
+// SetAppSecurityReviewersResponse is returned by SetAppSecurityReviewers on success.
+type SetAppSecurityReviewersResponse struct {
+	// Replace the whole set of people who may read the App's personal-data access record besides its managers; an empty set
+	// names nobody. For whoever manages the App, as a person; anyone else gets APP_NOT_FOUND. At most 20, each a member of the
+	// App's organization, or the owner of a person-owned App (SECURITY_REVIEWER_NOT_ELIGIBLE). Each replace is itself a row of
+	// the record.
+	SetAppSecurityReviewers []*SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer `json:"setAppSecurityReviewers"`
+}
+
+// GetSetAppSecurityReviewers returns SetAppSecurityReviewersResponse.SetAppSecurityReviewers, and is useful for accessing the field via an interface.
+func (v *SetAppSecurityReviewersResponse) GetSetAppSecurityReviewers() []*SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer {
+	return v.SetAppSecurityReviewers
+}
+
+// SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer includes the requested fields of the GraphQL type AppSecurityReviewer.
+// The GraphQL type's documentation follows.
+//
+// A person the App's managers named to read its personal-data access record.
+type SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer struct {
+	UserId string `json:"userId"`
+	Name   string `json:"name"`
+}
+
+// GetUserId returns SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer.UserId, and is useful for accessing the field via an interface.
+func (v *SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer) GetUserId() string {
+	return v.UserId
+}
+
+// GetName returns SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer.Name, and is useful for accessing the field via an interface.
+func (v *SetAppSecurityReviewersSetAppSecurityReviewersAppSecurityReviewer) GetName() string {
+	return v.Name
+}
 
 // SetAppSweepModeResponse is returned by SetAppSweepMode on success.
 type SetAppSweepModeResponse struct {
@@ -133186,6 +133850,307 @@ func (v *UpdateAgentWithLifecycleUpdateAgent) __premarshalJSON() (*__premarshalU
 	return &retval, nil
 }
 
+// UpdateAgentWithMayEditAnyTaskResponse is returned by UpdateAgentWithMayEditAnyTask on success.
+type UpdateAgentWithMayEditAnyTaskResponse struct {
+	// Update an Agent.
+	//
+	// urn renames the slug (org-owned agents only). personaRole is normalized
+	// (explicit null or blank clears, omitted preserves). Worker castings
+	// referencing this agent are unaffected —
+	// the named identity lives on the Worker.
+	//
+	// Accepts the entity's ID or URN.
+	UpdateAgent *UpdateAgentWithMayEditAnyTaskUpdateAgent `json:"updateAgent"`
+}
+
+// GetUpdateAgent returns UpdateAgentWithMayEditAnyTaskResponse.UpdateAgent, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskResponse) GetUpdateAgent() *UpdateAgentWithMayEditAnyTaskUpdateAgent {
+	return v.UpdateAgent
+}
+
+// UpdateAgentWithMayEditAnyTaskUpdateAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type UpdateAgentWithMayEditAnyTaskUpdateAgent struct {
+	AgentFields `json:"-"`
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
+	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
+	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
+	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	ContextCap *int `json:"contextCap"`
+	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
+	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
+	// other. A higher value lets the matcher assign while the worker holds fewer open tasks than this. It bounds the
+	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
+	// to 100. Set by whoever manages the Agent, like usesTasks.
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+	// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01): the home a chat takes when startChat names neither memoryRef nor scope. Null (the default) keeps the behaviour from before this field existed. Set by whoever manages the Agent (hrn:node:hadronmemory.com:specs:cor:dmo:050:13), like usesTasks.
+	DefaultChatHome *ChatHome `json:"defaultChatHome"`
+}
+
+// GetLifecycle returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Lifecycle, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetLifecycle() AgentLifecycle { return v.Lifecycle }
+
+// GetContextCap returns UpdateAgentWithMayEditAnyTaskUpdateAgent.ContextCap, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetContextCap() *int { return v.ContextCap }
+
+// GetOpenTaskLimit returns UpdateAgentWithMayEditAnyTaskUpdateAgent.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns UpdateAgentWithMayEditAnyTaskUpdateAgent.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetMayEditAnyTask() bool { return v.MayEditAnyTask }
+
+// GetDefaultChatHome returns UpdateAgentWithMayEditAnyTaskUpdateAgent.DefaultChatHome, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetDefaultChatHome() *ChatHome {
+	return v.DefaultChatHome
+}
+
+// GetId returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Id, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetId() string { return v.AgentFields.Id }
+
+// GetUrn returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Urn, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetUrn() string { return v.AgentFields.Urn }
+
+// GetName returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Name, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetName() string { return v.AgentFields.Name }
+
+// GetDescription returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Description, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetDescription() *string {
+	return v.AgentFields.Description
+}
+
+// GetType returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Type, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetType() AgentType { return v.AgentFields.Type }
+
+// GetVisibility returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Visibility, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetVisibility() AgentVisibility {
+	return v.AgentFields.Visibility
+}
+
+// GetOrganizationId returns UpdateAgentWithMayEditAnyTaskUpdateAgent.OrganizationId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetOrganizationId() *string {
+	return v.AgentFields.OrganizationId
+}
+
+// GetSurfaces returns UpdateAgentWithMayEditAnyTaskUpdateAgent.Surfaces, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetSurfaces() []string {
+	return v.AgentFields.Surfaces
+}
+
+// GetSystemMemoryId returns UpdateAgentWithMayEditAnyTaskUpdateAgent.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetSystemMemoryId() *string {
+	return v.AgentFields.SystemMemoryId
+}
+
+// GetTasksIndexRef returns UpdateAgentWithMayEditAnyTaskUpdateAgent.TasksIndexRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetTasksIndexRef() *string {
+	return v.AgentFields.TasksIndexRef
+}
+
+// GetProcessesIndexRef returns UpdateAgentWithMayEditAnyTaskUpdateAgent.ProcessesIndexRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetProcessesIndexRef() *string {
+	return v.AgentFields.ProcessesIndexRef
+}
+
+// GetExtendsAgentId returns UpdateAgentWithMayEditAnyTaskUpdateAgent.ExtendsAgentId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetExtendsAgentId() *string {
+	return v.AgentFields.ExtendsAgentId
+}
+
+// GetBootPromptRef returns UpdateAgentWithMayEditAnyTaskUpdateAgent.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetBootPromptRef() *string {
+	return v.AgentFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns UpdateAgentWithMayEditAnyTaskUpdateAgent.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetBootPromptTargetDeleted() *bool {
+	return v.AgentFields.BootPromptTargetDeleted
+}
+
+// GetAiProvider returns UpdateAgentWithMayEditAnyTaskUpdateAgent.AiProvider, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetAiProvider() *string {
+	return v.AgentFields.AiProvider
+}
+
+// GetAiModel returns UpdateAgentWithMayEditAnyTaskUpdateAgent.AiModel, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetAiModel() *string { return v.AgentFields.AiModel }
+
+// GetHasAiApiKey returns UpdateAgentWithMayEditAnyTaskUpdateAgent.HasAiApiKey, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetHasAiApiKey() bool {
+	return v.AgentFields.HasAiApiKey
+}
+
+// GetPersonaRole returns UpdateAgentWithMayEditAnyTaskUpdateAgent.PersonaRole, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetPersonaRole() *string {
+	return v.AgentFields.PersonaRole
+}
+
+// GetUsesTasks returns UpdateAgentWithMayEditAnyTaskUpdateAgent.UsesTasks, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetUsesTasks() bool {
+	return v.AgentFields.UsesTasks
+}
+
+// GetResetContextAfterTask returns UpdateAgentWithMayEditAnyTaskUpdateAgent.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetResetContextAfterTask() bool {
+	return v.AgentFields.ResetContextAfterTask
+}
+
+// GetListedOnMarketplace returns UpdateAgentWithMayEditAnyTaskUpdateAgent.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetListedOnMarketplace() bool {
+	return v.AgentFields.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns UpdateAgentWithMayEditAnyTaskUpdateAgent.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetRegisterDefaults() *AgentFieldsRegisterDefaults {
+	return v.AgentFields.RegisterDefaults
+}
+
+// GetInstallationPolicy returns UpdateAgentWithMayEditAnyTaskUpdateAgent.InstallationPolicy, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetInstallationPolicy() *AgentFieldsInstallationPolicy {
+	return v.AgentFields.InstallationPolicy
+}
+
+// GetCreatedAt returns UpdateAgentWithMayEditAnyTaskUpdateAgent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) GetCreatedAt() string {
+	return v.AgentFields.CreatedAt
+}
+
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*UpdateAgentWithMayEditAnyTaskUpdateAgent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.UpdateAgentWithMayEditAnyTaskUpdateAgent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalUpdateAgentWithMayEditAnyTaskUpdateAgent struct {
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+
+	ContextCap *int `json:"contextCap"`
+
+	OpenTaskLimit int `json:"openTaskLimit"`
+
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+
+	DefaultChatHome *ChatHome `json:"defaultChatHome"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Description *string `json:"description"`
+
+	Type AgentType `json:"type"`
+
+	Visibility AgentVisibility `json:"visibility"`
+
+	OrganizationId *string `json:"organizationId"`
+
+	Surfaces []string `json:"surfaces"`
+
+	SystemMemoryId *string `json:"systemMemoryId"`
+
+	TasksIndexRef *string `json:"tasksIndexRef"`
+
+	ProcessesIndexRef *string `json:"processesIndexRef"`
+
+	ExtendsAgentId *string `json:"extendsAgentId"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	AiProvider *string `json:"aiProvider"`
+
+	AiModel *string `json:"aiModel"`
+
+	HasAiApiKey bool `json:"hasAiApiKey"`
+
+	PersonaRole *string `json:"personaRole"`
+
+	UsesTasks bool `json:"usesTasks"`
+
+	ResetContextAfterTask bool `json:"resetContextAfterTask"`
+
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+
+	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
+
+	CreatedAt string `json:"createdAt"`
+}
+
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *UpdateAgentWithMayEditAnyTaskUpdateAgent) __premarshalJSON() (*__premarshalUpdateAgentWithMayEditAnyTaskUpdateAgent, error) {
+	var retval __premarshalUpdateAgentWithMayEditAnyTaskUpdateAgent
+
+	retval.Lifecycle = v.Lifecycle
+	retval.ContextCap = v.ContextCap
+	retval.OpenTaskLimit = v.OpenTaskLimit
+	retval.MayEditAnyTask = v.MayEditAnyTask
+	retval.DefaultChatHome = v.DefaultChatHome
+	retval.Id = v.AgentFields.Id
+	retval.Urn = v.AgentFields.Urn
+	retval.Name = v.AgentFields.Name
+	retval.Description = v.AgentFields.Description
+	retval.Type = v.AgentFields.Type
+	retval.Visibility = v.AgentFields.Visibility
+	retval.OrganizationId = v.AgentFields.OrganizationId
+	retval.Surfaces = v.AgentFields.Surfaces
+	retval.SystemMemoryId = v.AgentFields.SystemMemoryId
+	retval.TasksIndexRef = v.AgentFields.TasksIndexRef
+	retval.ProcessesIndexRef = v.AgentFields.ProcessesIndexRef
+	retval.ExtendsAgentId = v.AgentFields.ExtendsAgentId
+	retval.BootPromptRef = v.AgentFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.AgentFields.BootPromptTargetDeleted
+	retval.AiProvider = v.AgentFields.AiProvider
+	retval.AiModel = v.AgentFields.AiModel
+	retval.HasAiApiKey = v.AgentFields.HasAiApiKey
+	retval.PersonaRole = v.AgentFields.PersonaRole
+	retval.UsesTasks = v.AgentFields.UsesTasks
+	retval.ResetContextAfterTask = v.AgentFields.ResetContextAfterTask
+	retval.ListedOnMarketplace = v.AgentFields.ListedOnMarketplace
+	retval.RegisterDefaults = v.AgentFields.RegisterDefaults
+	retval.InstallationPolicy = v.AgentFields.InstallationPolicy
+	retval.CreatedAt = v.AgentFields.CreatedAt
+	return &retval, nil
+}
+
 // UpdateAgentWithOpenTaskLimitResponse is returned by UpdateAgentWithOpenTaskLimit on success.
 type UpdateAgentWithOpenTaskLimitResponse struct {
 	// Update an Agent.
@@ -147563,6 +148528,14 @@ type __AppScopeAgentNameInput struct {
 // GetRef returns __AppScopeAgentNameInput.Ref, and is useful for accessing the field via an interface.
 func (v *__AppScopeAgentNameInput) GetRef() string { return v.Ref }
 
+// __AppSecurityReviewersInput is used internally by genqlient
+type __AppSecurityReviewersInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AppSecurityReviewersInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AppSecurityReviewersInput) GetAppRef() string { return v.AppRef }
+
 // __ApplyAgentTickerTemplatesInput is used internally by genqlient
 type __ApplyAgentTickerTemplatesInput struct {
 	WorkerRef string `json:"workerRef"`
@@ -149402,6 +150375,78 @@ func (v *__CreateAgentWithLifecycleSlugInput) GetUsesTasks() *bool { return v.Us
 func (v *__CreateAgentWithLifecycleSlugInput) GetResetContextAfterTask() *bool {
 	return v.ResetContextAfterTask
 }
+
+// __CreateAgentWithMayEditAnyTaskInput is used internally by genqlient
+type __CreateAgentWithMayEditAnyTaskInput struct {
+	Name                  string                    `json:"name"`
+	Slug                  *string                   `json:"slug,omitempty"`
+	Lifecycle             *AgentLifecycle           `json:"lifecycle,omitempty"`
+	OrgRef                *string                   `json:"orgRef,omitempty"`
+	Description           *string                   `json:"description,omitempty"`
+	AgentType             *AgentType                `json:"agentType,omitempty"`
+	Visibility            *AgentVisibility          `json:"visibility,omitempty"`
+	SystemMemoryRef       *string                   `json:"systemMemoryRef,omitempty"`
+	Surfaces              []string                  `json:"surfaces,omitempty"`
+	PersonaRole           *string                   `json:"personaRole,omitempty"`
+	MemberRoles           []string                  `json:"memberRoles,omitempty"`
+	UsesTasks             *bool                     `json:"usesTasks,omitempty"`
+	ResetContextAfterTask *bool                     `json:"resetContextAfterTask,omitempty"`
+	ContextCap            *gqltypes.ContextCapInput `json:"contextCap,omitempty"`
+	OpenTaskLimit         *int                      `json:"openTaskLimit,omitempty"`
+	MayEditAnyTask        *bool                     `json:"mayEditAnyTask,omitempty"`
+}
+
+// GetName returns __CreateAgentWithMayEditAnyTaskInput.Name, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetName() string { return v.Name }
+
+// GetSlug returns __CreateAgentWithMayEditAnyTaskInput.Slug, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetSlug() *string { return v.Slug }
+
+// GetLifecycle returns __CreateAgentWithMayEditAnyTaskInput.Lifecycle, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetLifecycle() *AgentLifecycle { return v.Lifecycle }
+
+// GetOrgRef returns __CreateAgentWithMayEditAnyTaskInput.OrgRef, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetOrgRef() *string { return v.OrgRef }
+
+// GetDescription returns __CreateAgentWithMayEditAnyTaskInput.Description, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetDescription() *string { return v.Description }
+
+// GetAgentType returns __CreateAgentWithMayEditAnyTaskInput.AgentType, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetAgentType() *AgentType { return v.AgentType }
+
+// GetVisibility returns __CreateAgentWithMayEditAnyTaskInput.Visibility, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetVisibility() *AgentVisibility { return v.Visibility }
+
+// GetSystemMemoryRef returns __CreateAgentWithMayEditAnyTaskInput.SystemMemoryRef, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetSystemMemoryRef() *string { return v.SystemMemoryRef }
+
+// GetSurfaces returns __CreateAgentWithMayEditAnyTaskInput.Surfaces, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetSurfaces() []string { return v.Surfaces }
+
+// GetPersonaRole returns __CreateAgentWithMayEditAnyTaskInput.PersonaRole, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetPersonaRole() *string { return v.PersonaRole }
+
+// GetMemberRoles returns __CreateAgentWithMayEditAnyTaskInput.MemberRoles, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetMemberRoles() []string { return v.MemberRoles }
+
+// GetUsesTasks returns __CreateAgentWithMayEditAnyTaskInput.UsesTasks, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetUsesTasks() *bool { return v.UsesTasks }
+
+// GetResetContextAfterTask returns __CreateAgentWithMayEditAnyTaskInput.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetResetContextAfterTask() *bool {
+	return v.ResetContextAfterTask
+}
+
+// GetContextCap returns __CreateAgentWithMayEditAnyTaskInput.ContextCap, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetContextCap() *gqltypes.ContextCapInput {
+	return v.ContextCap
+}
+
+// GetOpenTaskLimit returns __CreateAgentWithMayEditAnyTaskInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns __CreateAgentWithMayEditAnyTaskInput.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithMayEditAnyTaskInput) GetMayEditAnyTask() *bool { return v.MayEditAnyTask }
 
 // __CreateAgentWithOpenTaskLimitInput is used internally by genqlient
 type __CreateAgentWithOpenTaskLimitInput struct {
@@ -152189,6 +153234,14 @@ type __GetAgentLifecycleInput struct {
 // GetRef returns __GetAgentLifecycleInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetAgentLifecycleInput) GetRef() string { return v.Ref }
 
+// __GetAgentMayEditAnyTaskInput is used internally by genqlient
+type __GetAgentMayEditAnyTaskInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetAgentMayEditAnyTaskInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetAgentMayEditAnyTaskInput) GetRef() string { return v.Ref }
+
 // __GetAgentOpenTaskLimitInput is used internally by genqlient
 type __GetAgentOpenTaskLimitInput struct {
 	Ref string `json:"ref"`
@@ -154433,6 +155486,22 @@ func (v *__PRWithdrawInstructedInput) GetReceipt() *string { return v.Receipt }
 // GetInstruction returns __PRWithdrawInstructedInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__PRWithdrawInstructedInput) GetInstruction() *ActInstructionInput { return v.Instruction }
 
+// __PiiAccessRecordsInput is used internally by genqlient
+type __PiiAccessRecordsInput struct {
+	AppRef string  `json:"appRef"`
+	After  *string `json:"after,omitempty"`
+	Limit  *int    `json:"limit,omitempty"`
+}
+
+// GetAppRef returns __PiiAccessRecordsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__PiiAccessRecordsInput) GetAppRef() string { return v.AppRef }
+
+// GetAfter returns __PiiAccessRecordsInput.After, and is useful for accessing the field via an interface.
+func (v *__PiiAccessRecordsInput) GetAfter() *string { return v.After }
+
+// GetLimit returns __PiiAccessRecordsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__PiiAccessRecordsInput) GetLimit() *int { return v.Limit }
+
 // __PlanNodeMoveInput is used internally by genqlient
 type __PlanNodeMoveInput struct {
 	SourceRef       string  `json:"sourceRef"`
@@ -156305,6 +157374,18 @@ func (v *__SetAppModelGroupInstructedInput) GetInstruction() *ActInstructionInpu
 	return v.Instruction
 }
 
+// __SetAppPiiAccessListInput is used internally by genqlient
+type __SetAppPiiAccessListInput struct {
+	AppRef  string                     `json:"appRef"`
+	Entries []*PiiAccessListEntryInput `json:"entries,omitempty"`
+}
+
+// GetAppRef returns __SetAppPiiAccessListInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__SetAppPiiAccessListInput) GetAppRef() string { return v.AppRef }
+
+// GetEntries returns __SetAppPiiAccessListInput.Entries, and is useful for accessing the field via an interface.
+func (v *__SetAppPiiAccessListInput) GetEntries() []*PiiAccessListEntryInput { return v.Entries }
+
 // __SetAppPropertiesInput is used internally by genqlient
 type __SetAppPropertiesInput struct {
 	AppRef           string           `json:"appRef"`
@@ -156342,6 +157423,18 @@ func (v *__SetAppPropertiesInstructedInput) GetExpectedRevision() *int { return 
 func (v *__SetAppPropertiesInstructedInput) GetInstruction() *ActInstructionInput {
 	return v.Instruction
 }
+
+// __SetAppSecurityReviewersInput is used internally by genqlient
+type __SetAppSecurityReviewersInput struct {
+	AppRef   string   `json:"appRef"`
+	UserRefs []string `json:"userRefs"`
+}
+
+// GetAppRef returns __SetAppSecurityReviewersInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__SetAppSecurityReviewersInput) GetAppRef() string { return v.AppRef }
+
+// GetUserRefs returns __SetAppSecurityReviewersInput.UserRefs, and is useful for accessing the field via an interface.
+func (v *__SetAppSecurityReviewersInput) GetUserRefs() []string { return v.UserRefs }
 
 // __SetAppSweepModeInput is used internally by genqlient
 type __SetAppSweepModeInput struct {
@@ -158989,6 +160082,96 @@ func (v *__UpdateAgentWithLifecycleInput) GetListedOnMarketplace() *bool {
 // GetRegisterDefaults returns __UpdateAgentWithLifecycleInput.RegisterDefaults, and is useful for accessing the field via an interface.
 func (v *__UpdateAgentWithLifecycleInput) GetRegisterDefaults() *gqltypes.RegisterDefaultsInput {
 	return v.RegisterDefaults
+}
+
+// __UpdateAgentWithMayEditAnyTaskInput is used internally by genqlient
+type __UpdateAgentWithMayEditAnyTaskInput struct {
+	Ref                   string                          `json:"ref"`
+	Lifecycle             *AgentLifecycle                 `json:"lifecycle,omitempty"`
+	Name                  *string                         `json:"name,omitempty"`
+	Description           *string                         `json:"description,omitempty"`
+	AgentType             *AgentType                      `json:"agentType,omitempty"`
+	Visibility            *AgentVisibility                `json:"visibility,omitempty"`
+	SystemMemoryRef       *string                         `json:"systemMemoryRef,omitempty"`
+	Surfaces              []string                        `json:"surfaces,omitempty"`
+	Urn                   *string                         `json:"urn,omitempty"`
+	PersonaRole           *string                         `json:"personaRole,omitempty"`
+	UsesTasks             *bool                           `json:"usesTasks,omitempty"`
+	ResetContextAfterTask *bool                           `json:"resetContextAfterTask,omitempty"`
+	MemberRoles           []string                        `json:"memberRoles,omitempty"`
+	ListedOnMarketplace   *bool                           `json:"listedOnMarketplace,omitempty"`
+	RegisterDefaults      *gqltypes.RegisterDefaultsInput `json:"registerDefaults,omitempty"`
+	ContextCap            *gqltypes.ContextCapInput       `json:"contextCap,omitempty"`
+	OpenTaskLimit         *int                            `json:"openTaskLimit,omitempty"`
+	MayEditAnyTask        *bool                           `json:"mayEditAnyTask,omitempty"`
+	DefaultChatHome       *gqltypes.ChatHomeInput         `json:"defaultChatHome,omitempty"`
+}
+
+// GetRef returns __UpdateAgentWithMayEditAnyTaskInput.Ref, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetRef() string { return v.Ref }
+
+// GetLifecycle returns __UpdateAgentWithMayEditAnyTaskInput.Lifecycle, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetLifecycle() *AgentLifecycle { return v.Lifecycle }
+
+// GetName returns __UpdateAgentWithMayEditAnyTaskInput.Name, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetName() *string { return v.Name }
+
+// GetDescription returns __UpdateAgentWithMayEditAnyTaskInput.Description, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetDescription() *string { return v.Description }
+
+// GetAgentType returns __UpdateAgentWithMayEditAnyTaskInput.AgentType, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetAgentType() *AgentType { return v.AgentType }
+
+// GetVisibility returns __UpdateAgentWithMayEditAnyTaskInput.Visibility, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetVisibility() *AgentVisibility { return v.Visibility }
+
+// GetSystemMemoryRef returns __UpdateAgentWithMayEditAnyTaskInput.SystemMemoryRef, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetSystemMemoryRef() *string { return v.SystemMemoryRef }
+
+// GetSurfaces returns __UpdateAgentWithMayEditAnyTaskInput.Surfaces, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetSurfaces() []string { return v.Surfaces }
+
+// GetUrn returns __UpdateAgentWithMayEditAnyTaskInput.Urn, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetUrn() *string { return v.Urn }
+
+// GetPersonaRole returns __UpdateAgentWithMayEditAnyTaskInput.PersonaRole, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetPersonaRole() *string { return v.PersonaRole }
+
+// GetUsesTasks returns __UpdateAgentWithMayEditAnyTaskInput.UsesTasks, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetUsesTasks() *bool { return v.UsesTasks }
+
+// GetResetContextAfterTask returns __UpdateAgentWithMayEditAnyTaskInput.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetResetContextAfterTask() *bool {
+	return v.ResetContextAfterTask
+}
+
+// GetMemberRoles returns __UpdateAgentWithMayEditAnyTaskInput.MemberRoles, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetMemberRoles() []string { return v.MemberRoles }
+
+// GetListedOnMarketplace returns __UpdateAgentWithMayEditAnyTaskInput.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetListedOnMarketplace() *bool {
+	return v.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns __UpdateAgentWithMayEditAnyTaskInput.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetRegisterDefaults() *gqltypes.RegisterDefaultsInput {
+	return v.RegisterDefaults
+}
+
+// GetContextCap returns __UpdateAgentWithMayEditAnyTaskInput.ContextCap, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetContextCap() *gqltypes.ContextCapInput {
+	return v.ContextCap
+}
+
+// GetOpenTaskLimit returns __UpdateAgentWithMayEditAnyTaskInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns __UpdateAgentWithMayEditAnyTaskInput.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetMayEditAnyTask() *bool { return v.MayEditAnyTask }
+
+// GetDefaultChatHome returns __UpdateAgentWithMayEditAnyTaskInput.DefaultChatHome, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithMayEditAnyTaskInput) GetDefaultChatHome() *gqltypes.ChatHomeInput {
+	return v.DefaultChatHome
 }
 
 // __UpdateAgentWithOpenTaskLimitInput is used internally by genqlient
@@ -171508,6 +172691,41 @@ func AppScopeAgentName(
 	return data_, err_
 }
 
+// The query executed by AppSecurityReviewers.
+const AppSecurityReviewers_Operation = `
+query AppSecurityReviewers ($appRef: ID!) {
+	appSecurityReviewers(appRef: $appRef) {
+		userId
+		name
+	}
+}
+`
+
+func AppSecurityReviewers(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AppSecurityReviewersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AppSecurityReviewers",
+		Query:  AppSecurityReviewers_Operation,
+		Variables: &__AppSecurityReviewersInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AppSecurityReviewersResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by ApplyAgentTickerTemplates.
 const ApplyAgentTickerTemplates_Operation = `
 mutation ApplyAgentTickerTemplates ($workerRef: String!) {
@@ -177291,6 +178509,104 @@ func CreateAgentWithLifecycleSlug(
 	}
 
 	data_ = &CreateAgentWithLifecycleSlugResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by CreateAgentWithMayEditAnyTask.
+const CreateAgentWithMayEditAnyTask_Operation = `
+mutation CreateAgentWithMayEditAnyTask ($name: String!, $slug: String, $lifecycle: AgentLifecycle, $orgRef: ID, $description: String, $agentType: AgentType, $visibility: AgentVisibility, $systemMemoryRef: ID, $surfaces: [String!], $personaRole: String, $memberRoles: [String!], $usesTasks: Boolean, $resetContextAfterTask: Boolean, $contextCap: Int, $openTaskLimit: Int, $mayEditAnyTask: Boolean) {
+	createAgent(contextCap: $contextCap, openTaskLimit: $openTaskLimit, mayEditAnyTask: $mayEditAnyTask, name: $name, slug: $slug, lifecycle: $lifecycle, orgRef: $orgRef, description: $description, type: $agentType, visibility: $visibility, systemMemoryRef: $systemMemoryRef, surfaces: $surfaces, personaRole: $personaRole, memberRoles: $memberRoles, usesTasks: $usesTasks, resetContextAfterTask: $resetContextAfterTask) {
+		... AgentFields
+		lifecycle
+		contextCap
+		openTaskLimit
+		mayEditAnyTask
+	}
+}
+fragment AgentFields on Agent {
+	id
+	urn
+	name
+	description
+	type
+	visibility
+	organizationId
+	surfaces
+	systemMemoryId
+	tasksIndexRef
+	processesIndexRef
+	extendsAgentId
+	bootPromptRef
+	bootPromptTargetDeleted
+	aiProvider
+	aiModel
+	hasAiApiKey
+	personaRole
+	usesTasks
+	resetContextAfterTask
+	listedOnMarketplace
+	registerDefaults {
+		mentionOnly
+	}
+	installationPolicy {
+		memberRoles
+	}
+	createdAt
+}
+`
+
+func CreateAgentWithMayEditAnyTask(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	name string,
+	slug *string,
+	lifecycle *AgentLifecycle,
+	orgRef *string,
+	description *string,
+	agentType *AgentType,
+	visibility *AgentVisibility,
+	systemMemoryRef *string,
+	surfaces []string,
+	personaRole *string,
+	memberRoles []string,
+	usesTasks *bool,
+	resetContextAfterTask *bool,
+	contextCap *gqltypes.ContextCapInput,
+	openTaskLimit *int,
+	mayEditAnyTask *bool,
+) (data_ *CreateAgentWithMayEditAnyTaskResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CreateAgentWithMayEditAnyTask",
+		Query:  CreateAgentWithMayEditAnyTask_Operation,
+		Variables: &__CreateAgentWithMayEditAnyTaskInput{
+			Name:                  name,
+			Slug:                  slug,
+			Lifecycle:             lifecycle,
+			OrgRef:                orgRef,
+			Description:           description,
+			AgentType:             agentType,
+			Visibility:            visibility,
+			SystemMemoryRef:       systemMemoryRef,
+			Surfaces:              surfaces,
+			PersonaRole:           personaRole,
+			MemberRoles:           memberRoles,
+			UsesTasks:             usesTasks,
+			ResetContextAfterTask: resetContextAfterTask,
+			ContextCap:            contextCap,
+			OpenTaskLimit:         openTaskLimit,
+			MayEditAnyTask:        mayEditAnyTask,
+		},
+	}
+
+	data_ = &CreateAgentWithMayEditAnyTaskResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -184655,6 +185971,43 @@ func GetAgentLifecycle(
 	}
 
 	data_ = &GetAgentLifecycleResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetAgentMayEditAnyTask.
+const GetAgentMayEditAnyTask_Operation = `
+query GetAgentMayEditAnyTask ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		mayEditAnyTask
+	}
+}
+`
+
+// agent get's read of the setting: its own document, like GetAgentOpenTaskLimit, so a
+// server without the field rejects only this one and get still answers.
+func GetAgentMayEditAnyTask(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetAgentMayEditAnyTaskResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetAgentMayEditAnyTask",
+		Query:  GetAgentMayEditAnyTask_Operation,
+		Variables: &__GetAgentMayEditAnyTaskInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetAgentMayEditAnyTaskResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -194832,6 +196185,71 @@ func PasskeyRevokeUrl(
 	return data_, err_
 }
 
+// The query executed by PiiAccessRecords.
+const PiiAccessRecords_Operation = `
+query PiiAccessRecords ($appRef: ID!, $after: String, $limit: Int) {
+	piiAccessRecords(appRef: $appRef, after: $after, limit: $limit) {
+		hasMore
+		endCursor
+		items {
+			id
+			kind
+			recordedAt
+			actor {
+				id
+				kind
+				name
+				erased
+			}
+			toolName
+			harness
+			path
+			sessionId
+			listRevision
+			missedCount
+			gapFirstAt
+			gapLastAt
+			entries {
+				kind
+				pattern
+			}
+			reviewerUserIds
+		}
+	}
+}
+`
+
+// An omitted page argument is absent, never null: the server reads absence as
+// "the default page" and the first page.
+func PiiAccessRecords(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	after *string,
+	limit *int,
+) (data_ *PiiAccessRecordsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PiiAccessRecords",
+		Query:  PiiAccessRecords_Operation,
+		Variables: &__PiiAccessRecordsInput{
+			AppRef: appRef,
+			After:  after,
+			Limit:  limit,
+		},
+	}
+
+	data_ = &PiiAccessRecordsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by PlanNodeMove.
 const PlanNodeMove_Operation = `
 mutation PlanNodeMove ($sourceRef: ID!, $targetUrn: String, $targetMemoryRef: ID, $limit: Int) {
@@ -202262,6 +203680,47 @@ func SetAppModelGroupInstructed(
 	return data_, err_
 }
 
+// The mutation executed by SetAppPiiAccessList.
+const SetAppPiiAccessList_Operation = `
+mutation SetAppPiiAccessList ($appRef: ID!, $entries: [PiiAccessListEntryInput!]!) {
+	setAppPiiAccessList(appRef: $appRef, entries: $entries) {
+		appId
+		revision
+		entries {
+			kind
+			pattern
+		}
+	}
+}
+`
+
+func SetAppPiiAccessList(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	entries []*PiiAccessListEntryInput,
+) (data_ *SetAppPiiAccessListResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppPiiAccessList",
+		Query:  SetAppPiiAccessList_Operation,
+		Variables: &__SetAppPiiAccessListInput{
+			AppRef:  appRef,
+			Entries: entries,
+		},
+	}
+
+	data_ = &SetAppPiiAccessListResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by SetAppProperties.
 const SetAppProperties_Operation = `
 mutation SetAppProperties ($appRef: String!, $properties: JSON, $expectedRevision: Int) {
@@ -202339,6 +203798,43 @@ func SetAppPropertiesInstructed(
 	}
 
 	data_ = &SetAppPropertiesInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetAppSecurityReviewers.
+const SetAppSecurityReviewers_Operation = `
+mutation SetAppSecurityReviewers ($appRef: ID!, $userRefs: [ID!]!) {
+	setAppSecurityReviewers(appRef: $appRef, userRefs: $userRefs) {
+		userId
+		name
+	}
+}
+`
+
+func SetAppSecurityReviewers(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	userRefs []string,
+) (data_ *SetAppSecurityReviewersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppSecurityReviewers",
+		Query:  SetAppSecurityReviewers_Operation,
+		Variables: &__SetAppSecurityReviewersInput{
+			AppRef:   appRef,
+			UserRefs: userRefs,
+		},
+	}
+
+	data_ = &SetAppSecurityReviewersResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -211489,6 +212985,111 @@ func UpdateAgentWithLifecycle(
 	}
 
 	data_ = &UpdateAgentWithLifecycleResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by UpdateAgentWithMayEditAnyTask.
+const UpdateAgentWithMayEditAnyTask_Operation = `
+mutation UpdateAgentWithMayEditAnyTask ($ref: ID!, $lifecycle: AgentLifecycle, $name: String, $description: String, $agentType: AgentType, $visibility: AgentVisibility, $systemMemoryRef: ID, $surfaces: [String!], $urn: String, $personaRole: String, $usesTasks: Boolean, $resetContextAfterTask: Boolean, $memberRoles: [String!], $listedOnMarketplace: Boolean, $registerDefaults: RegisterDefaultsInput, $contextCap: Int, $openTaskLimit: Int, $mayEditAnyTask: Boolean, $defaultChatHome: ChatHome) {
+	updateAgent(contextCap: $contextCap, openTaskLimit: $openTaskLimit, mayEditAnyTask: $mayEditAnyTask, defaultChatHome: $defaultChatHome, ref: $ref, lifecycle: $lifecycle, name: $name, description: $description, type: $agentType, visibility: $visibility, systemMemoryRef: $systemMemoryRef, surfaces: $surfaces, urn: $urn, personaRole: $personaRole, usesTasks: $usesTasks, resetContextAfterTask: $resetContextAfterTask, memberRoles: $memberRoles, listedOnMarketplace: $listedOnMarketplace, registerDefaults: $registerDefaults) {
+		... AgentFields
+		lifecycle
+		contextCap
+		openTaskLimit
+		mayEditAnyTask
+		defaultChatHome
+	}
+}
+fragment AgentFields on Agent {
+	id
+	urn
+	name
+	description
+	type
+	visibility
+	organizationId
+	surfaces
+	systemMemoryId
+	tasksIndexRef
+	processesIndexRef
+	extendsAgentId
+	bootPromptRef
+	bootPromptTargetDeleted
+	aiProvider
+	aiModel
+	hasAiApiKey
+	personaRole
+	usesTasks
+	resetContextAfterTask
+	listedOnMarketplace
+	registerDefaults {
+		mentionOnly
+	}
+	installationPolicy {
+		memberRoles
+	}
+	createdAt
+}
+`
+
+func UpdateAgentWithMayEditAnyTask(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	lifecycle *AgentLifecycle,
+	name *string,
+	description *string,
+	agentType *AgentType,
+	visibility *AgentVisibility,
+	systemMemoryRef *string,
+	surfaces []string,
+	urn *string,
+	personaRole *string,
+	usesTasks *bool,
+	resetContextAfterTask *bool,
+	memberRoles []string,
+	listedOnMarketplace *bool,
+	registerDefaults *gqltypes.RegisterDefaultsInput,
+	contextCap *gqltypes.ContextCapInput,
+	openTaskLimit *int,
+	mayEditAnyTask *bool,
+	defaultChatHome *gqltypes.ChatHomeInput,
+) (data_ *UpdateAgentWithMayEditAnyTaskResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UpdateAgentWithMayEditAnyTask",
+		Query:  UpdateAgentWithMayEditAnyTask_Operation,
+		Variables: &__UpdateAgentWithMayEditAnyTaskInput{
+			Ref:                   ref,
+			Lifecycle:             lifecycle,
+			Name:                  name,
+			Description:           description,
+			AgentType:             agentType,
+			Visibility:            visibility,
+			SystemMemoryRef:       systemMemoryRef,
+			Surfaces:              surfaces,
+			Urn:                   urn,
+			PersonaRole:           personaRole,
+			UsesTasks:             usesTasks,
+			ResetContextAfterTask: resetContextAfterTask,
+			MemberRoles:           memberRoles,
+			ListedOnMarketplace:   listedOnMarketplace,
+			RegisterDefaults:      registerDefaults,
+			ContextCap:            contextCap,
+			OpenTaskLimit:         openTaskLimit,
+			MayEditAnyTask:        mayEditAnyTask,
+			DefaultChatHome:       defaultChatHome,
+		},
+	}
+
+	data_ = &UpdateAgentWithMayEditAnyTaskResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
