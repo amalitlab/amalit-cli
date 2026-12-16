@@ -867,10 +867,11 @@ func IsFrameworkValidationOnlyFor(err error, names ...string) bool {
 // server answers one field with an error and the rest of the response is
 // intact, so a caller that can stand that field missing may carry on with the
 // data; an error anywhere else, or one with no path, is still the operation's
-// failure (hadron-cli#4022).
+// failure (hadron-cli#4022). An empty path names no field and matches nothing
+// (hadron-cli#4045).
 func IsErrorOnlyAtOrUnder(err error, path ...string) bool {
 	list := graphQLErrors(err)
-	if len(list) == 0 {
+	if len(path) == 0 || len(list) == 0 {
 		return false
 	}
 	for _, e := range list {
@@ -2046,6 +2047,13 @@ func codeForExtension(code string) int {
 	case strings.HasSuffix(code, "_AMBIGUOUS") || strings.HasSuffix(code, "_NOT_INSTALLED") ||
 		strings.HasSuffix(code, "_TOO_LARGE") || strings.HasSuffix(code, "_REQUIRED"):
 		return exitcode.Usage
+	// The cast's and the rename's name rules (cli#3920): a reserved name is the
+	// caller's argument, a name too close to another worker's is a state
+	// conflict like WORKER_NAME_TAKEN.
+	case code == "WORKER_NAME_RESERVED" || code == "WORKER_NAME_RESERVED_TEAM_PREFIX":
+		return exitcode.Usage
+	case code == "WORKER_NAME_CONFUSABLE":
+		return exitcode.Conflict
 	// Invalid reporting inputs must be changed by the caller.
 	case code == "WORKER_REPORTS_TO_SELF" || code == "WORKER_REPORTS_TO_CYCLE" || code == "WORKER_REPORTS_TO_OTHER_APP":
 		return exitcode.Usage

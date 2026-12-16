@@ -30324,13 +30324,18 @@ func (v *AppKeyScopesFieldsScopesAppKeyScope) GetGrantedBy() string { return v.G
 //
 // #2213 — one page of an App's live keys.
 type AppKeysMetadataAppKeysPageAppKeyPage struct {
-	HasMore bool                       `json:"hasMore"`
-	Total   int                        `json:"total"`
-	Items   []*AppKeysMetadataRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                    `json:"nextCursor"`
+	Total      int                        `json:"total"`
+	Items      []*AppKeysMetadataRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysMetadataAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysMetadataAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysMetadataAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30343,13 +30348,18 @@ func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetItems() []*AppKeysMetadataRows
 //
 // #2213 — one page of an App's live keys.
 type AppKeysMetadataInstructedAppKeysPageAppKeyPage struct {
-	HasMore bool                       `json:"hasMore"`
-	Total   int                        `json:"total"`
-	Items   []*AppKeysMetadataRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                    `json:"nextCursor"`
+	Total      int                        `json:"total"`
+	Items      []*AppKeysMetadataRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysMetadataInstructedAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataInstructedAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysMetadataInstructedAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysMetadataInstructedAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysMetadataInstructedAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataInstructedAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30432,13 +30442,18 @@ func (v *AppKeysMetadataRows1595) GetRevokedAt() *string { return v.RevokedAt }
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesAppKeysPageAppKeyPage struct {
-	HasMore bool                     `json:"hasMore"`
-	Total   int                      `json:"total"`
-	Items   []*AppKeysScopesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                  `json:"nextCursor"`
+	Total      int                      `json:"total"`
+	Items      []*AppKeysScopesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysScopesAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30451,13 +30466,18 @@ func (v *AppKeysScopesAppKeysPageAppKeyPage) GetItems() []*AppKeysScopesRows1595
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesHostUsesAppKeysPageAppKeyPage struct {
-	HasMore bool                             `json:"hasMore"`
-	Total   int                              `json:"total"`
-	Items   []*AppKeysScopesHostUsesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                          `json:"nextCursor"`
+	Total      int                              `json:"total"`
+	Items      []*AppKeysScopesHostUsesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesHostUsesAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesHostUsesAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysScopesHostUsesAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30472,13 +30492,20 @@ func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetItems() []*AppKeysScopes
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage struct {
-	HasMore bool                             `json:"hasMore"`
-	Total   int                              `json:"total"`
-	Items   []*AppKeysScopesHostUsesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                          `json:"nextCursor"`
+	Total      int                              `json:"total"`
+	Items      []*AppKeysScopesHostUsesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage) GetNextCursor() *string {
+	return v.NextCursor
+}
 
 // GetTotal returns AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30667,13 +30694,18 @@ func (v *AppKeysScopesHostUsesRows1595ScopesAppKeyScope) GetGrantedBy() string {
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesInstructedAppKeysPageAppKeyPage struct {
-	HasMore bool                     `json:"hasMore"`
-	Total   int                      `json:"total"`
-	Items   []*AppKeysScopesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                  `json:"nextCursor"`
+	Total      int                      `json:"total"`
+	Items      []*AppKeysScopesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesInstructedAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesInstructedAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesInstructedAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesInstructedAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysScopesInstructedAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesInstructedAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -83185,13 +83217,18 @@ func (v *MySecretReadClientsResponse) GetMySecretReadClients() []*MySecretReadCl
 //
 // #2213 — one page of the caller's own user API keys.
 type MyUserApiKeysMyUserApiKeysPageUserApiKeyPage struct {
-	HasMore bool                                                           `json:"hasMore"`
-	Total   int                                                            `json:"total"`
-	Items   []*MyUserApiKeysMyUserApiKeysPageUserApiKeyPageItemsUserApiKey `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                                                        `json:"nextCursor"`
+	Total      int                                                            `json:"total"`
+	Items      []*MyUserApiKeysMyUserApiKeysPageUserApiKeyPageItemsUserApiKey `json:"items"`
 }
 
 // GetHasMore returns MyUserApiKeysMyUserApiKeysPageUserApiKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *MyUserApiKeysMyUserApiKeysPageUserApiKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns MyUserApiKeysMyUserApiKeysPageUserApiKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *MyUserApiKeysMyUserApiKeysPageUserApiKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns MyUserApiKeysMyUserApiKeysPageUserApiKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *MyUserApiKeysMyUserApiKeysPageUserApiKeyPage) GetTotal() int { return v.Total }
@@ -99660,6 +99697,536 @@ type RemoveOrgMemberResponse struct {
 // GetRemoveOrgMember returns RemoveOrgMemberResponse.RemoveOrgMember, and is useful for accessing the field via an interface.
 func (v *RemoveOrgMemberResponse) GetRemoveOrgMember() bool { return v.RemoveOrgMember }
 
+// RenameWorkerInstructedRenameWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type RenameWorkerInstructedRenameWorker struct {
+	WorkerFields `json:"-"`
+}
+
+// GetId returns RenameWorkerInstructedRenameWorker.Id, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetId() string { return v.WorkerFields.Id }
+
+// GetUrn returns RenameWorkerInstructedRenameWorker.Urn, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetUrn() *string { return v.WorkerFields.Urn }
+
+// GetPortalUrl returns RenameWorkerInstructedRenameWorker.PortalUrl, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetPortalUrl() *string { return v.WorkerFields.PortalUrl }
+
+// GetSlug returns RenameWorkerInstructedRenameWorker.Slug, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetSlug() string { return v.WorkerFields.Slug }
+
+// GetAppId returns RenameWorkerInstructedRenameWorker.AppId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetAppId() string { return v.WorkerFields.AppId }
+
+// GetAgentId returns RenameWorkerInstructedRenameWorker.AgentId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetAgentId() string { return v.WorkerFields.AgentId }
+
+// GetName returns RenameWorkerInstructedRenameWorker.Name, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetName() string { return v.WorkerFields.Name }
+
+// GetReportsTo returns RenameWorkerInstructedRenameWorker.ReportsTo, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
+	return v.WorkerFields.ReportsTo
+}
+
+// GetReportsToRetired returns RenameWorkerInstructedRenameWorker.ReportsToRetired, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetReportsToRetired() bool {
+	return v.WorkerFields.ReportsToRetired
+}
+
+// GetTeamPlacement returns RenameWorkerInstructedRenameWorker.TeamPlacement, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetTeamPlacement() *WorkerTeamPlacement {
+	return v.WorkerFields.TeamPlacement
+}
+
+// GetRole returns RenameWorkerInstructedRenameWorker.Role, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRole() *string { return v.WorkerFields.Role }
+
+// GetPrompt returns RenameWorkerInstructedRenameWorker.Prompt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetPrompt() *string { return v.WorkerFields.Prompt }
+
+// GetSignature returns RenameWorkerInstructedRenameWorker.Signature, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetSignature() *string { return v.WorkerFields.Signature }
+
+// GetTrailer returns RenameWorkerInstructedRenameWorker.Trailer, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetTrailer() *string { return v.WorkerFields.Trailer }
+
+// GetBootPromptRef returns RenameWorkerInstructedRenameWorker.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetBootPromptRef() *string {
+	return v.WorkerFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns RenameWorkerInstructedRenameWorker.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetBootPromptTargetDeleted() *bool {
+	return v.WorkerFields.BootPromptTargetDeleted
+}
+
+// GetRepos returns RenameWorkerInstructedRenameWorker.Repos, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRepos() []string { return v.WorkerFields.Repos }
+
+// GetMemoryId returns RenameWorkerInstructedRenameWorker.MemoryId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
+
+// GetFamily returns RenameWorkerInstructedRenameWorker.Family, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetFamily() *string { return v.WorkerFields.Family }
+
+// GetModel returns RenameWorkerInstructedRenameWorker.Model, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetModel() *string { return v.WorkerFields.Model }
+
+// GetHeldByUserId returns RenameWorkerInstructedRenameWorker.HeldByUserId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetHeldByUserId() *string {
+	return v.WorkerFields.HeldByUserId
+}
+
+// GetHeldAt returns RenameWorkerInstructedRenameWorker.HeldAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetHeldAt() *string { return v.WorkerFields.HeldAt }
+
+// GetHasLiveSession returns RenameWorkerInstructedRenameWorker.HasLiveSession, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetHasLiveSession() *bool {
+	return v.WorkerFields.HasLiveSession
+}
+
+// GetLastActiveAt returns RenameWorkerInstructedRenameWorker.LastActiveAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetLastActiveAt() *string {
+	return v.WorkerFields.LastActiveAt
+}
+
+// GetCheckStatus returns RenameWorkerInstructedRenameWorker.CheckStatus, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetCheckStatus() *WorkerFieldsCheckStatusWorkerCheckStatus {
+	return v.WorkerFields.CheckStatus
+}
+
+// GetRetiredAt returns RenameWorkerInstructedRenameWorker.RetiredAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRetiredAt() *string { return v.WorkerFields.RetiredAt }
+
+// GetRetiredBy returns RenameWorkerInstructedRenameWorker.RetiredBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRetiredBy() *string { return v.WorkerFields.RetiredBy }
+
+// GetCreatedAt returns RenameWorkerInstructedRenameWorker.CreatedAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetCreatedAt() string { return v.WorkerFields.CreatedAt }
+
+// GetCreatedBy returns RenameWorkerInstructedRenameWorker.CreatedBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetCreatedBy() *string { return v.WorkerFields.CreatedBy }
+
+func (v *RenameWorkerInstructedRenameWorker) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RenameWorkerInstructedRenameWorker
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RenameWorkerInstructedRenameWorker = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.WorkerFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRenameWorkerInstructedRenameWorker struct {
+	Id string `json:"id"`
+
+	Urn *string `json:"urn"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	Slug string `json:"slug"`
+
+	AppId string `json:"appId"`
+
+	AgentId string `json:"agentId"`
+
+	Name string `json:"name"`
+
+	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
+
+	ReportsToRetired bool `json:"reportsToRetired"`
+
+	TeamPlacement *WorkerTeamPlacement `json:"teamPlacement"`
+
+	Role *string `json:"role"`
+
+	Prompt *string `json:"prompt"`
+
+	Signature *string `json:"signature"`
+
+	Trailer *string `json:"trailer"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	Repos []string `json:"repos"`
+
+	MemoryId *string `json:"memoryId"`
+
+	Family *string `json:"family"`
+
+	Model *string `json:"model"`
+
+	HeldByUserId *string `json:"heldByUserId"`
+
+	HeldAt *string `json:"heldAt"`
+
+	HasLiveSession *bool `json:"hasLiveSession"`
+
+	LastActiveAt *string `json:"lastActiveAt"`
+
+	CheckStatus *WorkerFieldsCheckStatusWorkerCheckStatus `json:"checkStatus"`
+
+	RetiredAt *string `json:"retiredAt"`
+
+	RetiredBy *string `json:"retiredBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	CreatedBy *string `json:"createdBy"`
+}
+
+func (v *RenameWorkerInstructedRenameWorker) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RenameWorkerInstructedRenameWorker) __premarshalJSON() (*__premarshalRenameWorkerInstructedRenameWorker, error) {
+	var retval __premarshalRenameWorkerInstructedRenameWorker
+
+	retval.Id = v.WorkerFields.Id
+	retval.Urn = v.WorkerFields.Urn
+	retval.PortalUrl = v.WorkerFields.PortalUrl
+	retval.Slug = v.WorkerFields.Slug
+	retval.AppId = v.WorkerFields.AppId
+	retval.AgentId = v.WorkerFields.AgentId
+	retval.Name = v.WorkerFields.Name
+	retval.ReportsTo = v.WorkerFields.ReportsTo
+	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
+	retval.TeamPlacement = v.WorkerFields.TeamPlacement
+	retval.Role = v.WorkerFields.Role
+	retval.Prompt = v.WorkerFields.Prompt
+	retval.Signature = v.WorkerFields.Signature
+	retval.Trailer = v.WorkerFields.Trailer
+	retval.BootPromptRef = v.WorkerFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
+	retval.Repos = v.WorkerFields.Repos
+	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.Family = v.WorkerFields.Family
+	retval.Model = v.WorkerFields.Model
+	retval.HeldByUserId = v.WorkerFields.HeldByUserId
+	retval.HeldAt = v.WorkerFields.HeldAt
+	retval.HasLiveSession = v.WorkerFields.HasLiveSession
+	retval.LastActiveAt = v.WorkerFields.LastActiveAt
+	retval.CheckStatus = v.WorkerFields.CheckStatus
+	retval.RetiredAt = v.WorkerFields.RetiredAt
+	retval.RetiredBy = v.WorkerFields.RetiredBy
+	retval.CreatedAt = v.WorkerFields.CreatedAt
+	retval.CreatedBy = v.WorkerFields.CreatedBy
+	return &retval, nil
+}
+
+// RenameWorkerInstructedResponse is returned by RenameWorkerInstructed on success.
+type RenameWorkerInstructedResponse struct {
+	// #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
+	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
+	// and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+	//
+	// The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
+	// WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+	//
+	// Who: whoever manages the App, as themselves, or their held worker with an instruction
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
+	// or a run is FORBIDDEN. One worker.renamed team event records each change; the name the worker already has changes nothing.
+	//
+	// Error codes (extensions.code), the cast's own for the name: WORKER_NAME_TAKEN, WORKER_NAME_CONFUSABLE,
+	// WORKER_NAME_REQUIRED (blank), WORKER_NAME_RESERVED, WORKER_NAME_RESERVED_TEAM_PREFIX (only while TEAM_TAGS_ENABLED);
+	// and WORKER_RETIRED, WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+	RenameWorker *RenameWorkerInstructedRenameWorker `json:"renameWorker"`
+}
+
+// GetRenameWorker returns RenameWorkerInstructedResponse.RenameWorker, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedResponse) GetRenameWorker() *RenameWorkerInstructedRenameWorker {
+	return v.RenameWorker
+}
+
+// RenameWorkerRenameWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type RenameWorkerRenameWorker struct {
+	WorkerFields `json:"-"`
+}
+
+// GetId returns RenameWorkerRenameWorker.Id, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetId() string { return v.WorkerFields.Id }
+
+// GetUrn returns RenameWorkerRenameWorker.Urn, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetUrn() *string { return v.WorkerFields.Urn }
+
+// GetPortalUrl returns RenameWorkerRenameWorker.PortalUrl, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetPortalUrl() *string { return v.WorkerFields.PortalUrl }
+
+// GetSlug returns RenameWorkerRenameWorker.Slug, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetSlug() string { return v.WorkerFields.Slug }
+
+// GetAppId returns RenameWorkerRenameWorker.AppId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetAppId() string { return v.WorkerFields.AppId }
+
+// GetAgentId returns RenameWorkerRenameWorker.AgentId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetAgentId() string { return v.WorkerFields.AgentId }
+
+// GetName returns RenameWorkerRenameWorker.Name, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetName() string { return v.WorkerFields.Name }
+
+// GetReportsTo returns RenameWorkerRenameWorker.ReportsTo, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
+	return v.WorkerFields.ReportsTo
+}
+
+// GetReportsToRetired returns RenameWorkerRenameWorker.ReportsToRetired, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetReportsToRetired() bool { return v.WorkerFields.ReportsToRetired }
+
+// GetTeamPlacement returns RenameWorkerRenameWorker.TeamPlacement, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetTeamPlacement() *WorkerTeamPlacement {
+	return v.WorkerFields.TeamPlacement
+}
+
+// GetRole returns RenameWorkerRenameWorker.Role, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRole() *string { return v.WorkerFields.Role }
+
+// GetPrompt returns RenameWorkerRenameWorker.Prompt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetPrompt() *string { return v.WorkerFields.Prompt }
+
+// GetSignature returns RenameWorkerRenameWorker.Signature, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetSignature() *string { return v.WorkerFields.Signature }
+
+// GetTrailer returns RenameWorkerRenameWorker.Trailer, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetTrailer() *string { return v.WorkerFields.Trailer }
+
+// GetBootPromptRef returns RenameWorkerRenameWorker.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetBootPromptRef() *string { return v.WorkerFields.BootPromptRef }
+
+// GetBootPromptTargetDeleted returns RenameWorkerRenameWorker.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetBootPromptTargetDeleted() *bool {
+	return v.WorkerFields.BootPromptTargetDeleted
+}
+
+// GetRepos returns RenameWorkerRenameWorker.Repos, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRepos() []string { return v.WorkerFields.Repos }
+
+// GetMemoryId returns RenameWorkerRenameWorker.MemoryId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
+
+// GetFamily returns RenameWorkerRenameWorker.Family, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetFamily() *string { return v.WorkerFields.Family }
+
+// GetModel returns RenameWorkerRenameWorker.Model, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetModel() *string { return v.WorkerFields.Model }
+
+// GetHeldByUserId returns RenameWorkerRenameWorker.HeldByUserId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetHeldByUserId() *string { return v.WorkerFields.HeldByUserId }
+
+// GetHeldAt returns RenameWorkerRenameWorker.HeldAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetHeldAt() *string { return v.WorkerFields.HeldAt }
+
+// GetHasLiveSession returns RenameWorkerRenameWorker.HasLiveSession, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetHasLiveSession() *bool { return v.WorkerFields.HasLiveSession }
+
+// GetLastActiveAt returns RenameWorkerRenameWorker.LastActiveAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetLastActiveAt() *string { return v.WorkerFields.LastActiveAt }
+
+// GetCheckStatus returns RenameWorkerRenameWorker.CheckStatus, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetCheckStatus() *WorkerFieldsCheckStatusWorkerCheckStatus {
+	return v.WorkerFields.CheckStatus
+}
+
+// GetRetiredAt returns RenameWorkerRenameWorker.RetiredAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRetiredAt() *string { return v.WorkerFields.RetiredAt }
+
+// GetRetiredBy returns RenameWorkerRenameWorker.RetiredBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRetiredBy() *string { return v.WorkerFields.RetiredBy }
+
+// GetCreatedAt returns RenameWorkerRenameWorker.CreatedAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetCreatedAt() string { return v.WorkerFields.CreatedAt }
+
+// GetCreatedBy returns RenameWorkerRenameWorker.CreatedBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetCreatedBy() *string { return v.WorkerFields.CreatedBy }
+
+func (v *RenameWorkerRenameWorker) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RenameWorkerRenameWorker
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RenameWorkerRenameWorker = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.WorkerFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRenameWorkerRenameWorker struct {
+	Id string `json:"id"`
+
+	Urn *string `json:"urn"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	Slug string `json:"slug"`
+
+	AppId string `json:"appId"`
+
+	AgentId string `json:"agentId"`
+
+	Name string `json:"name"`
+
+	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
+
+	ReportsToRetired bool `json:"reportsToRetired"`
+
+	TeamPlacement *WorkerTeamPlacement `json:"teamPlacement"`
+
+	Role *string `json:"role"`
+
+	Prompt *string `json:"prompt"`
+
+	Signature *string `json:"signature"`
+
+	Trailer *string `json:"trailer"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	Repos []string `json:"repos"`
+
+	MemoryId *string `json:"memoryId"`
+
+	Family *string `json:"family"`
+
+	Model *string `json:"model"`
+
+	HeldByUserId *string `json:"heldByUserId"`
+
+	HeldAt *string `json:"heldAt"`
+
+	HasLiveSession *bool `json:"hasLiveSession"`
+
+	LastActiveAt *string `json:"lastActiveAt"`
+
+	CheckStatus *WorkerFieldsCheckStatusWorkerCheckStatus `json:"checkStatus"`
+
+	RetiredAt *string `json:"retiredAt"`
+
+	RetiredBy *string `json:"retiredBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	CreatedBy *string `json:"createdBy"`
+}
+
+func (v *RenameWorkerRenameWorker) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RenameWorkerRenameWorker) __premarshalJSON() (*__premarshalRenameWorkerRenameWorker, error) {
+	var retval __premarshalRenameWorkerRenameWorker
+
+	retval.Id = v.WorkerFields.Id
+	retval.Urn = v.WorkerFields.Urn
+	retval.PortalUrl = v.WorkerFields.PortalUrl
+	retval.Slug = v.WorkerFields.Slug
+	retval.AppId = v.WorkerFields.AppId
+	retval.AgentId = v.WorkerFields.AgentId
+	retval.Name = v.WorkerFields.Name
+	retval.ReportsTo = v.WorkerFields.ReportsTo
+	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
+	retval.TeamPlacement = v.WorkerFields.TeamPlacement
+	retval.Role = v.WorkerFields.Role
+	retval.Prompt = v.WorkerFields.Prompt
+	retval.Signature = v.WorkerFields.Signature
+	retval.Trailer = v.WorkerFields.Trailer
+	retval.BootPromptRef = v.WorkerFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
+	retval.Repos = v.WorkerFields.Repos
+	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.Family = v.WorkerFields.Family
+	retval.Model = v.WorkerFields.Model
+	retval.HeldByUserId = v.WorkerFields.HeldByUserId
+	retval.HeldAt = v.WorkerFields.HeldAt
+	retval.HasLiveSession = v.WorkerFields.HasLiveSession
+	retval.LastActiveAt = v.WorkerFields.LastActiveAt
+	retval.CheckStatus = v.WorkerFields.CheckStatus
+	retval.RetiredAt = v.WorkerFields.RetiredAt
+	retval.RetiredBy = v.WorkerFields.RetiredBy
+	retval.CreatedAt = v.WorkerFields.CreatedAt
+	retval.CreatedBy = v.WorkerFields.CreatedBy
+	return &retval, nil
+}
+
+// RenameWorkerResponse is returned by RenameWorker on success.
+type RenameWorkerResponse struct {
+	// #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
+	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
+	// and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+	//
+	// The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
+	// WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+	//
+	// Who: whoever manages the App, as themselves, or their held worker with an instruction
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
+	// or a run is FORBIDDEN. One worker.renamed team event records each change; the name the worker already has changes nothing.
+	//
+	// Error codes (extensions.code), the cast's own for the name: WORKER_NAME_TAKEN, WORKER_NAME_CONFUSABLE,
+	// WORKER_NAME_REQUIRED (blank), WORKER_NAME_RESERVED, WORKER_NAME_RESERVED_TEAM_PREFIX (only while TEAM_TAGS_ENABLED);
+	// and WORKER_RETIRED, WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+	RenameWorker *RenameWorkerRenameWorker `json:"renameWorker"`
+}
+
+// GetRenameWorker returns RenameWorkerResponse.RenameWorker, and is useful for accessing the field via an interface.
+func (v *RenameWorkerResponse) GetRenameWorker() *RenameWorkerRenameWorker { return v.RenameWorker }
+
 // RenderRunNodeResponse is returned by RenderRunNode on success.
 type RenderRunNodeResponse struct {
 	// Render a run/action node WITHOUT executing it (#818) — the GraphQL twin of
@@ -100592,6 +101159,54 @@ type ReplyToCommentResponse struct {
 // GetReplyToComment returns ReplyToCommentResponse.ReplyToComment, and is useful for accessing the field via an interface.
 func (v *ReplyToCommentResponse) GetReplyToComment() *ReplyToCommentReplyToComment {
 	return v.ReplyToComment
+}
+
+type ReportAccountLoginExpiryInput struct {
+	AppRef    string `json:"appRef"`
+	ExpiresAt string `json:"expiresAt"`
+	// claude or codex.
+	Family string `json:"family"`
+	Host   string `json:"host"`
+	Label  string `json:"label"`
+}
+
+// GetAppRef returns ReportAccountLoginExpiryInput.AppRef, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetAppRef() string { return v.AppRef }
+
+// GetExpiresAt returns ReportAccountLoginExpiryInput.ExpiresAt, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetExpiresAt() string { return v.ExpiresAt }
+
+// GetFamily returns ReportAccountLoginExpiryInput.Family, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetFamily() string { return v.Family }
+
+// GetHost returns ReportAccountLoginExpiryInput.Host, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetHost() string { return v.Host }
+
+// GetLabel returns ReportAccountLoginExpiryInput.Label, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryInput) GetLabel() string { return v.Label }
+
+// ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin includes the requested fields of the GraphQL type AccountLogin.
+// The GraphQL type's documentation follows.
+//
+// #6309 — one login of a model account of a team App: its expiry, owner and which warnings were posted.
+type ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin struct {
+	Label string `json:"label"`
+}
+
+// GetLabel returns ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin.Label, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin) GetLabel() string {
+	return v.Label
+}
+
+// ReportAccountLoginExpiryResponse is returned by ReportAccountLoginExpiry on success.
+type ReportAccountLoginExpiryResponse struct {
+	// #6309 (a Proposed rule, not yet in the corpus) — report when one model account's login lapses. A caller with write access to the App's team space; a host key is refused (ACCOUNT_LOGIN_NOT_PERMITTED). The platform warns the account's owner in the team chat at 24 hours and at 6 hours before it, once each; a later expiry beyond 24 hours clears both. host is the reporter's claim, not proven. Only claude and codex logins have an expiry.
+	ReportAccountLoginExpiry *ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin `json:"reportAccountLoginExpiry"`
+}
+
+// GetReportAccountLoginExpiry returns ReportAccountLoginExpiryResponse.ReportAccountLoginExpiry, and is useful for accessing the field via an interface.
+func (v *ReportAccountLoginExpiryResponse) GetReportAccountLoginExpiry() *ReportAccountLoginExpiryReportAccountLoginExpiryAccountLogin {
+	return v.ReportAccountLoginExpiry
 }
 
 type ReportHostOperationInput struct {
@@ -149198,6 +149813,47 @@ func (v *WorkerFieldsReportsToWorker) __premarshalJSON() (*__premarshalWorkerFie
 	return &retval, nil
 }
 
+// WorkerHistoryCountsResponse is returned by WorkerHistoryCounts on success.
+type WorkerHistoryCountsResponse struct {
+	// #1077 — the worker's history in numbers, for the warning a client shows before renameWorker
+	// (hrn:node:hadronmemory.com:specs:cor:agt:020:02). The server enforces nothing on them. For whoever may read the App's
+	// workers; anyone else gets WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+	// Totals only, over everything the worker did: they include messages in channels the caller may not read.
+	WorkerHistoryCounts *WorkerHistoryCountsWorkerHistoryCounts `json:"workerHistoryCounts"`
+}
+
+// GetWorkerHistoryCounts returns WorkerHistoryCountsResponse.WorkerHistoryCounts, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsResponse) GetWorkerHistoryCounts() *WorkerHistoryCountsWorkerHistoryCounts {
+	return v.WorkerHistoryCounts
+}
+
+// WorkerHistoryCountsWorkerHistoryCounts includes the requested fields of the GraphQL type WorkerHistoryCounts.
+// The GraphQL type's documentation follows.
+//
+// #1077 — how much history one worker has: what a client shows before renameWorker, because these records keep the name
+// they were written with (hrn:node:hadronmemory.com:specs:cor:agt:020:02). Numbers only.
+type WorkerHistoryCountsWorkerHistoryCounts struct {
+	WorkerId string `json:"workerId"`
+	// Every session the worker was ever bound to, ended ones included.
+	Sessions int `json:"sessions"`
+	// Chat messages the worker posted, deleted ones left out.
+	ChatMessages int `json:"chatMessages"`
+	// The App's work records (recordTeamWork) that name the worker.
+	WorkRecords int `json:"workRecords"`
+}
+
+// GetWorkerId returns WorkerHistoryCountsWorkerHistoryCounts.WorkerId, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetWorkerId() string { return v.WorkerId }
+
+// GetSessions returns WorkerHistoryCountsWorkerHistoryCounts.Sessions, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetSessions() int { return v.Sessions }
+
+// GetChatMessages returns WorkerHistoryCountsWorkerHistoryCounts.ChatMessages, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetChatMessages() int { return v.ChatMessages }
+
+// GetWorkRecords returns WorkerHistoryCountsWorkerHistoryCounts.WorkRecords, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetWorkRecords() int { return v.WorkRecords }
+
 // The LOOKUP projection (cli#1459, hadron-server#2970): what naming orca's
 // targets needs, and nothing else.
 //
@@ -153406,9 +154062,9 @@ func (v *__AppAgentRosterInput) GetAppRef() string { return v.AppRef }
 
 // __AppKeysMetadataInput is used internally by genqlient
 type __AppKeysMetadataInput struct {
-	AppRef string `json:"appRef"`
-	Limit  int    `json:"limit"`
-	Offset int    `json:"offset"`
+	AppRef string  `json:"appRef"`
+	Limit  int     `json:"limit"`
+	After  *string `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysMetadataInput.AppRef, and is useful for accessing the field via an interface.
@@ -153417,15 +154073,15 @@ func (v *__AppKeysMetadataInput) GetAppRef() string { return v.AppRef }
 // GetLimit returns __AppKeysMetadataInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysMetadataInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysMetadataInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysMetadataInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysMetadataInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysMetadataInput) GetAfter() *string { return v.After }
 
 // __AppKeysMetadataInstructedInput is used internally by genqlient
 type __AppKeysMetadataInstructedInput struct {
 	AppRef      string               `json:"appRef"`
 	Instruction *ActInstructionInput `json:"instruction,omitempty"`
 	Limit       int                  `json:"limit"`
-	Offset      int                  `json:"offset"`
+	After       *string              `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysMetadataInstructedInput.AppRef, and is useful for accessing the field via an interface.
@@ -153439,15 +154095,15 @@ func (v *__AppKeysMetadataInstructedInput) GetInstruction() *ActInstructionInput
 // GetLimit returns __AppKeysMetadataInstructedInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysMetadataInstructedInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysMetadataInstructedInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysMetadataInstructedInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysMetadataInstructedInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysMetadataInstructedInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesHostUsesInput is used internally by genqlient
 type __AppKeysScopesHostUsesInput struct {
-	AppRef    string `json:"appRef"`
-	UsesLimit int    `json:"usesLimit"`
-	Limit     int    `json:"limit"`
-	Offset    int    `json:"offset"`
+	AppRef    string  `json:"appRef"`
+	UsesLimit int     `json:"usesLimit"`
+	Limit     int     `json:"limit"`
+	After     *string `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesHostUsesInput.AppRef, and is useful for accessing the field via an interface.
@@ -153459,8 +154115,8 @@ func (v *__AppKeysScopesHostUsesInput) GetUsesLimit() int { return v.UsesLimit }
 // GetLimit returns __AppKeysScopesHostUsesInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesHostUsesInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesHostUsesInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesHostUsesInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesHostUsesInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesHostUsesInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesHostUsesInstructedInput is used internally by genqlient
 type __AppKeysScopesHostUsesInstructedInput struct {
@@ -153468,7 +154124,7 @@ type __AppKeysScopesHostUsesInstructedInput struct {
 	UsesLimit   int                  `json:"usesLimit"`
 	Instruction *ActInstructionInput `json:"instruction,omitempty"`
 	Limit       int                  `json:"limit"`
-	Offset      int                  `json:"offset"`
+	After       *string              `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesHostUsesInstructedInput.AppRef, and is useful for accessing the field via an interface.
@@ -153485,14 +154141,14 @@ func (v *__AppKeysScopesHostUsesInstructedInput) GetInstruction() *ActInstructio
 // GetLimit returns __AppKeysScopesHostUsesInstructedInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesHostUsesInstructedInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesHostUsesInstructedInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesHostUsesInstructedInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesHostUsesInstructedInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesHostUsesInstructedInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesInput is used internally by genqlient
 type __AppKeysScopesInput struct {
-	AppRef string `json:"appRef"`
-	Limit  int    `json:"limit"`
-	Offset int    `json:"offset"`
+	AppRef string  `json:"appRef"`
+	Limit  int     `json:"limit"`
+	After  *string `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesInput.AppRef, and is useful for accessing the field via an interface.
@@ -153501,15 +154157,15 @@ func (v *__AppKeysScopesInput) GetAppRef() string { return v.AppRef }
 // GetLimit returns __AppKeysScopesInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesInstructedInput is used internally by genqlient
 type __AppKeysScopesInstructedInput struct {
 	AppRef      string               `json:"appRef"`
 	Instruction *ActInstructionInput `json:"instruction,omitempty"`
 	Limit       int                  `json:"limit"`
-	Offset      int                  `json:"offset"`
+	After       *string              `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesInstructedInput.AppRef, and is useful for accessing the field via an interface.
@@ -153521,8 +154177,8 @@ func (v *__AppKeysScopesInstructedInput) GetInstruction() *ActInstructionInput {
 // GetLimit returns __AppKeysScopesInstructedInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesInstructedInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesInstructedInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesInstructedInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesInstructedInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesInstructedInput) GetAfter() *string { return v.After }
 
 // __AppMemberRolesInput is used internally by genqlient
 type __AppMemberRolesInput struct {
@@ -160076,16 +160732,16 @@ func (v *__MySecretReadClientsInput) GetOffset() *int { return v.Offset }
 
 // __MyUserApiKeysInput is used internally by genqlient
 type __MyUserApiKeysInput struct {
-	Limit         int   `json:"limit"`
-	Offset        int   `json:"offset"`
-	IncludeHidden *bool `json:"includeHidden,omitempty"`
+	Limit         int     `json:"limit"`
+	After         *string `json:"after,omitempty"`
+	IncludeHidden *bool   `json:"includeHidden,omitempty"`
 }
 
 // GetLimit returns __MyUserApiKeysInput.Limit, and is useful for accessing the field via an interface.
 func (v *__MyUserApiKeysInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __MyUserApiKeysInput.Offset, and is useful for accessing the field via an interface.
-func (v *__MyUserApiKeysInput) GetOffset() int { return v.Offset }
+// GetAfter returns __MyUserApiKeysInput.After, and is useful for accessing the field via an interface.
+func (v *__MyUserApiKeysInput) GetAfter() *string { return v.After }
 
 // GetIncludeHidden returns __MyUserApiKeysInput.IncludeHidden, and is useful for accessing the field via an interface.
 func (v *__MyUserApiKeysInput) GetIncludeHidden() *bool { return v.IncludeHidden }
@@ -161502,6 +162158,34 @@ func (v *__RemoveOrgMemberInput) GetOrgRef() string { return v.OrgRef }
 // GetUserRef returns __RemoveOrgMemberInput.UserRef, and is useful for accessing the field via an interface.
 func (v *__RemoveOrgMemberInput) GetUserRef() string { return v.UserRef }
 
+// __RenameWorkerInput is used internally by genqlient
+type __RenameWorkerInput struct {
+	WorkerRef string `json:"workerRef"`
+	Name      string `json:"name"`
+}
+
+// GetWorkerRef returns __RenameWorkerInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetName returns __RenameWorkerInput.Name, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInput) GetName() string { return v.Name }
+
+// __RenameWorkerInstructedInput is used internally by genqlient
+type __RenameWorkerInstructedInput struct {
+	WorkerRef   string               `json:"workerRef"`
+	Name        string               `json:"name"`
+	Instruction *ActInstructionInput `json:"instruction,omitempty"`
+}
+
+// GetWorkerRef returns __RenameWorkerInstructedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInstructedInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetName returns __RenameWorkerInstructedInput.Name, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInstructedInput) GetName() string { return v.Name }
+
+// GetInstruction returns __RenameWorkerInstructedInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInstructedInput) GetInstruction() *ActInstructionInput { return v.Instruction }
+
 // __RenderRunNodeInput is used internally by genqlient
 type __RenderRunNodeInput struct {
 	NodeRef string           `json:"nodeRef"`
@@ -161565,6 +162249,14 @@ func (v *__ReplyToCommentInput) GetRef() string { return v.Ref }
 
 // GetBody returns __ReplyToCommentInput.Body, and is useful for accessing the field via an interface.
 func (v *__ReplyToCommentInput) GetBody() string { return v.Body }
+
+// __ReportAccountLoginExpiryInput is used internally by genqlient
+type __ReportAccountLoginExpiryInput struct {
+	Input *ReportAccountLoginExpiryInput `json:"input,omitempty"`
+}
+
+// GetInput returns __ReportAccountLoginExpiryInput.Input, and is useful for accessing the field via an interface.
+func (v *__ReportAccountLoginExpiryInput) GetInput() *ReportAccountLoginExpiryInput { return v.Input }
 
 // __ReportHostOperationInput is used internally by genqlient
 type __ReportHostOperationInput struct {
@@ -167635,6 +168327,14 @@ type __WorkerBootPointerInput struct {
 
 // GetRef returns __WorkerBootPointerInput.Ref, and is useful for accessing the field via an interface.
 func (v *__WorkerBootPointerInput) GetRef() string { return v.Ref }
+
+// __WorkerHistoryCountsInput is used internally by genqlient
+type __WorkerHistoryCountsInput struct {
+	WorkerRef string `json:"workerRef"`
+}
+
+// GetWorkerRef returns __WorkerHistoryCountsInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__WorkerHistoryCountsInput) GetWorkerRef() string { return v.WorkerRef }
 
 // __WorkerReportingInput is used internally by genqlient
 type __WorkerReportingInput struct {
@@ -178555,9 +179255,10 @@ func AppKeyScopeCatalogue(
 
 // The query executed by AppKeysMetadata.
 const AppKeysMetadata_Operation = `
-query AppKeysMetadata ($appRef: ID!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysMetadata ($appRef: ID!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178578,7 +179279,7 @@ func AppKeysMetadata(
 	client_ graphql.Client,
 	appRef string,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysMetadataResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysMetadata",
@@ -178586,7 +179287,7 @@ func AppKeysMetadata(
 		Variables: &__AppKeysMetadataInput{
 			AppRef: appRef,
 			Limit:  limit,
-			Offset: offset,
+			After:  after,
 		},
 	}
 
@@ -178604,9 +179305,10 @@ func AppKeysMetadata(
 
 // The query executed by AppKeysMetadataInstructed.
 const AppKeysMetadataInstructed_Operation = `
-query AppKeysMetadataInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysMetadataInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178627,7 +179329,7 @@ func AppKeysMetadataInstructed(
 	appRef string,
 	instruction *ActInstructionInput,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysMetadataInstructedResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysMetadataInstructed",
@@ -178636,7 +179338,7 @@ func AppKeysMetadataInstructed(
 			AppRef:      appRef,
 			Instruction: instruction,
 			Limit:       limit,
-			Offset:      offset,
+			After:       after,
 		},
 	}
 
@@ -178654,9 +179356,10 @@ func AppKeysMetadataInstructed(
 
 // The query executed by AppKeysScopes.
 const AppKeysScopes_Operation = `
-query AppKeysScopes ($appRef: ID!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysScopes ($appRef: ID!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178684,7 +179387,7 @@ func AppKeysScopes(
 	client_ graphql.Client,
 	appRef string,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopes",
@@ -178692,7 +179395,7 @@ func AppKeysScopes(
 		Variables: &__AppKeysScopesInput{
 			AppRef: appRef,
 			Limit:  limit,
-			Offset: offset,
+			After:  after,
 		},
 	}
 
@@ -178710,9 +179413,10 @@ func AppKeysScopes(
 
 // The query executed by AppKeysScopesHostUses.
 const AppKeysScopesHostUses_Operation = `
-query AppKeysScopesHostUses ($appRef: ID!, $usesLimit: Int!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysScopesHostUses ($appRef: ID!, $usesLimit: Int!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178753,7 +179457,7 @@ func AppKeysScopesHostUses(
 	appRef string,
 	usesLimit int,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesHostUsesResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopesHostUses",
@@ -178762,7 +179466,7 @@ func AppKeysScopesHostUses(
 			AppRef:    appRef,
 			UsesLimit: usesLimit,
 			Limit:     limit,
-			Offset:    offset,
+			After:     after,
 		},
 	}
 
@@ -178780,9 +179484,10 @@ func AppKeysScopesHostUses(
 
 // The query executed by AppKeysScopesHostUsesInstructed.
 const AppKeysScopesHostUsesInstructed_Operation = `
-query AppKeysScopesHostUsesInstructed ($appRef: ID!, $usesLimit: Int!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysScopesHostUsesInstructed ($appRef: ID!, $usesLimit: Int!, $instruction: ActInstructionInput!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178821,7 +179526,7 @@ func AppKeysScopesHostUsesInstructed(
 	usesLimit int,
 	instruction *ActInstructionInput,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesHostUsesInstructedResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopesHostUsesInstructed",
@@ -178831,7 +179536,7 @@ func AppKeysScopesHostUsesInstructed(
 			UsesLimit:   usesLimit,
 			Instruction: instruction,
 			Limit:       limit,
-			Offset:      offset,
+			After:       after,
 		},
 	}
 
@@ -178849,9 +179554,10 @@ func AppKeysScopesHostUsesInstructed(
 
 // The query executed by AppKeysScopesInstructed.
 const AppKeysScopesInstructed_Operation = `
-query AppKeysScopesInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysScopesInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178877,7 +179583,7 @@ func AppKeysScopesInstructed(
 	appRef string,
 	instruction *ActInstructionInput,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesInstructedResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopesInstructed",
@@ -178886,7 +179592,7 @@ func AppKeysScopesInstructed(
 			AppRef:      appRef,
 			Instruction: instruction,
 			Limit:       limit,
-			Offset:      offset,
+			After:       after,
 		},
 	}
 
@@ -200477,9 +201183,10 @@ func MySecretReadClients(
 
 // The query executed by MyUserApiKeys.
 const MyUserApiKeys_Operation = `
-query MyUserApiKeys ($limit: Int!, $offset: Int!, $includeHidden: Boolean) {
-	myUserApiKeysPage(includeHidden: $includeHidden, limit: $limit, offset: $offset) {
+query MyUserApiKeys ($limit: Int!, $after: String, $includeHidden: Boolean) {
+	myUserApiKeysPage(includeHidden: $includeHidden, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			... UserApiKeyFields
@@ -200504,7 +201211,7 @@ func MyUserApiKeys(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	limit int,
-	offset int,
+	after *string,
 	includeHidden *bool,
 ) (data_ *MyUserApiKeysResponse, err_ error) {
 	req_ := &graphql.Request{
@@ -200512,7 +201219,7 @@ func MyUserApiKeys(
 		Query:  MyUserApiKeys_Operation,
 		Variables: &__MyUserApiKeysInput{
 			Limit:         limit,
-			Offset:        offset,
+			After:         after,
 			IncludeHidden: includeHidden,
 		},
 	}
@@ -206142,6 +206849,174 @@ func RemoveOrgMember(
 	return data_, err_
 }
 
+// The mutation executed by RenameWorker.
+const RenameWorker_Operation = `
+mutation RenameWorker ($workerRef: ID!, $name: String!) {
+	renameWorker(workerRef: $workerRef, name: $name) {
+		... WorkerFields
+	}
+}
+fragment WorkerFields on Worker {
+	id
+	urn
+	portalUrl
+	slug
+	appId
+	agentId
+	name
+	reportsTo {
+		... WorkerReportingRefFields
+	}
+	reportsToRetired
+	teamPlacement
+	role
+	prompt
+	signature
+	trailer
+	bootPromptRef
+	bootPromptTargetDeleted
+	repos
+	memoryId
+	family
+	model
+	heldByUserId
+	heldAt
+	hasLiveSession
+	lastActiveAt
+	checkStatus {
+		... ChannelCheckFields
+	}
+	retiredAt
+	retiredBy
+	createdAt
+	createdBy
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	name
+	urn
+}
+fragment ChannelCheckFields on WorkerCheckStatus {
+	status
+	noSessionReason
+	pendingReason
+	lastCheckedAt
+}
+`
+
+// cli#3920 (server#1077): change a worker's name. The slug and URN never
+// change and the former name stays bound to the worker.
+func RenameWorker(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	workerRef string,
+	name string,
+) (data_ *RenameWorkerResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RenameWorker",
+		Query:  RenameWorker_Operation,
+		Variables: &__RenameWorkerInput{
+			WorkerRef: workerRef,
+			Name:      name,
+		},
+	}
+
+	data_ = &RenameWorkerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RenameWorkerInstructed.
+const RenameWorkerInstructed_Operation = `
+mutation RenameWorkerInstructed ($workerRef: ID!, $name: String!, $instruction: ActInstructionInput!) {
+	renameWorker(workerRef: $workerRef, name: $name, instruction: $instruction) {
+		... WorkerFields
+	}
+}
+fragment WorkerFields on Worker {
+	id
+	urn
+	portalUrl
+	slug
+	appId
+	agentId
+	name
+	reportsTo {
+		... WorkerReportingRefFields
+	}
+	reportsToRetired
+	teamPlacement
+	role
+	prompt
+	signature
+	trailer
+	bootPromptRef
+	bootPromptTargetDeleted
+	repos
+	memoryId
+	family
+	model
+	heldByUserId
+	heldAt
+	hasLiveSession
+	lastActiveAt
+	checkStatus {
+		... ChannelCheckFields
+	}
+	retiredAt
+	retiredBy
+	createdAt
+	createdBy
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	name
+	urn
+}
+fragment ChannelCheckFields on WorkerCheckStatus {
+	status
+	noSessionReason
+	pendingReason
+	lastCheckedAt
+}
+`
+
+func RenameWorkerInstructed(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	workerRef string,
+	name string,
+	instruction *ActInstructionInput,
+) (data_ *RenameWorkerInstructedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RenameWorkerInstructed",
+		Query:  RenameWorkerInstructed_Operation,
+		Variables: &__RenameWorkerInstructedInput{
+			WorkerRef:   workerRef,
+			Name:        name,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &RenameWorkerInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by RenderRunNode.
 const RenderRunNode_Operation = `
 query RenderRunNode ($nodeRef: String!, $args: JSON) {
@@ -206485,6 +207360,43 @@ func ReplyToComment(
 	}
 
 	data_ = &ReplyToCommentResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ReportAccountLoginExpiry.
+const ReportAccountLoginExpiry_Operation = `
+mutation ReportAccountLoginExpiry ($input: ReportAccountLoginExpiryInput!) {
+	reportAccountLoginExpiry(input: $input) {
+		label
+	}
+}
+`
+
+// cli#3753: one model account login's lapse time (hadron-server#6309). A
+// SEPARATE document on purpose, like usage_accounts.graphql: a server without
+// the mutation refuses this document only, and the collect carries on.
+func ReportAccountLoginExpiry(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *ReportAccountLoginExpiryInput,
+) (data_ *ReportAccountLoginExpiryResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReportAccountLoginExpiry",
+		Query:  ReportAccountLoginExpiry_Operation,
+		Variables: &__ReportAccountLoginExpiryInput{
+			Input: input,
+		},
+	}
+
+	data_ = &ReportAccountLoginExpiryResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -224840,6 +225752,45 @@ func WorkerBootPointer(
 	}
 
 	data_ = &WorkerBootPointerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by WorkerHistoryCounts.
+const WorkerHistoryCounts_Operation = `
+query WorkerHistoryCounts ($workerRef: ID!) {
+	workerHistoryCounts(workerRef: $workerRef) {
+		workerId
+		sessions
+		chatMessages
+		workRecords
+	}
+}
+`
+
+// cli#3920 (server#1077): the numbers a person sees before a rename
+// (cor:agt:020:02). Counts only.
+func WorkerHistoryCounts(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	workerRef string,
+) (data_ *WorkerHistoryCountsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "WorkerHistoryCounts",
+		Query:  WorkerHistoryCounts_Operation,
+		Variables: &__WorkerHistoryCountsInput{
+			WorkerRef: workerRef,
+		},
+	}
+
+	data_ = &WorkerHistoryCountsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

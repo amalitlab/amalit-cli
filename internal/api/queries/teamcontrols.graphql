@@ -70,3 +70,28 @@ query TeamTickerSettingsGet($appRef: String!) {
  dailyWakeBudgetDerived
  }
 }
+
+# cli#3920 (server#1077): the numbers a person sees before a rename
+# (cor:agt:020:02). Counts only.
+query WorkerHistoryCounts($workerRef: ID!) {
+  workerHistoryCounts(workerRef: $workerRef) {
+    workerId
+    sessions
+    chatMessages
+    workRecords
+  }
+}
+
+# cli#3920 (server#1077): change a worker's name. The slug and URN never
+# change and the former name stays bound to the worker.
+mutation RenameWorker($workerRef: ID!, $name: String!) {
+  renameWorker(workerRef: $workerRef, name: $name) {
+    ...WorkerFields
+  }
+}
+
+mutation RenameWorkerInstructed($workerRef: ID!, $name: String!, $instruction: ActInstructionInput!) {
+  renameWorker(workerRef: $workerRef, name: $name, instruction: $instruction) {
+    ...WorkerFields
+  }
+}

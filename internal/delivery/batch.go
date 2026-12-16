@@ -138,6 +138,11 @@ const (
 	// yet, so a server hold report (cli#940) has to add it or map it.
 	HoldPlanMode = "plan-mode"
 
+	// HoldFamilyMismatch (cli#4017): the terminal's family was read, and it is
+	// not the one the config's tui names, so the config is wrong. Like
+	// plan-mode it is not in S5's vocabulary yet (cli#940).
+	HoldFamilyMismatch = "family-mismatch"
+
 	// A plain-directory worker's terminal record (cli#1989): the handle its
 	// own terminal wrote to <dir>/.hadron-team/terminal.json, and the three
 	// checks that stand between that file and typed input.

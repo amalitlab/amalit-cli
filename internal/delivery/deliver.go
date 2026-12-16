@@ -43,11 +43,44 @@ type Recipient struct {
 	// "codex"), when the host knows it. Empty means the screen's own family
 	// and Orca's agent identity must agree instead.
 	TUI string
+	// TUIFromLaunch: TUI is the tool the poller last launched, which overrides
+	// a different configured one, kept in ConfiguredTUI ("" when none).
+	TUIFromLaunch bool
+	ConfiguredTUI string
 	// Worktrees are its registered worktrees, absolute.
 	Worktrees []string
 
 	// resolvedBy is set by Deliver once the terminal is found (Event).
 	resolvedBy string
+	// mismatchedFamily is the terminal's family when it is not TUI, set just
+	// before the family-mismatch hold that reports it (cli#4017).
+	mismatchedFamily string
+}
+
+// terminalFamily, configFamily and launchedFamily are an event's family
+// fields: empty on every outcome but a family-mismatch hold (or its failed report).
+func (r Recipient) terminalFamily(o Outcome) string {
+	if o.Reason != HoldFamilyMismatch {
+		return ""
+	}
+	return r.mismatchedFamily
+}
+
+func (r Recipient) configFamily(o Outcome) string {
+	if o.Reason != HoldFamilyMismatch {
+		return ""
+	}
+	if r.TUIFromLaunch {
+		return r.ConfiguredTUI
+	}
+	return r.TUI
+}
+
+func (r Recipient) launchedFamily(o Outcome) string {
+	if o.Reason != HoldFamilyMismatch || !r.TUIFromLaunch {
+		return ""
+	}
+	return r.TUI
 }
 
 // Capabilities are what has been PROVEN on a scratch terminal, per TUI
@@ -133,6 +166,11 @@ type Event struct {
 	// Code: the server's error code behind a failed ack, a KnownCode or
 	// empty; never message text (cli#3300).
 	Code string
+	// TerminalFamily and ConfigFamily are set on a family-mismatch hold only
+	// (cli#4017): what the terminal runs, and what the config's tui says.
+	// LaunchedFamily is the poller's last launch tool when that, not the
+	// config, is what the terminal was held against.
+	TerminalFamily, ConfigFamily, LaunchedFamily string
 	// Ack: what a wake's proof names and what became of its ack (cli#3777);
 	// nil on every other event.
 	Ack *WakeAck
@@ -287,7 +325,7 @@ func New(server Server, orca Terminals, stateDir string) *Deliverer {
 
 func (d *Deliverer) emit(b Batch, r Recipient, o Outcome) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o)})
 	}
 	return o
 }
@@ -565,7 +603,7 @@ type seenScreen struct {
 }
 
 func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillOwner func() bool, ev *evidence) (handle string, o Outcome, ok bool) {
-	term, sc, family, o, ok := d.recipientTerminal(ctx, l, *r, ev)
+	term, sc, family, o, ok := d.recipientTerminal(ctx, l, r, ev)
 	if !ok {
 		return "", o, false
 	}
@@ -741,7 +779,7 @@ func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, fami
 // recipientTerminal finds the one agent terminal for r, looked up fresh: in
 // a registered worktree, an agent (never a shell), one of them only, bound
 // to r, showing the expected interface.
-func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, ev *evidence) (orcaterm.Terminal, *orcaterm.Screen, string, Outcome, bool) {
+func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r *Recipient, ev *evidence) (orcaterm.Terminal, *orcaterm.Screen, string, Outcome, bool) {
 	var none orcaterm.Terminal
 	// A shared list may keep a line held; it may not send. A list another
 	// delivery made, or a screen remembered, sends the line round again with
@@ -780,7 +818,7 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 		}
 	}
 	if len(plains) > 0 {
-		c, ok := d.claims(r)
+		c, ok := d.claims(*r)
 		if !ok {
 			// No view of the other workers: neither (b) nor (c) can be
 			// judged, so nothing is typed.
@@ -792,7 +830,7 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 			if d.Bound(dir) != r.WorkerID {
 				return none, nil, "", l.hold(HoldBindingMismatch, ""), false
 			}
-			t, reason, handle, ok := d.plainTerminal(terms, dir, r, c)
+			t, reason, handle, ok := d.plainTerminal(terms, dir, *r, c)
 			if !ok {
 				return none, nil, "", l.hold(reason, handle), false
 			}
@@ -859,7 +897,9 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 	// The interface: the screen's own family, else Orca's identity (a dialog
 	// can hide the agent's chrome). Falling back is safe: without that chrome
 	// the composer is never proven empty, so the screen holds, under its
-	// real reason. Two disagreeing signals hold.
+	// real reason. Two disagreeing signals hold, and so does no family at all:
+	// neither screen can be trusted. A trusted family that is not the
+	// configured tui is a wrong config, held by its own name (cli#4017).
 	family, id := a.family, a.t.Identity()
 	if family == "" {
 		family = id
@@ -868,7 +908,13 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 	if want == "" {
 		want = id
 	}
-	if family == "" || family != want || (id != "" && a.family != "" && id != a.family) {
+	switch {
+	case family == "" || (id != "" && a.family != "" && id != a.family):
+		return none, nil, "", l.hold(HoldScreenUnknown, a.t.Handle), false
+	case r.TUI != "" && family != r.TUI:
+		r.mismatchedFamily = family
+		return none, nil, "", l.hold(HoldFamilyMismatch, a.t.Handle), false
+	case family != want:
 		return none, nil, "", l.hold(HoldScreenUnknown, a.t.Handle), false
 	}
 	return a.t, a.sc, family, Outcome{}, true

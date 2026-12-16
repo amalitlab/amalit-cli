@@ -43,11 +43,11 @@ type reinstallDTO struct {
 // lifecycleOptions keeps each command's mutation, confirmation and receipt together.
 type lifecycleOptions struct {
 	confirm func(ref string) error
-	call    func(ctx context.Context, client graphql.Client, ref string) error
-	// report, when set, is what call learned beyond the state (reinstall only).
-	report func() *cmdutil.GrantReportOutcome
-	state  string
-	text   func(ref string) string
+	// call returns what the mutation learned beyond the state: the grant
+	// report for reinstall, nil for delete and uninstall.
+	call  func(ctx context.Context, client graphql.Client, ref string) (*cmdutil.GrantReportOutcome, error)
+	state string
+	text  func(ref string) string
 }
 
 // runAppLifecycle canonicalizes the reference without a lookup or preflight.
@@ -67,15 +67,14 @@ func runAppLifecycle(cmd *cobra.Command, f *cmdutil.Factory, raw string, opts li
 			return err
 		}
 	}
-	if err := opts.call(cmd.Context(), client, appRef); err != nil {
+	report, err := opts.call(cmd.Context(), client, appRef)
+	if err != nil {
 		return api.MapErrorKeepingCode(err)
 	}
 	state := appStateDTO{App: appRef, Status: opts.state}
 	var dto any = state
-	var report *cmdutil.GrantReportOutcome
-	if opts.report != nil {
-		report = opts.report()
-		dto = reinstallDTO{state, *report}
+	if report != nil {
+		dto = reinstallDTO{appStateDTO: state, GrantReportOutcome: *report}
 	}
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 		if _, err := fmt.Fprintln(w, opts.text(appRef)); err != nil {
@@ -130,9 +129,9 @@ Asks for confirmation on a terminal; a script passes --yes. Prints "✓ App
 					}
 					return cmdutil.ConfirmDeletion(f.IOStreams, yes, what)
 				},
-				call: func(ctx context.Context, c graphql.Client, ref string) error {
+				call: func(ctx context.Context, c graphql.Client, ref string) (*cmdutil.GrantReportOutcome, error) {
 					_, err := gen.DeleteApp(ctx, c, ref)
-					return err
+					return nil, err
 				},
 				state: appStateDeleted,
 				text: func(ref string) string {
@@ -174,9 +173,9 @@ Asks for confirmation on a terminal; a script passes --yes. Prints "✓ App
 					return cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf(
 						"Uninstall App %s? It stays, read-only (writes refused), and its handle is freed; undo with hadron app reinstall.", ref))
 				},
-				call: func(ctx context.Context, c graphql.Client, ref string) error {
+				call: func(ctx context.Context, c graphql.Client, ref string) (*cmdutil.GrantReportOutcome, error) {
 					_, err := gen.UninstallApp(ctx, c, ref)
-					return err
+					return nil, err
 				},
 				state: appStateUninstalled,
 				text: func(ref string) string {
@@ -223,15 +222,12 @@ nothing and reports nothing.`,
 		Example: `  hadron app reinstall capp100000000000000000000`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			var outcome cmdutil.GrantReportOutcome
 			return runAppLifecycle(cmd, f, args[0], lifecycleOptions{
-				call: func(ctx context.Context, c graphql.Client, ref string) error {
-					var err error
-					outcome, err = reinstallWithReport(ctx, c, ref)
-					return err
+				call: func(ctx context.Context, c graphql.Client, ref string) (*cmdutil.GrantReportOutcome, error) {
+					outcome, err := reinstallWithReport(ctx, c, ref)
+					return &outcome, err
 				},
-				report: func() *cmdutil.GrantReportOutcome { return &outcome },
-				state:  appStateInstalled,
+				state: appStateInstalled,
 				text: func(ref string) string {
 					return fmt.Sprintf("✓ App %s is installed: the same App, with its id, keys, members and memories.", ref)
 				},
