@@ -2,6 +2,9 @@ package cmd
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -240,5 +243,31 @@ func TestAgenticUsageReadsDeletedApps4082(t *testing.T) {
 	}
 	if strings.Contains(string(b), "a deleted App has no ref these commands take") {
 		t.Error("the stale bullet is back")
+	}
+}
+
+// A real older server answers 400; the refusal quotes its message, not the raw
+// response body.
+func TestAppPiiDeletedOlderServer400IsShort4082(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"errors":[{"message":"Cannot query field \"deletedAppsWithPiiAccessRecord\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED","stacktrace":["at x"]}}]}`+"\n")
+	}))
+	t.Cleanup(srv.Close)
+	teamGitDir(t)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"--server", srv.URL, "app", "pii", "deleted"})
+	err := root.Execute()
+	if err == nil || exitCodeFor(err) != exitcode.Error {
+		t.Fatalf("want exit 1: %v", err)
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "too old to list deleted Apps") || !strings.Contains(msg, `Cannot query field "deletedAppsWithPiiAccessRecord"`) {
+		t.Fatalf("message: %q", msg)
+	}
+	if strings.Contains(msg, "stacktrace") || strings.Contains(msg, "\n") {
+		t.Fatalf("the raw body must not be appended: %q", msg)
 	}
 }
