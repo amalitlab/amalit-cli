@@ -484,9 +484,9 @@ you may read it and as an ID alone when not), its tasks and processes index, the
 base Agent it extends, its AI provider and model (key: true or false says
 whether an API key is set), and the boot prompt it serves. It also shows how its
 workers run (uses tasks, lifecycle, whether context resets after each task, the
-context cap, whether they may edit other workers' tasks), whether it is listed on
-the marketplace, its member roles, and any surfaces and persona role. A value the
-Agent does not have prints "-".
+context cap, whether they may edit any task, that is its title, description, tags
+and references), whether it is listed on the marketplace, its member roles, and
+any surfaces and persona role. A value the Agent does not have prints "-".
 
 "offer readiness" says whether another organization could subscribe to, install
 and clone this Agent as it stands: ready, or not ready with each blocking reason
@@ -503,7 +503,7 @@ does not report a running process.
 "Cloned from" line), systemMemoryUrn (left out when the URN cannot be read),
 resetContextAfterTask and lifecycle. A server from before 2026-11-15 cannot
 report the lifecycle: the line says unknown and --json lifecycle is null, while
-every other field still works. A server from before 2026-12-15 cannot report
+every other field still works. A server from before ` + mayEditAnyTaskSince + ` cannot report
 whether the workers may edit any task: that line and --json mayEditAnyTask are
 left out. Any other read failure is an error.`,
 		Example: `  hadron agent get hrn:agent:acme.com:support-bot --json`,
@@ -712,7 +712,7 @@ Settings, all optional (left out, the server's default stands):
 Server compatibility: every create sends a request that carries the task
 settings, so it needs a server from 2026-10-26 or later. Naming --lifecycle or
 --context-cap needs a still newer server, and --may-edit-any-task one from
-2026-12-15 or later; leaving them out keeps the older request. An older server
+` + mayEditAnyTaskSince + ` or later; leaving them out keeps the older request. An older server
 rejects the create as a schema mismatch (exit 2): upgrade that server first,
 including self-hosted or staging ones.`,
 		Example: `  hadron agent create --owner-me --name "My Agent" --type ASSISTANT
@@ -820,7 +820,7 @@ including self-hosted or staging ones.`,
 					optStr(description), at, av, optStr(systemMemory), surfaces,
 					optStr(personaRole), rolesArg, usesTasksArg, resetArg, capArg, limitArg, mayArg)
 				if err != nil {
-					return modelGroupWriteError(err)
+					return agentWriteError(err)
 				}
 				if resp.CreateAgent == nil {
 					return exitcode.Newf(exitcode.Error, "server returned no agent")
@@ -1017,7 +1017,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var updateContextCap, updateOpenTaskLimit int
 	var noContextCap bool
 	var defaultChatHome string
-	var clearDefaultChatHome, homeWritten bool
+	var clearDefaultChatHome, wrote bool
 	var surfaces, memberRoles []string
 	cmd := &cobra.Command{
 		Use:   "update <ref>",
@@ -1089,7 +1089,7 @@ Default home for new chats:
   --may-edit-any-task it goes in that flag's request instead.
 
 Server compatibility: --lifecycle, --context-cap, --default-chat-home and
---may-edit-any-task (a server from 2026-12-15 or later) need a newer server than
+--may-edit-any-task (a server from ` + mayEditAnyTaskSince + ` or later) need a newer server than
 the other flags. Against an older server the write is refused
 as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 		Example: `  hadron agent update hrn:agent:acme.com:support-bot --name "Support Bot v2" --visibility PUBLIC
@@ -1186,7 +1186,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 				}
 				updated = &resp.UpdateAgent.AgentFields
 				homeValue = chatHomeRaw(resp.UpdateAgent.DefaultChatHome)
-				homeWritten = true
+				wrote = true
 			}
 			if changed("name") || changed("description") || changed("type") || changed("visibility") ||
 				changed("system-memory") || changed("surface") || changed("urn") ||
@@ -1212,7 +1212,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 						changedStr(cmd, "system-memory", systemMemory), surfacesArg, changedStr(cmd, "urn", urn),
 						changedStr(cmd, "persona-role", personaRole), usesTasksArg, resetArg, rolesArg, listedArg, registerArg, capArg, limitArg, mayArg, homeArg)
 					if err != nil {
-						return modelGroupWriteError(err)
+						return agentWriteError(err)
 					}
 					if resp.UpdateAgent == nil {
 						return exitcode.Newf(exitcode.Error, "server returned no agent")
@@ -1230,7 +1230,6 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 					}
 					if homeArg != nil {
 						homeValue = chatHomeRaw(resp.UpdateAgent.DefaultChatHome)
-						homeWritten = true
 					}
 					mayValue = &resp.UpdateAgent.MayEditAnyTask
 				} else if limitArg != nil {
@@ -1304,11 +1303,13 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 					value := string(resp.UpdateAgent.Lifecycle)
 					lifecycleValue = &value
 				}
+				// Every failing path above returns, so the server accepted this write.
+				wrote = true
 			}
 			// The two index refs are their own mutation (setAgentIndexRefs):
 			// a value sets, an explicit empty clears, absent preserves.
 			fields, err := applyAgentIndexRefChanges(cmd.Context(), client, args[0],
-				changed("tasks-index"), tasksIndex, changed("processes-index"), processesIndex)
+				changed("tasks-index"), tasksIndex, changed("processes-index"), processesIndex, &wrote)
 			if err != nil {
 				return err
 			}
@@ -1324,18 +1325,18 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			dto.OpenTaskLimit = limitValue
 			dto.MayEditAnyTask = mayValue
 			dto.DefaultChatHome = homeValue
+			wrote = false // everything asked for is written: a failure to print it is not a partial write
 			return emitAgent(f, dto, "✓ updated")
 		},
 	}
-	// The home goes first (its own request, or the --may-edit-any-task write): when a
-	// later request fails, say the home was already set, so a failed command is not read
-	// as "nothing changed".
+	// One update can be several requests. When a later one fails, say that earlier changes were
+	// written, so a failed command is not read as "nothing changed".
 	runUpdate := cmd.RunE
 	cmd.RunE = func(c *cobra.Command, args []string) error {
-		homeWritten = false // an earlier run of this command object says nothing about this one
+		wrote = false // an earlier run of this command object says nothing about this one
 		err := runUpdate(c, args)
-		if err != nil && homeWritten {
-			fmt.Fprintln(f.IOStreams.ErrOut, "note: the default chat home was already set before this failure; the remaining changes may not have been applied")
+		if err != nil && wrote {
+			fmt.Fprintln(f.IOStreams.ErrOut, "note: earlier changes in this command were already written before this failure; the remaining changes may not have been applied")
 		}
 		return err
 	}
@@ -2008,8 +2009,9 @@ func processInheritedFromDTO(inherited *processListedInherited) *inheritedFromDT
 // SETS the ref, an explicit empty CLEARS it, an absent flag PRESERVES it —
 // the server's three-state contract (an omitted argument preserves, an
 // explicit null clears). Value flags share one call; each cleared ref takes
-// its own clear call, which preserves the other by omitting it.
-func applyAgentIndexRefChanges(ctx context.Context, client graphql.Client, ref string, tasksChanged bool, tasksIndex string, processesChanged bool, processesIndex string) (*gen.AgentFields, error) {
+// its own clear call, which preserves the other by omitting it. wrote is set
+// after each accepted request that another can follow, so a later failure can say so.
+func applyAgentIndexRefChanges(ctx context.Context, client graphql.Client, ref string, tasksChanged bool, tasksIndex string, processesChanged bool, processesIndex string, wrote *bool) (*gen.AgentFields, error) {
 	var tasksVal, processesVal *string
 	if tasksChanged && tasksIndex != "" {
 		t := tasksIndex
@@ -2025,6 +2027,7 @@ func applyAgentIndexRefChanges(ctx context.Context, client graphql.Client, ref s
 		if err != nil {
 			return nil, api.MapError(err)
 		}
+		*wrote = true
 		if resp.SetAgentIndexRefs != nil {
 			fields = &resp.SetAgentIndexRefs.AgentFields
 		}
@@ -2034,6 +2037,7 @@ func applyAgentIndexRefChanges(ctx context.Context, client graphql.Client, ref s
 		if err != nil {
 			return nil, api.MapError(err)
 		}
+		*wrote = true
 		if resp.SetAgentIndexRefs != nil {
 			fields = &resp.SetAgentIndexRefs.AgentFields
 		}

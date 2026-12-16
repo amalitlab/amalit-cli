@@ -79,7 +79,7 @@ const (
 // modelGroupWriteContext is the context the one mutation is sent with (cli#3624,
 // cor:agt:080:35): carrying the bound worker session when this worktree is bound, the person's
 // own when it is not, and an error (exit 2, no mutation sent) when the binding cannot be trusted.
-// It is the ticker-template writes' resolver (agentWriteSession) called at the moment of sending:
+// It is the ticker-template writes' resolver (personWriteSession) called at the moment of sending:
 // for delete that is AFTER the confirmation, because the resolver may send its read of the bound
 // session's end (#914) and the gate allows no request before the prompt is answered; delete guards
 // the gap with a request-free binding snapshot taken before the prompt and compared after it.
@@ -92,12 +92,12 @@ func modelGroupWriteContext(ctx context.Context, f *cmdutil.Factory, approved *s
 		return nil, exitcode.Newf(exitcode.Usage, "this worktree's session binding is incomplete (no session id), so no mutation was sent. Run it outside a bound worktree to act as yourself")
 	}
 	// A worker is refused these writes, so there is no "rerun as the worker" advice to give.
-	wctx, err := agentWriteSession(ctx, f, modelGroupWriteSubject, modelGroupWriteRemedy,
+	wctx, err := personWriteSession(ctx, f, modelGroupWriteSubject, modelGroupWriteRemedy,
 		"The server refuses a worker this write; "+modelGroupWriteRemedy)
 	if err != nil {
 		return nil, err
 	}
-	sendCtx, err := templateWriteContext(ctx, wctx)
+	sendCtx, err := guardedWriteContext(ctx, wctx)
 	if err != nil {
 		return nil, err
 	}
@@ -112,9 +112,9 @@ func modelGroupWriteContext(ctx context.Context, f *cmdutil.Factory, approved *s
 	return sendCtx, nil
 }
 
-// modelGroupWriteError maps a write's error: SESSION_NOT_LIVE keeps its conflict mapping and fixed
+// agentWriteError maps a write's error: SESSION_NOT_LIVE keeps its conflict mapping and fixed
 // next step (as the template writes), every other code its own exit with the server code kept.
-func modelGroupWriteError(err error) error {
+func agentWriteError(err error) error {
 	if api.OnlyErrorCodes(err, "SESSION_NOT_LIVE") {
 		return templateWriteError(err)
 	}
@@ -232,7 +232,7 @@ the server returns it (lowercased).
 			}
 			resp, err := gen.SetAgentModelGroup(ctx, client, ref, args[1], list)
 			if err != nil {
-				return modelGroupWriteError(err)
+				return agentWriteError(err)
 			}
 			g := resp.SetAgentModelGroup
 			if g == nil {
@@ -315,7 +315,7 @@ One mutation is sent and never retried. JSON is {agent, name, deleted}.
 			}
 			resp, err := gen.DeleteAgentModelGroup(ctx, client, ref, name)
 			if err != nil {
-				return modelGroupWriteError(err)
+				return agentWriteError(err)
 			}
 			if !resp.DeleteAgentModelGroup {
 				return exitcode.Newf(exitcode.Error, "the server did not confirm the deletion; list the Agent's groups before retrying")

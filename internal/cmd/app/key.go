@@ -97,6 +97,10 @@ removed, is refused HOST_NOT_FOUND (exit 4). A key already operating as another
 host is refused APP_KEY_SCOPE_HOST_CONFLICT (exit 5): revoke host:operate first,
 or use another key. --host-id is refused for every other scope (exit 2).
 
+A key granted host:operate can no longer use MCP tools, also after a revoke: use
+a separate App key for a host. Every MCP tool call it makes is refused
+HOST_KEY_MCP_REFUSED.
+
 grant:read is a key's side of a memory.read grant the App holds ("hadron team
 grant create --holder app"): while a key holds it, that key reads what the grant
 opened. It needs no --host-id and only matters for a grant over named memories —
@@ -164,10 +168,11 @@ catalogue" lists the scopes and what each permits.
 
 The key's next call that needs the scope is refused. Revoking a scope the key
 does not hold changes nothing. Revoking host:operate frees the key to be
-granted it for another host. It is sent at once, with no confirmation prompt
-and no --yes. Prints "✓ key <id> no longer holds <scope>" and a table of the
-scopes the key still holds (or "scopes: none"); --json is {"id", "appId",
-"label", "revokedAt", "scopes"}.`,
+granted it for another host. Revoking host:operate does not bring MCP access
+back: a key that was ever granted it can no longer use MCP tools. A revoke is
+sent at once, with no confirmation prompt and no --yes. Prints "✓ key <id> no
+longer holds <scope>" and a table of the scopes the key still holds (or
+"scopes: none"); --json is {"id", "appId", "label", "revokedAt", "scopes"}.`,
 		Example: `  hadron app key scope revoke key_123 host:operate`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -162,7 +162,7 @@ See "hadron agent ticker-subscriptions --help" for shared rules.`
 		}
 		// Resolved before the prompt, so an unusable binding refuses without
 		// asking and a change during the prompt is seen.
-		session, err := agentWriteSession(cmd.Context(), f, tickerSubscriptionSubject, tickerSubscriptionRemedy,
+		session, err := personWriteSession(cmd.Context(), f, tickerSubscriptionSubject, tickerSubscriptionRemedy,
 			"The server refuses that write from a worker session; "+tickerSubscriptionRemedy+".")
 		if err != nil {
 			return err
@@ -176,7 +176,7 @@ See "hadron agent ticker-subscriptions --help" for shared rules.`
 		if err != nil {
 			return err
 		}
-		ctx, err := templateWriteContext(cmd.Context(), session)
+		ctx, err := guardedWriteContext(cmd.Context(), session)
 		if err != nil {
 			return err
 		}
