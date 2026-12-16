@@ -7798,8 +7798,9 @@ Node type union (cli#1528): `node list --types task,data --types Task` forwards 
 `auth token list` (including --include-hidden) uses myUserApiKeysPage;
 `app key list` (including --scopes/--host-uses and --instruction) uses
 appKeysPage. Since cli#3985 each reads pages of 20 by the server's cursor
-(`after` / `nextCursor`, cor:api:120:05) and sends no offset. A key created,
-revoked or hidden between two pages is neither skipped nor listed twice, and
+(`after` / `nextCursor`, cor:api:120:05) and sends no offset. A key present
+throughout the read is neither skipped nor listed twice; a key created during it
+may be missing (newest first, so it can sort before the pages already read), and
 total may change between pages (it is not checked). Traversal ends when a page
 has hasMore=false and nextCursor null; the two must agree, so hasMore without a
 cursor, a cursor without hasMore, an empty page that claims more, a cursor

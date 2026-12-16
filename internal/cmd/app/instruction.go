@@ -78,10 +78,10 @@ func credentialInstruction(cmd *cobra.Command, f *cmdutil.Factory) (*gen.ActInst
 	return claim, nil
 }
 
-// List bridges keep ordinary and instructed documents separate on every page,
-// and follow the server's cursor (cli#3985, cor:api:120:05) rather than offsets.
 var errNoKeyPage = errors.New("the server returned no App-key inventory page")
 
+// List bridges keep ordinary and instructed documents separate on every page,
+// and follow the server's cursor (cli#3985, cor:api:120:05) rather than offsets.
 func keysMetadata(ctx context.Context, c graphql.Client, ref string, i *gen.ActInstructionInput) ([]*gen.AppKeysMetadataRows1595, error) {
 	return api.CollectCursor(func(after *string) (api.CursorPage[*gen.AppKeysMetadataRows1595], error) {
 		none := api.CursorPage[*gen.AppKeysMetadataRows1595]{}

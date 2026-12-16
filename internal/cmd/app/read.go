@@ -162,15 +162,15 @@ scope --help" and "hadron team host --help"). A key with none shows [].
 how many of the key's uses are shown, such as "host uses: 10 of 214 (more
 remain)"; --json adds hostUsesTotal and hostUsesHasMore beside hostUses. The
 server serves at most 200 per key: a larger n is served as 200, with a note on
-stderr. --host-uses needs server 2026-11-24 or later (else exit 1).
-
-The command reads every page of keys by the server's cursor, so a key created,
-revoked or hidden while it runs is neither skipped nor listed twice, and the
-count may move between pages. A page that fails, a cursor that does not advance
-or a page the server contradicts makes the whole command fail, so you never get
-a partial inventory. It sends no offset and needs a server that offers the
-cursor; an older one is refused, never read by offset.
-Without --host-uses, needs server 2026-11-02 or later.`,
+stderr. 
+The command reads every page of keys by the server's cursor, so a key present
+throughout the read is neither skipped nor listed twice. A key created while it
+runs may be missing, since the list is newest first and the key can sort before
+the pages already read. The count may move between pages. A page that fails, a cursor that does not
+advance or a page the server contradicts makes the whole command fail, so you never get
+a partial inventory. It sends no offset and needs hadron-server 0.94.0 or
+later (the cursor), whatever flags you give; an older one is refused, never read
+by offset. --host-uses is covered by that same floor.`,
 		Example: `  hadron app key list hrn:app:acme.com:support
   hadron app key list acme.com:support --json
   hadron app key list acme.com:ops --scopes --host-uses 10`,

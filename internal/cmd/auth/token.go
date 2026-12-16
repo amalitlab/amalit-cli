@@ -320,11 +320,12 @@ and revoked; an empty list is [].
 A revoked token you hid with "hide" is left out; --include-hidden brings it
 back (the JSON hiddenAt says when you hid it, null for a visible one).
 
-Automatically reads every page by the server's cursor, so a token created,
-revoked or hidden while it runs is neither skipped nor listed twice, and the
-count may move between pages. A later-page error, a cursor that does not
-advance or a page the server contradicts fails without a partial inventory.
-Sends no offset; needs a server that offers the cursor,
+Automatically reads every page by the server's cursor, so a token present
+throughout the read is neither skipped nor listed twice. A token created while
+it runs may be missing (the list is newest first, so it can sort before the
+pages already read). The count may move between pages. A later-page error, a
+cursor that does not advance or a page the server contradicts fails without a partial inventory.
+Sends no offset; needs hadron-server 0.94.0 or later (the cursor),
 and an older one is refused, never read by offset.`,
 		Example: `  hadron auth token list
   hadron auth token list --include-hidden

@@ -228,9 +228,12 @@ func TestKeyPagination1547FailsWithoutPartialOutput(t *testing.T) {
 	}
 }
 
-// cli#3985: a key created or revoked between two pages is not an error. The
-// cursor continues after the last row seen, so the total may change under the
-// read (here 3 then 4) and every live key still comes out once.
+// cli#3985: keys created and revoked between two pages are not an error. The
+// cursor continues after the last row seen (cor:api:120:05), so a key present
+// throughout is listed once, a key revoked mid-read is simply gone, and a key
+// created mid-read sorts newest-first before the pages already read, so it is
+// not listed. The fixture mutates its key set between the pages and the test
+// compares the ids and the cursor sent back.
 func TestKeyPaginationCursorSurvivesChurn3985(t *testing.T) {
 	for _, tc := range []struct {
 		field string
@@ -240,27 +243,130 @@ func TestKeyPaginationCursorSurvivesChurn3985(t *testing.T) {
 		{"appKeysPage", []string{"app", "key", "list", appRead1057}},
 	} {
 		t.Run(tc.field, func(t *testing.T) {
+			var mu sync.Mutex
+			keys := []string{"A", "B", "C", "D"} // newest first
+			afters := []any{}
+			row := func(id string) string {
+				return fmt.Sprintf(`{"id":"%s","keyPreview":"p","createdAt":"2026-01-01T00:00:00Z","issuedVia":"cli"}`, id)
+			}
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var req struct{ Variables map[string]any }
 				_ = json.NewDecoder(r.Body).Decode(&req)
 				w.Header().Set("Content-Type", "application/json")
-				row := `{"id":"%s","keyPreview":"p","createdAt":"2026-01-01T00:00:00Z","issuedVia":"cli"}`
-				if req.Variables["after"] == nil {
-					fmt.Fprintf(w, `{"data":{"%s":{"items":[`+row+`],"total":3,"hasMore":true,"nextCursor":"c1"}}}`, tc.field, "k1")
+				mu.Lock()
+				defer mu.Unlock()
+				after, has := req.Variables["after"]
+				if !has {
+					after = nil
+				}
+				afters = append(afters, after)
+				if after == nil {
+					fmt.Fprintf(w, `{"data":{"%s":{"items":[%s,%s],"total":%d,"hasMore":true,"nextCursor":"after-B"}}}`, tc.field, row("A"), row("B"), len(keys))
+					// Between the pages: C is revoked, N is created (newest first).
+					keys = []string{"N", "A", "B", "D"}
 					return
 				}
-				fmt.Fprintf(w, `{"data":{"%s":{"items":[`+row+`,`+row+`],"total":4,"hasMore":false,"nextCursor":null}}}`, tc.field, "k2", "k3")
+				if after != "after-B" {
+					fmt.Fprint(w, `{"errors":[{"message":"unknown cursor"}]}`)
+					return
+				}
+				fmt.Fprintf(w, `{"data":{"%s":{"items":[%s],"total":%d,"hasMore":false,"nextCursor":null}}}`, tc.field, row("D"), len(keys)+1)
 			}))
 			defer srv.Close()
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
 			root.SetArgs(append(append([]string{}, tc.args...), "--json", "--server", srv.URL))
 			if err := root.Execute(); err != nil {
-				t.Fatalf("a changed total must not fail a cursor read: %v", err)
+				t.Fatalf("keys changing between pages must not fail a cursor read: %v", err)
 			}
 			var rows []map[string]any
-			if err := json.Unmarshal([]byte(out.String()), &rows); err != nil || len(rows) != 3 {
-				t.Fatalf("rows=%d err=%v out=%s", len(rows), err, out.String())
+			if err := json.Unmarshal([]byte(out.String()), &rows); err != nil {
+				t.Fatal(err)
+			}
+			ids := []any{}
+			for _, r := range rows {
+				ids = append(ids, r["id"])
+			}
+			if !reflect.DeepEqual(ids, []any{"A", "B", "D"}) {
+				t.Errorf("ids=%v, want A B D (C revoked mid-read gone, N created mid-read not listed)", ids)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if !reflect.DeepEqual(afters, []any{nil, "after-B"}) {
+				t.Errorf("after values=%v, want none then the first page's cursor", afters)
+			}
+		})
+	}
+}
+
+// cli#3985: a server that predates the cursor refuses the document; the read
+// fails with no output, after one request, and never falls back to offsets.
+func TestKeyPaginationOldServerRefused3985(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+	}{
+		{"tokens", []string{"auth", "token", "list"}},
+		{"app keys", []string{"app", "key", "list", appRead1057}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				var req struct{ Variables map[string]any }
+				_ = json.NewDecoder(r.Body).Decode(&req)
+				if _, ok := req.Variables["offset"]; ok {
+					t.Error("fell back to an offset read")
+				}
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `{"errors":[{"message":"Cannot query field \"nextCursor\" on type \"KeyPage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`)
+			}))
+			defer srv.Close()
+			f, out := testFactory(t)
+			root := NewRootCmd(f)
+			args := append(append([]string{}, tc.args...), "--json", "--server", srv.URL)
+			root.SetArgs(args)
+			err := root.Execute()
+			if err == nil || out.Len() != 0 {
+				t.Fatalf("error=%v output=%s", err, out.String())
+			}
+			// A validation refusal maps to exit 2 (api.MapError), never a fallback.
+			if code := renderFailure(f, args, err); code != 2 {
+				t.Errorf("exit=%d want 2", code)
+			}
+			if calls != 1 {
+				t.Errorf("requests=%d want 1", calls)
+			}
+		})
+	}
+}
+
+// cli#3985: the first page omits `after` rather than sending null, for every
+// document (a null is "clear" on the wire's reading of optional variables).
+func TestKeyPaginationFirstPageOmitsAfter3985(t *testing.T) {
+	for _, args := range [][]string{
+		{"auth", "token", "list"},
+		{"auth", "token", "list", "--include-hidden"},
+		{"app", "key", "list", appRead1057},
+	} {
+		t.Run(strings.Join(args, "/"), func(t *testing.T) {
+			var raw string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var req struct{ Variables map[string]json.RawMessage }
+				_ = json.NewDecoder(r.Body).Decode(&req)
+				if _, ok := req.Variables["after"]; ok {
+					raw = string(req.Variables["after"])
+					t.Errorf("first page sent after=%s; want the key omitted", raw)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `{"data":{"myUserApiKeysPage":{"items":[],"total":0,"hasMore":false,"nextCursor":null},"appKeysPage":{"items":[],"total":0,"hasMore":false,"nextCursor":null}}}`)
+			}))
+			defer srv.Close()
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			root.SetArgs(append(append([]string{}, args...), "--json", "--server", srv.URL))
+			if err := root.Execute(); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}
@@ -274,7 +380,7 @@ func TestKeyPagination1547HelpDescribesCursorReads(t *testing.T) {
 		if err := root.Execute(); err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"server's cursor", "neither skipped nor listed twice", "partial inventory", "never read by offset"} {
+		for _, want := range []string{"server's cursor", "neither skipped nor listed twice", "may be missing", "0.94.0", "partial inventory", "never read"} {
 			if !strings.Contains(out.String(), want) {
 				t.Errorf("%v help lacks %q", args, want)
 			}
