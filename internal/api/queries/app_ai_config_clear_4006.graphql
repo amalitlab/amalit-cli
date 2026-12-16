@@ -1,0 +1,6 @@
+# cli#4006 (hadron-server#1734, cor:dmo:050:12): clear the AI provider
+# configuration of one App. A Boolean answer: nothing about the App, a config or
+# a key is selected.
+mutation ClearAppAIConfig($appRef: ID!) {
+  clearAppAIConfig(appRef: $appRef)
+}

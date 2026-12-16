@@ -41429,6 +41429,20 @@ func (v *ClearAiServiceConfigApiStyleUpdateAiServiceConfig) __premarshalJSON() (
 	return &retval, nil
 }
 
+// ClearAppAIConfigResponse is returned by ClearAppAIConfig on success.
+type ClearAppAIConfigResponse struct {
+	// #1734: clear an App's AI provider config without returning or decrypting keys. True once nothing it clears is left
+	// (idempotent).
+	//
+	// Auth: whoever may change the App's settings (updateApp): for an App a person owns, that person, or a platform
+	// ADMIN/OWNER, who may not set, update or test one. It removes every named configuration of a person's App, and only the
+	// one named 'default' of an organization's App. hrn:node:hadronmemory.com:specs:cor:dmo:050:12
+	ClearAppAIConfig bool `json:"clearAppAIConfig"`
+}
+
+// GetClearAppAIConfig returns ClearAppAIConfigResponse.ClearAppAIConfig, and is useful for accessing the field via an interface.
+func (v *ClearAppAIConfigResponse) GetClearAppAIConfig() bool { return v.ClearAppAIConfig }
+
 // ClearNodeHistoryResponse is returned by ClearNodeHistory on success.
 type ClearNodeHistoryResponse struct {
 	// Delete ALL NodeRevision rows for a node, returning the count deleted (#617).
@@ -152866,6 +152880,14 @@ func (v *__ClearAiServiceConfigApiStyleInput) GetParams() *json.RawMessage { ret
 // GetEndpoint returns __ClearAiServiceConfigApiStyleInput.Endpoint, and is useful for accessing the field via an interface.
 func (v *__ClearAiServiceConfigApiStyleInput) GetEndpoint() *string { return v.Endpoint }
 
+// __ClearAppAIConfigInput is used internally by genqlient
+type __ClearAppAIConfigInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __ClearAppAIConfigInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ClearAppAIConfigInput) GetAppRef() string { return v.AppRef }
+
 // __ClearNodeHistoryInput is used internally by genqlient
 type __ClearNodeHistoryInput struct {
 	NodeRef string `json:"nodeRef"`
@@ -180820,6 +180842,41 @@ func ClearAiServiceConfigApiStyle(
 	}
 
 	data_ = &ClearAiServiceConfigApiStyleResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ClearAppAIConfig.
+const ClearAppAIConfig_Operation = `
+mutation ClearAppAIConfig ($appRef: ID!) {
+	clearAppAIConfig(appRef: $appRef)
+}
+`
+
+// cli#4006 (hadron-server#1734, cor:dmo:050:12): clear the AI provider
+// configuration of one App. A Boolean answer: nothing about the App, a config or
+// a key is selected.
+func ClearAppAIConfig(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *ClearAppAIConfigResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ClearAppAIConfig",
+		Query:  ClearAppAIConfig_Operation,
+		Variables: &__ClearAppAIConfigInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &ClearAppAIConfigResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
