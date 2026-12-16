@@ -6,7 +6,8 @@ import (
 )
 
 // cli#2678 (slice c of #2675): the no-screen fallback SURFACES a worker whose
-// terminal gives no screen; it never types into it. A wake held as screen-unknown
+// terminal gives no screen; it never types into it. A family-mismatch hold
+// (cli#4017) counts the same way. A wake held as screen-unknown
 // is held for a reason that is not a mistake: a dialog leaves no trace in the
 // transcript and Orca's tui-idle is satisfied by one, so no retry and no proof
 // short of a rendered screen makes typing safe (ruled: Peter #122249, Hugo
@@ -14,10 +15,10 @@ import (
 // holds no Orca handle, so it cannot type, resize, kill or relaunch.
 
 const (
-	// NoScreenAfter is how long a worker's wakes must be held as screen-unknown,
+	// NoScreenAfter is how long a worker's wakes must be held (either reason),
 	// continuously, before one event is recorded for the episode.
 	NoScreenAfter = 15 * time.Minute
-	// NoScreenGap is how long without a screen-unknown hold ends an episode on
+	// NoScreenGap is how long without such a hold ends an episode on
 	// its own: the wake is no longer pending, so nothing is left to surface.
 	NoScreenGap = 5 * time.Minute
 	// NoScreenRetry is how long a failed report waits before the next attempt,
@@ -25,7 +26,7 @@ const (
 	NoScreenRetry = 5 * time.Minute
 )
 
-// NoScreenEpisode is one worker's run of screen-unknown holds, as recorded when
+// NoScreenEpisode is one worker's run of those holds, as recorded when
 // it crosses NoScreenAfter. It is codes, ids and counts only: never screen text.
 type NoScreenEpisode struct {
 	Worker, WorkerID string
@@ -36,6 +37,8 @@ type NoScreenEpisode struct {
 	HeldSince time.Time
 	// Pending is how many distinct wakes or chat batches were held in the episode.
 	Pending int
+	// Reason is the newest hold's: screen-unknown or family-mismatch.
+	Reason string
 }
 
 // endsNoScreen is the one rule for when an event shows a worker's screen was
@@ -47,13 +50,19 @@ func endsNoScreen(e Event) bool {
 	case Delivered, Reconciled, Deferred:
 		return true
 	case Held:
-		return e.Reason != HoldScreenUnknown
+		return !noScreenHold(e.Reason)
 	}
 	return false
 }
 
+// noScreenHold reports whether a hold reason counts toward a no-screen episode.
+// A family mismatch does (cli#4017): the worker still gets no wakes.
+func noScreenHold(reason string) bool {
+	return reason == HoldScreenUnknown || reason == HoldFamilyMismatch
+}
+
 // NoScreenTracker turns delivery events into at most one NoScreenEpisode per
-// worker per episode. An episode ends by endsNoScreen, or when no screen-unknown
+// worker per episode. An episode ends by endsNoScreen, or when no such
 // hold arrives for NoScreenGap. Fire returning an error leaves the episode
 // unrecorded: the next hold after NoScreenRetry tries again; a nil return records
 // it for good. While a Fire is in flight no second one starts. Active, when set,
@@ -86,7 +95,7 @@ func (t *NoScreenTracker) Observe(e Event) {
 	if t.eps == nil {
 		t.eps = map[string]*noScreenState{}
 	}
-	if e.Kind != Held || e.Reason != HoldScreenUnknown {
+	if e.Kind != Held || !noScreenHold(e.Reason) {
 		if endsNoScreen(e) {
 			delete(t.eps, e.WorkerID) // a screen was read: today's rules apply
 		}
@@ -103,6 +112,7 @@ func (t *NoScreenTracker) Observe(e Event) {
 		t.eps[e.WorkerID] = s
 	}
 	s.lastHeld = e.Time
+	s.Reason = e.Reason
 	if e.Terminal != "" {
 		s.Terminal = e.Terminal
 	}

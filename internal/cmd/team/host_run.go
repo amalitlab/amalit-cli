@@ -976,10 +976,20 @@ type hostDeliveryWorkerDTO struct {
 	// no wake for the worker, or the poller may have stopped or its reads
 	// failed (see the STALE and wakes lines).
 	NotRevisited bool `json:"notRevisited"`
-	// NoScreen is null unless the worker's wakes were held as screen-unknown for
-	// 15 minutes (Orca gives no screen): the terminal handle to open, since
+	// NoScreen is null unless the worker's wakes were held as screen-unknown or
+	// family-mismatch for 15 minutes: the terminal handle to open, since
 	// when, and how many wakes wait. Nothing is typed into that terminal.
 	NoScreen *hostNoScreenDTO `json:"noScreen"`
+	// FamilyMismatch is null unless the newest event is a family-mismatch hold
+	// (cli#4017): the family the terminal runs, the configured one ("" when none),
+	// and the poller's last launch tool when the hold is against that instead.
+	FamilyMismatch *hostFamilyMismatchDTO `json:"familyMismatch"`
+}
+
+type hostFamilyMismatchDTO struct {
+	Terminal string  `json:"terminal"`
+	Config   string  `json:"config"`
+	Launched *string `json:"launched"`
 }
 
 type hostNoScreenDTO struct {
@@ -990,9 +1000,23 @@ type hostNoScreenDTO struct {
 
 // screenUnknownHint says what a held screen-unknown means, in the status line
 // that shows it (cli#2623): the code alone read as a screen problem when most
-// of its causes are in the host's setup. The four are the four ways the
+// of its causes are in the host's setup. These are the ways the
 // deliverer returns it (internal/delivery/deliver.go).
-const screenUnknownHint = "the poller could not confirm this worker's terminal: no agent terminal in its worktree, one that is not connected or writable, an agent whose family differs from the worker's tui in the config, or a screen it cannot classify"
+const screenUnknownHint = "the poller could not confirm this worker's terminal: no agent terminal in its worktree, one that is not connected or writable, no agent family it can trust, or a screen it cannot classify"
+
+// familyExpectation says what a mismatched terminal was held against, and the
+// remedy that clears that hold. Editing the config alone is never offered: a
+// launch record that agreed with the old value overrides the new one.
+func familyExpectation(m hostFamilyMismatchDTO) string {
+	if m.Launched == nil {
+		return "the config says " + m.Config + " (relaunch it on " + m.Config + ", or change its configured or assigned family and relaunch it through the poller)"
+	}
+	configured := "the config says " + m.Config
+	if m.Config == "" {
+		configured = "the config names none"
+	}
+	return "the poller last launched it on " + *m.Launched + " (" + configured + "; relaunch it on " + *m.Launched + ", or relaunch it through the poller, changing its configured or assigned family first if that is wrong)"
+}
 
 // heldTooLong is when `team host status` flags a worker's run of holds
 // (cli#1178): the #2746 class held workers for two days with no readable
@@ -1046,6 +1070,16 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		}
 		if ns := w.NoScreen; ns != nil && now.Sub(w.At) <= delivery.NoScreenGap {
 			row.NoScreen = &hostNoScreenDTO{Terminal: shaped(safeTerminal, ns.Terminal), Since: ns.Since.UTC().Format(time.RFC3339), Pending: ns.Pending}
+		}
+		if m := w.FamilyMismatch; m != nil {
+			row.FamilyMismatch = &hostFamilyMismatchDTO{Terminal: shaped(safeFamily, m.Terminal), Config: m.Config}
+			if m.Config != "" {
+				row.FamilyMismatch.Config = shaped(safeFamily, m.Config)
+			}
+			if m.Launched != "" {
+				launched := shaped(safeFamily, m.Launched)
+				row.FamilyMismatch.Launched = &launched
+			}
 		}
 		confirmed, err := recs.List(id)
 		row.ConfirmedUnacked, row.ConfirmedUnackedUnavailable = len(confirmed), err != nil
@@ -1115,8 +1149,15 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 		if wk.LastKind == string(delivery.Held) && wk.LastReason == delivery.HoldScreenUnknown {
 			held += ", SCREEN UNKNOWN: " + screenUnknownHint
 		}
+		if m := wk.FamilyMismatch; m != nil {
+			held += ", FAMILY MISMATCH: the terminal runs " + m.Terminal + ", " + familyExpectation(*m)
+		}
 		if ns := wk.NoScreen; ns != nil {
-			held += ", NO SCREEN since " + ns.Since + ": " + strconv.Itoa(ns.Pending) + " pending, open terminal " + ns.Terminal + " in Orca (nothing is typed into it)"
+			label := ", NO SCREEN since "
+			if wk.FamilyMismatch != nil {
+				label = ", NOTHING TYPED since "
+			}
+			held += label + ns.Since + ": " + strconv.Itoa(ns.Pending) + " pending, open terminal " + ns.Terminal + " in Orca (nothing is typed into it)"
 		}
 		if wk.NotRevisited {
 			held += ", NOT RE-EVALUATED recently: no newer local delivery event, so the hold shown may be stale (its cause is not known from this record)"
@@ -1182,8 +1223,11 @@ each worker's newest event (outcome, reason code, time and age), when its
 current run of holds began, and HELD OVER 30m once that run is older than
 30 minutes without a delivery. A hold with the code screen-unknown also prints
 SCREEN UNKNOWN and what it can mean (no agent terminal in the worker's
-worktree, one not connected or writable, an agent family that differs from the
-worker's tui, or a screen it cannot classify). After 15 minutes of such holds
+worktree, one not connected or writable, no agent family it can trust, or a
+screen it cannot classify). A hold with the code family-mismatch means the
+terminal was read and its family is not the one expected: the configured tui, or
+the tool this poller last launched, which overrides it. It prints FAMILY
+MISMATCH saying which (familyMismatch in --json). After 15 minutes of either
 with wakes or chat batches pending, the poller reports the worker once as locked (reason
 no_screen) and logs one delivery-no-screen event naming the terminal, since
 when and how many wakes wait; it never types into a terminal it cannot see. A held worker is re-evaluated every cycle; a
