@@ -67,9 +67,9 @@ func (s *questionSearchServer3989) questionRequests() (n int, last struct {
 
 const emptyQuestionPage3989 = `{"data":{"questions":{"total":7,"items":[]}}}`
 
-func runQuestionList3989(t *testing.T, url string, args ...string) (stdout, stderr string, code int) {
+func runQuestionList3989(t *testing.T, url string, args ...string) (stderr string, code int) {
 	t.Helper()
-	f, out := testFactory(t)
+	f, _ := testFactory(t)
 	var errOut strings.Builder
 	f.IOStreams.ErrOut = &errOut
 	root := NewRootCmd(f)
@@ -77,12 +77,12 @@ func runQuestionList3989(t *testing.T, url string, args ...string) (stdout, stde
 	if err := root.Execute(); err != nil {
 		code = renderError(f, err)
 	}
-	return out.String(), errOut.String(), code
+	return errOut.String(), code
 }
 
 func TestQuestionListSearchSentAsTyped3989(t *testing.T) {
 	s := newQuestionSearchServer3989(t, func(string) (int, string) { return 200, emptyQuestionPage3989 })
-	_, errOut, code := runQuestionList3989(t, s.url, "--log", "l1", "--search", "  50% off_ ")
+	errOut, code := runQuestionList3989(t, s.url, "--log", "l1", "--search", "  50% off_ ")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
@@ -97,7 +97,7 @@ func TestQuestionListSearchSentAsTyped3989(t *testing.T) {
 
 func TestQuestionListWithoutSearchNamesNoSearch3989(t *testing.T) {
 	s := newQuestionSearchServer3989(t, func(string) (int, string) { return 200, emptyQuestionPage3989 })
-	if _, errOut, code := runQuestionList3989(t, s.url, "--log", "l1"); code != 0 {
+	if errOut, code := runQuestionList3989(t, s.url, "--log", "l1"); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
 	n, req := s.questionRequests()
@@ -120,7 +120,7 @@ func TestQuestionListSearchRefusedBeforeRequest3989(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := newQuestionSearchServer3989(t, func(string) (int, string) { return 200, emptyQuestionPage3989 })
-			_, errOut, code := runQuestionList3989(t, s.url, args...)
+			errOut, code := runQuestionList3989(t, s.url, args...)
 			if code != 2 {
 				t.Fatalf("want exit 2, got %d: %s", code, errOut)
 			}
@@ -135,7 +135,7 @@ func TestQuestionListSearchServerBadInputExits2WithItsMessage3989(t *testing.T) 
 	s := newQuestionSearchServer3989(t, func(string) (int, string) {
 		return 200, `{"errors":[{"message":"search is over 200 characters","extensions":{"code":"BAD_USER_INPUT"}}],"data":null}`
 	})
-	_, errOut, code := runQuestionList3989(t, s.url, "--app", "a1", "--search", strings.Repeat("x", 201))
+	errOut, code := runQuestionList3989(t, s.url, "--app", "a1", "--search", strings.Repeat("x", 201))
 	if code != 2 || !strings.Contains(errOut, "search is over 200 characters") {
 		t.Fatalf("want exit 2 with the server's message, got %d: %q", code, errOut)
 	}
@@ -145,7 +145,7 @@ func TestQuestionListSearchOnOlderServerRefusesClearly3989(t *testing.T) {
 	s := newQuestionSearchServer3989(t, func(string) (int, string) {
 		return 400, `{"errors":[{"message":"Unknown argument \"search\" on field \"Query.questions\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	})
-	_, errOut, code := runQuestionList3989(t, s.url, "--log", "l1", "--search", "x")
+	errOut, code := runQuestionList3989(t, s.url, "--log", "l1", "--search", "x")
 	if code == 0 || !strings.Contains(errOut, "--search") || !strings.Contains(strings.ToLower(errOut), "server") {
 		t.Fatalf("want a clear refusal naming --search and the server, got exit %d: %q", code, errOut)
 	}

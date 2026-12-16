@@ -92078,6 +92078,411 @@ type QuestionsResponse struct {
 // GetQuestions returns QuestionsResponse.Questions, and is useful for accessing the field via an interface.
 func (v *QuestionsResponse) GetQuestions() *QuestionsQuestionsQuestionPage { return v.Questions }
 
+// QuestionsSearchQuestionsQuestionPage includes the requested fields of the GraphQL type QuestionPage.
+type QuestionsSearchQuestionsQuestionPage struct {
+	// Matching questions before paging.
+	Total int                                                  `json:"total"`
+	Items []*QuestionsSearchQuestionsQuestionPageItemsQuestion `json:"items"`
+}
+
+// GetTotal returns QuestionsSearchQuestionsQuestionPage.Total, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPage) GetTotal() int { return v.Total }
+
+// GetItems returns QuestionsSearchQuestionsQuestionPage.Items, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPage) GetItems() []*QuestionsSearchQuestionsQuestionPageItemsQuestion {
+	return v.Items
+}
+
+// QuestionsSearchQuestionsQuestionPageItemsQuestion includes the requested fields of the GraphQL type Question.
+// The GraphQL type's documentation follows.
+//
+// #1641 — a human question: a governed node (role question) under a question log, written only by the
+// question operations. Its content is rendered from this structured payload, so an approval covers
+// exactly what was asked and answered. Plan: hrn:node:hadronmemory.com:hadron-server:design:decision-nodes.
+type QuestionsSearchQuestionsQuestionPageItemsQuestion struct {
+	QuestionFields `json:"-"`
+}
+
+// GetId returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Id, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetId() string {
+	return v.QuestionFields.Id
+}
+
+// GetUrn returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Urn, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetUrn() string {
+	return v.QuestionFields.Urn
+}
+
+// GetCode returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Code, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetCode() string {
+	return v.QuestionFields.Code
+}
+
+// GetN returns QuestionsSearchQuestionsQuestionPageItemsQuestion.N, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetN() int { return v.QuestionFields.N }
+
+// GetLogId returns QuestionsSearchQuestionsQuestionPageItemsQuestion.LogId, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetLogId() *string {
+	return v.QuestionFields.LogId
+}
+
+// GetTitle returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Title, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetTitle() string {
+	return v.QuestionFields.Title
+}
+
+// GetBackground returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Background, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetBackground() *string {
+	return v.QuestionFields.Background
+}
+
+// GetWhyNow returns QuestionsSearchQuestionsQuestionPageItemsQuestion.WhyNow, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetWhyNow() *string {
+	return v.QuestionFields.WhyNow
+}
+
+// GetState returns QuestionsSearchQuestionsQuestionPageItemsQuestion.State, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetState() QuestionState {
+	return v.QuestionFields.State
+}
+
+// GetTier returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Tier, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetTier() QuestionTier {
+	return v.QuestionFields.Tier
+}
+
+// GetPriority returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Priority, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetPriority() QuestionPriority {
+	return v.QuestionFields.Priority
+}
+
+// GetAnswered returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Answered, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAnswered() bool {
+	return v.QuestionFields.Answered
+}
+
+// GetAuthorizes returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Authorizes, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAuthorizes() bool {
+	return v.QuestionFields.Authorizes
+}
+
+// GetRevSeq returns QuestionsSearchQuestionsQuestionPageItemsQuestion.RevSeq, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetRevSeq() int {
+	return v.QuestionFields.RevSeq
+}
+
+// GetPortalUrl returns QuestionsSearchQuestionsQuestionPageItemsQuestion.PortalUrl, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetPortalUrl() *string {
+	return v.QuestionFields.PortalUrl
+}
+
+// GetViewerIsDecider returns QuestionsSearchQuestionsQuestionPageItemsQuestion.ViewerIsDecider, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetViewerIsDecider() bool {
+	return v.QuestionFields.ViewerIsDecider
+}
+
+// GetViewerMayAnswer returns QuestionsSearchQuestionsQuestionPageItemsQuestion.ViewerMayAnswer, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetViewerMayAnswer() bool {
+	return v.QuestionFields.ViewerMayAnswer
+}
+
+// GetAskedAt returns QuestionsSearchQuestionsQuestionPageItemsQuestion.AskedAt, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAskedAt() *string {
+	return v.QuestionFields.AskedAt
+}
+
+// GetAnsweredAt returns QuestionsSearchQuestionsQuestionPageItemsQuestion.AnsweredAt, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAnsweredAt() *string {
+	return v.QuestionFields.AnsweredAt
+}
+
+// GetNeededBy returns QuestionsSearchQuestionsQuestionPageItemsQuestion.NeededBy, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetNeededBy() *string {
+	return v.QuestionFields.NeededBy
+}
+
+// GetDefaultAction returns QuestionsSearchQuestionsQuestionPageItemsQuestion.DefaultAction, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetDefaultAction() *string {
+	return v.QuestionFields.DefaultAction
+}
+
+// GetTaskId returns QuestionsSearchQuestionsQuestionPageItemsQuestion.TaskId, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetTaskId() *string {
+	return v.QuestionFields.TaskId
+}
+
+// GetAskedBy returns QuestionsSearchQuestionsQuestionPageItemsQuestion.AskedBy, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAskedBy() *QuestionFieldsAskedByQuestionActor {
+	return v.QuestionFields.AskedBy
+}
+
+// GetAssigneeId returns QuestionsSearchQuestionsQuestionPageItemsQuestion.AssigneeId, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAssigneeId() *string {
+	return v.QuestionFields.AssigneeId
+}
+
+// GetAssignee returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Assignee, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAssignee() *QuestionFieldsAssigneeCommentActorRef {
+	return v.QuestionFields.Assignee
+}
+
+// GetEffectiveAssigneeId returns QuestionsSearchQuestionsQuestionPageItemsQuestion.EffectiveAssigneeId, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetEffectiveAssigneeId() *string {
+	return v.QuestionFields.EffectiveAssigneeId
+}
+
+// GetEffectiveAssignee returns QuestionsSearchQuestionsQuestionPageItemsQuestion.EffectiveAssignee, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetEffectiveAssignee() *QuestionFieldsEffectiveAssigneeCommentActorRef {
+	return v.QuestionFields.EffectiveAssignee
+}
+
+// GetDeciderIds returns QuestionsSearchQuestionsQuestionPageItemsQuestion.DeciderIds, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetDeciderIds() []string {
+	return v.QuestionFields.DeciderIds
+}
+
+// GetDeciders returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Deciders, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetDeciders() []*QuestionFieldsDecidersCommentActorRef {
+	return v.QuestionFields.Deciders
+}
+
+// GetIdentityMerges returns QuestionsSearchQuestionsQuestionPageItemsQuestion.IdentityMerges, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetIdentityMerges() []*QuestionFieldsIdentityMergesQuestionIdentityMerge {
+	return v.QuestionFields.IdentityMerges
+}
+
+// GetOptions returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Options, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetOptions() []*QuestionFieldsOptionsQuestionOption {
+	return v.QuestionFields.Options
+}
+
+// GetRecommendation returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Recommendation, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetRecommendation() *QuestionFieldsRecommendationQuestionRecommendation {
+	return v.QuestionFields.Recommendation
+}
+
+// GetNoRecommendationReason returns QuestionsSearchQuestionsQuestionPageItemsQuestion.NoRecommendationReason, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetNoRecommendationReason() *string {
+	return v.QuestionFields.NoRecommendationReason
+}
+
+// GetAnswer returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Answer, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAnswer() *QuestionFieldsAnswerQuestionAnswer {
+	return v.QuestionFields.Answer
+}
+
+// GetAnswers returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Answers, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAnswers() []*QuestionFieldsAnswersQuestionAnswer {
+	return v.QuestionFields.Answers
+}
+
+// GetBlocks returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Blocks, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetBlocks() []*QuestionFieldsBlocksQuestionRef {
+	return v.QuestionFields.Blocks
+}
+
+// GetSources returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Sources, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetSources() []*QuestionFieldsSourcesQuestionRef {
+	return v.QuestionFields.Sources
+}
+
+// GetSpecsTouched returns QuestionsSearchQuestionsQuestionPageItemsQuestion.SpecsTouched, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetSpecsTouched() []*QuestionFieldsSpecsTouchedQuestionRef {
+	return v.QuestionFields.SpecsTouched
+}
+
+// GetSpecsMustChange returns QuestionsSearchQuestionsQuestionPageItemsQuestion.SpecsMustChange, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetSpecsMustChange() []*QuestionFieldsSpecsMustChangeQuestionRef {
+	return v.QuestionFields.SpecsMustChange
+}
+
+// GetWithdrawn returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Withdrawn, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetWithdrawn() *QuestionFieldsWithdrawnQuestionWithdrawal {
+	return v.QuestionFields.Withdrawn
+}
+
+// GetEvidence returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Evidence, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetEvidence() *QuestionFieldsEvidenceQuestionEvidence {
+	return v.QuestionFields.Evidence
+}
+
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*QuestionsSearchQuestionsQuestionPageItemsQuestion
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.QuestionsSearchQuestionsQuestionPageItemsQuestion = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.QuestionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalQuestionsSearchQuestionsQuestionPageItemsQuestion struct {
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Code string `json:"code"`
+
+	N int `json:"n"`
+
+	LogId *string `json:"logId"`
+
+	Title string `json:"title"`
+
+	Background *string `json:"background"`
+
+	WhyNow *string `json:"whyNow"`
+
+	State QuestionState `json:"state"`
+
+	Tier QuestionTier `json:"tier"`
+
+	Priority QuestionPriority `json:"priority"`
+
+	Answered bool `json:"answered"`
+
+	Authorizes bool `json:"authorizes"`
+
+	RevSeq int `json:"revSeq"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	ViewerIsDecider bool `json:"viewerIsDecider"`
+
+	ViewerMayAnswer bool `json:"viewerMayAnswer"`
+
+	AskedAt *string `json:"askedAt"`
+
+	AnsweredAt *string `json:"answeredAt"`
+
+	NeededBy *string `json:"neededBy"`
+
+	DefaultAction *string `json:"defaultAction"`
+
+	TaskId *string `json:"taskId"`
+
+	AskedBy *QuestionFieldsAskedByQuestionActor `json:"askedBy"`
+
+	AssigneeId *string `json:"assigneeId"`
+
+	Assignee *QuestionFieldsAssigneeCommentActorRef `json:"assignee"`
+
+	EffectiveAssigneeId *string `json:"effectiveAssigneeId"`
+
+	EffectiveAssignee *QuestionFieldsEffectiveAssigneeCommentActorRef `json:"effectiveAssignee"`
+
+	DeciderIds []string `json:"deciderIds"`
+
+	Deciders []*QuestionFieldsDecidersCommentActorRef `json:"deciders"`
+
+	IdentityMerges []*QuestionFieldsIdentityMergesQuestionIdentityMerge `json:"identityMerges"`
+
+	Options []*QuestionFieldsOptionsQuestionOption `json:"options"`
+
+	Recommendation *QuestionFieldsRecommendationQuestionRecommendation `json:"recommendation"`
+
+	NoRecommendationReason *string `json:"noRecommendationReason"`
+
+	Answer *QuestionFieldsAnswerQuestionAnswer `json:"answer"`
+
+	Answers []*QuestionFieldsAnswersQuestionAnswer `json:"answers"`
+
+	Blocks []*QuestionFieldsBlocksQuestionRef `json:"blocks"`
+
+	Sources []*QuestionFieldsSourcesQuestionRef `json:"sources"`
+
+	SpecsTouched []*QuestionFieldsSpecsTouchedQuestionRef `json:"specsTouched"`
+
+	SpecsMustChange []*QuestionFieldsSpecsMustChangeQuestionRef `json:"specsMustChange"`
+
+	Withdrawn *QuestionFieldsWithdrawnQuestionWithdrawal `json:"withdrawn"`
+
+	Evidence *QuestionFieldsEvidenceQuestionEvidence `json:"evidence"`
+}
+
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) __premarshalJSON() (*__premarshalQuestionsSearchQuestionsQuestionPageItemsQuestion, error) {
+	var retval __premarshalQuestionsSearchQuestionsQuestionPageItemsQuestion
+
+	retval.Id = v.QuestionFields.Id
+	retval.Urn = v.QuestionFields.Urn
+	retval.Code = v.QuestionFields.Code
+	retval.N = v.QuestionFields.N
+	retval.LogId = v.QuestionFields.LogId
+	retval.Title = v.QuestionFields.Title
+	retval.Background = v.QuestionFields.Background
+	retval.WhyNow = v.QuestionFields.WhyNow
+	retval.State = v.QuestionFields.State
+	retval.Tier = v.QuestionFields.Tier
+	retval.Priority = v.QuestionFields.Priority
+	retval.Answered = v.QuestionFields.Answered
+	retval.Authorizes = v.QuestionFields.Authorizes
+	retval.RevSeq = v.QuestionFields.RevSeq
+	retval.PortalUrl = v.QuestionFields.PortalUrl
+	retval.ViewerIsDecider = v.QuestionFields.ViewerIsDecider
+	retval.ViewerMayAnswer = v.QuestionFields.ViewerMayAnswer
+	retval.AskedAt = v.QuestionFields.AskedAt
+	retval.AnsweredAt = v.QuestionFields.AnsweredAt
+	retval.NeededBy = v.QuestionFields.NeededBy
+	retval.DefaultAction = v.QuestionFields.DefaultAction
+	retval.TaskId = v.QuestionFields.TaskId
+	retval.AskedBy = v.QuestionFields.AskedBy
+	retval.AssigneeId = v.QuestionFields.AssigneeId
+	retval.Assignee = v.QuestionFields.Assignee
+	retval.EffectiveAssigneeId = v.QuestionFields.EffectiveAssigneeId
+	retval.EffectiveAssignee = v.QuestionFields.EffectiveAssignee
+	retval.DeciderIds = v.QuestionFields.DeciderIds
+	retval.Deciders = v.QuestionFields.Deciders
+	retval.IdentityMerges = v.QuestionFields.IdentityMerges
+	retval.Options = v.QuestionFields.Options
+	retval.Recommendation = v.QuestionFields.Recommendation
+	retval.NoRecommendationReason = v.QuestionFields.NoRecommendationReason
+	retval.Answer = v.QuestionFields.Answer
+	retval.Answers = v.QuestionFields.Answers
+	retval.Blocks = v.QuestionFields.Blocks
+	retval.Sources = v.QuestionFields.Sources
+	retval.SpecsTouched = v.QuestionFields.SpecsTouched
+	retval.SpecsMustChange = v.QuestionFields.SpecsMustChange
+	retval.Withdrawn = v.QuestionFields.Withdrawn
+	retval.Evidence = v.QuestionFields.Evidence
+	return &retval, nil
+}
+
+// QuestionsSearchResponse is returned by QuestionsSearch on success.
+type QuestionsSearchResponse struct {
+	// #1641 — the questions of one log (logRef), or with awaitingMe the OPEN questions the caller
+	// decides across every memory they can read. State is derived for every candidate BEFORE the
+	// filters, sort and paging; a list above 5000 candidates refuses (QUESTION_LOG_TOO_LARGE_FOR_FILTER).
+	Questions *QuestionsSearchQuestionsQuestionPage `json:"questions"`
+}
+
+// GetQuestions returns QuestionsSearchResponse.Questions, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchResponse) GetQuestions() *QuestionsSearchQuestionsQuestionPage {
+	return v.Questions
+}
+
 // QuotaCounterFields includes the GraphQL fields of QuotaCounter requested by the fragment QuotaCounterFields.
 // The GraphQL type's documentation follows.
 //
@@ -154324,6 +154729,82 @@ func (v *__QuestionsInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __QuestionsInput.Offset, and is useful for accessing the field via an interface.
 func (v *__QuestionsInput) GetOffset() *int { return v.Offset }
 
+// __QuestionsSearchInput is used internally by genqlient
+type __QuestionsSearchInput struct {
+	Search           string             `json:"search"`
+	AppRef           *string            `json:"appRef,omitempty"`
+	LogRef           *string            `json:"logRef,omitempty"`
+	AwaitingMe       *bool              `json:"awaitingMe,omitempty"`
+	Authorizes       *bool              `json:"authorizes,omitempty"`
+	Answered         *bool              `json:"answered,omitempty"`
+	AnsweredSince    *string            `json:"answeredSince,omitempty"`
+	AskedByMe        *bool              `json:"askedByMe,omitempty"`
+	AskedByWorkerRef *string            `json:"askedByWorkerRef,omitempty"`
+	AskedByAppRef    *string            `json:"askedByAppRef,omitempty"`
+	AssigneeRef      *string            `json:"assigneeRef,omitempty"`
+	Unassigned       *bool              `json:"unassigned,omitempty"`
+	State            []QuestionState    `json:"state,omitempty"`
+	Tier             *QuestionTier      `json:"tier,omitempty"`
+	Priority         []QuestionPriority `json:"priority,omitempty"`
+	Sort             *QuestionSort      `json:"sort,omitempty"`
+	Limit            *int               `json:"limit,omitempty"`
+	Offset           *int               `json:"offset,omitempty"`
+}
+
+// GetSearch returns __QuestionsSearchInput.Search, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetSearch() string { return v.Search }
+
+// GetAppRef returns __QuestionsSearchInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAppRef() *string { return v.AppRef }
+
+// GetLogRef returns __QuestionsSearchInput.LogRef, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetLogRef() *string { return v.LogRef }
+
+// GetAwaitingMe returns __QuestionsSearchInput.AwaitingMe, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAwaitingMe() *bool { return v.AwaitingMe }
+
+// GetAuthorizes returns __QuestionsSearchInput.Authorizes, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAuthorizes() *bool { return v.Authorizes }
+
+// GetAnswered returns __QuestionsSearchInput.Answered, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAnswered() *bool { return v.Answered }
+
+// GetAnsweredSince returns __QuestionsSearchInput.AnsweredSince, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAnsweredSince() *string { return v.AnsweredSince }
+
+// GetAskedByMe returns __QuestionsSearchInput.AskedByMe, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAskedByMe() *bool { return v.AskedByMe }
+
+// GetAskedByWorkerRef returns __QuestionsSearchInput.AskedByWorkerRef, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAskedByWorkerRef() *string { return v.AskedByWorkerRef }
+
+// GetAskedByAppRef returns __QuestionsSearchInput.AskedByAppRef, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAskedByAppRef() *string { return v.AskedByAppRef }
+
+// GetAssigneeRef returns __QuestionsSearchInput.AssigneeRef, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAssigneeRef() *string { return v.AssigneeRef }
+
+// GetUnassigned returns __QuestionsSearchInput.Unassigned, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetUnassigned() *bool { return v.Unassigned }
+
+// GetState returns __QuestionsSearchInput.State, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetState() []QuestionState { return v.State }
+
+// GetTier returns __QuestionsSearchInput.Tier, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetTier() *QuestionTier { return v.Tier }
+
+// GetPriority returns __QuestionsSearchInput.Priority, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetPriority() []QuestionPriority { return v.Priority }
+
+// GetSort returns __QuestionsSearchInput.Sort, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetSort() *QuestionSort { return v.Sort }
+
+// GetLimit returns __QuestionsSearchInput.Limit, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __QuestionsSearchInput.Offset, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetOffset() *int { return v.Offset }
+
 // __QuotaCountersInput is used internally by genqlient
 type __QuotaCountersInput struct {
 	OrgRef string  `json:"orgRef"`
@@ -195575,6 +196056,223 @@ func Questions(
 	}
 
 	data_ = &QuestionsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by QuestionsSearch.
+const QuestionsSearch_Operation = `
+query QuestionsSearch ($search: String!, $appRef: ID, $logRef: ID, $awaitingMe: Boolean, $authorizes: Boolean, $answered: Boolean, $answeredSince: DateTime, $askedByMe: Boolean, $askedByWorkerRef: ID, $askedByAppRef: ID, $assigneeRef: ID, $unassigned: Boolean, $state: [QuestionState!], $tier: QuestionTier, $priority: [QuestionPriority!], $sort: QuestionSort, $limit: Int, $offset: Int) {
+	questions(search: $search, appRef: $appRef, logRef: $logRef, awaitingMe: $awaitingMe, authorizes: $authorizes, answered: $answered, answeredSince: $answeredSince, askedByMe: $askedByMe, askedByWorkerRef: $askedByWorkerRef, askedByAppRef: $askedByAppRef, assigneeRef: $assigneeRef, unassigned: $unassigned, state: $state, tier: $tier, priority: $priority, sort: $sort, limit: $limit, offset: $offset) {
+		total
+		items {
+			... QuestionFields
+		}
+	}
+}
+fragment QuestionFields on Question {
+	id
+	urn
+	code
+	n
+	logId
+	title
+	background
+	whyNow
+	state
+	tier
+	priority
+	answered
+	authorizes
+	revSeq
+	portalUrl
+	viewerIsDecider
+	viewerMayAnswer
+	askedAt
+	answeredAt
+	neededBy
+	defaultAction
+	taskId
+	askedBy {
+		... QuestionActorFields
+	}
+	assigneeId
+	assignee {
+		... QuestionActorRefFields
+	}
+	effectiveAssigneeId
+	effectiveAssignee {
+		... QuestionActorRefFields
+	}
+	deciderIds
+	deciders {
+		... QuestionActorRefFields
+	}
+	identityMerges {
+		... QuestionIdentityMergeFields
+	}
+	options {
+		key
+		label
+		whyChoose
+		whyNot
+		risks
+	}
+	recommendation {
+		key
+		reason
+		by {
+			... QuestionActorFields
+		}
+	}
+	noRecommendationReason
+	answer {
+		... QuestionAnswerFields
+	}
+	answers {
+		... QuestionAnswerFields
+	}
+	blocks {
+		... QuestionRefFields
+	}
+	sources {
+		... QuestionRefFields
+	}
+	specsTouched {
+		... QuestionRefFields
+	}
+	specsMustChange {
+		... QuestionRefFields
+	}
+	withdrawn {
+		at
+		reason
+		by {
+			... QuestionActorFields
+		}
+	}
+	evidence {
+		approval {
+			approvedAt
+			revision
+			integrity
+			byDecider
+			byUserId
+			by {
+				... QuestionActorRefFields
+			}
+		}
+	}
+}
+fragment QuestionActorFields on QuestionActor {
+	userId
+	user {
+		... QuestionActorRefFields
+	}
+	workerId
+	worker {
+		... QuestionActorRefFields
+	}
+	appId
+	app {
+		... QuestionActorRefFields
+	}
+}
+fragment QuestionActorRefFields on CommentActorRef {
+	id
+	name
+	handle
+	urn
+}
+fragment QuestionIdentityMergeFields on QuestionIdentityMerge {
+	fromUserId
+	from {
+		... QuestionActorRefFields
+	}
+	toUserId
+	to {
+		... QuestionActorRefFields
+	}
+	mergedAt
+}
+fragment QuestionAnswerFields on QuestionAnswer {
+	kind
+	at
+	byUserId
+	by {
+		... QuestionActorRefFields
+	}
+	key
+	text
+	reason
+	via
+}
+fragment QuestionRefFields on QuestionRef {
+	ref
+	node
+	spec
+}
+`
+
+// The same list with the server's `search` argument (hadron-server#6686,
+// cor:dmo:140:09). It is a SEPARATE operation on purpose: `Questions` above is
+// the document sent when --search is not given, and it must not name `search`,
+// or a server without the argument would refuse every list (hadron-cli#3989).
+func QuestionsSearch(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	search string,
+	appRef *string,
+	logRef *string,
+	awaitingMe *bool,
+	authorizes *bool,
+	answered *bool,
+	answeredSince *string,
+	askedByMe *bool,
+	askedByWorkerRef *string,
+	askedByAppRef *string,
+	assigneeRef *string,
+	unassigned *bool,
+	state []QuestionState,
+	tier *QuestionTier,
+	priority []QuestionPriority,
+	sort *QuestionSort,
+	limit *int,
+	offset *int,
+) (data_ *QuestionsSearchResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "QuestionsSearch",
+		Query:  QuestionsSearch_Operation,
+		Variables: &__QuestionsSearchInput{
+			Search:           search,
+			AppRef:           appRef,
+			LogRef:           logRef,
+			AwaitingMe:       awaitingMe,
+			Authorizes:       authorizes,
+			Answered:         answered,
+			AnsweredSince:    answeredSince,
+			AskedByMe:        askedByMe,
+			AskedByWorkerRef: askedByWorkerRef,
+			AskedByAppRef:    askedByAppRef,
+			AssigneeRef:      assigneeRef,
+			Unassigned:       unassigned,
+			State:            state,
+			Tier:             tier,
+			Priority:         priority,
+			Sort:             sort,
+			Limit:            limit,
+			Offset:           offset,
+		},
+	}
+
+	data_ = &QuestionsSearchResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
