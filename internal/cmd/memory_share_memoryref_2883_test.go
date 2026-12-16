@@ -120,8 +120,8 @@ func argumentsOf(doc string) string {
 //   - share create / set-role resolve both, and send ids;
 //   - share rm sends the memory ref as typed (no lookup: it must reach a
 //     soft-deleted memory) and the resolved grantee id;
-//   - member add / set-role / rm resolve the memory and pass --user through raw
-//     (the server resolves userRef).
+//   - member add / set-role / rm send the URN as given and pass --user through
+//     raw (the server resolves memoryRef and userRef; cli#3988).
 func TestShareAndMemberWritesResolveOrPassThroughRefs2883(t *testing.T) {
 	const urn = "hrn:mem:acme.com:kb"
 	const userURN = "hrn:user:alice"
@@ -136,9 +136,9 @@ func TestShareAndMemberWritesResolveOrPassThroughRefs2883(t *testing.T) {
 		{"CreateMemoryShare", "createMemoryShare", share, []string{"share", "create", urn, "--grantee", userURN, "--role", "reader"}, map[string]string{"memoryRef": "mem1", "granteeRef": "usr1"}},
 		{"UpdateMemoryShareRole", "updateMemoryShareRole", share, []string{"share", "set-role", urn, "--grantee", userURN, "--role", "reader"}, map[string]string{"memoryRef": "mem1", "granteeRef": "usr1"}},
 		{"DeleteMemoryShare", "deleteMemoryShare", `{"memoryId":"mem1","granteeId":"usr1"}`, []string{"share", "rm", urn, "--grantee", userURN, "--yes"}, map[string]string{"memoryRef": urn, "granteeRef": "usr1"}},
-		{"AddMemoryMember", "addMemoryMember", member, []string{"member", "add", urn, "--user", userURN, "--role", "reader"}, map[string]string{"memoryRef": "mem1", "userRef": userURN}},
-		{"UpdateMemoryMemberRole", "updateMemoryMemberRole", member, []string{"member", "set-role", urn, "--user", userURN, "--role", "reader"}, map[string]string{"memoryRef": "mem1", "userRef": userURN}},
-		{"RemoveMemoryMember", "removeMemoryMember", `{"memoryId":"mem1","userId":"usr1"}`, []string{"member", "rm", urn, "--user", userURN, "--yes"}, map[string]string{"memoryRef": "mem1", "userRef": userURN}},
+		{"AddMemoryMember", "addMemoryMember", member, []string{"member", "add", urn, "--user", userURN, "--role", "reader"}, map[string]string{"memoryRef": urn, "userRef": userURN}},
+		{"UpdateMemoryMemberRole", "updateMemoryMemberRole", member, []string{"member", "set-role", urn, "--user", userURN, "--role", "reader"}, map[string]string{"memoryRef": urn, "userRef": userURN}},
+		{"RemoveMemoryMember", "removeMemoryMember", `{"memoryId":"mem1","userId":"usr1"}`, []string{"member", "rm", urn, "--user", userURN, "--yes"}, map[string]string{"memoryRef": urn, "userRef": userURN}},
 	} {
 		t.Run(tc.op, func(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{
