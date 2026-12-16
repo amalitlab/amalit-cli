@@ -175,8 +175,9 @@ func TestPlainDir1391UnboundPostRefusesWithNoWrite(t *testing.T) {
 }
 
 // Acceptance 5 by refusal (ruling 0230): a second worker's start in a plain
-// directory that caches another worker's binding refuses before the server
-// is asked — with --force too, which must not end the first worker's session.
+// directory that caches another worker's binding refuses before any write,
+// on the resolved worker id — with --force too, which must not end the first
+// worker's session.
 func TestPlainDir1391SecondWorkerStartIsRefusedBeforeAnyWrite(t *testing.T) {
 	for _, force := range []bool{false, true} {
 		name := "plain"
@@ -194,7 +195,7 @@ func TestPlainDir1391SecondWorkerStartIsRefusedBeforeAnyWrite(t *testing.T) {
 			}
 			// Bob is a DIFFERENT worker (wkr2): with a worker the server
 			// resolves to Iris's id, the lock-time check would rightly see a
-			// rebind of the same worker, and the pre-check would be untested.
+			// rebind of the same worker, and the directory check would be untested.
 			bob := strings.NewReplacer(`"id":"wkr1"`, `"id":"wkr2"`, `:iris"`, `:bob"`, `"slug":"iris"`, `"slug":"bob"`, `"name":"Iris"`, `"name":"Bob"`, `You are Iris.`, `You are Bob.`).Replace(withLiveness(irisWorkerJSON, "false"))
 			bobSession := strings.ReplaceAll(startedSessionJSON, `"workerId":"wkr1"`, `"workerId":"wkr2"`)
 			stubs := startStubs1391()

@@ -46,8 +46,9 @@ Ruling 0230 (Holger, 2026-11-06) chose **B, a file in the directory**:
 
 **One worker per plain directory.**
 - `session start --as <worker>` refuses **before any session is started or ended** (exit 5) when the directory's binding names a different worker. This includes `--force`, which would otherwise end the other worker's session and then share its directory.
-  - First a local check, with no server call: a ref that matches the binding by none of name (case-insensitive), worker id or `hrn:worker:` URN's last segment is another worker, and refuses.
-  - A local match proves nothing, because a name is App-scoped and a slug repeats across Apps (Gizelle's LOCAL F1 on #1968: another App's `Iris` passed, and `--force` ended the cached session before the lock-time check refused). So the start then resolves the named worker, with reads only, and refuses unless its id is the binding's worker id. A binding with no worker id refuses: sameness can't be shown.
+  - The start resolves the named worker, with reads only, and refuses unless its id is the binding's worker id. A binding with no worker id refuses: sameness can't be shown.
+  - The cached name is never compared (cli#4039). A rename keeps the worker's id but not its name, so the same worker under its new name starts as under its old one. A name alone would not prove sameness either: it is App-scoped and a slug repeats across Apps (Gizelle's LOCAL F1 on #1968).
+  - So a different worker's refusal needs sign-in and a worker lookup first; if either fails, or the name resolves to nothing, that error is the answer. Nothing is written.
 - Every "remove <path>" a refusal prints is the absolute cache path, the same spelling `writeBinding`'s refusal uses (cli#1969 F4).
 - `writeBinding` re-checks under the lock, against a fresh read, by worker id. A cached binding with no worker id counts as held, since it can't show it is the same worker (Gloria's BLIND F2 on #1968). This backstop covers:
   - a launch grant, whose worker is known only after the bind (start rolls the bind back);
