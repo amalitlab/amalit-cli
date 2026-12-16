@@ -227,7 +227,11 @@ func TestTaskListAfterRefusals3986(t *testing.T) {
 		"with the team view": {"--after", "C", "--team"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			calls, _, err := runTeamTask(t, taskResponses(), append([]string{"team", "task", "list"}, argv...)...)
+			// A server that would serve the request: the refusal must be the
+			// command's own, not the fake's "no such field".
+			r := taskResponses()
+			r["AgentTaskListCursor"] = cursorPage3986(taskFieldsJSON, 1, false, "")
+			calls, _, err := runTeamTask(t, r, append([]string{"team", "task", "list"}, argv...)...)
 			if err == nil || exitOf(err) != exitcode.Usage {
 				t.Fatalf("want exit %d, got %v", exitcode.Usage, err)
 			}
