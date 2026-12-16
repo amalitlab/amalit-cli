@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 
@@ -53,7 +54,8 @@ together with -m. Give at least one field to change, and --reason, which is
 recorded in each changed node's version history. --dry-run reports what would
 change and writes nothing.
 
---tag replaces the whole tag set; --clear-tags empties it. --object-type ""
+--tag replaces the whole tag set; --clear-tags empties it. A blank --type or
+--tag is refused. --object-type ""
 and --clear-object-type both take a record out of its collection. A field and
 its --clear flag cannot be combined.
 
@@ -68,7 +70,9 @@ the order given:
   UNAVAILABLE   not found, or not visible to you (the server does not say which)
 
 --json prints {dryRun, results: [{ref, status, reason, revision}]}, with null
-for a reason or revision that does not apply.
+for a reason or revision that does not apply. ref is the reference as it was
+sent: a bare loc comes back as its full node URN, and an event code URN as you
+typed it.
 
 Exit status, after the results are printed: 0 when every node is UPDATED,
 WOULD_UPDATE or UNCHANGED; 1 when any node is SKIPPED; otherwise 4 when any
@@ -98,6 +102,19 @@ been changed: running it again is safe, and they then read UNCHANGED.`,
 					return exitcode.Newf(exitcode.Usage, "%s cannot be combined with %s", c.name, c.other)
 				}
 			}
+			// A batch writes up to 50 nodes, so a value that can only be a slip
+			// is refused here rather than sent to every one of them.
+			if changed("type") && strings.TrimSpace(nodeType) == "" {
+				return exitcode.Newf(exitcode.Usage, "--type must not be blank")
+			}
+			for _, tag := range tags {
+				if strings.TrimSpace(tag) == "" {
+					return exitcode.Newf(exitcode.Usage, "--tag must not be blank (use --clear-tags to remove every tag)")
+				}
+			}
+			if changed("seq") && (seq < math.MinInt32 || seq > math.MaxInt32) {
+				return exitcode.Newf(exitcode.Usage, "--seq must be between %d and %d", math.MinInt32, math.MaxInt32)
+			}
 			// Only what was asked for goes into the patch: a nil field keeps
 			// the stored value.
 			var patch gqltypes.NodeClassificationPatch
@@ -111,6 +128,9 @@ been changed: running it again is safe, and they then read UNCHANGED.`,
 				patch.Tags = &[]string{}
 			}
 			if changed("object-type") {
+				// "" is node update's spelling of the clear, and is sent as it
+				// sends it: the server stores a blank objectType as null
+				// (hadron-server#725, normalizeObjectType on every node write).
 				raw, err := json.Marshal(objectType)
 				if err != nil {
 					return err
@@ -214,8 +234,10 @@ func updateBatchError(err error, dryRun bool) error {
 	case api.IsUpdateNodesUnsupported(err):
 		return api.WithCause(exitcode.Newf(exitcode.FromError(mapped),
 			"this server does not support batch updates yet; nothing was written"), err)
-	case dryRun || api.IsRefusedBeforeCommit(err) || api.RequestNotProcessed(err):
+	case api.IsRefusedBeforeCommit(err) || api.RequestNotProcessed(err):
 		return mapped
+	case dryRun:
+		return api.WithCause(exitcode.Newf(exitcode.FromError(mapped), "%s (this was a dry run: nothing was written)", mapped), err)
 	}
 	// Each node is its own transaction, so a fault or a lost answer can follow
 	// writes that stand.

@@ -1452,7 +1452,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
 - `node update-batch` (cli#4068) changes type, tags, object type and seq (nothing
   else) on several nodes in one request; `--tag` replaces the whole set. Refs are
   those of `node get` with several refs; repeats are sent and the server refuses
-  identical ones. Each node is changed on its own, so the batch is not
+  identical ones. A blank `--type` or `--tag` is refused (exit 2). `ref` is the
+  reference as sent: a bare loc comes back as its full URN, an event code URN as
+  typed. Each node is changed on its own, so the batch is not
   all-or-nothing. `--json` is `{dryRun, results: [{ref, status, reason,
   revision}]}` (null when not applicable), status one of `UPDATED`,
   `WOULD_UPDATE`, `UNCHANGED`, `UNAVAILABLE`, `SKIPPED`. Results print in every
