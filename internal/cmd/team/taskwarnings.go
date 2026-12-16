@@ -74,6 +74,11 @@ func writeTaskMutationSchedule(f *cmdutil.Factory, task taskDTO, warnings []task
 	if f.JSON {
 		return nil
 	}
+	return writeTaskWarnings(f, warnings)
+}
+
+// writeTaskWarnings prints one stderr line per warning.
+func writeTaskWarnings(f *cmdutil.Factory, warnings []taskWarningDTO) error {
 	for _, w := range warnings {
 		where := ""
 		if w.Register != nil {

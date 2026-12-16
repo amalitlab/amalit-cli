@@ -92,7 +92,7 @@ section between the markers.
 | `memory encrypt` |  |  | y | #1051 | 96fc8b04009c |  | unread |  |
 | `memory export` |  |  | y | #1051 | 3991ee178481 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory extract` |  |  | y | #1051 | 30d9fa57b900 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory get` |  |  | y | #1051 | 56874e1a1b3f | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
+| `memory get` |  |  | y | #1051 | 8db00763e823 |  | unread |  |
 | `memory link-user` |  |  | y | #1051 | 2fc2acf8bea5 |  | unread |  |
 | `memory list` | ls |  | y | #1051 | 6eff16d93dea | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory loc-segments` |  |  | y | #1051 | cd0928403f3f |  | unread |  |
@@ -135,7 +135,7 @@ section between the markers.
 | `node export` |  |  | y | #1051 | 2132b51744ba |  | unread |  |
 | `node get` |  |  | y | #1051 | a979ff2856d5 |  | unread |  |
 | `node import` |  |  | y | #1051 | 59b73dee40d7 |  | unread |  |
-| `node list` | ls |  | y | #1051 | 9b574bd2dfe5 |  | unread |  |
+| `node list` | ls |  | y | #1051 | 99521f98c0ef |  | unread |  |
 | `node merge` |  |  | y | #1051 | 88db7880fb81 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node move` | mv |  | y | #1051 | 4cc531a0f34e | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node next` |  |  | y | #1051 | cafc0f64fc0c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
@@ -187,7 +187,7 @@ section between the markers.
 | `question withdraw` |  |  | y | #1051 | c19be2dfc92e |  | unread |  |
 | `replace` |  |  | y | #1051 | 369a60e32405 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
 | `replace text` |  |  | y | #1051 | 06b94f5754e7 |  | unread |  |
-| `search` |  |  | y | #1051 | 7c628ccd0831 |  | unread |  |
+| `search` |  |  | y | #1051 | 12405a5110dd |  | unread |  |
 <!-- group:1051 end -->
 
 ## Group: identity and access commands (#1052)
@@ -603,7 +603,7 @@ section between the markers.
 | `team register candidates` |  |  | y | #1054 | cf0d17f1f8c0 |  | unread |  |
 | `team register pick` |  |  | y | #1054 | 470d9b576fdf |  | unread |  |
 | `team resume` |  |  | y | #1054 | f9f1ef2d0053 |  | unread |  |
-| `team review-stats` |  |  | y | #1054 | 0a8b93d190c0 |  | unread |  |
+| `team review-stats` |  |  | y | #1054 | 58a81c640df4 |  | unread |  |
 | `team role` | roles |  | n | #1054 | cc66149dd689 |  | unread |  |
 | `team role create` |  |  | y | #1054 | 8f4d4d7f6a84 |  | unread |  |
 | `team role get` |  |  | y | #1054 | f80ad4194e34 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
@@ -642,16 +642,17 @@ section between the markers.
 | `team session whoami` |  |  | y | #1054 | 20b80a78bd7f |  | unread |  |
 | `team session work-items` |  |  | y | #1054 | aa707c9c9f95 |  | unread |  |
 | `team stall-schedule` |  |  | n | #1054 | aa1c65ef79dc |  | unread |  |
-| `team stall-schedule get` |  |  | n | #1054 | 5675e42ad09e | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7007106334) |
-| `team stall-schedule set` |  |  | n | #1054 | de4d08337566 |  | unread |  |
+| `team stall-schedule get` |  |  | n | #1054 | 8b792ac0f379 |  | unread |  |
+| `team stall-schedule set` |  |  | n | #1054 | c4ea0d1e8756 |  | unread |  |
 | `team stop` |  |  | y | #1054 | 3e8cceb36967 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7008185278) |
 | `team stop lift` |  |  | n | #1054 | 97ff7478a8a7 |  | unread |  |
 | `team stop list` | ls |  | n | #1054 | a70c0fb0eaac | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7008185278) |
 | `team stop set` |  |  | y | #1054 | 6891c254fb39 |  | unread |  |
-| `team task` |  |  | n | #1054 | c344ddcc6090 |  | unread |  |
+| `team task` |  |  | n | #1054 | 976ba3862162 |  | unread |  |
 | `team task add-blocker` |  |  | y | #1054 | c0912bc676f8 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task assign` |  |  | y | #1054 | 5788b2abae89 |  | unread |  |
 | `team task cancel` |  |  | y | #1054 | 5ee9935e400a | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
+| `team task clear-waiting` |  |  | y | #1054 | cd6d85aac1b3 |  | unread |  |
 | `team task clone` |  |  | y | #1054 | cd3cec5128c3 |  | unread |  |
 | `team task create` |  |  | y | #1054 | e6242fd86a43 |  | unread |  |
 | `team task dependencies` |  |  | y | #1054 | f8736a762e4d | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
@@ -663,7 +664,7 @@ section between the markers.
 | `team task get` |  |  | y | #1054 | 67d3d5ca1604 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 24b187bfb974 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task link-defect` |  |  | y | #1054 | 1d47b61c7a15 |  | unread |  |
-| `team task list` | ls |  | y | #1054 | 28708d8187c1 |  | unread |  |
+| `team task list` | ls |  | y | #1054 | bf921bd0f20f |  | unread |  |
 | `team task mine` |  |  | y | #1054 | aa45a7075e39 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task park` |  |  | y | #1054 | de4dde1e2f8a | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task progress` |  |  | y | #1054 | 6253ca7ee818 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
@@ -672,6 +673,7 @@ section between the markers.
 | `team task release` |  |  | y | #1054 | 137ff20f698a |  | unread |  |
 | `team task remove-blocker` |  |  | y | #1054 | f1ed8abccc2c | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task set-priority` |  |  | y | #1054 | 251518f2aaf9 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
+| `team task set-waiting` |  |  | y | #1054 | a531bf5d6136 |  | unread |  |
 | `team task start` |  |  | y | #1054 | fbda4606d956 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task tree` |  |  | y | #1054 | 6d391c672ff7 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task update` |  |  | y | #1054 | 6b5cffe49bb2 |  | unread |  |
@@ -760,7 +762,7 @@ section between the markers.
 | `spec document` |  |  | y | #1055 | 7a960c48592e |  | unread |  |
 | `spec edit` |  |  | y | #1055 | 569970b0cc97 |  | unread |  |
 | `spec extract` |  |  | y | #1055 | e39082d68d8e |  | unread |  |
-| `spec find` |  |  | y | #1055 | 394a26503004 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass3 |
+| `spec find` |  |  | y | #1055 | e5875ea29601 |  | unread |  |
 | `spec get` |  |  | y | #1055 | 2193e0f9175e |  | unread |  |
 | `spec grep` |  |  | y | #1055 | 50c517081e9e | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec import` |  |  | n | #1055 | 3f49677a12c6 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
@@ -770,7 +772,7 @@ section between the markers.
 | `spec ledger` |  |  | y | #1055 | 2b9a2948d456 |  | unread |  |
 | `spec link` |  |  | y | #1055 | 64d9652ebaae |  | unread |  |
 | `spec lint` | check, validate |  | y | #1055 | 83f8d4612d33 |  | unread |  |
-| `spec list` | ls |  | y | #1055 | 87111d411351 |  | unread |  |
+| `spec list` | ls |  | y | #1055 | f0a3f70ab6e4 |  | unread |  |
 | `spec new` | scaffold |  | y | #1055 | a31f12bba517 |  | unread |  |
 | `spec register` | reg |  | y | #1055 | 2f690e3f6081 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec renumber` |  |  | y | #1055 | ee328d4d5820 |  | unread |  |

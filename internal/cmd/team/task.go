@@ -58,6 +58,8 @@ not yet started), STARTED, then FINISHED or CANCELLED, which are end states.
 Who may do what, from which status:
   start                     PENDING with an assignee, not blocked   the assignee
   progress, finish          STARTED                                 the assignee
+  set-waiting               STARTED                                 the assignee or an assigner
+  clear-waiting             STARTED                                 the assignee or an assigner
   create --parent           (a new child task)                      the parent's assignee
   assign                    PENDING or BACKLOG with no assignee     an assigner
   reassign                  any open task with an assignee          an assigner
@@ -107,10 +109,11 @@ owner records what became of each one.
   hadron team task dispose-finding <seat-task> F1 --disposition fixed --ref <kind>=<target>
   hadron team task finding-dispositions <seat-task>     # list the latest disposition of each
 
-For AI workers: --instruction <kind>:<ref> is on every single-task write (a batch
-create takes none). The holder is the person responsible for the worker; the flag
-claims, for that one call, that the holder told the worker to make this change.
-A person, or a worker acting on its own authority, leaves it out. The full rules:
+For AI workers: --instruction <kind>:<ref> is on every single-task write but
+set-waiting and clear-waiting (a batch create takes none). The holder is the
+person responsible for the worker; the flag claims, for that one call, that the
+holder told the worker to make this change. A person, or a worker acting on its
+own authority, leaves it out. The full rules:
 ` + taskInstructionHelp + `
 
 Server needs: task-record commands (every command that returns a task) require a
@@ -136,6 +139,8 @@ answers). Each page below says what its command takes.`,
 	cmd.AddCommand(newCmdTeamTaskAssign(f, "reassign", "Move a task to a different assignee", true))
 	cmd.AddCommand(newCmdTeamTaskStart(f))
 	cmd.AddCommand(newCmdTeamTaskProgress(f))
+	cmd.AddCommand(newCmdTeamTaskSetWaiting(f))
+	cmd.AddCommand(newCmdTeamTaskClearWaiting(f))
 	cmd.AddCommand(newCmdTeamTaskFinish(f))
 	cmd.AddCommand(newCmdTeamTaskHandBack(f))
 	cmd.AddCommand(newCmdTeamTaskCancel(f))

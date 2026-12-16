@@ -125,8 +125,10 @@ child-owned override, as before. No memory-id guessing or extra node reads.
   hadron node list -m hrn:mem:acme.com:kb --prefix findings:
 
 -m takes a memory id or URN (hrn:mem:<root>:<slug>); without it the list
-covers every memory you can read. --prefix keeps nodes whose loc starts with
-the text (findings: is one branch). --children-of <loc> lists
+covers every memory you can read, except public memories you have no tie to;
+naming such a memory with -m still lists it.
+--prefix keeps nodes whose loc starts with the text (findings: is one branch).
+--children-of <loc> lists
 direct children only: the nodes exactly one level below that loc, grandchildren
 excluded (--children-of "" lists the top-level nodes). It is judged on loc text alone,
 so a child whose parent has no node of its own is still listed, and it

@@ -228,7 +228,7 @@ the normal tag/role union. An empty --role is refused.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to list (ID or fully-qualified URN; default: the memory from spec use, else every memory you can read)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to list (ID or fully-qualified URN; default: the memory from spec use, else every memory you can read but unrelated public ones)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "filter by citation prefix (e.g. msg:010)")
 	cmd.Flags().StringVar(&role, "role", "", "server role-family filter, passed verbatim; excludes legacy tag-only specs")
 	cmd.Flags().IntVar(&limit, "limit", 0, "maximum number of specs to display (default: all)")
