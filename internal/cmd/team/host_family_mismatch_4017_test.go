@@ -49,7 +49,7 @@ func TestHostStatusNamesBothFamilies4017(t *testing.T) {
 	cases := map[string]struct{ config, launched, text, json string }{
 		"config": {"codex", "", "FAMILY MISMATCH: the terminal runs claude, the config says codex (relaunch it on codex, or change its configured or assigned family and relaunch it through the poller)",
 			`"familyMismatch":{"terminal":"claude","config":"codex","launched":null}`},
-		"last launch": {"claude", "codex", "FAMILY MISMATCH: the terminal runs claude, the poller last launched it on codex (the config says claude; relaunch",
+		"last launch": {"claude", "codex", "FAMILY MISMATCH: the terminal runs claude, the poller last launched it on codex (the config says claude; relaunch it on codex, or relaunch it through the poller, changing its configured or assigned family first if that is wrong)",
 			`"familyMismatch":{"terminal":"claude","config":"claude","launched":"codex"}`},
 		"no configured family": {"", "codex", "the poller last launched it on codex (the config names none; relaunch",
 			`"familyMismatch":{"terminal":"claude","config":"","launched":"codex"}`},

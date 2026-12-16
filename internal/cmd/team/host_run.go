@@ -1015,7 +1015,7 @@ func familyExpectation(m hostFamilyMismatchDTO) string {
 	if m.Config == "" {
 		configured = "the config names none"
 	}
-	return "the poller last launched it on " + *m.Launched + " (" + configured + "; relaunch it through the poller, or on " + *m.Launched + ")"
+	return "the poller last launched it on " + *m.Launched + " (" + configured + "; relaunch it on " + *m.Launched + ", or relaunch it through the poller, changing its configured or assigned family first if that is wrong)"
 }
 
 // heldTooLong is when `team host status` flags a worker's run of holds
