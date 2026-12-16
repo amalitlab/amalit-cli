@@ -138,11 +138,12 @@ func TestAppPiiDeletedBoundWorktreeIsRefused4082(t *testing.T) {
 	}
 }
 
-// Unbound, APP_NOT_FOUND gets no worker line.
+// Unbound, APP_NOT_FOUND (an App key, a run, an impersonation) says whose list
+// it is, without blaming a worker session.
 func TestAppPiiDeletedUnboundRefusalHasNoWorkerLine4082(t *testing.T) {
 	_, _, _, err := runPiiDeleted4082(t, map[string]string{piiDeletedOp4082: refusal3623("APP_NOT_FOUND", "App not found.")})
-	if err == nil || strings.Contains(err.Error(), "acting as themselves") {
-		t.Fatalf("plain refusal expected: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "acting as themselves") || strings.Contains(err.Error(), "worker") {
+		t.Fatalf("want the neutral person-only line: %v", err)
 	}
 }
 
@@ -169,6 +170,9 @@ func TestAppPiiDeletedOlderServer4082(t *testing.T) {
 	if err == nil || out != "" || !strings.Contains(err.Error(), "too old to list deleted Apps") {
 		t.Fatalf("want a clear refusal: %q %v", out, err)
 	}
+	if exitCodeFor(err) != exitcode.Error || strings.Contains(err.Error(), "\n") {
+		t.Fatalf("exit %d, want 1 and one line: %q", exitCodeFor(err), err.Error())
+	}
 }
 
 func TestAppPiiHelpOnDeletedApps4082(t *testing.T) {
@@ -191,5 +195,50 @@ func TestAppPiiHelpOnDeletedApps4082(t *testing.T) {
 		if !strings.Contains(deleted, want) {
 			t.Errorf("deleted help must say %q: %s", want, deleted)
 		}
+	}
+}
+
+// F4, F5: what a later empty page and a cursorless "more" say.
+func TestAppPiiDeletedLaterAndCursorlessPages4082(t *testing.T) {
+	_, out, _, err := runPiiDeleted4082(t, piiDeleted4082(piiDeletedEmpty4082), "--after", "cur1")
+	if err != nil || strings.TrimSpace(out) != "no more deleted Apps whose record you may read" {
+		t.Fatalf("later empty page: %q %v", out, err)
+	}
+	_, _, stderr, err := runPiiDeleted4082(t, piiDeleted4082(`{"hasMore":true,"endCursor":null,"items":[]}`))
+	if err != nil || !strings.Contains(stderr, "no cursor") {
+		t.Fatalf("more without a cursor must be said: %q %v", stderr, err)
+	}
+}
+
+// F7: an App's name cannot drive the terminal or break the table.
+func TestAppPiiDeletedNameIsSafeInText4082(t *testing.T) {
+	_, out, _, err := runPiiDeleted4082(t, piiDeleted4082(`{"hasMore":false,"endCursor":"c","items":[{"appId":"app9","name":"A\u001b[31m\tB\nC","deletedAt":"2026-12-10T09:00:00Z"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(out, "\x1b\t") || strings.Count(out, "\n") != 2 {
+		t.Fatalf("unsafe table: %q", out)
+	}
+}
+
+// F2: the id the list gives goes to `record` unchanged, with no App lookup.
+func TestAppPiiRecordReadsADeletedAppByID4082(t *testing.T) {
+	calls, err := runUnbound3623(t, piiResponses3979(), "app", "pii", "record", "01a0000000000000000000000000dead", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(*calls) != 1 || (*calls)[0].Op != "PiiAccessRecords" || (*calls)[0].Vars["appRef"] != "01a0000000000000000000000000dead" {
+		t.Fatalf("one read, by the id as given: %+v", *calls)
+	}
+}
+
+// F1: the agent contract no longer says a deleted App cannot be read.
+func TestAgenticUsageReadsDeletedApps4082(t *testing.T) {
+	b, err := os.ReadFile("agentic/agentic-usage.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "a deleted App has no ref these commands take") {
+		t.Error("the stale bullet is back")
 	}
 }
