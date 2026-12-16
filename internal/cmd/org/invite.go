@@ -46,7 +46,8 @@ func newCmdInviteCreate(f *cmdutil.Factory) *cobra.Command {
 		Short: "Invite a user to an organization",
 		Long: `Create an invitation to an organization and print its slug, which the
 invitee accepts with hadron org invite accept <slug>. Needs ADMIN or OWNER in
-the org; an ADMIN may invite an OWNER.
+the org; inviting someone as OWNER needs an OWNER (or a platform admin), and
+an ADMIN who offers OWNER is refused (exit 8) with no invitation created.
 
 No email is sent: deliver the slug to the invitee yourself, privately. The
 email, --name and --github are recorded so you know who it was for; they are
@@ -91,7 +92,7 @@ expiresAt. Its id is internal: the slug is what the other commands take.`,
 			}
 			resp, err := gen.CreateUserInvitation(cmd.Context(), client, org, r, &email, namePtr, githubPtr, expPtr, maxPtr)
 			if err != nil {
-				return api.MapError(err)
+				return cmdutil.OrgOwnerRoleForbiddenGuidance(err)
 			}
 			if resp.CreateUserInvitation == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no invitation")
@@ -128,7 +129,9 @@ removed earlier is reinstated. It does not change your active org.
 
 Prints "✓ accepted invitation <slug>". An expired, used-up or revoked
 invitation is refused. An organization invitation is revoked when its sender
-leaves the org or stops being an ADMIN or OWNER.`,
+leaves the org or stops being an ADMIN or OWNER. An invitation to the OWNER
+role is refused as soon as its sender is no longer an OWNER (or a platform
+admin), even if they are still an ADMIN.`,
 		Example: `  hadron org invite show <slug>
   hadron org invite accept <slug>`,
 		Args: cobra.ExactArgs(1),

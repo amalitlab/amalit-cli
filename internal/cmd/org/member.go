@@ -23,7 +23,9 @@ func newCmdMember(f *cmdutil.Factory) *cobra.Command {
 member add puts an existing user in the org at once, with no invitation and
 no notification. To bring in someone by a link they accept themselves, use
 hadron org invite create. Adding, changing and removing members needs ADMIN or
-OWNER in the org. Roles, highest first: OWNER, ADMIN, CONTRIBUTOR, READER.`,
+OWNER in the org, with one exception: giving the OWNER role, or changing or
+removing an OWNER, needs an OWNER (or a platform admin); an ADMIN manages
+ADMINs and below. Roles, highest first: OWNER, ADMIN, CONTRIBUTOR, READER.`,
 		Example: `  hadron org member list acme.com
   hadron org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
 	}
@@ -91,8 +93,9 @@ func newCmdMemberAdd(f *cmdutil.Factory) *cobra.Command {
 		Use:   "add <org> --user <user> --role <role>",
 		Short: "Add a user to an organization",
 		Long: `Add an existing user to an organization with a role, at once. No invitation
-is created and no message is sent. Needs ADMIN or OWNER in the org; an ADMIN
-may add an OWNER.
+is created and no message is sent. Needs ADMIN or OWNER in the org; adding
+someone as OWNER needs an OWNER (or a platform admin), and an ADMIN is
+refused (exit 8).
 
 <org> is the org's id, URN or root. --user is the user's id, email, handle or
 hrn:user:<handle> (hadron user search finds them). Someone removed earlier is
@@ -112,7 +115,7 @@ change their role.`,
 			}
 			resp, err := gen.AddOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return api.MapError(err)
+				return cmdutil.OrgOwnerRoleForbiddenGuidance(err)
 			}
 			if resp.AddOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
@@ -133,8 +136,10 @@ func newCmdMemberSetRole(f *cmdutil.Factory) *cobra.Command {
 		Use:   "set-role <org> --user <user> --role <role>",
 		Short: "Change a member's role",
 		Long: `Replace a member's org role; the change applies at once and there is no
-prompt. Needs ADMIN or OWNER in the org; an ADMIN may promote to or demote from
-OWNER. The org's last OWNER cannot be demoted. Demoting an ADMIN or OWNER to
+prompt. Needs ADMIN or OWNER in the org; promoting to OWNER, or changing an
+OWNER's role, needs an OWNER (or a platform admin), and an ADMIN is refused
+(exit 8), including when promoting themselves. The org's last OWNER cannot be
+demoted. Demoting an ADMIN or OWNER to
 CONTRIBUTOR or READER revokes the invitations they sent.
 
 <org> is the org's id, URN or root; --user is the member's id, email, handle
@@ -154,7 +159,7 @@ is refused: use member add.`,
 			}
 			resp, err := gen.UpdateOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return api.MapError(err)
+				return cmdutil.OrgOwnerRoleForbiddenGuidance(err)
 			}
 			if resp.UpdateOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
@@ -177,14 +182,17 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"remove"},
 		Short:   "Remove a user from an organization",
 		Long: `Remove a member from an organization. Needs ADMIN or OWNER in the org;
-you may remove yourself. The org's last OWNER cannot be removed.
+removing an OWNER needs an OWNER (or a platform admin), and an ADMIN is
+refused (exit 8). You may remove yourself. The org's last OWNER cannot be
+removed.
 
 The member loses the access their membership gave them, at once. The
 invitations they sent are revoked. App grants they hold in the org's Apps are
 ended for good: re-adding them does not bring those back. Their organization
 action grants (` + "`hadron grant`" + `) also stop applying, but apply again if they are
 re-added while the grant is unrevoked and unexpired. Their content is not
-touched. Removing someone already removed succeeds again.
+touched. Removing someone already removed succeeds again, except for a former
+OWNER: an ADMIN is refused there too.
 
 <org> is the org's id, URN or root; --user is the member's id, email, handle
 or hrn:user:<handle>. On a terminal it asks for confirmation; in a script or
@@ -202,7 +210,7 @@ agent pass --yes, or it refuses with exit 2.`,
 				return err
 			}
 			if _, err := gen.RemoveOrgMember(cmd.Context(), client, args[0], user); err != nil {
-				return api.MapError(err)
+				return cmdutil.OrgOwnerRoleForbiddenGuidance(err)
 			}
 			dto := map[string]string{"org": args[0], "user": user, "status": "removed"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
