@@ -31,11 +31,12 @@ var pathInput = map[string]map[string]string{
 // without that tool edits by running it through the shell, which Codex reports
 // as a Bash call (measured, codex-cli 0.174.0 with gpt-6.3-astra). shellPatch is
 // that one form, the only shell command whose text is read: an optional cd, then
-// apply_patch with a here-document, once or several times in a row.
+// apply_patch with a here-document, once or several times in a row. Its last
+// group is what else is on that line.
 const patchTool = "apply_patch"
 
 var shellPatch = regexp.MustCompile(`^\s*(?:cd\s+('[^']*'|"[^"$\x60\\]*"|[^\s'"$\x60\\;&|]+)\s*&&\s*)?(?:apply_patch|applypatch)\s*` +
-	`<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([\w.-]+))[^<\n]*\n`)
+	`<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([\w.-]+))([^<\n]*)\n`)
 
 // ParseCall reads a pre-tool payload of harness tool ("claude" or "codex").
 func ParseCall(tool string, payload []byte) (Call, error) {
@@ -76,7 +77,8 @@ func ParseCall(tool string, payload []byte) (Call, error) {
 }
 
 // shellPatchPaths are the files that the patches of a shellPatch command name.
-// Only the body of apply_patch's own here-document is read as a patch.
+// Only the body of apply_patch's own here-document is read as a patch. Anything
+// else on its line may change the directory, so no later patch is read then.
 func shellPatchPaths(command string) (paths []string) {
 	dir := ""
 	for {
@@ -96,6 +98,9 @@ func shellPatchPaths(command string) (paths []string) {
 				p = filepath.Join(dir, p)
 			}
 			paths = append(paths, p)
+		}
+		if strings.TrimSpace(m[6]) != "" {
+			return paths
 		}
 	}
 }

@@ -619,7 +619,7 @@ section between the markers.
 | `team session list` | ls |  | y | #1054 | 8a852472e0e8 |  | unread |  |
 | `team session log` |  |  | y | #1054 | 98dcd2702482 |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 447243aadda4 |  | unread |  |
-| `team session record-pii-access` |  |  | y | #1054 | 6d617b92ba2a |  | unread |  |
+| `team session record-pii-access` |  |  | y | #1054 | a95841380989 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | 6b3a1ff14aa9 |  | unread |  |
 | `team session reset-context` |  |  | y | #1054 | ba8418b0551f |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 0498c3bc78f1 |  | unread |  |
