@@ -359,6 +359,17 @@ func TestSlice1HelpExamplesAreWired1053(t *testing.T) {
 						}
 					}
 				}
+				// `app pii set --file <path>` (cli#3979) takes a JSON array of list entries,
+				// which the user who follows the example has written.
+				if strings.HasPrefix(ex, "hadron app pii set ") {
+					for i, a := range args {
+						if i > 0 && args[i-1] == "--file" && a != "-" {
+							if err := os.WriteFile(filepath.Join(dir, a), []byte(`[{"kind":"PATH","pattern":"customers/**"}]`), 0o600); err != nil {
+								t.Fatal(err)
+							}
+						}
+					}
+				}
 				t.Run(path+" | "+ex, func(t *testing.T) {
 					t.Chdir(dir)
 					f, _ := testFactory(t)

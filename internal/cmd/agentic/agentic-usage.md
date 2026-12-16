@@ -7233,6 +7233,51 @@ vocabulary and treat a limit stop as incomplete.
   "unknown flag"). `--assignee` and `--owner` keep their meaning on the
   adapter's `--track` claim. Use `find-untracked --adapter` (above).
 
+## App personal-data access: `app pii` (cli#3979, hadron-server#6321)
+
+An App's managers list the paths and tools that hold personal data; an agent harness's
+hook records each access to one in the App's append-only record (kept 13 months); the
+managers and the security reviewers they name read it. The hook is `team session
+record-pii-access` (cli#3792). The rule is the drafted pii-access-record spec (no corpus
+citation for it yet). Every limit and who may be named is the server's.
+
+```
+hadron app pii list <app-ref> [--json]
+hadron app pii set <app-ref> --file <path>|- [--json]
+hadron app pii reviewers list <app-ref> [--json]
+hadron app pii reviewers set <app-ref> (--user <ref> ... | --none) [--json]
+hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
+```
+
+- **A person's own acts.** Writing the list, naming the reviewers and reading the record
+  are never a worker's, not even when its holder says so. From a worktree bound to a worker
+  session, `set`, `reviewers list`, `reviewers set` and `record` SEND that session and the
+  server refuses it as `APP_NOT_FOUND` (the answer for an App the caller cannot see); the CLI
+  adds a line saying these are a person's own acts, to be run outside the worker's worktree.
+  One request, never retried without the session. A binding that cannot be read, is
+  incomplete or names another server exits 2 before any request. Outside a bound worktree no
+  session is sent and the person acts as themselves. `list` is open to a worker session (the
+  hook matches against it).
+- **`list`** `--json` is `{revision, entries: [{kind: "PATH"|"TOOL", pattern}]}`; an App with no
+  list is revision 0 and `entries: []`.
+- **`set`** replaces the WHOLE list from `--file` (or `-`): one JSON array of
+  `{kind, pattern}`, unknown fields, other kinds, a blank pattern, `null`, `[]` (a list can never be emptied) and trailing data are exit 2 before
+  any request. No expected revision: the last save wins, and stderr says so before the write.
+  A list can be shortened but never emptied. The server's refusals are shown in words, its text
+  kept: `PII_ACCESS_LIST_EMPTY`, `PII_ACCESS_LIST_TOO_LARGE`, `PII_ACCESS_PATTERN_INVALID`.
+  Prints the stored list (same shape as `list`).
+- **`reviewers list|set`** `--json` is `{reviewers: [{userId, name}]}` (`[]` when none). `set`
+  replaces the whole set: `--user` repeated, or `--none` to name nobody (sent as an explicit empty
+  set); naming neither, both, a blank or a repeated person is exit 2. `SECURITY_REVIEWER_NOT_ELIGIBLE`
+  is shown in words; eligibility is the server's rule and follows hadron-server#6737 with no client change.
+- **`record`** reads one page, newest first (`--limit` 1 to 200, omitted: the server's 20; `--after` a previous
+  `endCursor`). `--json` is `{hasMore, endCursor, items: [{id, kind: ACCESS|GAP|LIST_CHANGE|REVIEWERS_CHANGE,
+  recordedAt, actor: {id, kind: PERSON|WORKER, name, erased}, toolName, harness, path, sessionId,
+  listRevision, missedCount, gapFirstAt, gapLastAt, entries, reviewerUserIds}]}` (absent values are `null`). A page is
+  never a complete audit: when `hasMore`, stderr names the `--after` cursor and says a row still being
+  written can land above a cursor, so a complete read starts again from the top.
+- Reading a deleted App's record is not here: a deleted App has no ref these commands take.
+
 ## nodeBatch selected-edge cap (cli#1210)
 
 Edge-reading batch commands split an explicit ref chunk and retry the identical
