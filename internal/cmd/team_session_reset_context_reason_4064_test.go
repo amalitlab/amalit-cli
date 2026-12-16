@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -150,6 +151,14 @@ func TestResetContextNamesATransportFailureOfTheWorkerLookup4064(t *testing.T) {
 	closed := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	closedURL := closed.URL
 	closed.Close()
+	// FORCED (hadron-cli#4094): another listener takes the freed port and answers.
+	ln, err := net.Listen("tcp", closed.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	taker := &http.Server{Handler: getWorkerServer4064(t, 200, `{"data":{"worker":{"id":"wkr1","memoryId":"mem1"}}}`).Config.Handler}
+	go func() { _ = taker.Serve(ln) }()
+	t.Cleanup(func() { _ = taker.Close() })
 
 	cases := []struct{ name, url, want string }{
 		{"dropped connection", dropped.URL, "connection dropped"},
