@@ -32,9 +32,10 @@ func newCmdWorker(f *cmdutil.Factory) *cobra.Command {
 		Long: `A worker is the NAMED CASTING of an installed agent into this App:
 "Iris" is the backend-engineer agent cast into the
 eng-team App. The name is unique per App and binds to this one casting
-forever — retiring a worker keeps its name reserved (PR trailers and chat
-history reference it), so there is no rename, and ` + "`worker rm`" + ` only removes
-a casting that never did anything.
+forever: a name, once a worker's, stays reserved for that worker. The worker
+can be renamed (` + "`worker rename`" + `), and its URN never changes; retiring keeps
+its names reserved (PR trailers and chat history reference them), and
+` + "`worker rm`" + ` only removes a casting that never did anything.
 
 The worker carries the identity; the agent carries the reusable persona
 dressing (role + prompt template, edited with ` + "`agent update`" + `). One agent
@@ -66,6 +67,7 @@ RELATED, NOT HERE:
 	cmd.AddCommand(newCmdWorkerTerminalTitle(f))
 	cmd.AddCommand(servedprompt.NewWorker(f))
 	cmd.AddCommand(newCmdWorkerUpdate(f))
+	cmd.AddCommand(newCmdWorkerRename(f))
 	cmd.AddCommand(newCmdWorkerChangeAgent(f))
 	cmd.AddCommand(newCmdWorkerSetReportsTo(f))
 	cmd.AddCommand(newCmdWorkerSetBootPrompt(f))
@@ -161,10 +163,10 @@ ref resolves, the install is what is missing, so pass an installed ref).
 (none: WORKER_AGENT_NOT_FOUND, exit 4; several: WORKER_AGENT_AMBIGUOUS, exit 2;
 the server never guesses).
 
---name IS REQUIRED. A name is PERMANENT for this App
-— retirement and uninstall never free it — so it is
-chosen, never derived: the server will not invent a permanent identifier
-nobody picked. A cast without one refuses WORKER_NAME_REQUIRED. The claim
+--name IS REQUIRED. A name, once a worker's, stays reserved for that worker
+in this App — retirement, uninstall and a rename never free it — so it is
+chosen, never derived: the server will not invent an identifier
+nobody picked. A badly chosen one is corrected with ` + "`worker rename`" + `. A cast without one refuses WORKER_NAME_REQUIRED. The claim
 is one attempt, and WORKER_NAME_TAKEN is the answer rather than a retry;
 ` + "`worker list --include-retired`" + ` shows what is already taken —
 retired workers keep their names, so the default listing under-reports it.
@@ -269,7 +271,7 @@ context).
 			// TrimSpace while sending the raw value let `--name " Iris "` past
 			// the guard and cast a worker whose name literally carries the
 			// spaces — and that name is PERMANENT for the App
-			// (cor:agt:020:02), so there is no rename and `worker rm` only
+			// (cor:agt:020:02): a rename does not free it, and `worker rm` only
 			// helps while the worker has never been used. Treating whitespace
 			// as non-semantic for the check and as semantic on the wire is the
 			// worst of both: it also produces a WORKER_NAME_TAKEN nobody can
@@ -284,7 +286,7 @@ context).
 				// incomplete answer is the failure this whole message exists to
 				// avoid.
 				return exitcode.Newf(exitcode.Usage,
-					"--name is required: a worker name is permanent for this App, so it is chosen rather than derived — pass --name <n> (`hadron team worker list --include-retired` shows the names already taken; retired workers keep theirs)")
+					"--name is required: a name stays reserved for its worker in this App, so it is chosen rather than derived — pass --name <n> (`hadron team worker list --include-retired` shows the names already taken; retired workers keep theirs)")
 			}
 			reportsToArg, noTeamArg, err := castChoiceFlags(cmd, reportsTo, noTeam)
 			if err != nil {
@@ -374,7 +376,7 @@ context).
 	}
 	cmd.Flags().StringVar(&role, "role", "", "cast by role: the single installed agent whose persona role matches (not with --agent)")
 	cmd.Flags().StringVar(&agentRef, "agent", "", "cast this agent (ID or URN; must be installed in the App); its persona role is the worker's role (not with --role)")
-	cmd.Flags().StringVar(&name, "name", "", "the worker's name — REQUIRED, and permanent for this App")
+	cmd.Flags().StringVar(&name, "name", "", "the worker's name — REQUIRED; stays reserved for this worker in this App")
 	cmd.Flags().StringVar(&reportsTo, "reports-to", "", "the worker this one reports to (name, URN or id); choose this or --no-team, never both")
 	cmd.Flags().BoolVar(&noTeam, "no-team", false, "record that this worker has no reporting head; choose this or --reports-to, never both")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "preview the cast (name, agent, composed prompt) without creating anything; reserves nothing")

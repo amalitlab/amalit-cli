@@ -31,8 +31,8 @@ and the role's agent carries the prompt template they start from (see
 the system memory of the team's agent (the installed agent that carries the
 roles: branch).
 
-Names: a cast takes an explicit --name, and a worker's name is permanent in its
-App, so retiring a role does NOT free a name for re-casting. (History: the role
+Names: a cast takes an explicit --name, and a name stays reserved for its worker
+in the App, so retiring a role does NOT free a name for re-casting. (History: the role
 name register, with 'role names ...', --name-range, --name-convention and
 --transfer-register-to, was removed.)
 
@@ -523,8 +523,8 @@ restored separately, the role node first.
 
 Nothing blocks a retirement, not even workers already cast in the role: they
 are not retired or renamed (this command retires the definition only), and
-retiring does NOT free a name for re-casting: a worker's name is permanent in
-its App. The role AGENT is a separate object and is not touched: retire it
+retiring does NOT free a name for re-casting: a name stays reserved for its
+worker in the App. The role AGENT is a separate object and is not touched: retire it
 with 'app agent remove <app> <agent> --yes' and 'agent rm <agent> --yes' once
 nothing else needs it.
 

@@ -2017,6 +2017,13 @@ func codeForExtension(code string) int {
 		strings.HasSuffix(code, "_TOO_LARGE") || strings.HasSuffix(code, "_REQUIRED"):
 		return exitcode.Usage
 	// Invalid reporting inputs must be changed by the caller.
+	// The cast's and the rename's name rules (cli#3920): a reserved name is the
+	// caller's argument, a name too close to another worker's is a state
+	// conflict like WORKER_NAME_TAKEN.
+	case code == "WORKER_NAME_RESERVED" || code == "WORKER_NAME_RESERVED_TEAM_PREFIX":
+		return exitcode.Usage
+	case code == "WORKER_NAME_CONFUSABLE":
+		return exitcode.Conflict
 	case code == "WORKER_REPORTS_TO_SELF" || code == "WORKER_REPORTS_TO_CYCLE" || code == "WORKER_REPORTS_TO_OTHER_APP":
 		return exitcode.Usage
 	// A retired target or existing reporting claim requires a state change.

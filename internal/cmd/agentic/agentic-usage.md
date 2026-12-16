@@ -685,7 +685,7 @@ hadron team session boot-prompt
 # notes on `team session boot-prompt`: prints the boot prompt of the worker bound in this worktree, as its next bind would get it (the first line names the level, compiled node and revision; read-only); needs a binding (exit 2 without); see "team session boot-prompt (cli#3341)" below
 hadron team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt]
 # notes on `team session reset-context`: checkpoints, ends this agent and has the host relaunch it; `--print-prompt` prints the recovery prompt only (no node, claim, stamp or end); full contract in the `team session reset-context` section above
-hadron team worker cast --name <n> (--role <role> | --agent <ref>) [--reports-to <worker> | --no-team] [--dry-run] [--instruction <kind>:<ref>] (uses --app) | list [--include-retired] (uses --app or the binding) | get <name-or-id> | terminal-title <name-or-id> [--json] | update <name-or-id> [--signature <text>] [--trailer <text>] | set-reports-to <worker> (<target> | --clear) | set-boot-prompt <worker> (<node-ref> [-m <memory>] | --clear) | release <name-or-id> [--yes] | retire <name-or-id> --yes [--instruction <kind>:<ref>] | rm <name-or-id> --yes [--instruction <kind>:<ref>]
+hadron team worker cast --name <n> (--role <role> | --agent <ref>) [--reports-to <worker> | --no-team] [--dry-run] [--instruction <kind>:<ref>] (uses --app) | list [--include-retired] (uses --app or the binding) | get <name-or-id> | terminal-title <name-or-id> [--json] | update <name-or-id> [--signature <text>] [--trailer <text>] | rename <name-or-id> <new-name> [--instruction <kind>:<ref>] [--yes] | set-reports-to <worker> (<target> | --clear) | set-boot-prompt <worker> (<node-ref> [-m <memory>] | --clear) | release <name-or-id> [--yes] | retire <name-or-id> --yes [--instruction <kind>:<ref>] | rm <name-or-id> --yes [--instruction <kind>:<ref>]
 # Cast success text includes the server-returned worker URN when available; its existing JSON urn and request count are unchanged.
 hadron team worker find-filtered [worker] [--json]   # cli#953 slice A: operator-run, report-only Orca terminal inspection for this App. Only terminal list/read; no signals, writes, prompt delivery or session changes. BLOCKED requires an idle provider header plus contiguous notice body; incomplete/running evidence is AMBIGUOUS, other screens NOT_BLOCKED, failed reads UNREADABLE. agent_tree is diagnostic (ok/multiple_agents/multiple_wrappers/no_wrapper/no_agent/foreign_uid/cwd_outside_worktree; cwd_outside_worktree also covers a wrapper below the worktree root or a boundary-crossing wrapper-agent edge, no_wrapper also an agent that is not the wrapper child, and it is empty when nothing was scanned), never action authority. JSON is [{worker,worktree,terminal,classification,agent_tree,note}] with bounded metadata and fixed codes; no screen/draft/argv content. Unbound worktrees are omitted; duplicate terminals are AMBIGUOUS, and across worktrees the worktree and tree stay empty. Roster reads carry fixed codes (team_roster_unauthenticated / _unreachable / _unreadable, worker_app_unavailable; _unauthenticated means no credential at all, while a credential the server refused is an answered refusal, so _unreadable; a request that never got a server answer — a transport failure, or any 5xx whose body is not a GraphQL envelope — is _unreachable; every answered refusal, the other HTTP statuses and any answer carrying GraphQL errors, is _unreadable). Exit 0 when the scan ran, 2 off Orca (unanswered or refused list), 1 if it could not run — including a malformed terminal-list answer (terminal_list_malformed). For BLOCKED, only the provider's Daybreak/human-capacity route is reported; no recovery flag.
 hadron team worker held --user <ref> [--include-retired] [--limit N] [--offset N]
@@ -3203,9 +3203,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   exit 4 / `WORKER_AGENT_AMBIGUOUS` exit 2, never a guess), takes the name,
   binds the template, provisions the worker's working memory, and returns
   the resolved boot briefing (`prompt`), printed on success.
-  **`--name` IS REQUIRED** (hadron-server#1050): a name is permanent for the
-  App (`cor:agt:020:02`), so it is chosen and never derived — the server
-  will not invent a permanent identifier nobody picked. The CLI refuses a
+  **`--name` IS REQUIRED** (hadron-server#1050): a name, once a worker's, stays
+  reserved for that worker in the App (`cor:agt:020:02`), so it is chosen and
+  never derived — the server will not invent an identifier nobody picked. The CLI refuses a
   nameless cast with exit 2 and the remedy; the server's own
   `WORKER_NAME_REQUIRED` also maps to exit 2. The claim is ONE attempt and
   `WORKER_NAME_TAKEN` (exit 5) is the answer, not a retry — `worker list
@@ -3312,13 +3312,29 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `transferredTo` are gone from the `--json` payload for the same reason.
   The delete is SOFT (the `roles:<role>` node and its sub-nodes are
   tombstoned, recoverable) and `--yes` is required off a TTY.
-  **Retiring never frees a name for re-casting**: names are permanent per
+  **Retiring never frees a name for re-casting**: names stay reserved per
   App against the whole roster (`cor:agt:020:02`), and that was as true with
   the register as without it — which is the evidence the register was
   bookkeeping about ALLOCATION rather than identity. The role AGENT is NOT
   touched: `app agent remove <app> <agent> --yes`, then `agent rm <agent>
   --yes`.
   Names bind **forever** per App (`cor:agt:020:02`, case-insensitive):
+  **`worker rename <name-or-id> <new-name>`** (cli#3920, hadron-server#1077,
+  `cor:agt:020:02`; server 0.94.0 or later) changes the name only: the slug and
+  URN stay, records already written keep the old name, and the old name stays
+  reserved for this worker (it may take it back). It reads the server's history
+  counts first and prints `sessions`, `chat messages` and `work records` to
+  stderr, also with `--yes`/`--json`. The counts never refuse a rename, but if
+  they cannot be read NOTHING is renamed. Needs `--yes` off a TTY (exit 2);
+  answering no is exit 6. `--json`: the worker shape plus `previousName`,
+  `historyCounts{sessions,chatMessages,workRecords}` and `status`
+  (`renamed` | `unchanged`). Refusals name the server code (also
+  `serverCode`): `WORKER_NAME_TAKEN` / `WORKER_NAME_CONFUSABLE` /
+  `WORKER_RETIRED` exit 5; `WORKER_NAME_RESERVED` /
+  `WORKER_NAME_RESERVED_TEAM_PREFIX` / `WORKER_NAME_REQUIRED` (blank) exit 2
+  (the two RESERVED codes exit 2 and CONFUSABLE exit 5 on `worker cast` too).
+  Authority and bound-worktree routing are `worker update`'s, including
+  `--instruction`.
   **`worker update <name-or-id>`** edits signature and trailer templates.
   Its receipt carries `signatureLint` (cli#2007, cor:agt:040:13/:04): the CURRENT
   check for a missing worker link, read after the write with the write's own
@@ -3468,8 +3484,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   prints nothing; an older server exits 1. The flags exclude each other and
   `--check` (exit 2). Plain `whoami` is unchanged.
   `worker retire` (requires `--yes`, idempotent) stops the worker and keeps
-  its name reserved — PR trailers and chat history reference it — and there
-  is no rename. Before the confirmation it prints a handoff advisory on
+  its name reserved — PR trailers and chat history reference it. Before the confirmation it prints a handoff advisory on
   STDERR (also under `--yes`/`--json`): stored continuity facts only
   (CURRENT / FIRST_STINT / MISSING, the visible handoff URN, and that an open
   session may still write); never a claim that a handoff is unconsumed or
