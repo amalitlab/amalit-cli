@@ -18,10 +18,10 @@ func unsubmitted() *orcaterm.Screen {
 	return &orcaterm.Screen{Source: "screen", Tail: claudeIdle, Draft: tickLine}
 }
 
-func (h *harness) wantOneSendThenOneEnter(text string) {
+func (h *harness) wantOneSendThenOneEnter() {
 	h.t.Helper()
 	h.wantSends(2)
-	if s := h.orca.sends[0]; s.text != text || s.opts.EnterOnly || s.opts.NoEnter {
+	if s := h.orca.sends[0]; s.text != tickLine || s.opts.EnterOnly || s.opts.NoEnter {
 		h.t.Fatalf("first send %+v, want the line with Enter", s)
 	}
 	if s := h.orca.sends[1]; s.opts != (orcaterm.SendOptions{EnterOnly: true}) {
@@ -45,7 +45,7 @@ func TestAnUnsubmittedWakeLineIsSubmittedWithOneEnter4051(t *testing.T) {
 	if o.Kind != Delivered {
 		t.Fatalf("outcome %+v, want delivered", o)
 	}
-	h.wantOneSendThenOneEnter(tickLine)
+	h.wantOneSendThenOneEnter()
 	if len(h.wakeServer().acks) != 1 {
 		t.Fatalf("acks %v, want one", h.wakeServer().acks)
 	}
@@ -77,7 +77,7 @@ func TestAWakeLineStillShownAfterTheEnterIsHeld4051(t *testing.T) {
 	h.show(screen(claudeIdle), unsubmitted())
 	o := h.deliverWake(h.wake(tick("tk1", tickAt)))
 	h.wantWakeHeld(o)
-	h.wantOneSendThenOneEnter(tickLine)
+	h.wantOneSendThenOneEnter()
 	if len(h.wakeRecords()) != 0 || len(h.wakeServer().acks) != 0 {
 		t.Fatalf("records %+v acks %v, want none", h.wakeRecords(), h.wakeServer().acks)
 	}
