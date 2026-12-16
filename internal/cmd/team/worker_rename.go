@@ -136,7 +136,7 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 			if claim == nil {
 				resp, err := gen.RenameWorker(ctx, client, w.Id, newName)
 				if err != nil {
-					return renameRefusal(err, session)
+					return renameRefusal(err, w.Id, session)
 				}
 				if resp.RenameWorker != nil {
 					renamed = &resp.RenameWorker.WorkerFields
@@ -144,7 +144,7 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 			} else {
 				resp, err := gen.RenameWorkerInstructed(ctx, client, w.Id, newName, claim)
 				if err != nil {
-					return renameRefusal(err, session)
+					return renameRefusal(err, w.Id, session)
 				}
 				if resp.RenameWorker != nil {
 					renamed = &resp.RenameWorker.WorkerFields
@@ -206,16 +206,26 @@ func readHistoryCounts(ctx context.Context, f *cmdutil.Factory, workerID string)
 }
 
 // renameRefusal is the server's refusal whole, with its code named in the text
-// (--json also carries it as serverCode).
-func renameRefusal(err error, session string) error {
+// (--json also carries it as serverCode). An error that is not a refusal
+// before the write (a lost, uncoded or internal answer) says the rename may
+// have happened.
+func renameRefusal(err error, workerID, session string) error {
 	mapped := api.MapError(err)
 	code := api.ServerCodeOf(err)
-	if code == "" {
-		return mapped
+	text := mapped.Error()
+	if code != "" {
+		text = fmt.Sprintf("%s (%s)", text, code)
 	}
-	text := fmt.Sprintf("%s (%s)", mapped.Error(), code)
-	if session != "" && exitcode.FromError(mapped) == exitcode.Forbidden {
+	exit := exitcode.FromError(mapped)
+	if session != "" && exit == exitcode.Forbidden {
 		text += "\n" + boundSigningHint
 	}
-	return api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s", text), err)
+	if !api.IsRefusedBeforeCommit(err) {
+		text += fmt.Sprintf("\nthe outcome is unknown: inspect the worker (`hadron team worker get %s`) before retrying", workerID)
+	}
+	out := api.WithCause(exitcode.Newf(exit, "%s", text), err)
+	if code == "" {
+		return out
+	}
+	return api.WithServerCode(out, err)
 }

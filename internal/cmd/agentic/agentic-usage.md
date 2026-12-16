@@ -3322,7 +3322,8 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   bookkeeping about ALLOCATION rather than identity. The role AGENT is NOT
   touched: `app agent remove <app> <agent> --yes`, then `agent rm <agent>
   --yes`.
-  Names bind **forever** per App (`cor:agt:020:02`, case-insensitive):
+  Names bind **forever** per App (`cor:agt:020:02`, case-insensitive): a name,
+  once a worker's, stays reserved for that worker.
   **`worker rename <name-or-id> <new-name>`** (cli#3920, hadron-server#1077,
   `cor:agt:020:02`; server 0.94.0 or later) changes the name only: the slug and
   URN stay, records already written keep the old name, and the old name stays
@@ -3332,7 +3333,8 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   they cannot be read NOTHING is renamed. Needs `--yes` off a TTY (exit 2);
   answering no is exit 6. `--json`: the worker shape plus `previousName`,
   `historyCounts{sessions,chatMessages,workRecords}` and `status`
-  (`renamed` | `unchanged`). Refusals name the server code (also
+  (`renamed` | `unchanged`). A mutation with no clear refusal says the outcome
+  is unknown. Refusals name the server code (also
   `serverCode`): `WORKER_NAME_TAKEN` / `WORKER_NAME_CONFUSABLE` /
   `WORKER_RETIRED` exit 5; `WORKER_NAME_RESERVED` /
   `WORKER_NAME_RESERVED_TEAM_PREFIX` / `WORKER_NAME_REQUIRED` (blank) exit 2
