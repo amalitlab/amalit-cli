@@ -7243,7 +7243,7 @@ hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
 - **`list`** `--json` is `{revision, entries: [{kind: "PATH"|"TOOL", pattern}]}`; an App with no
   list is revision 0 and `entries: []`.
 - **`set`** replaces the WHOLE list from `--file` (or `-`): one JSON array of
-  `{kind, pattern}`, unknown fields, other kinds, a blank pattern, `null` and trailing data are exit 2 before
+  `{kind, pattern}`, unknown fields, other kinds, a blank pattern, `null`, `[]` (a list can never be emptied) and trailing data are exit 2 before
   any request. No expected revision: the last save wins, and stderr says so before the write.
   A list can be shortened but never emptied. The server's refusals are shown in words, its text
   kept: `PII_ACCESS_LIST_EMPTY`, `PII_ACCESS_LIST_TOO_LARGE`, `PII_ACCESS_PATTERN_INVALID`.

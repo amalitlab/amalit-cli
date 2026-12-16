@@ -262,6 +262,7 @@ func TestAppPiiSetRefusesBadInputBeforeAnyRequest3979(t *testing.T) {
 		"extra field":   `[{"kind":"PATH","pattern":"a","note":"x"}]`,
 		"trailing data": `[{"kind":"PATH","pattern":"a"}] []`,
 		"null":          `null`,
+		"empty array":   `[]`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			calls, _, err := runTeamTask(t, piiResponses3979(), "app", "pii", "set", piiApp3979, "--file", piiEntriesFile3979(t, body))
@@ -441,5 +442,60 @@ func TestAppPiiNeedsAnAppRef3979(t *testing.T) {
 		if exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 {
 			t.Fatalf("%v: exit %d calls %v: %v", argv, exitCodeFor(err), opsOf2631(calls), err)
 		}
+	}
+}
+
+// The parent help must not promise more than the hook delivers (Julius F1, P2):
+// the record is what the hooks observed and could post, never a complete audit.
+func TestAppPiiHelpDoesNotPromiseACompleteRecord3979(t *testing.T) {
+	f, _ := testFactory(t)
+	cmd, _, err := NewRootCmd(f).Find([]string{"app", "pii"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Join(strings.Fields(cmd.Long), " ") // the help wraps its lines
+	for _, want := range []string{"observes", "not a complete audit", "no hook is not covered", "shell command that reads a listed file is not recorded", "gap row"} {
+		if !strings.Contains(long, want) {
+			t.Errorf("app pii help must say %q: %s", want, cmd.Long)
+		}
+	}
+	if strings.Contains(long, "reads a listed path or runs a listed tool, one row goes") {
+		t.Error("the old categorical promise is back")
+	}
+}
+
+// An empty --file array is refused in words, since the wire input would omit it.
+func TestAppPiiSetEmptyArrayIsRefusedInWords3979(t *testing.T) {
+	calls, _, err := runTeamTask(t, piiResponses3979(), "app", "pii", "set", piiApp3979, "--file", piiEntriesFile3979(t, `[]`))
+	if exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 || err == nil || !strings.Contains(err.Error(), "never be emptied") {
+		t.Fatalf("exit %d calls %v: %v", exitCodeFor(err), opsOf2631(calls), err)
+	}
+}
+
+// list is open to a worker session: it sends none from a bound worktree (blind F5).
+func TestAppPiiListSendsNoSessionWhenBound3979(t *testing.T) {
+	calls, _, err := runTeamTask(t, piiResponses3979(), "app", "pii", "list", piiApp3979, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := stopCalls(calls, "AppPiiAccessList"); len(got) != 1 || got[0].Session != "" {
+		t.Fatalf("list must carry no session: %+v", got)
+	}
+}
+
+func TestAppPiiReviewersSetNoneSaysItReplacesTheWholeSet3979(t *testing.T) {
+	_, _, errOut, err := runTeamTaskAll1524(t, piiResponses3979(), "app", "pii", "reviewers", "set", piiApp3979, "--none")
+	if err != nil || !strings.Contains(errOut, "replaces the whole set") {
+		t.Fatalf("%v: %q", err, errOut)
+	}
+}
+
+// The next-page hint is pasteable: a cursor or ref with shell metacharacters is quoted (blind F3).
+func TestAppPiiRecordNextPageHintIsShellSafe3979(t *testing.T) {
+	r := piiResponses3979()
+	r["PiiAccessRecords"] = `{"data":{"piiAccessRecords":{"hasMore":true,"endCursor":"a b;$(x)","items":[]}}}`
+	_, _, errOut, err := runTeamTaskAll1524(t, r, "app", "pii", "record", piiApp3979)
+	if err != nil || !strings.Contains(errOut, "--after 'a b;$(x)'") {
+		t.Fatalf("%v: %q", err, errOut)
 	}
 }

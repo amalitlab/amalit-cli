@@ -409,7 +409,7 @@ section between the markers.
 | `app model-group list` | ls |  | y | #1053 | 9aabafbce112 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
 | `app model-group set` |  |  | y | #1053 | f19f27b72a0f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app nodes` |  |  | y | #1053 | 1964915b9bb7 |  | unread |  |
-| `app pii` |  |  | n | #1053 | 6354226983c4 |  | unread |  |
+| `app pii` |  |  | n | #1053 | bf8614870caa |  | unread |  |
 | `app pii list` | ls |  | y | #1053 | 241abd2024ae |  | unread |  |
 | `app pii record` |  |  | y | #1053 | b0545a508744 |  | unread |  |
 | `app pii reviewers` |  |  | n | #1053 | 9db72edbfa80 |  | unread |  |

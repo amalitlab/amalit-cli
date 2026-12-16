@@ -101,9 +101,16 @@ func newCmdPii(f *cmdutil.Factory) *cobra.Command {
 		Use:   "pii",
 		Short: "Read and set an App's personal-data access list, its reviewers and its access record",
 		Long: `An App's managers list the file paths and tools that hold personal data. When an
-agent harness reads a listed path or runs a listed tool, one row goes into the
-App's append-only access record, kept 13 months. The managers, and the security
-reviewers they name, read that record. The record holds no file content.
+agent harness's hook observes a read of a listed path or a run of a listed tool,
+it posts one row to the App's append-only access record, kept 13 months. The
+managers, and the security reviewers they name, read that record. The record
+holds no file content.
+
+The record shows what the hooks observed and could post. It is not a complete
+audit: a harness with no hook is not covered, a shell command that reads a listed
+file is not recorded, a directory with no bound worker session records nothing,
+and a post that fails is retried for a bounded time and then shown only as a gap
+row with a count.
 
   pii list <app>                 the watched paths and tools, and the list's revision
   pii set <app> --file <path>    replace the whole list
@@ -327,6 +334,11 @@ func readPiiEntries(f *cmdutil.Factory, path string) ([]*gen.PiiAccessListEntryI
 	if raw == nil {
 		return nil, exitcode.Newf(exitcode.Usage, "--file must be a JSON array, not null")
 	}
+	if len(raw) == 0 {
+		// The generated input drops an empty list from the request, so the server would
+		// answer with a schema error instead of its own words; the refusal is the same.
+		return nil, exitcode.Newf(exitcode.Usage, "--file holds no entries: a list can be shortened but can never be emptied; keep at least one entry")
+	}
 	out := make([]*gen.PiiAccessListEntryInput, 0, len(raw))
 	for i, e := range raw {
 		if e.Kind == nil || e.Pattern == nil {
@@ -409,6 +421,9 @@ APP_NOT_FOUND; run it outside the worker's worktree.`,
 			}
 			dto := piiReviewersDTO{Reviewers: []piiReviewerDTO{}}
 			for _, r := range resp.AppSecurityReviewers {
+				if r == nil {
+					continue
+				}
 				dto.Reviewers = append(dto.Reviewers, piiReviewerDTO{UserID: r.UserId, Name: r.Name})
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return writePiiReviewers(w, dto) })
@@ -465,6 +480,9 @@ a worker's worktree. Prints the stored set: --json is {"reviewers": [...]}.`,
 			}
 			dto := piiReviewersDTO{Reviewers: []piiReviewerDTO{}}
 			for _, r := range resp.SetAppSecurityReviewers {
+				if r == nil {
+					continue
+				}
 				dto.Reviewers = append(dto.Reviewers, piiReviewerDTO{UserID: r.UserId, Name: r.Name})
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return writePiiReviewers(w, dto) })
@@ -567,6 +585,9 @@ outside a worker's worktree.`,
 			}
 			page := piiRecordPageDTO{HasMore: resp.PiiAccessRecords.HasMore, EndCursor: resp.PiiAccessRecords.EndCursor, Items: []piiRecordDTO{}}
 			for _, it := range resp.PiiAccessRecords.Items {
+				if it == nil {
+					continue
+				}
 				d := piiRecordDTO{
 					ID: it.Id, Kind: string(it.Kind), RecordedAt: it.RecordedAt,
 					ToolName: it.ToolName, Harness: it.Harness, Path: it.Path, SessionID: it.SessionId,
@@ -587,7 +608,7 @@ outside a worker's worktree.`,
 				page.Items = append(page.Items, d)
 			}
 			if page.HasMore && page.EndCursor != nil {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "More rows follow: hadron app pii record %s --after %s\nThis is not a complete audit: a row still being written can land above a cursor and be left out of later pages. Start again from the top for a complete read.\n", args[0], *page.EndCursor)
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "More rows follow: hadron app pii record %s --after %s\nThis is not a complete audit: a row still being written can land above a cursor and be left out of later pages. Start again from the top for a complete read.\n", piiQuote(args[0]), piiQuote(*page.EndCursor))
 			}
 			return output.Write(f.IOStreams, f.JSON, page, func(w io.Writer) error { return writePiiRecord(w, page) })
 		},
@@ -595,6 +616,16 @@ outside a worker's worktree.`,
 	cmd.Flags().IntVar(&limit, "limit", 0, "rows per page, 1 to 200 (omitted: the server's default, 20)")
 	cmd.Flags().StringVar(&after, "after", "", "continue from the endCursor of the previous page (omitted: the newest rows)")
 	return cmd
+}
+
+// piiQuote makes a value safe to paste into a shell: bare when it is plain, else
+// single-quoted, and never carrying a terminal control character.
+func piiQuote(v string) string {
+	v = output.SafeCell(v)
+	if v != "" && strings.Trim(v, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:/=@%+,-") == "" {
+		return v
+	}
+	return "'" + strings.ReplaceAll(v, "'", `'\''`) + "'"
 }
 
 func derefStr(s *string) string {
