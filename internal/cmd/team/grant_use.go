@@ -59,7 +59,8 @@ prints the same four fields, null where a dash is shown.
 The command never retries. If no usable answer comes back (timeout, gateway
 error, dropped connection, internal error) it exits 7 and the use may already
 have been recorded: read the grant with 'hadron team grant get <grant-id>'
-(useCount) before running it again. Exit 7 here does not mean safe to retry.
+(useCount) before running it again. Exit 7 here does not mean safe to retry. The one
+exception says so: when the server was never reached, no use was recorded.
 
 A refusal records nothing and shows the server's code: 2 BAD_USER_INPUT;
 4 GRANT_NOT_FOUND (also a grant that does not reach you: one answer for all);
@@ -145,10 +146,20 @@ func grantUseError(err error, dataSeen bool) error {
 			return grantUseRefusal(err)
 		}
 		if api.RequestNotProcessed(err) {
+			// With no HTTP status the request never left: say so, rather than
+			// the shared transport text's "it may have been applied".
+			if api.HTTPStatusOf(err) == 0 {
+				return exitcode.Newf(exitcode.Unavailable, "could not reach the server: the request was not sent, so no use was recorded. Check the network and `hadron config get server`")
+			}
 			return api.MapErrorKeepingCode(err)
 		}
 	}
-	return grantUseNotConfirmed(api.MapError(err).Error(), err)
+	// TransportCause carries no retry hint; the shared transport text does.
+	why, ok := api.TransportCause(err)
+	if !ok {
+		why = api.MapError(err).Error()
+	}
+	return grantUseNotConfirmed(why, err)
 }
 
 // grantUseRefusal keeps the server's message and puts its code in front, so a
@@ -164,7 +175,7 @@ func grantUseRefusal(err error) error {
 }
 
 func grantUseNotConfirmed(why string, cause error) error {
-	e := exitcode.Newf(exitcode.Unavailable, "grant use not confirmed (%s): it may already have been recorded, and a one-use grant is then spent; it is not retried. Read the grant with `hadron team grant get <grant>` (useCount) before trying again", why)
+	e := exitcode.Newf(exitcode.Unavailable, "grant use not confirmed (%s). The use may already be recorded, and a one-use grant is then spent. It was not retried. Do not run this again yet: read the grant first with `hadron team grant get <grant-id>` and compare useCount", why)
 	if cause != nil {
 		return api.WithServerCode(e, cause)
 	}

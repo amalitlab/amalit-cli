@@ -2361,8 +2361,8 @@ func codeForExtension(code string) int {
 	case code == "GRANT_NOT_PENDING" || code == "GRANT_EXPIRED" || code == "GRANT_TERMS_UNREPRESENTABLE":
 		return exitcode.Conflict
 	// cli#3885 (recordGrantUse, hadron-server#6405): the grant cannot take this
-	// use as it stands (its state, or its enforcement level), which no retry
-	// changes: 5. GRANT_NOT_COVERING is a value outside the signed terms, so the
+	// use as it stands (its state, or its enforcement level): 5. Retrying blind
+	// does not help; a pending or not-yet-started grant can be used later. GRANT_NOT_COVERING is a value outside the signed terms, so the
 	// caller is not permitted the act: 8.
 	case code == "GRANT_NOT_RECORDABLE" || code == "GRANT_PENDING" || code == "GRANT_SPENT" || code == "GRANT_REVOKED" ||
 		code == "GRANT_WITHDRAWN" || code == "GRANT_HOLDER_GONE" || code == "GRANT_NOT_STARTED":
