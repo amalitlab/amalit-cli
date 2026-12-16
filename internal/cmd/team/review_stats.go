@@ -65,8 +65,8 @@ family or model) prints last and is never counted under a family.
 Every review is exactly one of approving (approvingReviews), negative
 (negativeReviews: changes requested, a QA fail, or refused) or withdrawn
 (withdrawnNegativeReviews: a negative verdict later withdrawn because its
-finding did not hold). A server too old to report the last two gives null in
---json and — in the table, never 0.
+finding did not hold). A server that does not report both gives null for both
+in --json and — in the table, never 0.
 
 Every ratio sits beside its numerator and denominator: findingsPerReview =
 findings / reviews; shareConfirmed = confirmedFindings / findings (empty when
