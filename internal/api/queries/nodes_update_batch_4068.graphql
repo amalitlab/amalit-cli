@@ -1,0 +1,18 @@
+# hadron-cli#4068 over hadron-server#332: one classification patch applied to an
+# explicit list of nodes. The patch type is bound in genqlient.yaml.
+# @genqlient(for: "UpdateNodesInput.dryRun", omitempty: true)
+mutation UpdateNodes(
+  $input: UpdateNodesInput!
+) {
+  updateNodes(input: $input) {
+    dryRun
+    results {
+      ref
+      status
+      # @genqlient(pointer: true)
+      reason
+      # @genqlient(pointer: true)
+      revision
+    }
+  }
+}

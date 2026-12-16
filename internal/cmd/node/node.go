@@ -263,6 +263,7 @@ Maintainers
 	cmd.AddCommand(newCmdCheckSchema(f))
 	cmd.AddCommand(newCmdAdd(f))
 	cmd.AddCommand(newCmdUpdate(f))
+	cmd.AddCommand(newCmdUpdateBatch(f))
 	cmd.AddCommand(newCmdSetProperties(f))
 	cmd.AddCommand(newCmdMove(f))
 	cmd.AddCommand(newCmdClone(f))

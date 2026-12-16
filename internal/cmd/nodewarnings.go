@@ -38,7 +38,7 @@ func installNodeWriteWarnings(cmd *cobra.Command, f *cmdutil.Factory) {
 				"createNode", "createSpecNode", "createTaskNode", "createReviewNode", "createAssetReferenceNode",
 				"updateNode", "updateSpecNode", "updateTaskNode", "updateReviewNode",
 				"importNode", "mergeNodes", "cloneNode", "moveNode", "updateNodeData", "restoreNode", "restoreNodeRevision",
-				"searchReplaceInNodes", "searchReplaceInSpecNodes")
+				"searchReplaceInNodes", "searchReplaceInSpecNodes", "updateNodes")
 			cmd.SetContext(ctx)
 			defer cmd.SetContext(original)
 			if err := run(cmd, args); err != nil {

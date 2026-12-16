@@ -107,6 +107,7 @@ hadron_unlock_memory
 hadron_update_edge
 hadron_update_node
 hadron_update_node_data
+hadron_update_nodes
 hadron_update_object
 hadron_update_review
 hadron_update_scope
