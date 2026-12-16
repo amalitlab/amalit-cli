@@ -499,3 +499,39 @@ func TestAppPiiRecordNextPageHintIsShellSafe3979(t *testing.T) {
 		t.Fatalf("%v: %q", err, errOut)
 	}
 }
+
+// bindOnWrite3979 binds the worktree the moment the command prints its
+// replace-the-whole-list notice, which is after the session was resolved (unbound)
+// and before the guard that runs right before the request: a binding that appears
+// in between stops the write instead of the person's write leaving a worker's
+// worktree (Bianca F2; the cli#3623 pins cover the same guard for Agents).
+type bindOnWrite3979 struct {
+	t      *testing.T
+	dir    string
+	server string
+	done   bool
+}
+
+func (w *bindOnWrite3979) Write(p []byte) (int, error) {
+	if !w.done {
+		w.done = true
+		writeTeamBindingIn(w.t, w.dir, w.server)
+	}
+	return len(p), nil
+}
+
+func TestAppPiiSetRefusesABindingThatAppearedBeforeTheWrite3979(t *testing.T) {
+	dir := teamGitDir(t)
+	srv, calls := attnServer(t, piiResponses3979())
+	f, _ := testFactory(t)
+	f.IOStreams.ErrOut = &bindOnWrite3979{t: t, dir: dir, server: srv.URL}
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"--server", srv.URL, "app", "pii", "set", piiApp3979, "--file", piiEntriesFile3979(t, `[{"kind":"PATH","pattern":"a/**"}]`)})
+	err := root.Execute()
+	if exitCodeFor(err) != exitcode.Usage || len(stopCalls(calls, "SetAppPiiAccessList")) != 0 {
+		t.Fatalf("exit %d calls %v: %v", exitCodeFor(err), opsOf2631(calls), err)
+	}
+	if err == nil || !strings.Contains(err.Error(), "no write was sent") || !strings.Contains(strings.ToLower(err.Error()), "outside a bound worktree") {
+		t.Fatalf("the refusal must say no write was sent and give the person remedy: %v", err)
+	}
+}
