@@ -454,10 +454,13 @@ func TestAppPiiHelpDoesNotPromiseACompleteRecord3979(t *testing.T) {
 		t.Fatal(err)
 	}
 	long := strings.Join(strings.Fields(cmd.Long), " ") // the help wraps its lines
-	for _, want := range []string{"observes", "not a complete audit", "no hook is not covered", "shell command that reads a listed file is not recorded", "gap row"} {
+	for _, want := range []string{"observes", "not a complete audit", "no hook is not covered", "shell command that reads a listed file is not recorded", "retried only by a later hook call", "some misses may not be represented at all"} {
 		if !strings.Contains(long, want) {
 			t.Errorf("app pii help must say %q: %s", want, cmd.Long)
 		}
+	}
+	if strings.Contains(long, "retried for a bounded time") {
+		t.Error("the help must not promise a bounded retry or that every miss shows as a gap row")
 	}
 	if strings.Contains(long, "reads a listed path or runs a listed tool, one row goes") {
 		t.Error("the old categorical promise is back")

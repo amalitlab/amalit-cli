@@ -109,8 +109,8 @@ holds no file content.
 The record shows what the hooks observed and could post. It is not a complete
 audit: a harness with no hook is not covered, a shell command that reads a listed
 file is not recorded, a directory with no bound worker session records nothing,
-and a post that fails is retried for a bounded time and then shown only as a gap
-row with a count.
+and a post that fails is retried only by a later hook call. A gap row can report
+the misses when it is delivered, but some misses may not be represented at all.
 
   pii list <app>                 the watched paths and tools, and the list's revision
   pii set <app> --file <path>    replace the whole list
