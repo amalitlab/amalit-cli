@@ -159,7 +159,7 @@ func TestSyncReportV1V2Unchanged3506(t *testing.T) {
 
 // Version 8 and later are unavailable, even when their content is valid
 // version 3 vocabulary (versions 4 to 7 are read since hadron-cli#3527, #3961 and #4011).
-func TestSyncReportV5Unavailable3506(t *testing.T) {
+func TestSyncReportV8AndLaterUnavailable3506(t *testing.T) {
 	for _, v := range []int{8, 9} {
 		wantUnavailable(t, v3Report(v, "partial", `{"kind":"oversize","loc":"DO_NOT_PRINT","code":"NODE_CONTENT_TOO_LARGE"}`, ""))
 		wantUnavailable(t, v3Report(v, "partial", `{"kind":"reserved_key","loc":"DO_NOT_PRINT","code":"JSON_KEY_RESERVED"}`, ""))
