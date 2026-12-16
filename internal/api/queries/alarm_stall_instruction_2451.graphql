@@ -13,5 +13,13 @@ mutation TeamStallScheduleSetInstructedRelaunch($appRef: ID!, $input: AgentTaskS
   setAgentTaskStallSchedule(appRef: $appRef, input: $input, instruction: $instruction) {
     ...AgentTaskStallScheduleFields
     relaunchAlarmMinutes
+    waitingMaxMinutes
+  }
+}
+
+mutation TeamStallScheduleSetInstructedNoWaiting($appRef: ID!, $input: AgentTaskStallScheduleInput!, $instruction: ActInstructionInput!) {
+  setAgentTaskStallSchedule(appRef: $appRef, input: $input, instruction: $instruction) {
+    ...AgentTaskStallScheduleFields
+    relaunchAlarmMinutes
   }
 }
