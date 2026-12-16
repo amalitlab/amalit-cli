@@ -106,7 +106,7 @@ func TestSyncReportV4VocabularyClosed3527(t *testing.T) {
 			wantUnavailable(t, v3Report(v, "partial", strings.Replace(v4ReservedEntry, "cfg:settings", "DO_NOT_PRINT", 1), ""))
 		})
 	}
-	for _, v := range []int{7} {
+	for _, v := range []int{8} {
 		t.Run("v"+strconv.Itoa(v)+" unavailable", func(t *testing.T) {
 			wantUnavailable(t, v3Report(v, "partial", strings.Replace(v4ReservedEntry, "cfg:settings", "DO_NOT_PRINT", 1), ""))
 			wantUnavailable(t, v3Report(v, "failed", "", "OWNER_LIMIT_REACHED"))
