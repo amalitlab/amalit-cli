@@ -1,0 +1,175 @@
+# #3990 (hadron-server#5902, cor:agt:050:09): the Agent's "edit any task" setting. These
+# documents are the ONLY ones that send or select mayEditAnyTask, so every other agent
+# document stays valid on a server older than #5902 (the split-selection rule). A write
+# that carries --may-edit-any-task uses them, and each carries every other field of the
+# mutation the CLI can set, the default chat home included: the server refuses the whole
+# call under a worker session, so one call leaves nothing half changed.
+
+mutation CreateAgentWithMayEditAnyTask(
+  $name: String!
+  # @genqlient(omitempty: true)
+  $slug: String
+  # @genqlient(omitempty: true)
+  $lifecycle: AgentLifecycle
+  # @genqlient(omitempty: true)
+  $orgRef: ID
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $agentType: AgentType
+  # @genqlient(omitempty: true)
+  $visibility: AgentVisibility
+  # @genqlient(omitempty: true)
+  $systemMemoryRef: ID
+  # @genqlient(omitempty: true)
+  $surfaces: [String!]
+  # @genqlient(omitempty: true)
+  $personaRole: String
+  # @genqlient(omitempty: true)
+  $memberRoles: [String!]
+  # cli#58 slice 2: omitted takes the server default (usesTasks true, reset
+  # false); an explicit false is a value, so both carry omitempty.
+  # @genqlient(omitempty: true)
+  $usesTasks: Boolean
+  # @genqlient(omitempty: true)
+  $resetContextAfterTask: Boolean
+  # #4225 (hadron-server#4258): THREE states. omitted preserves (update) or means no
+  # cap (create); a number sets; an explicit null clears. The variable is bound to
+  # gqltypes.ContextCapInput, whose MarshalJSON emits the null; omitempty drops only
+  # the nil pointer. Never default it.
+  # @genqlient(omitempty: true, bind: "*github.com/hadron-memory/hadron-cli/internal/api/gqltypes.ContextCapInput")
+  $contextCap: Int
+  # #3564 (hadron-server#5769): omitted preserves (update) or means 1 (create); a
+  # number is sent as given, 0 included (the server refuses what is outside 1..100).
+  # Never default it.
+  # @genqlient(omitempty: true)
+  $openTaskLimit: Int
+  # #3990 (hadron-server#5902): omitted preserves (update) or means false (create); an
+  # explicit false is sent. Never null and never defaulted: the server refuses a worker
+  # session whenever the argument is NAMED, null included.
+  # @genqlient(omitempty: true)
+  $mayEditAnyTask: Boolean
+) {
+  createAgent(
+    contextCap: $contextCap
+    openTaskLimit: $openTaskLimit
+    mayEditAnyTask: $mayEditAnyTask
+    name: $name
+    slug: $slug
+    lifecycle: $lifecycle
+    orgRef: $orgRef
+    description: $description
+    type: $agentType
+    visibility: $visibility
+    systemMemoryRef: $systemMemoryRef
+    surfaces: $surfaces
+    personaRole: $personaRole
+    memberRoles: $memberRoles
+    usesTasks: $usesTasks
+    resetContextAfterTask: $resetContextAfterTask
+  ) {
+    ...AgentFields
+    lifecycle
+    contextCap
+    openTaskLimit
+    mayEditAnyTask
+  }
+}
+
+mutation UpdateAgentWithMayEditAnyTask(
+  $ref: ID!
+  # @genqlient(omitempty: true)
+  $lifecycle: AgentLifecycle
+  # @genqlient(omitempty: true)
+  $name: String
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $agentType: AgentType
+  # @genqlient(omitempty: true)
+  $visibility: AgentVisibility
+  # @genqlient(omitempty: true)
+  $systemMemoryRef: ID
+  # omitempty: unset (nil) is omitted → preserved. The CLI's --surface
+  # (StringArrayVar) only ever yields nil or a NON-empty slice, so the
+  # "empty slice gets omitted" case is unreachable here; explicit clear-the-set
+  # support would need a dedicated flag (a later #58 slice).
+  # @genqlient(omitempty: true)
+  $surfaces: [String!]
+  # @genqlient(omitempty: true)
+  $urn: String
+  # An unset role is omitted and preserved; the shared prompt follows the
+  # @genqlient(omitempty: true)
+  $personaRole: String
+  # @genqlient(omitempty: true)
+  $usesTasks: Boolean
+  # #1551: omitted preserves; an explicit false is sent.
+  # @genqlient(omitempty: true)
+  $resetContextAfterTask: Boolean
+  # @genqlient(omitempty: true)
+  $memberRoles: [String!]
+  # cli#58 slice 2: the server ignores null, so this never sends null; omitted
+  # preserves, an explicit false is sent.
+  # @genqlient(omitempty: true)
+  $listedOnMarketplace: Boolean
+  # THREE states (omit preserves / object sets / null clears): the variable is
+  # bound to gqltypes.RegisterDefaultsInput, whose MarshalJSON emits the null.
+  # omitempty drops only the nil pointer. Never default it.
+  # @genqlient(omitempty: true)
+  $registerDefaults: RegisterDefaultsInput
+  # #4225 (hadron-server#4258): THREE states. omitted preserves (update) or means no
+  # cap (create); a number sets; an explicit null clears. The variable is bound to
+  # gqltypes.ContextCapInput, whose MarshalJSON emits the null; omitempty drops only
+  # the nil pointer. Never default it.
+  # @genqlient(omitempty: true, bind: "*github.com/hadron-memory/hadron-cli/internal/api/gqltypes.ContextCapInput")
+  $contextCap: Int
+  # #3564 (hadron-server#5769): omitted preserves (update) or means 1 (create); a
+  # number is sent as given, 0 included (the server refuses what is outside 1..100).
+  # Never default it.
+  # @genqlient(omitempty: true)
+  $openTaskLimit: Int
+  # #3990 (hadron-server#5902): omitted preserves (update) or means false (create); an
+  # explicit false is sent. Never null and never defaulted: the server refuses a worker
+  # session whenever the argument is NAMED, null included.
+  # @genqlient(omitempty: true)
+  $mayEditAnyTask: Boolean
+  # #3335: THREE states (omit preserves / value sets / null clears), as in
+  # SetAgentDefaultChatHome. It rides here so a refused worker session changes nothing.
+  # @genqlient(omitempty: true, bind: "*github.com/hadron-memory/hadron-cli/internal/api/gqltypes.ChatHomeInput")
+  $defaultChatHome: ChatHome
+) {
+  updateAgent(
+    contextCap: $contextCap
+    openTaskLimit: $openTaskLimit
+    mayEditAnyTask: $mayEditAnyTask
+    defaultChatHome: $defaultChatHome
+    ref: $ref
+    lifecycle: $lifecycle
+    name: $name
+    description: $description
+    type: $agentType
+    visibility: $visibility
+    systemMemoryRef: $systemMemoryRef
+    surfaces: $surfaces
+    urn: $urn
+    personaRole: $personaRole
+    usesTasks: $usesTasks
+    resetContextAfterTask: $resetContextAfterTask
+    memberRoles: $memberRoles
+    listedOnMarketplace: $listedOnMarketplace
+    registerDefaults: $registerDefaults
+  ) {
+    ...AgentFields
+    lifecycle
+    contextCap
+    openTaskLimit
+    mayEditAnyTask
+    defaultChatHome
+  }
+}
+
+# agent get's read of the setting: its own document, like GetAgentOpenTaskLimit, so a
+# server without the field rejects only this one and get still answers.
+query GetAgentMayEditAnyTask($ref: ID!) {
+  agent(ref: $ref) { id mayEditAnyTask }
+}

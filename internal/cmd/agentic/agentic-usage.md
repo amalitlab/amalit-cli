@@ -5567,7 +5567,8 @@ chat takes when it names neither a memory nor a scope. There is no GROUP value (
 names its host memory at start). `--clear-default-chat-home` removes it (an explicit null on
 the wire, never an empty string); omitted preserves it; both together, any other value
 (including lowercase and empty) and `--clear-default-chat-home=false` are usage errors
-before any request. It is its own request (`SetAgentDefaultChatHome`), sent BEFORE the
+before any request. It is its own request (`SetAgentDefaultChatHome`; with
+`--may-edit-any-task` it rides in that write instead), sent BEFORE the
 other fields, so an older server refuses it (exit 2) with nothing else written; the receipt prints
 `default chat home: X` or `none` (JSON `defaultChatHome`, a string or null, present only on
 such a write). The server refuses a caller who does not manage the Agent. When the home write succeeded and a later request of the same command fails, the command exits with that later error and prints a stderr note that the default chat home was already set.
@@ -5606,6 +5607,23 @@ command is unchanged, so an older server keeps working and rejects only the limi
 write (exit 2). `agent get` shows `open task limit:` the same way (JSON
 `openTaskLimit`, absent and "unknown (server before #5769)" when the server has
 no such field).
+
+`agent create|update --may-edit-any-task[=false]` (cli#3990, hadron-server#5902,
+cor:agt:050:09) lets the Agent's workers edit the title, description, tags and references
+of any task, only in the App the worker works in. An edit that names any other field is
+refused whole (`TASK_NOT_OWNER`, exit 8). It never lets them assign, reassign, cancel, park or
+make ready a task, or set its priority or blockers. Off by default, and not inherited from a
+base Agent. Omitted sends nothing (never null); `=false` is sent as false. Whoever manages the
+Agent sets it, never a worker: from a bound worktree the write carries the worker session and
+the server refuses it (`AGENT_MANAGEMENT_WORKER_SESSION_REFUSED`, exit 8); an unreadable,
+incomplete or other-server binding exits 2 with nothing sent, and a session that is no longer
+live exits 5. Nothing falls back to the person. Without this flag `agent create|update` send no
+session. Every other field passed with it, `--default-chat-home` included, rides in the same
+request, so a refusal changes nothing; `--tasks-index`/`--processes-index` and `--install-into`
+are requests of their own, sent only after it succeeded. The receipt prints `may edit any
+task: true|false` (JSON `mayEditAnyTask`, a bool, present only on such a write). `agent get`
+shows the same line and JSON key, and leaves both out when the server has no such field; such a
+server refuses the write (exit 2) and every other agent command keeps working.
 
 `agent create --uses-tasks[=false] --reset-context-after-task[=false]` (cli#58
 slice 2) set the same two settings at creation. Pass a flag only to choose a
