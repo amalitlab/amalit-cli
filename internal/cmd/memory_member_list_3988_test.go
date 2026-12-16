@@ -174,6 +174,10 @@ func TestMemberListRefusalsDoNotFallBack3988(t *testing.T) {
 			if tc.want != 0 && exitCodeFor(err) != tc.want {
 				t.Errorf("exit = %d, want %d (%v)", exitCodeFor(err), tc.want, err)
 			}
+			// An unknown memory still names the accepted ref forms.
+			if name == "not found" && !strings.Contains(err.Error(), "hrn:mem:<root>:<slug>") {
+				t.Errorf("err = %v", err)
+			}
 		})
 	}
 }

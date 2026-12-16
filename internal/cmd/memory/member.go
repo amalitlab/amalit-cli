@@ -96,6 +96,9 @@ func listMembers(cmd *cobra.Command, client graphql.Client, arg string) ([]membe
 	if api.IsFrameworkValidationOnlyFor(err, "memoryMembers") {
 		return listMembersByMemory(cmd, client, arg)
 	}
+	if api.OnlyErrorCodes(err, "MEMORY_NOT_FOUND") {
+		return nil, api.WithServerCode(notFoundMemory(), err)
+	}
 	if err != nil {
 		return nil, api.MapErrorKeepingCode(err)
 	}

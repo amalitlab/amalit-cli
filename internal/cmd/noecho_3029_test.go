@@ -113,7 +113,7 @@ func TestRefusalsNeverEchoThePositionalArg3029(t *testing.T) {
 		{"mcp-server get", null("McpServer", "mcpServer"), []string{"mcp-server", "get", p}, exitcode.NotFound, "MCP server not found"},
 		{"mcp-server tools", null("McpServerTools", "mcpServerTools"), []string{"mcp-server", "tools", p}, exitcode.NotFound, "MCP server not found"},
 		{"mcp-server update", null("UpdateMcpServer", "updateMcpServer"), []string{"mcp-server", "update", p, "--name", "x"}, exitcode.NotFound, "MCP server not found"},
-		{"memory member list", map[string]string{"GetMemory": memoryResolves3029, "MemoryMembers": `{"data":{"memory":null}}`}, []string{"memory", "member", "list", "acme.com::" + p}, exitcode.NotFound, "memory not found"},
+		{"memory member list", map[string]string{"MemoryMemberList": `{"errors":[{"message":"not found","extensions":{"code":"MEMORY_NOT_FOUND"}}]}`}, []string{"memory", "member", "list", "acme.com::" + p}, exitcode.NotFound, "no memory found"},
 		{"memory share list", map[string]string{"GetMemory": memoryResolves3029, "MemoryShares": `{"data":{"memory":null}}`}, []string{"memory", "share", "list", "acme.com::" + p}, exitcode.NotFound, "memory not found"},
 		{"memory subscription list", map[string]string{"GetMemory": memoryResolves3029, "MemorySubscriptions": `{"data":{"memory":null}}`}, []string{"memory", "subscription", "list", "acme.com::" + p}, exitcode.NotFound, "memory not found"},
 		{"node signatures", map[string]string{"ResolveUrn": resolvesToNode3029, "NodeSignatureStatus": `{"data":{"node":null}}`}, []string{"node", "signatures", node}, exitcode.NotFound, "node not found or not readable by you"},
