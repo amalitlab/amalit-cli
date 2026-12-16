@@ -535,9 +535,9 @@ section between the markers.
 | `team chat search` |  |  | y | #1054 | 761bf8adfcb1 |  | unread |  |
 | `team composition` |  |  | n | #1054 | 56db72727109 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
 | `team dark` |  |  | y | #1054 | 5dd8bdfaa067 |  | unread |  |
-| `team delivery-settings` |  |  | n | #1054 | ded88a9bb77f |  | unread |  |
-| `team delivery-settings get` |  |  | n | #1054 | d390f927ea9b |  | unread |  |
-| `team delivery-settings set` |  |  | y | #1054 | f3f02ce8ed7c |  | unread |  |
+| `team delivery-settings` |  |  | n | #1054 | 04cc63401f7a |  | unread |  |
+| `team delivery-settings get` |  |  | n | #1054 | 057cd99d02e0 |  | unread |  |
+| `team delivery-settings set` |  |  | y | #1054 | f471146d4aaf |  | unread |  |
 | `team events` |  |  | n | #1054 | b07b158ca58f |  | unread |  |
 | `team external-tasks` |  |  | n | #1054 | 524804e05036 |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 93c4ed08f746 |  | unread |  |
