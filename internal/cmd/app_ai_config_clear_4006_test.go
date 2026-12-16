@@ -74,6 +74,13 @@ func TestAppAIConfigClearAsksOnATerminal4006(t *testing.T) {
 		if calls != wantCalls {
 			t.Errorf("answer %q: %d calls, want %d (err %v)", answer, calls, wantCalls, err)
 		}
+		// cli#4032: yes succeeds; no is the "cancelled" exit.
+		if answer == "y\n" && err != nil {
+			t.Errorf("answer %q: %v", answer, err)
+		}
+		if answer == "n\n" && (err == nil || exitCodeFor(err) != exitcode.Cancelled) {
+			t.Errorf("answer %q: err = %v, want exit %d", answer, err, exitcode.Cancelled)
+		}
 		if !strings.Contains(errOut.String(), "AI configuration of App hrn:app:acme.com:support") {
 			t.Errorf("answer %q: the prompt must name what is cleared: %q", answer, errOut.String())
 		}
@@ -108,12 +115,48 @@ func TestAppAIConfigClearJSON4006(t *testing.T) {
 	}
 }
 
+// cli#4032: a false answer with --json writes the payload, then fails. The error
+// envelope is renderError's, so the test goes through it: stdout stays one
+// document and the envelope goes to stderr.
+func TestAppAIConfigClearFalseJSONIsOneDocument4032(t *testing.T) {
+	gql, _ := captureGraphQLFunc(t, func(string) string { return `{"data":{"clearAppAIConfig":false}}` })
+	f, out := testFactory(t)
+	errOut := &strings.Builder{}
+	f.IOStreams.ErrOut = errOut
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"app", "ai-config", "clear", "hrn:app:acme.com:support", "--yes", "--json", "--server", gql.URL})
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("a false answer must fail")
+	}
+	if code := renderError(f, err); code != exitcode.Error {
+		t.Errorf("exit %d, want %d", code, exitcode.Error)
+	}
+	var doc map[string]any
+	if e := json.Unmarshal([]byte(out.String()), &doc); e != nil {
+		t.Fatalf("stdout is not one JSON document: %v: %q", e, out.String())
+	}
+	if len(doc) != 2 || doc["app"] != "hrn:app:acme.com:support" || doc["cleared"] != false {
+		t.Errorf("stdout = %#v", doc)
+	}
+	var envelope struct {
+		Error struct {
+			Code int `json:"code"`
+		} `json:"error"`
+	}
+	if e := json.Unmarshal([]byte(errOut.String()), &envelope); e != nil || envelope.Error.Code != exitcode.Error {
+		t.Errorf("stderr is not the error envelope: %v: %q", e, errOut.String())
+	}
+}
+
 func TestAppAIConfigClearRefusalsKeepExitAndServerCode4006(t *testing.T) {
 	for code, want := range map[string]int{
 		"APP_NOT_FOUND":   exitcode.NotFound,
 		"FORBIDDEN":       exitcode.Forbidden,
 		"APP_DELETED":     exitcode.Conflict,
 		"APP_UNINSTALLED": exitcode.Conflict,
+		// cli#4032: an ambiguous legacy URN. Its code is not an _AMBIGUOUS one, so it is exit 1 today.
+		"AmbiguousLegacyUrnError": exitcode.Error,
 	} {
 		ops, _, out, err := runAppAIConfig4006(t, `{"errors":[{"message":"refused: `+code+`","extensions":{"code":"`+code+`"}}]}`,
 			"clear", "hrn:app:acme.com:support", "--yes")
