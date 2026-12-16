@@ -72,6 +72,10 @@ func (a *openOnlyApp3664) run(t *testing.T, argv ...string) (string, error) {
 			_, _ = w.Write([]byte(resp))
 			return
 		}
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, nil); old {
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		a.mu.Lock()
 		a.calls = append(a.calls, attnCall{Op: body.OperationName, Vars: body.Variables})
 		a.mu.Unlock()

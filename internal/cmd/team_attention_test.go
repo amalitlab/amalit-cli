@@ -87,6 +87,18 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 				body.OperationName = "AgentTeamEventsPage"
 			}
 		}
+		// cli#3986: an unstaged cursor read is answered as an older server
+		// answers it, unrecorded, so the CLI takes its offset fallback.
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, func(op string) bool {
+			attnRespMu.RLock()
+			defer attnRespMu.RUnlock()
+			_, ok := responses[op]
+			return ok
+		}); old {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		// #914's ended-binding read is answered (open) but not recorded: these
 		// tests pin their command's own request order, and the notice's read
 		// is pinned by team_ended_binding_test.go.

@@ -38,6 +38,11 @@ func server1831(t *testing.T, overrides map[string]string) (*httptest.Server, *[
 			Variables     map[string]any `json:"variables"`
 		}
 		_ = json.Unmarshal(raw, &body)
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok }); old {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, resp)
+			return
+		}
 		mu.Lock()
 		*calls = append(*calls, call1831{Op: body.OperationName, Vars: body.Variables})
 		mu.Unlock()
