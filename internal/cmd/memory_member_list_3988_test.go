@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -78,6 +79,9 @@ func TestMemberListPrintsEveryMemberOnce3988(t *testing.T) {
 	_, out, err := runMemberList3988(t, func(_ string, _ int, vars map[string]any) string {
 		off, _ := vars["offset"].(float64)
 		offsets = append(offsets, off)
+		if vars["limit"] != float64(200) {
+			t.Errorf("limit = %v, want the server's largest page", vars["limit"])
+		}
 		// A server may serve fewer than asked: only hasMore ends the read.
 		return memberPage3988(int(off), min(int(off)+20, total), total)
 	}, "acme.com::team")
@@ -120,11 +124,14 @@ func TestMemberListEmpty3988(t *testing.T) {
 const noMemoryMembersField3988 = `{"errors":[{"message":"Cannot query field \"memoryMembers\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 
 func TestMemberListOlderServer3988(t *testing.T) {
-	calls, out, err := runMemberList3988(t, func(op string, _ int, _ map[string]any) string {
+	calls, out, err := runMemberList3988(t, func(op string, _ int, vars map[string]any) string {
 		switch op {
 		case "GetMemory":
 			return getMemory3988
 		case "MemoryMembers":
+			if vars["ref"] != "mem1" {
+				t.Errorf("the old read takes the resolved id, got %v", vars["ref"])
+			}
 			return oldMemberRead3988
 		}
 		return noMemoryMembersField3988
@@ -145,8 +152,33 @@ func TestMemberListOlderServerUnreadable3988(t *testing.T) {
 		}
 		return noMemoryMembersField3988
 	}, "acme.com::team")
-	if err == nil || exitCodeFor(err) != exitcode.NotFound {
+	if err == nil || exitCodeFor(err) != exitcode.NotFound || strings.Contains(err.Error(), "acme.com") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// A raw id is read without a lookup, and a null answer on the old read says the
+// same as the new path's not-found.
+func TestMemberListRawID3988(t *testing.T) {
+	const id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	calls, _, err := runMemberList3988(t, func(op string, _ int, vars map[string]any) string {
+		if vars["ref"] != id {
+			t.Errorf("%s got ref %v", op, vars["ref"])
+		}
+		if op == "MemoryMembers" {
+			return `{"data":{"memory":null}}`
+		}
+		return noMemoryMembersField3988
+	}, id)
+	if calls["GetMemory"] != 0 || err == nil || exitCodeFor(err) != exitcode.NotFound || !strings.Contains(err.Error(), "no memory found") {
+		t.Errorf("calls=%v err=%v", calls, err)
+	}
+}
+
+func TestMemberListInvalidRefSendsNothing3988(t *testing.T) {
+	calls, _, err := runMemberList3988(t, func(string, int, map[string]any) string { return memberPage3988(0, 0, 0) }, "not a ref")
+	if len(calls) != 0 || err == nil || exitCodeFor(err) != exitcode.Usage {
+		t.Errorf("calls=%v err=%v", calls, err)
 	}
 }
 
@@ -158,6 +190,7 @@ func TestMemberListRefusalsDoNotFallBack3988(t *testing.T) {
 		"not found":   {`{"errors":[{"message":"memory not found","extensions":{"code":"MEMORY_NOT_FOUND"}}]}`, exitcode.NotFound},
 		"forbidden":   {`{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`, exitcode.Forbidden},
 		"mixed":       {strings.TrimSuffix(noMemoryMembersField3988, "]}") + `,{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`, 0},
+		"page field":  {`{"errors":[{"message":"Cannot query field \"hasMore\" on type \"MemoryMembersPage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, 0},
 		"other field": {`{"errors":[{"message":"Cannot query field \"handle\" on type \"User\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -180,4 +213,40 @@ func TestMemberListRefusalsDoNotFallBack3988(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A refusal from the old read reads as the new path's does, server code kept.
+func TestMemberListOldReadRefusal3988(t *testing.T) {
+	const id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	for name, tc := range map[string]struct {
+		code, says string
+		want       int
+	}{
+		"not found": {"MEMORY_NOT_FOUND", "no memory found", exitcode.NotFound},
+		"forbidden": {"FORBIDDEN", "no", exitcode.Forbidden},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, out, err := runMemberList3988(t, func(op string, _ int, _ map[string]any) string {
+				if op == "MemoryMembers" {
+					return `{"errors":[{"message":"no","extensions":{"code":"` + tc.code + `"}}]}`
+				}
+				return noMemoryMembersField3988
+			}, id, "--json")
+			if err == nil || exitCodeFor(err) != tc.want || !strings.Contains(err.Error(), tc.says) {
+				t.Fatalf("err = %v out = %q", err, out)
+			}
+			if got := serverCode3988(err); got != tc.code {
+				t.Errorf("server code = %q, want %q", got, tc.code)
+			}
+		})
+	}
+}
+
+// serverCode3988 is the server code --json carries for err.
+func serverCode3988(err error) string {
+	var c interface{ ServerCode() string }
+	if errors.As(err, &c) {
+		return c.ServerCode()
+	}
+	return ""
 }

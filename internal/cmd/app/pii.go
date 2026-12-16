@@ -59,7 +59,8 @@ type piiListDTO struct {
 
 type piiReviewerDTO struct {
 	UserID string `json:"userId"`
-	Name   string `json:"name"`
+	// Name is null when the person has no name or the caller may not see it.
+	Name *string `json:"name"`
 }
 
 type piiReviewersDTO struct {
@@ -380,7 +381,7 @@ func writePiiReviewers(w io.Writer, dto piiReviewersDTO) error {
 	}
 	table := output.NewTable(w, "USER", "NAME")
 	for _, r := range dto.Reviewers {
-		table.Row(output.SafeCell(r.UserID), output.SafeCell(r.Name))
+		table.Row(output.SafeCell(r.UserID), derefStr(r.Name))
 	}
 	return table.Flush()
 }
@@ -391,7 +392,8 @@ func newCmdPiiReviewersList(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"ls"},
 		Short:   "Show the reviewers an App's managers named",
 		Long: `Show who the App's managers named to read its access record. --json is
-{"reviewers": [{"userId", "name"}]}; no reviewers is [].
+{"reviewers": [{"userId", "name"}]} (name is null when the person has no name
+or you may not see it); no reviewers is [].
 
 Only a person who manages the App sees this. It is refused from a worker
 session, so a bound worktree sends its session and the server answers

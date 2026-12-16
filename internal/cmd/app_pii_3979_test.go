@@ -558,3 +558,34 @@ func TestAppPiiRecordNullNameIsNotErasedUnlessErased4081(t *testing.T) {
 		t.Fatalf("erased=true must still say (erased): %v %s", err, out)
 	}
 }
+
+// cli#4074: the server made AppSecurityReviewer.name nullable (null when the
+// person has no name or the caller may not see it). --json carries the null
+// rather than an invented empty string, and the table shows "-".
+func TestAppPiiReviewersNullNameIsNullInJSONAndDashInText4074(t *testing.T) {
+	r := piiResponses3979()
+	r["AppSecurityReviewers"] = `{"data":{"appSecurityReviewers":[{"userId":"u1","name":null},{"userId":"u2","name":"Sam"}]}}`
+	_, out, err := runTeamTask(t, r, "app", "pii", "reviewers", "list", piiApp3979, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Reviewers []struct {
+			UserID string  `json:"userId"`
+			Name   *string `json:"name"`
+		} `json:"reviewers"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if len(got.Reviewers) != 2 || got.Reviewers[0].Name != nil || got.Reviewers[1].Name == nil || *got.Reviewers[1].Name != "Sam" {
+		t.Fatalf("null name must stay null and a name must pass through: %s", out)
+	}
+	if !strings.Contains(out, `"name": null`) {
+		t.Fatalf("name must render as JSON null: %s", out)
+	}
+	_, text, err := runTeamTask(t, r, "app", "pii", "reviewers", "list", piiApp3979)
+	if err != nil || !strings.Contains(text, "u1") || !strings.Contains(text, "-") {
+		t.Fatalf("text table must show - for a null name: %v %s", err, text)
+	}
+}
