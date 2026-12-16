@@ -97,6 +97,15 @@ type OutputError struct {
 	Reason string
 }
 
+// NotMineError is an explicit, successful no-op answer from a write call.
+// Reconcile records it and advances; a post-claim mark still reports it to the
+// caller rather than claiming the outside item was marked.
+type NotMineError struct{ Call string }
+
+func (e *NotMineError) Error() string {
+	return fmt.Sprintf("the intake adapter says %s is not its item; nothing written", e.Call)
+}
+
 func (e *OutputError) Error() string {
 	return fmt.Sprintf("the intake adapter's %s answer was refused: %s", e.Call, e.Reason)
 }
@@ -310,22 +319,30 @@ func (r *Runner) Walk(ctx context.Context, forWorker string, limit int, yield fu
 // as printed; the CLI builds none.
 func (r *Runner) MarkTracked(ctx context.Context, externalID string, task Task, worker Worker) error {
 	req := map[string]any{"externalId": externalID, "task": task, "worker": worker}
-	var ignored map[string]json.RawMessage
-	return r.call(ctx, "mark-tracked", req, &ignored)
+	return r.writeCall(ctx, "mark-tracked", req)
 }
 
 // Untrack tells the adapter an item was released: its task no longer holds it
 // (cli#1962, cor:agt:120:04). It is given the RELEASED id the server reported,
 // since the task holds none.
 func (r *Runner) Untrack(ctx context.Context, externalID string) error {
-	var ignored map[string]json.RawMessage
-	return r.call(ctx, "untrack", map[string]any{"externalId": externalID}, &ignored)
+	return r.writeCall(ctx, "untrack", map[string]any{"externalId": externalID})
 }
 
 // Report tells an adapter that declares `report` that a task ended in state
 // (cor:agt:120, D4: a cancel may call it; the adapter's choice what to do).
 func (r *Runner) Report(ctx context.Context, externalID string, task Task, state string) error {
 	req := map[string]any{"externalId": externalID, "task": task, "state": state}
-	var ignored map[string]json.RawMessage
-	return r.call(ctx, "report", req, &ignored)
+	return r.writeCall(ctx, "report", req)
+}
+
+func (r *Runner) writeCall(ctx context.Context, name string, req map[string]any) error {
+	var answer intakecontract.WriteAnswer
+	if err := r.call(ctx, name, req, &answer); err != nil {
+		return err
+	}
+	if answer.NotMine {
+		return &NotMineError{Call: name}
+	}
+	return nil
 }

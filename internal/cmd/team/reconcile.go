@@ -57,6 +57,10 @@ type reconcileDTO struct {
 	SkippedNoAssignee    int `json:"skippedNoAssignee"`
 	SkippedNoTask        int `json:"skippedNoTask"`
 	SkippedHeldElsewhere int `json:"skippedHeldElsewhere"`
+	// ForeignExternalIDs names every skipped change the adapter explicitly
+	// answered notMine. These are opaque server values, never URL-classified.
+	SkippedForeign     int      `json:"skippedForeign"`
+	ForeignExternalIDs []string `json:"foreignExternalIds"`
 	// Complete is false when the pass stopped early (an adapter failure, or
 	// the per-run page bound); the next run resumes at the stored cursor.
 	Complete bool `json:"complete"`
@@ -69,7 +73,7 @@ type reconcileDTO struct {
 // not depend on the write-back), then a fatal error (server, store) that ends
 // the run.
 func reconcile(ctx context.Context, client graphql.Client, store *intake.CursorStore, key, appRef string, runner *intake.Runner, desc intake.Describe) (dto reconcileDTO, adapterFailure, fatal error) {
-	dto = reconcileDTO{Complete: true}
+	dto = reconcileDTO{Complete: true, ForeignExternalIDs: []string{}}
 	// One run at a time per feed: the cursor read, the adapter's effects and the
 	// cursor write are one critical section (cli#1975, LOCAL P2).
 	serr := store.Serialize(ctx, key, func() error {
@@ -90,7 +94,7 @@ func reconcile(ctx context.Context, client graphql.Client, store *intake.CursorS
 }
 
 func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.CursorStore, key, appRef string, runner *intake.Runner, desc intake.Describe) (dto reconcileDTO, adapterFailure, fatal error) {
-	dto = reconcileDTO{Complete: true}
+	dto = reconcileDTO{Complete: true, ForeignExternalIDs: []string{}}
 	cursor, err := store.Get(key)
 	if err != nil {
 		return dto, nil, exitcode.Newf(exitcode.Error, "the reconcile cursor store: %v", err)
@@ -139,7 +143,15 @@ func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.C
 			}
 			dto.Read++
 			holder := func(externalID string) (itemHolders, error) { return lookupHolders(ctx, client, appRef, externalID) }
-			if ferr := reconcileOne(ctx, runner, desc, ch.Kind, ch.ExternalId, ch.Task, holder, &dto); ferr != nil {
+			ferr := reconcileOne(ctx, runner, desc, ch.Kind, ch.ExternalId, ch.Task, holder, &dto)
+			var notMine *intake.NotMineError
+			if errors.As(ferr, &notMine) {
+				dto.Skipped++
+				dto.SkippedForeign++
+				dto.ForeignExternalIDs = append(dto.ForeignExternalIDs, ch.ExternalId)
+				ferr = nil // explicitly answered: checkpoint past this change
+			}
+			if ferr != nil {
 				// The cursor stays after the last answered change, so the
 				// next run retries this one.
 				if err := store.Set(key, cursor); err != nil {
@@ -354,11 +366,11 @@ func humanReconcile(d reconcileDTO) string {
 func reconcileRun(ctx context.Context, f *cmdutil.Factory, client graphql.Client, appRef string, runner *intake.Runner, desc intake.Describe) (reconcileDTO, error, error) {
 	store, err := intake.DefaultCursorStore()
 	if err != nil {
-		return reconcileDTO{Complete: true}, nil, exitcode.Newf(exitcode.Error, "the reconcile cursor store: %v", err)
+		return reconcileDTO{Complete: true, ForeignExternalIDs: []string{}}, nil, exitcode.Newf(exitcode.Error, "the reconcile cursor store: %v", err)
 	}
 	server, err := f.Server()
 	if err != nil {
-		return reconcileDTO{Complete: true}, nil, err
+		return reconcileDTO{Complete: true, ForeignExternalIDs: []string{}}, nil, err
 	}
 	return reconcile(ctx, client, store, intake.CursorKey(server, appRef, desc.Name), appRef, runner, desc)
 }

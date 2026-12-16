@@ -363,6 +363,9 @@ func (c *adapterClaim) one(it intake.Item) (claimOne, error) {
 func noteReconcile(f *cmdutil.Factory, d reconcileDTO) {
 	if line := humanReconcile(d); line != "" && !f.JSON {
 		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: %s\n", output.SafeCell(line))
+		for _, id := range d.ForeignExternalIDs {
+			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: reconcile skipped foreign external id %s (adapter answered notMine)\n", output.SafeCell(fmt.Sprintf("%q", id)))
+		}
 	}
 }
 

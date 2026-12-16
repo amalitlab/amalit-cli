@@ -79,6 +79,34 @@ type ListAnswer struct {
 	NextCursor *string `json:"nextCursor"`
 }
 
+// WriteAnswer is the additive v1 answer for mark-tracked, untrack and report.
+// A successful call may answer {"notMine":true}: the adapter did not issue this
+// external id and performed no write. Absent/false retains ordinary success.
+// Older runners ignore the field, so adapters must still exit 0 for this no-op.
+type WriteAnswer struct {
+	NotMine bool `json:"notMine,omitempty"`
+}
+
+// UnmarshalJSON refuses an ambiguous notMine value instead of treating null or
+// another type as permission to advance the reconcile cursor.
+func (w *WriteAnswer) UnmarshalJSON(raw []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return err
+	}
+	w.NotMine = false
+	if value, present := fields["notMine"]; present {
+		switch string(bytes.TrimSpace(value)) {
+		case "true":
+			w.NotMine = true
+		case "false":
+		default:
+			return errors.New("notMine must be a boolean when present")
+		}
+	}
+	return nil
+}
+
 // SkewError is a contract-version mismatch.
 type SkewError struct{ Got int }
 

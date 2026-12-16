@@ -109,3 +109,18 @@ func TestReconcileForeignAnswerAdvancesButOwnedRefusalHolds2869(t *testing.T) {
 		}
 	}
 }
+
+func TestClaimNotMineDoesNotPretendMarked2869(t *testing.T) {
+	path, log := fakeAdapter1961(t, "", `echo '{"items":[`+item1961("opaque:owned", "item")+`]}'`, `echo '{"notMine":true}'`)
+	responses := map[string]string{"IntakeTasksByExternalIds": held1961(), "IntakeClaimTask": claimed1961("t1", "opaque:owned", "wkr1", "Iris", "", "STARTED")}
+	calls, out, _, err := run1961(t, path, responses, "--track", "--json")
+	if exitCodeFor(err) != exitcode.Error {
+		t.Fatalf("unmarked claim must report error: %v", err)
+	}
+	if len(opsOf1961(calls, "IntakeClaimTask")) != 1 || len(adapterLog1961(t, log, "mark-tracked")) != 1 {
+		t.Fatal("claim/mark must not retry")
+	}
+	if !strings.Contains(out, `"marked": false`) || !strings.Contains(out, "not its item") {
+		t.Fatalf("claim stands but not marked: %s", out)
+	}
+}
