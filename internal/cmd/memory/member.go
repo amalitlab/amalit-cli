@@ -120,11 +120,14 @@ func listMembersByMemory(cmd *cobra.Command, client graphql.Client, arg string) 
 		return nil, err
 	}
 	resp, err := gen.MemoryMembers(cmd.Context(), client, memID)
+	if api.OnlyErrorCodes(err, "MEMORY_NOT_FOUND") {
+		return nil, api.WithServerCode(notFoundMemory(), err)
+	}
 	if err != nil {
-		return nil, api.MapError(err)
+		return nil, api.MapErrorKeepingCode(err)
 	}
 	if resp.Memory == nil {
-		return nil, exitcode.Newf(exitcode.NotFound, "memory not found (the memory ref given is not shown)")
+		return nil, notFoundMemory()
 	}
 	members := make([]memberDTO, 0, len(resp.Memory.Members))
 	for _, m := range resp.Memory.Members {
@@ -257,11 +260,12 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 }
 
 // memberRef is the memory ref a member command sends: the URN as given
-// (validated and canonicalized locally), never resolved through memory(ref:).
-// That read is null for an organization OWNER who is not a member of an
-// owner-less group memory, whom the server's member list and writes admit
-// (hadron-server#801, #6765, #6784), so a pre-lookup would stop the caller in
-// the client (cli#3988). The server answers an unknown memory itself.
+// (validated and canonicalized locally), not first resolved through
+// memory(ref:). That read is null for some callers the server admits on an
+// owner-less group memory: an organization OWNER for the member writes
+// (hadron-server#801, #6765), an OWNER or ADMIN for the member list
+// (hadron-server#6784). A pre-lookup would stop them in the client (cli#3988);
+// the server answers an unknown memory itself.
 func memberRef(ref string) (string, error) {
 	if err := validateMemoryRef(ref); err != nil {
 		return "", err
