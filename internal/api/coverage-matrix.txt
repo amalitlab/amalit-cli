@@ -688,7 +688,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 51: 33 gap, 18 excluded
+[Arguments] 50: 32 gap, 18 excluded
 Mutation.createAgent(waitingTaskWeight)  gap #3894
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -716,7 +716,6 @@ Mutation.retireSpec(input.authoredWith.reason)  gap #3980
 Mutation.searchReplaceInNodes(input.authoredWith.reason)  gap #3980
 Mutation.searchReplaceInSpecNodes(input.authoredWith.reason)  gap #3980
 Mutation.setAgentTaskStallSchedule(input.waitingMaxMinutes)  gap #3916
-Mutation.setAppDeliverySettings(input.wakeCeilingAlarmSeconds)  gap #4007
 Mutation.updateAgent(waitingTaskWeight)  gap #3894
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
