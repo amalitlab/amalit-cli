@@ -40,14 +40,10 @@ type run3749 struct {
 	claims      map[string][]string // operation -> the canonical JSON of each authoredWith, "" when the key is absent
 }
 
-// drive3749 runs the real command through a recording proxy in front of inner.
-// warnOn names a response key: an answer carrying it also carries the server's
-// task-used warning.
-func drive3749(t *testing.T, inner *httptest.Server, warnOn string, args ...string) run3749 {
-	t.Helper()
-	res := run3749{claims: map[string][]string{}}
+// recordClaims3749 records each request's claim in res, then hands it to next.
+func recordClaims3749(res *run3749, next http.Handler) http.Handler {
 	var mu sync.Mutex
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		var req struct {
@@ -73,6 +69,17 @@ func drive3749(t *testing.T, inner *httptest.Server, warnOn string, args ...stri
 		}
 		res.claims[req.OperationName] = append(res.claims[req.OperationName], claim)
 		mu.Unlock()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// drive3749 runs the real command through a recording proxy in front of inner.
+// warnOn names a response key: an answer carrying it also carries the server's
+// task-used warning.
+func drive3749(t *testing.T, inner *httptest.Server, warnOn string, args ...string) run3749 {
+	t.Helper()
+	res := run3749{claims: map[string][]string{}}
+	srv := httptest.NewServer(recordClaims3749(&res, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rec := httptest.NewRecorder()
 		inner.Config.Handler.ServeHTTP(rec, r)
 		answer := rec.Body.Bytes()
@@ -86,7 +93,7 @@ func drive3749(t *testing.T, inner *httptest.Server, warnOn string, args ...stri
 		}
 		w.WriteHeader(rec.Code)
 		_, _ = w.Write(answer)
-	}))
+	})))
 	defer srv.Close()
 	f, out := testFactory(t)
 	var errOut bytes.Buffer
