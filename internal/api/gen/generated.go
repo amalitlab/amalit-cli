@@ -30216,11 +30216,11 @@ func (v *AppFilter) GetOwnedByMe() *bool { return v.OwnedByMe }
 type AppGrantName string
 
 const (
-	// Named permission for headless App-member add/remove; the holder's own member-management rights still apply. Provisioned before the separate #3308 enforcement rollout.
+	// Legacy AppGrant name; it no longer authorizes App-member changes. Use a signed Grant for the app.members action instead.
 	AppGrantNameAppMembers AppGrantName = "APP_MEMBERS"
 	// Subscribe and unsubscribe OTHER workers of the App, at any cadence.
 	AppGrantNameTickerSubscribeWorkers AppGrantName = "TICKER_SUBSCRIBE_WORKERS"
-	// Named permission for headless casting, retiring and deleting workers; the holder's own staffing rights still apply. Provisioned before the separate #3308 enforcement rollout.
+	// Legacy AppGrant name; it no longer authorizes staffing acts. Use a signed Grant for the workers.staff action instead.
 	AppGrantNameWorkersStaff AppGrantName = "WORKERS_STAFF"
 )
 
@@ -57683,7 +57683,7 @@ type DeleteWorkerInstructedResponse struct {
 	// external history means retire instead. Omitted or false confirmation
 	// refuses WORKER_EXTERNAL_ATTRIBUTION_UNCONFIRMED. No external crawl.
 	// Also removes empty ended stints and the empty working memory.
-	// Same staffing authorization as castWorker: instruction or own workers.staff grant for a worker session.
+	// Same staffing authorization as castWorker: instruction or a live signed workers.staff Grant held by the worker or its role Agent for a worker session.
 	DeleteWorker bool `json:"deleteWorker"`
 }
 
@@ -57776,7 +57776,7 @@ type DeleteWorkerResponse struct {
 	// external history means retire instead. Omitted or false confirmation
 	// refuses WORKER_EXTERNAL_ATTRIBUTION_UNCONFIRMED. No external crawl.
 	// Also removes empty ended stints and the empty working memory.
-	// Same staffing authorization as castWorker: instruction or own workers.staff grant for a worker session.
+	// Same staffing authorization as castWorker: instruction or a live signed workers.staff Grant held by the worker or its role Agent for a worker session.
 	DeleteWorker bool `json:"deleteWorker"`
 }
 
@@ -76544,7 +76544,7 @@ type LeaveAppInstructedResponse struct {
 	// leaves an App. Idempotent (no-op when not a member). The user's
 	// personal-class Memory at (appId, userId) is NOT cascade-deleted
 	// per spec 008 FR-015 — it re-attaches if the user later re-joins.
-	// Bound workers require an instruction or their own live app.members grant
+	// Bound workers require an instruction or a live signed app.members Grant held by the worker or its role Agent
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12); successful instructed removals/no-ops record the claim.
 	// Direct-person cleanup keeps the existing App reference-resolution behavior.
 	//
@@ -76581,7 +76581,7 @@ type LeaveAppResponse struct {
 	// leaves an App. Idempotent (no-op when not a member). The user's
 	// personal-class Memory at (appId, userId) is NOT cascade-deleted
 	// per spec 008 FR-015 — it re-attaches if the user later re-joins.
-	// Bound workers require an instruction or their own live app.members grant
+	// Bound workers require an instruction or a live signed app.members Grant held by the worker or its role Agent
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12); successful instructed removals/no-ops record the claim.
 	// Direct-person cleanup keeps the existing App reference-resolution behavior.
 	//
@@ -118600,7 +118600,7 @@ func (v *TeamAppGrantAddGrantAppAppGrant) __premarshalJSON() (*__premarshalTeamA
 
 // TeamAppGrantAddResponse is returned by TeamAppGrantAdd on success.
 type TeamAppGrantAddResponse struct {
-	// #1747 — give a worker a named App grant (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Whoever manages the App only. Idempotent. Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session (a worker never gives a grant to itself) in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App.
+	// #1747 — give a worker a named App grant (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Whoever manages the App only. Idempotent. Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session (a worker never gives a grant to itself) in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. WORKERS_STAFF and APP_MEMBERS are accepted for compatibility but no longer authorize acts; use signed Grant actions instead.
 	GrantApp *TeamAppGrantAddGrantAppAppGrant `json:"grantApp"`
 }
 
@@ -143574,6 +143574,116 @@ func (v *UpdateNodeUpdateNode) GetRole() *string { return v.Role }
 // GetUpdatedAt returns UpdateNodeUpdateNode.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *UpdateNodeUpdateNode) GetUpdatedAt() string { return v.UpdatedAt }
 
+// #332 — input for updateNodes: an explicit list of nodes (hrn:node:... URNs or PKs, as UpdateNodeInput.ref takes), one
+// shared patch, one shared reason, an optional dry run. At most 50 nodes (NODE_BATCH_TOO_LARGE names max and count).
+type UpdateNodesInput struct {
+	// Run every gate for every node and report what would change, writing nothing.
+	DryRun *bool                            `json:"dryRun,omitempty"`
+	Nodes  []string                         `json:"nodes"`
+	Patch  gqltypes.NodeClassificationPatch `json:"patch"`
+	// Recorded as the revision label of every node it changes (the single update's reason).
+	Reason string `json:"reason"`
+}
+
+// GetDryRun returns UpdateNodesInput.DryRun, and is useful for accessing the field via an interface.
+func (v *UpdateNodesInput) GetDryRun() *bool { return v.DryRun }
+
+// GetNodes returns UpdateNodesInput.Nodes, and is useful for accessing the field via an interface.
+func (v *UpdateNodesInput) GetNodes() []string { return v.Nodes }
+
+// GetPatch returns UpdateNodesInput.Patch, and is useful for accessing the field via an interface.
+func (v *UpdateNodesInput) GetPatch() gqltypes.NodeClassificationPatch { return v.Patch }
+
+// GetReason returns UpdateNodesInput.Reason, and is useful for accessing the field via an interface.
+func (v *UpdateNodesInput) GetReason() string { return v.Reason }
+
+// UpdateNodesResponse is returned by UpdateNodes on success.
+type UpdateNodesResponse struct {
+	// #332 — apply ONE shared classification patch (nodeType, tags, objectType, seq) to an explicit list of at most 50
+	// nodes, with one shared reason and an optional dry run. Every gate of updateNode applies per node; a refused node is
+	// SKIPPED (with that gate's code) and never fails the batch. Not all-or-nothing. A node that is missing, deleted or not
+	// visible to the caller is UNAVAILABLE (one answer). No authoredWith claim: a node whose role rule names an author task
+	// is SKIPPED, and a changed ungoverned node's authorship stamp reads unknown, as on a single MCP update (a seq-only change keeps the
+	// stamp: seq is ordering, not authored content). A server fault on one node fails the call with an error rather than
+	// reporting that node as SKIPPED.
+	UpdateNodes *UpdateNodesUpdateNodesUpdateNodesResult `json:"updateNodes"`
+}
+
+// GetUpdateNodes returns UpdateNodesResponse.UpdateNodes, and is useful for accessing the field via an interface.
+func (v *UpdateNodesResponse) GetUpdateNodes() *UpdateNodesUpdateNodesUpdateNodesResult {
+	return v.UpdateNodes
+}
+
+// #332 — what happened to one listed node. UPDATED (revision = its new revision), WOULD_UPDATE (a dry run's UPDATED),
+// UNCHANGED (the node already carries the patch; no revision), UNAVAILABLE (missing, deleted or not visible to the
+// caller: ONE answer, no reason), SKIPPED (the caller can see the node but a gate of the single update refused it:
+// reason is that update's refusal code).
+type UpdateNodesStatus string
+
+const (
+	UpdateNodesStatusSkipped     UpdateNodesStatus = "SKIPPED"
+	UpdateNodesStatusUnavailable UpdateNodesStatus = "UNAVAILABLE"
+	UpdateNodesStatusUnchanged   UpdateNodesStatus = "UNCHANGED"
+	UpdateNodesStatusUpdated     UpdateNodesStatus = "UPDATED"
+	UpdateNodesStatusWouldUpdate UpdateNodesStatus = "WOULD_UPDATE"
+)
+
+var AllUpdateNodesStatus = []UpdateNodesStatus{
+	UpdateNodesStatusSkipped,
+	UpdateNodesStatusUnavailable,
+	UpdateNodesStatusUnchanged,
+	UpdateNodesStatusUpdated,
+	UpdateNodesStatusWouldUpdate,
+}
+
+// UpdateNodesUpdateNodesUpdateNodesResult includes the requested fields of the GraphQL type UpdateNodesResult.
+// The GraphQL type's documentation follows.
+//
+// #332 — one entry per requested node, in the order of the request. Not all-or-nothing: each node is its own transaction.
+type UpdateNodesUpdateNodesUpdateNodesResult struct {
+	DryRun  bool                                                              `json:"dryRun"`
+	Results []*UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry `json:"results"`
+}
+
+// GetDryRun returns UpdateNodesUpdateNodesUpdateNodesResult.DryRun, and is useful for accessing the field via an interface.
+func (v *UpdateNodesUpdateNodesUpdateNodesResult) GetDryRun() bool { return v.DryRun }
+
+// GetResults returns UpdateNodesUpdateNodesUpdateNodesResult.Results, and is useful for accessing the field via an interface.
+func (v *UpdateNodesUpdateNodesUpdateNodesResult) GetResults() []*UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry {
+	return v.Results
+}
+
+// UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry includes the requested fields of the GraphQL type UpdateNodesEntry.
+type UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry struct {
+	// The reference exactly as the caller sent it.
+	Ref    string            `json:"ref"`
+	Status UpdateNodesStatus `json:"status"`
+	// Only on SKIPPED: the code the single update would refuse this node with (for example NO_WRITE_ACCESS, PROTECTED_LOC, GOVERNED_KIND).
+	Reason *string `json:"reason"`
+	// Only on UPDATED: the node's new revision number.
+	Revision *int `json:"revision"`
+}
+
+// GetRef returns UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry.Ref, and is useful for accessing the field via an interface.
+func (v *UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry) GetRef() string {
+	return v.Ref
+}
+
+// GetStatus returns UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry.Status, and is useful for accessing the field via an interface.
+func (v *UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry) GetStatus() UpdateNodesStatus {
+	return v.Status
+}
+
+// GetReason returns UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry.Reason, and is useful for accessing the field via an interface.
+func (v *UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry) GetReason() *string {
+	return v.Reason
+}
+
+// GetRevision returns UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry.Revision, and is useful for accessing the field via an interface.
+func (v *UpdateNodesUpdateNodesUpdateNodesResultResultsUpdateNodesEntry) GetRevision() *int {
+	return v.Revision
+}
+
 // UpdateObjectResponse is returned by UpdateObject on success.
 type UpdateObjectResponse struct {
 	// Merge fields into an existing object (server-side atomic shallow merge +
@@ -167171,6 +167281,14 @@ func (v *__UpdateNodeRoleRuleInput) GetInput() *UpdateNodeRoleRuleInput { return
 
 // GetExpectedRevision returns __UpdateNodeRoleRuleInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateNodeRoleRuleInput) GetExpectedRevision() int { return v.ExpectedRevision }
+
+// __UpdateNodesInput is used internally by genqlient
+type __UpdateNodesInput struct {
+	Input *UpdateNodesInput `json:"input,omitempty"`
+}
+
+// GetInput returns __UpdateNodesInput.Input, and is useful for accessing the field via an interface.
+func (v *__UpdateNodesInput) GetInput() *UpdateNodesInput { return v.Input }
 
 // __UpdateObjectInput is used internally by genqlient
 type __UpdateObjectInput struct {
@@ -223080,6 +223198,49 @@ func UpdateNodeRoleRuleClearingValidateBy(
 	}
 
 	data_ = &UpdateNodeRoleRuleClearingValidateByResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by UpdateNodes.
+const UpdateNodes_Operation = `
+mutation UpdateNodes ($input: UpdateNodesInput!) {
+	updateNodes(input: $input) {
+		dryRun
+		results {
+			ref
+			status
+			reason
+			revision
+		}
+	}
+}
+`
+
+// hadron-cli#4068 over hadron-server#332: one classification patch applied to an
+// explicit list of nodes. patch is bound to a map so that only the fields the
+// caller named are sent (gqltypes.NodeClassificationPatch).
+func UpdateNodes(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *UpdateNodesInput,
+) (data_ *UpdateNodesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UpdateNodes",
+		Query:  UpdateNodes_Operation,
+		Variables: &__UpdateNodesInput{
+			Input: input,
+		},
+	}
+
+	data_ = &UpdateNodesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
