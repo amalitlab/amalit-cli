@@ -3,7 +3,7 @@
 The CLI surface for hadron-server#6321's personal-data access record: the list, the
 reviewers and the record. The hook that writes the record is `team session
 record-pii-access` (cli#3792, docs/plans/pii-access-hook-3792.md). The governing rule is the
-drafted pii-access-record spec (no corpus citation is minted for it, Holger 2026-11-18); the
+drafted pii-access-record spec (the corpus has no citation for it yet, Holger 2026-11-18); the
 gate is the CHECKED comment on the issue, with Petra's two "Deltas met" comments (the later
 one replaces the first one's delta 4).
 

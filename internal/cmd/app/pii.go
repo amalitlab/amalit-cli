@@ -5,8 +5,8 @@ package app
 // read the access record, and the record itself. The harness hook that writes the
 // record is `team session record-pii-access` (cli#3792).
 //
-// The governing rule is the drafted pii-access-record spec (no corpus citation is
-// minted for it): writing the list, naming the reviewers and reading the record are
+// The governing rule is the drafted pii-access-record spec (the corpus has no
+// citation for it yet): writing the list, naming the reviewers and reading the record are
 // a person's own acts, never a worker's, not even when its holder tells it to. A
 // worker running this CLI on its holder's login is the holder to the server unless
 // the request carries its session, so every command here but `list` SENDS the bound
@@ -169,8 +169,9 @@ func piiError(err error, sessionSent bool) error {
 
 func newCmdPiiList(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
-		Use:   "list <app-ref>",
-		Short: "Show an App's personal-data access list",
+		Use:     "list <app-ref>",
+		Aliases: []string{"ls"},
+		Short:   "Show an App's personal-data access list",
 		Long: `Show the paths and tools an App's managers watch, and the list's revision. An App
 with no list has revision 0 and no entries: it records nothing.
 
@@ -374,8 +375,9 @@ func writePiiReviewers(w io.Writer, dto piiReviewersDTO) error {
 
 func newCmdPiiReviewersList(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
-		Use:   "list <app-ref>",
-		Short: "Show the reviewers an App's managers named",
+		Use:     "list <app-ref>",
+		Aliases: []string{"ls"},
+		Short:   "Show the reviewers an App's managers named",
 		Long: `Show who the App's managers named to read its access record. --json is
 {"reviewers": [{"userId", "name"}]}; no reviewers is [].
 

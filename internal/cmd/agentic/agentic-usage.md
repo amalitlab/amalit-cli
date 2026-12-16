@@ -7221,7 +7221,7 @@ An App's managers list the paths and tools that hold personal data; an agent har
 hook records each access to one in the App's append-only record (kept 13 months); the
 managers and the security reviewers they name read it. The hook is `team session
 record-pii-access` (cli#3792). The rule is the drafted pii-access-record spec (no corpus
-citation is minted). Every limit and who may be named is the server's.
+citation for it yet). Every limit and who may be named is the server's.
 
 ```
 hadron app pii list <app-ref> [--json]
