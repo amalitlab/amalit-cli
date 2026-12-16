@@ -74,7 +74,7 @@ func parseVectorIndex(raw json.RawMessage, unreadable bool, class string, enable
 	dto := &vectorIndexDTO{Indexed: *wire.Indexed, Waiting: *wire.Waiting, Failed: *wire.Failed, LastError: wire.LastError, LastErrorAt: wire.LastErrorAt}
 	// A system memory is always indexed (cor:rag:010:01), whatever its switch says.
 	allZero := dto.Indexed == 0 && dto.Waiting == 0 && dto.Failed == 0
-	dto.NotIndexed = allZero && !enabled && class != "system"
+	dto.NotIndexed = allZero && !enabled && class != string(gen.MemoryClassSystem)
 	out, err := json.Marshal(dto)
 	if err != nil {
 		return &vectorIndexView{status: vectorIndexUnreadable, raw: null}

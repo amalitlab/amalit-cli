@@ -242,4 +242,44 @@ func TestMemoryGetVectorIndexQuotesUnsafeCode4022(t *testing.T) {
 	if strings.Contains(text, "\x1b") {
 		t.Errorf("a raw escape reached the terminal\n%q", text)
 	}
+	// The line itself must still be there, with the code escaped, not dropped.
+	vectorWant4022(t, text, `last index error: "bad\x1b[31mcode"`)
+}
+
+// A non-null subfield that errors nulls vectorIndex and the error is reported below
+// it (memory.vectorIndex.failed): that is the same one-field failure, not the
+// command's. An error under a sibling that only shares the prefix is not.
+func TestMemoryGetVectorIndexSubfieldErrorIsUnreadable4022(t *testing.T) {
+	for _, field := range []string{"failed", "indexed", "lastErrorAt"} {
+		t.Run(field, func(t *testing.T) {
+			answer := `{"data":{"memory":` + vectorMemory4022("knowledge", true, "null") + `},` +
+				`"errors":[{"message":"cannot serialize","path":["memory","vectorIndex","` + field + `"]}]}`
+			ops := map[string]string{"GetMemoryDetail": answer}
+			text, err := vectorGet4022(t, ops, false)
+			if err != nil {
+				t.Fatalf("the memory read fine, so the command succeeds: %v", err)
+			}
+			vectorWant4022(t, text, "KB", "vector index: could not be read")
+			if dto := vectorGetJSON4022(t, ops); dto["vectorIndexStatus"] != "unreadable" {
+				t.Errorf("--json status = %v", dto["vectorIndexStatus"])
+			}
+		})
+	}
+}
+
+// One error under vectorIndex and one elsewhere is still the command's failure, and a
+// field that only shares the name's prefix is not under it.
+func TestMemoryGetVectorIndexMixedErrorsStillFail4022(t *testing.T) {
+	for name, errs := range map[string]string{
+		"one elsewhere": `[{"message":"a","path":["memory","vectorIndex","failed"]},{"message":"b","path":["memory","description"]}]`,
+		"shared prefix": `[{"message":"a","path":["memory","vectorIndexEnabled"]}]`,
+		"no path":       `[{"message":"a"}]`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			answer := `{"data":{"memory":` + vectorMemory4022("knowledge", true, "null") + `},"errors":` + errs + `}`
+			if _, err := vectorGet4022(t, map[string]string{"GetMemoryDetail": answer}, false); err == nil {
+				t.Fatal("an error outside memory.vectorIndex must fail the command")
+			}
+		})
+	}
 }

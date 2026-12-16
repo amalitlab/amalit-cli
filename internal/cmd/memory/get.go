@@ -80,7 +80,7 @@ subscription list (organizations). To see its nodes, use node list -m.`,
 				if err != nil {
 					return api.MapError(err)
 				}
-			case resp != nil && resp.Memory != nil && api.IsErrorOnlyAt(err, "memory", "vectorIndex"):
+			case resp != nil && resp.Memory != nil && api.IsErrorOnlyAtOrUnder(err, "memory", "vectorIndex"):
 				// The server answered this one field with an error and read the memory
 				// fine: print the memory and say index health could not be read. That is
 				// not "withheld" (null, no error), which means "not yours to see".
