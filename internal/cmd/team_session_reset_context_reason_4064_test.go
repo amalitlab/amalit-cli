@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"encoding/json"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -127,7 +126,9 @@ func TestResetContextStillClearsTheCheckpointAfterAFailedLookup4064(t *testing.T
 
 // A request that got no answer at all has neither a server code nor an HTTP status: the reason still names the
 // cause (the dropped connection, the unreachable server), never "no server code", and says a retry is safe. The
-// closed server and the dropped connection are two different transport shapes (blind F1/F2).
+// unreachable server and the dropped connection are two different transport shapes (blind F1/F2). The unreachable
+// one dials neverOpenedServerURL, never a closed httptest server, whose freed port another listener can take
+// (hadron-cli#4094).
 func TestResetContextNamesATransportFailureOfTheWorkerLookup4064(t *testing.T) {
 	dropped := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
@@ -148,21 +149,9 @@ func TestResetContextNamesATransportFailureOfTheWorkerLookup4064(t *testing.T) {
 		}
 	}))
 	defer dropped.Close()
-	closed := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-	closedURL := closed.URL
-	closed.Close()
-	// FORCED (hadron-cli#4094): another listener takes the freed port and answers.
-	ln, err := net.Listen("tcp", closed.Listener.Addr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	taker := &http.Server{Handler: getWorkerServer4064(t, 200, `{"data":{"worker":{"id":"wkr1","memoryId":"mem1"}}}`).Config.Handler}
-	go func() { _ = taker.Serve(ln) }()
-	t.Cleanup(func() { _ = taker.Close() })
-
 	cases := []struct{ name, url, want string }{
 		{"dropped connection", dropped.URL, "connection dropped"},
-		{"unreachable server", closedURL, "could not reach the server"},
+		{"unreachable server", neverOpenedServerURL, "could not reach the server"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
