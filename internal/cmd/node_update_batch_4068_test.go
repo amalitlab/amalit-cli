@@ -179,7 +179,11 @@ func TestNodeUpdateBatchUsageErrors4068(t *testing.T) {
 		{"object type and clear", []string{ref4068a, "--reason", "r", "--object-type", "x", "--clear-object-type"}, "--object-type"},
 		{"seq and clear", []string{ref4068a, "--reason", "r", "--seq", "1", "--clear-seq"}, "--seq"},
 		{"only a false clear flag", []string{ref4068a, "--reason", "r", "--clear-seq=false"}, "nothing to change"},
-		{"bare loc", []string{"findings:a", "--reason", "r", "--type", "info"}, ""},
+		{"bare loc", []string{"findings:a", "--reason", "r", "--type", "info"}, "fully-qualified node URN"},
+		{"blank type", []string{ref4068a, "--reason", "r", "--type", " "}, "--type must not be blank"},
+		{"blank tag", []string{ref4068a, "--reason", "r", "--tag", "x", "--tag", ""}, "--clear-tags"},
+		{"seq past int32", []string{ref4068a, "--reason", "r", "--seq", "2147483648"}, "--seq"},
+		{"seq below int32", []string{ref4068a, "--reason", "r", "--seq", "-2147483649"}, "--seq"},
 		{"wrong kind of URN", []string{"hrn:mem:acme.com:kb", "--reason", "r", "--type", "info"}, "node URN"},
 	}
 	for _, tc := range cases {
@@ -334,5 +338,80 @@ func TestNodeUpdateBatchShortResults4068(t *testing.T) {
 	}
 	if out != "" {
 		t.Errorf("stdout %q", out)
+	}
+}
+
+// Rows stay in request order when unresolved event codes sit between sent refs.
+func TestNodeUpdateBatchMixedAbsentRefs4068(t *testing.T) {
+	const code = "hrn:eventcode:acme.com:team-agent:no.such"
+	gql, captured := captureGraphQL(t, map[string]string{
+		"ResolveUrn":  `{"data":{"resolveUrn":null}}`,
+		"UpdateNodes": results4068(false, row4068(ref4068a, "UNCHANGED", ""), row4068(ref4068b, "UNCHANGED", "")),
+	})
+	out, _ := run4068(t, gql.URL, code, ref4068a, code, ref4068b, "--type", "info", "--reason", "r")
+	if got := input4068(t, captured)["nodes"]; !reflect.DeepEqual(got, []any{ref4068a, ref4068b}) {
+		t.Errorf("nodes = %#v", got)
+	}
+	want := "UNAVAILABLE  " + code + "\nUNCHANGED  " + ref4068a + "\nUNAVAILABLE  " + code + "\nUNCHANGED  " + ref4068b + "\n"
+	if out != want {
+		t.Errorf("text:\n%q\nwant:\n%q", out, want)
+	}
+}
+
+// A memory ID on -m is read and composed into each bare loc's URN.
+func TestNodeUpdateBatchMemoryID4068(t *testing.T) {
+	gql, captured := captureGraphQL(t, map[string]string{
+		"GetMemory":   `{"data":{"memory":{"id":"0123456789abcdef0123456789abcdef","urn":"hrn:mem:acme.com:kb"}}}`,
+		"UpdateNodes": results4068(false, row4068(ref4068a, "UNCHANGED", "")),
+	})
+	if _, err := run4068(t, gql.URL, "findings:a", "-m", "0123456789abcdef0123456789abcdef", "--type", "info", "--reason", "r"); err != nil {
+		t.Fatal(err)
+	}
+	if got := input4068(t, captured)["nodes"]; !reflect.DeepEqual(got, []any{ref4068a}) {
+		t.Errorf("nodes = %#v", got)
+	}
+}
+
+// A status this CLI does not know is not read as success, and a server string
+// cannot forge a second line.
+func TestNodeUpdateBatchUnknownStatusAndUnsafeText4068(t *testing.T) {
+	gql := fakeGraphQL(t, map[string]string{"UpdateNodes": results4068(false, row4068(ref4068a, "DEFERRED", ""))})
+	_, err := run4068(t, gql.URL, ref4068a, "--type", "info", "--reason", "r")
+	if got := exitCodeFor(err); got != exitcode.Error {
+		t.Errorf("unknown status: exit %d (%v), want %d", got, err, exitcode.Error)
+	}
+	gql = fakeGraphQL(t, map[string]string{"UpdateNodes": results4068(false,
+		row4068(ref4068a, "SKIPPED", `"reason":"X\nUPDATED  forged","revision":null`))})
+	out, _ := run4068(t, gql.URL, ref4068a, "--type", "info", "--reason", "r")
+	if strings.Count(out, "\n") != 1 {
+		t.Errorf("the reason added a line:\n%q", out)
+	}
+}
+
+func TestNodeUpdateBatchNilResult4068(t *testing.T) {
+	gql := fakeGraphQL(t, map[string]string{"UpdateNodes": `{"data":{"updateNodes":null}}`})
+	_, err := run4068(t, gql.URL, ref4068a, "--type", "info", "--reason", "r")
+	if err == nil || !strings.Contains(err.Error(), "one result per node") {
+		t.Fatalf("error %v", err)
+	}
+}
+
+// A lost answer: a real write may have happened and says so; a dry run wrote
+// nothing and says that instead. A request that was never processed says neither.
+func TestNodeUpdateBatchLostAnswer4068(t *testing.T) {
+	const partial = "some nodes may already have been changed"
+	cut := refusing4068(t, 200, `{"data":`)
+	_, err := run4068(t, cut.URL, ref4068a, "--type", "info", "--reason", "r")
+	if err == nil || !strings.Contains(err.Error(), partial) {
+		t.Errorf("lost answer: %v", err)
+	}
+	_, err = run4068(t, cut.URL, ref4068a, "--type", "info", "--reason", "r", "--dry-run")
+	if err == nil || strings.Contains(err.Error(), partial) || !strings.Contains(err.Error(), "dry run: nothing was written") {
+		t.Errorf("lost dry run: %v", err)
+	}
+	unprocessed := refusing4068(t, 429, `rate limited`)
+	_, err = run4068(t, unprocessed.URL, ref4068a, "--type", "info", "--reason", "r")
+	if err == nil || strings.Contains(err.Error(), partial) {
+		t.Errorf("not processed: %v", err)
 	}
 }
