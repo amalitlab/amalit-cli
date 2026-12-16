@@ -74,6 +74,9 @@ type agentDTO struct {
 	// OpenTaskLimit (#3564) is present only when the server reported it: a write
 	// that sent --open-task-limit. A whole number from 1 to 100.
 	OpenTaskLimit *int `json:"openTaskLimit,omitempty"`
+	// MayEditAnyTask (#3990) is present only when the server reported it: a write
+	// that sent --may-edit-any-task.
+	MayEditAnyTask *bool `json:"mayEditAnyTask,omitempty"`
 	// DefaultChatHome (#3335) is present only when the server reported it: a write
 	// that sent a default-chat-home flag. A string, or null when the Agent has none.
 	DefaultChatHome json.RawMessage `json:"defaultChatHome,omitempty"`
@@ -457,6 +460,9 @@ type agentGetDTO struct {
 	// OpenTaskLimit (#3564) is a number when the server reports it, and ABSENT
 	// when it cannot (it predates hadron-server#5769).
 	OpenTaskLimit *int `json:"openTaskLimit,omitempty"`
+	// MayEditAnyTask (#3990) is true or false when the server reports it, and ABSENT
+	// when it cannot (it predates hadron-server#5902).
+	MayEditAnyTask *bool `json:"mayEditAnyTask,omitempty"`
 	agentBaseDTO
 	ClonedFromAgentRef *string `json:"clonedFromAgentRef"`
 	// cor:dmo:050:19: null when the caller does not manage the Agent (cor:dmo:050:13); null is never read as ready.
@@ -478,8 +484,9 @@ you may read it and as an ID alone when not), its tasks and processes index, the
 base Agent it extends, its AI provider and model (key: true or false says
 whether an API key is set), and the boot prompt it serves. It also shows how its
 workers run (uses tasks, lifecycle, whether context resets after each task, the
-context cap), whether it is listed on the marketplace, its member roles, and any
-surfaces and persona role. A value the Agent does not have prints "-".
+context cap, whether they may edit other workers' tasks), whether it is listed on
+the marketplace, its member roles, and any surfaces and persona role. A value the
+Agent does not have prints "-".
 
 "offer readiness" says whether another organization could subscribe to, install
 and clone this Agent as it stands: ready, or not ready with each blocking reason
@@ -496,7 +503,9 @@ does not report a running process.
 "Cloned from" line), systemMemoryUrn (left out when the URN cannot be read),
 resetContextAfterTask and lifecycle. A server from before 2026-11-15 cannot
 report the lifecycle: the line says unknown and --json lifecycle is null, while
-every other field still works. Any other read failure is an error.`,
+every other field still works. A server from before 2026-12-15 cannot report
+whether the workers may edit any task: that line and --json mayEditAnyTask are
+left out. Any other read failure is an error.`,
 		Example: `  hadron agent get hrn:agent:acme.com:support-bot --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -541,6 +550,15 @@ every other field still works. Any other read failure is an error.`,
 				dto.OpenTaskLimit = &limit
 			}
 
+			mayResp, mayErr := gen.GetAgentMayEditAnyTask(cmd.Context(), client, resp.Agent.Id)
+			if mayErr != nil && !api.IsFrameworkValidationOnlyFor(mayErr, "mayEditAnyTask") {
+				return api.MapError(mayErr)
+			}
+			if mayErr == nil && mayResp != nil && mayResp.Agent != nil {
+				may := mayResp.Agent.MayEditAnyTask
+				dto.MayEditAnyTask = &may
+			}
+
 			// Read through the normal memory gate using the same client/credential.
 			// Never compose a URN from Agent metadata: unreadable and nonexistent
 			// must have the same id-only output. Even partial data with an error
@@ -581,6 +599,9 @@ every other field still works. Any other read failure is an error.`,
 					limitLabel = strconv.Itoa(*dto.OpenTaskLimit)
 				}
 				fmt.Fprintf(w, "  open task limit: %s\n", limitLabel)
+				if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
+					return err
+				}
 				fmt.Fprintf(w, "  listed on marketplace: %t\n", dto.ListedOnMarketplace)
 				if dto.RegisterDefaults != nil {
 					fmt.Fprintf(w, "  register mention only: %t\n", dto.RegisterDefaults.MentionOnly)
@@ -620,7 +641,7 @@ func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	var org, name, description, typ, vis, systemMemory string
 	var personaRole, installInto, lifecycle, slug string
 	var surfaces, memberRoles []string
-	var ownerMe, createUsesTasks, createReset bool
+	var ownerMe, createUsesTasks, createReset, createMayEdit bool
 	var createContextCap, createOpenTaskLimit int
 	cmd := &cobra.Command{
 		Use:   "create --name <n> [--org <id> | --owner-me] [--install-into <app>]",
@@ -686,11 +707,14 @@ Settings, all optional (left out, the server's default stands):
   --system-memory normally left out: the server gives every new Agent a system
                   memory. Pass an ID only to name one yourself.
 
+` + mayEditAnyTaskLong + `
+
 Server compatibility: every create sends a request that carries the task
 settings, so it needs a server from 2026-10-26 or later. Naming --lifecycle or
---context-cap needs a still newer server; leaving them out keeps the older
-request. An older server rejects the create as a schema mismatch (exit 2):
-upgrade that server first, including self-hosted or staging ones.`,
+--context-cap needs a still newer server, and --may-edit-any-task one from
+2026-12-15 or later; leaving them out keeps the older request. An older server
+rejects the create as a schema mismatch (exit 2): upgrade that server first,
+including self-hosted or staging ones.`,
 		Example: `  hadron agent create --owner-me --name "My Agent" --type ASSISTANT
   hadron agent create --org hrn:org:acme.com --name "Support Bot" --type CHATBOT --visibility ORGANIZATION
   hadron agent create --org hrn:org:acme.com --name "DevOps Engineer" --persona-role devops-engineer --install-into hrn:app:acme.com:eng-team`,
@@ -758,6 +782,13 @@ upgrade that server first, including self-hosted or staging ones.`,
 					return err
 				}
 			}
+			mayArg := mayEditAnyTaskArg(cmd, createMayEdit)
+			writeCtx := cmd.Context()
+			if mayArg != nil {
+				if writeCtx, err = mayEditAnyTaskWriteContext(cmd.Context(), f); err != nil {
+					return err
+				}
+			}
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -779,8 +810,33 @@ upgrade that server first, including self-hosted or staging ones.`,
 			// where it used to be refused as AGENT_URN_TAKEN.
 			withSlug := slug != ""
 			var limitValue *int
+			var mayValue *bool
 			limitArg := openTaskLimitArg(cmd, createOpenTaskLimit)
 			switch {
+			case mayArg != nil:
+				// #3990: the setting rides in its own document, which carries every
+				// other field too, sent under the worktree's worker session if any.
+				resp, err := gen.CreateAgentWithMayEditAnyTask(writeCtx, client, name, optStr(slug), lifecycleArg, optStr(org),
+					optStr(description), at, av, optStr(systemMemory), surfaces,
+					optStr(personaRole), rolesArg, usesTasksArg, resetArg, capArg, limitArg, mayArg)
+				if err != nil {
+					return modelGroupWriteError(err)
+				}
+				if resp.CreateAgent == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no agent")
+				}
+				createdFields = &resp.CreateAgent.AgentFields
+				if lifecycleArg != nil {
+					value := string(resp.CreateAgent.Lifecycle)
+					lifecycleValue = &value
+				}
+				if capArg != nil {
+					capValue = contextCapRaw(resp.CreateAgent.ContextCap)
+				}
+				if limitArg != nil {
+					limitValue = &resp.CreateAgent.OpenTaskLimit
+				}
+				mayValue = &resp.CreateAgent.MayEditAnyTask
 			case limitArg != nil:
 				// #3564: the limit rides in its own document, which also carries
 				// the slug, lifecycle and cap, so the flags combine.
@@ -891,6 +947,7 @@ upgrade that server first, including self-hosted or staging ones.`,
 			created.Lifecycle = lifecycleValue
 			created.ContextCap = capValue
 			created.OpenTaskLimit = limitValue
+			created.MayEditAnyTask = mayValue
 
 			// Reaching here with an empty installInto now means ONE thing — the
 			// flag was not passed. "Asked for nothing" was refused above, so do
@@ -930,6 +987,7 @@ upgrade that server first, including self-hosted or staging ones.`,
 	cmd.Flags().BoolVar(&createUsesTasks, "uses-tasks", false, "Whether workers from this Agent use assigned tasks (server default true when left out; =false is sent as false)")
 	cmd.Flags().IntVar(&createContextCap, "context-cap", 0, contextCapFlagUsage)
 	cmd.Flags().IntVar(&createOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
+	cmd.Flags().BoolVar(&createMayEdit, "may-edit-any-task", false, mayEditAnyTaskFlagUsage+" (server default false when left out; =false is sent as false)")
 	cmd.Flags().BoolVar(&createReset, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (server default false when left out). Recorded only. No host in this CLI resets a worker's context, so with these hosts the reset does not happen; the server records it as failed")
 	registerRetiredPersonaPromptFlags(cmd)
 	_ = cmd.MarkFlagRequired("name")
@@ -954,7 +1012,7 @@ func agentLifecycleArg(cmd *cobra.Command, raw string) (*gen.AgentLifecycle, err
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var name, description, typ, vis, systemMemory, urn string
 	var personaRole, lifecycle string
-	var usesTasks, resetContextAfterTask, listedOnMarketplace, registerMentionOnly, clearRegisterDefaults bool
+	var usesTasks, resetContextAfterTask, updateMayEdit, listedOnMarketplace, registerMentionOnly, clearRegisterDefaults bool
 	var tasksIndex, processesIndex string
 	var updateContextCap, updateOpenTaskLimit int
 	var noContextCap bool
@@ -1000,6 +1058,10 @@ How its workers run:
   --reset-context-after-task=false. "hadron agent create" takes the same flag,
   to set it at creation.
 
+` + mayEditAnyTaskLong + `
+  Other flags passed with it go in the same request, so a refusal leaves the Agent
+  as it was. --tasks-index and --processes-index follow in requests of their own.
+
 Where it looks for its tasks and processes:
   --tasks-index and --processes-index point the Agent at the node that lists its
   tasks, or its processes ("hadron agent tasks list" and "hadron agent processes
@@ -1023,16 +1085,19 @@ Default home for new chats:
   removes the default; omitted keeps the current one; not both. Whoever manages
   the Agent may set it; the server refuses anyone else. It is a separate request:
   sent first, so an older server's refusal leaves every other field unchanged, and
-  a refusal of the other fields leaves the home already set.
+  a refusal of the other fields leaves the home already set. With
+  --may-edit-any-task it goes in that flag's request instead.
 
-Server compatibility: --lifecycle, --context-cap and --default-chat-home need a
-newer server than the other flags. Against an older server the write is refused
+Server compatibility: --lifecycle, --context-cap, --default-chat-home and
+--may-edit-any-task (a server from 2026-12-15 or later) need a newer server than
+the other flags. Against an older server the write is refused
 as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 		Example: `  hadron agent update hrn:agent:acme.com:support-bot --name "Support Bot v2" --visibility PUBLIC
   hadron agent update agt_123 --default-chat-home PERSONAL
   hadron agent update agt_123 --clear-default-chat-home
   hadron agent update agt_123 --description "…"
   hadron agent update agt_123 --reset-context-after-task
+  hadron agent update agt_123 --may-edit-any-task
   hadron agent update agt_123 --listed-on-marketplace
   hadron agent update agt_123 --register-mention-only
   hadron agent update agt_123 --clear-register-defaults`,
@@ -1051,7 +1116,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 				!changed("lifecycle") && !changed("persona-role") && !changed("uses-tasks") && !changed("reset-context-after-task") &&
 				!changed("tasks-index") && !changed("processes-index") && !changed("member-roles") &&
 				!changed("listed-on-marketplace") && !changed("register-mention-only") && !changed("clear-register-defaults") &&
-				!changed("context-cap") && !changed("no-context-cap") && !changed("open-task-limit") &&
+				!changed("context-cap") && !changed("no-context-cap") && !changed("open-task-limit") && !changed("may-edit-any-task") &&
 				!changed("default-chat-home") && !changed("clear-default-chat-home") {
 				return exitcode.Newf(exitcode.Usage, "nothing to update — pass at least one field flag")
 			}
@@ -1091,6 +1156,13 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			if changed("surface") {
 				surfacesArg = surfaces
 			}
+			mayArg := mayEditAnyTaskArg(cmd, updateMayEdit)
+			writeCtx := cmd.Context()
+			if mayArg != nil {
+				if writeCtx, err = mayEditAnyTaskWriteContext(cmd.Context(), f); err != nil {
+					return err
+				}
+			}
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -1099,9 +1171,12 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			var lifecycleValue *string
 			var capValue, homeValue json.RawMessage
 			var limitValue *int
+			var mayValue *bool
 			// The default chat home is its own request, sent before the rest so a
 			// server that predates the field refuses before anything else is written.
-			if homeArg != nil {
+			// With --may-edit-any-task it rides in that write instead (#3990): sent
+			// first on its own it would be applied before a worker session is refused.
+			if homeArg != nil && mayArg == nil {
 				resp, err := gen.SetAgentDefaultChatHome(cmd.Context(), client, args[0], homeArg)
 				if err != nil {
 					return api.MapError(err)
@@ -1116,7 +1191,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			if changed("name") || changed("description") || changed("type") || changed("visibility") ||
 				changed("system-memory") || changed("surface") || changed("urn") ||
 				changed("lifecycle") || changed("persona-role") || changed("uses-tasks") || changed("reset-context-after-task") || changed("member-roles") ||
-				changed("listed-on-marketplace") || registerArg != nil || capArg != nil || changed("open-task-limit") {
+				changed("listed-on-marketplace") || registerArg != nil || capArg != nil || changed("open-task-limit") || mayArg != nil {
 				var usesTasksArg, resetArg, listedArg *bool
 				if changed("uses-tasks") {
 					usesTasksArg = &usesTasks
@@ -1127,7 +1202,38 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 				if changed("listed-on-marketplace") {
 					listedArg = &listedOnMarketplace
 				}
-				if limitArg := openTaskLimitArg(cmd, updateOpenTaskLimit); limitArg != nil {
+				limitArg := openTaskLimitArg(cmd, updateOpenTaskLimit)
+				if mayArg != nil {
+					// #3990: the setting rides in its own document, which carries every
+					// other field too, sent under the worktree's worker session if any.
+					resp, err := gen.UpdateAgentWithMayEditAnyTask(writeCtx, client, args[0], lifecycleArg,
+						changedStr(cmd, "name", name), changedStr(cmd, "description", description),
+						at, av,
+						changedStr(cmd, "system-memory", systemMemory), surfacesArg, changedStr(cmd, "urn", urn),
+						changedStr(cmd, "persona-role", personaRole), usesTasksArg, resetArg, rolesArg, listedArg, registerArg, capArg, limitArg, mayArg, homeArg)
+					if err != nil {
+						return modelGroupWriteError(err)
+					}
+					if resp.UpdateAgent == nil {
+						return exitcode.Newf(exitcode.Error, "server returned no agent")
+					}
+					updated = &resp.UpdateAgent.AgentFields
+					if lifecycleArg != nil {
+						value := string(resp.UpdateAgent.Lifecycle)
+						lifecycleValue = &value
+					}
+					if capArg != nil {
+						capValue = contextCapRaw(resp.UpdateAgent.ContextCap)
+					}
+					if limitArg != nil {
+						limitValue = &resp.UpdateAgent.OpenTaskLimit
+					}
+					if homeArg != nil {
+						homeValue = chatHomeRaw(resp.UpdateAgent.DefaultChatHome)
+						homeWritten = true
+					}
+					mayValue = &resp.UpdateAgent.MayEditAnyTask
+				} else if limitArg != nil {
 					// #3564: the limit rides in its own document, which also carries
 					// the lifecycle and cap, so the flags combine.
 					resp, err := gen.UpdateAgentWithOpenTaskLimit(cmd.Context(), client, args[0], lifecycleArg,
@@ -1216,12 +1322,14 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			dto.Lifecycle = lifecycleValue
 			dto.ContextCap = capValue
 			dto.OpenTaskLimit = limitValue
+			dto.MayEditAnyTask = mayValue
 			dto.DefaultChatHome = homeValue
 			return emitAgent(f, dto, "✓ updated")
 		},
 	}
-	// The home is its own request, sent first: when a later request fails, say the
-	// home was already set, so a failed command is not read as "nothing changed".
+	// The home goes first (its own request, or the --may-edit-any-task write): when a
+	// later request fails, say the home was already set, so a failed command is not read
+	// as "nothing changed".
 	runUpdate := cmd.RunE
 	cmd.RunE = func(c *cobra.Command, args []string) error {
 		homeWritten = false // an earlier run of this command object says nothing about this one
@@ -1247,6 +1355,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 	cmd.Flags().BoolVar(&resetContextAfterTask, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (default false; =false clears it; omitted keeps the current value). Recorded only. No host in this CLI resets a worker's context, so with these hosts the reset does not happen; the server records it as failed")
 	cmd.Flags().IntVar(&updateContextCap, "context-cap", 0, contextCapFlagUsage+" (omitted keeps the current cap)")
 	cmd.Flags().IntVar(&updateOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
+	cmd.Flags().BoolVar(&updateMayEdit, "may-edit-any-task", false, mayEditAnyTaskFlagUsage+" (=false turns it off; omitted keeps the current value)")
 	cmd.Flags().StringVar(&defaultChatHome, "default-chat-home", "", "default home for new chats: APP_SHARED, PERSONAL or PRIVATE (omitted keeps the current default; needs a newer server). Not with --clear-default-chat-home")
 	cmd.Flags().BoolVar(&clearDefaultChatHome, "clear-default-chat-home", false, "remove the Agent's default home for new chats (omitted keeps the current default). Not with --default-chat-home")
 	cmd.Flags().BoolVar(&noContextCap, "no-context-cap", false, "remove the Agent's context cap (no cap; omitted keeps the current cap). Not with --context-cap")
@@ -1347,6 +1456,9 @@ func emitAgent(f *cmdutil.Factory, dto agentDTO, verb string) error {
 			return err
 		}
 		if err := writeOpenTaskLimitLine(w, dto.OpenTaskLimit); err != nil {
+			return err
+		}
+		if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 			return err
 		}
 		return writeDefaultChatHomeLine(w, dto.DefaultChatHome)
@@ -1566,6 +1678,9 @@ func emitCreatedAgent(f *cmdutil.Factory, dto agentCreateDTO) error {
 			return err
 		}
 		if err := writeOpenTaskLimitLine(w, dto.OpenTaskLimit); err != nil {
+			return err
+		}
+		if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 			return err
 		}
 		if dto.Install == nil || dto.Install.Status != "installed" {
