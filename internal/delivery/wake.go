@@ -535,8 +535,9 @@ func (d *Deliverer) deliverWakeLocked(ctx context.Context, w Wake, r Recipient, 
 
 	l := line{
 		text: RenderWakeWith(untyped, w.TickText), busyDeadline: w.BusyDeadline, deadlineRequired: true,
-		typing: wakeTyping(untyped),
-		emit:   func(o Outcome) Outcome { return d.emitWake(w, r, o) },
+		typing:     wakeTyping(untyped),
+		enterAgain: true,
+		emit:       func(o Outcome) Outcome { return d.emitWake(w, r, o) },
 		// A wake hold is local: S5's hold is a batch event.
 		hold: func(reason, terminal string) Outcome {
 			return d.emitWake(w, r, Outcome{Kind: Held, Reason: reason, Terminal: terminal})

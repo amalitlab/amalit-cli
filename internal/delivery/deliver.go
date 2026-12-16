@@ -510,6 +510,9 @@ type line struct {
 	// typing is what the text carries, remembered when its submission is not
 	// proven.
 	typing unprovenTyping
+	// enterAgain lets typeLine send Enter alone once when the send's own Enter
+	// did not submit the line (cli#4051).
+	enterAgain bool
 	// busyDeadline is when a working or unproven agent stops deferring the
 	// line. deadlineRequired: a zero one holds as timing-unavailable rather
 	// than typing at once.
@@ -688,13 +691,25 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 		// bound: a poller that dies here must not type the line again.
 		d.Unproven.add(r.WorkerID, l.typing)
 		after := d.Orca.ReadScreen(fin, term.Handle)
-		if st, _ := orcaterm.ReadComposer(after, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
+		st, shown := orcaterm.ReadComposer(after, family, OwnPrefixes...)
+		// Only the send that typed the line says which placeholder is ours.
+		if !enterOnly && st == orcaterm.ComposerDraft {
+			d.notePaste(r.WorkerID, term.Handle, family, after.Draft, l.text)
+		}
+		if !enterOnly && l.enterAgain && stillOwner() && d.enterWouldSubmit(after, family, term.Handle, r.WorkerID, l.text, st, shown) {
+			// cli#4051: the line is there and the agent idle, so the Enter
+			// that went with the text was lost. Enter alone, once: the text is
+			// not typed again (cor:agt:080:12).
+			again := d.Orca.Send(fin, term.Handle, l.text, orcaterm.SendOptions{EnterOnly: true})
+			d.forgetScreen(term.Handle)
+			if again.Accepted {
+				after = d.Orca.ReadScreen(fin, term.Handle)
+				st, _ = orcaterm.ReadComposer(after, family, OwnPrefixes...)
+			}
+		}
+		if st != orcaterm.ComposerEmpty {
 			// Accepted but not provably submitted: no record, never re-typed.
 			// The next attempt finds our own leftover, or an empty composer.
-			// Only the send that typed the line says which placeholder is ours.
-			if !enterOnly && st == orcaterm.ComposerDraft {
-				d.notePaste(r.WorkerID, term.Handle, family, after.Draft, l.text)
-			}
 			return "", l.hold(HoldNotSubmitted, term.Handle), false
 		}
 	}
@@ -706,6 +721,31 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 		_ = d.settle(r.WorkerID, pending, d.Now())
 	}
 	return term.Handle, Outcome{}, true
+}
+
+// enterWouldSubmit says a second Enter can only submit the line just typed
+// (cli#4051): Claude, where Enter alone is proven; a screen read after the send
+// that shows exactly that line, or the placeholder this send left for it; and
+// the agent idle, not in plan mode. A menu, dialog or question reads as neither
+// own text nor our placeholder.
+func (d *Deliverer) enterWouldSubmit(sc *orcaterm.Screen, family, handle, workerID, text string, st orcaterm.Composer, shown string) bool {
+	if family != "claude" || !d.Caps.EnterOnly[family] || orcaterm.InPlanMode(sc, family) {
+		return false
+	}
+	switch st {
+	case orcaterm.ComposerOwn:
+		if orcaterm.Normalize(shown) != orcaterm.Normalize(text) {
+			return false
+		}
+	case orcaterm.ComposerDraft:
+		if m := d.Unproven.paste(workerID); !m.ownPaste(handle, sc.Draft) || m.LineDigest != lineDigest(text) {
+			return false
+		}
+	default:
+		return false
+	}
+	live, _ := orcaterm.IdleProofAt(sc, family, d.Now())
+	return live == orcaterm.Idle
 }
 
 // clearOwn empties a composer holding our own OLDER leftover with

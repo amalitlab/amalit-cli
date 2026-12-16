@@ -154,6 +154,12 @@ poller.
    re-read proving our text left the composer. Anything less holds
    `not-submitted` with no record, and is never re-typed: the next attempt
    finds our own leftover, or an empty composer (see **Unproven typings**).
+   One thing happens first for a **wake line on Claude** (cli#4051): if the
+   re-read shows that very line (or the placeholder this send left) on a proven
+   idle screen outside plan mode, the Enter was lost, so Enter alone is sent
+   once and the screen read again. Never the text again; never into a menu,
+   dialog, question or busy screen. A later pass could not be relied on for
+   this: a wake that is not due again never reaches the composer check.
 7. **Record, then ack.** After the send, every step runs under
    `context.WithoutCancel`, each one bounded: a send can't be undone. The
    record is written even if the lock was lost meanwhile, because it is the
