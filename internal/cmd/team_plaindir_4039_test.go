@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,9 +18,18 @@ import (
 
 const liveness4039 = `{"data":{"session":{"id":"s-old","startedAt":"2026-08-11T10:00:00Z","endedAt":%s,"isLive":%s}}}`
 
+// boundState4039 is what the server says of the cached session.
+type boundState4039 int
+
+const (
+	ended4039 boundState4039 = iota
+	live4039
+	lapsed4039 // open, and no longer live
+)
+
 // renamed4039 caches a binding under the worker's old name, Iris, and answers
 // every worker read with the same worker (wkr1) named Nova.
-func renamed4039(t *testing.T, live bool) (string, map[string]string) {
+func renamed4039(t *testing.T, state boundState4039) (string, map[string]string) {
 	t.Helper()
 	dir := plainDir1391(t)
 	if err := os.MkdirAll(filepath.Join(dir, plainCache1391), 0o700); err != nil {
@@ -38,8 +48,11 @@ func renamed4039(t *testing.T, live bool) (string, map[string]string) {
 	stubs["StartTeamSession"] = `{"data":{"startSession":` + strings.Replace(startedSessionJSON, `"name":"Iris"`, `"name":"Nova"`, 1) + `}}`
 	stubs["EndTeamSession"] = `{"data":{"endSession":` + endedSessionJSON + `}}`
 	ended, isLive := `"2026-08-11T11:00:00Z"`, "false"
-	if live {
+	switch state {
+	case live4039:
 		ended, isLive = "null", "true"
+	case lapsed4039:
+		ended = "null"
 	}
 	stubs["GetBoundSessionLiveness"] = strings.Replace(strings.Replace(liveness4039, "%s", ended, 1), "%s", isLive, 1)
 	return dir, stubs
@@ -47,14 +60,16 @@ func renamed4039(t *testing.T, live bool) (string, map[string]string) {
 
 func TestPlainDir4039RenamedWorkerStartsUnderItsNewName(t *testing.T) {
 	for _, tc := range []struct {
-		name        string
-		live, force bool
+		name  string
+		state boundState4039
+		force bool
 	}{
-		{name: "force over a live session", live: true, force: true},
-		{name: "ended session without force", live: false},
+		{name: "force over a live session", state: live4039, force: true},
+		{name: "ended session without force", state: ended4039},
+		{name: "lapsed session without force", state: lapsed4039},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dir, stubs := renamed4039(t, tc.live)
+			dir, stubs := renamed4039(t, tc.state)
 			gql, captured := captureGraphQL(t, stubs)
 			f, _ := testFactory(t)
 			root := NewRootCmd(f)
@@ -72,6 +87,17 @@ func TestPlainDir4039RenamedWorkerStartsUnderItsNewName(t *testing.T) {
 			if _, called := captured["EndTeamSession"]; called != tc.force {
 				t.Errorf("EndTeamSession sent = %v, want %v", called, tc.force)
 			}
+			if tc.force {
+				var vars struct {
+					ID string `json:"id"`
+				}
+				if err := json.Unmarshal(captured["EndTeamSession"], &vars); err != nil {
+					t.Fatal(err)
+				}
+				if vars.ID != "s-old" {
+					t.Errorf("--force must end the cached session s-old, ended %q", vars.ID)
+				}
+			}
 			b := readPlainBinding1391(t, dir)
 			if b["sessionId"] != "s-new" || b["workerName"] != "Nova" {
 				t.Errorf("the binding must name the new session and the new name, got %v / %v", b["sessionId"], b["workerName"])
@@ -83,22 +109,111 @@ func TestPlainDir4039RenamedWorkerStartsUnderItsNewName(t *testing.T) {
 // Without --force over a live session, the new name gets the answer the old
 // name gets: "already bound", not the directory-held refusal.
 func TestPlainDir4039RenamedWorkerOverALiveSessionIsAlreadyBound(t *testing.T) {
-	_, stubs := renamed4039(t, true)
+	dir, stubs := renamed4039(t, live4039)
+	cache := filepath.Join(dir, plainCache1391, team.BindingFileName)
+	before, err := os.ReadFile(cache)
+	if err != nil {
+		t.Fatal(err)
+	}
 	gql, captured := captureGraphQL(t, stubs)
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "Nova", "--server", gql.URL})
-	err := root.Execute()
+	err = root.Execute()
 	if code := exitCodeFor(err); code != exitcode.Conflict {
 		t.Fatalf("exit %d, want Conflict: %v", code, err)
 	}
-	if !strings.Contains(err.Error(), "already bound to worker Iris") || strings.Contains(err.Error(), "one worker") {
+	if !strings.Contains(err.Error(), "already bound to worker Iris, now named Nova (session s-old") || strings.Contains(err.Error(), "one worker") {
 		t.Errorf("want the existing-binding refusal, got: %v", err)
 	}
 	for _, op := range []string{"StartTeamSession", "EndTeamSession"} {
 		if _, called := captured[op]; called {
 			t.Errorf("%s must not be sent", op)
 		}
+	}
+	if raw, err := os.ReadFile(cache); err != nil || string(raw) != string(before) {
+		t.Errorf("the binding must be left byte-identical (read error: %v)", err)
+	}
+}
+
+// The refusal adds the current name only when it differs from the cached one,
+// and also says it when liveness cannot be checked.
+func TestPlainDir4039AlreadyBoundNames(t *testing.T) {
+	for _, tc := range []struct {
+		name, as, want  string
+		unknownLiveness bool
+	}{
+		{name: "unchanged name", as: "Iris", want: "already bound to worker Iris (session s-old"},
+		{name: "renamed, liveness unknown", as: "Nova", want: "already bound to worker Iris, now named Nova (session s-old", unknownLiveness: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, stubs := renamed4039(t, live4039)
+			if tc.as == "Iris" {
+				stubs = startStubs1391()
+				stubs["GetWorkerInApp"] = stubs["GetWorker"]
+				stubs["GetBoundSessionLiveness"] = strings.Replace(strings.Replace(liveness4039, "%s", "null", 1), "%s", "true", 1)
+			}
+			if tc.unknownLiveness {
+				stubs["GetBoundSessionLiveness"] = `{"errors":[{"message":"boom"}]}`
+			}
+			gql, _ := captureGraphQL(t, stubs)
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			root.SetArgs([]string{"team", "session", "start", "--as", tc.as, "--server", gql.URL})
+			err := root.Execute()
+			if code := exitCodeFor(err); code != exitcode.Conflict {
+				t.Fatalf("exit %d, want Conflict: %v", code, err)
+			}
+			if !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("want %q in: %v", tc.want, err)
+			}
+		})
+	}
+}
+
+// A cache with no worker id cannot prove that the named worker is the bound
+// one, so --force does not open it either (cli#1391).
+func TestPlainDir4039CacheWithoutWorkerIDIsRefused(t *testing.T) {
+	for _, force := range []bool{false, true} {
+		name := "plain"
+		if force {
+			name = "force"
+		}
+		t.Run(name, func(t *testing.T) {
+			dir, stubs := renamed4039(t, ended4039)
+			cache := filepath.Join(dir, plainCache1391, team.BindingFileName)
+			raw, err := os.ReadFile(cache)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := strings.Replace(string(raw), `"workerId":"wkr1",`, "", 1)
+			if before == string(raw) {
+				t.Fatal("the fixture no longer carries the worker id this case removes")
+			}
+			if err := os.WriteFile(cache, []byte(before), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			gql, captured := captureGraphQL(t, stubs)
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			args := []string{"team", "session", "start", "--as", "Nova", "--server", gql.URL}
+			if force {
+				args = append(args, "--force")
+			}
+			root.SetArgs(args)
+			err = root.Execute()
+			if code := exitCodeFor(err); code != exitcode.Conflict {
+				t.Fatalf("exit %d, want Conflict: %v", code, err)
+			}
+			for _, op := range []string{"StartTeamSession", "EndTeamSession"} {
+				if _, called := captured[op]; called {
+					t.Errorf("%s must not be sent", op)
+				}
+			}
+			if after, err := os.ReadFile(cache); err != nil || string(after) != before {
+				t.Errorf("the binding must be left byte-identical (read error: %v)", err)
+			}
+		})
 	}
 }
 
@@ -111,7 +226,7 @@ func TestPlainDir4039UnknownNameIsNotFound(t *testing.T) {
 			name = "force"
 		}
 		t.Run(name, func(t *testing.T) {
-			dir, stubs := renamed4039(t, true)
+			dir, stubs := renamed4039(t, live4039)
 			stubs["GetWorkerInApp"] = `{"errors":[{"message":"Worker not found","extensions":{"code":"WORKER_NOT_FOUND"}}]}`
 			stubs["GetWorker"] = stubs["GetWorkerInApp"]
 			cache := filepath.Join(dir, plainCache1391, team.BindingFileName)
