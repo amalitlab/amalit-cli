@@ -42,5 +42,14 @@ list are the server's: no client rule, so hadron-server#6737 arrives as a refusa
 
 ## Out of scope
 
-A deleted App's record (no ref the commands can take; after #6737). Schema snapshot: unchanged by this change; the
+A deleted App's record had no discovery when this shipped; see "Deleted Apps" below. Schema snapshot: unchanged by this change; the
 fields came with cli#3792's refresh (server 4f2443003a).
+
+## Deleted Apps (cli#4082, server#6837)
+
+`app pii deleted [--limit N] [--after <cursor>]` wraps `deletedAppsWithPiiAccessRecord` so that
+`record <appId>` has an ID to take. `--json` is `{items: [{appId, name, deletedAt}], hasMore, endCursor}`,
+the three fields QNR A allows and nothing else of a deleted App. Session rule as `record`
+(`PersonOnlyWriteSession`); the command names no App, so the added line says the list is for a person
+acting as themselves. An empty page reads "no deleted App whose record you may read", because the server
+answers an empty page, not a refusal, to anyone else. A server without the query is refused as too old.

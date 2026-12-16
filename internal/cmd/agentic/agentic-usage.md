@@ -7303,6 +7303,7 @@ hadron app pii set <app-ref> --file <path>|- [--json]
 hadron app pii reviewers list <app-ref> [--json]
 hadron app pii reviewers set <app-ref> (--user <ref> ... | --none) [--json]
 hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
+hadron app pii deleted [--limit <1-200>] [--after <endCursor>] [--json]
 ```
 
 - **Reviewer names can be null.** `reviewers list|set --json` carries `"name": null` (text: `-`) when the person has no name or you may not see it (cli#4074).
@@ -7334,6 +7335,14 @@ hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
   never a complete audit: when `hasMore`, stderr names the `--after` cursor and says a row still being
   written can land above a cursor, so a complete read starts again from the top.
 - Reading a deleted App's record is not here: a deleted App has no ref these commands take.
+- **`deleted`** (cli#4082) lists your deleted Apps that still have a record, latest deletion first, paged like
+  `record`. `--json` is `{items: [{appId, name, deletedAt}], hasMore, endCursor}` (`items` `[]` when none; `name` is
+  the name at deletion). Those of the organizations you are an ADMIN or OWNER of now, and those you owned; anyone
+  else gets an empty page, so empty does not mean no deleted App has a record. An App leaves the list when the last row
+  of its record is deleted (13 months after it was written); uninstalled Apps are not in it. Then
+  `record <appId>` reads it (by App ID, not URN; `list`, `set` and `reviewers` do not work on a deleted App). A
+  person only: a bound worktree sends its session and is refused `APP_NOT_FOUND` (exit 4). A server without the
+  query is refused as too old (exit 1).
 
 ## nodeBatch selected-edge cap (cli#1210)
 

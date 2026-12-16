@@ -104,8 +104,9 @@ func newCmdPii(f *cmdutil.Factory) *cobra.Command {
 		Long: `An App's managers list the file paths and tools that hold personal data. When an
 agent harness's hook observes a read of a listed path or a run of a listed tool,
 it posts one row to the App's append-only access record, kept 13 months. The
-managers, and the security reviewers they name, read that record. The record
-holds no file content.
+managers, and the security reviewers they name, read that record (for a deleted or
+uninstalled App the readers differ: see ` + "`pii record --help`" + `). The record holds
+no file content.
 
 The record shows what the hooks observed and could post. It is not a complete
 audit: a harness with no hook is not covered, a shell command that reads a listed
@@ -118,6 +119,7 @@ the misses when it is delivered, but some misses may not be represented at all.
   pii reviewers list <app>       who may read the record (besides the managers)
   pii reviewers set <app> ...    replace the whole set of reviewers
   pii record <app>               read the record, newest first, in pages
+  pii deleted                    deleted Apps that still have a record
 
 Writing the list, naming the reviewers and reading the record are a person's own
 acts, never a worker's, not even when its holder tells it to. Run them outside a
@@ -125,10 +127,11 @@ worker's worktree. In a bound worktree these commands send the worker session an
 the server refuses it, as APP_NOT_FOUND (the answer for an App the caller cannot
 see). ` + "`list`" + ` is open to workers, because the hook matches against it.
 
-Pass an App ID, hrn:app:<root>:<slug>, or the <root>:<slug> short form. A deleted
-App has no ref these commands take.`,
+Pass an App ID, hrn:app:<root>:<slug>, or the <root>:<slug> short form. For a
+deleted App, ` + "`record`" + ` takes its App ID, as ` + "`pii deleted`" + ` lists it;
+` + "`list`, `set`" + ` and ` + "`reviewers`" + ` do not work on a deleted App.`,
 	}
-	cmd.AddCommand(newCmdPiiList(f), newCmdPiiSet(f), newCmdPiiReviewers(f), newCmdPiiRecord(f))
+	cmd.AddCommand(newCmdPiiList(f), newCmdPiiSet(f), newCmdPiiReviewers(f), newCmdPiiRecord(f), newCmdPiiDeleted(f))
 	return cmd
 }
 
@@ -367,8 +370,9 @@ func newCmdPiiReviewers(f *cmdutil.Factory) *cobra.Command {
 		Use:   "reviewers",
 		Short: "Show or replace who may read an App's access record",
 		Long: `The security reviewers an App's managers name may read its access record, besides
-the managers. Only managers see who is named. Naming is a person's own act: it is
-refused from a worker session, so run it outside a worker's worktree.`,
+the managers, while the App is live and installed. Only managers see who is
+named. Naming is a person's own act: it is refused from a worker session, so run
+it outside a worker's worktree.`,
 	}
 	cmd.AddCommand(newCmdPiiReviewersList(f), newCmdPiiReviewersSet(f))
 	return cmd
@@ -540,9 +544,13 @@ land above your cursor, and your later pages leave it out; so a complete read
 starts again from the top, and the newest row seen is not a mark that everything
 before it has been read.
 
-Only the managers and the reviewers the App named read the record. It is refused
-from a worker session (and so from a bound worktree, as APP_NOT_FOUND); run it
-outside a worker's worktree.`,
+The managers of a live App and the reviewers it named read its record. Once the
+App is deleted, or while it is uninstalled, only an ADMIN or OWNER of its
+organization, or the person who owned or owns it, reads it: pass the App ID, not
+a URN, which may name a newer App (` + "`pii deleted`" + ` lists deleted ones).
+
+Reading is refused from a worker session (and so from a bound worktree, as
+APP_NOT_FOUND); run it outside a worker's worktree.`,
 		Example: `  hadron app pii record acme.com:support
   hadron app pii record acme.com:support --limit 100 --json
   hadron app pii record acme.com:support --after <endCursor>`,
