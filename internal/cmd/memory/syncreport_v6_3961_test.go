@@ -88,7 +88,7 @@ func TestSyncReportV5V6FailedReads3961(t *testing.T) {
 }
 
 // Controls: a kind or code outside the version that introduced it, or paired
-// with the wrong kind, leaves the whole report unavailable; version 7 is unknown.
+// with the wrong kind, leaves the whole report unavailable; version 8 is unknown.
 func TestSyncReportV5V6VocabularyClosed3961(t *testing.T) {
 	for _, v := range []int{1, 2, 3, 4} {
 		t.Run("instruction_placement in v"+strconv.Itoa(v), func(t *testing.T) {
@@ -100,7 +100,7 @@ func TestSyncReportV5V6VocabularyClosed3961(t *testing.T) {
 			wantUnavailable(t, v3Report(v, "partial", v6SpecEntry, ""))
 		})
 	}
-	wantUnavailable(t, v3Report(7, "partial", v6SpecEntry, ""))
+	wantUnavailable(t, v3Report(8, "partial", v6SpecEntry, ""))
 	prefix := `{"kind":"protected","loc":"DO_NOT_PRINT","code":"PROTECTED_LOC"},`
 	for name, raw := range map[string]string{
 		"spec_placement with an instruction code":     v3Report(6, "partial", prefix+v6SpecBadCode, ""),
