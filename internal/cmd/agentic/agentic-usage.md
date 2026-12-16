@@ -8075,6 +8075,14 @@ Refusals keep the server's message; text appends `(CODE; grantRef: …; reason: 
 - `get-selection`: no refusal of its own; a selection that is not found or not visible is exit 4.
 - `withdraw-selection`: `SIGNING_REQUEST_NOT_FOUND`, or a selection that is not found or not visible, 4; `SIGNING_REQUEST_ENDED` 5; `SIGNING_REQUEST_NOT_REQUESTER`, `FORBIDDEN` (also withdrawing while impersonating) 8.
 
+### Recording a use of a grant (cli#3885)
+
+`hadron team grant use <grant-id> --value <name=value>... --detail <text>` records ONE use of a grant BEFORE you act, for an act the server cannot see (`recordGrantUse`, hadron-server#6405). It is your own account made before you act, not proof the act happened. A one-use grant is spent by it. `--value` is repeatable and must name EVERY parameter of the grant's action (`team grant action <name>` lists them); the text after the first `=` is the value, commas included; the server judges names and values. `--detail` is 1 to 500 characters (the server judges it; the CLI only refuses an empty one); never put a secret in it. Acts as the worktree's worker session and never binds one; unbound it sends without a session (stderr note) and the server answers `GRANT_NOT_FOUND`; a binding for another server or `--app` exits 2.
+
+Output: `{grantId, uses, usesRemaining, expiresAt}` (`uses` includes this one; `usesRemaining` is null for a standing grant; `expiresAt` null when none); text prints the same four lines with a dash for null.
+
+**Never retried, and do not retry it blind.** Exit 7 (timeout, gateway error, dropped connection, internal error, unusable answer) means the use MAY already have been recorded: read `hadron team grant get <grant-id>` (`useCount`) first. A refusal records nothing; text is `CODE: <server message>` and `--json` carries `serverCode`: `BAD_USER_INPUT` 2; `GRANT_NOT_FOUND` 4 (unknown, not reaching you, or not a worker session: one answer); `GRANT_NOT_RECORDABLE`, `GRANT_PENDING`, `GRANT_SPENT`, `GRANT_EXPIRED`, `GRANT_REVOKED`, `GRANT_WITHDRAWN`, `GRANT_HOLDER_GONE`, `GRANT_NOT_STARTED` 5; `GRANT_NOT_COVERING` 8. A server without the operation: exit 2, "needs a newer server".
+
 ### Managing an App's grants (cli#1846)
 
 The PERSON arm of the same grants (hadron-server#3711 / #3876, cor:acl:140:05). Every verb is called as the signed-in person, never through a worker session, and makes NO local authorization check: the server decides, and a refusal comes back with its code. None signs, asks for a signature or activates a grant.

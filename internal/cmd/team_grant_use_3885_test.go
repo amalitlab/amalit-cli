@@ -84,22 +84,24 @@ func TestGrantUse3885Refusals(t *testing.T) {
 
 func TestGrantUse3885LocalRefusalsSendNothing(t *testing.T) {
 	base := []string{"team", "grant", "use", "g1"}
-	for name, extra := range map[string][]string{
-		"no equals":       {"--value", "target", "--detail", "d"},
-		"empty name":      {"--value", "=logs", "--detail", "d"},
-		"repeated name":   {"--value", "target=a", "--value", "target=b", "--detail", "d"},
-		"no detail":       {"--value", "target=a"},
-		"empty detail":    {"--value", "target=a", "--detail", ""},
-		"blank grant":     {"--detail", "d"},
-		"value is absent": {"--detail", "d", "--value"},
+	for name, tc := range map[string]struct {
+		extra []string
+		says  string
+	}{
+		"no equals":     {[]string{"--value", "target", "--detail", "d"}, "name=value"},
+		"empty name":    {[]string{"--value", "=logs", "--detail", "d"}, "name=value"},
+		"repeated name": {[]string{"--value", "target=a", "--value", "target=b", "--detail", "d"}, "twice"},
+		"no detail":     {[]string{"--value", "target=a"}, "--detail is required"},
+		"empty detail":  {[]string{"--value", "target=a", "--detail", ""}, "--detail is required"},
+		"blank grant":   {[]string{"--detail", "d"}, "the grant id is required"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			argv := append(append([]string{}, base...), extra...)
+			argv := append(append([]string{}, base...), tc.extra...)
 			if name == "blank grant" {
 				argv[3] = " "
 			}
 			calls, _, err := runTeamTask(t, map[string]string{}, argv...)
-			if err == nil || exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 {
+			if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), tc.says) || len(*calls) != 0 {
 				t.Fatalf("exit %d err %v calls %d", exitCodeFor(err), err, len(*calls))
 			}
 		})
@@ -123,8 +125,11 @@ func TestGrantUse3885UnknownOutcome(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			var n atomic.Int32
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				_, _ = io.Copy(io.Discard, r.Body)
-				n.Add(1)
+				b, _ := io.ReadAll(r.Body)
+				// The root also reads the session's end; only the mutation is counted.
+				if strings.Contains(string(b), op3885) {
+					n.Add(1)
+				}
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(tc.status)
 				_, _ = io.WriteString(w, tc.body)
@@ -184,4 +189,47 @@ func canonicalJSON3885(t *testing.T, raw []byte) string {
 	}
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+// A request the server never processed spent nothing, and a refusal that is not
+// this door's keeps the ordinary mapping: neither is an unknown outcome.
+func TestGrantUse3885DefiniteFailuresAreNotUnknown(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status, want int
+		body         string
+	}{
+		"credential refused": {401, exitcode.AuthRequired, `{"errors":[{"message":"no"}]}`},
+		"forbidden":          {200, exitcode.Forbidden, `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tc.status)
+				_, _ = io.WriteString(w, tc.body)
+			}))
+			defer srv.Close()
+			writeTeamBinding(t)
+			setTeamBindingServer(t, srv.URL)
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			root.SetArgs(append([]string{"--server", srv.URL}, args3885()...))
+			err := root.Execute()
+			if exitCodeFor(err) != tc.want || strings.Contains(err.Error(), "may already") || strings.Contains(err.Error(), "FORBIDDEN:") {
+				t.Fatalf("exit %d err %v", exitCodeFor(err), err)
+			}
+		})
+	}
+}
+
+// Peter #188002: a value is split at the FIRST '=' only; the rest goes unchanged.
+func TestGrantUse3885ValueSplitsAtFirstEquals(t *testing.T) {
+	calls, _, err := runTeamTask(t, map[string]string{op3885: receipt3885("null", "null")},
+		"team", "grant", "use", "g1", "--value", "k== a=b, c= ", "--value", "empty=", "--detail", "d")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"detail":"d","grantRef":"g1","values":{"empty":"","k":"= a=b, c= "}}`
+	if got := canonicalJSON3885(t, (*calls)[0].RawVars); got != want {
+		t.Fatalf("variables %s, want %s", got, want)
+	}
 }
