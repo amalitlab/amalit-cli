@@ -416,7 +416,7 @@ section between the markers.
 | `app pii list` | ls |  | y | #1053 | 241abd2024ae |  | unread |  |
 | `app pii record` |  |  | y | #1053 | b0545a508744 |  | unread |  |
 | `app pii reviewers` |  |  | n | #1053 | 9db72edbfa80 |  | unread |  |
-| `app pii reviewers list` | ls |  | y | #1053 | c1bdd310bf8b |  | unread |  |
+| `app pii reviewers list` | ls |  | y | #1053 | 0638a8409433 |  | unread |  |
 | `app pii reviewers set` |  |  | y | #1053 | 4eb30dce5144 |  | unread |  |
 | `app pii set` |  |  | y | #1053 | 49f7f16f0302 |  | unread |  |
 | `app properties` |  |  | n | #1053 | a298eb54ed61 |  | unread |  |
