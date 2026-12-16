@@ -2245,7 +2245,7 @@ type AgentFields struct {
 	PersonaRole *string `json:"personaRole"`
 	// #2138: false means every Worker cast from this Agent counts as having a task and is expected to check its team channel every period (coordinators, the lifecycle agent). Default true.
 	UsesTasks bool `json:"usesTasks"`
-	// #2162 (hrn:node:hadronmemory.com:specs:cor:agt:050:27): when a task one of this Agent's workers had started finishes or is cancelled, and it holds no other started task, its host resets the worker's context (a shed: the binding and session stay). Default false. Set by whoever manages the Agent.
+	// #2162 (hrn:node:hadronmemory.com:specs:cor:agt:050:27): when a task one of this Agent's workers had started finishes or is cancelled, and it holds no other started task, its host resets the worker's context (a shed: the binding and session stay), but only on a host that declares worker.reset-context. The setting is stored either way. When no host declares it, nothing is issued and the reset is recorded as failed at once (reason HOST_UNSUPPORTED). Default false. Set by whoever manages the Agent.
 	ResetContextAfterTask bool `json:"resetContextAfterTask"`
 	// cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
 	ListedOnMarketplace bool `json:"listedOnMarketplace"`
@@ -8089,6 +8089,8 @@ const (
 	// The assignee handed the task back to the queue.
 	AgentTaskExternalIdChangeKindHandedBack AgentTaskExternalIdChangeKind = "HANDED_BACK"
 	AgentTaskExternalIdChangeKindReassigned AgentTaskExternalIdChangeKind = "REASSIGNED"
+	// #6054: the assignee rejected the task to backlog; its external id remains held.
+	AgentTaskExternalIdChangeKindRejected AgentTaskExternalIdChangeKind = "REJECTED"
 	// The external id was released (cleared); externalId is the released id.
 	AgentTaskExternalIdChangeKindReleased AgentTaskExternalIdChangeKind = "RELEASED"
 )
@@ -8099,6 +8101,7 @@ var AllAgentTaskExternalIdChangeKind = []AgentTaskExternalIdChangeKind{
 	AgentTaskExternalIdChangeKindFinished,
 	AgentTaskExternalIdChangeKindHandedBack,
 	AgentTaskExternalIdChangeKindReassigned,
+	AgentTaskExternalIdChangeKindRejected,
 	AgentTaskExternalIdChangeKindReleased,
 }
 
@@ -32655,8 +32658,8 @@ func (v *BeginAssetUploadBeginAssetUploadV2BeginAssetUploadResultPutHeadersAsset
 type BeginAssetUploadResponse struct {
 	// Asset upload — v2 (spec 006-asset-upload-redesign)
 	// Memory-addressed begin: the caller specifies the destination
-	// memory directly, no agent traversal. Replaces agent-addressed
-	// beginAssetUpload during the deprecation window.
+	// memory directly, no agent traversal. The agent-addressed
+	// beginAssetUpload it replaced was removed (#6153).
 	BeginAssetUploadV2 *BeginAssetUploadBeginAssetUploadV2BeginAssetUploadResult `json:"beginAssetUploadV2"`
 }
 
@@ -40228,6 +40231,7 @@ type CloneMemoryResponse struct {
 	// owner only; knowledge/group → source-org memory.clone grant). The caller must also be a
 	// non-reader member of the target org (any target, the source's own org included);
 	// reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there. system/app-class sources and encrypted memories are rejected.
+	// A personal or private source that holds a spec refuses SPEC_NOT_ALLOWED_IN_MEMORY, as the clone may hold none (#6248).
 	CloneMemory *CloneMemoryCloneMemory `json:"cloneMemory"`
 }
 
@@ -44528,8 +44532,10 @@ type CreateAgentWithContextCapCreateAgent struct {
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 }
 
@@ -44799,8 +44805,10 @@ type CreateAgentWithContextCapSlugCreateAgent struct {
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 }
 
@@ -45598,8 +45606,10 @@ type CreateAgentWithMayEditAnyTaskCreateAgent struct {
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
 	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
@@ -45895,8 +45905,10 @@ type CreateAgentWithOpenTaskLimitCreateAgent struct {
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
 	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
@@ -46861,7 +46873,8 @@ type CreateAppKeyResponse struct {
 	// Mint a new AppKey for an App. Only whoever manages the App, as themselves
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:05; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. New keys hold no scopes.
-	// Granting or revoking scopes uses the same manager audience.
+	// Not a platform admin on an App a person owns, unless they manage it as a member: they list and revoke its keys, and neither mint, rotate nor give a scope (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
+	// Granting or revoking scopes otherwise uses the same manager audience.
 	//
 	// Accepts the entity's ID or URN.
 	CreateAppKey *CreateAppKeyCreateAppKeyAppKeyCreated `json:"createAppKey"`
@@ -53678,9 +53691,13 @@ func (v *DeleteAppModelGroupResponse) GetDeleteAppModelGroup() bool { return v.D
 
 // DeleteAppResponse is returned by DeleteApp on success.
 type DeleteAppResponse struct {
-	// Soft-delete an App.
+	// Soft-delete an App. Its install memories are kept.
 	//
 	// Accepts the entity's ID or URN.
+	//
+	// Auth: ADMIN on the owning organization, the person who owns the App, or a platform ADMIN/OWNER as themselves, on a
+	// person's App too (#6717, hrn:node:hadronmemory.com:specs:cor:dmo:050:21). Anyone else, and an App that does not exist,
+	// gets one identical refusal. A deleted App is refused (APP_DELETED).
 	DeleteApp bool `json:"deleteApp"`
 }
 
@@ -53976,6 +53993,9 @@ func (v *DeleteMemoryConfigTemplateResponse) GetDeleteMemoryConfigTemplate() boo
 // DeleteMemoryResponse is returned by DeleteMemory on success.
 type DeleteMemoryResponse struct {
 	// Soft-delete a Memory.
+	//
+	// #1734 (hrn:node:hadronmemory.com:specs:cor:acl:010:01): a platform ADMIN/OWNER, as themselves, may also delete a memory
+	// a person owns, without reading it; never a personal or private one, nor a per-user chat's.
 	//
 	// Accepts the entity's ID or URN.
 	DeleteMemory bool `json:"deleteMemory"`
@@ -57052,7 +57072,9 @@ type EffectiveAccessEffectiveAccess struct {
 	ResourceKind string `json:"resourceKind"`
 	CanRead      bool   `json:"canRead"`
 	CanWrite     bool   `json:"canWrite"`
-	// Manage grants / settings (admin/owner-equivalent).
+	// Manage grants / settings (admin/owner-equivalent). One narrower case: for a platform ADMIN/OWNER on a memory a person
+	// owns it means acts on the memory itself, today only deleting it (canDelete); its settings and shares stay the owner's
+	// (hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	CanManage bool `json:"canManage"`
 	CanDelete bool `json:"canDelete"`
 	// Highest single clean role label (e.g. owner, writer, ADMIN); null when access is purely capability-based or absent.
@@ -57156,6 +57178,11 @@ type EffectiveAccessResponse struct {
 	// Once admitted, a subject with no access is a SUCCESS with an empty grants list
 	// (all capabilities false, role null). Unknown subjects and unresolvable resource refs
 	// are NOT_FOUND. This query's supported resource kinds are not every resolveUrn kind.
+	//
+	// Every NOT_FOUND here carries extensions.subject, saying which input missed: 'user' (the
+	// subject) or 'resource'. A resource that is absent and one the caller may not open answer
+	// with the identical message and subject, so the marker never reveals that a resource exists
+	// (hrn:node:hadronmemory.com:specs:cor:acl:060:01, hrn:node:hadronmemory.com:specs:cor:api:140:03).
 	EffectiveAccess *EffectiveAccessEffectiveAccess `json:"effectiveAccess"`
 }
 
@@ -58941,8 +58968,9 @@ type EnsureAppMemberInstructedResponse struct {
 	// role does NOT trigger the maxMembers check. The primary installed Agent
 	// (the oldest AppAgent) supplies this policy; no installed Agent refuses
 	// OrphanAppError. Only an App member manager may call this: the user-owner,
-	// an owner-role AppMember, or owning-org ADMIN (including platform admins
-	// for org-owned Apps). The manager gate runs before target-user lookup.
+	// an owner-role AppMember, owning-org ADMIN, or a platform ADMIN/OWNER, who
+	// on a person's App may not add themselves or change their own role (#1734,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:12). The manager gate runs before target-user lookup.
 	//
 	// #6154: on an organization's App the owner role goes only to a live member of that organization
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12); anyone else is refused OWNER_NOT_ORG_MEMBER, with fixed text,
@@ -58967,8 +58995,9 @@ type EnsureAppMemberResponse struct {
 	// role does NOT trigger the maxMembers check. The primary installed Agent
 	// (the oldest AppAgent) supplies this policy; no installed Agent refuses
 	// OrphanAppError. Only an App member manager may call this: the user-owner,
-	// an owner-role AppMember, or owning-org ADMIN (including platform admins
-	// for org-owned Apps). The manager gate runs before target-user lookup.
+	// an owner-role AppMember, owning-org ADMIN, or a platform ADMIN/OWNER, who
+	// on a person's App may not add themselves or change their own role (#1734,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:12). The manager gate runs before target-user lookup.
 	//
 	// #6154: on an organization's App the owner role goes only to a live member of that organization
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12); anyone else is refused OWNER_NOT_ORG_MEMBER, with fixed text,
@@ -59095,6 +59124,8 @@ type ExtractParentNodeToMemoryResponse struct {
 	// (clone + deleteMemory instead). The guard uses node membership, not the
 	// source memory's mutable name.
 	// Encrypted and system/app-class sources are rejected.
+	// From a personal or private source, a subtree that holds a spec refuses
+	// SPEC_NOT_ALLOWED_IN_MEMORY, as the new memory may hold none (#6248).
 	//
 	// Include tags (#2167; hrn:node:hadronmemory.com:specs:cor:dmo:150:04 and
 	// hrn:node:hadronmemory.com:specs:cor:dmo:150:06): every tag in every copied node
@@ -60170,8 +60201,10 @@ type GetAgentContextCapAgent struct {
 	Id string `json:"id"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 }
 
@@ -71531,7 +71564,7 @@ func (v *IntakeExternalIdChangesAgentTaskExternalIdChangesAgentTaskExternalIdCha
 type IntakeExternalIdChangesResponse struct {
 	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120, minimal write-back) — what changed on this App's tasks that carry an
 	// external id, for a team's reconcile pass: an assignment (by hand or by the platform), a reassignment, a hand-back, a
-	// cancel, a finish and a release of the id. Each change is one team event, read inside the same gate as agentTeamEvents
+	// rejection, a cancel, a finish and a release of the id. Each change is one team event, read inside the same gate as agentTeamEvents
 	// (hrn:node:hadronmemory.com:specs:cor:agt:050:21); anyone else is refused APP_NOT_FOUND. A RELEASED change carries the id
 	// the release cleared (its task no longer holds it); a change before the release in this read's own order — the
 	// (tx_id, created_at, id) key the page is served by, not wall-clock time — carries that id too, and a change after it in
@@ -72727,7 +72760,8 @@ type JoinAppResponse struct {
 	// - AppUninstalledError — the App is in the spec-021 soft-uninstall
 	// lifecycle phase.
 	// - SelfJoinNotAllowedError — the App's Agent has not opted into
-	// self-service joining (including an App with no installed Agent).
+	// self-service joining (including an App with no installed Agent),
+	// or the caller is a platform ADMIN/OWNER and a person owns the App.
 	// Checked before capacity, so it reveals nothing about maxMembers.
 	// - OrphanAppError — the App lost its installed Agents while the
 	// join was in flight.
@@ -78235,7 +78269,10 @@ type MergeMemoriesResponse struct {
 	// selects which fields); source nodes with no counterpart move over with
 	// their loc unchanged. Edges follow. The source memory ends up empty;
 	// 'deleteSourceMem: true' then deletes it. v1 rejects encrypted source or
-	// target memories and system/app classes. An address the merge would move
+	// target memories and system/app classes. A target that is part of an App,
+	// or is a personal or private memory, takes no specs: a source node tagged
+	// `spec` that would move in, or whose tag would fold onto a node that is
+	// not one, refuses SPEC_NOT_ALLOWED_IN_MEMORY (#6248). An address the merge would move
 	// a node or a carried comment into, but which the target holds with a
 	// SOFT-DELETED node, refuses MERGE_TARGET_LOC_TOMBSTONED (the tombstone
 	// still owns the address; up to 25 locs named, with the full count). A
@@ -110453,7 +110490,7 @@ func (v *SpecBacklinksPageSpecBacklinksPageSpecReferencePage) GetHasMore() *bool
 // The GraphQL type's documentation follows.
 //
 // #1449 — one reference to a spec in a memory's specs (draft rights are per node, hrn:node:hadronmemory.com:specs:cor:dmo:120:08). For kind URN, field is
-// the text field it was found in and text the URN as written; for kind EDGE,
+// the text field it was found in and text the URN as written; for kind WIKILINK, field is the text field and text the full wikilink; for kind EDGE,
 // field is 'edge' and text the edge's relationship name.
 type SpecBacklinksPageSpecBacklinksPageSpecReferencePageItemsSpecReference struct {
 	Kind *SpecReferenceKind `json:"kind"`
@@ -110945,11 +110982,14 @@ const (
 	SpecReferenceKindEdge SpecReferenceKind = "EDGE"
 	// A node URN in the corpus text (name, description, abstract or content), including inside a URL.
 	SpecReferenceKindUrn SpecReferenceKind = "URN"
+	// A wikilink in the corpus text.
+	SpecReferenceKindWikilink SpecReferenceKind = "WIKILINK"
 )
 
 var AllSpecReferenceKind = []SpecReferenceKind{
 	SpecReferenceKindEdge,
 	SpecReferenceKindUrn,
+	SpecReferenceKindWikilink,
 }
 
 // #1449 — why a reference does not reach a written spec.
@@ -111177,7 +111217,7 @@ func (v *SpecUnresolvedReferencesPageSpecUnresolvedReferencesPageSpecReferencePa
 // The GraphQL type's documentation follows.
 //
 // #1449 — one reference to a spec in a memory's specs (draft rights are per node, hrn:node:hadronmemory.com:specs:cor:dmo:120:08). For kind URN, field is
-// the text field it was found in and text the URN as written; for kind EDGE,
+// the text field it was found in and text the URN as written; for kind WIKILINK, field is the text field and text the full wikilink; for kind EDGE,
 // field is 'edge' and text the edge's relationship name.
 type SpecUnresolvedReferencesPageSpecUnresolvedReferencesPageSpecReferencePageItemsSpecReference struct {
 	Kind *SpecReferenceKind `json:"kind"`
@@ -112948,6 +112988,8 @@ const (
 	// The platform's matcher assigned it (hrn:node:hadronmemory.com:specs:cor:agt:060:06).
 	TaskWakeEventMatched    TaskWakeEvent = "MATCHED"
 	TaskWakeEventReassigned TaskWakeEvent = "REASSIGNED"
+	// #6054: the task was rejected to its owner.
+	TaskWakeEventRejected TaskWakeEvent = "REJECTED"
 )
 
 var AllTaskWakeEvent = []TaskWakeEvent{
@@ -112960,6 +113002,7 @@ var AllTaskWakeEvent = []TaskWakeEvent{
 	TaskWakeEventEvent,
 	TaskWakeEventMatched,
 	TaskWakeEventReassigned,
+	TaskWakeEventRejected,
 }
 
 // TeamActionRegisterIndexActionRegisterIndexActionRegisterIndexPage includes the requested fields of the GraphQL type ActionRegisterIndexPage.
@@ -129774,7 +129817,9 @@ type TransferMemoryOwnershipResponse struct {
 	// sides; unreadable source memories are concealed as not found. Group members
 	// block transfer by default; resetGroupMembers explicitly revokes every old
 	// membership inside the transfer transaction. A group destination then adds
-	// the caller as its first owner-member.
+	// the caller as its first owner-member. A memory that holds a spec (a node
+	// tagged `spec`, or with the role `spec` or `spec.*`) cannot become a personal
+	// or private one: SPEC_NOT_ALLOWED_IN_MEMORY (#6248), also listed as a blocker by dryRun.
 	TransferMemoryOwnership *TransferMemoryOwnershipTransferMemoryOwnershipMemoryOwnerTransferPreview `json:"transferMemoryOwnership"`
 }
 
@@ -132625,8 +132670,10 @@ type UpdateAgentWithContextCapUpdateAgent struct {
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 }
 
@@ -133142,8 +133189,10 @@ type UpdateAgentWithMayEditAnyTaskUpdateAgent struct {
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
 	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
@@ -133443,8 +133492,10 @@ type UpdateAgentWithOpenTaskLimitUpdateAgent struct {
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
-	// worker.reset-context, at most one an hour per worker). Null (the default) is no cap. A busy worker is never reset
-	// for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever manages the Agent.
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
 	ContextCap *int `json:"contextCap"`
 	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
 	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
@@ -134267,6 +134318,10 @@ type UpdateAppResponse struct {
 	// Accepts the entity's ID or URN. An uninstalled App is kept read-only
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21): this refuses it with
 	// APP_UNINSTALLED, for every field, after the access gate, writing nothing.
+	//
+	// Auth: ADMIN on the owning organization, the person who owns the App, or a platform ADMIN/OWNER. On a person's App the
+	// AI arguments (aiProvider, aiModel, aiApiKey) are its owner's alone: a platform admin is refused them and clears with
+	// clearAppAIConfig (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
 	UpdateApp *UpdateAppUpdateApp `json:"updateApp"`
 }
 
@@ -134280,6 +134335,10 @@ type UpdateAppSettingsPolicyResponse struct {
 	// Accepts the entity's ID or URN. An uninstalled App is kept read-only
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21): this refuses it with
 	// APP_UNINSTALLED, for every field, after the access gate, writing nothing.
+	//
+	// Auth: ADMIN on the owning organization, the person who owns the App, or a platform ADMIN/OWNER. On a person's App the
+	// AI arguments (aiProvider, aiModel, aiApiKey) are its owner's alone: a platform admin is refused them and clears with
+	// clearAppAIConfig (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
 	UpdateApp *UpdateAppSettingsPolicyUpdateApp `json:"updateApp"`
 }
 
@@ -134332,6 +134391,10 @@ type UpdateAppSettingsResponse struct {
 	// Accepts the entity's ID or URN. An uninstalled App is kept read-only
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21): this refuses it with
 	// APP_UNINSTALLED, for every field, after the access gate, writing nothing.
+	//
+	// Auth: ADMIN on the owning organization, the person who owns the App, or a platform ADMIN/OWNER. On a person's App the
+	// AI arguments (aiProvider, aiModel, aiApiKey) are its owner's alone: a platform admin is refused them and clears with
+	// clearAppAIConfig (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
 	UpdateApp *UpdateAppSettingsUpdateApp `json:"updateApp"`
 }
 
