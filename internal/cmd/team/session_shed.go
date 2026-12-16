@@ -459,7 +459,7 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 		}
 		return fail("no usable credentials or server")
 	}
-	rctx := cmdutil.WithAuthoredWith(api.WithSession(ctx, b.SessionID), o.claim)
+	rctx := api.WithSession(ctx, b.SessionID)
 	// Step 4 first when it can answer without the network: a cooldown hit
 	// writes nothing, so it must not even need the reads.
 	var stampPath string
