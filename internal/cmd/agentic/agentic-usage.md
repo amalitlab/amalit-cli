@@ -2720,10 +2720,13 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   a citation written only as TEXT (a link label, a name) is reported in
   `textCitations`, NEVER rewritten, and any `FAILED` rewrite leaves the move
   standing and exits 1; `spec backlinks <citation>` lists what refers to a
-  spec (`references[]` of `{kind: URN|EDGE, field, sourceLoc, sourceNodeId,
-  targetLoc, text}`, exact citation only); `spec unresolved` lists references
-  that reach no written spec (`reason: MISSING|PLACEHOLDER`), exit 0 either
-  way. Backlinks/unresolved and lint reference enrichment drain 20-row
+  spec (`references[]` of `{kind: URN|WIKILINK|EDGE, field, sourceLoc,
+  sourceNodeId, targetLoc, text}`, exact citation only; a wikilink holding a
+  full node URN is listed once, as `WIKILINK`, with the wikilink as `text`);
+  `spec unresolved` lists references that reach no written spec (`reason:
+  MISSING|PLACEHOLDER`), exit 0 either way. A wikilink written without
+  `hrn:node:` whose target you cannot open is listed as `MISSING`, so `MISSING`
+  does not prove nothing is there. Backlinks/unresolved and lint reference enrichment drain 20-row
   pages by served count/hasMore before rendering or deciding; provider order
   and duplicate rows survive. A failed/malformed/later-refused page fails with
   no partial output or all-clear. There is no full-list fallback (cli#1766): a
