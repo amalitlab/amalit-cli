@@ -231,3 +231,15 @@ func TestMemoryGetVectorIndexUnknownCodePrintsAsIs4022(t *testing.T) {
 	}
 	vectorWant4022(t, text, "last index error: quota-exceeded-v9 at "+vectorIndexLastError4022)
 }
+
+// A code with characters that could act on a terminal is quoted, not printed raw.
+func TestMemoryGetVectorIndexQuotesUnsafeCode4022(t *testing.T) {
+	vi := `{"indexed":1,"waiting":0,"failed":1,"lastError":"bad\u001b[31mcode","lastErrorAt":null}`
+	text, err := vectorGet4022(t, vectorOps4022(vectorMemory4022("knowledge", true, vi)), false)
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if strings.Contains(text, "\x1b") {
+		t.Errorf("a raw escape reached the terminal\n%q", text)
+	}
+}

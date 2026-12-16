@@ -63548,6 +63548,9 @@ type GetMemoryDetailMemory struct {
 	Schema    *json.RawMessage `json:"schema"`
 	CreatedAt string           `json:"createdAt"`
 	UpdatedAt string           `json:"updatedAt"`
+	// #358: this memory's vector-index health (counts of its nodes indexed, waiting and failed, and the last failure).
+	// Null for anyone who may not manage the memory, whatever its indexing state.
+	VectorIndex json.RawMessage `json:"vectorIndex"`
 }
 
 // GetId returns GetMemoryDetailMemory.Id, and is useful for accessing the field via an interface.
@@ -63612,6 +63615,141 @@ func (v *GetMemoryDetailMemory) GetCreatedAt() string { return v.CreatedAt }
 
 // GetUpdatedAt returns GetMemoryDetailMemory.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *GetMemoryDetailMemory) GetUpdatedAt() string { return v.UpdatedAt }
+
+// GetVectorIndex returns GetMemoryDetailMemory.VectorIndex, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailMemory) GetVectorIndex() json.RawMessage { return v.VectorIndex }
+
+// GetMemoryDetailNoVectorIndexMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// A Hadron memory (git repo + branch settings).
+type GetMemoryDetailNoVectorIndexMemory struct {
+	Id string `json:"id"`
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn              string  `json:"urn"`
+	Name             string  `json:"name"`
+	ShortDescription *string `json:"shortDescription"`
+	Description      *string `json:"description"`
+	// Which memory typology this row belongs to. See MemoryClass for the
+	// members — deliberately not restated here, because the count is what
+	// went stale: this said "four-way" from 005-agent-subscription until
+	// #1232, long after `group` (023) and `private` made it six.
+	Class MemoryClass `json:"class"`
+	// 035-visibility-enum-cleanup: nullable — set only for knowledge/group.
+	Visibility     *MemoryVisibility `json:"visibility"`
+	OrganizationId *string           `json:"organizationId"`
+	IsEncrypted    bool              `json:"isEncrypted"`
+	Tags           []string          `json:"tags"`
+	Source         *string           `json:"source"`
+	SyncStatus     SyncStatus        `json:"syncStatus"`
+	LastSyncedAt   *string           `json:"lastSyncedAt"`
+	SyncError      *string           `json:"syncError"`
+	// Versioned JSON outcome of the last sync (v1, or v2 when an attestation-refused entry requires it): partial, failed or unknown. Invalid-loc skips may add invalidSources with a count, up to 50 ordinal/code items and an omitted count; the outcome remains unknown and no source path or file ID is exposed. Null after a completed clean sync; consult lastSyncedAt/syncStatus for a never-synced memory. Same Memory-record read gate applies. Git sync: hrn:node:hadronmemory.com:specs:cor:int:010:01.
+	LastSyncReport     *string `json:"lastSyncReport"`
+	VectorIndexEnabled bool    `json:"vectorIndexEnabled"`
+	// #621 — cap on how many NodeRevision rows are kept per node in this memory.
+	// On each new revision the oldest overflow is pruned. Default 10; minimum 1.
+	// This is the value the memory asks for; the platform may keep fewer (effectiveMaxRevCount).
+	MaxRevCount int `json:"maxRevCount"`
+	// cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+	// #725 — opt-in per-memory property schema (declared collections + typed fields). NULL = unstructured. Authored via updateMemory; well-formedness validated server-side.
+	Schema    *json.RawMessage `json:"schema"`
+	CreatedAt string           `json:"createdAt"`
+	UpdatedAt string           `json:"updatedAt"`
+}
+
+// GetId returns GetMemoryDetailNoVectorIndexMemory.Id, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetId() string { return v.Id }
+
+// GetUrn returns GetMemoryDetailNoVectorIndexMemory.Urn, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetUrn() string { return v.Urn }
+
+// GetName returns GetMemoryDetailNoVectorIndexMemory.Name, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetName() string { return v.Name }
+
+// GetShortDescription returns GetMemoryDetailNoVectorIndexMemory.ShortDescription, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetShortDescription() *string { return v.ShortDescription }
+
+// GetDescription returns GetMemoryDetailNoVectorIndexMemory.Description, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetDescription() *string { return v.Description }
+
+// GetClass returns GetMemoryDetailNoVectorIndexMemory.Class, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetClass() MemoryClass { return v.Class }
+
+// GetVisibility returns GetMemoryDetailNoVectorIndexMemory.Visibility, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetVisibility() *MemoryVisibility { return v.Visibility }
+
+// GetOrganizationId returns GetMemoryDetailNoVectorIndexMemory.OrganizationId, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetOrganizationId() *string { return v.OrganizationId }
+
+// GetIsEncrypted returns GetMemoryDetailNoVectorIndexMemory.IsEncrypted, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetIsEncrypted() bool { return v.IsEncrypted }
+
+// GetTags returns GetMemoryDetailNoVectorIndexMemory.Tags, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetTags() []string { return v.Tags }
+
+// GetSource returns GetMemoryDetailNoVectorIndexMemory.Source, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetSource() *string { return v.Source }
+
+// GetSyncStatus returns GetMemoryDetailNoVectorIndexMemory.SyncStatus, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetSyncStatus() SyncStatus { return v.SyncStatus }
+
+// GetLastSyncedAt returns GetMemoryDetailNoVectorIndexMemory.LastSyncedAt, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetLastSyncedAt() *string { return v.LastSyncedAt }
+
+// GetSyncError returns GetMemoryDetailNoVectorIndexMemory.SyncError, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetSyncError() *string { return v.SyncError }
+
+// GetLastSyncReport returns GetMemoryDetailNoVectorIndexMemory.LastSyncReport, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetLastSyncReport() *string { return v.LastSyncReport }
+
+// GetVectorIndexEnabled returns GetMemoryDetailNoVectorIndexMemory.VectorIndexEnabled, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetVectorIndexEnabled() bool {
+	return v.VectorIndexEnabled
+}
+
+// GetMaxRevCount returns GetMemoryDetailNoVectorIndexMemory.MaxRevCount, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetMaxRevCount() int { return v.MaxRevCount }
+
+// GetListedOnMarketplace returns GetMemoryDetailNoVectorIndexMemory.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetListedOnMarketplace() bool {
+	return v.ListedOnMarketplace
+}
+
+// GetSchema returns GetMemoryDetailNoVectorIndexMemory.Schema, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetSchema() *json.RawMessage { return v.Schema }
+
+// GetCreatedAt returns GetMemoryDetailNoVectorIndexMemory.CreatedAt, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetCreatedAt() string { return v.CreatedAt }
+
+// GetUpdatedAt returns GetMemoryDetailNoVectorIndexMemory.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexMemory) GetUpdatedAt() string { return v.UpdatedAt }
+
+// GetMemoryDetailNoVectorIndexResponse is returned by GetMemoryDetailNoVectorIndex on success.
+type GetMemoryDetailNoVectorIndexResponse struct {
+	// Fetch a single Memory (org member, shared-read gate, or platform ADMIN).
+	// Missing and unreadable refs both return null without an error, so a caller
+	// cannot use this field to test whether a private memory exists. Malformed
+	// refs still fail as caller errors, and operational faults still propagate.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Memory *GetMemoryDetailNoVectorIndexMemory `json:"memory"`
+}
+
+// GetMemory returns GetMemoryDetailNoVectorIndexResponse.Memory, and is useful for accessing the field via an interface.
+func (v *GetMemoryDetailNoVectorIndexResponse) GetMemory() *GetMemoryDetailNoVectorIndexMemory {
+	return v.Memory
+}
 
 // GetMemoryDetailResponse is returned by GetMemoryDetail on success.
 type GetMemoryDetailResponse struct {
@@ -155905,6 +156043,14 @@ type __GetMemoryDetailInput struct {
 // GetRef returns __GetMemoryDetailInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetMemoryDetailInput) GetRef() string { return v.Ref }
 
+// __GetMemoryDetailNoVectorIndexInput is used internally by genqlient
+type __GetMemoryDetailNoVectorIndexInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetMemoryDetailNoVectorIndexInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetMemoryDetailNoVectorIndexInput) GetRef() string { return v.Ref }
+
 // __GetMemoryInput is used internally by genqlient
 type __GetMemoryInput struct {
 	Ref string `json:"ref"`
@@ -190261,14 +190407,24 @@ query GetMemoryDetail ($ref: ID!) {
 		schema
 		createdAt
 		updatedAt
+		vectorIndex {
+			indexed
+			waiting
+			failed
+			lastError
+			lastErrorAt
+		}
 	}
 }
 `
 
 // GetMemoryDetail is `memory get`'s read: GetMemory plus the sync outcome
-// (hadron-cli#1014, provider hadron-server#2366). Kept apart from the shared
+// (hadron-cli#1014, provider hadron-server#2366) and the vector-index health
+// (hadron-cli#4022, provider hadron-server#6771). Kept apart from the shared
 // GetMemory, which a dozen commands resolve through, so a server that predates
-// lastSyncReport fails only `memory get`, not every memory-ref lookup.
+// lastSyncReport fails only `memory get`, not every memory-ref lookup. A server
+// that predates vectorIndex refuses this document; memory get then asks
+// GetMemoryDetailNoVectorIndex, the same read without the field.
 func GetMemoryDetail(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -190283,6 +190439,62 @@ func GetMemoryDetail(
 	}
 
 	data_ = &GetMemoryDetailResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetMemoryDetailNoVectorIndex.
+const GetMemoryDetailNoVectorIndex_Operation = `
+query GetMemoryDetailNoVectorIndex ($ref: ID!) {
+	memory(ref: $ref) {
+		id
+		urn
+		name
+		shortDescription
+		description
+		class
+		visibility
+		organizationId
+		isEncrypted
+		tags
+		source
+		syncStatus
+		lastSyncedAt
+		syncError
+		lastSyncReport
+		vectorIndexEnabled
+		maxRevCount
+		listedOnMarketplace
+		schema
+		createdAt
+		updatedAt
+	}
+}
+`
+
+// GetMemoryDetailNoVectorIndex is GetMemoryDetail for a server without
+// Memory.vectorIndex (hadron-cli#4022): the same read, without the field.
+func GetMemoryDetailNoVectorIndex(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetMemoryDetailNoVectorIndexResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetMemoryDetailNoVectorIndex",
+		Query:  GetMemoryDetailNoVectorIndex_Operation,
+		Variables: &__GetMemoryDetailNoVectorIndexInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetMemoryDetailNoVectorIndexResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
