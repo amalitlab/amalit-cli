@@ -26,7 +26,7 @@ Managing the list, naming the reviewers and reading the record are a person's ow
 a worker's. The server recognises a worker only by the session a request carries, and a worker
 running the CLI on its holder's login is otherwise the holder. So the four commands above send the
 bound worktree's session through `cmdutil.PersonOnlyWriteSession` (the Agent-management writes'
-resolver, moved from `agent.agentWriteSession`, which now delegates) and the server refuses. A binding
+resolver, moved from `agent.personWriteSession`, which now delegates) and the server refuses. A binding
 that cannot be read, is incomplete or names another server stops the command before any request;
 outside a bound worktree nothing is sent. The refusal is `APP_NOT_FOUND` (as for a missing App), so when
 the request carried a session the CLI adds a line that these are a person's own acts, to be run outside the
