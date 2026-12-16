@@ -3,12 +3,17 @@
 // ccusage JSON file the operator produced), validate everything before any
 // record exists, and shape an `account-usage` record for each account with a reader.
 //
-// It reads exactly two kinds of file per Claude account and nothing else: the
-// snapshot at <configDir>/hadron-usage/rate-limits.json and the optional
-// ccusage file named in the config (a glm account reads only
-// hadron-usage/glm-quota.json; a codex account its newest rollout). It never runs a subprocess and never
-// reads anything else under a Claude config dir (credentials and transcripts
-// live there). Errors name a path and a reason class, never file contents.
+// It reads exactly three files per Claude account and nothing else: the
+// snapshot at <configDir>/hadron-usage/rate-limits.json, the optional ccusage
+// file named in the config, and the login file <configDir>/.credentials.json
+// (cli#3753, login.go). Of the login file it takes one value,
+// claudeAiOauth.refreshTokenExpiresAt, when the login lapses; no other content
+// is kept, printed, logged or sent, and a failure to read it carries no detail.
+// A glm account reads only hadron-usage/glm-quota.json and a codex account its
+// newest rollout: neither reports a login expiry (codex records no lapse time,
+// glm is an API key). The package never runs a subprocess and never reads
+// anything else under a Claude config dir (transcripts live there). Errors name
+// a path and a reason class, never file contents.
 package accountusage
 
 import (
@@ -179,7 +184,7 @@ func validateWorkerName(label, w string) error {
 
 // readRegular reads a regular file of at most max bytes. A symlink is refused:
 // a link inside a Claude config dir could point at credentials, and the point
-// of this reader is that it only ever opens the two files it was told to.
+// of this reader is that it only ever opens the files it was told to.
 func readRegular(path string, max int64, what string) ([]byte, error) {
 	fi, err := os.Lstat(path)
 	if err != nil {

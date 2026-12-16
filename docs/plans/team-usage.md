@@ -17,12 +17,22 @@ the issue body plus Patrick's attach amendment 1 (the amendment wins).
 
 ## What it reads, writes, never does
 
-- Reads exactly `<configDir>/hadron-usage/rate-limits.json` per account and the
+- Reads `<configDir>/hadron-usage/rate-limits.json` per account and the
   optional operator-produced ccusage file, plus the `--config` YAML. Regular
   files only (a symlink is refused), size-capped, decoded into typed structs:
   fields the record does not define (an email, a token) are dropped at decode.
   Errors name the path and a reason class, never contents.
-- Writes only account-usage objects (server) and, for `install`, the scheduler
+- **Login lapse (cli#3753).** For a claude account it also reads
+  `<configDir>/.credentials.json` and takes one value,
+  `claudeAiOauth.refreshTokenExpiresAt`, which it reports with
+  `reportAccountLoginExpiry` (hadron-server#6309) after the records are written.
+  Never `expiresAt` (it renews itself). The App is the usage memory's own
+  `appId`, not the App context: the scheduled run has no binding, and an ambient
+  App could file the login under the wrong team. Codex records no lapse time and
+  glm is an API key, so neither reports. A failed report is a stderr line and a
+  `loginExpiry` entry, never an exit code. A read failure carries no detail, as a
+  decoder's error can quote the secret it was reading.
+- Writes only account-usage objects and login expiries (server) and, for `install`, the scheduler
   entry. Never a harness `settings.json`; never runs `npx` or ccusage.
 - `collect` validates every account before the first write; any problem is exit
   2 with nothing recorded for any account. A snapshot that does not exist yet is
