@@ -512,6 +512,10 @@ type Agent {
   id: ID!
   importedBy: [AgentImport!]!
   imports: [AgentImport!]!
+
+  """
+  008-agent-installation: the declared limits for each App that installs this Agent (member cap and member roles).
+  """
   installationPolicy: InstallationPolicy!
 
   """
@@ -529,7 +533,6 @@ type Agent {
   """
   mayEditAnyTask: Boolean!
   memoryItems: [AgentMemoryItem!]!
-  memoryProvisioning: MemoryProvisioning!
   name: String!
 
   """
@@ -617,6 +620,14 @@ type Agent {
   """
   viewerMayEditTickerTemplates: Boolean
   visibility: AgentVisibility!
+
+  """
+  #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
+  started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
+  has room while the sum of its open tasks' weights is below the limit. A decimal from 0.1 to 1 with at most two
+  places, default 1 (the count rule as it was). Set by whoever manages the Agent, like openTaskLimit.
+  """
+  waitingTaskWeight: Float!
 }
 
 """
@@ -3325,12 +3336,6 @@ enum AppMembershipRole {
   READER
 }
 
-enum AppMemoryKind {
-  none
-  shared
-  user
-}
-
 """#2190: one reason a memory is in an App's scope."""
 type AppMemorySource {
   """
@@ -3359,6 +3364,20 @@ enum AppMemorySourceKind {
 
   """The App's own team space, listed for App participants only."""
   TEAM_SPACE
+}
+
+"""
+The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+and no entries, and its hooks record nothing.
+"""
+type AppPiiAccessList {
+  appId: ID!
+  entries: [PiiAccessListEntry!]!
+
+  """
+  Goes up by one with each replace. An access entry names the revision it matched under.
+  """
+  revision: Int!
 }
 
 """#4921 — one of an App's role lists after a set."""
@@ -3693,6 +3712,14 @@ type AppScopedMemoryPage {
   Size of the caller's whole scope, so a client knows when it has every page.
   """
   total: Int!
+}
+
+"""
+A person the App's managers named to read its personal-data access record.
+"""
+type AppSecurityReviewer {
+  name: String!
+  userId: ID!
 }
 
 """
@@ -6608,6 +6635,11 @@ type DueTaskReason {
   eventId: ID!
 
   """
+  #6311 — for EVENT, the event type the subscription names, e.g. task.finished or assignment.matched; null for every other event. A code only: never the event's text (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+  """
+  eventType: String
+
+  """
   The task's handle, e.g. AT3.405: an alias for the id, printed first in the nudge (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
   """
   handle: String!
@@ -8109,6 +8141,59 @@ type HostWorkerAssignment {
   workerId: ID!
 }
 
+"""#6367 — one page of the host-by-worker view."""
+type HostWorkerViewPage {
+  hasMore: Boolean!
+  items: [HostWorkerViewRow!]!
+  total: Int!
+}
+
+"""
+#6367 — a host a worker is placed on. workdir and family are the placement's. live is as hostRegistrations derives it now;
+lostAt is the stored lost time (stamped by the lost-host sweep and by host removal, cleared by a refresh), returned as is:
+a host whose lapse window has passed but the sweep has not stamped reads live false and lostAt null. A placed host that
+never registered reads live false with no refreshedAt.
+"""
+type HostWorkerViewPlacedHost {
+  family: String!
+  hostId: String!
+  label: String!
+  live: Boolean!
+  lostAt: DateTime
+  refreshedAt: DateTime
+  workdir: String!
+}
+
+"""
+#6367 — a host whose registration lists the worker where it is not placed. family is the one the host listed; live and lostAt as on a placed host.
+"""
+type HostWorkerViewRegisteredHost {
+  family: String!
+  hostId: String!
+  label: String!
+  live: Boolean!
+  lostAt: DateTime
+  refreshedAt: DateTime!
+}
+
+"""
+#6367 — one worker of the App (not retired) and the hosts that run it (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+placedHosts are the hosts the platform placed the worker on; registeredOnly are hosts whose registration lists the
+worker without a placement (a host running a worker nobody placed, or a lapsed, lost or removed host that lists it: a
+removed host has no placement left and shows only here). Each list is bounded at 50 hosts in hostId order; its total is
+the real count and its truncated flag says the list was cut.
+"""
+type HostWorkerViewRow {
+  placedHosts: [HostWorkerViewPlacedHost!]!
+  placedHostsTotal: Int!
+  placedHostsTruncated: Boolean!
+  registeredOnly: [HostWorkerViewRegisteredHost!]!
+  registeredOnlyTotal: Int!
+  registeredOnlyTruncated: Boolean!
+  workerId: ID!
+  workerName: String!
+}
+
 enum IdentifyUserMethod {
   SECRET
   USER_ID
@@ -9391,10 +9476,6 @@ type MemoryOwnerTransferPreview {
   toOwner: ID!
 }
 
-type MemoryProvisioning {
-  appMemory: AppMemoryKind!
-}
-
 """
 023-app-shape US3: asymmetric cross-user grant on a personal-class
 Memory. The principal (memory.userId) grants a grantee read/write
@@ -9866,7 +9947,8 @@ type Mutation {
   """
   #4427 — answer a question, or answer it again. One of its deciders, acting as themselves: never a worker or agent
   session, an App key, a run or an impersonated session (hrn:node:hadronmemory.com:specs:cor:dmo:140:05). Appends an answer
-  entry; earlier entries stay, and an answered, approved or signed question can always be answered again on the same node.
+  entry; earlier entries stay, and an answered, approved or signed question can be answered again on the same node while
+  the entry limit allows (hrn:node:hadronmemory.com:specs:cor:dmo:140:03).
   expectedRevision is required: the answer covers exactly the revision the decider saw (Question.revSeq). The identical
   answer again with no reason writes nothing. Refusals: QUESTION_NOT_DECIDER, QUESTION_IMPERSONATION_REFUSED,
   QUESTION_UNKNOWN_OPTION, QUESTION_WITHDRAWN, QUESTION_INVALID, QUESTION_NOT_FOUND, QUESTION_FORBIDDEN, QUESTION_LOG_NOT_FOUND,
@@ -10296,14 +10378,19 @@ type Mutation {
   (retryable). target must be an organization.
   
   Copied: name, description, type, surfaces, usesTasks, registerDefaults, installationPolicy,
-  memoryProvisioning, personaRole; the system memory graph (nodes, edges, pending edges) with the tasks and
+  personaRole; the system memory graph (nodes, edges, pending edges) with the tasks and
   processes index pointers remapped; memory links (kept as links, not copied); imports and the base, re-pointed.
   NOT copied: visibility (the clone is PERSONAL), AI service config, boot-prompt pointers, node comments,
   decisions and decision logs, compiled boot-prompt nodes, derived include edges (re-derived), node revision
   history, embeddings (re-stamped), assets (their bytes stay with the source), git-sync config, the editor lock
   and published-revision pointer, Worker castings, App installs, and the source organization's subscriptions
   and grants. A base or import is licensed for the TARGET organization at clone time, or the clone refuses
-  (CLONE_BASE_UNUSABLE, CLONE_IMPORT_UNUSABLE). A refusal's blocker subjects carry a name only when you can read the
+  (CLONE_BASE_UNUSABLE, CLONE_IMPORT_UNUSABLE). #6171: a source with an import that itself imports
+  other Agents (a graph written before imports were held to one level,
+  hrn:node:hadronmemory.com:specs:cor:dmo:050:06) is refused with
+  MultiLevelImportError and nothing written; the source is not repaired. That refusal names the import by position, and by name only when you
+  can read it.
+  A refusal's blocker subjects carry a name only when you can read the
   subject; otherwise only a position. The clone's origin is Agent.clonedFromAgentRef.
   #5203: an empty or omitted name keeps the source's name. With no slug, the slug is derived from the name and never
   refuses the clone: it skips a reserved word and any taken slug, a deleted holder's included, and an address a URN alias still forwards (#5609), as base, base-2, base-3.
@@ -10478,6 +10565,11 @@ type Mutation {
     type: AgentType
     usesTasks: Boolean
     visibility: AgentVisibility
+
+    """
+    #6113: how much a task waiting on an open child counts toward openTaskLimit, a number from 0.1 to 1 with at most two decimal places; omitted or null is 1.
+    """
+    waitingTaskWeight: Float
   ): Agent!
 
   """
@@ -12493,8 +12585,13 @@ type Mutation {
 
   """
   Publish a dependency edge from a parent Agent to an imported Agent
-  (008-agent-installation FR-005). v1 supports 1-level imports only:
-  the imported Agent must not itself be a parent of any other import.
+  (008-agent-installation FR-005). v1 supports 1-level imports only
+  (hrn:node:hadronmemory.com:specs:cor:dmo:050:06), in either order of publication (#6171):
+  the imported Agent must not itself import other Agents, and the parent
+  must not itself be imported by another Agent. Either is refused with
+  MultiLevelImportError, after the read gates. Competing publications that
+  share an Agent are serialized, so concurrent ones cannot together build a
+  second level. A two-level graph written before #6171 is not repaired.
   
   Authorization: ADMIN/OWNER of the parent Agent's owning org. The
   parent's owning org MUST hold an active AgentOrgGrant for the
@@ -12606,6 +12703,14 @@ type Mutation {
   Refusals, in order, each writing nothing: NODE_NOT_FOUND (unreadable or missing memory, missing node); FORBIDDEN (not a writer); SESSION_NOT_BOUND (the request named a session that is not one of the caller's open sessions); CONTENT_VALIDATION_REPORTER_UNKNOWN; CONTENT_VALIDATION_NODE_REVISION_INVALID (newer than the current revision); CONTENT_VALIDATION_NOT_CONFIGURED (no validation task for the node's role); CONTENT_VALIDATION_WRONG_TASK for EVERY report from a caller who cannot read a validation task the rule names, whatever task and revision it names and whether or not that task is broken, so the later checks never run for that caller (a reference that no longer resolves, the task or its memory deleted, is TASK_BROKEN for every caller); CONTENT_VALIDATION_TASK_BROKEN; CONTENT_VALIDATION_WRONG_TASK (a task other than the one the node's rule names); CONTENT_VALIDATION_TASK_REVISION_INVALID (newer than the task's current revision); CONTENT_VALIDATION_REPORTER_IS_AUTHOR; CONTENT_VALIDATION_RUN_ID_CONFLICT. BAD_USER_INPUT for a malformed argument, and a retryable CONFLICT if the node changed during the call.
   """
   recordNodeContentValidationReport(nodeRef: ID!, nodeRevision: Int!, outcome: NodeContentValidationOutcome!, runId: String, validationTaskRef: ID!, validationTaskRevision: Int!): NodeContentValidationReportReceipt!
+
+  """
+  Append one entry to the App's personal-data access record. For a worker session of the App, or a participant acting as
+  themself; anyone else, and any session that is not the caller's own open worker session in this App, gets APP_NOT_FOUND
+  and nothing is written. The server sets the actor and the time. At most 600 appends a minute and 20000 a day (UTC) for
+  one actor, then RATE_LIMITED with extensions.retryAfterSeconds.
+  """
+  recordPiiAccess(appRef: ID!, entry: PiiAccessEntryInput!): PiiAccessReceipt!
 
   """
   #3448 — build assignee records pr.ready only when every current scheduled seat is finished with APPROVE, PASS or CARRY at the frozen head. Its verdict actor must differ from both the build's current assignee and the newest pr.frozen actor; Worker/person identity stays distinct from holder credentials. PR_NOT_READY carries failing slots; event facts only, never opaque properties (hrn:node:hadronmemory.com:specs:cor:agt:050:28).
@@ -13474,6 +13579,14 @@ type Mutation {
   setAppModelGroup(appRef: ID!, instruction: ActInstructionInput, name: String!, patterns: [String!]!): ModelGroup!
 
   """
+  Replace the whole list of personal-data paths and tools the App watches. For whoever manages the App, as a person; anyone
+  else gets APP_NOT_FOUND. From 1 to 200 entries, 32768 characters of patterns together: PII_ACCESS_LIST_EMPTY,
+  PII_ACCESS_LIST_TOO_LARGE, or PII_ACCESS_PATTERN_INVALID for an entry that is not in the pattern syntax. Each replace moves
+  the revision and is itself a row of the record.
+  """
+  setAppPiiAccessList(appRef: ID!, entries: [PiiAccessListEntryInput!]!): AppPiiAccessList!
+
+  """
   #3125 S1 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20) — replace the App's properties with this JSON object; null
   or an empty object clears them. Whoever manages the App only: as themselves, or through their held worker's
   session on an instruction (a worker with none, an App key, a run and an impersonation are refused). Never put a secret here. When expectedRevision is sent it must equal
@@ -13490,6 +13603,14 @@ type Mutation {
   #4921 — set ONE of the App's role lists, the whole list at once. Whoever manages the App only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a participant who does not manage it gets APP_MANAGER_REQUIRED, a caller who cannot see the App gets the missing App's answer. Names are trimmed and lower-cased and duplicates collapse; at most 32 names of 1 to 64 characters with no ':' or whitespace; an empty list clears it. DEFECT_LINK controls defect linking (empty: every lead); REVIEW_WITHDRAW controls withdrawal in addition to the recorder and App managers (empty: only the recorder and managers); REGISTER_PICK is stored but not read by the register pick yet (#5776).
   """
   setAppRoleList(appRef: ID!, instruction: ActInstructionInput, purpose: AppRolePurpose!, roles: [String!]!): AppRoleList!
+
+  """
+  Replace the whole set of people who may read the App's personal-data access record besides its managers; an empty set
+  names nobody. For whoever manages the App, as a person; anyone else gets APP_NOT_FOUND. At most 20, each a member of the
+  App's organization, or the owner of a person-owned App (SECURITY_REVIEWER_NOT_ELIGIBLE). Each replace is itself a row of
+  the record.
+  """
+  setAppSecurityReviewers(appRef: ID!, userRefs: [ID!]!): [AppSecurityReviewer!]!
 
   """
   #4224 (S3 of #4229) — set the App's sweep mode, as whoever manages the App. OFF (the default) restores today's
@@ -14058,6 +14179,11 @@ type Mutation {
     urn: String
     usesTasks: Boolean
     visibility: AgentVisibility
+
+    """
+    #6113: how much a task waiting on an open child counts toward openTaskLimit, a number from 0.1 to 1 with at most two decimal places; omitted or null leaves it unchanged. Raising it takes no task from a worker.
+    """
+    waitingTaskWeight: Float
   ): Agent!
 
   """
@@ -14179,6 +14305,14 @@ type Mutation {
     sessionDormancyDays: Int
     sessionTimeoutSeconds: Int
     surfaces: [String!]
+
+    """
+    #4531 (hrn:node:hadronmemory.com:specs:cor:agt:050:34, QCB = B): the App's own dark-team window in seconds, 600 to
+    86400 (default 1800): the whole team silent this long raises team.dark. A value outside the range, or null, is
+    BAD_USER_INPUT and writes nothing; omitted preserves. Same gate as every other updateApp field (whoever manages
+    the App). Separate from the per-worker dark-alarm window. Read back as TeamHealth.windowSeconds.
+    """
+    teamDarkWindowSeconds: Int
     trainingMode: Boolean
     urn: String
   ): App!
@@ -16474,6 +16608,142 @@ type PasskeyWindow {
   registrationMethod: String
 }
 
+"""
+Who a record names. An account or worker that no longer exists keeps its id and shows no name.
+"""
+type PiiAccessActor {
+  erased: Boolean!
+  id: ID!
+  kind: PiiAccessActorKind!
+  name: String
+}
+
+enum PiiAccessActorKind {
+  PERSON
+  WORKER
+}
+
+"""
+One entry for an App's personal-data access record. It carries no actor and no time (the server sets both), no outcome, and
+never content: no file text, no tool argument beyond the path, no prompt. A field that is too long is refused, never cut.
+"""
+input PiiAccessEntryInput {
+  """GAP: required. The first time of the gap."""
+  gapFirstAt: DateTime
+
+  """GAP: required. The last time of the gap."""
+  gapLastAt: DateTime
+
+  """
+  The agent harness, for example claude or codex. Required for ACCESS, at most 32 characters.
+  """
+  harness: String
+  kind: PiiAccessEntryKind!
+
+  """ACCESS: required. The revision of the list the access matched under."""
+  listRevision: Int
+
+  """GAP: required, from 1 to 1000000."""
+  missedCount: Int
+
+  """
+  ACCESS: the path or resource id, at most 1024 characters. Omit it for a listed tool that names none.
+  """
+  path: String
+
+  """
+  The caller's own open worker session in this App, at most 64 characters. When given, the worker is recorded as the actor. Without it the request's bound session counts, then the person.
+  """
+  sessionId: ID
+
+  """ACCESS: required, at most 128 characters."""
+  toolName: String
+}
+
+enum PiiAccessEntryKind {
+  """A tool call on a listed path or a listed tool."""
+  ACCESS
+
+  """Accesses a hook could not post: how many, and between which times."""
+  GAP
+}
+
+type PiiAccessListEntry {
+  kind: PiiAccessListEntryKind!
+  pattern: String!
+}
+
+input PiiAccessListEntryInput {
+  kind: PiiAccessListEntryKind!
+
+  """At most 1024 characters for PATH, 128 for TOOL. Stored as given."""
+  pattern: String!
+}
+
+"""
+What an entry of an App's personal-data list watches: a path pattern or one tool.
+"""
+enum PiiAccessListEntryKind {
+  """
+  A glob over a path. * is within one segment, ** is any number of whole segments, ? is one character; no braces, classes, negation or escapes; case-sensitive; / separates. Matched against the path relative to the worktree root, or the absolute normalized path outside it. A pattern that starts with / matches absolute paths only.
+  """
+  PATH
+
+  """A tool name, matched exactly."""
+  TOOL
+}
+
+type PiiAccessReceipt {
+  id: ID!
+
+  """The database's time."""
+  recordedAt: DateTime!
+}
+
+"""
+One row of an App's personal-data access record. Never changed, and deleted 13 months after recordedAt.
+"""
+type PiiAccessRecord {
+  actor: PiiAccessActor!
+  entries: [PiiAccessListEntry!]
+  gapFirstAt: DateTime
+  gapLastAt: DateTime
+  harness: String
+  id: ID!
+  kind: PiiAccessRecordKind!
+  listRevision: Int
+  missedCount: Int
+  path: String
+  recordedAt: DateTime!
+  reviewerUserIds: [ID!]
+
+  """The worker session, when the actor is a worker."""
+  sessionId: ID
+  toolName: String
+}
+
+enum PiiAccessRecordKind {
+  ACCESS
+  GAP
+
+  """The App's list was replaced. entries holds the whole new list."""
+  LIST_CHANGE
+
+  """
+  The App's security reviewers were replaced. reviewerUserIds holds the whole new set.
+  """
+  REVIEWERS_CHANGE
+}
+
+type PiiAccessRecordsPage {
+  """Pass as after for the next page. Null on an empty page."""
+  endCursor: String
+
+  """Whether older rows remain past this page."""
+  hasMore: Boolean!
+  items: [PiiAccessRecord!]!
+}
+
 """One layer's verdict in an explained policy evaluation (#510)."""
 type PolicyLayerVerdict {
   """The layer's allow-list, for display; null when absent."""
@@ -17456,6 +17726,13 @@ type Query {
   appNodesPage(appRef: ID!, filter: NodeFilter, limit: Int, offset: Int): NodePage!
 
   """
+  The personal-data paths and tools an App watches, with the list's revision. For whoever manages the App, its named
+  security reviewers, its participants, and a worker session of the App (the harness hook, which matches against it).
+  Anyone else gets APP_NOT_FOUND, the same as for a missing App.
+  """
+  appPiiAccessList(appRef: ID!): AppPiiAccessList!
+
+  """
   #4921 — the App's role lists, one per purpose (link a defect, the register pick's role route, withdraw a negative review verdict). For whoever may read the App's roster, refused as the roster is (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
   """
   appRoleLists(appRef: ID!): AppRoleLists!
@@ -17504,6 +17781,12 @@ type Query {
   document that declares either variable as String no longer validates; declare it ID.
   """
   appRuns(appRef: ID, limit: Int, offset: Int, orgRef: ID, parentRunRef: ID, sortBy: AppRunSortField, sortDir: SortDirection, status: AppRunStatus @deprecated(reason: "Use statuses (#836) - a single value cannot express PENDING-or-RUNNING."), statuses: [AppRunStatus!]): AppRunsPage!
+
+  """
+  The people named to read the App's personal-data access record and still eligible to. For whoever manages the App, as a
+  person. At most 20.
+  """
+  appSecurityReviewers(appRef: ID!): [AppSecurityReviewer!]!
 
   """
   #1747 — an App's ticker settings: the cadence floor, the default self-subscription cadence, the live-ticker cap and the daily wake budget (hrn:node:hadronmemory.com:specs:cor:agt:080:05).
@@ -18398,6 +18681,20 @@ type Query {
   hostSweepRuns(appRef: String!, hostId: String!, limit: Int): [HostSweepRun!]!
 
   """
+  #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+  `hostSetup` has the placements but no liveness, `hostRegistrations` the liveness but no placements, `agentTeamHosts`
+  hosts without workers; this joins them per worker. One row per worker of the App that is not retired and is placed on a
+  host or listed by any registration of the App (live, lapsed, lost or removed), in `workerId` order, paged as every list
+  is (hrn:node:hadronmemory.com:specs:cor:api:120:04): `limit` defaults to 20, 0 returns the count only, a negative
+  limit is 0 and a limit over 200 is served as 200 (never refused); `offset` below 0 is 0; `total` is the real count.
+  Each row's two host lists are bounded at 50 hosts in `hostId` order, with the real total and a `truncated` flag.
+  Whoever reads the App's tasks and events, the App's own key included. A host key reads only its own host (the read names
+  none): the rows naming that host, and a worker's other hosts are not shown to it; a key whose `host:operate` was
+  revoked is refused `FORBIDDEN`. A host key's read, a refused one included, is recorded as one use (hrn:node:hadronmemory.com:specs:cor:agt:070:07), `count` the worker rows returned. Reads only; it changes no placement.
+  """
+  hostWorkerView(appRef: String!, limit: Int, offset: Int): HostWorkerViewPage!
+
+  """
   One admin-impersonation audit record by id. Resolvable to the session's
   admin, an org ADMIN/OWNER of its org, or a platform admin; anyone else
   gets null (denied and missing are indistinguishable).
@@ -18944,6 +19241,16 @@ type Query {
   ownerLimits(orgRef: String, userRef: ID): [OwnerLimitUsage!]!
 
   """
+  An App's personal-data access record, newest first. For whoever manages the App and its named security reviewers, each as
+  a person; never a worker session, an App key, a run or an impersonated session, and not a person merely because the record
+  names them. Everyone else gets APP_NOT_FOUND. Default 20, at most 200; pass endCursor as after for the next page.
+  An append still being written while the pages are read can land above a cursor already passed, and the later pages then
+  leave it out, like one written after the read began. So a complete audit starts again from the top, and the newest entry
+  seen is not a mark that everything before it has been read.
+  """
+  piiAccessRecords(after: String, appRef: ID!, limit: Int): PiiAccessRecordsPage!
+
+  """
   #3457: what a schedule would do before it exists (org ADMIN of the App, checked first; writes nothing). Admin, App, Agent and timing refusals are createAgentSchedule's errors; an entry create would store UNADOPTED is the typed outcome CANNOT_BE_ADOPTED.
   """
   previewAgentSchedule(input: PreviewAgentScheduleInput!): AgentSchedulePreview!
@@ -19073,6 +19380,11 @@ type Query {
     logRef: ID
     offset: Int = 0
     priority: [QuestionPriority!]
+
+    """
+    #6390 (hrn:node:hadronmemory.com:specs:cor:dmo:140:09) — a case-insensitive substring of the code or title the list returns for the question. Literal text: %, _ and backslash match themselves. Case is folded per character, so a match never depends on where a letter sits (final sigma matches sigma; ß, ẞ and ss match each other). Equal up to case, so dotless ı also matches i. Trimmed; empty or whitespace only is no search; over 200 characters (Unicode code points) is BAD_USER_INPUT. Applied with the other filters after the candidate cap, so it never turns a refused list into an answer.
+    """
+    search: String
     sort: QuestionSort = PORTAL_DEFAULT
     state: [QuestionState!]
     tier: QuestionTier
@@ -19716,6 +20028,17 @@ type Query {
     """
     workerRef: ID
   ): TeamWorkItemsPage!
+
+  """
+  #6113 (slice 1 of #6106) — one worker's open-task load as the matcher reads it: the load (the sum of its open tasks'
+  weights), its effective limit (the Agent its open session is bound under, else its own), and each open task's weight
+  with the reason ("waiting: 2 open children", from hrn:node:hadronmemory.com:specs:cor:agt:050:04), never a child's
+  title. The load is the one loadWorkerWorkStates gives the matcher, the roster and the lead cadence. Readers: the App's
+  task audience (hrn:node:hadronmemory.com:specs:cor:agt:050:21, the App's own key as
+  hrn:node:hadronmemory.com:specs:cor:agt:050:23 allows); anyone else is refused APP_NOT_FOUND, as for an App that does
+  not exist. A worker outside the App, or retired, is WORKER_NOT_FOUND. Read-only: it never assigns or refuses anything.
+  """
+  teamWorkerLoad(appRef: ID!, workerRef: ID!): TeamWorkerLoad!
 
   """
   Fetch one Telegram connection by id (#597). Returns null when the row does
@@ -22085,6 +22408,15 @@ type Session {
   appId: String
   autoExpiredAt: DateTime
   branch: String
+
+  """
+  #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+  hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+  Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+  holds; null on every other read, and for a session with no worker, a host-launched session, or a bind with no person
+  behind it. The server keeps only its hash. Not yet accepted anywhere: no request authenticates with it.
+  """
+  credential: String
   customerId: String
 
   """
@@ -23559,6 +23891,11 @@ enum TaskWakeEvent {
   END_SESSION
 
   """
+  #6311 — a task or assignment event a subscribed ticker names as a reason (eventReasons); eventType says which. Due to every subscriber, once per event, until delivered (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+  """
+  EVENT
+
+  """
   The platform's matcher assigned it (hrn:node:hadronmemory.com:specs:cor:agt:060:06).
   """
   MATCHED
@@ -23803,9 +24140,29 @@ type TeamMetrics {
   asOf: DateTime!
   flow: TeamMetricsFlow
   projects: TeamMetricsProjects
+
+  """
+  #6313: null for a reader who may not read the App's tasks, like projects.
+  """
+  projectsNotStarted: TeamMetricsProjectsNotStarted
   startedOwned: TeamMetricsStartedOwned
   window: TeamMetricsWindow!
   workers: TeamMetricsWorkers!
+}
+
+"""#6313: one open blocker of one blocked task under a project."""
+type TeamMetricsBlockerEntry {
+  blocked: TeamMetricsTaskRef!
+  blocker: TeamMetricsTaskRef!
+}
+
+"""
+#6313: a project's blocker pairs (a blocked task, an open blocker: not finished or cancelled), newest blocker first; entries holds at most 200, total counts pairs and is exact, truncated is true when entries holds fewer.
+"""
+type TeamMetricsBlockers {
+  entries: [TeamMetricsBlockerEntry!]!
+  total: Int!
+  truncated: Boolean!
 }
 
 """
@@ -23852,6 +24209,15 @@ type TeamMetricsNamedId {
 }
 
 """
+#6313: a PENDING project that has work waiting: createdAt and its age in seconds at asOf.
+"""
+type TeamMetricsNotStartedProject {
+  ageSeconds: Int!
+  createdAt: DateTime!
+  project: TeamMetricsProject!
+}
+
+"""
 One task owner's started owned tasks (hrn:node:hadronmemory.com:specs:cor:agt:150:01): grouped by the task's OWNER, never its assignee, with no role filter.
 """
 type TeamMetricsOwnerGroup {
@@ -23888,7 +24254,16 @@ type TeamMetricsProjectGroup {
 One started project with the tasks counted under it (nearest marked ancestor, at any depth, each once) by every status.
 """
 type TeamMetricsProjectRow {
+  """
+  #6313: the project's blocked tasks with their open blockers, one entry per pair.
+  """
+  blockers: TeamMetricsBlockers!
   children: [TeamMetricsChildStatus!]!
+
+  """
+  #6313: the latest counted task or assignment event of a task under the project (never the project's own, never an edit, warning or alarm); null when none.
+  """
+  lastActivityAt: DateTime
   project: TeamMetricsProject!
 }
 
@@ -23897,6 +24272,15 @@ Report 2: started projects (tasks carrying the project marker, status STARTED, b
 """
 type TeamMetricsProjects {
   items: [TeamMetricsProjectRow!]!
+  truncated: Boolean!
+}
+
+"""
+#6313: PENDING projects with at least one open (backlog, pending or started) task under them that has an assignee, by creation then id; at most 200, total exact, truncated says when there were more.
+"""
+type TeamMetricsProjectsNotStarted {
+  items: [TeamMetricsNotStartedProject!]!
+  total: Int!
   truncated: Boolean!
 }
 
@@ -23910,6 +24294,16 @@ type TeamMetricsStartedOwned {
   """At most 200 owners; ownersTruncated says when there were more."""
   byOwner: [TeamMetricsOwnerGroup!]!
   ownersTruncated: Boolean!
+}
+
+"""
+#6313: a task in a blocker entry: its id, handle and title (name, null when not readable) and its assignee as the sanitized party projection.
+"""
+type TeamMetricsTaskRef {
+  assignee: AgentTaskParty
+  handle: String!
+  id: ID!
+  name: String
 }
 
 """
@@ -24299,6 +24693,53 @@ type TeamWorkItemsPage {
   total: Int!
 }
 
+"""#6113 — one worker's open-task load (see Query.teamWorkerLoad)."""
+type TeamWorkerLoad {
+  appId: ID!
+  asOf: DateTime!
+
+  """
+  Would the matcher give it another task by the room test: no session-ending task held, and load below the limit.
+  """
+  hasRoom: Boolean!
+
+  """
+  It holds a task that ends its session when it finishes: then it has no room, whatever the load.
+  """
+  holdsSessionEndingTask: Boolean!
+
+  """
+  The sum of the weights of its open tasks: 1 for each, the Agent's waitingTaskWeight for a waiting one.
+  """
+  load: Float!
+
+  """
+  How many open tasks it holds, whatever their weight (the session-ending solo rule counts these).
+  """
+  openTaskCount: Int!
+
+  """Its effective open-task limit."""
+  openTaskLimit: Int!
+  tasks: [TeamWorkerLoadTask!]!
+
+  """Its effective waiting-task weight."""
+  waitingTaskWeight: Float!
+  workerId: ID!
+}
+
+"""#6113 — one open task of a worker, with the weight it counts and why."""
+type TeamWorkerLoadTask {
+  handle: String
+
+  """
+  The hrn:node:hadronmemory.com:specs:cor:agt:050:04 fact the weight used, e.g. waiting: 2 open children. Never a child's title.
+  """
+  reason: String!
+  status: String!
+  taskId: ID!
+  weight: Float!
+}
+
 """
 One Telegram bot registered for a Hadron App (#597). APP-owned: one active
 connection per App, so the bot a person messages names the App. The bot
@@ -24389,6 +24830,21 @@ type Ticker {
   channels: [Channel!]!
   createdAt: DateTime!
   enabled: Boolean!
+
+  """
+  #6311: with eventReasons, only a task whose current assignee holds this role wakes (case-insensitive); null = any task.
+  """
+  eventAssigneeRole: String
+
+  """
+  #6311: the task and assignment event codes that wake a subscribed worker, canonical task:<type> and assignment:<type> strings (for example task:finished, task:waiting.set, assignment:matched); empty when none. A code retired since it was stored still reads back and never matches (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+  """
+  eventReasons: [String!]!
+
+  """
+  #6311: with eventReasons, only a task carrying this tag wakes; null = any task.
+  """
+  eventTag: String
   id: ID!
 
   """
@@ -24446,6 +24902,21 @@ input TickerInput {
   cadenceSeconds: Int!
   channelRefs: [ID!]
   enabled: Boolean
+
+  """
+  #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
+  """
+  eventAssigneeRole: String
+
+  """
+  #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
+  """
+  eventReasons: [String!]
+
+  """
+  #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
+  """
+  eventTag: String
   name: String!
   quietHours: JSON
 
@@ -24475,8 +24946,25 @@ input TickerPatch {
   cadenceSeconds: Int
   channelRefs: [ID!]
   clearChannels: Boolean
+  clearEventAssigneeRole: Boolean
+  clearEventTag: Boolean
   clearQuietHours: Boolean
   enabled: Boolean
+
+  """
+  #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
+  """
+  eventAssigneeRole: String
+
+  """
+  #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
+  """
+  eventReasons: [String!]
+
+  """
+  #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
+  """
+  eventTag: String
   name: String
   quietHours: JSON
 
@@ -26248,6 +26736,11 @@ type WorkerWakeSettings {
   """The fastest live subscription on an enabled ticker; null when none."""
   effectiveCadenceSeconds: Int
   mentions: MentionWake!
+
+  """
+  #6311 (hrn:node:hadronmemory.com:specs:cor:agt:080:20): the tickers the worker has opted out of, live ones: a ticker its role Agent's list supplies that it ended for itself.
+  """
+  optOuts: [WorkerTickerExclusion!]!
 
   """A pause belongs to the worker, not to a session."""
   pausedUntil: DateTime

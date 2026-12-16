@@ -223,7 +223,7 @@ func reasonFrom(r *genWakeReason) delivery.WakeReason {
 // guessed or refused.
 func wakeEventWords(ev string) string {
 	switch ev {
-	case "ASSIGNED", "CHILD_FINISHED", "CHILD_CANCELLED", "ALARM", "END_SESSION", "MATCHED", "REASSIGNED", "ANSWERED":
+	case "ASSIGNED", "CHILD_FINISHED", "CHILD_CANCELLED", "ALARM", "END_SESSION", "MATCHED", "REASSIGNED", "ANSWERED", "EVENT":
 		return strings.ToLower(strings.ReplaceAll(ev, "_", " "))
 	default:
 		return ev

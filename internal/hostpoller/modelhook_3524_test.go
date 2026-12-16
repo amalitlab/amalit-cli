@@ -142,7 +142,8 @@ func TestStartMergesTheHookIntoExistingClaudeSettings3524(t *testing.T) {
 }
 
 func TestStartWritesTheHookOnceOnly3524(t *testing.T) {
-	const existing = `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"hadron team session sync-model --hook"}]}]}}`
+	const existing = `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"hadron team session sync-model --hook"}]}],` +
+		`"PreToolUse":[{"hooks":[{"type":"command","command":"hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0"}]}]}}`
 	_, _, dir := hookStart(t, claudeProf, claudeAcct, nil, func(dir string) {
 		writeFile3524(t, claudeHookFile(dir), existing)
 	})

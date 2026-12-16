@@ -415,6 +415,7 @@ func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapsho
 					spec.Prompt = RelaunchPromptWithCheckpoint(spec.Prompt)
 				}
 				p.writeModelHook(ctx, "", "worker.relaunch", spec.ModelHook)
+				p.writePIIHook(ctx, "", "worker.relaunch", spec.ModelHook)
 				launched, e = p.orcaLaunch(ctx, spec)
 				if launched == nil {
 					return nil, e

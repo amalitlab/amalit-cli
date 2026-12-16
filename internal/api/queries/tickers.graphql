@@ -41,6 +41,9 @@ query TickerSubscribers($ref: String!, $first: Int!,
 # @genqlient(for: "TickerInput.relevance", omitempty: true)
 # @genqlient(for: "TickerInput.reasons", omitempty: true)
 # @genqlient(for: "TickerInput.enabled", omitempty: true)
+# @genqlient(for: "TickerInput.eventReasons", omitempty: true)
+# @genqlient(for: "TickerInput.eventTag", omitempty: true)
+# @genqlient(for: "TickerInput.eventAssigneeRole", omitempty: true)
 mutation CreateTicker(
  $appRef: String!
  $input: TickerInput!
@@ -58,6 +61,11 @@ mutation CreateTicker(
 # @genqlient(for: "TickerPatch.relevance", omitempty: true)
 # @genqlient(for: "TickerPatch.reasons", omitempty: true)
 # @genqlient(for: "TickerPatch.enabled", omitempty: true)
+# @genqlient(for: "TickerPatch.eventReasons", omitempty: true)
+# @genqlient(for: "TickerPatch.eventTag", omitempty: true)
+# @genqlient(for: "TickerPatch.clearEventTag", omitempty: true)
+# @genqlient(for: "TickerPatch.eventAssigneeRole", omitempty: true)
+# @genqlient(for: "TickerPatch.clearEventAssigneeRole", omitempty: true)
 mutation UpdateTicker(
  $ref: String!
  $input: TickerPatch!

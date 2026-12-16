@@ -21,6 +21,11 @@
 # @genqlient(for: "TickerPatch.relevance", omitempty: true)
 # @genqlient(for: "TickerPatch.reasons", omitempty: true)
 # @genqlient(for: "TickerPatch.enabled", omitempty: true)
+# @genqlient(for: "TickerPatch.eventReasons", omitempty: true)
+# @genqlient(for: "TickerPatch.eventTag", omitempty: true)
+# @genqlient(for: "TickerPatch.clearEventTag", omitempty: true)
+# @genqlient(for: "TickerPatch.eventAssigneeRole", omitempty: true)
+# @genqlient(for: "TickerPatch.clearEventAssigneeRole", omitempty: true)
 mutation UpdateTickerInstructed(
  $ref: String!
  $input: TickerPatch!

@@ -14,7 +14,9 @@
       "worktrees": [],
       "absentWorktrees": [],
       "uncheckedWorktrees": [],
-      "leaveAlone": null
+      "leaveAlone": null,
+      "piiHook": "at-launch",
+      "piiHookDetail": null
     }
   ],
   "leaveAloneUnreadableCount": 1,

@@ -2250,7 +2250,8 @@ type AgentFields struct {
 	// cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
 	ListedOnMarketplace bool `json:"listedOnMarketplace"`
 	// Spec 049 Phase 5 — the defaults this Agent's install-created register row is made with.
-	RegisterDefaults   *AgentFieldsRegisterDefaults   `json:"registerDefaults"`
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+	// 008-agent-installation: the declared limits for each App that installs this Agent (member cap and member roles).
 	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
 	CreatedAt          string                         `json:"createdAt"`
 }
@@ -26279,7 +26280,8 @@ func (v *AnswerQuestionInput) GetVia() *QuestionAnswerVia { return v.Via }
 type AnswerQuestionResponse struct {
 	// #4427 — answer a question, or answer it again. One of its deciders, acting as themselves: never a worker or agent
 	// session, an App key, a run or an impersonated session (hrn:node:hadronmemory.com:specs:cor:dmo:140:05). Appends an answer
-	// entry; earlier entries stay, and an answered, approved or signed question can always be answered again on the same node.
+	// entry; earlier entries stay, and an answered, approved or signed question can be answered again on the same node while
+	// the entry limit allows (hrn:node:hadronmemory.com:specs:cor:dmo:140:03).
 	// expectedRevision is required: the answer covers exactly the revision the decider saw (Question.revSeq). The identical
 	// answer again with no reason writes nothing. Refusals: QUESTION_NOT_DECIDER, QUESTION_IMPERSONATION_REFUSED,
 	// QUESTION_UNKNOWN_OPTION, QUESTION_WITHDRAWN, QUESTION_INVALID, QUESTION_NOT_FOUND, QUESTION_FORBIDDEN, QUESTION_LOG_NOT_FOUND,
@@ -27901,6 +27903,54 @@ type AppNodesPageResponse struct {
 // GetAppNodesPage returns AppNodesPageResponse.AppNodesPage, and is useful for accessing the field via an interface.
 func (v *AppNodesPageResponse) GetAppNodesPage() *AppNodesPageAppNodesPageNodePage {
 	return v.AppNodesPage
+}
+
+// AppPiiAccessListAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
+// The GraphQL type's documentation follows.
+//
+// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// and no entries, and its hooks record nothing.
+type AppPiiAccessListAppPiiAccessList struct {
+	// Goes up by one with each replace. An access entry names the revision it matched under.
+	Revision int                                                          `json:"revision"`
+	Entries  []*AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry `json:"entries"`
+}
+
+// GetRevision returns AppPiiAccessListAppPiiAccessList.Revision, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessList) GetRevision() int { return v.Revision }
+
+// GetEntries returns AppPiiAccessListAppPiiAccessList.Entries, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessList) GetEntries() []*AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry {
+	return v.Entries
+}
+
+// AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry includes the requested fields of the GraphQL type PiiAccessListEntry.
+type AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry struct {
+	Kind    PiiAccessListEntryKind `json:"kind"`
+	Pattern string                 `json:"pattern"`
+}
+
+// GetKind returns AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry.Kind, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry) GetKind() PiiAccessListEntryKind {
+	return v.Kind
+}
+
+// GetPattern returns AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry.Pattern, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListAppPiiAccessListEntriesPiiAccessListEntry) GetPattern() string {
+	return v.Pattern
+}
+
+// AppPiiAccessListResponse is returned by AppPiiAccessList on success.
+type AppPiiAccessListResponse struct {
+	// The personal-data paths and tools an App watches, with the list's revision. For whoever manages the App, its named
+	// security reviewers, its participants, and a worker session of the App (the harness hook, which matches against it).
+	// Anyone else gets APP_NOT_FOUND, the same as for a missing App.
+	AppPiiAccessList *AppPiiAccessListAppPiiAccessList `json:"appPiiAccessList"`
+}
+
+// GetAppPiiAccessList returns AppPiiAccessListResponse.AppPiiAccessList, and is useful for accessing the field via an interface.
+func (v *AppPiiAccessListResponse) GetAppPiiAccessList() *AppPiiAccessListAppPiiAccessList {
+	return v.AppPiiAccessList
 }
 
 // AppPropertiesGetApp includes the requested fields of the GraphQL type App.
@@ -39626,14 +39676,19 @@ type CloneAgentResponse struct {
 	// (retryable). target must be an organization.
 	//
 	// Copied: name, description, type, surfaces, usesTasks, registerDefaults, installationPolicy,
-	// memoryProvisioning, personaRole; the system memory graph (nodes, edges, pending edges) with the tasks and
+	// personaRole; the system memory graph (nodes, edges, pending edges) with the tasks and
 	// processes index pointers remapped; memory links (kept as links, not copied); imports and the base, re-pointed.
 	// NOT copied: visibility (the clone is PERSONAL), AI service config, boot-prompt pointers, node comments,
 	// decisions and decision logs, compiled boot-prompt nodes, derived include edges (re-derived), node revision
 	// history, embeddings (re-stamped), assets (their bytes stay with the source), git-sync config, the editor lock
 	// and published-revision pointer, Worker castings, App installs, and the source organization's subscriptions
 	// and grants. A base or import is licensed for the TARGET organization at clone time, or the clone refuses
-	// (CLONE_BASE_UNUSABLE, CLONE_IMPORT_UNUSABLE). A refusal's blocker subjects carry a name only when you can read the
+	// (CLONE_BASE_UNUSABLE, CLONE_IMPORT_UNUSABLE). #6171: a source with an import that itself imports
+	// other Agents (a graph written before imports were held to one level,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:06) is refused with
+	// MultiLevelImportError and nothing written; the source is not repaired. That refusal names the import by position, and by name only when you
+	// can read it.
+	// A refusal's blocker subjects carry a name only when you can read the
 	// subject; otherwise only a position. The clone's origin is Agent.clonedFromAgentRef.
 	// #5203: an empty or omitted name keeps the source's name. With no slug, the slug is derived from the name and never
 	// refuses the clone: it skips a reserved word and any taken slug, a deleted holder's included, and an address a URN alias still forwards (#5609), as base, base-2, base-3.
@@ -86370,6 +86425,84 @@ type PasskeyRevokeUrlServerInfo struct {
 // GetPasskeyRevokeUrl returns PasskeyRevokeUrlServerInfo.PasskeyRevokeUrl, and is useful for accessing the field via an interface.
 func (v *PasskeyRevokeUrlServerInfo) GetPasskeyRevokeUrl() string { return v.PasskeyRevokeUrl }
 
+// One entry for an App's personal-data access record. It carries no actor and no time (the server sets both), no outcome, and
+// never content: no file text, no tool argument beyond the path, no prompt. A field that is too long is refused, never cut.
+type PiiAccessEntryInput struct {
+	// GAP: required. The first time of the gap.
+	GapFirstAt *string `json:"gapFirstAt,omitempty"`
+	// GAP: required. The last time of the gap.
+	GapLastAt *string `json:"gapLastAt,omitempty"`
+	// The agent harness, for example claude or codex. Required for ACCESS, at most 32 characters.
+	Harness *string            `json:"harness,omitempty"`
+	Kind    PiiAccessEntryKind `json:"kind"`
+	// ACCESS: required. The revision of the list the access matched under.
+	ListRevision *int `json:"listRevision,omitempty"`
+	// GAP: required, from 1 to 1000000.
+	MissedCount *int `json:"missedCount,omitempty"`
+	// ACCESS: the path or resource id, at most 1024 characters. Omit it for a listed tool that names none.
+	Path *string `json:"path,omitempty"`
+	// The caller's own open worker session in this App, at most 64 characters. When given, the worker is recorded as the actor. Without it the request's bound session counts, then the person.
+	SessionId *string `json:"sessionId,omitempty"`
+	// ACCESS: required, at most 128 characters.
+	ToolName *string `json:"toolName,omitempty"`
+}
+
+// GetGapFirstAt returns PiiAccessEntryInput.GapFirstAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetGapFirstAt() *string { return v.GapFirstAt }
+
+// GetGapLastAt returns PiiAccessEntryInput.GapLastAt, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetGapLastAt() *string { return v.GapLastAt }
+
+// GetHarness returns PiiAccessEntryInput.Harness, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetHarness() *string { return v.Harness }
+
+// GetKind returns PiiAccessEntryInput.Kind, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetKind() PiiAccessEntryKind { return v.Kind }
+
+// GetListRevision returns PiiAccessEntryInput.ListRevision, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetListRevision() *int { return v.ListRevision }
+
+// GetMissedCount returns PiiAccessEntryInput.MissedCount, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetMissedCount() *int { return v.MissedCount }
+
+// GetPath returns PiiAccessEntryInput.Path, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetPath() *string { return v.Path }
+
+// GetSessionId returns PiiAccessEntryInput.SessionId, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetSessionId() *string { return v.SessionId }
+
+// GetToolName returns PiiAccessEntryInput.ToolName, and is useful for accessing the field via an interface.
+func (v *PiiAccessEntryInput) GetToolName() *string { return v.ToolName }
+
+type PiiAccessEntryKind string
+
+const (
+	// A tool call on a listed path or a listed tool.
+	PiiAccessEntryKindAccess PiiAccessEntryKind = "ACCESS"
+	// Accesses a hook could not post: how many, and between which times.
+	PiiAccessEntryKindGap PiiAccessEntryKind = "GAP"
+)
+
+var AllPiiAccessEntryKind = []PiiAccessEntryKind{
+	PiiAccessEntryKindAccess,
+	PiiAccessEntryKindGap,
+}
+
+// What an entry of an App's personal-data list watches: a path pattern or one tool.
+type PiiAccessListEntryKind string
+
+const (
+	// A glob over a path. * is within one segment, ** is any number of whole segments, ? is one character; no braces, classes, negation or escapes; case-sensitive; / separates. Matched against the path relative to the worktree root, or the absolute normalized path outside it. A pattern that starts with / matches absolute paths only.
+	PiiAccessListEntryKindPath PiiAccessListEntryKind = "PATH"
+	// A tool name, matched exactly.
+	PiiAccessListEntryKindTool PiiAccessListEntryKind = "TOOL"
+)
+
+var AllPiiAccessListEntryKind = []PiiAccessListEntryKind{
+	PiiAccessListEntryKindPath,
+	PiiAccessListEntryKindTool,
+}
+
 // PlanNodeMovePlanNodeMoveNodeMovePlan includes the requested fields of the GraphQL type NodeMovePlan.
 // The GraphQL type's documentation follows.
 //
@@ -87743,8 +87876,13 @@ func (v *PublishAgentImportPublishAgentImport) GetCreatedAt() string { return v.
 // PublishAgentImportResponse is returned by PublishAgentImport on success.
 type PublishAgentImportResponse struct {
 	// Publish a dependency edge from a parent Agent to an imported Agent
-	// (008-agent-installation FR-005). v1 supports 1-level imports only:
-	// the imported Agent must not itself be a parent of any other import.
+	// (008-agent-installation FR-005). v1 supports 1-level imports only
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:06), in either order of publication (#6171):
+	// the imported Agent must not itself import other Agents, and the parent
+	// must not itself be imported by another Agent. Either is refused with
+	// MultiLevelImportError, after the read gates. Competing publications that
+	// share an Agent are serialized, so concurrent ones cannot together build a
+	// second level. A two-level graph written before #6171 is not repaired.
 	//
 	// Authorization: ADMIN/OWNER of the parent Agent's owning org. The
 	// parent's owning org MUST hold an active AgentOrgGrant for the
@@ -92469,6 +92607,28 @@ type RecordHostSweepRunResponse struct {
 // GetRecordHostSweepRun returns RecordHostSweepRunResponse.RecordHostSweepRun, and is useful for accessing the field via an interface.
 func (v *RecordHostSweepRunResponse) GetRecordHostSweepRun() *RecordHostSweepRunRecordHostSweepRun {
 	return v.RecordHostSweepRun
+}
+
+// RecordPiiAccessRecordPiiAccessPiiAccessReceipt includes the requested fields of the GraphQL type PiiAccessReceipt.
+type RecordPiiAccessRecordPiiAccessPiiAccessReceipt struct {
+	Id string `json:"id"`
+}
+
+// GetId returns RecordPiiAccessRecordPiiAccessPiiAccessReceipt.Id, and is useful for accessing the field via an interface.
+func (v *RecordPiiAccessRecordPiiAccessPiiAccessReceipt) GetId() string { return v.Id }
+
+// RecordPiiAccessResponse is returned by RecordPiiAccess on success.
+type RecordPiiAccessResponse struct {
+	// Append one entry to the App's personal-data access record. For a worker session of the App, or a participant acting as
+	// themself; anyone else, and any session that is not the caller's own open worker session in this App, gets APP_NOT_FOUND
+	// and nothing is written. The server sets the actor and the time. At most 600 appends a minute and 20000 a day (UTC) for
+	// one actor, then RATE_LIMITED with extensions.retryAfterSeconds.
+	RecordPiiAccess *RecordPiiAccessRecordPiiAccessPiiAccessReceipt `json:"recordPiiAccess"`
+}
+
+// GetRecordPiiAccess returns RecordPiiAccessResponse.RecordPiiAccess, and is useful for accessing the field via an interface.
+func (v *RecordPiiAccessResponse) GetRecordPiiAccess() *RecordPiiAccessRecordPiiAccessPiiAccessReceipt {
+	return v.RecordPiiAccess
 }
 
 // RecordSessionOutcomeRecordSessionOutcomeSession includes the requested fields of the GraphQL type Session.
@@ -112453,6 +112613,8 @@ const (
 	TaskWakeEventChildFinished TaskWakeEvent = "CHILD_FINISHED"
 	// #1709 — the task was cancelled and asks its assignee to end its session (hrn:node:hadronmemory.com:specs:cor:agt:050:10). Due while that session is open and the platform has not yet ended it through a host.
 	TaskWakeEventEndSession TaskWakeEvent = "END_SESSION"
+	// #6311 — a task or assignment event a subscribed ticker names as a reason (eventReasons); eventType says which. Due to every subscriber, once per event, until delivered (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+	TaskWakeEventEvent TaskWakeEvent = "EVENT"
 	// The platform's matcher assigned it (hrn:node:hadronmemory.com:specs:cor:agt:060:06).
 	TaskWakeEventMatched    TaskWakeEvent = "MATCHED"
 	TaskWakeEventReassigned TaskWakeEvent = "REASSIGNED"
@@ -112465,6 +112627,7 @@ var AllTaskWakeEvent = []TaskWakeEvent{
 	TaskWakeEventChildCancelled,
 	TaskWakeEventChildFinished,
 	TaskWakeEventEndSession,
+	TaskWakeEventEvent,
 	TaskWakeEventMatched,
 	TaskWakeEventReassigned,
 }
@@ -128857,12 +129020,18 @@ type TickerInput struct {
 	// #5794: alarm kinds that fire the ticker, each alarm:<event-type> over every emitted alarm type except team.dark (for example alarm:stall.not-started, alarm:alarm.lead-cadence); the legacy cadence spelling is refused. A subscribed worker is woken once per raised alarm of that kind, at a tick, for a caller who may read the App's events; a subscription gives no right to read or acknowledge the alarm (hrn:node:hadronmemory.com:specs:cor:agt:080:01, :10). Absent on create = none; on update, absent = unchanged and an empty list removes them. With reasons the set is never empty.
 	AlarmReasons *gqltypes.AlarmReasons `json:"alarmReasons,omitempty"`
 	// Tick counting starts here. Defaults to now.
-	AnchorAt       *string          `json:"anchorAt,omitempty"`
-	CadenceSeconds int              `json:"cadenceSeconds"`
-	ChannelRefs    []string         `json:"channelRefs,omitempty"`
-	Enabled        *bool            `json:"enabled,omitempty"`
-	Name           string           `json:"name"`
-	QuietHours     *json.RawMessage `json:"quietHours,omitempty"`
+	AnchorAt       *string  `json:"anchorAt,omitempty"`
+	CadenceSeconds int      `json:"cadenceSeconds"`
+	ChannelRefs    []string `json:"channelRefs,omitempty"`
+	Enabled        *bool    `json:"enabled,omitempty"`
+	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
+	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
+	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
+	EventReasons []string `json:"eventReasons,omitempty"`
+	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
+	EventTag   *string          `json:"eventTag,omitempty"`
+	Name       string           `json:"name"`
+	QuietHours *json.RawMessage `json:"quietHours,omitempty"`
 	// Absent on create = [READ_TEAM_CHANNEL] unless alarmReasons names something; on update, absent = unchanged. The combined set with alarmReasons is never empty.
 	Reasons   []TickerReason   `json:"reasons,omitempty"`
 	Relevance *TickerRelevance `json:"relevance,omitempty"`
@@ -128883,6 +129052,15 @@ func (v *TickerInput) GetChannelRefs() []string { return v.ChannelRefs }
 // GetEnabled returns TickerInput.Enabled, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetEnabled() *bool { return v.Enabled }
 
+// GetEventAssigneeRole returns TickerInput.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerInput) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
+
+// GetEventReasons returns TickerInput.EventReasons, and is useful for accessing the field via an interface.
+func (v *TickerInput) GetEventReasons() []string { return v.EventReasons }
+
+// GetEventTag returns TickerInput.EventTag, and is useful for accessing the field via an interface.
+func (v *TickerInput) GetEventTag() *string { return v.EventTag }
+
 // GetName returns TickerInput.Name, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetName() string { return v.Name }
 
@@ -128898,15 +129076,23 @@ func (v *TickerInput) GetRelevance() *TickerRelevance { return v.Relevance }
 // Absent fields are unchanged. Use clearQuietHours / clearChannels to remove those.
 type TickerPatch struct {
 	// #5794: alarm kinds that fire the ticker, each alarm:<event-type> over every emitted alarm type except team.dark (for example alarm:stall.not-started, alarm:alarm.lead-cadence); the legacy cadence spelling is refused. A subscribed worker is woken once per raised alarm of that kind, at a tick, for a caller who may read the App's events; a subscription gives no right to read or acknowledge the alarm (hrn:node:hadronmemory.com:specs:cor:agt:080:01, :10). Absent on create = none; on update, absent = unchanged and an empty list removes them. With reasons the set is never empty.
-	AlarmReasons    *gqltypes.AlarmReasons `json:"alarmReasons,omitempty"`
-	AnchorAt        *string                `json:"anchorAt,omitempty"`
-	CadenceSeconds  *int                   `json:"cadenceSeconds,omitempty"`
-	ChannelRefs     []string               `json:"channelRefs,omitempty"`
-	ClearChannels   *bool                  `json:"clearChannels,omitempty"`
-	ClearQuietHours *bool                  `json:"clearQuietHours,omitempty"`
-	Enabled         *bool                  `json:"enabled,omitempty"`
-	Name            *string                `json:"name,omitempty"`
-	QuietHours      *json.RawMessage       `json:"quietHours,omitempty"`
+	AlarmReasons           *gqltypes.AlarmReasons `json:"alarmReasons,omitempty"`
+	AnchorAt               *string                `json:"anchorAt,omitempty"`
+	CadenceSeconds         *int                   `json:"cadenceSeconds,omitempty"`
+	ChannelRefs            []string               `json:"channelRefs,omitempty"`
+	ClearChannels          *bool                  `json:"clearChannels,omitempty"`
+	ClearEventAssigneeRole *bool                  `json:"clearEventAssigneeRole,omitempty"`
+	ClearEventTag          *bool                  `json:"clearEventTag,omitempty"`
+	ClearQuietHours        *bool                  `json:"clearQuietHours,omitempty"`
+	Enabled                *bool                  `json:"enabled,omitempty"`
+	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
+	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
+	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
+	EventReasons []string `json:"eventReasons,omitempty"`
+	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
+	EventTag   *string          `json:"eventTag,omitempty"`
+	Name       *string          `json:"name,omitempty"`
+	QuietHours *json.RawMessage `json:"quietHours,omitempty"`
 	// Absent on create = [READ_TEAM_CHANNEL] unless alarmReasons names something; on update, absent = unchanged. The combined set with alarmReasons is never empty.
 	Reasons   []TickerReason   `json:"reasons,omitempty"`
 	Relevance *TickerRelevance `json:"relevance,omitempty"`
@@ -128927,11 +129113,26 @@ func (v *TickerPatch) GetChannelRefs() []string { return v.ChannelRefs }
 // GetClearChannels returns TickerPatch.ClearChannels, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetClearChannels() *bool { return v.ClearChannels }
 
+// GetClearEventAssigneeRole returns TickerPatch.ClearEventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetClearEventAssigneeRole() *bool { return v.ClearEventAssigneeRole }
+
+// GetClearEventTag returns TickerPatch.ClearEventTag, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetClearEventTag() *bool { return v.ClearEventTag }
+
 // GetClearQuietHours returns TickerPatch.ClearQuietHours, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetClearQuietHours() *bool { return v.ClearQuietHours }
 
 // GetEnabled returns TickerPatch.Enabled, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetEnabled() *bool { return v.Enabled }
+
+// GetEventAssigneeRole returns TickerPatch.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
+
+// GetEventReasons returns TickerPatch.EventReasons, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetEventReasons() []string { return v.EventReasons }
+
+// GetEventTag returns TickerPatch.EventTag, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetEventTag() *string { return v.EventTag }
 
 // GetName returns TickerPatch.Name, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetName() *string { return v.Name }
@@ -146885,6 +147086,14 @@ func (v *__AppNodesPageInput) GetLimit() int { return v.Limit }
 // GetOffset returns __AppNodesPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__AppNodesPageInput) GetOffset() int { return v.Offset }
 
+// __AppPiiAccessListInput is used internally by genqlient
+type __AppPiiAccessListInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AppPiiAccessListInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AppPiiAccessListInput) GetAppRef() string { return v.AppRef }
+
 // __AppPropertiesGetInput is used internally by genqlient
 type __AppPropertiesGetInput struct {
 	Ref string `json:"ref"`
@@ -154212,6 +154421,18 @@ type __RecordHostSweepRunInput struct {
 
 // GetInput returns __RecordHostSweepRunInput.Input, and is useful for accessing the field via an interface.
 func (v *__RecordHostSweepRunInput) GetInput() *RecordHostSweepRunInput { return v.Input }
+
+// __RecordPiiAccessInput is used internally by genqlient
+type __RecordPiiAccessInput struct {
+	AppRef string               `json:"appRef"`
+	Entry  *PiiAccessEntryInput `json:"entry,omitempty"`
+}
+
+// GetAppRef returns __RecordPiiAccessInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__RecordPiiAccessInput) GetAppRef() string { return v.AppRef }
+
+// GetEntry returns __RecordPiiAccessInput.Entry, and is useful for accessing the field via an interface.
+func (v *__RecordPiiAccessInput) GetEntry() *PiiAccessEntryInput { return v.Entry }
 
 // __RecordSessionOutcomeInput is used internally by genqlient
 type __RecordSessionOutcomeInput struct {
@@ -170518,6 +170739,47 @@ func AppNodesPage(
 	}
 
 	data_ = &AppNodesPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AppPiiAccessList.
+const AppPiiAccessList_Operation = `
+query AppPiiAccessList ($appRef: ID!) {
+	appPiiAccessList(appRef: $appRef) {
+		revision
+		entries {
+			kind
+			pattern
+		}
+	}
+}
+`
+
+// cli#3792: the two calls of the pre-tool hook (hadron-server#6321). An omitted
+// entry field is absent; the server refuses a field of the other kind, so none
+// may be sent as null either.
+func AppPiiAccessList(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AppPiiAccessListResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AppPiiAccessList",
+		Query:  AppPiiAccessList_Operation,
+		Variables: &__AppPiiAccessListInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AppPiiAccessListResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -195585,6 +195847,42 @@ func RecordHostSweepRun(
 	}
 
 	data_ = &RecordHostSweepRunResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RecordPiiAccess.
+const RecordPiiAccess_Operation = `
+mutation RecordPiiAccess ($appRef: ID!, $entry: PiiAccessEntryInput!) {
+	recordPiiAccess(appRef: $appRef, entry: $entry) {
+		id
+	}
+}
+`
+
+func RecordPiiAccess(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	entry *PiiAccessEntryInput,
+) (data_ *RecordPiiAccessResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RecordPiiAccess",
+		Query:  RecordPiiAccess_Operation,
+		Variables: &__RecordPiiAccessInput{
+			AppRef: appRef,
+			Entry:  entry,
+		},
+	}
+
+	data_ = &RecordPiiAccessResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

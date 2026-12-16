@@ -816,6 +816,7 @@ func (p *Poller) orcaStart(ctx context.Context, op Operation, ref string, w Work
 		return nil, err
 	}
 	p.writeModelHook(ctx, op.ID, op.Type, spec.ModelHook)
+	p.writePIIHook(ctx, op.ID, op.Type, spec.ModelHook)
 	return p.orcaLaunch(ctx, spec)
 }
 
@@ -883,6 +884,11 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 		// hadron-cli#3237 (U1 as corrected): exported in the sourced launch file, inside the command, so it
 		// replaces whatever Orca exported first; only an accounts-file entry sets it, never the host file.
 		env = append(env, "CLAUDE_CONFIG_DIR="+acct.ClaudeConfigDir)
+	}
+	if fam := CanonicalFamily(prof.Family); fam != "" {
+		// cli#3792: glm and kimi run Claude Code, so only the launch can say
+		// which family an access row is from.
+		env = append(env, LaunchFamilyEnvVar+"="+fam)
 	}
 	if tool := launchTool(prof, acct); tool != "" {
 		// cli#3524: the bind records this tool's transcript, which is what the

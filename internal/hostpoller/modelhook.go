@@ -113,6 +113,11 @@ func (p *Poller) writeModelHook(ctx context.Context, opID, opType string, t mode
 // it is (checked just before the rename; neither tool offers a lock to share,
 // so an edit landing between that check and the rename is still lost).
 func installModelHook(ctx context.Context, t modelHookTarget) (wrote bool, err error) {
+	return installToolHook(ctx, t, modelHook)
+}
+
+// installToolHook is installModelHook for any one hook (hadron-cli#3792).
+func installToolHook(ctx context.Context, t modelHookTarget, h toolHook) (wrote bool, err error) {
 	modelHookMu.Lock()
 	defer modelHookMu.Unlock()
 	root, err := os.OpenRoot(t.root)
@@ -137,7 +142,7 @@ func installModelHook(ctx context.Context, t modelHookTarget) (wrote bool, err e
 	if exists && len(bytes.TrimSpace(old)) == 0 {
 		return false, errors.New("the existing file is blank, which is not JSON")
 	}
-	merged, changed, err := mergeModelHook(old)
+	merged, changed, err := mergeToolHook(old, h)
 	if err != nil || !changed {
 		return false, err
 	}
@@ -213,9 +218,29 @@ func readHookConfig(root *os.Root, rel string) (b []byte, mode fs.FileMode, exis
 	return b, fi.Mode().Perm(), true, nil
 }
 
-// mergeModelHook adds the Stop hook to a tool config, keeping every other
-// setting. A config that is not the expected shape is an error, never replaced.
-func mergeModelHook(old []byte) ([]byte, bool, error) {
+// toolHook is one command hook: the event it runs on, its command line, and its
+// timeout in seconds (0 leaves the tool's own default).
+type toolHook struct {
+	event, command string
+	timeout        int
+}
+
+// entry is h as a tool's config holds it.
+func (h toolHook) entry() map[string]any {
+	e := map[string]any{"type": "command", "command": h.command}
+	if h.timeout > 0 {
+		e["timeout"] = h.timeout
+	}
+	return e
+}
+
+var modelHook = toolHook{event: "Stop", command: modelHookCommand}
+
+func mergeModelHook(old []byte) ([]byte, bool, error) { return mergeToolHook(old, modelHook) }
+
+// mergeToolHook adds h to a tool config, keeping every other setting. A config
+// that is not the expected shape is an error, never replaced.
+func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 	cfg := map[string]any{}
 	if len(bytes.TrimSpace(old)) > 0 {
 		dec := json.NewDecoder(bytes.NewReader(old))
@@ -239,16 +264,16 @@ func mergeModelHook(old []byte) ([]byte, bool, error) {
 			return nil, false, errors.New(`the existing "hooks" is not an object`)
 		}
 	}
-	var stop []any
-	if v, ok := hooks["Stop"]; ok {
-		if stop, ok = v.([]any); !ok {
-			return nil, false, errors.New(`the existing "hooks.Stop" is not an array`)
+	for event, v := range hooks {
+		if _, ok := v.([]any); !ok {
+			return nil, false, fmt.Errorf(`the existing "hooks.%s" is not an array`, event)
 		}
 	}
-	if hasModelHook(stop) {
-		return nil, false, nil
+	groups, _ := hooks[h.event].([]any)
+	if has, err := hasToolHook(groups, h); err != nil || has {
+		return nil, false, err
 	}
-	hooks["Stop"] = append(stop, map[string]any{"hooks": []any{map[string]any{"type": "command", "command": modelHookCommand}}})
+	hooks[h.event] = append(groups, map[string]any{"hooks": []any{h.entry()}})
 	cfg["hooks"] = hooks
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)
@@ -260,18 +285,39 @@ func mergeModelHook(old []byte) ([]byte, bool, error) {
 	return out.Bytes(), true, nil
 }
 
-// hasModelHook reports whether a Stop group already runs the command.
-func hasModelHook(stop []any) bool {
-	for _, g := range stop {
+// hasToolHook reports whether a group already runs h. A matcher limits a
+// PreToolUse group to some tools (a Stop group has none). Such a group does not
+// cover the rest, and h beside it would run twice for those tools, so it is an
+// error, as is h twice: the file is the user's to change. So is a PreToolUse
+// entry that is not h exactly: it may not run, may be cut short, or is not the
+// one a person trusted.
+func hasToolHook(groups []any, h toolHook) (bool, error) {
+	n := 0
+	want, err := json.Marshal(h.entry())
+	if err != nil {
+		return false, err
+	}
+	for _, g := range groups {
 		group, _ := g.(map[string]any)
 		list, _ := group["hooks"].([]any)
-		for _, h := range list {
-			if hook, _ := h.(map[string]any); hook["command"] == modelHookCommand {
-				return true
+		for _, v := range list {
+			hook, _ := v.(map[string]any)
+			if hook["command"] != h.command {
+				continue
+			}
+			n++
+			if m, ok := group["matcher"]; ok && h.event == "PreToolUse" && m != "" && m != "*" {
+				return false, fmt.Errorf("the existing file runs this hook only for the tools %q; remove that entry first", fmt.Sprint(m))
+			}
+			if got, err := json.Marshal(hook); h.event == "PreToolUse" && (err != nil || !bytes.Equal(got, want)) {
+				return false, fmt.Errorf("the existing file has this hook with other settings than exactly type \"command\" and timeout %d; remove that entry, then install it again", h.timeout)
 			}
 		}
 	}
-	return false
+	if n > 1 && h.event == "PreToolUse" {
+		return false, errors.New("the existing file runs this hook more than once; leave one entry")
+	}
+	return n > 0, nil
 }
 
 // replaceFile writes a private temporary file beside rel and renames it over,

@@ -577,7 +577,7 @@ section between the markers.
 | `team host settings-check` |  |  | y | #1054 | 81bca9dfd186 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ced4dce47e88 |  | unread |  |
 | `team host show` |  |  | y | #1054 | d16273fbb8d4 |  | unread |  |
-| `team host status` |  |  | y | #1054 | d9d5c434b78f |  | unread |  |
+| `team host status` |  |  | y | #1054 | f38052565779 |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 91aefa274f27 |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | a0a2a9fc9c0e |  | unread |  |
 | `team host sweep status` |  |  | y | #1054 | e8fa5ab87211 |  | unread |  |
@@ -612,12 +612,14 @@ section between the markers.
 | `team saturation-wake-roles` |  |  | n | #1054 | 0762906b3e27 |  | unread |  |
 | `team saturation-wake-roles get` |  |  | n | #1054 | f6458be8446f |  | unread |  |
 | `team saturation-wake-roles set` |  |  | y | #1054 | 79a345c5f27c |  | unread |  |
-| `team session` | sessions |  | n | #1054 | 4c4aa30e9bd8 |  | unread |  |
+| `team session` | sessions |  | n | #1054 | f3ae65275ca9 |  | unread |  |
 | `team session boot-prompt` |  |  | y | #1054 | dfab137fe538 |  | unread |  |
 | `team session end` |  |  | y | #1054 | 33caa1010adf |  | unread |  |
+| `team session install-pii-hook` |  |  | y | #1054 | ebfc28ecc75a |  | unread |  |
 | `team session list` | ls |  | y | #1054 | 8a852472e0e8 |  | unread |  |
 | `team session log` |  |  | y | #1054 | 98dcd2702482 |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 447243aadda4 |  | unread |  |
+| `team session record-pii-access` |  |  | y | #1054 | a95841380989 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | 6b3a1ff14aa9 |  | unread |  |
 | `team session reset-context` |  |  | y | #1054 | 6b37300e85f0 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 0498c3bc78f1 |  | unread |  |
