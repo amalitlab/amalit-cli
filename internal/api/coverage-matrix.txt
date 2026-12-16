@@ -291,7 +291,7 @@ workerHistoryCounts  gap #3920
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 398: 363 command, 18 gap, 17 excluded
+[Mutation] 398: 364 command, 17 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -336,7 +336,7 @@ changeWorkerAgent  command team worker change-agent
 claimContextReset  excluded host-protocol: claiming a reset went with the removed host-side handler (cli#3017); a collected reset op is answered FAILED instead, so the claim is never sent
 clearAgentAIConfig  command agent ai-config clear
 clearAgentTaskWaiting  gap #3916
-clearAppAIConfig  gap #4006
+clearAppAIConfig  command app ai-config clear
 clearNodeHistory  command node revision clear
 clearOwnerLimits  command billing limits clear
 cloneAgent  command agent clone
