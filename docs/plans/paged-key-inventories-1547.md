@@ -1,6 +1,6 @@
 # Complete key inventories (cli#1547)
 
-Status: implementation awaiting review and merge. Refs #1547; leaves it open.
+Status: implementation awaiting review and merge. Refs #1547; leaves it open. The traversal section below is superseded by cli#3985 (see the last section): both lists now follow the server cursor.
 
 ## Contract and scope
 
@@ -88,3 +88,30 @@ survived. Build/setup failures were not counted as killed mutants.
 Fix-cycle mutation check: all five original mutants plus disabled count-change
 and repeated-ID guards are killed at the fix tree; equivalent offset+0 survives.
 Every mutant is read back and classified by named test failure, not exit alone.
+
+## Cursor traversal (cli#3985)
+
+Supersedes "Traversal and output" above for these two lists. hadron-server#3232
+(hadron-server#6788, production 0.94.0) gives `appKeysPage` and
+`myUserApiKeysPage` an `after` argument and a `nextCursor` field
+(cor:api:120:05); schema snapshot re-exported at hadron-server `8e79665852`.
+
+- Every one of the seven operations (six App-key documents, one personal-token
+  document) sends `after` (omitted on the first page, `omitempty`) and selects
+  `nextCursor`; none sends `offset`. Page size stays 20.
+- `api.CollectCursor` replaces `CollectHasMore` for them (`CollectHasMore` stays
+  for `team host list`). It ends only when `hasMore` is false and `nextCursor`
+  is null. A disagreement between the two, an empty page claiming more, a cursor
+  seen before and a repeated row ID are errors; none returns a partial list.
+  Rows are still never deduplicated.
+- `total` is no longer compared across pages: under a cursor it may legitimately
+  move when a key is created or revoked mid-read, and the cursor continues after
+  the last row seen, so every live key is listed once. This is the acceptance
+  case of #3985 (pinned by `TestKeyPaginationCursorSurvivesChurn3985`).
+- Server without the cursor: the document names `after`/`nextCursor`, so an
+  older server refuses it at validation and the CLI reports the existing
+  schema-skew error. There is deliberately no fallback to offsets: that would
+  re-introduce the hidden-live-key defect this change exists to remove, and the
+  server change is deployed (production reports 0.94.0). The help says so.
+- The help no longer carries the "not a snapshot / equal-count" warning, which
+  described offset paging.

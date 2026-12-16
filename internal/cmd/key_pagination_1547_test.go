@@ -266,7 +266,7 @@ func TestKeyPaginationCursorSurvivesChurn3985(t *testing.T) {
 	}
 }
 
-func TestKeyPagination1547HelpWarnsAboutConcurrentChanges(t *testing.T) {
+func TestKeyPagination1547HelpDescribesCursorReads(t *testing.T) {
 	for _, args := range [][]string{{"auth", "token", "list", "--help"}, {"app", "key", "list", "--help"}} {
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
@@ -274,7 +274,7 @@ func TestKeyPagination1547HelpWarnsAboutConcurrentChanges(t *testing.T) {
 		if err := root.Execute(); err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"not a snapshot", "equal-count", "partial inventory"} {
+		for _, want := range []string{"server's cursor", "neither skipped nor listed twice", "partial inventory", "never read by offset"} {
 			if !strings.Contains(out.String(), want) {
 				t.Errorf("%v help lacks %q", args, want)
 			}
