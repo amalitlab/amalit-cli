@@ -638,7 +638,7 @@ hadron app member roles [--app <ref>] | agent compile <app> <agent> [--as-worker
     an explicit empty or whitespace-only `--label` is exit 2 before the file is opened or anything is sent (omit --label for the server's default); the lost-answer message says "no file was kept" only when the cleanup removed it; --json {id,keyPreview,label,out}; a refused mint removes the file it created;
     createAppKey is sent once and never retried: a lost answer (exit 7/1) says a key with the --label given may exist (the label and the App ref are not shown, cli#3114) and to run `app key list <app-ref>` and revoke any unexpected key; write-after-mint failure names the key id and `app key revoke <key-id>` (exit 1); a new key holds no scope, so follow with `app key scope grant`;
     a person who manages the App mints, as themselves (App key / impersonation / worker session refused, exit 8)
-  App key list: `key list --scopes` (cli#1333) pages through `appKeysPage` to the end, adding each key's `scopes` ([] when none) and, with `--host-uses <n>` (needs --scopes, n>=1, else exit 2), its newest n `hostUses` plus `hostUsesTotal` and `hostUsesHasMore` (cli#3134, AppKey.hostUsesPage; all three absent from --json otherwise; n over 200 is served as 200 with a stderr note; a server before 2026-11-24 is refused, exit 1, no fallback); the default list stays metadata-only (#1057)
+  App key list: `key list --scopes` (cli#1333) pages through `appKeysPage` by its cursor to the end (cli#3985), adding each key's `scopes` ([] when none) and, with `--host-uses <n>` (needs --scopes, n>=1, else exit 2), its newest n `hostUses` plus `hostUsesTotal` and `hostUsesHasMore` (cli#3134, AppKey.hostUsesPage; all three absent from --json otherwise; n over 200 is served as 200 with a stderr note; a server before 0.94.0, the cursor floor every `key list` variant needs, is refused as a validation error, exit 2, no fallback); the default list stays metadata-only (#1057)
   App key revoke and rotate: `key revoke <key-id>` (revokeAppKey, irreversible) and `key rotate` (regenerateAppKey: revokes EVERY active key of the App, the new key holds NO scopes so scope grants are redone) both confirm on a TTY and exit 2 with nothing sent when non-interactive without --yes;
     revoke --json {id,revoked}; revoke is never retried: a transport-class lost answer (exit 7), or an answer that is not a definite refusal (an internal server error, an unreadable reply or an unrecognised error: exit 1, serverCode and requestId kept, cli#1441), says the key may already be revoked and names `app key list <app-ref>`; server refusals keep their mapped exit and serverCode;
     rotate keeps `create`'s secret-file contract (--out 0600 opened first, raw key never in stdout/--json unless --print-key, never retried: a lost answer (exit 7/1) says every key may be revoked and to run `app key list <app-ref>`), --json {appId,appUrn,out,allOtherKeysRevoked};
@@ -7807,17 +7807,23 @@ Node type union (cli#1528): `node list --types task,data --types Task` forwards 
 
 `auth token list` (including --include-hidden) uses myUserApiKeysPage;
 `app key list` (including --scopes/--host-uses and --instruction) uses
-appKeysPage. Each reads pages of 20, advances by rows served, and follows
-hasMore to false, never total or short-page length as a stop condition. Total
-is selected only to detect a count change between pages; that or any repeated ID fails without
-a partial inventory. Neither check establishes a snapshot: equal-count changes
-without a repeated ID can escape detection. List after changes settle.
+appKeysPage. Since cli#3985 each reads pages of 20 by the server's cursor
+(`after` / `nextCursor`, cor:api:120:05) and sends no offset. A key present
+throughout the read is neither skipped nor listed twice; a key created during it
+may be missing (newest first, so it can sort before the pages already read), and
+total may change between pages (it is not checked). Traversal ends when a page
+has hasMore=false and nextCursor null; the two must agree, so hasMore without a
+cursor, a cursor without hasMore, an empty page that claims more, a cursor
+already used and a repeated row ID each fail (exit 1) without a partial
+inventory. Rows are never deduplicated. Before cli#3985 these lists paged by
+offset (cli#1547) and could hide a live key across a revoke and a create.
 Existing --json arrays and row fields stay unchanged; no page envelope is printed. A later-page
-error fails without printing a partial inventory. Requires server 2026-11-02
-(hadron-server#3189) or later; no retry with an unpaged field. Instructed App
+error fails without printing a partial inventory. Requires a server with the
+cursor (hadron-server#3232, 0.94.0); an older one refuses the document and
+the CLI does not fall back to offsets or an unpaged field (that would bring back
+the hidden-key defect the cursor fixes). Instructed App
 key listing keeps its session and instruction on every page and records one
-app.credential-act event per admitted page. Offset paging is not a snapshot
-under concurrent changes. Subscription-list commands remain unimplemented
+app.credential-act event per admitted page. Subscription-list commands remain unimplemented
 (cli#890); this migration adds none.
 
 App read flag edges (cli#1642): nonblank `app list --agent` values are forwarded verbatim, not trimmed; supply refs without surrounding whitespace. Empty/whitespace-only Agent refs refuse locally (exit2, zero requests). `app nodes --prefix=`, `--type=`, `--object-type=` forward empty strings (no narrowing on their own); `--type` still conflicts with `--types`. Repeated `--tag` requires all supplied tags; `--tag=` forwards a literal empty tag, not omission. Values remain untrimmed. Empty identity/date selectors (`--created-by`, `--role`, `--updated-after`, `--updated-before`) refuse locally. Absent filters and explicit false booleans keep their existing wire semantics. Agent-filtered App listing drains all pages, requesting at most20 per call under cor:api:120:04, not an Agent-specific server cap.

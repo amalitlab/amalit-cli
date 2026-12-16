@@ -320,13 +320,13 @@ and revoked; an empty list is [].
 A revoked token you hid with "hide" is left out; --include-hidden brings it
 back (the JSON hiddenAt says when you hid it, null for a visible one).
 
-Automatically reads every page. A later-page error fails
-without a partial inventory. Requires a server released on or after
-2026-11-02; there is no unpaged fallback.
-
-This is not a snapshot: concurrent key changes can shift pages. A changed
-count or repeated ID fails without a partial inventory; equal-count changes
-can still escape detection. List again after changes settle.`,
+Automatically reads every page by the server's cursor, so a token present
+throughout the read is neither skipped nor listed twice. A token created while
+it runs may be missing (the list is newest first, so it can sort before the
+pages already read). The count may move between pages. A later-page error, a
+cursor that does not advance or a page the server contradicts fails without a partial inventory.
+Sends no offset; needs hadron-server 0.94.0 or later (the cursor),
+and an older one is refused, never read by offset.`,
 		Example: `  hadron auth token list
   hadron auth token list --include-hidden
   hadron auth token list --json | jq -r '.[] | select(.revoked | not) | .id'`,
@@ -341,15 +341,16 @@ can still escape detection. List again after changes settle.`,
 				hiddenArg = &includeHidden
 			}
 			type tokenPageRow = gen.MyUserApiKeysMyUserApiKeysPageUserApiKeyPageItemsUserApiKey
-			rows, err := api.CollectHasMore(func(offset int) ([]*tokenPageRow, int, bool, error) {
-				resp, err := gen.MyUserApiKeys(cmd.Context(), client, api.InventoryPageSize, offset, hiddenArg)
+			rows, err := api.CollectCursor(func(after *string) (api.CursorPage[*tokenPageRow], error) {
+				resp, err := gen.MyUserApiKeys(cmd.Context(), client, api.InventoryPageSize, after, hiddenArg)
 				if err != nil {
-					return nil, 0, false, err
+					return api.CursorPage[*tokenPageRow]{}, err
 				}
 				if resp == nil || resp.MyUserApiKeysPage == nil {
-					return nil, 0, false, fmt.Errorf("the server returned no personal-token inventory page")
+					return api.CursorPage[*tokenPageRow]{}, fmt.Errorf("the server returned no personal-token inventory page")
 				}
-				return resp.MyUserApiKeysPage.Items, resp.MyUserApiKeysPage.Total, resp.MyUserApiKeysPage.HasMore, nil
+				p := resp.MyUserApiKeysPage
+				return api.CursorPage[*tokenPageRow]{Items: p.Items, HasMore: p.HasMore, Next: p.NextCursor}, nil
 			}, func(row *tokenPageRow) *string {
 				if row == nil {
 					return nil

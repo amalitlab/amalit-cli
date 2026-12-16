@@ -30324,13 +30324,18 @@ func (v *AppKeyScopesFieldsScopesAppKeyScope) GetGrantedBy() string { return v.G
 //
 // #2213 — one page of an App's live keys.
 type AppKeysMetadataAppKeysPageAppKeyPage struct {
-	HasMore bool                       `json:"hasMore"`
-	Total   int                        `json:"total"`
-	Items   []*AppKeysMetadataRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                    `json:"nextCursor"`
+	Total      int                        `json:"total"`
+	Items      []*AppKeysMetadataRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysMetadataAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysMetadataAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysMetadataAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30343,13 +30348,18 @@ func (v *AppKeysMetadataAppKeysPageAppKeyPage) GetItems() []*AppKeysMetadataRows
 //
 // #2213 — one page of an App's live keys.
 type AppKeysMetadataInstructedAppKeysPageAppKeyPage struct {
-	HasMore bool                       `json:"hasMore"`
-	Total   int                        `json:"total"`
-	Items   []*AppKeysMetadataRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                    `json:"nextCursor"`
+	Total      int                        `json:"total"`
+	Items      []*AppKeysMetadataRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysMetadataInstructedAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataInstructedAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysMetadataInstructedAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysMetadataInstructedAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysMetadataInstructedAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysMetadataInstructedAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30432,13 +30442,18 @@ func (v *AppKeysMetadataRows1595) GetRevokedAt() *string { return v.RevokedAt }
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesAppKeysPageAppKeyPage struct {
-	HasMore bool                     `json:"hasMore"`
-	Total   int                      `json:"total"`
-	Items   []*AppKeysScopesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                  `json:"nextCursor"`
+	Total      int                      `json:"total"`
+	Items      []*AppKeysScopesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysScopesAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30451,13 +30466,18 @@ func (v *AppKeysScopesAppKeysPageAppKeyPage) GetItems() []*AppKeysScopesRows1595
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesHostUsesAppKeysPageAppKeyPage struct {
-	HasMore bool                             `json:"hasMore"`
-	Total   int                              `json:"total"`
-	Items   []*AppKeysScopesHostUsesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                          `json:"nextCursor"`
+	Total      int                              `json:"total"`
+	Items      []*AppKeysScopesHostUsesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesHostUsesAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesHostUsesAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysScopesHostUsesAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30472,13 +30492,20 @@ func (v *AppKeysScopesHostUsesAppKeysPageAppKeyPage) GetItems() []*AppKeysScopes
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage struct {
-	HasMore bool                             `json:"hasMore"`
-	Total   int                              `json:"total"`
-	Items   []*AppKeysScopesHostUsesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                          `json:"nextCursor"`
+	Total      int                              `json:"total"`
+	Items      []*AppKeysScopesHostUsesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage) GetNextCursor() *string {
+	return v.NextCursor
+}
 
 // GetTotal returns AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesInstructedAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -30667,13 +30694,18 @@ func (v *AppKeysScopesHostUsesRows1595ScopesAppKeyScope) GetGrantedBy() string {
 //
 // #2213 — one page of an App's live keys.
 type AppKeysScopesInstructedAppKeysPageAppKeyPage struct {
-	HasMore bool                     `json:"hasMore"`
-	Total   int                      `json:"total"`
-	Items   []*AppKeysScopesRows1595 `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                  `json:"nextCursor"`
+	Total      int                      `json:"total"`
+	Items      []*AppKeysScopesRows1595 `json:"items"`
 }
 
 // GetHasMore returns AppKeysScopesInstructedAppKeysPageAppKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesInstructedAppKeysPageAppKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AppKeysScopesInstructedAppKeysPageAppKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesInstructedAppKeysPageAppKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns AppKeysScopesInstructedAppKeysPageAppKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesInstructedAppKeysPageAppKeyPage) GetTotal() int { return v.Total }
@@ -83023,13 +83055,18 @@ func (v *MySecretReadClientsResponse) GetMySecretReadClients() []*MySecretReadCl
 //
 // #2213 — one page of the caller's own user API keys.
 type MyUserApiKeysMyUserApiKeysPageUserApiKeyPage struct {
-	HasMore bool                                                           `json:"hasMore"`
-	Total   int                                                            `json:"total"`
-	Items   []*MyUserApiKeysMyUserApiKeysPageUserApiKeyPageItemsUserApiKey `json:"items"`
+	HasMore bool `json:"hasMore"`
+	// #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+	NextCursor *string                                                        `json:"nextCursor"`
+	Total      int                                                            `json:"total"`
+	Items      []*MyUserApiKeysMyUserApiKeysPageUserApiKeyPageItemsUserApiKey `json:"items"`
 }
 
 // GetHasMore returns MyUserApiKeysMyUserApiKeysPageUserApiKeyPage.HasMore, and is useful for accessing the field via an interface.
 func (v *MyUserApiKeysMyUserApiKeysPageUserApiKeyPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns MyUserApiKeysMyUserApiKeysPageUserApiKeyPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *MyUserApiKeysMyUserApiKeysPageUserApiKeyPage) GetNextCursor() *string { return v.NextCursor }
 
 // GetTotal returns MyUserApiKeysMyUserApiKeysPageUserApiKeyPage.Total, and is useful for accessing the field via an interface.
 func (v *MyUserApiKeysMyUserApiKeysPageUserApiKeyPage) GetTotal() int { return v.Total }
@@ -153278,9 +153315,9 @@ func (v *__AppAgentRosterInput) GetAppRef() string { return v.AppRef }
 
 // __AppKeysMetadataInput is used internally by genqlient
 type __AppKeysMetadataInput struct {
-	AppRef string `json:"appRef"`
-	Limit  int    `json:"limit"`
-	Offset int    `json:"offset"`
+	AppRef string  `json:"appRef"`
+	Limit  int     `json:"limit"`
+	After  *string `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysMetadataInput.AppRef, and is useful for accessing the field via an interface.
@@ -153289,15 +153326,15 @@ func (v *__AppKeysMetadataInput) GetAppRef() string { return v.AppRef }
 // GetLimit returns __AppKeysMetadataInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysMetadataInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysMetadataInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysMetadataInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysMetadataInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysMetadataInput) GetAfter() *string { return v.After }
 
 // __AppKeysMetadataInstructedInput is used internally by genqlient
 type __AppKeysMetadataInstructedInput struct {
 	AppRef      string               `json:"appRef"`
 	Instruction *ActInstructionInput `json:"instruction,omitempty"`
 	Limit       int                  `json:"limit"`
-	Offset      int                  `json:"offset"`
+	After       *string              `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysMetadataInstructedInput.AppRef, and is useful for accessing the field via an interface.
@@ -153311,15 +153348,15 @@ func (v *__AppKeysMetadataInstructedInput) GetInstruction() *ActInstructionInput
 // GetLimit returns __AppKeysMetadataInstructedInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysMetadataInstructedInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysMetadataInstructedInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysMetadataInstructedInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysMetadataInstructedInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysMetadataInstructedInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesHostUsesInput is used internally by genqlient
 type __AppKeysScopesHostUsesInput struct {
-	AppRef    string `json:"appRef"`
-	UsesLimit int    `json:"usesLimit"`
-	Limit     int    `json:"limit"`
-	Offset    int    `json:"offset"`
+	AppRef    string  `json:"appRef"`
+	UsesLimit int     `json:"usesLimit"`
+	Limit     int     `json:"limit"`
+	After     *string `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesHostUsesInput.AppRef, and is useful for accessing the field via an interface.
@@ -153331,8 +153368,8 @@ func (v *__AppKeysScopesHostUsesInput) GetUsesLimit() int { return v.UsesLimit }
 // GetLimit returns __AppKeysScopesHostUsesInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesHostUsesInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesHostUsesInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesHostUsesInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesHostUsesInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesHostUsesInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesHostUsesInstructedInput is used internally by genqlient
 type __AppKeysScopesHostUsesInstructedInput struct {
@@ -153340,7 +153377,7 @@ type __AppKeysScopesHostUsesInstructedInput struct {
 	UsesLimit   int                  `json:"usesLimit"`
 	Instruction *ActInstructionInput `json:"instruction,omitempty"`
 	Limit       int                  `json:"limit"`
-	Offset      int                  `json:"offset"`
+	After       *string              `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesHostUsesInstructedInput.AppRef, and is useful for accessing the field via an interface.
@@ -153357,14 +153394,14 @@ func (v *__AppKeysScopesHostUsesInstructedInput) GetInstruction() *ActInstructio
 // GetLimit returns __AppKeysScopesHostUsesInstructedInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesHostUsesInstructedInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesHostUsesInstructedInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesHostUsesInstructedInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesHostUsesInstructedInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesHostUsesInstructedInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesInput is used internally by genqlient
 type __AppKeysScopesInput struct {
-	AppRef string `json:"appRef"`
-	Limit  int    `json:"limit"`
-	Offset int    `json:"offset"`
+	AppRef string  `json:"appRef"`
+	Limit  int     `json:"limit"`
+	After  *string `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesInput.AppRef, and is useful for accessing the field via an interface.
@@ -153373,15 +153410,15 @@ func (v *__AppKeysScopesInput) GetAppRef() string { return v.AppRef }
 // GetLimit returns __AppKeysScopesInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesInput) GetAfter() *string { return v.After }
 
 // __AppKeysScopesInstructedInput is used internally by genqlient
 type __AppKeysScopesInstructedInput struct {
 	AppRef      string               `json:"appRef"`
 	Instruction *ActInstructionInput `json:"instruction,omitempty"`
 	Limit       int                  `json:"limit"`
-	Offset      int                  `json:"offset"`
+	After       *string              `json:"after,omitempty"`
 }
 
 // GetAppRef returns __AppKeysScopesInstructedInput.AppRef, and is useful for accessing the field via an interface.
@@ -153393,8 +153430,8 @@ func (v *__AppKeysScopesInstructedInput) GetInstruction() *ActInstructionInput {
 // GetLimit returns __AppKeysScopesInstructedInput.Limit, and is useful for accessing the field via an interface.
 func (v *__AppKeysScopesInstructedInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __AppKeysScopesInstructedInput.Offset, and is useful for accessing the field via an interface.
-func (v *__AppKeysScopesInstructedInput) GetOffset() int { return v.Offset }
+// GetAfter returns __AppKeysScopesInstructedInput.After, and is useful for accessing the field via an interface.
+func (v *__AppKeysScopesInstructedInput) GetAfter() *string { return v.After }
 
 // __AppMemberRolesInput is used internally by genqlient
 type __AppMemberRolesInput struct {
@@ -159932,16 +159969,16 @@ func (v *__MySecretReadClientsInput) GetOffset() *int { return v.Offset }
 
 // __MyUserApiKeysInput is used internally by genqlient
 type __MyUserApiKeysInput struct {
-	Limit         int   `json:"limit"`
-	Offset        int   `json:"offset"`
-	IncludeHidden *bool `json:"includeHidden,omitempty"`
+	Limit         int     `json:"limit"`
+	After         *string `json:"after,omitempty"`
+	IncludeHidden *bool   `json:"includeHidden,omitempty"`
 }
 
 // GetLimit returns __MyUserApiKeysInput.Limit, and is useful for accessing the field via an interface.
 func (v *__MyUserApiKeysInput) GetLimit() int { return v.Limit }
 
-// GetOffset returns __MyUserApiKeysInput.Offset, and is useful for accessing the field via an interface.
-func (v *__MyUserApiKeysInput) GetOffset() int { return v.Offset }
+// GetAfter returns __MyUserApiKeysInput.After, and is useful for accessing the field via an interface.
+func (v *__MyUserApiKeysInput) GetAfter() *string { return v.After }
 
 // GetIncludeHidden returns __MyUserApiKeysInput.IncludeHidden, and is useful for accessing the field via an interface.
 func (v *__MyUserApiKeysInput) GetIncludeHidden() *bool { return v.IncludeHidden }
@@ -178419,9 +178456,10 @@ func AppKeyScopeCatalogue(
 
 // The query executed by AppKeysMetadata.
 const AppKeysMetadata_Operation = `
-query AppKeysMetadata ($appRef: ID!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysMetadata ($appRef: ID!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178442,7 +178480,7 @@ func AppKeysMetadata(
 	client_ graphql.Client,
 	appRef string,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysMetadataResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysMetadata",
@@ -178450,7 +178488,7 @@ func AppKeysMetadata(
 		Variables: &__AppKeysMetadataInput{
 			AppRef: appRef,
 			Limit:  limit,
-			Offset: offset,
+			After:  after,
 		},
 	}
 
@@ -178468,9 +178506,10 @@ func AppKeysMetadata(
 
 // The query executed by AppKeysMetadataInstructed.
 const AppKeysMetadataInstructed_Operation = `
-query AppKeysMetadataInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysMetadataInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178491,7 +178530,7 @@ func AppKeysMetadataInstructed(
 	appRef string,
 	instruction *ActInstructionInput,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysMetadataInstructedResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysMetadataInstructed",
@@ -178500,7 +178539,7 @@ func AppKeysMetadataInstructed(
 			AppRef:      appRef,
 			Instruction: instruction,
 			Limit:       limit,
-			Offset:      offset,
+			After:       after,
 		},
 	}
 
@@ -178518,9 +178557,10 @@ func AppKeysMetadataInstructed(
 
 // The query executed by AppKeysScopes.
 const AppKeysScopes_Operation = `
-query AppKeysScopes ($appRef: ID!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysScopes ($appRef: ID!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178548,7 +178588,7 @@ func AppKeysScopes(
 	client_ graphql.Client,
 	appRef string,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopes",
@@ -178556,7 +178596,7 @@ func AppKeysScopes(
 		Variables: &__AppKeysScopesInput{
 			AppRef: appRef,
 			Limit:  limit,
-			Offset: offset,
+			After:  after,
 		},
 	}
 
@@ -178574,9 +178614,10 @@ func AppKeysScopes(
 
 // The query executed by AppKeysScopesHostUses.
 const AppKeysScopesHostUses_Operation = `
-query AppKeysScopesHostUses ($appRef: ID!, $usesLimit: Int!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysScopesHostUses ($appRef: ID!, $usesLimit: Int!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178617,7 +178658,7 @@ func AppKeysScopesHostUses(
 	appRef string,
 	usesLimit int,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesHostUsesResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopesHostUses",
@@ -178626,7 +178667,7 @@ func AppKeysScopesHostUses(
 			AppRef:    appRef,
 			UsesLimit: usesLimit,
 			Limit:     limit,
-			Offset:    offset,
+			After:     after,
 		},
 	}
 
@@ -178644,9 +178685,10 @@ func AppKeysScopesHostUses(
 
 // The query executed by AppKeysScopesHostUsesInstructed.
 const AppKeysScopesHostUsesInstructed_Operation = `
-query AppKeysScopesHostUsesInstructed ($appRef: ID!, $usesLimit: Int!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysScopesHostUsesInstructed ($appRef: ID!, $usesLimit: Int!, $instruction: ActInstructionInput!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178685,7 +178727,7 @@ func AppKeysScopesHostUsesInstructed(
 	usesLimit int,
 	instruction *ActInstructionInput,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesHostUsesInstructedResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopesHostUsesInstructed",
@@ -178695,7 +178737,7 @@ func AppKeysScopesHostUsesInstructed(
 			UsesLimit:   usesLimit,
 			Instruction: instruction,
 			Limit:       limit,
-			Offset:      offset,
+			After:       after,
 		},
 	}
 
@@ -178713,9 +178755,10 @@ func AppKeysScopesHostUsesInstructed(
 
 // The query executed by AppKeysScopesInstructed.
 const AppKeysScopesInstructed_Operation = `
-query AppKeysScopesInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysScopesInstructed ($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $after: String) {
+	appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			id
@@ -178741,7 +178784,7 @@ func AppKeysScopesInstructed(
 	appRef string,
 	instruction *ActInstructionInput,
 	limit int,
-	offset int,
+	after *string,
 ) (data_ *AppKeysScopesInstructedResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AppKeysScopesInstructed",
@@ -178750,7 +178793,7 @@ func AppKeysScopesInstructed(
 			AppRef:      appRef,
 			Instruction: instruction,
 			Limit:       limit,
-			Offset:      offset,
+			After:       after,
 		},
 	}
 
@@ -200287,9 +200330,10 @@ func MySecretReadClients(
 
 // The query executed by MyUserApiKeys.
 const MyUserApiKeys_Operation = `
-query MyUserApiKeys ($limit: Int!, $offset: Int!, $includeHidden: Boolean) {
-	myUserApiKeysPage(includeHidden: $includeHidden, limit: $limit, offset: $offset) {
+query MyUserApiKeys ($limit: Int!, $after: String, $includeHidden: Boolean) {
+	myUserApiKeysPage(includeHidden: $includeHidden, limit: $limit, after: $after) {
 		hasMore
+		nextCursor
 		total
 		items {
 			... UserApiKeyFields
@@ -200314,7 +200358,7 @@ func MyUserApiKeys(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	limit int,
-	offset int,
+	after *string,
 	includeHidden *bool,
 ) (data_ *MyUserApiKeysResponse, err_ error) {
 	req_ := &graphql.Request{
@@ -200322,7 +200366,7 @@ func MyUserApiKeys(
 		Query:  MyUserApiKeys_Operation,
 		Variables: &__MyUserApiKeysInput{
 			Limit:         limit,
-			Offset:        offset,
+			After:         after,
 			IncludeHidden: includeHidden,
 		},
 	}

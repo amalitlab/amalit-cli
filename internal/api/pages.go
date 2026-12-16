@@ -105,3 +105,62 @@ func CollectHasMore[T any](fetch func(offset int) ([]T, int, bool, error), ident
 		offset += len(items)
 	}
 }
+
+// CursorPage is one page of a cursor-paged inventory (cor:api:120:05): the
+// rows, the page's own hasMore, and the opaque cursor that continues after the
+// last row (nil exactly at the end).
+type CursorPage[T any] struct {
+	Items   []T
+	HasMore bool
+	Next    *string
+}
+
+// CollectCursor reads a complete inventory by following nextCursor (cli#3985).
+// The cursor continues after the last row the caller saw, so a row created,
+// revoked or hidden between two pages neither skips nor repeats one, and total
+// is allowed to move: it is not checked. The two end signals must agree: a page
+// that says hasMore without a cursor, or a cursor without hasMore, is a
+// protocol error, never a short or an endless inventory. A repeated cursor, a
+// repeated identity and an empty page that claims more are refused too; rows
+// are never silently deduplicated, since that could hide a missing credential.
+// A nil identity lets the caller keep its own nullable-row handling. fetch gets
+// nil for the first page. Nothing partial is returned on failure.
+func CollectCursor[T any](fetch func(after *string) (CursorPage[T], error), identity func(T) *string) ([]T, error) {
+	rows := []T{}
+	seenIDs := map[string]struct{}{}
+	seenCursors := map[string]struct{}{}
+	var after *string
+	for {
+		page, err := fetch(after)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range page.Items {
+			id := identity(item)
+			if id == nil {
+				continue
+			}
+			if _, exists := seenIDs[*id]; exists {
+				return nil, fmt.Errorf("the server returned a row twice (repeated ID); retry the command (no partial inventory)")
+			}
+			seenIDs[*id] = struct{}{}
+		}
+		rows = append(rows, page.Items...)
+		hasCursor := page.Next != nil
+		switch {
+		case !page.HasMore && !hasCursor:
+			return rows, nil
+		case page.HasMore && !hasCursor:
+			return nil, fmt.Errorf("the server said more rows remain but gave no cursor")
+		case !page.HasMore:
+			return nil, fmt.Errorf("the server gave a cursor but said no rows remain")
+		case len(page.Items) == 0:
+			return nil, fmt.Errorf("the server returned an empty inventory page with hasMore=true")
+		}
+		if _, repeated := seenCursors[*page.Next]; repeated {
+			return nil, fmt.Errorf("the server returned a cursor already used; the list is not advancing")
+		}
+		seenCursors[*page.Next] = struct{}{}
+		after = page.Next
+	}
+}
