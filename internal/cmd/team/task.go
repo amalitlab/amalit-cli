@@ -58,7 +58,8 @@ not yet started), STARTED, then FINISHED or CANCELLED, which are end states.
 Who may do what, from which status:
   start                     PENDING with an assignee, not blocked   the assignee
   progress, finish          STARTED                                 the assignee
-  set-waiting, clear-waiting  STARTED                               the assignee or an assigner
+  set-waiting               STARTED                                 the assignee or an assigner
+  clear-waiting             STARTED                                 the assignee or an assigner
   create --parent           (a new child task)                      the parent's assignee
   assign                    PENDING or BACKLOG with no assignee     an assigner
   reassign                  any open task with an assignee          an assigner

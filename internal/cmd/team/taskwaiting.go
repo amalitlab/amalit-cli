@@ -16,6 +16,7 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/api"
 	"github.com/hadron-memory/hadron-cli/internal/api/gen"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 	"github.com/hadron-memory/hadron-cli/internal/output"
 )
 
@@ -42,7 +43,8 @@ and the end.
 
 The mark ends at --until, on ` + "`task clear-waiting`" + `, or when the task finishes, is
 cancelled, is handed back or is reassigned. Without --until the server ends it
-at the App's limit (` + "`team stall-schedule get`" + `). The server judges the reason,
+at the App's limit (` + "`team stall-schedule get`" + `). The server judges the reason
+(an empty one is sent, and is the server's to refuse),
 the end time and who may: the assignee, or whoever may assign the task
 (TASK_NOT_OWNER, exit 8, for anyone else). A task not yet started is refused
 (exit 5).
@@ -125,7 +127,9 @@ func runTaskWaiting(cmd *cobra.Command, f *cmdutil.Factory, args []string, key s
 		return mapTaskError(err)
 	}
 	if fields == nil {
-		return nullMutationResult(key, "task", "check `team task get`")
+		// No read shows the mark, so the way to a known state is to send the
+		// write again: a set renews the mark, a clear with none changes nothing.
+		return exitcode.Newf(exitcode.Error, "the server answered %s with no task and no error, so the outcome is unknown: run the command again (a set renews the mark, a clear of no mark changes nothing)", key)
 	}
 	task, err := taskDTOFromWrite(*fields)
 	if err != nil {
@@ -133,8 +137,14 @@ func runTaskWaiting(cmd *cobra.Command, f *cmdutil.Factory, args []string, key s
 	}
 	dto := taskWaitingDTO{taskDTO: task, WaitingReason: reason, WaitingUntil: until, Warnings: taskWarningsFor(sink, key)}
 	if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-		if dto.WaitingUntil == nil {
+		if key == "clearAgentTaskWaiting" && dto.WaitingUntil == nil {
 			_, err := fmt.Fprintf(w, "✓ task %s has no waiting mark (%s)\n", taskRef(task.Handle, task.ID), task.Status)
+			return err
+		}
+		if dto.WaitingUntil == nil {
+			// Never claim "no mark" after a set, or "cleared" after a clear
+			// that came back with one.
+			_, err := fmt.Fprintf(w, "✓ task %s was marked as waiting (%s), but the server returned no end time\n", taskRef(task.Handle, task.ID), task.Status)
 			return err
 		}
 		why := ""

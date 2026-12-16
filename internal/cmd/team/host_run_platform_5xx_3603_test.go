@@ -84,14 +84,14 @@ func TestStallLadderDoesNotFallBackOnA5xx3603(t *testing.T) {
 		if tc.wantLegacy {
 			wantCalls = 1
 		}
-		_, err := stallLadder(
+		got, err := stallLadder(
 			func() (stallAnswer, error) { return stallAnswer{}, raw },
 			func() (stallAnswer, error) { t.Fatal("the skew names another field"); return stallAnswer{}, nil },
-			func() (stallAnswer, error) { legacyCalls++; return stallAnswer{}, nil },
+			func() (stallAnswer, error) { legacyCalls++; return stallAnswer{relaunch: &legacyCalls}, nil },
 			false, false,
 			func(e error) error { return e },
 		)
-		usedLegacy := legacyCalls > 0
+		usedLegacy := got.relaunch != nil
 		if usedLegacy != tc.wantLegacy || legacyCalls != wantCalls {
 			t.Errorf("%d: legacy used = %v (calls %d), want %v", tc.status, usedLegacy, legacyCalls, tc.wantLegacy)
 		}

@@ -314,3 +314,84 @@ func TestTaskListProjectQualifiesHandle3916(t *testing.T) {
 		t.Fatalf("projectRef %v", got)
 	}
 }
+
+// The --instruction ladder has the same three rungs.
+func TestStallScheduleWaitingMaxInstructedOlderServer3916(t *testing.T) {
+	old := strings.Replace(stallScheduleJSON, `"waitingMaxMinutes":1440,`, "", 1)
+	r := stallResponses()
+	r["TeamStallScheduleSetInstructedRelaunch"] = waitingSkew3916
+	r["TeamStallScheduleSetInstructedNoWaiting"] = `{"data":{"setAgentTaskStallSchedule":` + old + `}}`
+	argv := []string{"team", "stall-schedule", "set", "--instruction", "live-chat:opaque", "--json"}
+	calls, out, err := runTeamTask(t, r, append(argv, "--relaunch-alarm-minutes", "5")...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitingCall3916(t, calls, "TeamStallScheduleSetInstructedNoWaiting")
+	if got := jsonObject3916(t, out); got["waitingMaxMinutes"] != nil || got["relaunchAlarmMinutes"] != 60.0 {
+		t.Fatalf("output %s", out)
+	}
+	calls, _, err = runTeamTask(t, r, append(argv, "--waiting-max-minutes", "600")...)
+	if err == nil || exitCodeFor(err) != exitcode.Unavailable {
+		t.Fatalf("want an unavailable refusal, got %v", err)
+	}
+	for _, c := range *calls {
+		if strings.HasSuffix(c.Op, "NoWaiting") {
+			t.Fatalf("retried: %s", c.Op)
+		}
+	}
+}
+
+// A server with neither field rejects both at once: straight to the plain document.
+func TestStallScheduleServerWithNeitherField3916(t *testing.T) {
+	plain := strings.Replace(stallScheduleJSON, `"relaunchAlarmMinutes":60,"waitingMaxMinutes":1440,`, "", 1)
+	r := stallResponses()
+	r["TeamStallScheduleRelaunch"] = `{"errors":[` +
+		`{"message":"Cannot query field \"relaunchAlarmMinutes\" on type \"AgentTaskStallSchedule\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},` +
+		`{"message":"Cannot query field \"waitingMaxMinutes\" on type \"AgentTaskStallSchedule\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	r["TeamStallSchedule"] = `{"data":{"agentTaskStallSchedule":` + plain + `}}`
+	_, out, err := runTeamTask(t, r, "team", "stall-schedule", "get", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := jsonObject3916(t, out); got["waitingMaxMinutes"] != nil || got["relaunchAlarmMinutes"] != nil {
+		t.Fatalf("output %s", out)
+	}
+}
+
+func TestTaskWaitingOlderServer3916(t *testing.T) {
+	r := taskResponses()
+	r["AgentTaskSetWaiting"] = `{"errors":[{"message":"Cannot query field \"setAgentTaskWaiting\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	_, _, err := runTeamTask(t, r, "team", "task", "set-waiting", "task2", "--reason", "r")
+	if err == nil || exitCodeFor(err) != exitcode.Usage {
+		t.Fatalf("want exit 2, got %d %v", exitCodeFor(err), err)
+	}
+}
+
+func TestTaskSetWaitingReceiptWithoutEnd3916(t *testing.T) {
+	r := waitingResponses3916()
+	r["AgentTaskSetWaiting"] = `{"data":{"setAgentTaskWaiting":` + waitingTask3916(`"waitingReason":null,"waitingUntil":null`) + `}}`
+	_, out, err := runTeamTask(t, r, "team", "task", "set-waiting", "task2", "--reason", "r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "no waiting mark") || !strings.Contains(out, "no end time") {
+		t.Fatalf("receipt %q", out)
+	}
+}
+
+// --after (#3986) composes with --project: the cursor is sent, never with an offset.
+func TestTaskListProjectCursor3916(t *testing.T) {
+	r := taskResponses()
+	r["AgentTaskListProject"] = `{"data":{"agentTasksPage":{"items":[` + startedExternalIDTaskJSON + `],"total":2,"hasMore":true,"nextCursor":"c2"}}}`
+	calls, out, err := runTeamTask(t, r, "team", "task", "list", "--project", "task1", "--after", "c1", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := waitingCall3916(t, calls, "AgentTaskListProject")
+	if _, offset := c.Vars["offset"]; offset || c.Vars["after"] != "c1" {
+		t.Fatalf("variables %v", c.Vars)
+	}
+	if got := jsonObject3916(t, out); got["nextCursor"] != "c2" {
+		t.Fatalf("output %s", out)
+	}
+}

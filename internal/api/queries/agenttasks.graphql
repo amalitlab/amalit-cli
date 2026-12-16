@@ -1157,6 +1157,8 @@ query AgentTaskListCreator(
 query AgentTaskListProject(
   $appRef: ID!
   # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
   $unresolvedFindings: Boolean
   # @genqlient(omitempty: true)
   $assignee: AgentTaskPartyInput
@@ -1212,6 +1214,7 @@ query AgentTaskListProject(
 ) {
   agentTasksPage(
     appRef: $appRef
+    after: $after
     creator: $creator
     projectRef: $projectRef
     unresolvedFindings: $unresolvedFindings
@@ -1244,6 +1247,7 @@ query AgentTaskListProject(
     }
     total
     hasMore
+    nextCursor
   }
 }
 
@@ -1441,8 +1445,9 @@ mutation AgentTaskClearWaiting($taskRef: ID!) {
   }
 }
 
-# cli#3916: the newest stall-schedule documents. The Relaunch and plain ones
-# serve older servers.
+# cli#3916: the stall-schedule ladder is Relaunch (the newest, which also reads
+# waitingMaxMinutes), then NoWaiting (below, for a server without that field),
+# then the plain documents (for a server without relaunchAlarmMinutes).
 query TeamStallScheduleNoWaiting($appRef: ID!) {
   agentTaskStallSchedule(appRef: $appRef) {
     ...AgentTaskStallScheduleFields

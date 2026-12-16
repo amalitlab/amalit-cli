@@ -38,6 +38,11 @@ func captureGraphQL(t *testing.T, responses map[string]string) (*httptest.Server
 			Variables     json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok }); old {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		body.OperationName = legacyChatReadOperation(body.OperationName)
 		var reshape func(string) string
 		body.OperationName = edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
@@ -103,6 +108,11 @@ func captureGraphQLFunc(t *testing.T, respond func(op string) string) (*httptest
 			Variables     json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, nil); old {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		body.OperationName = legacyChatReadOperation(body.OperationName)
 		var reshape func(string) string
 		body.OperationName = edgeMarkedAsPlain(body.OperationName, nil)
