@@ -76,9 +76,9 @@ from ` + "`hadron team --help`" + ` alone.
        The named identity. The server resolves the agent (--role picks the
        single installed agent with that persona role; --agent names one
        directly), takes the name, binds the template, and provisions the
-       worker's working memory. --name is REQUIRED: the name is PERMANENT
-       per App, so it is chosen rather than derived —
-       preview the irreversible part first with worker cast --dry-run.
+       worker's working memory. --name is REQUIRED: its binding to this
+       worker is PERMANENT in the App, so it is chosen rather than derived —
+       preview it first with worker cast --dry-run.
 
   5. hadron team session start --as <worker>
        Binds this worktree. The session is App-bound through the worker,

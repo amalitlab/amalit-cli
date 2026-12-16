@@ -60,9 +60,9 @@ func TestMemoryMemberAddRejectsBadRole(t *testing.T) {
 
 func TestMemoryMemberLs(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"MemoryMembers": `{"data":{"memory":{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","members":[
-			{"role":"owner","createdAt":"2026-06-19T00:00:00Z","user":` + memUserJSON + `}
-		]}}}`,
+		"MemoryMemberList": `{"data":{"memoryMembers":{"items":[
+			{"role":"owner","user":` + memUserJSON + `}
+		],"total":1,"hasMore":false}}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)

@@ -30966,7 +30966,7 @@ type AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemory struct 
 	MemoryUrn string      `json:"memoryUrn"`
 	Name      string      `json:"name"`
 	Class     MemoryClass `json:"class"`
-	// Every reason this memory is in scope. Never empty. Ordered by kind (AGENT_SYSTEM, AGENT_LINK, INHERITED_BASE, TEAM_SPACE, APP_MEMORY), then by agent install order.
+	// Every reason this memory is in scope. Never empty. Ordered by kind (AGENT_SYSTEM, AGENT_LINK, INHERITED_BASE, TEAM_SPACE, APP_MEMORY, ATTACHED), then by agent install order.
 	Sources []*AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemorySourcesAppMemorySource `json:"sources"`
 	// Advisory: whether this caller, in this request's context, may create a node
 	// in this memory (the createNode gate). Memory-level only: it never makes an
@@ -31014,7 +31014,7 @@ func (v *AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemory) Ge
 // #2190: one reason a memory is in an App's scope.
 type AppMemoryScopeAppMemoryScopeAppScopedMemoryPageItemsAppScopedMemorySourcesAppMemorySource struct {
 	Kind AppMemorySourceKind `json:"kind"`
-	// The installed or base Agent, for AGENT_SYSTEM, AGENT_LINK and INHERITED_BASE; null for TEAM_SPACE and APP_MEMORY. An id only: when it does not resolve to an Agent this caller may read, show the source kind without a name.
+	// The installed or base Agent, for AGENT_SYSTEM, AGENT_LINK and INHERITED_BASE; null for TEAM_SPACE, APP_MEMORY and ATTACHED. An id only: when it does not resolve to an Agent this caller may read, show the source kind without a name.
 	AgentId *string `json:"agentId"`
 }
 
@@ -31057,6 +31057,8 @@ const (
 	AppMemorySourceKindAgentSystem AppMemorySourceKind = "AGENT_SYSTEM"
 	// A free-standing app memory of this App, the kind createAppMemory makes: app-class, no Agent links it, not the team space. Listed for App participants only, never for an org reader who is not one (hrn:node:hadronmemory.com:specs:cor:dmo:050:17, hadron-server#2861).
 	AppMemorySourceKindAppMemory AppMemorySourceKind = "APP_MEMORY"
+	// A memory attached to this App (attachMemoryToApp), listed only for a caller who can read that memory in their own right: anyone else gets no row, no count and none of its nodes. A memory that is in scope for two reasons stays one row with both sources, and one attached by two people has one ATTACHED source. An attachment that does not count now (attacher lost read, App uninstalled) is not listed, and neither is a personal or private memory attached to an organization's App (Proposed, not decided, in hrn:node:hadronmemory.com:specs:cor:dmo:050:17). A person's own knowledge memory they attached is listed. It gives no access (hrn:node:hadronmemory.com:specs:cor:dmo:050:17, hrn:node:hadronmemory.com:specs:cor:dmo:060:22, hadron-server#6563).
+	AppMemorySourceKindAttached AppMemorySourceKind = "ATTACHED"
 	// A base Agent's system memory, with nodes inherited by an installed Agent's system memory (hrn:node:hadronmemory.com:specs:cor:dmo:050:14).
 	AppMemorySourceKindInheritedBase AppMemorySourceKind = "INHERITED_BASE"
 	// The App's own team space, listed for App participants only.
@@ -31067,6 +31069,7 @@ var AllAppMemorySourceKind = []AppMemorySourceKind{
 	AppMemorySourceKindAgentLink,
 	AppMemorySourceKindAgentSystem,
 	AppMemorySourceKindAppMemory,
+	AppMemorySourceKindAttached,
 	AppMemorySourceKindInheritedBase,
 	AppMemorySourceKindTeamSpace,
 }
@@ -40597,7 +40600,13 @@ type ChatMessagesResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -62766,7 +62775,13 @@ type FindNodesResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -63048,7 +63063,13 @@ type FindNodesWithCommentSummaryResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -69485,7 +69506,12 @@ type GlobalSearchResponse struct {
 	// id lookup, a URN-shaped input matches URNs, anything else matches name + URN.
 	// Pass `fields` to force specific fields (overrides the sniff) and
 	// `entityTypes` to restrict the kinds searched. Every hit is access-scoped to
-	// the caller exactly as the per-kind queries are. Distinct from `findNodes`,
+	// the caller exactly as the per-kind queries are, except that a search which
+	// names no memory leaves out the PUBLIC memories (and their nodes) you have no
+	// tie to: your organization owns or subscribes to it, it reaches you through an
+	// App you take part in; a platform role is not a tie. A saved `scope` that
+	// lists a memory still searches it; direct reads are unchanged
+	// (hrn:node:hadronmemory.com:specs:cor:api:100:01). Distinct from `findNodes`,
 	// which is the node-only, vector-aware retrieval surface.
 	//
 	// orgRef (optional) narrows the org-anchored slices to a single organization:
@@ -81055,6 +81081,142 @@ type MemoryLocSegmentsTypesResponse struct {
 // GetMemoryLocSegments returns MemoryLocSegmentsTypesResponse.MemoryLocSegments, and is useful for accessing the field via an interface.
 func (v *MemoryLocSegmentsTypesResponse) GetMemoryLocSegments() *MemoryLocSegmentsTypesMemoryLocSegmentsLocSegmentsPage {
 	return v.MemoryLocSegments
+}
+
+// MemoryMemberListMemoryMembersMemoryMembersPage includes the requested fields of the GraphQL type MemoryMembersPage.
+// The GraphQL type's documentation follows.
+//
+// Paged envelope for memoryMembers (#6784): hasMore is whether rows remain past this page.
+type MemoryMemberListMemoryMembersMemoryMembersPage struct {
+	Items   []*MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember `json:"items"`
+	Total   int                                                                `json:"total"`
+	HasMore bool                                                               `json:"hasMore"`
+}
+
+// GetItems returns MemoryMemberListMemoryMembersMemoryMembersPage.Items, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPage) GetItems() []*MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember {
+	return v.Items
+}
+
+// GetTotal returns MemoryMemberListMemoryMembersMemoryMembersPage.Total, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns MemoryMemberListMemoryMembersMemoryMembersPage.HasMore, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPage) GetHasMore() bool { return v.HasMore }
+
+// MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember includes the requested fields of the GraphQL type MemoryMember.
+// The GraphQL type's documentation follows.
+//
+// 023-app-shape US4: symmetric team-membership row for group-class
+// memory. The "Company Brain" model — multiple users collaboratively
+// read/write a shared memory, governance by role, no single owner
+// on the Memory itself.
+type MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember struct {
+	Role MemoryMemberRole                                                     `json:"role"`
+	User *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser `json:"user"`
+}
+
+// GetRole returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember.Role, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember) GetRole() MemoryMemberRole {
+	return v.Role
+}
+
+// GetUser returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember.User, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember) GetUser() *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser {
+	return v.User
+}
+
+// MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser includes the requested fields of the GraphQL type User.
+type MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser struct {
+	MemUserFields `json:"-"`
+}
+
+// GetId returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Id, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetId() string {
+	return v.MemUserFields.Id
+}
+
+// GetName returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Name, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetName() *string {
+	return v.MemUserFields.Name
+}
+
+// GetEmail returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Email, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetEmail() *string {
+	return v.MemUserFields.Email
+}
+
+// GetHandle returns MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser.Handle, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) GetHandle() *string {
+	return v.MemUserFields.Handle
+}
+
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.MemUserFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser struct {
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Email *string `json:"email"`
+
+	Handle *string `json:"handle"`
+}
+
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) __premarshalJSON() (*__premarshalMemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser, error) {
+	var retval __premarshalMemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser
+
+	retval.Id = v.MemUserFields.Id
+	retval.Name = v.MemUserFields.Name
+	retval.Email = v.MemUserFields.Email
+	retval.Handle = v.MemUserFields.Handle
+	return &retval, nil
+}
+
+// MemoryMemberListResponse is returned by MemoryMemberList on success.
+type MemoryMemberListResponse struct {
+	// #6784 — a group memory's member list, paged (default 20, above 200 served as 200) in createdAt then userId order.
+	// The audience is exactly Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
+	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER.
+	// A missing, deleted or unreadable memory answers MEMORY_NOT_FOUND alike; a memory of another class the caller can
+	// open answers an empty page. MemoryMember.memory applies the memory's own gate, so it may be null for this caller.
+	MemoryMembers *MemoryMemberListMemoryMembersMemoryMembersPage `json:"memoryMembers"`
+}
+
+// GetMemoryMembers returns MemoryMemberListResponse.MemoryMembers, and is useful for accessing the field via an interface.
+func (v *MemoryMemberListResponse) GetMemoryMembers() *MemoryMemberListMemoryMembersMemoryMembersPage {
+	return v.MemoryMembers
 }
 
 // 023-app-shape US4: role on a MemoryMember row. Symmetric team
@@ -99535,6 +99697,536 @@ type RemoveOrgMemberResponse struct {
 // GetRemoveOrgMember returns RemoveOrgMemberResponse.RemoveOrgMember, and is useful for accessing the field via an interface.
 func (v *RemoveOrgMemberResponse) GetRemoveOrgMember() bool { return v.RemoveOrgMember }
 
+// RenameWorkerInstructedRenameWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type RenameWorkerInstructedRenameWorker struct {
+	WorkerFields `json:"-"`
+}
+
+// GetId returns RenameWorkerInstructedRenameWorker.Id, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetId() string { return v.WorkerFields.Id }
+
+// GetUrn returns RenameWorkerInstructedRenameWorker.Urn, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetUrn() *string { return v.WorkerFields.Urn }
+
+// GetPortalUrl returns RenameWorkerInstructedRenameWorker.PortalUrl, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetPortalUrl() *string { return v.WorkerFields.PortalUrl }
+
+// GetSlug returns RenameWorkerInstructedRenameWorker.Slug, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetSlug() string { return v.WorkerFields.Slug }
+
+// GetAppId returns RenameWorkerInstructedRenameWorker.AppId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetAppId() string { return v.WorkerFields.AppId }
+
+// GetAgentId returns RenameWorkerInstructedRenameWorker.AgentId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetAgentId() string { return v.WorkerFields.AgentId }
+
+// GetName returns RenameWorkerInstructedRenameWorker.Name, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetName() string { return v.WorkerFields.Name }
+
+// GetReportsTo returns RenameWorkerInstructedRenameWorker.ReportsTo, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
+	return v.WorkerFields.ReportsTo
+}
+
+// GetReportsToRetired returns RenameWorkerInstructedRenameWorker.ReportsToRetired, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetReportsToRetired() bool {
+	return v.WorkerFields.ReportsToRetired
+}
+
+// GetTeamPlacement returns RenameWorkerInstructedRenameWorker.TeamPlacement, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetTeamPlacement() *WorkerTeamPlacement {
+	return v.WorkerFields.TeamPlacement
+}
+
+// GetRole returns RenameWorkerInstructedRenameWorker.Role, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRole() *string { return v.WorkerFields.Role }
+
+// GetPrompt returns RenameWorkerInstructedRenameWorker.Prompt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetPrompt() *string { return v.WorkerFields.Prompt }
+
+// GetSignature returns RenameWorkerInstructedRenameWorker.Signature, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetSignature() *string { return v.WorkerFields.Signature }
+
+// GetTrailer returns RenameWorkerInstructedRenameWorker.Trailer, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetTrailer() *string { return v.WorkerFields.Trailer }
+
+// GetBootPromptRef returns RenameWorkerInstructedRenameWorker.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetBootPromptRef() *string {
+	return v.WorkerFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns RenameWorkerInstructedRenameWorker.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetBootPromptTargetDeleted() *bool {
+	return v.WorkerFields.BootPromptTargetDeleted
+}
+
+// GetRepos returns RenameWorkerInstructedRenameWorker.Repos, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRepos() []string { return v.WorkerFields.Repos }
+
+// GetMemoryId returns RenameWorkerInstructedRenameWorker.MemoryId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
+
+// GetFamily returns RenameWorkerInstructedRenameWorker.Family, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetFamily() *string { return v.WorkerFields.Family }
+
+// GetModel returns RenameWorkerInstructedRenameWorker.Model, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetModel() *string { return v.WorkerFields.Model }
+
+// GetHeldByUserId returns RenameWorkerInstructedRenameWorker.HeldByUserId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetHeldByUserId() *string {
+	return v.WorkerFields.HeldByUserId
+}
+
+// GetHeldAt returns RenameWorkerInstructedRenameWorker.HeldAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetHeldAt() *string { return v.WorkerFields.HeldAt }
+
+// GetHasLiveSession returns RenameWorkerInstructedRenameWorker.HasLiveSession, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetHasLiveSession() *bool {
+	return v.WorkerFields.HasLiveSession
+}
+
+// GetLastActiveAt returns RenameWorkerInstructedRenameWorker.LastActiveAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetLastActiveAt() *string {
+	return v.WorkerFields.LastActiveAt
+}
+
+// GetCheckStatus returns RenameWorkerInstructedRenameWorker.CheckStatus, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetCheckStatus() *WorkerFieldsCheckStatusWorkerCheckStatus {
+	return v.WorkerFields.CheckStatus
+}
+
+// GetRetiredAt returns RenameWorkerInstructedRenameWorker.RetiredAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRetiredAt() *string { return v.WorkerFields.RetiredAt }
+
+// GetRetiredBy returns RenameWorkerInstructedRenameWorker.RetiredBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetRetiredBy() *string { return v.WorkerFields.RetiredBy }
+
+// GetCreatedAt returns RenameWorkerInstructedRenameWorker.CreatedAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetCreatedAt() string { return v.WorkerFields.CreatedAt }
+
+// GetCreatedBy returns RenameWorkerInstructedRenameWorker.CreatedBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetCreatedBy() *string { return v.WorkerFields.CreatedBy }
+
+func (v *RenameWorkerInstructedRenameWorker) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RenameWorkerInstructedRenameWorker
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RenameWorkerInstructedRenameWorker = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.WorkerFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRenameWorkerInstructedRenameWorker struct {
+	Id string `json:"id"`
+
+	Urn *string `json:"urn"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	Slug string `json:"slug"`
+
+	AppId string `json:"appId"`
+
+	AgentId string `json:"agentId"`
+
+	Name string `json:"name"`
+
+	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
+
+	ReportsToRetired bool `json:"reportsToRetired"`
+
+	TeamPlacement *WorkerTeamPlacement `json:"teamPlacement"`
+
+	Role *string `json:"role"`
+
+	Prompt *string `json:"prompt"`
+
+	Signature *string `json:"signature"`
+
+	Trailer *string `json:"trailer"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	Repos []string `json:"repos"`
+
+	MemoryId *string `json:"memoryId"`
+
+	Family *string `json:"family"`
+
+	Model *string `json:"model"`
+
+	HeldByUserId *string `json:"heldByUserId"`
+
+	HeldAt *string `json:"heldAt"`
+
+	HasLiveSession *bool `json:"hasLiveSession"`
+
+	LastActiveAt *string `json:"lastActiveAt"`
+
+	CheckStatus *WorkerFieldsCheckStatusWorkerCheckStatus `json:"checkStatus"`
+
+	RetiredAt *string `json:"retiredAt"`
+
+	RetiredBy *string `json:"retiredBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	CreatedBy *string `json:"createdBy"`
+}
+
+func (v *RenameWorkerInstructedRenameWorker) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RenameWorkerInstructedRenameWorker) __premarshalJSON() (*__premarshalRenameWorkerInstructedRenameWorker, error) {
+	var retval __premarshalRenameWorkerInstructedRenameWorker
+
+	retval.Id = v.WorkerFields.Id
+	retval.Urn = v.WorkerFields.Urn
+	retval.PortalUrl = v.WorkerFields.PortalUrl
+	retval.Slug = v.WorkerFields.Slug
+	retval.AppId = v.WorkerFields.AppId
+	retval.AgentId = v.WorkerFields.AgentId
+	retval.Name = v.WorkerFields.Name
+	retval.ReportsTo = v.WorkerFields.ReportsTo
+	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
+	retval.TeamPlacement = v.WorkerFields.TeamPlacement
+	retval.Role = v.WorkerFields.Role
+	retval.Prompt = v.WorkerFields.Prompt
+	retval.Signature = v.WorkerFields.Signature
+	retval.Trailer = v.WorkerFields.Trailer
+	retval.BootPromptRef = v.WorkerFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
+	retval.Repos = v.WorkerFields.Repos
+	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.Family = v.WorkerFields.Family
+	retval.Model = v.WorkerFields.Model
+	retval.HeldByUserId = v.WorkerFields.HeldByUserId
+	retval.HeldAt = v.WorkerFields.HeldAt
+	retval.HasLiveSession = v.WorkerFields.HasLiveSession
+	retval.LastActiveAt = v.WorkerFields.LastActiveAt
+	retval.CheckStatus = v.WorkerFields.CheckStatus
+	retval.RetiredAt = v.WorkerFields.RetiredAt
+	retval.RetiredBy = v.WorkerFields.RetiredBy
+	retval.CreatedAt = v.WorkerFields.CreatedAt
+	retval.CreatedBy = v.WorkerFields.CreatedBy
+	return &retval, nil
+}
+
+// RenameWorkerInstructedResponse is returned by RenameWorkerInstructed on success.
+type RenameWorkerInstructedResponse struct {
+	// #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
+	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
+	// and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+	//
+	// The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
+	// WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+	//
+	// Who: whoever manages the App, as themselves, or their held worker with an instruction
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
+	// or a run is FORBIDDEN. One worker.renamed team event records each change; the name the worker already has changes nothing.
+	//
+	// Error codes (extensions.code), the cast's own for the name: WORKER_NAME_TAKEN, WORKER_NAME_CONFUSABLE,
+	// WORKER_NAME_REQUIRED (blank), WORKER_NAME_RESERVED, WORKER_NAME_RESERVED_TEAM_PREFIX (only while TEAM_TAGS_ENABLED);
+	// and WORKER_RETIRED, WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+	RenameWorker *RenameWorkerInstructedRenameWorker `json:"renameWorker"`
+}
+
+// GetRenameWorker returns RenameWorkerInstructedResponse.RenameWorker, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedResponse) GetRenameWorker() *RenameWorkerInstructedRenameWorker {
+	return v.RenameWorker
+}
+
+// RenameWorkerRenameWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type RenameWorkerRenameWorker struct {
+	WorkerFields `json:"-"`
+}
+
+// GetId returns RenameWorkerRenameWorker.Id, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetId() string { return v.WorkerFields.Id }
+
+// GetUrn returns RenameWorkerRenameWorker.Urn, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetUrn() *string { return v.WorkerFields.Urn }
+
+// GetPortalUrl returns RenameWorkerRenameWorker.PortalUrl, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetPortalUrl() *string { return v.WorkerFields.PortalUrl }
+
+// GetSlug returns RenameWorkerRenameWorker.Slug, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetSlug() string { return v.WorkerFields.Slug }
+
+// GetAppId returns RenameWorkerRenameWorker.AppId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetAppId() string { return v.WorkerFields.AppId }
+
+// GetAgentId returns RenameWorkerRenameWorker.AgentId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetAgentId() string { return v.WorkerFields.AgentId }
+
+// GetName returns RenameWorkerRenameWorker.Name, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetName() string { return v.WorkerFields.Name }
+
+// GetReportsTo returns RenameWorkerRenameWorker.ReportsTo, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
+	return v.WorkerFields.ReportsTo
+}
+
+// GetReportsToRetired returns RenameWorkerRenameWorker.ReportsToRetired, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetReportsToRetired() bool { return v.WorkerFields.ReportsToRetired }
+
+// GetTeamPlacement returns RenameWorkerRenameWorker.TeamPlacement, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetTeamPlacement() *WorkerTeamPlacement {
+	return v.WorkerFields.TeamPlacement
+}
+
+// GetRole returns RenameWorkerRenameWorker.Role, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRole() *string { return v.WorkerFields.Role }
+
+// GetPrompt returns RenameWorkerRenameWorker.Prompt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetPrompt() *string { return v.WorkerFields.Prompt }
+
+// GetSignature returns RenameWorkerRenameWorker.Signature, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetSignature() *string { return v.WorkerFields.Signature }
+
+// GetTrailer returns RenameWorkerRenameWorker.Trailer, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetTrailer() *string { return v.WorkerFields.Trailer }
+
+// GetBootPromptRef returns RenameWorkerRenameWorker.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetBootPromptRef() *string { return v.WorkerFields.BootPromptRef }
+
+// GetBootPromptTargetDeleted returns RenameWorkerRenameWorker.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetBootPromptTargetDeleted() *bool {
+	return v.WorkerFields.BootPromptTargetDeleted
+}
+
+// GetRepos returns RenameWorkerRenameWorker.Repos, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRepos() []string { return v.WorkerFields.Repos }
+
+// GetMemoryId returns RenameWorkerRenameWorker.MemoryId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
+
+// GetFamily returns RenameWorkerRenameWorker.Family, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetFamily() *string { return v.WorkerFields.Family }
+
+// GetModel returns RenameWorkerRenameWorker.Model, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetModel() *string { return v.WorkerFields.Model }
+
+// GetHeldByUserId returns RenameWorkerRenameWorker.HeldByUserId, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetHeldByUserId() *string { return v.WorkerFields.HeldByUserId }
+
+// GetHeldAt returns RenameWorkerRenameWorker.HeldAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetHeldAt() *string { return v.WorkerFields.HeldAt }
+
+// GetHasLiveSession returns RenameWorkerRenameWorker.HasLiveSession, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetHasLiveSession() *bool { return v.WorkerFields.HasLiveSession }
+
+// GetLastActiveAt returns RenameWorkerRenameWorker.LastActiveAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetLastActiveAt() *string { return v.WorkerFields.LastActiveAt }
+
+// GetCheckStatus returns RenameWorkerRenameWorker.CheckStatus, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetCheckStatus() *WorkerFieldsCheckStatusWorkerCheckStatus {
+	return v.WorkerFields.CheckStatus
+}
+
+// GetRetiredAt returns RenameWorkerRenameWorker.RetiredAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRetiredAt() *string { return v.WorkerFields.RetiredAt }
+
+// GetRetiredBy returns RenameWorkerRenameWorker.RetiredBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetRetiredBy() *string { return v.WorkerFields.RetiredBy }
+
+// GetCreatedAt returns RenameWorkerRenameWorker.CreatedAt, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetCreatedAt() string { return v.WorkerFields.CreatedAt }
+
+// GetCreatedBy returns RenameWorkerRenameWorker.CreatedBy, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetCreatedBy() *string { return v.WorkerFields.CreatedBy }
+
+func (v *RenameWorkerRenameWorker) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RenameWorkerRenameWorker
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RenameWorkerRenameWorker = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.WorkerFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRenameWorkerRenameWorker struct {
+	Id string `json:"id"`
+
+	Urn *string `json:"urn"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	Slug string `json:"slug"`
+
+	AppId string `json:"appId"`
+
+	AgentId string `json:"agentId"`
+
+	Name string `json:"name"`
+
+	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
+
+	ReportsToRetired bool `json:"reportsToRetired"`
+
+	TeamPlacement *WorkerTeamPlacement `json:"teamPlacement"`
+
+	Role *string `json:"role"`
+
+	Prompt *string `json:"prompt"`
+
+	Signature *string `json:"signature"`
+
+	Trailer *string `json:"trailer"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	Repos []string `json:"repos"`
+
+	MemoryId *string `json:"memoryId"`
+
+	Family *string `json:"family"`
+
+	Model *string `json:"model"`
+
+	HeldByUserId *string `json:"heldByUserId"`
+
+	HeldAt *string `json:"heldAt"`
+
+	HasLiveSession *bool `json:"hasLiveSession"`
+
+	LastActiveAt *string `json:"lastActiveAt"`
+
+	CheckStatus *WorkerFieldsCheckStatusWorkerCheckStatus `json:"checkStatus"`
+
+	RetiredAt *string `json:"retiredAt"`
+
+	RetiredBy *string `json:"retiredBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	CreatedBy *string `json:"createdBy"`
+}
+
+func (v *RenameWorkerRenameWorker) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RenameWorkerRenameWorker) __premarshalJSON() (*__premarshalRenameWorkerRenameWorker, error) {
+	var retval __premarshalRenameWorkerRenameWorker
+
+	retval.Id = v.WorkerFields.Id
+	retval.Urn = v.WorkerFields.Urn
+	retval.PortalUrl = v.WorkerFields.PortalUrl
+	retval.Slug = v.WorkerFields.Slug
+	retval.AppId = v.WorkerFields.AppId
+	retval.AgentId = v.WorkerFields.AgentId
+	retval.Name = v.WorkerFields.Name
+	retval.ReportsTo = v.WorkerFields.ReportsTo
+	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
+	retval.TeamPlacement = v.WorkerFields.TeamPlacement
+	retval.Role = v.WorkerFields.Role
+	retval.Prompt = v.WorkerFields.Prompt
+	retval.Signature = v.WorkerFields.Signature
+	retval.Trailer = v.WorkerFields.Trailer
+	retval.BootPromptRef = v.WorkerFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
+	retval.Repos = v.WorkerFields.Repos
+	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.Family = v.WorkerFields.Family
+	retval.Model = v.WorkerFields.Model
+	retval.HeldByUserId = v.WorkerFields.HeldByUserId
+	retval.HeldAt = v.WorkerFields.HeldAt
+	retval.HasLiveSession = v.WorkerFields.HasLiveSession
+	retval.LastActiveAt = v.WorkerFields.LastActiveAt
+	retval.CheckStatus = v.WorkerFields.CheckStatus
+	retval.RetiredAt = v.WorkerFields.RetiredAt
+	retval.RetiredBy = v.WorkerFields.RetiredBy
+	retval.CreatedAt = v.WorkerFields.CreatedAt
+	retval.CreatedBy = v.WorkerFields.CreatedBy
+	return &retval, nil
+}
+
+// RenameWorkerResponse is returned by RenameWorker on success.
+type RenameWorkerResponse struct {
+	// #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
+	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
+	// and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+	//
+	// The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
+	// WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+	//
+	// Who: whoever manages the App, as themselves, or their held worker with an instruction
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
+	// or a run is FORBIDDEN. One worker.renamed team event records each change; the name the worker already has changes nothing.
+	//
+	// Error codes (extensions.code), the cast's own for the name: WORKER_NAME_TAKEN, WORKER_NAME_CONFUSABLE,
+	// WORKER_NAME_REQUIRED (blank), WORKER_NAME_RESERVED, WORKER_NAME_RESERVED_TEAM_PREFIX (only while TEAM_TAGS_ENABLED);
+	// and WORKER_RETIRED, WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+	RenameWorker *RenameWorkerRenameWorker `json:"renameWorker"`
+}
+
+// GetRenameWorker returns RenameWorkerResponse.RenameWorker, and is useful for accessing the field via an interface.
+func (v *RenameWorkerResponse) GetRenameWorker() *RenameWorkerRenameWorker { return v.RenameWorker }
+
 // RenderRunNodeResponse is returned by RenderRunNode on success.
 type RenderRunNodeResponse struct {
 	// Render a run/action node WITHOUT executing it (#818) — the GraphQL twin of
@@ -102273,7 +102965,7 @@ type ResumeSessionInput struct {
 	Family *string `json:"family,omitempty"`
 	// Recorded on a session the redemption starts only.
 	Host *string `json:"host,omitempty"`
-	// Recorded on a session the redemption starts, and refreshed on an open session it resumes (#2086). Omitted or null never clears.
+	// Recorded on a session the redemption starts, and refreshed on an open session it resumes (#2086). Omitted or null never clears; an empty or blank value is refused (BAD_USER_INPUT).
 	LlmModel *string `json:"llmModel,omitempty"`
 	// Pick one of a CHOOSE answer's candidates by its sessionId.
 	Session *string `json:"session,omitempty"`
@@ -106587,7 +107279,13 @@ type SearchNodesResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -108836,7 +109534,8 @@ type SessionInput struct {
 	// The grant's own worker skips the #1937 worker read gate, because the grant already told its holder that worker
 	// exists: a holder who has lost the App gets LAUNCH_REFUSED with its reason rather than WORKER_NOT_FOUND, and so
 	// may learn that this one worker was retired (#1945). Any other workerRef sent with a grant is gated first.
-	LaunchGrant     *string `json:"launchGrant,omitempty"`
+	LaunchGrant *string `json:"launchGrant,omitempty"`
+	// The model the client reports. Omit it to report none; an empty or blank value is refused (BAD_USER_INPUT).
 	LlmModel        *string `json:"llmModel,omitempty"`
 	ParentSessionId *string `json:"parentSessionId,omitempty"`
 	// The session's stated intent (Session.plan) - what this session is about. MCP's hadron_start_session description lands here.
@@ -115388,7 +116087,13 @@ type SpecPlaceholderScanResponse struct {
 	// search flagged `degraded: 'literal_fallback'` instead of erroring; only
 	// mode: regex fails loudly on bad syntax. `filter` is the structured, AND-combined filter context
 	// (SYSTEM memory class excluded by default; explicit wins). Returns a
-	// scored-hit envelope. Access-scoped identically to the per-kind node queries.
+	// scored-hit envelope. Access-scoped identically to the per-kind node queries,
+	// except that a search which names no memory leaves out the PUBLIC memories you
+	// have no tie to (your organization owns or subscribes to it, it is yours or
+	// shared with you, or it reaches you through an App you take part in; a platform
+	// role is not a tie). A search that names a memory (filter.memoryRefs, a memory
+	// URN in the query, a saved scope that lists it) still searches it, and direct
+	// reads are unchanged (hrn:node:hadronmemory.com:specs:cor:api:100:01).
 	//
 	// #5169: in every mode but regex, a query that names an identifier finds the
 	// node it names ahead of nodes that only mention it. A node URN
@@ -145326,7 +146031,8 @@ type UpdateTeamSessionResponse struct {
 	// person is behind), never a host-launched one, and a key ever granted
 	// host:operate updates none (#1934, hrn:node:hadronmemory.com:specs:cor:agt:070:04).
 	// Updates on an ended session stay allowed (late PR-merge attribution).
-	// #1931 — llmModel refreshes the model-family derivation; an explicit family wins.
+	// #1931 — llmModel refreshes the model-family derivation; an explicit family wins. An empty or blank llmModel is refused
+	// (BAD_USER_INPUT) and changes nothing.
 	// Null or omitted family metadata preserves the existing family. Unclassified models do not clear it.
 	// #4291 — effort reports the effort the session now runs at; null or omitted leaves it as last recorded. A report
 	// (model, family or effort) on a worker's OPEN session is also written to that worker's last-used record
@@ -149190,6 +149896,47 @@ func (v *WorkerFieldsReportsToWorker) __premarshalJSON() (*__premarshalWorkerFie
 	retval.Urn = v.WorkerReportingRefFields.Urn
 	return &retval, nil
 }
+
+// WorkerHistoryCountsResponse is returned by WorkerHistoryCounts on success.
+type WorkerHistoryCountsResponse struct {
+	// #1077 — the worker's history in numbers, for the warning a client shows before renameWorker
+	// (hrn:node:hadronmemory.com:specs:cor:agt:020:02). The server enforces nothing on them. For whoever may read the App's
+	// workers; anyone else gets WORKER_NOT_FOUND. workerRef is the worker's id or URN.
+	// Totals only, over everything the worker did: they include messages in channels the caller may not read.
+	WorkerHistoryCounts *WorkerHistoryCountsWorkerHistoryCounts `json:"workerHistoryCounts"`
+}
+
+// GetWorkerHistoryCounts returns WorkerHistoryCountsResponse.WorkerHistoryCounts, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsResponse) GetWorkerHistoryCounts() *WorkerHistoryCountsWorkerHistoryCounts {
+	return v.WorkerHistoryCounts
+}
+
+// WorkerHistoryCountsWorkerHistoryCounts includes the requested fields of the GraphQL type WorkerHistoryCounts.
+// The GraphQL type's documentation follows.
+//
+// #1077 — how much history one worker has: what a client shows before renameWorker, because these records keep the name
+// they were written with (hrn:node:hadronmemory.com:specs:cor:agt:020:02). Numbers only.
+type WorkerHistoryCountsWorkerHistoryCounts struct {
+	WorkerId string `json:"workerId"`
+	// Every session the worker was ever bound to, ended ones included.
+	Sessions int `json:"sessions"`
+	// Chat messages the worker posted, deleted ones left out.
+	ChatMessages int `json:"chatMessages"`
+	// The App's work records (recordTeamWork) that name the worker.
+	WorkRecords int `json:"workRecords"`
+}
+
+// GetWorkerId returns WorkerHistoryCountsWorkerHistoryCounts.WorkerId, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetWorkerId() string { return v.WorkerId }
+
+// GetSessions returns WorkerHistoryCountsWorkerHistoryCounts.Sessions, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetSessions() int { return v.Sessions }
+
+// GetChatMessages returns WorkerHistoryCountsWorkerHistoryCounts.ChatMessages, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetChatMessages() int { return v.ChatMessages }
+
+// GetWorkRecords returns WorkerHistoryCountsWorkerHistoryCounts.WorkRecords, and is useful for accessing the field via an interface.
+func (v *WorkerHistoryCountsWorkerHistoryCounts) GetWorkRecords() int { return v.WorkRecords }
 
 // The LOOKUP projection (cli#1459, hadron-server#2970): what naming orca's
 // targets needs, and nothing else.
@@ -159869,6 +160616,22 @@ func (v *__MemoryLocSegmentsTypesInput) GetAfter() *string { return v.After }
 // GetNodeTypes returns __MemoryLocSegmentsTypesInput.NodeTypes, and is useful for accessing the field via an interface.
 func (v *__MemoryLocSegmentsTypesInput) GetNodeTypes() []string { return v.NodeTypes }
 
+// __MemoryMemberListInput is used internally by genqlient
+type __MemoryMemberListInput struct {
+	Ref    string `json:"ref"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetRef returns __MemoryMemberListInput.Ref, and is useful for accessing the field via an interface.
+func (v *__MemoryMemberListInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __MemoryMemberListInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MemoryMemberListInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __MemoryMemberListInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MemoryMemberListInput) GetOffset() int { return v.Offset }
+
 // __MemoryMembersInput is used internally by genqlient
 type __MemoryMembersInput struct {
 	Ref string `json:"ref"`
@@ -161478,6 +162241,34 @@ func (v *__RemoveOrgMemberInput) GetOrgRef() string { return v.OrgRef }
 
 // GetUserRef returns __RemoveOrgMemberInput.UserRef, and is useful for accessing the field via an interface.
 func (v *__RemoveOrgMemberInput) GetUserRef() string { return v.UserRef }
+
+// __RenameWorkerInput is used internally by genqlient
+type __RenameWorkerInput struct {
+	WorkerRef string `json:"workerRef"`
+	Name      string `json:"name"`
+}
+
+// GetWorkerRef returns __RenameWorkerInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetName returns __RenameWorkerInput.Name, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInput) GetName() string { return v.Name }
+
+// __RenameWorkerInstructedInput is used internally by genqlient
+type __RenameWorkerInstructedInput struct {
+	WorkerRef   string               `json:"workerRef"`
+	Name        string               `json:"name"`
+	Instruction *ActInstructionInput `json:"instruction,omitempty"`
+}
+
+// GetWorkerRef returns __RenameWorkerInstructedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInstructedInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetName returns __RenameWorkerInstructedInput.Name, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInstructedInput) GetName() string { return v.Name }
+
+// GetInstruction returns __RenameWorkerInstructedInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__RenameWorkerInstructedInput) GetInstruction() *ActInstructionInput { return v.Instruction }
 
 // __RenderRunNodeInput is used internally by genqlient
 type __RenderRunNodeInput struct {
@@ -167628,6 +168419,14 @@ type __WorkerBootPointerInput struct {
 
 // GetRef returns __WorkerBootPointerInput.Ref, and is useful for accessing the field via an interface.
 func (v *__WorkerBootPointerInput) GetRef() string { return v.Ref }
+
+// __WorkerHistoryCountsInput is used internally by genqlient
+type __WorkerHistoryCountsInput struct {
+	WorkerRef string `json:"workerRef"`
+}
+
+// GetWorkerRef returns __WorkerHistoryCountsInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__WorkerHistoryCountsInput) GetWorkerRef() string { return v.WorkerRef }
 
 // __WorkerReportingInput is used internally by genqlient
 type __WorkerReportingInput struct {
@@ -199527,6 +200326,59 @@ func MemoryLocSegmentsTypes(
 	return data_, err_
 }
 
+// The query executed by MemoryMemberList.
+const MemoryMemberList_Operation = `
+query MemoryMemberList ($ref: ID!, $limit: Int!, $offset: Int!) {
+	memoryMembers(memoryRef: $ref, limit: $limit, offset: $offset) {
+		items {
+			role
+			user {
+				... MemUserFields
+			}
+		}
+		total
+		hasMore
+	}
+}
+fragment MemUserFields on User {
+	id
+	name
+	email
+	handle
+}
+`
+
+// member list (cli#3988): memoryMembers also admits an organization OWNER or
+// ADMIN who is not a member, for whom memory(ref) is null (hadron-server#6784).
+func MemoryMemberList(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit int,
+	offset int,
+) (data_ *MemoryMemberListResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryMemberList",
+		Query:  MemoryMemberList_Operation,
+		Variables: &__MemoryMemberListInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &MemoryMemberListResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by MemoryMembers.
 const MemoryMembers_Operation = `
 query MemoryMembers ($ref: ID!) {
@@ -199550,7 +200402,8 @@ fragment MemUserFields on User {
 `
 
 // memory(ref) — PK id or URN (hadron-server#473) — is the path to a memory's
-// member/share rows.
+// member/share rows. MemoryMembers is member list's read against a server
+// without memoryMembers.
 func MemoryMembers(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -206077,6 +206930,174 @@ func RemoveOrgMember(
 	}
 
 	data_ = &RemoveOrgMemberResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RenameWorker.
+const RenameWorker_Operation = `
+mutation RenameWorker ($workerRef: ID!, $name: String!) {
+	renameWorker(workerRef: $workerRef, name: $name) {
+		... WorkerFields
+	}
+}
+fragment WorkerFields on Worker {
+	id
+	urn
+	portalUrl
+	slug
+	appId
+	agentId
+	name
+	reportsTo {
+		... WorkerReportingRefFields
+	}
+	reportsToRetired
+	teamPlacement
+	role
+	prompt
+	signature
+	trailer
+	bootPromptRef
+	bootPromptTargetDeleted
+	repos
+	memoryId
+	family
+	model
+	heldByUserId
+	heldAt
+	hasLiveSession
+	lastActiveAt
+	checkStatus {
+		... ChannelCheckFields
+	}
+	retiredAt
+	retiredBy
+	createdAt
+	createdBy
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	name
+	urn
+}
+fragment ChannelCheckFields on WorkerCheckStatus {
+	status
+	noSessionReason
+	pendingReason
+	lastCheckedAt
+}
+`
+
+// cli#3920 (server#1077): change a worker's name. The slug and URN never
+// change and the former name stays bound to the worker.
+func RenameWorker(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	workerRef string,
+	name string,
+) (data_ *RenameWorkerResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RenameWorker",
+		Query:  RenameWorker_Operation,
+		Variables: &__RenameWorkerInput{
+			WorkerRef: workerRef,
+			Name:      name,
+		},
+	}
+
+	data_ = &RenameWorkerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RenameWorkerInstructed.
+const RenameWorkerInstructed_Operation = `
+mutation RenameWorkerInstructed ($workerRef: ID!, $name: String!, $instruction: ActInstructionInput!) {
+	renameWorker(workerRef: $workerRef, name: $name, instruction: $instruction) {
+		... WorkerFields
+	}
+}
+fragment WorkerFields on Worker {
+	id
+	urn
+	portalUrl
+	slug
+	appId
+	agentId
+	name
+	reportsTo {
+		... WorkerReportingRefFields
+	}
+	reportsToRetired
+	teamPlacement
+	role
+	prompt
+	signature
+	trailer
+	bootPromptRef
+	bootPromptTargetDeleted
+	repos
+	memoryId
+	family
+	model
+	heldByUserId
+	heldAt
+	hasLiveSession
+	lastActiveAt
+	checkStatus {
+		... ChannelCheckFields
+	}
+	retiredAt
+	retiredBy
+	createdAt
+	createdBy
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	name
+	urn
+}
+fragment ChannelCheckFields on WorkerCheckStatus {
+	status
+	noSessionReason
+	pendingReason
+	lastCheckedAt
+}
+`
+
+func RenameWorkerInstructed(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	workerRef string,
+	name string,
+	instruction *ActInstructionInput,
+) (data_ *RenameWorkerInstructedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RenameWorkerInstructed",
+		Query:  RenameWorkerInstructed_Operation,
+		Variables: &__RenameWorkerInstructedInput{
+			WorkerRef:   workerRef,
+			Name:        name,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &RenameWorkerInstructedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -224866,6 +225887,45 @@ func WorkerBootPointer(
 	}
 
 	data_ = &WorkerBootPointerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by WorkerHistoryCounts.
+const WorkerHistoryCounts_Operation = `
+query WorkerHistoryCounts ($workerRef: ID!) {
+	workerHistoryCounts(workerRef: $workerRef) {
+		workerId
+		sessions
+		chatMessages
+		workRecords
+	}
+}
+`
+
+// cli#3920 (server#1077): the numbers a person sees before a rename
+// (cor:agt:020:02). Counts only.
+func WorkerHistoryCounts(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	workerRef string,
+) (data_ *WorkerHistoryCountsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "WorkerHistoryCounts",
+		Query:  WorkerHistoryCounts_Operation,
+		Variables: &__WorkerHistoryCountsInput{
+			WorkerRef: workerRef,
+		},
+	}
+
+	data_ = &WorkerHistoryCountsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

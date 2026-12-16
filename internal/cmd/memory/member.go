@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
@@ -50,23 +51,9 @@ subscription are not listed (memory share list, memory subscription list).`,
 			if err != nil {
 				return err
 			}
-			memID, err := resolveMemoryID(cmd, client, args[0])
+			members, err := listMembers(cmd, client, args[0])
 			if err != nil {
 				return err
-			}
-			resp, err := gen.MemoryMembers(cmd.Context(), client, memID)
-			if err != nil {
-				return api.MapError(err)
-			}
-			if resp.Memory == nil {
-				return exitcode.Newf(exitcode.NotFound, "memory not found (the memory ref given is not shown)")
-			}
-			members := make([]memberDTO, 0, len(resp.Memory.Members))
-			for _, m := range resp.Memory.Members {
-				if m == nil || m.User == nil {
-					continue
-				}
-				members = append(members, memberDTO{Role: string(m.Role), User: userFromMemFields(m.User.MemUserFields)})
 			}
 			return output.Write(f.IOStreams, f.JSON, members, func(w io.Writer) error {
 				t := output.NewTable(w, "USER ID", "NAME", "EMAIL", "ROLE")
@@ -77,6 +64,76 @@ subscription are not listed (memory share list, memory subscription list).`,
 			})
 		},
 	}
+}
+
+// memberPageSize is the server's largest memoryMembers page.
+const memberPageSize = 200
+
+// listMembers reads every member through memoryMembers, sending the URN as
+// given (cli#3988): memory(ref:) is null for an organization OWNER or ADMIN who
+// is not a member, whom memoryMembers admits (hadron-server#6784). A server
+// that rejects exactly that field is read the old way.
+func listMembers(cmd *cobra.Command, client graphql.Client, arg string) ([]memberDTO, error) {
+	ref, err := memberRef(arg)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := api.CollectHasMore(func(offset int) ([]*gen.MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember, int, bool, error) {
+		r, err := gen.MemoryMemberList(cmd.Context(), client, ref, memberPageSize, offset)
+		if err != nil {
+			return nil, 0, false, err
+		}
+		if r.MemoryMembers == nil {
+			return nil, 0, false, exitcode.Newf(exitcode.Error, "server returned no member page")
+		}
+		return r.MemoryMembers.Items, r.MemoryMembers.Total, r.MemoryMembers.HasMore, nil
+	}, func(m *gen.MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMember) *string {
+		if m == nil || m.User == nil {
+			return nil
+		}
+		return &m.User.Id
+	})
+	if api.IsFrameworkValidationOnlyFor(err, "memoryMembers") {
+		return listMembersByMemory(cmd, client, arg)
+	}
+	if api.OnlyErrorCodes(err, "MEMORY_NOT_FOUND") {
+		return nil, api.WithServerCode(notFoundMemory(), err)
+	}
+	if err != nil {
+		return nil, api.MapErrorKeepingCode(err)
+	}
+	members := make([]memberDTO, 0, len(rows))
+	for _, m := range rows {
+		if m == nil || m.User == nil {
+			continue
+		}
+		members = append(members, memberDTO{Role: string(m.Role), User: userFromMemFields(m.User.MemUserFields)})
+	}
+	return members, nil
+}
+
+// listMembersByMemory is the read through memory(ref:){ members }, for a server
+// without memoryMembers.
+func listMembersByMemory(cmd *cobra.Command, client graphql.Client, arg string) ([]memberDTO, error) {
+	memID, err := resolveMemoryID(cmd, client, arg)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := gen.MemoryMembers(cmd.Context(), client, memID)
+	if err != nil {
+		return nil, api.MapError(err)
+	}
+	if resp.Memory == nil {
+		return nil, exitcode.Newf(exitcode.NotFound, "memory not found (the memory ref given is not shown)")
+	}
+	members := make([]memberDTO, 0, len(resp.Memory.Members))
+	for _, m := range resp.Memory.Members {
+		if m == nil || m.User == nil {
+			continue
+		}
+		members = append(members, memberDTO{Role: string(m.Role), User: userFromMemFields(m.User.MemUserFields)})
+	}
+	return members, nil
 }
 
 func newCmdMemberAdd(f *cmdutil.Factory) *cobra.Command {
@@ -102,7 +159,7 @@ allows (see memory member). Only an owner of the memory may add members.
 			if err != nil {
 				return err
 			}
-			memRef, err := memberWriteRef(args[0])
+			memRef, err := memberRef(args[0])
 			if err != nil {
 				return err
 			}
@@ -140,7 +197,7 @@ func newCmdMemberSetRole(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			memRef, err := memberWriteRef(args[0])
+			memRef, err := memberRef(args[0])
 			if err != nil {
 				return err
 			}
@@ -176,7 +233,7 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			memRef, err := memberWriteRef(args[0])
+			memRef, err := memberRef(args[0])
 			if err != nil {
 				return err
 			}
@@ -199,13 +256,13 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// memberWriteRef is the memory ref a member write sends: the URN as given
+// memberRef is the memory ref a member command sends: the URN as given
 // (validated and canonicalized locally), never resolved through memory(ref:).
 // That read is null for an organization OWNER who is not a member of an
-// owner-less group memory, whom the server's write admits (hadron-server#801,
-// #6765), so a pre-lookup would stop the caller in the client (cli#3988). The
-// mutation answers an unknown memory itself.
-func memberWriteRef(ref string) (string, error) {
+// owner-less group memory, whom the server's member list and writes admit
+// (hadron-server#801, #6765, #6784), so a pre-lookup would stop the caller in
+// the client (cli#3988). The server answers an unknown memory itself.
+func memberRef(ref string) (string, error) {
 	if err := validateMemoryRef(ref); err != nil {
 		return "", err
 	}

@@ -646,7 +646,7 @@ hadron app member roles [--app <ref>] | agent compile <app> <agent> [--as-worker
 
 hadron app nodes <app-ref> [--content-scope <content|comments|all>] [--prefix <loc>] [--type <type>] [--types <type,...>] [--object-type <collection>] [--tag <tag>] [--runnable[=false]] [--created-by <user-id>] [--role <family>] [--updated-after <RFC3339>] [--updated-before <RFC3339>] [--approval-state <state>] [--include-deleted] [--limit N] [--offset N]   # cli#1626: appNodesPage over the App's readable node scope; required App ID/URN (or root:slug), one page ordered loc then id across memories; default20, cap200,0/negative count-only,negative offset0; table loc/name/type/memory ID and stderr total/more/next-page edit; JSON {items:[{id,memoryId,loc,name,nodeType}],total,hasMore}, [] not null. Memory filters, children-of and where are local usage2/no request: use app memories then node list -m for those. --approval-state accepts APPROVED, NOT_APPLICABLE, NOT_APPROVED, SUPERSEDED case-insensitively; server excludes comments with it. No content/properties/data fan-out, no writes; server not-found/permission refusal unchanged (4/8 by code).
 hadron app list --agent <agent-id-or-URN> [--org <org> | --owned-by-me]   # cli#1626: filter.agentId matches the installed-Agent join, not a primary-agent label; no Agent pre-resolution; an unreadable/missing Agent gives []; filters AND, no active-org inference; follows pages <=20 to the complete selected list, existing bare-array --json unchanged; empty --agent is usage2/no request.
-hadron app memories [<app-ref>] [--limit N] [--offset N] (uses --app)   # cli#1209 over server#2190 appMemoryScope (cor:dmo:050:17): the memories App-wide reads (appNodes) cover for you, one row per memory with every source kind (AGENT_SYSTEM|AGENT_LINK|INHERITED_BASE|TEAM_SPACE|APP_MEMORY; APP_MEMORY is the App's own tenant memory) and the agent name only when you may read that Agent; one page ordered by memory URN, --limit 1..200 (default 20), next-page hint on stderr; WRITE (ADVISORY) yes|no|inherited, "inherited" = viewerCanWrite true but in scope only as an inherited base, so not a write target; --json {items[{memoryId,memoryUrn,name,class,sources[{kind,agentId,agentName}],viewerCanWrite,writeTarget}],total}; refusals are appNodes' (exit 8/4 by code)
+hadron app memories [<app-ref>] [--limit N] [--offset N] (uses --app)   # cli#1209 over server#2190 appMemoryScope (cor:dmo:050:17): the memories App-wide reads (appNodes) cover for you, one row per memory with every source kind (AGENT_SYSTEM|AGENT_LINK|INHERITED_BASE|TEAM_SPACE|APP_MEMORY|ATTACHED; APP_MEMORY is the App's own tenant memory; ATTACHED (hadron-server#6563, 0.95.0) is a memory attached to the App itself, agentId null; this kind is shown only to a caller who can read the memory, and a memory in scope only because it is attached is listed only to them, so two members of one App can see different lists, and being listed gives no access) and the agent name only when you may read that Agent; one page ordered by memory URN, --limit 1..200 (default 20), next-page hint on stderr; WRITE (ADVISORY) yes|no|inherited, "inherited" = viewerCanWrite true but in scope only as an inherited base, so not a write target; --json {items[{memoryId,memoryUrn,name,class,sources[{kind,agentId,agentName}],viewerCanWrite,writeTarget}],total}; refusals are appNodes' (exit 8/4 by code)
 hadron app attachable-memories [<app-ref>] [--query TEXT] [--limit N] [--offset N] [--all] (uses --app)   # cli#3335 over Query.attachableMemories (cor:api:120:02, cor:dmo:060:22): the memories you could attach to the App ("memory attach"), lists only and creates no attachment. ATTACHABLE is not readable: an attachment gives the App no read (an App reads another memory only through a signed memory.read grant). A memory already linked to the App (even inactive) is never offered. One page ordered by name then id, --limit 0..200 (default 20; 0 = total only, sent as 0), --query = case-insensitive contains on name/URN, --all walks offsets to the end (not with --limit/--offset; it reads page after page, so no drop and no duplicate only while the list is stable: an attachment made meanwhile can shift rows); next-page hint on stderr; --json {items[{id,urn,name,class}],total}, [] not null. It lists for the same callers memory attach admits: a member of the App, or the owner of a user-owned App with no membership row (hadron-server#5584). An older server refuses that owner with FORBIDDEN (exit 8). An unknown or deleted App, or one you neither belong to nor own, is refused alike by the server (FORBIDDEN, exit 8, cor:api:140:03; server text shown); an uninstalled App answers APP_UNINSTALLED. The next-page hint says to repeat the command (App, --query) with the new --offset/--limit.
 hadron app update <app-ref> [settings flags] [--yes]   # omitted = preserved; no changes = exit 2; confirmation names fields, except --urn names old/new full URNs; JSON {app,id,urn,name,sessionTimeoutSeconds,status,changed}; sent once, no retry; lost answer = exit 7 outcome unknown `--policy-file <path>` sets the App's action-policy link (cli#1640, server#3423/#3425; one JSON value such as `{"allow":["run.execute"]}`), `--clear-policy` removes it (sends null); mutually exclusive, and an empty file, invalid or multi-value JSON, an unreadable path or a JSON `null` is refused locally (exit 2, nothing sent). Neither flag sends no `policy` at all (separate `UpdateAppSettingsPolicy` document), so an older server keeps working; with a flag the older server refuses `policy` as returned, sent once. The confirmation and `changed` name `policy` or `policy (cleared)`, never its value. The server owns who may set it (App owner, or org ADMIN for an org-owned App) and its shape.
   `--role` on install/update is refused (exit 2, nothing sent): the App's own role was removed (cli#2515); a member's `--role` on `app member add` is unaffected.
@@ -686,7 +686,7 @@ hadron team session boot-prompt
 # notes on `team session boot-prompt`: prints the boot prompt of the worker bound in this worktree, as its next bind would get it (the first line names the level, compiled node and revision; read-only); needs a binding (exit 2 without); see "team session boot-prompt (cli#3341)" below
 hadron team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt]
 # notes on `team session reset-context`: checkpoints, ends this agent and has the host relaunch it; `--print-prompt` prints the recovery prompt only (no node, claim, stamp or end); full contract in the `team session reset-context` section above
-hadron team worker cast --name <n> (--role <role> | --agent <ref>) [--reports-to <worker> | --no-team] [--dry-run] [--instruction <kind>:<ref>] (uses --app) | list [--include-retired] (uses --app or the binding) | get <name-or-id> | terminal-title <name-or-id> [--json] | update <name-or-id> [--signature <text>] [--trailer <text>] | set-reports-to <worker> (<target> | --clear) | set-boot-prompt <worker> (<node-ref> [-m <memory>] | --clear) | release <name-or-id> [--yes] | retire <name-or-id> --yes [--instruction <kind>:<ref>] | rm <name-or-id> --yes [--instruction <kind>:<ref>]
+hadron team worker cast --name <n> (--role <role> | --agent <ref>) [--reports-to <worker> | --no-team] [--dry-run] [--instruction <kind>:<ref>] (uses --app) | list [--include-retired] (uses --app or the binding) | get <name-or-id> | terminal-title <name-or-id> [--json] | update <name-or-id> [--signature <text>] [--trailer <text>] | rename <name-or-id> <new-name> [--instruction <kind>:<ref>] [--yes] | set-reports-to <worker> (<target> | --clear) | set-boot-prompt <worker> (<node-ref> [-m <memory>] | --clear) | release <name-or-id> [--yes] | retire <name-or-id> --yes [--instruction <kind>:<ref>] | rm <name-or-id> --yes [--instruction <kind>:<ref>]
 # Cast success text includes the server-returned worker URN when available; its existing JSON urn and request count are unchanged.
 hadron team worker find-filtered [worker] [--json]   # cli#953 slice A: operator-run, report-only Orca terminal inspection for this App. Only terminal list/read; no signals, writes, prompt delivery or session changes. BLOCKED requires an idle provider header plus contiguous notice body; incomplete/running evidence is AMBIGUOUS, other screens NOT_BLOCKED, failed reads UNREADABLE. agent_tree is diagnostic (ok/multiple_agents/multiple_wrappers/no_wrapper/no_agent/foreign_uid/cwd_outside_worktree; cwd_outside_worktree also covers a wrapper below the worktree root or a boundary-crossing wrapper-agent edge, no_wrapper also an agent that is not the wrapper child, and it is empty when nothing was scanned), never action authority. JSON is [{worker,worktree,terminal,classification,agent_tree,note}] with bounded metadata and fixed codes; no screen/draft/argv content. Unbound worktrees are omitted; duplicate terminals are AMBIGUOUS, and across worktrees the worktree and tree stay empty. Roster reads carry fixed codes (team_roster_unauthenticated / _unreachable / _unreadable, worker_app_unavailable; _unauthenticated means no credential at all, while a credential the server refused is an answered refusal, so _unreadable; a request that never got a server answer — a transport failure, or any 5xx whose body is not a GraphQL envelope — is _unreachable; every answered refusal, the other HTTP statuses and any answer carrying GraphQL errors, is _unreadable). Exit 0 when the scan ran, 2 off Orca (unanswered or refused list), 1 if it could not run — including a malformed terminal-list answer (terminal_list_malformed). For BLOCKED, only the provider's Daybreak/human-capacity route is reported; no recovery flag.
 hadron team worker held --user <ref> [--include-retired] [--limit N] [--offset N]
@@ -2286,7 +2286,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `--json` a clean `[]`.
 - `memory member` and `memory share` control who can access a memory.
   `member list|add|set-role|rm <memory> --user <id> --role <owner|writer|reader>`
-  manages team membership (rows exist only on group-class memories);
+  manages team membership (rows exist only on group-class memories).
+  `member list` prints every member, and also answers an organization OWNER or
+  ADMIN who is not a member; against a server without `memoryMembers` it reads
+  through the memory record, which that caller cannot open (not found).
   `share list <memory>` and `share create|set-role <memory> --grantee <user-ref>
   --role <writer|reader>` grant individual users access (`--grantee` accepts a
   user id, email, handle, or `hrn:user:<handle>` — resolved to a user id
@@ -3212,9 +3215,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   exit 4 / `WORKER_AGENT_AMBIGUOUS` exit 2, never a guess), takes the name,
   binds the template, provisions the worker's working memory, and returns
   the resolved boot briefing (`prompt`), printed on success.
-  **`--name` IS REQUIRED** (hadron-server#1050): a name is permanent for the
-  App (`cor:agt:020:02`), so it is chosen and never derived — the server
-  will not invent a permanent identifier nobody picked. The CLI refuses a
+  **`--name` IS REQUIRED** (hadron-server#1050): a name, once a worker's, stays
+  reserved for that worker in the App (`cor:agt:020:02`), so it is chosen and
+  never derived — the server will not invent an identifier nobody picked. The CLI refuses a
   nameless cast with exit 2 and the remedy; the server's own
   `WORKER_NAME_REQUIRED` also maps to exit 2. The claim is ONE attempt and
   `WORKER_NAME_TAKEN` (exit 5) is the answer, not a retry — `worker list
@@ -3321,13 +3324,31 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `transferredTo` are gone from the `--json` payload for the same reason.
   The delete is SOFT (the `roles:<role>` node and its sub-nodes are
   tombstoned, recoverable) and `--yes` is required off a TTY.
-  **Retiring never frees a name for re-casting**: names are permanent per
+  **Retiring never frees a name for re-casting**: names stay reserved per
   App against the whole roster (`cor:agt:020:02`), and that was as true with
   the register as without it — which is the evidence the register was
   bookkeeping about ALLOCATION rather than identity. The role AGENT is NOT
   touched: `app agent remove <app> <agent> --yes`, then `agent rm <agent>
   --yes`.
-  Names bind **forever** per App (`cor:agt:020:02`, case-insensitive):
+  Names bind **forever** per App (`cor:agt:020:02`, case-insensitive): a name,
+  once a worker's, stays reserved for that worker.
+  **`worker rename <name-or-id> <new-name>`** (cli#3920, hadron-server#1077,
+  `cor:agt:020:02`; server 0.94.0 or later) changes the name only: the slug and
+  URN stay, records already written keep the old name, and the old name stays
+  reserved for this worker (it may take it back). It reads the server's history
+  counts first and prints `sessions`, `chat messages` and `work records` to
+  stderr, also with `--yes`/`--json`. The counts never refuse a rename, but if
+  they cannot be read NOTHING is renamed. Needs `--yes` off a TTY (exit 2);
+  answering no is exit 6. `--json`: the worker shape plus `previousName`,
+  `historyCounts{sessions,chatMessages,workRecords}` and `status`
+  (`renamed` | `unchanged`). A mutation with no clear refusal says the outcome
+  is unknown. Refusals name the server code (also
+  `serverCode`): `WORKER_NAME_TAKEN` / `WORKER_NAME_CONFUSABLE` /
+  `WORKER_RETIRED` exit 5; `WORKER_NAME_RESERVED` /
+  `WORKER_NAME_RESERVED_TEAM_PREFIX` / `WORKER_NAME_REQUIRED` (blank) exit 2
+  (the two RESERVED codes exit 2 and CONFUSABLE exit 5 on `worker cast` too).
+  Authority and bound-worktree routing are `worker update`'s, including
+  `--instruction`.
   **`worker update <name-or-id>`** edits signature and trailer templates.
   Its receipt carries `signatureLint` (cli#2007, cor:agt:040:13/:04): the CURRENT
   check for a missing worker link, read after the write with the write's own
@@ -3477,8 +3498,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   prints nothing; an older server exits 1. The flags exclude each other and
   `--check` (exit 2). Plain `whoami` is unchanged.
   `worker retire` (requires `--yes`, idempotent) stops the worker and keeps
-  its name reserved — PR trailers and chat history reference it — and there
-  is no rename. Before the confirmation it prints a handoff advisory on
+  its name reserved — PR trailers and chat history reference it. Before the confirmation it prints a handoff advisory on
   STDERR (also under `--yes`/`--json`): stored continuity facts only
   (CURRENT / FIRST_STINT / MISSING, the visible handoff URN, and that an open
   session may still write); never a claim that a handoff is unconsumed or

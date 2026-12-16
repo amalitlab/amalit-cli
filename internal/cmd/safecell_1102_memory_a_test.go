@@ -46,10 +46,10 @@ func TestSafeCell1102MemoryMemberLs(t *testing.T) {
 	user := func(id, name, email string) string {
 		return `{"id":"` + id + `","name":"` + name + `","email":"` + email + `","handle":"h"}`
 	}
-	resp := `{"data":{"memory":{"id":"` + memRaw1102 + `","members":[
-		{"role":"owner","createdAt":"2026-06-19T00:00:00Z","user":` + user("usr1", evilJSON1102, "e@acme.com") + `},
-		{"role":"writer","createdAt":"2026-06-19T00:00:00Z","user":` + user("usr2", "plain", longJSON1102) + `}]}}}`
-	text, js := runBoth1102(t, map[string]string{"MemoryMembers": resp}, "memory", "member", "ls", memRaw1102)
+	resp := `{"data":{"memoryMembers":{"total":2,"hasMore":false,"items":[
+		{"role":"owner","user":` + user("usr1", evilJSON1102, "e@acme.com") + `},
+		{"role":"writer","user":` + user("usr2", "plain", longJSON1102) + `}]}}}`
+	text, js := runBoth1102(t, map[string]string{"MemoryMemberList": resp}, "memory", "member", "ls", memRaw1102)
 	assertSafeText1102(t, text, 3, true, true)
 	assertJSONUnchanged1102(t, js, true, true)
 }
