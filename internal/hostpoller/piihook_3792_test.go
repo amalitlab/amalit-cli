@@ -113,17 +113,33 @@ func TestPIIHookState3792(t *testing.T) {
 func TestAPIIHookThatIsNotThereOnceForAllToolsIsRefused3792(t *testing.T) {
 	h := piiHook("claude")
 	group := func(matcher string) string {
-		return `{` + matcher + `"hooks":[{"type":"command","command":"` + h.command + `"}]}`
+		return `{` + matcher + `"hooks":[{"type":"command","command":"` + h.command + `","timeout":10}]}`
+	}
+	entry := func(fields string) string {
+		return `{"hooks":[{"command":"` + h.command + `"` + fields + `}]}`
 	}
 	for groups, want := range map[string]string{
 		group(``): "", group(`"matcher":"",`): "", group(`"matcher":"*",`): "",
 		group(`"matcher":"Read",`):                   `only for the tools "Read"`,
 		group(``) + "," + group(`"matcher":"Read",`): `only for the tools "Read"`,
 		group(``) + "," + group(``):                  "more than once",
+		// Only the whole entry as it is installed counts: any other one may not
+		// run, may be cut short, or is not what Codex was asked to trust.
+		entry(`,"type":"command","timeout":10`):              "",
+		entry(`,"type":"command","timeout":1`):               "other settings",
+		entry(`,"type":"command"`):                           "other settings",
+		entry(`,"type":"prompt","timeout":10`):               "other settings",
+		entry(`,"timeout":10`):                               "other settings",
+		entry(`,"type":"command","timeout":10,"async":true`): "other settings",
 	} {
 		_, changed, err := mergeToolHook([]byte(`{"hooks":{"PreToolUse":[`+groups+`]}}`), h)
 		if changed || (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: added %v, %v", groups, changed, err)
 		}
+	}
+	// The model-report hook is still known by its command alone.
+	stop := `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"` + modelHook.command + `","timeout":5}]}]}}`
+	if _, changed, err := mergeModelHook([]byte(stop)); changed || err != nil {
+		t.Errorf("Stop: added %v, %v", changed, err)
 	}
 }

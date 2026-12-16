@@ -132,6 +132,7 @@ func TestParseCallReadsOnlyThePatchHereDocument(t *testing.T) {
 		// that patch is read: its path would be guessed.
 		{"apply_patch <<'E' && cd e\n" + update + "*** End Patch\nE\napply_patch <<'E'\n" + update + "*** End Patch\nE\n", []string{"a"}},
 		{"cd d && apply_patch <<'E'; cd ..\n" + update + "*** End Patch\nE\napply_patch <<'E'\n" + update + "*** End Patch\nE\n", []string{filepath.Join("d", "a")}},
+		{"x\napply_patch <<'E'\n" + update + "*** End Patch\nE\n", nil},
 		// A patch inside another command's here-document is that command's text.
 		{"cat <<'T'\napply_patch <<'E'\n" + update + "*** End Patch\nE\nT\n", nil},
 	} {
