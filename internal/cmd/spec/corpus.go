@@ -26,10 +26,10 @@ const memoryFlagHelp = "memory ID or fully-qualified URN (defaults to the memory
 // referenceDTO is one reference to a spec in a corpus (the --json shape
 // shared by `spec backlinks` and `spec unresolved`).
 type referenceDTO struct {
-	// Kind is URN (a node URN in the corpus text, inside URLs too) or EDGE
-	// (a real edge from a corpus node).
+	// Kind is URN (a node URN in the corpus text, inside URLs too), WIKILINK
+	// (a wikilink in the corpus text) or EDGE (a real edge from a corpus node).
 	Kind string `json:"kind"`
-	// Field is the text field the URN was found in; "edge" for an edge,
+	// Field is the text field the reference was found in; "edge" for an edge,
 	// "pendingEdge" for an edge whose target is not a node yet.
 	Field string `json:"field"`
 	// Reason is MISSING or PLACEHOLDER; set only by `spec unresolved`.
@@ -37,7 +37,8 @@ type referenceDTO struct {
 	SourceLoc    string `json:"sourceLoc"`
 	SourceNodeID string `json:"sourceNodeId"`
 	TargetLoc    string `json:"targetLoc"`
-	// Text is the URN as written (kind URN) or the edge's relationship name.
+	// Text is the URN as written (kind URN), the full wikilink (kind
+	// WIKILINK) or the edge's relationship name.
 	Text string `json:"text,omitempty"`
 }
 
@@ -168,8 +169,9 @@ func newCmdBacklinks(f *cmdutil.Factory) *cobra.Command {
 		Use:   "backlinks <citation>",
 		Short: "List what refers to a spec in a corpus",
 		Long: `List what refers to the spec at <citation> in a spec corpus: every node
-URN in the corpus text that names it — in a name, description, abstract or
-body, inside a URL too — and every real edge from a corpus node to it.
+URN or wikilink in the corpus text that names it — in a name, description,
+abstract or body, inside a URL too — and every real edge from a corpus node to
+it. A wikilink holding a full node URN is listed once, as WIKILINK.
 
 The citation is matched exactly; references to its descendants are not
 included. A citation written only as bare text (a link label like
@@ -226,9 +228,12 @@ func newCmdUnresolved(f *cmdutil.Factory) *cobra.Command {
 		Use:   "unresolved",
 		Short: "List references in a corpus that don't reach a written spec",
 		Long: `List the references in a spec corpus that don't reach a written spec:
-a node URN or edge naming a citation with no spec (MISSING), or one that is
-only a placeholder (PLACEHOLDER), and pending edges whose target isn't a
-written node yet.
+a node URN, wikilink or edge naming a citation with no spec (MISSING), or one
+that is only a placeholder (PLACEHOLDER), and pending edges whose target isn't
+a written node yet.
+
+A wikilink written without hrn:node: whose target you can't open is listed as
+MISSING, so MISSING does not prove that nothing is there.
 
 These are the corpus's open references. It exits 0 either way: listing them is
 not a failure.
@@ -545,6 +550,9 @@ func unresolvedFindings(ctx context.Context, client graphql.Client, memRef strin
 			what = "which is only a placeholder"
 		}
 		how := "a URN in its " + r.Field
+		if r.Kind == string(gen.SpecReferenceKindWikilink) {
+			how = "a wikilink in its " + r.Field
+		}
 		switch r.Field {
 		case "edge":
 			how = "an edge"
