@@ -74,7 +74,8 @@ func TestAppMemories4050HelpNamesAttached(t *testing.T) {
 	long := strings.Join(strings.Fields(cmd.Long), " ")
 	for _, want := range []string{
 		`ATTACHED a memory attached to the App itself ("hadron memory attach")`,
-		"An attached memory is listed only to a caller who can read it, so two members of one App can see different lists",
+		"ATTACHED is shown only to a caller who can read the memory, and a memory in scope only because it is attached is listed only to them, so two members of one App can see different lists",
+		"Being listed gives no access",
 	} {
 		if !strings.Contains(long, want) {
 			t.Errorf("help lacks %q", want)
@@ -90,7 +91,7 @@ func TestAppMemories4050HelpNamesAttached(t *testing.T) {
 			line = l
 		}
 	}
-	for _, want := range []string{"|APP_MEMORY|ATTACHED;", "listed only to a caller who can read it"} {
+	for _, want := range []string{"|APP_MEMORY|ATTACHED;", "shown only to a caller who can read the memory", "in scope only because it is attached is listed only to them", "being listed gives no access"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("agentic-usage line lacks %q", want)
 		}
