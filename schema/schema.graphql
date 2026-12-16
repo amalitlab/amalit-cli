@@ -3329,6 +3329,11 @@ type AppKeyCreated {
 type AppKeyPage {
   hasMore: Boolean!
   items: [AppKey!]!
+
+  """
+  #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+  """
+  nextCursor: String
   total: Int!
 }
 
@@ -17863,7 +17868,16 @@ type Query {
   
   Accepts the entity's ID or URN.
   """
-  appKeysPage(appRef: ID!, instruction: ActInstructionInput, limit: Int, offset: Int): AppKeyPage!
+  appKeysPage(
+    """
+    #3232: continue after the previous page's nextCursor (hrn:node:hadronmemory.com:specs:cor:api:120:05); never with offset, and not with a limit of 0 or less.
+    """
+    after: String
+    appRef: ID!
+    instruction: ActInstructionInput
+    limit: Int
+    offset: Int
+  ): AppKeyPage!
 
   """
   #2190 (hrn:node:hadronmemory.com:specs:cor:dmo:050:17): the memories appNodes
@@ -19186,6 +19200,11 @@ type Query {
   end; `myUserApiKeys` stays the complete set.
   """
   myUserApiKeysPage(
+    """
+    #3232: continue after the previous page's nextCursor (hrn:node:hadronmemory.com:specs:cor:api:120:05); never with offset, and not with a limit of 0 or less.
+    """
+    after: String
+
     """
     #2298: include keys the owner hid with setUserApiKeyHidden. Default false.
     """
@@ -25890,6 +25909,11 @@ type UserApiKeyDeletion {
 type UserApiKeyPage {
   hasMore: Boolean!
   items: [UserApiKey!]!
+
+  """
+  #3232: continue with this as `after`; null exactly at the end (hrn:node:hadronmemory.com:specs:cor:api:120:05).
+  """
+  nextCursor: String
   total: Int!
 }
 

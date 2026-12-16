@@ -78,6 +78,17 @@ mutation ReinstallApp($ref: ID!) {
   reinstallApp(ref: $ref)
 }
 
+# cli#4026 (hadron-server#5547, cor:acl:140:01): the same reinstall, with what
+# it did. `app` is not selected: it is null for a caller who may not read the
+# App, and the command prints only the ref the caller gave.
+mutation ReinstallAppWithGrantReport($ref: ID!) {
+  reinstallAppWithGrantReport(ref: $ref) {
+    grantRequests {
+      ...GrantReportFields
+    }
+  }
+}
+
 # #389: attach / detach an existing Agent to an existing App — the AppAgent
 # join (spec 023 US1, cor:dmo:050:03). `createApp` makes a NEW App from an
 # Agent; these two are the only way to compose the roster of one you already
