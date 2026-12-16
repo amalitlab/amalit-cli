@@ -5575,7 +5575,12 @@ before any request. It is its own request (`SetAgentDefaultChatHome`; with
 `--may-edit-any-task` it rides in that write instead), sent BEFORE the
 other fields, so an older server refuses it (exit 2) with nothing else written; the receipt prints
 `default chat home: X` or `none` (JSON `defaultChatHome`, a string or null, present only on
-such a write). The server refuses a caller who does not manage the Agent. When the home write succeeded and a later request of the same command fails, the command exits with that later error and prints a stderr note that the default chat home was already set.
+such a write). The server refuses a caller who does not manage the Agent.
+
+One `agent update` can be several requests: the default chat home, the other fields, then
+`--tasks-index`/`--processes-index`. When any write of the command succeeded and a later request
+fails, the command exits with that later error and prints a stderr note that earlier changes were
+already written and the remaining ones may not have been applied (#4004).
 
 `agent create|update --context-cap <tokens>` (cli#2162, hadron-server#4258) sets the
 Agent's context cap, a whole number from 1. It is a recorded setting only: no

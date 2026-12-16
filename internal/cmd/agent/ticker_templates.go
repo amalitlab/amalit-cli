@@ -94,22 +94,22 @@ const (
 // close it (a binding written in that instant is not seen), as for the bound
 // guard's re-verification.
 func templateWriteSession(ctx context.Context, f *cmdutil.Factory) (cmdutil.WorkerWriteContext, error) {
-	return agentWriteSession(ctx, f, templateWriteSubject, templateWriteRemedy,
+	return personWriteSession(ctx, f, templateWriteSubject, templateWriteRemedy,
 		"Run it outside a bound worktree to act as yourself")
 }
 
-// agentWriteSession is templateWriteSession for any Agent-management write: subject and remedy
+// personWriteSession is templateWriteSession for any Agent-management write: subject and remedy
 // are the wording of its refusals; boundRecovery is the whole advice after "no write was sent."
 // when the worktree became bound during a prompt. It is cmdutil.PersonOnlyWriteSession, shared
 // with `app pii` (cli#3979).
-func agentWriteSession(ctx context.Context, f *cmdutil.Factory, subject, remedy, boundRecovery string) (cmdutil.WorkerWriteContext, error) {
+func personWriteSession(ctx context.Context, f *cmdutil.Factory, subject, remedy, boundRecovery string) (cmdutil.WorkerWriteContext, error) {
 	return cmdutil.PersonOnlyWriteSession(ctx, f, subject, remedy, boundRecovery)
 }
 
-// templateWriteContext is the mutation's context from templateWriteSession's
+// guardedWriteContext is the mutation's context from templateWriteSession's
 // guard, run now (after any prompt): the bound session, or the person's plain
 // context once the worktree is confirmed still unbound.
-func templateWriteContext(ctx context.Context, wctx cmdutil.WorkerWriteContext) (context.Context, error) {
+func guardedWriteContext(ctx context.Context, wctx cmdutil.WorkerWriteContext) (context.Context, error) {
 	if wctx == nil {
 		return ctx, nil
 	}
@@ -331,7 +331,7 @@ See "hadron agent ticker-templates --help" for shared rules and permissions.`
 		if err != nil {
 			return err
 		}
-		ctx, err := templateWriteContext(cmd.Context(), wctx)
+		ctx, err := guardedWriteContext(cmd.Context(), wctx)
 		if err != nil {
 			return err
 		}
@@ -385,7 +385,7 @@ See "hadron agent ticker-templates --help" for shared rules and permissions.`,
 		if err != nil {
 			return err
 		}
-		ctx, err := templateWriteContext(cmd.Context(), wctx)
+		ctx, err := guardedWriteContext(cmd.Context(), wctx)
 		if err != nil {
 			return err
 		}
