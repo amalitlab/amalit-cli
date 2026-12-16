@@ -566,7 +566,11 @@ func describeSession(s *gen.TeamSessionFields) string {
 // simply unknown liveness, which already leads with that remedy.
 // The bool reports an open but lapsed binding, for a post-bind note. A false
 // bool with no error means the old session had already ended.
-func checkExistingBinding(ctx context.Context, f *cmdutil.Factory, existing *binding) (bool, error) {
+//
+// currentName is the bound worker's name as the caller just resolved it by id,
+// or "" when it did not. A refusal names both when a rename left them different
+// (cli#4078).
+func checkExistingBinding(ctx context.Context, f *cmdutil.Factory, existing *binding, currentName string) (bool, error) {
 	// This path can now ADMIT a bind, so it must not read an unrelated server's
 	// colliding session id and treat its liveness as proof about the binding.
 	if err := checkBindingServer(f, existing); err != nil {
@@ -580,6 +584,11 @@ func checkExistingBinding(ctx context.Context, f *cmdutil.Factory, existing *bin
 		"absorbs the other's in-flight edits, and Session.branch is captured once at bind and never revisited,\n" +
 		"so the provenance record goes false with no signal. A merged PR stops tracing back to the work that\n" +
 		"produced it — which is the whole reason the binding exists."
+
+	bound := existing.WorkerName
+	if currentName != "" && currentName != existing.WorkerName {
+		bound += ", now named " + currentName
+	}
 
 	// The guard needs the exact bound session's derived liveness. A different
 	// session of the same Worker can be live while this binding has lapsed, so
@@ -607,14 +616,14 @@ func checkExistingBinding(ctx context.Context, f *cmdutil.Factory, existing *bin
 		return false, exitcode.Newf(exitcode.Conflict,
 			"this worktree is already bound to worker %s (session %s), and whether that session is live could not be checked — %s\n"+
 				"If you are certain the binding is abandoned, --force replaces it; it does NOT separate the working trees.",
-			existing.WorkerName, existing.SessionID, separate)
+			bound, existing.SessionID, separate)
 	case resp.Session.IsLive:
 		// LIVE. The worktree is the answer; --force is named only so the
 		// reader knows it is the wrong tool here rather than wondering.
 		return false, exitcode.Newf(exitcode.Conflict,
 			"this worktree is already bound to worker %s (session %s, started %s and still live) — if another agent is working here, %s\n"+
 				"`--force` replaces the binding WITHOUT separating the working trees; use it only to take over an abandoned binding.",
-			existing.WorkerName, existing.SessionID, resp.Session.StartedAt, separate)
+			bound, existing.SessionID, resp.Session.StartedAt, separate)
 	default:
 		// Ended or lapsed: a normal bind can replace the local pointer. The
 		// bind then supersedes it server-side if it is the caller's own (#894).
@@ -1104,7 +1113,9 @@ ends the recovered session: run start again to pick it up.`,
 			}
 			var lapsedBinding bool
 			if existing != nil && !force {
-				lapsedBinding, err = checkExistingBinding(ctx, f, existing)
+				// w is set only if the plain-directory check above resolved it,
+				// and that check has proved it is the bound worker.
+				lapsedBinding, err = checkExistingBinding(ctx, f, existing, w.Name)
 				if err != nil {
 					return err
 				}
