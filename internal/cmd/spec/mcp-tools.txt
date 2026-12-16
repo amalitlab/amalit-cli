@@ -74,6 +74,7 @@ hadron_re_adopt_automation
 hadron_read_node
 hadron_read_secret
 hadron_record_content_validation
+hadron_record_grant_use
 hadron_reopen_comment_thread
 hadron_replace_text
 hadron_reply_to_comment
