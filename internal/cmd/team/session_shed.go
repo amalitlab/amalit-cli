@@ -497,7 +497,10 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 		return out
 	}
 	w, err := gen.GetWorker(rctx, client, b.WorkerID)
-	if err != nil || w.Worker == nil || w.Worker.MemoryId == nil || *w.Worker.MemoryId == "" {
+	if err != nil {
+		return failClear(workerLookupReason(err))
+	}
+	if w.Worker == nil || w.Worker.MemoryId == nil || *w.Worker.MemoryId == "" {
 		return failClear("the worker memory could not be read")
 	}
 	memoryID := *w.Worker.MemoryId
@@ -549,6 +552,35 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	out.recovery = prompt
 	out.dto.Prompt = &prompt
 	return out
+}
+
+// workerLookupReason names why the GetWorker read failed (hadron-cli#4064). It used to be one sentence about the
+// worker's memory for every error, which sent a worker hunting a memory fault when the server was only slow. A
+// transport failure or a busy server (exit 7, api.MapError's try-again-later class) says so and says a retry is
+// safe: the lookup is a read and a failed shed has written nothing. Any other refusal is named without that
+// promise. The reason carries no server text (a shed's stderr line is one sanitized line): only the server's error
+// code, restricted to its identifier characters, or the HTTP status.
+func workerLookupReason(err error) string {
+	detail := lookupFailureDetail(err)
+	if exitcode.FromError(api.MapError(err)) == exitcode.Unavailable {
+		return fmt.Sprintf("the worker lookup failed (%s): the server is unavailable or busy; it is safe to retry", detail)
+	}
+	return fmt.Sprintf("the worker lookup failed (%s)", detail)
+}
+
+func lookupFailureDetail(err error) string {
+	if code := strings.Map(func(r rune) rune {
+		if r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' {
+			return r
+		}
+		return -1
+	}, api.ServerCodeOf(err)); code != "" {
+		return code
+	}
+	if status := api.HTTPStatusOf(err); status != 0 {
+		return fmt.Sprintf("HTTP %d", status)
+	}
+	return "no server code"
 }
 
 // handoverFailedLine is the receipt's stderr line when the hand-over failed (hadron-cli#3360 item 1): an earlier
