@@ -3,7 +3,6 @@ package node
 import (
 	"fmt"
 	"io"
-	"math"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -49,11 +48,10 @@ type authoringCheckDTO struct {
 }
 
 func newCmdAuthoringCheck(f *cmdutil.Factory) *cobra.Command {
-	var memory, role, authoredWith string
-	var authoredRevision int
+	var memory, role string
 	var runnable, noContentChange bool
 	cmd := &cobra.Command{
-		Use:   "authoring-check <node> [-m <memory>] [--role <role>] [--runnable[=false]] [--no-content-change] [--authored-with <task> --authored-revision <n>]",
+		Use:   "authoring-check <node> [-m <memory>] [--role <role>] [--runnable[=false]] [--no-content-change] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]",
 		Short: "Preview whether a governed write would pass the authoring check",
 		Long: `Ask the server what the authoring attestation check would answer for a write
 you are about to make, without making it. Use it before writing a node whose
@@ -66,6 +64,10 @@ with; "" clears it; omit to keep the node's own), --runnable / --runnable=false,
 --no-content-change (a write that changes no authored content needs no claim),
 and the claim itself, --authored-with <task> with --authored-revision <n>
 (pass both or neither). Nothing is written; one request is made.
+
+` + cmdutil.ClaimHelp + ` This check gives the same answer,
+but it does not judge a worker's task list: a write that passes here can still
+be refused TASK_USED_NOT_IN_LIST.
 
 The answer is one of three states:
   PASS         the write would pass the check
@@ -83,7 +85,7 @@ missing node.`,
 		Example: "  hadron node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  hadron node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			in, err := authoringCheckInput(cmd, args[0], memory, role, authoredWith, authoredRevision, runnable, noContentChange)
+			in, err := authoringCheckInput(cmd, args[0], memory, role, runnable, noContentChange)
 			if err != nil {
 				return err
 			}
@@ -91,7 +93,7 @@ missing node.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.NodeAuthoringCheck(cmd.Context(), client, in)
+			resp, err := gen.NodeAuthoringCheck(cmdutil.WithAuthoredWith(cmd.Context(), in.AuthoredWith), client, in)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -103,14 +105,13 @@ missing node.`,
 	cmd.Flags().StringVar(&role, "role", "", `the role the write would leave the node with ("" clears it; omit to keep the node's own)`)
 	cmd.Flags().BoolVar(&runnable, "runnable", false, "the write would leave the node runnable (--runnable=false: not runnable; omit to keep the node's own)")
 	cmd.Flags().BoolVar(&noContentChange, "no-content-change", false, "the write changes no authored content, so it needs no claim (default: it does)")
-	cmd.Flags().StringVar(&authoredWith, "authored-with", "", "task URN or id the write would claim to be authored from (pair with --authored-revision)")
-	cmd.Flags().IntVar(&authoredRevision, "authored-revision", 0, "task revision the write would claim (pair with --authored-with)")
+	cmdutil.AddClaimFlags(cmd.Flags())
 	return cmd
 }
 
 // authoringCheckInput validates the flags and builds the request. Every refusal
 // here happens before any request.
-func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role, task string, rev int, runnable, noContentChange bool) (*gqltypes.NodeAuthoringCheckInput, error) {
+func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role string, runnable, noContentChange bool) (*gqltypes.NodeAuthoringCheckInput, error) {
 	flags := cmd.Flags()
 	nodeRef = strings.TrimSpace(nodeRef)
 	if nodeRef == "" {
@@ -147,17 +148,11 @@ func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role, task string,
 		no := false
 		in.ChangesAuthoredContent = &no
 	}
-	taskSet, revSet := flags.Changed("authored-with"), flags.Changed("authored-revision")
-	if taskSet != revSet {
-		return nil, exitcode.Newf(exitcode.Usage, "pass both --authored-with and --authored-revision, or neither; nothing was requested")
+	claim, err := cmdutil.ClaimFromFlags(flags)
+	if err != nil {
+		return nil, err
 	}
-	if taskSet {
-		task = strings.TrimSpace(task)
-		if task == "" || int64(rev) < math.MinInt32 || int64(rev) > math.MaxInt32 {
-			return nil, exitcode.Newf(exitcode.Usage, "--authored-with must name a task and --authored-revision must be a GraphQL integer")
-		}
-		in.AuthoredWith = &gqltypes.AuthoredWith{Task: task, Revision: rev}
-	}
+	in.AuthoredWith = claim
 	return in, nil
 }
 

@@ -696,7 +696,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 50: 30 gap, 20 excluded
+[Arguments] 34: 14 gap, 20 excluded
 Mutation.createAgent(waitingTaskWeight)  gap #3894
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -708,21 +708,12 @@ Mutation.createAppWithGrantReport(aiModel)  excluded deprecated: legacy shim; ai
 Mutation.createAppWithGrantReport(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(role)  excluded deprecated: @deprecated: Deprecated (#4464): App.role is a constant READER and the role input is accepted and ignored; the field and the input will be removed no earlier than 2026-12-21.
 Mutation.createMemory(draftCorpus)  excluded deprecated: @deprecated: Accepted and ignored.
-Mutation.createNode(input.authoredWith.reason)  gap #3980
-Mutation.createReviewNode(input.authoredWith.reason)  gap #3980
-Mutation.createSpecNode(input.authoredWith.reason)  gap #3980
-Mutation.createTaskNode(input.authoredWith.reason)  gap #3980
 Mutation.createTicker(input.eventAssigneeRole)  gap #3944
 Mutation.createTicker(input.eventReasons)  gap #3944
 Mutation.createTicker(input.eventTag)  gap #3944
 Mutation.finishAgentTask(result.carriedWords)  gap #3980
-Mutation.importNode(input.authoredWith.reason)  gap #3980
-Mutation.mergeNodes(input.authoredWith.reason)  gap #3980
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.retireSpec(input.authoredWith.reason)  gap #3980
-Mutation.searchReplaceInNodes(input.authoredWith.reason)  gap #3980
-Mutation.searchReplaceInSpecNodes(input.authoredWith.reason)  gap #3980
 Mutation.updateAgent(waitingTaskWeight)  gap #3894
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -730,12 +721,6 @@ Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config crea
 Mutation.updateApp(role)  excluded deprecated: the App's own role was removed (cli#2515, ruled in cli#2497); the server still accepts and ignores it until its notice period ends, so the CLI refuses the flag locally (exit 2, cli#2515) and never puts a role on the wire
 Mutation.updateApp(teamDarkWindowSeconds)  gap #3912
 Mutation.updateMemory(orgRef)  excluded not-a-capability: updateMemory accepts only the memory's current organization and refuses any other with USE_TRANSFER_MEMORY_OWNERSHIP; moving a memory is `memory transfer` (transferMemoryOwnership); Proposed class unruled under #1334 (33-row review)
-Mutation.updateNode(input.authoredWith.reason)  gap #3980
-Mutation.updateNodeData(authoredWith.reason)  gap #3980
-Mutation.updateNodeProperties(authoredWith.reason)  gap #3980
-Mutation.updateReviewNode(input.authoredWith.reason)  gap #3980
-Mutation.updateSpecNode(input.authoredWith.reason)  gap #3980
-Mutation.updateTaskNode(input.authoredWith.reason)  gap #3980
 Mutation.updateTicker(input.clearEventAssigneeRole)  gap #3944
 Mutation.updateTicker(input.clearEventTag)  gap #3944
 Mutation.updateTicker(input.eventAssigneeRole)  gap #3944
@@ -745,7 +730,6 @@ Query.appKeysPage(offset)  excluded not-a-capability: offset is the server's exc
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
 Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
-Query.nodeAuthoringCheck(input.authoredWith.reason)  gap #3980
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
 [Filters] 78: 71 flag, 7 excluded

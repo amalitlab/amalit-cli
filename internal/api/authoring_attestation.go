@@ -1,8 +1,13 @@
 package api
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"math"
+	"strings"
+
+	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
 // AuthoringAttestationDetails curates the four typed refusals. Anything except
@@ -43,6 +48,58 @@ func AuthoringAttestationDetails(err error) map[string]any {
 		}
 	}
 	return readable
+}
+
+// ClaimRefusalCode names the server's refusal of a write's task claim, or its
+// lack of one: the authoring check's four codes and hadron-server#6623's three
+// (cor:dmo:060:16). Empty for every other error.
+func ClaimRefusalCode(err error) string {
+	for _, e := range graphQLErrors(err) {
+		switch code := extensionCode(e); code {
+		case "TASK_USED_REQUIRED", "TASK_USED_NOT_IN_LIST", "TASK_USED_NONE_NEEDS_REASON",
+			"AUTHORING_ATTESTATION_MISSING", "AUTHORING_ATTESTATION_WRONG_TASK", "AUTHORING_ATTESTATION_STALE", "AUTHOR_TASK_BROKEN":
+			return code
+		}
+	}
+	return ""
+}
+
+type claimReasonKey struct{}
+
+// WithClaimReason marks the free text of this context's claim, so that no
+// server message repeats it in an output (cli#3749).
+func WithClaimReason(ctx context.Context, reason string) context.Context {
+	return context.WithValue(ctx, claimReasonKey{}, reason)
+}
+
+// hideClaimReason takes the claim's reason out of the server's messages. Only
+// GraphQL's own refusal of a variable repeats it ("got invalid value { task:
+// "none", reason: "…" }", what a server without the field answers), always as a
+// JSON string, so that quoted form is what is replaced. A body that did not parse
+// arrives as one message holding raw JSON, where the form is escaped once more.
+func hideClaimReason(ctx context.Context, list gqlerror.List) {
+	reason, _ := ctx.Value(claimReasonKey{}).(string)
+	if reason == "" {
+		return
+	}
+	quoted := jsString(reason)
+	escaped := jsString(quoted)
+	hide := strings.NewReplacer(escaped[1:len(escaped)-1], "(the reason is not shown)", quoted, "(the reason is not shown)")
+	for _, e := range list {
+		if e != nil {
+			e.Message = hide.Replace(e.Message)
+		}
+	}
+}
+
+// jsString is s as JavaScript's JSON.stringify writes it: Go's encoder also
+// escapes <, >, & and the two line separators.
+func jsString(s string) string {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(s) // a string always encodes
+	return strings.NewReplacer(`\\`, `\\`, `\u2028`, "\u2028", `\u2029`, "\u2029").Replace(strings.TrimSuffix(b.String(), "\n"))
 }
 
 type attestationCause struct{ presentation, cause error }

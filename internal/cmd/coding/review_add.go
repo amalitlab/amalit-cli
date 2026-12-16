@@ -219,6 +219,8 @@ edit through the review door for you.`,
 				// carrier of the three and the one @Dara rejected for specs. A
 				// review's kind now lives on a column.
 				Role: &reviewRole,
+
+				AuthoredWith: cmdutil.AuthoredWith(ctx),
 			}
 			if cmd.Flags().Changed("seq") {
 				input.Seq = &seq

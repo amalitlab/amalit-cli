@@ -41,7 +41,7 @@ type run3749 struct {
 // drive3749 runs the real command through a recording proxy in front of inner.
 // warnOn names a response key: an answer carrying it also carries the server's
 // task-used warning.
-func drive3749(t *testing.T, inner *httptest.Server, warnOn, stdin string, args ...string) run3749 {
+func drive3749(t *testing.T, inner *httptest.Server, warnOn string, args ...string) run3749 {
 	t.Helper()
 	res := run3749{claims: map[string][]string{}}
 	var mu sync.Mutex
@@ -89,7 +89,7 @@ func drive3749(t *testing.T, inner *httptest.Server, warnOn, stdin string, args 
 	f, out := testFactory(t)
 	var errOut bytes.Buffer
 	f.IOStreams.ErrOut = &errOut
-	f.IOStreams.In = strings.NewReader(stdin)
+	f.IOStreams.In = strings.NewReader("")
 	root := NewRootCmd(f)
 	args = append(append([]string{}, args...), "--server", srv.URL)
 	root.SetArgs(args)
@@ -140,7 +140,7 @@ func flows3749(t *testing.T) []flow3749 {
 				return nodeInner3749(t, "UpdateNodePropertiesAuthored", "updateNodeProperties")
 			}},
 		{"node import -r", []string{"node", "import", "-r", tree, "-m", "acme.com::kb"}, map[string]int{"CreateNode": 3}, "createNode",
-			func(t *testing.T) *httptest.Server { srv, _ := recordingCreateServer(t, nil); return srv }},
+			func(t *testing.T) *httptest.Server { srv, _ := recordingCreateServer(t); return srv }},
 		{"spec supersede", []string{"spec", "supersede", "msg:010:02", "-m", specMem, "--title", "W2 v2", "--yes"}, map[string]int{"CreateSpecNode": 1, "RetireSpec": 1}, "retireSpec", supersedeInner3749},
 		{"spec rescind", append([]string{"spec", "rescind", "msg:010:02", "-m", specMem}, rescindArgs...), map[string]int{"RetireSpec": 1}, "retireSpec",
 			func(t *testing.T) *httptest.Server {
@@ -205,7 +205,7 @@ func TestClaimForms3749(t *testing.T) {
 	} {
 		for _, fl := range flows3749(t) {
 			t.Run(form.name+"/"+fl.name, func(t *testing.T) {
-				r := drive3749(t, fl.inner(t), "", "", append(append([]string{}, fl.args...), form.flags...)...)
+				r := drive3749(t, fl.inner(t), "", append(append([]string{}, fl.args...), form.flags...)...)
 				if r.code != 0 {
 					t.Fatalf("exit %d: %s%s", r.code, r.out, r.errOut)
 				}
@@ -234,7 +234,7 @@ func TestNoClaimNoKey3749(t *testing.T) {
 			continue // the flagless document is another operation, pinned in cli#1685
 		}
 		t.Run(fl.name, func(t *testing.T) {
-			r := drive3749(t, fl.inner(t), "", "", fl.args...)
+			r := drive3749(t, fl.inner(t), "", fl.args...)
 			if r.code != 0 {
 				t.Fatalf("exit %d: %s", r.code, r.errOut)
 			}
@@ -275,7 +275,7 @@ func TestClaimRefusedBeforeAnyRequest3749(t *testing.T) {
 			name, want string
 			flags      []string
 		}{
-			{"a reason alone", "--authored-with", []string{"--authored-reason", reason3749}},
+			{"a reason alone", "--authored-reason needs --authored-with", []string{"--authored-reason", reason3749}},
 			{"a reason and a revision", "--authored-with", []string{"--authored-reason", reason3749, "--authored-revision", "4"}},
 			{"none with a revision", "none", append([]string{"--authored-revision", "4"}, none3749...)},
 			{"a blank reason", "--authored-reason", []string{"--authored-with", "none", "--authored-reason", "  "}},
@@ -285,7 +285,7 @@ func TestClaimRefusedBeforeAnyRequest3749(t *testing.T) {
 				if name == "shed" {
 					bindWorktree(t)
 				}
-				r := drive3749(t, inner, "", "", append(append([]string{}, args...), c.flags...)...)
+				r := drive3749(t, inner, "", append(append([]string{}, args...), c.flags...)...)
 				if r.code != exitcode.Usage || r.requests != 0 {
 					t.Fatalf("exit %d after %d requests, want 2 after none: %s", r.code, r.requests, r.errOut)
 				}
@@ -320,7 +320,7 @@ func TestClaimRefusals3749(t *testing.T) {
 		} {
 			t.Run(c.code+"/"+cmd.name, func(t *testing.T) {
 				inner := fakeGraphQL(t, map[string]string{cmd.op: body})
-				r := drive3749(t, inner, "", "", cmd.args...)
+				r := drive3749(t, inner, "", cmd.args...)
 				if r.code != c.exit || !strings.Contains(r.errOut, "FIXED SERVER TEXT") {
 					t.Fatalf("exit %d, want %d with the server's text: %s", r.code, c.exit, r.errOut)
 				}
@@ -335,7 +335,7 @@ func TestClaimRefusals3749(t *testing.T) {
 				if cmd.flags && r.claims["CreateNode"][0] != `{"task":"none"}` {
 					t.Errorf("none without a reason is sent as it is: %v", r.claims)
 				}
-				j := drive3749(t, inner, "", "", append(append([]string{}, cmd.args...), "--json")...)
+				j := drive3749(t, inner, "", append(append([]string{}, cmd.args...), "--json")...)
 				var env struct {
 					Error struct {
 						Code       int    `json:"code"`
@@ -367,7 +367,7 @@ func TestTaskUsedWarningIsShown3749(t *testing.T) {
 		}
 		fl := flows[i]
 		t.Run(fl.name, func(t *testing.T) {
-			r := drive3749(t, fl.inner(t), fl.field, "", fl.args...)
+			r := drive3749(t, fl.inner(t), fl.field, fl.args...)
 			if r.code != 0 {
 				t.Fatalf("exit %d: %s", r.code, r.errOut)
 			}
@@ -396,14 +396,19 @@ func TestReasonNeverEchoed3749(t *testing.T) {
 					fmt.Fprintf(w, `{"errors":[{"message":%s,"extensions":{"code":"BAD_USER_INPUT"}}]}`, text)
 				}))
 				defer inner.Close()
-				args := append([]string{"node", "create", "-m", "acme.com::kb", "--loc", "x", "--name", "X"}, none3749...)
-				if jsonOut {
-					args = append(args, "--json")
-				}
-				r := drive3749(t, inner, "", "", args...)
-				all := r.out + r.errOut
-				if r.code == 0 || strings.Contains(all, "no task covers") || !strings.Contains(all, "is not defined by type") {
-					t.Fatalf("exit %d: %s", r.code, all)
+				for _, args := range [][]string{
+					{"node", "create", "-m", "acme.com::kb", "--loc", "x", "--name", "X"},
+					{"node", "authoring-check", "hrn:node:acme.com:kb:x"},
+				} {
+					args = append(args, none3749...)
+					if jsonOut {
+						args = append(args, "--json")
+					}
+					r := drive3749(t, inner, "", args...)
+					all := r.out + r.errOut
+					if r.code == 0 || strings.Contains(all, "no task covers") || !strings.Contains(all, "is not defined by type") {
+						t.Fatalf("%v exit %d: %s", args[:2], r.code, all)
+					}
 				}
 			})
 		}
@@ -413,7 +418,7 @@ func TestReasonNeverEchoed3749(t *testing.T) {
 // node authoring-check previews the same claim.
 func TestAuthoringCheckNone3749(t *testing.T) {
 	inner := fakeGraphQL(t, map[string]string{"NodeAuthoringCheck": `{"data":{"nodeAuthoringCheck":{"state":"REFUSED","code":"AUTHORING_ATTESTATION_MISSING","message":"m","role":"spec","recovery":null}}}`})
-	r := drive3749(t, inner, "", "", append([]string{"node", "authoring-check", "hrn:node:acme.com:kb:x"}, none3749...)...)
+	r := drive3749(t, inner, "", append([]string{"node", "authoring-check", "hrn:node:acme.com:kb:x"}, none3749...)...)
 	if r.code != 0 || !strings.Contains(r.out, "AUTHORING_ATTESTATION_MISSING") || strings.Contains(r.out+r.errOut, "no task covers") {
 		t.Fatalf("exit %d: %s%s", r.code, r.out, r.errOut)
 	}
@@ -428,7 +433,7 @@ func TestShedClaim3749(t *testing.T) {
 	t.Run("auto", func(t *testing.T) {
 		bindWorktree(t)
 		_, rig := shedServer(t, nil)
-		r := drive3749(t, rig.server, "", "", "team", "session", "shed", "--auto", "--authored-reason", reason3749)
+		r := drive3749(t, rig.server, "", "team", "session", "shed", "--auto", "--authored-reason", reason3749)
 		if r.code != 0 || r.requests != 0 || !strings.Contains(r.errOut, "--authored-with") || strings.Contains(r.errOut, "no task covers") || strings.Count(r.errOut, "\n") != 1 {
 			t.Fatalf("exit %d, %d requests: %q", r.code, r.requests, r.errOut)
 		}
@@ -440,7 +445,7 @@ func TestShedClaim3749(t *testing.T) {
 		t.Run(code, func(t *testing.T) {
 			bindWorktree(t)
 			_, rig := shedServer(t, map[string]string{"CreateNode": `{"errors":[{"message":"SERVER PROSE","extensions":{"code":"` + code + `"}}]}`})
-			r := drive3749(t, rig.server, "", "", "team", "session", "shed")
+			r := drive3749(t, rig.server, "", "team", "session", "shed")
 			if r.code != 0 || !strings.Contains(r.errOut, "could not be written ("+code+")") || strings.Contains(r.errOut, "SERVER PROSE") {
 				t.Fatalf("exit %d: %q", r.code, r.errOut)
 			}
