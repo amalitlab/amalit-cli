@@ -639,9 +639,6 @@ const (
 	supportMixed
 )
 
-// Used by the several-ref and prefix forms of node get, and by the single-node form
-// against a server that predates the live read (get_live.go, cli#4091).
-//
 // readConsistently reads nodes BETWEEN two revision reads and keeps them only
 // when every node's revision is the same before and after (@codex on #724).
 // A revision advances on every authoring change, so equal brackets mean the
@@ -661,6 +658,9 @@ const (
 // the content read no longer returns (deleted or made unreadable in between)
 // is correctly absent from a read of that moment; every node that IS printed
 // carries the revision of the content printed.
+//
+// Used by the several-ref and prefix forms of node get, and by the single-node form
+// against a server that predates the live read (get_live.go, cli#4091).
 func readConsistently(cmd *cobra.Command, client graphql.Client, sel revisionSelector, read func() ([]*nodeDetailDTO, error)) error {
 	// Stamp support is learned once and kept across attempts: a server that
 	// refused the stamps once is not asked again (cli#752).

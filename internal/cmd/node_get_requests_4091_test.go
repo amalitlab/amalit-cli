@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
 // cli#4091: a plain `node get <ref>` read the revision before and after the
@@ -168,9 +170,12 @@ func TestNodeGetLiveAndBracketedOutputAreIdentical4091(t *testing.T) {
 }
 
 // An edit that lands during the read: the node is edited after the URN resolve
-// and before the content request. The server answers the content request from
-// ONE state, so the printed revision is that of the printed content — never
-// the old revision beside the new text, or the reverse.
+// and before the content request. This pins the CLIENT's half: it takes the
+// revision and the content from the one answer, never an older revision (a
+// second read) beside newer text. The server's half, that one request's fields
+// describe one state, is the server's guarantee (get_live.go cites its
+// resolvers) and cannot be tested from this fake: its fixture builds body and
+// revision from one state by construction.
 func TestNodeGetPrintedRevisionIsThePrintedContentsWhenAnEditLands4091(t *testing.T) {
 	type state struct {
 		body string
@@ -328,5 +333,118 @@ func TestNodeGetLiveReadErrorIsNotSwallowed4091(t *testing.T) {
 	_, _, err := runNodeGet(t, stubs, testNodeURN)
 	if err == nil {
 		t.Fatal("a failed live read must fail the command")
+	}
+}
+
+// A node with every field the read selects populated, and `<`, `>` and `&` in
+// each raw-JSON field (data, properties, an edge's data): the conversion from
+// the live type to the printed one must keep the server's bytes.
+const richNode4091 = `{"data":{"node":{"id":"n1","urn":"hrn:node:acme.com:kb:findings:flaky","eventCodeUrn":null,
+ "portalUrl":"https://hadronmemory.com/app/u/hrn:node:acme.com:kb:findings:flaky","memoryId":"mem1","memory":{"urn":"hrn:mem:acme.com:kb"},
+ "loc":"findings:flaky","name":"flaky <&>","description":"A description.","abstract":"An abstract.","abstractOriginHash":"8eb3757c",
+ "nodeType":"info","role":"finding","objectType":"thing","tags":["ci","a&b"],"content":"Body <b>&</b>.",
+ "data":{"k":"<a&b>"},"properties":{"p":"x>y&z"},"seq":4,"isRunnable":true,
+ "createdAt":"2026-08-24T00:00:00Z","updatedAt":"2026-08-25T00:00:00Z",
+ "createdByUser":{"handle":"ada","urn":"hrn:user:acme.com:ada"},
+ "createdByWorker":{"name":"Rook","urn":"hrn:worker:acme.com:eng:rook"},
+ "updatedByWorker":{"name":"Iris","urn":"hrn:worker:acme.com:eng:iris"},
+ "indexTruncated":{"omittedChunks":3},
+ "outgoingEdges":[{"id":"e1","name":"see","loc":"see","isRunnable":false,"priority":2,"data":{"crossMemory":true,"note":"<&>"},"target":{"id":"n2","name":"other","loc":"other","memoryId":"mem2"}}],
+ "incomingEdges":[{"id":"e2","name":"from","loc":"from","isRunnable":true,"priority":1,"data":null,"source":{"id":"n3","loc":"src","memoryId":"mem1"}}]}}}`
+
+// The live and bracketed reads print the same thing for a FULLY populated node,
+// text, --json and --raw alike, with HTML-sensitive characters in the raw JSON.
+func TestNodeGetLiveAndBracketedAgreeOnAPopulatedNode4091(t *testing.T) {
+	a, c, p := stampsFor4091(12)
+	for _, raw := range []bool{false, true} {
+		bracket := nodeGetStubs(richNode4091)
+		bracket["GetNodeRaw"] = richNode4091
+		bracket["NodeLiveRevisionsContentChecked"] = `{"data":{"nodeBatch":{"truncated":false,"omitted":[],"unavailable":[],"nodes":[{"id":"n1","revision":12,"authorship":` + a + `,"contentValidation":` + c + `,"approvalStatus":` + p + `}]}}}`
+		live := nodeGetStubs(richNode4091)
+		live["GetNodeLive"] = liveAnswer4091(t, richNode4091, 12)
+		live["GetNodeLiveRaw"] = live["GetNodeLive"]
+		for _, asJSON := range []bool{false, true} {
+			args := []string{testNodeURN}
+			if asJSON {
+				args = append(args, "--json")
+			}
+			if raw {
+				args = append(args, "--raw")
+			}
+			want, _, err := runNodeGet(t, bracket, args...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, _, err := runNodeGet(t, live, args...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != want {
+				t.Errorf("raw=%v json=%v: the live read prints differently\n--- bracketed\n%s\n--- live\n%s", raw, asJSON, want, got)
+			}
+			for _, must := range []string{"Rook", "Iris", "ada"} {
+				if !strings.Contains(got, must) {
+					t.Errorf("raw=%v json=%v: %q is missing, so the fixture was not exercised:\n%s", raw, asJSON, must, got)
+				}
+			}
+		}
+	}
+}
+
+// With signing advertised the signature line is unchanged and the request
+// count is the text bound plus the one signature read (the capability probe is
+// a stub here, so it is not in the HTTP count; it is the fifth request in
+// production).
+func TestNodeGetLiveSignatureLineAndRequestCount4091(t *testing.T) {
+	stubs := nodeGetStubs(nodeGetJSON(testNodeURL))
+	stubs["GetNodeLive"] = liveAnswer4091(t, nodeGetJSON(testNodeURL), 7)
+	stubs["NodeSignatureStatus"] = signedStatusJSON
+	gql, _ := captureGraphQL(t, stubs)
+	proxied, rec := recordRequests4091(t, gql.URL)
+	withSigningProbe(t, true, nil)
+	out := nodeGetRun(t, proxied, false, testNodeURN)
+	if !strings.Contains(out, "signature: SIGNED (2 signatures; 1 verified)") {
+		t.Fatalf("the signature line is missing:\n%s", out)
+	}
+	ops := rec.list()
+	seen := map[string]int{}
+	for _, op := range ops {
+		seen[op]++
+		if seen[op] > 1 {
+			t.Errorf("%s sent twice: %v", op, ops)
+		}
+	}
+	if len(ops) > nodeGetTextBound4091+1 {
+		t.Errorf("a signing server's read sent %d requests, bound %d: %v", len(ops), nodeGetTextBound4091+1, ops)
+	}
+}
+
+// A refusal of any ONE of the live fields sends the read back to the bracket;
+// a node the live read cannot find is the same not-found as the bracketed read.
+func TestNodeGetFallsBackOnEachRefusedLiveField4091(t *testing.T) {
+	for _, field := range []string{"revision", "authorship", "contentValidation", "approvalStatus", "authorCheck"} {
+		stubs := nodeGetStubs(nodeGetJSON(testNodeURL))
+		stubs["GetNodeLive"] = `{"errors":[{"message":"Cannot query field \"` + field + `\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+		stubs["NodeLiveRevisions"] = liveRevisions(map[string]int{"n1": 9})
+		stubs["NodeLiveRevisionsContentChecked"] = stubs["NodeLiveRevisions"]
+		out, _, err := runNodeGet(t, stubs, testNodeURN, "--json")
+		if err != nil {
+			t.Fatalf("%s: %v", field, err)
+		}
+		if !strings.Contains(out, `"revision": 9`) {
+			t.Errorf("%s refused: the bracketed fallback must print its revision:\n%s", field, out)
+		}
+	}
+}
+
+func TestNodeGetLiveReadOfAMissingNodeIsNotFound4091(t *testing.T) {
+	stubs := nodeGetStubs(nodeGetJSON(testNodeURL))
+	stubs["GetNodeLive"] = `{"data":{"node":null}}`
+	_, _, err := runNodeGet(t, stubs, testNodeURN)
+	if err == nil || !strings.Contains(err.Error(), "node not found, or not readable by you") {
+		t.Fatalf("a missing node must be the same not-found as the bracketed read: %v", err)
+	}
+	if got := exitCodeFor(err); got != exitcode.NotFound {
+		t.Errorf("exit code = %d, want %d", got, exitcode.NotFound)
 	}
 }
