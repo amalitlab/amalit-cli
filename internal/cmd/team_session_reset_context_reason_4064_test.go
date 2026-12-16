@@ -40,12 +40,12 @@ func getWorkerServer4064(t *testing.T, status int, body string) *httptest.Server
 
 func TestResetContextNamesWhyTheWorkerLookupFailed4064(t *testing.T) {
 	cases := []struct {
-		name         string
-		status       int
-		body         string
-		want         []string // all must appear in the reason
-		retry        bool
-		notMemoryTxt bool
+		name               string
+		status             int
+		body               string
+		want               []string // all must appear in the reason
+		retry              bool
+		mustNotBlameMemory bool
 	}{
 		{"503", 503, "upstream unavailable", []string{"worker lookup failed", "503"}, true, true},
 		{"busy", 200, `{"errors":[{"message":"busy","extensions":{"code":"TEAM_READ_BUSY","retryable":true}}]}`, []string{"worker lookup failed", "TEAM_READ_BUSY"}, true, true},
@@ -77,7 +77,7 @@ func TestResetContextNamesWhyTheWorkerLookupFailed4064(t *testing.T) {
 			if got := strings.Contains(*d.Reason, "safe to retry"); got != tc.retry {
 				t.Errorf("reason %q: says safe to retry = %v, want %v", *d.Reason, got, tc.retry)
 			}
-			if tc.notMemoryTxt && strings.Contains(*d.Reason, memoryUnreadable4064) {
+			if tc.mustNotBlameMemory && strings.Contains(*d.Reason, memoryUnreadable4064) {
 				t.Errorf("a server failure must not read as a memory fault: %q", *d.Reason)
 			}
 		})
@@ -118,5 +118,96 @@ func TestResetContextStillClearsTheCheckpointAfterAFailedLookup4064(t *testing.T
 	}
 	if n := strings.Count(strings.Join(ops, ","), "RegisterSessionCheckpoint"); n != 1 {
 		t.Errorf("the clear is sent once: %v", ops)
+	}
+}
+
+// A request that got no answer at all has neither a server code nor an HTTP status: the reason still names the
+// cause (the dropped connection, the unreachable server), never "no server code", and says a retry is safe. The
+// closed server and the dropped connection are two different transport shapes (blind F1/F2).
+func TestResetContextNamesATransportFailureOfTheWorkerLookup4064(t *testing.T) {
+	dropped := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = w.Write([]byte(`{"capabilities":[]}`))
+			return
+		}
+		var req struct {
+			OperationName string `json:"operationName"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req.OperationName != "GetWorker" {
+			_, _ = w.Write([]byte(`{"data":{}}`))
+			return
+		}
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err == nil {
+			_ = conn.Close() // the answer never comes
+		}
+	}))
+	defer dropped.Close()
+	closed := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	closedURL := closed.URL
+	closed.Close()
+
+	cases := []struct{ name, url, want string }{
+		{"dropped connection", dropped.URL, "connection dropped"},
+		{"unreachable server", closedURL, "could not reach the server"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			bindWorktree(t)
+			out, err := runResetContext(t, tc.url, "--json")
+			if err != nil {
+				t.Fatalf("exit stays 0: %v", err)
+			}
+			var d resetContextDTO
+			if e := json.Unmarshal([]byte(out), &d); e != nil || d.Status != "failed" || d.Reason == nil {
+				t.Fatalf("want a failed receipt with a reason, got %s (%v)", out, e)
+			}
+			r := *d.Reason
+			if !strings.Contains(r, "worker lookup failed") || !strings.Contains(r, tc.want) || !strings.Contains(r, "safe to retry") {
+				t.Errorf("reason %q must name the lookup, the cause %q and a safe retry", r, tc.want)
+			}
+			if strings.Contains(r, "no server code") || strings.Contains(r, memoryUnreadable4064) {
+				t.Errorf("a transport failure loses its cause or blames the memory: %q", r)
+			}
+		})
+	}
+}
+
+// A malformed code is rejected whole, never stripped into something code-shaped (local F3), and an answer that is
+// neither GraphQL nor an HTTP failure still says what it was.
+func TestResetContextRejectsAMalformedServerCode4064(t *testing.T) {
+	bindWorktree(t)
+	s := getWorkerServer4064(t, 200, `{"errors":[{"message":"x","extensions":{"code":"secret prose Here"}}]}`)
+	out, err := runResetContext(t, s.URL, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d resetContextDTO
+	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Reason == nil || strings.Contains(*d.Reason, "secret") || strings.Contains(*d.Reason, "(HX)") || !strings.Contains(*d.Reason, "could not use") {
+		t.Errorf("a malformed code is not echoed or stripped: %s (%v)", out, e)
+	}
+	html := getWorkerServer4064(t, 200, `<html>oops</html>`)
+	out, _ = runResetContext(t, html.URL, "--json")
+	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Reason == nil || !strings.Contains(*d.Reason, "could not use") {
+		t.Errorf("a 200 HTML answer is named as unusable: %s (%v)", out, e)
+	}
+}
+
+// The server code keeps its case (blind F3): a lowercase or mixed-case code is named as sent, within the cap.
+func TestResetContextKeepsTheCaseOfAServerCode4064(t *testing.T) {
+	for _, code := range []string{"not_found", "Forbidden"} {
+		t.Run(code, func(t *testing.T) {
+			bindWorktree(t)
+			s := getWorkerServer4064(t, 200, `{"errors":[{"message":"x","extensions":{"code":"`+code+`"}}]}`)
+			out, err := runResetContext(t, s.URL, "--json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var d resetContextDTO
+			if e := json.Unmarshal([]byte(out), &d); e != nil || d.Reason == nil || !strings.Contains(*d.Reason, "("+code+")") {
+				t.Errorf("want the code %q in the reason, got %s (%v)", code, out, e)
+			}
+		})
 	}
 }

@@ -557,30 +557,49 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 // workerLookupReason names why the GetWorker read failed (hadron-cli#4064). It used to be one sentence about the
 // worker's memory for every error, which sent a worker hunting a memory fault when the server was only slow. A
 // transport failure or a busy server (exit 7, api.MapError's try-again-later class) says so and says a retry is
-// safe: the lookup is a read and a failed shed has written nothing. Any other refusal is named without that
-// promise. The reason carries no server text (a shed's stderr line is one sanitized line): only the server's error
-// code, restricted to its identifier characters, or the HTTP status.
+// safe: this path writes no node, claim or stamp, and only clears an earlier checkpoint registration. Any other
+// refusal is named without that promise, as is a request this command cancelled (exit 1). The reason carries no
+// server prose (a shed's stderr line is one sanitized line): only the server's error code, the HTTP status, or the
+// fixed phrase api.TransportCause gives a request that got no answer (a timeout, a dropped connection, an
+// unreachable server).
 func workerLookupReason(err error) string {
 	detail := lookupFailureDetail(err)
 	if exitcode.FromError(api.MapError(err)) == exitcode.Unavailable {
-		return fmt.Sprintf("the worker lookup failed (%s): the server is unavailable or busy; it is safe to retry", detail)
+		return fmt.Sprintf("the worker lookup failed (%s); nothing was written, so it is safe to retry", detail)
 	}
 	return fmt.Sprintf("the worker lookup failed (%s)", detail)
 }
 
+// lookupFailureDetail is the one bounded phrase of workerLookupReason: the server's error code, else the HTTP status, else the transport cause, else a statement that none came.
 func lookupFailureDetail(err error) string {
-	if code := strings.Map(func(r rune) rune {
-		if r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' {
-			return r
-		}
-		return -1
-	}, api.ServerCodeOf(err)); code != "" {
+	if code := api.ServerCodeOf(err); validServerCode(code) {
 		return code
 	}
 	if status := api.HTTPStatusOf(err); status != 0 {
 		return fmt.Sprintf("HTTP %d", status)
 	}
-	return "no server code"
+	if cause, ok := api.TransportCause(err); ok {
+		return cause
+	}
+	return "an answer the CLI could not use"
+}
+
+func isServerCodeRune(r rune) bool {
+	return r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_' || r == '-'
+}
+
+// validServerCode accepts only a whole identifier (letters, digits, _ and -, at most 64): a malformed code is
+// rejected, never stripped into something that looks like a code.
+func validServerCode(code string) bool {
+	if code == "" || len(code) > 64 {
+		return false
+	}
+	for _, r := range code {
+		if !isServerCodeRune(r) {
+			return false
+		}
+	}
+	return true
 }
 
 // handoverFailedLine is the receipt's stderr line when the hand-over failed (hadron-cli#3360 item 1): an earlier
