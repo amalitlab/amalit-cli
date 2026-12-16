@@ -74,17 +74,18 @@ func TestEveryPrintedRemedyClearsAFamilyMismatch4017(t *testing.T) {
 	}
 	cases := map[string]struct {
 		configured, record, terminal string
+		fromLaunch                   bool // the hold is against the last launch, not the config
 		remedies                     map[string]func(*testing.T, world)
 	}{
-		"no launch record": {"codex", "", "claude", map[string]func(*testing.T, world){
+		"no launch record": {"codex", "", "claude", false, map[string]func(*testing.T, world){
 			"relaunch on the configured family":                 relaunchOnExpected("codex"),
 			"change the family and relaunch through the poller": changeFamilyAndRelaunch,
 		}},
-		"record equals the config": {"codex", "codex", "claude", map[string]func(*testing.T, world){
+		"record equals the config": {"codex", "codex", "claude", false, map[string]func(*testing.T, world){
 			"relaunch on the recorded family":                   relaunchOnExpected("codex"),
 			"change the family and relaunch through the poller": changeFamilyAndRelaunch,
 		}},
-		"record differs from the config": {"claude", "codex", "claude", map[string]func(*testing.T, world){
+		"record differs from the config": {"claude", "codex", "claude", true, map[string]func(*testing.T, world){
 			"relaunch on the recorded family": relaunchOnExpected("codex"),
 			"relaunch through the poller":     func(t *testing.T, w world) { launch(t, w, "claude") },
 		}},
@@ -108,6 +109,10 @@ func TestEveryPrintedRemedyClearsAFamilyMismatch4017(t *testing.T) {
 				d.Bound = func(string) string { return "id-w-iris" }
 				now := time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)
 				d.Now = func() time.Time { return now }
+				// Which case this is: the record overrides the config only when they differ.
+				if r, ok := w.fx.p.recipient("id-w-iris"); !ok || r.TUIFromLaunch != c.fromLaunch {
+					t.Fatalf("recipient %+v, %v, want TUIFromLaunch %v", r, ok, c.fromLaunch)
+				}
 				deliver := func() delivery.Outcome {
 					r, ok := w.fx.p.recipient("id-w-iris")
 					if !ok {
