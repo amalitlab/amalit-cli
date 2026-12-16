@@ -12,7 +12,7 @@ An App can name the paths and tools that hold personal data (hadron-server#6321)
 
 Any tool the list names is recorded on all of them, without a path unless it is in the table. **A shell command that reads or writes a listed file is not matched on any harness** (a test pins it). Codex reads most files through its shell, so for Codex this is the larger part.
 
-One shell form is read: a Codex model without the patch tool edits by running `apply_patch <<'EOF'` in the shell, and the hook then gets a `Bash` call (measured with gpt-6.3-astra). The patch's file headers are matched as for the tool itself, indented ones too, because Codex applies them (measured); the row's tool is `Bash`, as Codex reports it.
+One shell form is read: a Codex model without the patch tool edits by running `apply_patch <<'EOF'` in the shell, and the hook then gets a `Bash` call (measured with gpt-6.3-astra). The patch's file headers are matched as for the tool itself, indented ones too, because Codex applies them (measured); the row's tool is `Bash`, as Codex reports it. Only the body of `apply_patch`'s own here-document is read, and only when its first line begins a patch and its last line ends it: Codex refuses anything else whole (measured). Several such commands in a row are each read; one after another command is not.
 
 Measured on Claude Code 2.1.348 and codex-cli 0.174.0; the captured payloads are the fixtures in `internal/cmd/testdata/pii-hook-3792`.
 

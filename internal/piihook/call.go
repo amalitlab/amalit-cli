@@ -31,10 +31,11 @@ var pathInput = map[string]map[string]string{
 // without that tool edits by running it through the shell, which Codex reports
 // as a Bash call (measured, codex-cli 0.174.0 with gpt-6.3-astra). shellPatch is
 // that one form, the only shell command whose text is read: an optional cd, then
-// apply_patch with a here-document.
+// apply_patch with a here-document, once or several times in a row.
 const patchTool = "apply_patch"
 
-var shellPatch = regexp.MustCompile(`^\s*(?:cd\s+('[^']*'|"[^"$\x60\\]*"|[^\s'"$\x60\\;&|]+)\s*&&\s*)?(?:apply_patch|applypatch)\s*<<`)
+var shellPatch = regexp.MustCompile(`^\s*(?:cd\s+('[^']*'|"[^"$\x60\\]*"|[^\s'"$\x60\\;&|]+)\s*&&\s*)?(?:apply_patch|applypatch)\s*` +
+	`<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([\w.-]+))[^<\n]*\n`)
 
 // ParseCall reads a pre-tool payload of harness tool ("claude" or "codex").
 func ParseCall(tool string, payload []byte) (Call, error) {
@@ -65,18 +66,7 @@ func ParseCall(tool string, payload []byte) (Call, error) {
 	}
 	switch {
 	case shell:
-		m := shellPatch.FindStringSubmatch(value)
-		if m == nil {
-			return c, nil
-		}
-		c.Paths = patchPaths(value)
-		if dir := strings.Trim(m[1], `'"`); dir != "" {
-			for i, p := range c.Paths {
-				if !filepath.IsAbs(p) {
-					c.Paths[i] = filepath.Join(dir, p)
-				}
-			}
-		}
+		c.Paths = shellPatchPaths(value)
 	case patch:
 		c.Paths = patchPaths(value)
 	default:
@@ -85,24 +75,75 @@ func ParseCall(tool string, payload []byte) (Call, error) {
 	return c, nil
 }
 
-// patchPaths are the files a Codex patch names in its headers. Codex trims a
-// header before it reads it, so an indented one counts (measured, codex-cli
-// 0.174.0). A content line starts with +, - or, in an update, a space. A shell
-// command can hold other text around the patch, which is never read as a path.
+// shellPatchPaths are the files that the patches of a shellPatch command name.
+// Only the body of apply_patch's own here-document is read as a patch.
+func shellPatchPaths(command string) (paths []string) {
+	dir := ""
+	for {
+		m := shellPatch.FindStringSubmatch(command)
+		if m == nil {
+			return paths
+		}
+		if cd := strings.Trim(m[1], `'"`); filepath.IsAbs(cd) {
+			dir = cd
+		} else {
+			dir = filepath.Join(dir, cd)
+		}
+		var body string
+		body, command = hereDocument(command[len(m[0]):], m[3]+m[4]+m[5], m[2] != "")
+		for _, p := range patchPaths(body) {
+			if !filepath.IsAbs(p) {
+				p = filepath.Join(dir, p)
+			}
+			paths = append(paths, p)
+		}
+	}
+}
+
+// hereDocument splits text at the line that is end, as a shell does: tabs (<<-)
+// drops leading tabs, and without that line the document is all of text.
+func hereDocument(text, end string, tabs bool) (body, rest string) {
+	var b strings.Builder
+	for text != "" {
+		var line string
+		line, text, _ = strings.Cut(text, "\n")
+		if tabs {
+			line = strings.TrimLeft(line, "\t")
+		}
+		if line == end {
+			return b.String(), text
+		}
+		b.WriteString(line + "\n")
+	}
+	return b.String(), ""
+}
+
+// patchPaths are the files a Codex patch names in its headers. It follows
+// Codex's own reading (measured, codex-cli 0.174.0). The trimmed text must begin
+// and end the patch, or Codex refuses it whole and it names no file. A header is
+// trimmed too, so an indented one counts. A content line starts with +, - or,
+// in an update, a space.
 func patchPaths(patch string) (paths []string) {
-	in, update := false, false
-	lines := strings.Split(patch, "\n")
-	for i, raw := range lines {
+	lines := strings.Split(strings.TrimSpace(patch), "\n")
+	last := len(lines) - 1
+	// Codex also takes a patch that is still wrapped in its here-document.
+	switch lines[0] {
+	case "<<EOF", "<<'EOF'", `<<"EOF"`:
+		if last > 1 && strings.HasSuffix(lines[last], "EOF") {
+			lines, last = lines[1:last], last-2
+		}
+	}
+	if strings.TrimSpace(lines[0]) != patchBegin || strings.TrimSpace(lines[last]) != patchEnd {
+		return nil
+	}
+	update := false
+	for _, raw := range lines[1:last] {
+		if update && strings.HasPrefix(raw, " ") {
+			continue
+		}
 		line := strings.TrimSpace(raw)
-		switch {
-		case !in:
-			in, update = line == "*** Begin Patch", false
-			continue
-		case line == "*** End Patch" && (!update || raw[0] != ' ' || patchEndsAt(lines[i+1:])):
-			in = false
-			continue
-		case update && strings.HasPrefix(raw, " "):
-			continue
+		if line == patchEnd {
+			return nil
 		}
 		for _, header := range []string{"*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: "} {
 			if p, ok := strings.CutPrefix(line, header); ok {
@@ -116,8 +157,7 @@ func patchPaths(patch string) (paths []string) {
 	return paths
 }
 
-// patchEndsAt tells an indented end line from content that reads like one: the
-// patch is over when what follows it is not a line a patch can hold.
-func patchEndsAt(rest []string) bool {
-	return len(rest) == 0 || rest[0] != "" && !strings.ContainsRune(" +-@*\t\r", rune(rest[0][0]))
-}
+const (
+	patchBegin = "*** Begin Patch"
+	patchEnd   = "*** End Patch"
+)
