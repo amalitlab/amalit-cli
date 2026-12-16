@@ -539,6 +539,26 @@ func TestAppPiiSetRefusesABindingThatAppearedBeforeTheWrite3979(t *testing.T) {
 	}
 }
 
+// cli#4081: a null actor name is not an erased account.
+func TestAppPiiRecordNullNameIsNotErasedUnlessErased4081(t *testing.T) {
+	row := func(actor string) map[string]string {
+		r := piiResponses3979()
+		r["PiiAccessRecords"] = `{"data":{"piiAccessRecords":{"hasMore":false,"endCursor":null,"items":[{"id":"r1","kind":"ACCESS","recordedAt":"2026-12-15T10:00:00Z","actor":` + actor + `,"toolName":"Read","harness":"claude","path":"a.csv","sessionId":"s9","listRevision":3,"missedCount":null,"gapFirstAt":null,"gapLastAt":null,"entries":null,"reviewerUserIds":null}]}}}`
+		return r
+	}
+	_, out, _, err := runTeamTaskAll1524(t, row(`{"id":"u77","kind":"PERSON","name":null,"erased":false}`), "app", "pii", "record", piiApp3979)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "(erased)") || !strings.Contains(out, "u77 (PERSON)") {
+		t.Fatalf("a null name with erased=false must show the id, not (erased): %s", out)
+	}
+	_, out, _, err = runTeamTaskAll1524(t, row(`{"id":"u78","kind":"PERSON","name":null,"erased":true}`), "app", "pii", "record", piiApp3979)
+	if err != nil || !strings.Contains(out, "(erased) (PERSON)") {
+		t.Fatalf("erased=true must still say (erased): %v %s", err, out)
+	}
+}
+
 // cli#4074: the server made AppSecurityReviewer.name nullable (null when the
 // person has no name or the caller may not see it). --json carries the null
 // rather than an invented empty string, and the table shows "-".

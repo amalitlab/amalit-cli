@@ -585,9 +585,9 @@ func checkExistingBinding(ctx context.Context, f *cmdutil.Factory, existing *bin
 		"so the provenance record goes false with no signal. A merged PR stops tracing back to the work that\n" +
 		"produced it — which is the whole reason the binding exists."
 
-	bound := existing.WorkerName
+	boundLabel := existing.WorkerName
 	if currentName != "" && currentName != existing.WorkerName {
-		bound += ", now named " + currentName
+		boundLabel += ", now named " + currentName
 	}
 
 	// The guard needs the exact bound session's derived liveness. A different
@@ -616,14 +616,14 @@ func checkExistingBinding(ctx context.Context, f *cmdutil.Factory, existing *bin
 		return false, exitcode.Newf(exitcode.Conflict,
 			"this worktree is already bound to worker %s (session %s), and whether that session is live could not be checked — %s\n"+
 				"If you are certain the binding is abandoned, --force replaces it; it does NOT separate the working trees.",
-			bound, existing.SessionID, separate)
+			boundLabel, existing.SessionID, separate)
 	case resp.Session.IsLive:
 		// LIVE. The worktree is the answer; --force is named only so the
 		// reader knows it is the wrong tool here rather than wondering.
 		return false, exitcode.Newf(exitcode.Conflict,
 			"this worktree is already bound to worker %s (session %s, started %s and still live) — if another agent is working here, %s\n"+
 				"`--force` replaces the binding WITHOUT separating the working trees; use it only to take over an abandoned binding.",
-			bound, existing.SessionID, resp.Session.StartedAt, separate)
+			boundLabel, existing.SessionID, resp.Session.StartedAt, separate)
 	default:
 		// Ended or lapsed: a normal bind can replace the local pointer. The
 		// bind then supersedes it server-side if it is the caller's own (#894).
