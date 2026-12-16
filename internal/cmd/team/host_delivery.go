@@ -229,7 +229,7 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 	book := delivery.NewStatusBook(stateDir)
 	// One `orca terminal list` serves every delivery of a cycle (#2181).
 	d := delivery.New(srv, delivery.NewSharedList(orcaterm.NewClient(orcaRunner(cfg.Delivery.OrcaBin)), sharedListWindow, sharedListNow), stateDir)
-	// cli#2678: a worker held as screen-unknown for delivery.NoScreenAfter is
+	// cli#2678: a worker held as screen-unknown or family-mismatch for delivery.NoScreenAfter is
 	// surfaced once per episode: one terminal report (locked, no_screen) the
 	// roster alarm can name, and one host event naming the exact terminal. The
 	// tracker only watches events; it can neither type nor touch a terminal.
@@ -280,6 +280,7 @@ var (
 	safeTerminal = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 	safeSpan     = regexp.MustCompile(`^[A-Za-z0-9_.:#,=-]+$`)
 	safeID       = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
+	safeFamily   = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
 )
 
 func shaped(re *regexp.Regexp, s string) string {
@@ -388,9 +389,13 @@ func (s *hostServer) reportNoScreen(ctx context.Context, ep delivery.NoScreenEpi
 // noScreenEvent is the one host event line an episode records: codes, ids and
 // counts only, so a person can open the exact terminal in Orca.
 func noScreenEvent(ep delivery.NoScreenEpisode, at time.Time) hostpoller.Event {
-	detail := ep.Worker + ": no screen since " + ep.HeldSince.UTC().Format(time.RFC3339) + ", " + strconv.Itoa(ep.Pending) + " pending"
+	what := ": no screen since "
+	if ep.Reason == delivery.HoldFamilyMismatch {
+		what = ": family mismatch, no delivery since "
+	}
+	detail := ep.Worker + what + ep.HeldSince.UTC().Format(time.RFC3339) + ", " + strconv.Itoa(ep.Pending) + " pending"
 	if ep.Terminal != "" {
 		detail += ", terminal " + shaped(safeTerminal, ep.Terminal)
 	}
-	return hostpoller.Event{Time: at, Kind: "delivery-no-screen", Outcome: delivery.HoldScreenUnknown, Detail: detail}
+	return hostpoller.Event{Time: at, Kind: "delivery-no-screen", Outcome: ep.Reason, Detail: detail}
 }

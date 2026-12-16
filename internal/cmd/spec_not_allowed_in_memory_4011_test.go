@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,30 +25,58 @@ func TestSpecNotAllowedInMemoryIsUsage4011(t *testing.T) {
 		name string
 		args []string
 		ops  map[string]string
+		// detail is what the human line appends after the server's message.
+		detail string
 	}{
 		{"node update", []string{"node", "update", nodeURN, "--role", "spec"}, map[string]string{
-			"ResolveUrn": resolveNodeJSON, "GetNode": `{"data":{"node":` + nodeDetailJSON + `}}`, "UpdateNode": specNotAllowedInMemoryRefusal4011(), "UpdateSpecNode": specNotAllowedInMemoryRefusal4011()}},
+			"ResolveUrn": resolveNodeJSON, "GetNode": `{"data":{"node":` + nodeDetailJSON + `}}`, "UpdateNode": specNotAllowedInMemoryRefusal4011(), "UpdateSpecNode": specNotAllowedInMemoryRefusal4011()}, ""},
+		{"node create", []string{"node", "create", "-m", "acme.com::kb", "--loc", "x", "--name", "X", "--role", "spec"}, map[string]string{
+			"CreateSpecNode": specNotAllowedInMemoryRefusal4011()}, ""},
 		{"agent clone", []string{"agent", "clone", "source", "--to", "org"}, map[string]string{
-			"CloneAgentWithGrantReport": specNotAllowedInMemoryRefusal4011()}},
+			"CloneAgentWithGrantReport": specNotAllowedInMemoryRefusal4011()}, " (clone refusal: SPEC_NOT_ALLOWED_IN_MEMORY)"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			gql := fakeGraphQL(t, tc.ops)
-			f, _ := testFactory(t)
-			var stderr strings.Builder
-			f.IOStreams.ErrOut = &stderr
-			root := NewRootCmd(f)
-			args := append(tc.args, "--server", gql.URL)
-			root.SetArgs(args)
-			err := root.Execute()
-			if err == nil {
-				t.Fatal("the refusal must fail the command")
+		for _, asJSON := range []bool{false, true} {
+			name := tc.name
+			if asJSON {
+				name += " --json"
 			}
-			if code := renderFailure(f, args, err); code != exitcode.Usage {
-				t.Errorf("exit %d, want %d (usage)\n%s", code, exitcode.Usage, stderr.String())
-			}
-			if !strings.Contains(stderr.String(), specNotAllowedInMemoryMsg4011) {
-				t.Errorf("stderr must carry the server's message\n%s", stderr.String())
-			}
-		})
+			t.Run(name, func(t *testing.T) {
+				gql := fakeGraphQL(t, tc.ops)
+				f, stdout := testFactory(t)
+				var stderr strings.Builder
+				f.IOStreams.ErrOut = &stderr
+				root := NewRootCmd(f)
+				args := append(slices.Clone(tc.args), "--server", gql.URL)
+				if asJSON {
+					args = append(args, "--json")
+				}
+				root.SetArgs(args)
+				err := root.Execute()
+				if err == nil {
+					t.Fatal("the refusal must fail the command")
+				}
+				if code := renderFailure(f, args, err); code != exitcode.Usage {
+					t.Errorf("exit %d, want %d (usage)\n%s", code, exitcode.Usage, stderr.String())
+				}
+				if !asJSON {
+					if want := "hadron: " + specNotAllowedInMemoryMsg4011 + tc.detail + "\n"; stderr.String() != want {
+						t.Errorf("stderr = %q, want %q", stderr.String(), want)
+					}
+					return
+				}
+				var envelope struct {
+					Error struct {
+						Code    int    `json:"code"`
+						Message string `json:"message"`
+					} `json:"error"`
+				}
+				if err := json.Unmarshal([]byte(stdout.String()), &envelope); err != nil {
+					t.Fatalf("--json failure is not one JSON document on stdout: %v\n%s", err, stdout.String())
+				}
+				if envelope.Error.Code != exitcode.Usage || envelope.Error.Message != specNotAllowedInMemoryMsg4011 {
+					t.Errorf("error = %+v, want code %d and the server's message exactly", envelope.Error, exitcode.Usage)
+				}
+			})
+		}
 	}
 }

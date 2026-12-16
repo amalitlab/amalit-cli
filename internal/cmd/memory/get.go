@@ -27,6 +27,12 @@ type memoryDetailDTO struct {
 	VectorIndexEnabled bool             `json:"vectorIndexEnabled"`
 	Schema             *json.RawMessage `json:"schema,omitempty"`
 	CreatedAt          string           `json:"createdAt"`
+	// VectorIndex and its status (hadron-cli#4022): present only when the server has
+	// the field. VectorIndex is the health object for a manager and an explicit null
+	// when the server withholds it or could not read it; VectorIndexStatus says which
+	// (recorded, withheld, unreadable). Both are left out for an older server.
+	VectorIndex       json.RawMessage `json:"vectorIndex,omitempty"`
+	VectorIndexStatus string          `json:"vectorIndexStatus,omitempty"`
 }
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -36,6 +42,15 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Long: `Show a memory's settings: name, URN, class, organization, description,
 tags, how many versions each node keeps, marketplace listing, schema and when
 it last changed.
+
+If you manage the memory it also shows how its vector index is doing: how many
+nodes are indexed, waiting and failed, and the code and time of the last
+failure. Failed includes nodes the server retries by itself, and the three
+counts need not add up to the number of nodes. A memory that is not indexed says
+"not indexed" instead of zeros. If you do not manage it, nothing about indexing
+is printed. --json then has "vectorIndex": null and "vectorIndexStatus":
+"withheld"; "unreadable" means the server could not answer index health while
+the memory itself read fine, and an older server leaves both out.
 
 It does not list who has access. For that, use memory member list (group
 members), memory share list (people you shared it with) and memory
@@ -55,7 +70,22 @@ subscription list (organizations). To see its nodes, use node list -m.`,
 			// (hadron-server#473); normalize a bare org::slug / org:slug into the
 			// canonical URN first so the short forms resolve consistently (#108).
 			resp, err := gen.GetMemoryDetail(cmd.Context(), client, cmdutil.CanonicalMemoryRef(args[0]))
-			if err != nil {
+			unreadable := false
+			switch {
+			case err == nil:
+			case api.IsFrameworkValidationOnlyFor(err, "vectorIndex"):
+				// A server that predates Memory.vectorIndex (hadron-server#6771)
+				// refuses the document before running it: ask the same read without it.
+				resp, err = memoryDetailWithoutVectorIndex(cmd.Context(), client, cmdutil.CanonicalMemoryRef(args[0]))
+				if err != nil {
+					return api.MapError(err)
+				}
+			case resp != nil && resp.Memory != nil && api.IsErrorOnlyAtOrUnder(err, "memory", "vectorIndex"):
+				// The server answered this one field with an error and read the memory
+				// fine: print the memory and say index health could not be read. That is
+				// not "withheld" (null, no error), which means "not yours to see".
+				unreadable = true
+			default:
 				return api.MapError(err)
 			}
 			if resp == nil || resp.Memory == nil {
@@ -90,6 +120,10 @@ subscription list (organizations). To see its nodes, use node list -m.`,
 				dto.Visibility = &v
 			}
 			dto.SyncReport, dto.SyncReportStatus = parseSyncReport(m.LastSyncReport)
+			vector := parseVectorIndex(m.VectorIndex, unreadable, string(m.Class), m.VectorIndexEnabled)
+			if vector != nil {
+				dto.VectorIndex, dto.VectorIndexStatus = vector.raw, vector.status
+			}
 			listed := m.ListedOnMarketplace
 			dto.ListedOnMarketplace = &listed
 
@@ -107,6 +141,9 @@ subscription list (organizations). To see its nodes, use node list -m.`,
 					marketplace = "listed"
 				}
 				fmt.Fprintf(w, "  marketplace: %s\n", marketplace)
+				if vector != nil {
+					writeVectorIndex(w, vector)
+				}
 				if dto.Schema != nil && len(*dto.Schema) > 0 {
 					if schemaStr := string(*dto.Schema); schemaStr != "null" {
 						fmt.Fprintf(w, "  schema: %s\n", schemaStr)

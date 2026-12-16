@@ -859,6 +859,33 @@ func IsFrameworkValidationOnlyFor(err error, names ...string) bool {
 	return true
 }
 
+// IsErrorOnlyAtOrUnder reports whether err is a GraphQL error envelope in which
+// EVERY error is attached to the response path given or to a field below it (for
+// example "memory", "vectorIndex" also matches memory.vectorIndex.failed, where a
+// non-null subfield errored and nulled its parent). Whole path segments are
+// compared, so memory.vectorIndexEnabled is not under memory.vectorIndex. A
+// server answers one field with an error and the rest of the response is
+// intact, so a caller that can stand that field missing may carry on with the
+// data; an error anywhere else, or one with no path, is still the operation's
+// failure (hadron-cli#4022).
+func IsErrorOnlyAtOrUnder(err error, path ...string) bool {
+	list := graphQLErrors(err)
+	if len(list) == 0 {
+		return false
+	}
+	for _, e := range list {
+		if e == nil || len(e.Path) < len(path) {
+			return false
+		}
+		for i, want := range path {
+			if e.Path[i] != ast.PathName(want) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // IsFrameworkValidationRejectingSuccessor reports whether err is the framework
 // rejecting a document that selects a mutation field newer than the server: an
 // envelope in which EVERY error is a GRAPHQL_VALIDATION_FAILED refusal, each one
