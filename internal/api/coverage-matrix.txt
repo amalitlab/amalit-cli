@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 264: 232 command, 8 gap, 24 excluded
+[Query] 265: 232 command, 9 gap, 24 excluded
 accountLogins  gap #3982
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -182,6 +182,7 @@ memoryLocSegments  command memory loc-segments
 memoryMembers  command memory member list
 memoryNodes  excluded graphical: slim id/loc lists sized for drawing a memory's node-link graph view; `node list` and `edge list` read the same nodes and edges
 memoryUsageSummary  command memory usage
+mergeUsersPreview  gap #1304
 myAgentSubscriptions  excluded not-a-capability: legacy unpaged spelling; myAgentSubscriptionsPage (command agent subscription list) is the same capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myAgentSubscriptionsPage  command agent subscription list
 myApp  command app whoami
@@ -293,7 +294,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 399: 369 command, 13 gap, 17 excluded
+[Mutation] 400: 370 command, 13 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -669,6 +670,7 @@ updateNodeData  command node update
 updateNodeProperties  command node set-properties
 updateNodeRevision  command node revision label
 updateNodeRoleRule  command memory config rule update
+updateNodes  command node update-batch
 updateObject  command object update
 updateOrgGithubApp  command org github set-app
 updateOrgMember  command org member set-role

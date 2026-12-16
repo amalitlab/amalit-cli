@@ -27,7 +27,7 @@ var nodeWriteAdviceRoots1152 = []string{
 	"createNode", "createSpecNode", "createTaskNode", "createReviewNode", "createAssetReferenceNode",
 	"updateNode", "updateSpecNode", "updateTaskNode", "updateReviewNode",
 	"importNode", "mergeNodes", "cloneNode", "moveNode", "updateNodeData", "restoreNode", "restoreNodeRevision",
-	"searchReplaceInNodes", "searchReplaceInSpecNodes",
+	"searchReplaceInNodes", "searchReplaceInSpecNodes", "updateNodes",
 }
 
 // stubRun1152 runs a stub command through the real installNodeWriteWarnings path.

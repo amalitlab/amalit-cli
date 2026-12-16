@@ -1,7 +1,5 @@
 # hadron-cli#4068 over hadron-server#332: one classification patch applied to an
-# explicit list of nodes. patch is bound to a map so that only the fields the
-# caller named are sent (gqltypes.NodeClassificationPatch).
-# @genqlient(for: "UpdateNodesInput.patch", bind: "github.com/hadron-memory/hadron-cli/internal/api/gqltypes.NodeClassificationPatch")
+# explicit list of nodes. The patch type is bound in genqlient.yaml.
 # @genqlient(for: "UpdateNodesInput.dryRun", omitempty: true)
 mutation UpdateNodes(
   $input: UpdateNodesInput!

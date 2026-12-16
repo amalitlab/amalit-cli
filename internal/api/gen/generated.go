@@ -143578,9 +143578,9 @@ func (v *UpdateNodeUpdateNode) GetUpdatedAt() string { return v.UpdatedAt }
 // shared patch, one shared reason, an optional dry run. At most 50 nodes (NODE_BATCH_TOO_LARGE names max and count).
 type UpdateNodesInput struct {
 	// Run every gate for every node and report what would change, writing nothing.
-	DryRun *bool                            `json:"dryRun,omitempty"`
-	Nodes  []string                         `json:"nodes"`
-	Patch  gqltypes.NodeClassificationPatch `json:"patch"`
+	DryRun *bool                             `json:"dryRun,omitempty"`
+	Nodes  []string                          `json:"nodes"`
+	Patch  *gqltypes.NodeClassificationPatch `json:"patch,omitempty"`
 	// Recorded as the revision label of every node it changes (the single update's reason).
 	Reason string `json:"reason"`
 }
@@ -143592,7 +143592,7 @@ func (v *UpdateNodesInput) GetDryRun() *bool { return v.DryRun }
 func (v *UpdateNodesInput) GetNodes() []string { return v.Nodes }
 
 // GetPatch returns UpdateNodesInput.Patch, and is useful for accessing the field via an interface.
-func (v *UpdateNodesInput) GetPatch() gqltypes.NodeClassificationPatch { return v.Patch }
+func (v *UpdateNodesInput) GetPatch() *gqltypes.NodeClassificationPatch { return v.Patch }
 
 // GetReason returns UpdateNodesInput.Reason, and is useful for accessing the field via an interface.
 func (v *UpdateNodesInput) GetReason() string { return v.Reason }
@@ -223225,8 +223225,7 @@ mutation UpdateNodes ($input: UpdateNodesInput!) {
 `
 
 // hadron-cli#4068 over hadron-server#332: one classification patch applied to an
-// explicit list of nodes. patch is bound to a map so that only the fields the
-// caller named are sent (gqltypes.NodeClassificationPatch).
+// explicit list of nodes. The patch type is bound in genqlient.yaml.
 func UpdateNodes(
 	ctx_ context.Context,
 	client_ graphql.Client,

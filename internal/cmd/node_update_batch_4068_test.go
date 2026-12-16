@@ -154,7 +154,7 @@ func TestNodeUpdateBatchUnresolvedEventCode4068(t *testing.T) {
 		"ResolveUrn": `{"data":{"resolveUrn":null}}`,
 	})
 	out, err := run4068(t, gql.URL, code, "--type", "info", "--reason", "r")
-	if got := exitcode.FromError(err); got != exitcode.NotFound {
+	if got := exitCodeFor(err); got != exitcode.NotFound {
 		t.Errorf("exit %d (%v), want %d", got, err, exitcode.NotFound)
 	}
 	if _, sent := captured["UpdateNodes"]; sent {
@@ -186,7 +186,7 @@ func TestNodeUpdateBatchUsageErrors4068(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{})
 			_, err := run4068(t, gql.URL, tc.args...)
-			if got := exitcode.FromError(err); got != exitcode.Usage {
+			if got := exitCodeFor(err); got != exitcode.Usage {
 				t.Fatalf("exit %d (%v), want %d", got, err, exitcode.Usage)
 			}
 			if !strings.Contains(err.Error(), tc.want) {
@@ -217,8 +217,13 @@ func TestNodeUpdateBatchOutputAndExitStatus4068(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			gql := fakeGraphQL(t, map[string]string{"UpdateNodes": results4068(false, tc.rows...)})
-			out, err := run4068(t, gql.URL, ref4068a, ref4068b, "--type", "info", "--reason", "r")
-			if got := exitcode.FromError(err); got != tc.exit {
+			// One ref per row: the server answers each in turn.
+			args := []string{"--type", "info", "--reason", "r"}
+			for i := range tc.rows {
+				args = append(args, []string{ref4068a, ref4068b}[i])
+			}
+			out, err := run4068(t, gql.URL, args...)
+			if got := exitCodeFor(err); got != tc.exit {
 				t.Errorf("exit %d (%v), want %d", got, err, tc.exit)
 			}
 			// Results are printed whatever the exit status.
@@ -229,7 +234,8 @@ func TestNodeUpdateBatchOutputAndExitStatus4068(t *testing.T) {
 	}
 
 	gql := fakeGraphQL(t, map[string]string{"UpdateNodes": results4068(false, updated, skipped, unavailable)})
-	out, _ := run4068(t, gql.URL, ref4068a, ref4068b, "--type", "info", "--reason", "r")
+	three := []string{ref4068a, ref4068b, "hrn:node:acme.com:kb:gone", "--type", "info", "--reason", "r"}
+	out, _ := run4068(t, gql.URL, three...)
 	want := "UPDATED  " + ref4068a + "  revision 7\n" +
 		"SKIPPED  " + ref4068b + "  PROTECTED_LOC\n" +
 		"UNAVAILABLE  hrn:node:acme.com:kb:gone\n"
@@ -237,7 +243,7 @@ func TestNodeUpdateBatchOutputAndExitStatus4068(t *testing.T) {
 		t.Errorf("text:\n%q\nwant:\n%q", out, want)
 	}
 
-	out, _ = run4068(t, gql.URL, ref4068a, ref4068b, "--type", "info", "--reason", "r", "--json")
+	out, _ = run4068(t, gql.URL, append(three, "--json")...)
 	var got, expected any
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("%v:\n%s", err, out)
@@ -265,7 +271,7 @@ func TestNodeUpdateBatchCapRefusal4068(t *testing.T) {
 	const msg = "updateNodes: 51 nodes exceeds the 50-node cap. Split into smaller calls; the batch update does not silently truncate."
 	srv := refusing4068(t, 200, `{"errors":[{"message":"`+msg+`","path":["updateNodes"],"extensions":{"code":"NODE_BATCH_TOO_LARGE","max":50,"count":51}}],"data":null}`)
 	out, err := run4068(t, srv.URL, ref4068a, "--type", "info", "--reason", "r")
-	if got := exitcode.FromError(err); got != exitcode.Usage {
+	if got := exitCodeFor(err); got != exitcode.Usage {
 		t.Fatalf("exit %d (%v), want %d", got, err, exitcode.Usage)
 	}
 	if err.Error() != msg {
@@ -284,7 +290,7 @@ func TestNodeUpdateBatchOlderServer4068(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "does not support batch updates yet") || !strings.Contains(err.Error(), "nothing was written") {
 		t.Fatalf("error %v", err)
 	}
-	if got := exitcode.FromError(err); got != exitcode.Usage {
+	if got := exitCodeFor(err); got != exitcode.Usage {
 		t.Errorf("exit %d, want %d", got, exitcode.Usage)
 	}
 }
@@ -300,7 +306,7 @@ func TestNodeUpdateBatchFailedCall4068(t *testing.T) {
 	}
 	refusal := refusing4068(t, 200, `{"errors":[{"message":"a node is named twice","path":["updateNodes"],"extensions":{"code":"BAD_USER_INPUT"}}],"data":null}`)
 	_, err = run4068(t, refusal.URL, ref4068a, ref4068a, "--type", "info", "--reason", "r")
-	if got := exitcode.FromError(err); got != exitcode.Usage || strings.Contains(err.Error(), note) {
+	if got := exitCodeFor(err); got != exitcode.Usage || strings.Contains(err.Error(), note) {
 		t.Errorf("refusal: exit %d, %v", got, err)
 	}
 }
