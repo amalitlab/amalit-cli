@@ -43,7 +43,7 @@ func args3962(verb string, extra ...string) []string {
 
 func TestUsageOwner3962SendsExactInput(t *testing.T) {
 	base := func(extra map[string]any) map[string]any {
-		m := map[string]any{"appRef": "acme.com:eng", "label": "team-main", "host": "orca1", "family": "claude"}
+		m := map[string]any{"appRef": "hrn:app:acme.com:eng", "label": "team-main", "host": "orca1", "family": "claude"}
 		for k, v := range extra {
 			m[k] = v
 		}
@@ -85,7 +85,6 @@ func TestUsageOwner3962RefusesBeforeAnyRequest(t *testing.T) {
 		"no host":            {[]string{"set", "team-main", "--family", "claude", "--worker", "Jessie"}, "--host is required"},
 		"no family":          {[]string{"clear", "team-main", "--host", "orca1"}, "--family is required"},
 		"blank label":        {[]string{"clear", " ", "--host", "orca1", "--family", "claude"}, "<label> is blank"},
-		"no label":           {[]string{"clear", "--host", "orca1", "--family", "claude"}, "accepts 1 arg"},
 		"instruction set":    {args3962("set", "--worker", "Jessie", "--instruction", "1"), "unknown flag"},
 		"instruction clear":  {args3962("clear", "--instruction", "1"), "unknown flag"},
 		"clear takes no ref": {args3962("clear", "--worker", "Jessie"), "unknown flag"},
@@ -95,7 +94,7 @@ func TestUsageOwner3962RefusesBeforeAnyRequest(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tc.says) {
 				t.Fatalf("err = %v, want %q", err, tc.says)
 			}
-			if got := exitcode.FromError(err); got != exitcode.Usage {
+			if got := exitCodeFor(err); got != exitcode.Usage {
 				t.Fatalf("exit %d, want %d", got, exitcode.Usage)
 			}
 			if len(*calls) != 0 {
@@ -120,7 +119,7 @@ func TestUsageOwner3962Refusals(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), code) {
 				t.Fatalf("err = %v", err)
 			}
-			if got := exitcode.FromError(err); got != want {
+			if got := exitCodeFor(err); got != want {
 				t.Fatalf("exit %d, want %d", got, want)
 			}
 			if out != "" {

@@ -1,0 +1,18 @@
+# `team usage owner set|clear` (hadron-cli#3962 over hadron-server#6309). An
+# owner reference left nil is omitted; with neither, the server clears the owner.
+# @genqlient(for: "SetAccountOwnerInput.ownerWorkerRef", omitempty: true)
+# @genqlient(for: "SetAccountOwnerInput.ownerUserRef", omitempty: true)
+mutation SetAccountOwner(
+  $input: SetAccountOwnerInput!
+) {
+  setAccountOwner(input: $input) {
+    label
+    host
+    family
+    loginExpiresAt
+    ownerWorkerId
+    ownerUserId
+    warned24At
+    warned6At
+  }
+}

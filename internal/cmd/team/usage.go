@@ -125,7 +125,7 @@ secondaryResetsAt, plus sourceState (ok, no-reading-yet; glm also no-local-sourc
 no quota file). A glm record carries the same own-length fields.`,
 		Example: "  hadron team usage collect --config ./usage.yaml\n  hadron team usage show --config ./usage.yaml --json\n  hadron team usage install --config ./usage.yaml --interval 15m",
 	}
-	group.AddCommand(newUsageCollect(f), newUsageShow(f), newUsageAccounts(f), newUsageProject(f), newUsageInstall(f), newUsageUninstall(f), newUsageStatus(f))
+	group.AddCommand(newUsageCollect(f), newUsageShow(f), newUsageAccounts(f), newUsageOwner(f), newUsageProject(f), newUsageInstall(f), newUsageUninstall(f), newUsageStatus(f))
 	return group
 }
 

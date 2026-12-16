@@ -1743,6 +1743,10 @@ func codeForExtension(code string) int {
 	// above: there is no _LIMIT_REACHED suffix rule.
 	case code == "OWNER_LIMIT_REACHED":
 		return exitcode.Conflict
+	// An App's cap on stored account logins (hadron-server#6688; hadron-cli#3962).
+	// The App's state: a login must be removed before a new one fits.
+	case code == "ACCOUNT_LOGIN_LIMIT_REACHED":
+		return exitcode.Conflict
 	// App member writes (cli#956, cor:dmo:050:04): a role the primary Agent's
 	// policy does not list is an argument the caller fixes; the member cap and
 	// the last-owner guard hold until the App's membership changes.
