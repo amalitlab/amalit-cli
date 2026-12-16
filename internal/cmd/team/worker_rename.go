@@ -195,8 +195,10 @@ func readHistoryCounts(ctx context.Context, f *cmdutil.Factory, workerID string)
 	resp, err := gen.WorkerHistoryCounts(ctx, client, workerID)
 	if err != nil {
 		mapped := api.MapErrorKeepingCode(err)
-		return historyCountsDTO{}, api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped),
-			"cannot read the worker's history counts, so nothing was renamed: %v", mapped), err)
+		// The mapped error stays on the chain: the --json envelope reads an
+		// internal fault's requestId from it (cli#4053).
+		return historyCountsDTO{}, api.WithServerCode(api.WithCause(exitcode.Newf(exitcode.FromError(mapped),
+			"cannot read the worker's history counts, so nothing was renamed: %v", mapped), mapped), err)
 	}
 	c := resp.WorkerHistoryCounts
 	if c == nil || c.WorkerId != workerID {
@@ -223,7 +225,9 @@ func renameRefusal(err error, workerID, session string) error {
 	if !api.IsRefusedBeforeCommit(err) {
 		text += fmt.Sprintf("\nthe outcome is unknown: inspect the worker (`hadron team worker get %s`) before retrying", workerID)
 	}
-	out := api.WithCause(exitcode.Newf(exit, "%s", text), err)
+	// The mapped error, not the raw one, is the cause: the --json envelope
+	// reads an internal fault's requestId from it (cli#4053).
+	out := api.WithCause(exitcode.Newf(exit, "%s", text), mapped)
 	if code == "" {
 		return out
 	}

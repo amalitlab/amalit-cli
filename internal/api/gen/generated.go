@@ -110211,6 +110211,90 @@ var AllSessionState = []SessionState{
 	SessionStateLive,
 }
 
+type SetAccountOwnerInput struct {
+	AppRef string `json:"appRef"`
+	Family string `json:"family"`
+	Host   string `json:"host"`
+	Label  string `json:"label"`
+	// A participant of the App: a user id or URN.
+	OwnerUserRef *string `json:"ownerUserRef,omitempty"`
+	// A worker of the App: its id, URN or name. At most one of the two owners.
+	OwnerWorkerRef *string `json:"ownerWorkerRef,omitempty"`
+}
+
+// GetAppRef returns SetAccountOwnerInput.AppRef, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerInput) GetAppRef() string { return v.AppRef }
+
+// GetFamily returns SetAccountOwnerInput.Family, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerInput) GetFamily() string { return v.Family }
+
+// GetHost returns SetAccountOwnerInput.Host, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerInput) GetHost() string { return v.Host }
+
+// GetLabel returns SetAccountOwnerInput.Label, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerInput) GetLabel() string { return v.Label }
+
+// GetOwnerUserRef returns SetAccountOwnerInput.OwnerUserRef, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerInput) GetOwnerUserRef() *string { return v.OwnerUserRef }
+
+// GetOwnerWorkerRef returns SetAccountOwnerInput.OwnerWorkerRef, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerInput) GetOwnerWorkerRef() *string { return v.OwnerWorkerRef }
+
+// SetAccountOwnerResponse is returned by SetAccountOwner on success.
+type SetAccountOwnerResponse struct {
+	// #6309 — name the owner of an account's login warnings: a live worker of the App or a participant, or neither to clear. Whoever manages the App, as a person (a participant who may not manage it gets HOST_ASSIGNMENT_NOT_PERMITTED, as for assignHostWorker; a stranger gets APP_NOT_FOUND). An empty reference is refused (BAD_USER_INPUT).
+	SetAccountOwner *SetAccountOwnerSetAccountOwnerAccountLogin `json:"setAccountOwner"`
+}
+
+// GetSetAccountOwner returns SetAccountOwnerResponse.SetAccountOwner, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerResponse) GetSetAccountOwner() *SetAccountOwnerSetAccountOwnerAccountLogin {
+	return v.SetAccountOwner
+}
+
+// SetAccountOwnerSetAccountOwnerAccountLogin includes the requested fields of the GraphQL type AccountLogin.
+// The GraphQL type's documentation follows.
+//
+// #6309 — one login of a model account of a team App: its expiry, owner and which warnings were posted.
+type SetAccountOwnerSetAccountOwnerAccountLogin struct {
+	Label  string `json:"label"`
+	Host   string `json:"host"`
+	Family string `json:"family"`
+	// Null until the first report.
+	LoginExpiresAt *string `json:"loginExpiresAt"`
+	OwnerWorkerId  *string `json:"ownerWorkerId"`
+	OwnerUserId    *string `json:"ownerUserId"`
+	Warned24At     *string `json:"warned24At"`
+	Warned6At      *string `json:"warned6At"`
+}
+
+// GetLabel returns SetAccountOwnerSetAccountOwnerAccountLogin.Label, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetLabel() string { return v.Label }
+
+// GetHost returns SetAccountOwnerSetAccountOwnerAccountLogin.Host, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetHost() string { return v.Host }
+
+// GetFamily returns SetAccountOwnerSetAccountOwnerAccountLogin.Family, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetFamily() string { return v.Family }
+
+// GetLoginExpiresAt returns SetAccountOwnerSetAccountOwnerAccountLogin.LoginExpiresAt, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetLoginExpiresAt() *string {
+	return v.LoginExpiresAt
+}
+
+// GetOwnerWorkerId returns SetAccountOwnerSetAccountOwnerAccountLogin.OwnerWorkerId, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetOwnerWorkerId() *string {
+	return v.OwnerWorkerId
+}
+
+// GetOwnerUserId returns SetAccountOwnerSetAccountOwnerAccountLogin.OwnerUserId, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetOwnerUserId() *string { return v.OwnerUserId }
+
+// GetWarned24At returns SetAccountOwnerSetAccountOwnerAccountLogin.Warned24At, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetWarned24At() *string { return v.Warned24At }
+
+// GetWarned6At returns SetAccountOwnerSetAccountOwnerAccountLogin.Warned6At, and is useful for accessing the field via an interface.
+func (v *SetAccountOwnerSetAccountOwnerAccountLogin) GetWarned6At() *string { return v.Warned6At }
+
 type SetAgentAssetUploadEnabledInput struct {
 	// Agent reference. Accepts the entity's ID (CUID / 32-char hex) or its
 	// URN (per spec 007 ID-or-URN dispatch). URN inputs MUST be fully
@@ -163182,6 +163266,14 @@ func (v *__SessionServedPromptsLintInput) GetLimit() int { return v.Limit }
 // GetOffset returns __SessionServedPromptsLintInput.Offset, and is useful for accessing the field via an interface.
 func (v *__SessionServedPromptsLintInput) GetOffset() int { return v.Offset }
 
+// __SetAccountOwnerInput is used internally by genqlient
+type __SetAccountOwnerInput struct {
+	Input *SetAccountOwnerInput `json:"input,omitempty"`
+}
+
+// GetInput returns __SetAccountOwnerInput.Input, and is useful for accessing the field via an interface.
+func (v *__SetAccountOwnerInput) GetInput() *SetAccountOwnerInput { return v.Input }
+
 // __SetAgentAssetUploadEnabledInput is used internally by genqlient
 type __SetAgentAssetUploadEnabledInput struct {
 	Input *SetAgentAssetUploadEnabledInput `json:"input,omitempty"`
@@ -210999,6 +211091,49 @@ func SessionServedPromptsLint(
 	}
 
 	data_ = &SessionServedPromptsLintResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetAccountOwner.
+const SetAccountOwner_Operation = `
+mutation SetAccountOwner ($input: SetAccountOwnerInput!) {
+	setAccountOwner(input: $input) {
+		label
+		host
+		family
+		loginExpiresAt
+		ownerWorkerId
+		ownerUserId
+		warned24At
+		warned6At
+	}
+}
+`
+
+// `team usage owner set|clear` (hadron-cli#3962 over hadron-server#6309). An
+// owner reference left nil is omitted; with neither, the server clears the owner.
+func SetAccountOwner(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *SetAccountOwnerInput,
+) (data_ *SetAccountOwnerResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAccountOwner",
+		Query:  SetAccountOwner_Operation,
+		Variables: &__SetAccountOwnerInput{
+			Input: input,
+		},
+	}
+
+	data_ = &SetAccountOwnerResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

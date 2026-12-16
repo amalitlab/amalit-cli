@@ -20,7 +20,7 @@ import (
 )
 
 // loginExpiryDTO is one claude account's outcome. ExpiresAt is set whenever the
-// lapse was read, Reason only when it was read and not reported.
+// lapse was read, Reason exactly when Status is failed.
 type loginExpiryDTO struct {
 	Label     string  `json:"label"`
 	Status    string  `json:"status"` // reported | none | unreadable | failed
