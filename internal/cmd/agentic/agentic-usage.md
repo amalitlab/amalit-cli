@@ -164,10 +164,10 @@ self-hosted backend.
 | 14   | the bound session has ENDED: `team session whoami --check` (the answer is still printed, end time included, text or `--json`) and `team session boot-prompt` (`SESSION_ENDED`; no prompt text is printed on stdout, and under `--json` only the failure envelope with `serverCode`) (command-specific; not an auth failure — rebind with `session start`) |
 | 15   | `team task find-untracked --adapter` found an intake adapter that speaks another contract version (cor:agt:120:04; command-specific; nothing was asked of the adapter and Hadron was not touched: upgrade the adapter or the CLI) |
 | 16   | `team session boot-prompt` found the bound session has no worker on the server (`SESSION_NOT_WORKER_BOUND`; command-specific; no prompt text is printed on stdout, and under `--json` only the failure envelope with `serverCode`) |
-| 17   | `TASK_USED_REQUIRED`: this deployment refuses a worker session's node write that names no task (cli#3749); nothing was written: pass `--authored-with <task> --authored-revision <n>`, or `--authored-with none --authored-reason <text>` |
-| 18   | `TASK_USED_NOT_IN_LIST`: `--authored-with` names no task the caller may record (a worker session: not on its Agent's list, `hadron agent tasks list <agent>`); nothing was written |
-| 19   | `TASK_USED_NONE_NEEDS_REASON`: `--authored-with none` without `--authored-reason`; nothing was written |
-| 20   | `AUTHORING_ATTESTATION_MISSING`: the node's rule names an author task and the write claims none (`none` counts as no claim); nothing was written: load the task the refusal names and claim it. Exit 1 before cli#3749 |
+| 17   | `TASK_USED_REQUIRED`: this deployment refuses a worker session's node write that names no task (cli#3749); that write was not made: pass `--authored-with <task> --authored-revision <n>`, or `--authored-with none --authored-reason <text>` |
+| 18   | `TASK_USED_NOT_IN_LIST`: `--authored-with` names no task the caller may record (a worker session: not on its Agent's list, `hadron agent tasks list <agent>`); that write was not made |
+| 19   | `TASK_USED_NONE_NEEDS_REASON`: `--authored-with none` without `--authored-reason`; that write was not made |
+| 20   | `AUTHORING_ATTESTATION_MISSING`: the node's rule names an author task and the write claims none (`none` counts as no claim); that write was not made: load the task the refusal names and claim it. Exit 1 before cli#3749 |
 
 `hadron orca …` exits **10** when the Orca CLI/app does not answer (this is not the host that runs
 Orca). A worker with no terminal is NOT that: it is a `dark`/`no_terminal` status and exit 0. The other
@@ -274,7 +274,7 @@ invalid UTF-8 and an empty flag value are each refused with one fixed line namin
 both no node, claim or cooldown stamp. `--print-prompt`, a cooldown skip and a claim-only retry
 never open the file. `--json` keeps its shape.
 
-`team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt]` (cli#2161) is a context
+`team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]` (cli#2161) is a context
 reset that comes back at once in the same session. It writes the checkpoint as `shed` does but
 under `checkpoints:<YYYY-MM-DD-HHMMSS>`, then the resume claim, then a relaunch stamp beside the
 binding, and then sends SIGTERM to exactly the pid the host's Orca launch exported as
@@ -688,7 +688,7 @@ hadron team channel [--app <ref>]
 hadron team session take-checkpoint [--discard] [--json]   # cli#3341 item 6: take, once, the checkpoint the bound session's last shed or reset-context registered; prints its node URN, or says none (exit 0); --discard (and every take after a failed hand-over, cli#3360) spends it unnamed and says none; needs a binding (else exit 2)
 hadron team session boot-prompt
 # notes on `team session boot-prompt`: prints the boot prompt of the worker bound in this worktree, as its next bind would get it (the first line names the level, compiled node and revision; read-only); needs a binding (exit 2 without); see "team session boot-prompt (cli#3341)" below
-hadron team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt]
+hadron team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]
 # notes on `team session reset-context`: checkpoints, ends this agent and has the host relaunch it; `--print-prompt` prints the recovery prompt only (no node, claim, stamp or end); full contract in the `team session reset-context` section above
 hadron team worker cast --name <n> (--role <role> | --agent <ref>) [--reports-to <worker> | --no-team] [--dry-run] [--instruction <kind>:<ref>] (uses --app) | list [--include-retired] (uses --app or the binding) | get <name-or-id> | terminal-title <name-or-id> [--json] | update <name-or-id> [--signature <text>] [--trailer <text>] | rename <name-or-id> <new-name> [--instruction <kind>:<ref>] [--yes] | set-reports-to <worker> (<target> | --clear) | set-boot-prompt <worker> (<node-ref> [-m <memory>] | --clear) | release <name-or-id> [--yes] | retire <name-or-id> --yes [--instruction <kind>:<ref>] | rm <name-or-id> --yes [--instruction <kind>:<ref>]
 # Cast success text includes the server-returned worker URN when available; its existing JSON urn and request count are unchanged.
@@ -7956,7 +7956,8 @@ worker command JSON DTOs and `worker get` text stay unchanged.
 `node create` (`add`), `node update` (including `--data` and `--data-merge`),
 `node set-properties`, `node merge`, `node import` (cli#2790), `replace text`, `spec new`, `spec edit`,
 `spec replace`, `spec rescind`, `spec supersede`, `spec extract`, `coding preflight create`,
-`coding review create`, `agent tasks create` and `team session shed` (its checkpoint node) accept
+`coding review create`, `agent tasks create`, `team session shed` and `team session reset-context`
+(their checkpoint node) accept
 `--authored-with <task URN or id> --authored-revision <n>`. Pass both or neither;
 one alone exits 2 before any request. Neither sends no `authoredWith` key.
 The CLI never infers the task from a binding, role or content.
@@ -7976,19 +7977,20 @@ named task. `--authored-reason` without `--authored-with`, or a blank one, is ex
 before any request; `none` without a reason is sent, and the server refuses it. The
 request has a `reason` only when you give one, so a server older than #6623 accepts
 every other claim. **The reason is shown to every reader of the node and is stored as
-plain text even in an encrypted memory.** The CLI never prints it, a server message
-that repeats it included.
+plain text even in an encrypted memory.** The CLI prints it in no receipt or refusal of
+its own, and takes it out of a server error that quotes it. Reading the node shows it.
 
 A worker session should name a task on its Agent's list (`hadron agent tasks list
 <agent>`) or `none` on each of these writes. What happens when it names nothing is the
 server's setting: by default the write succeeds and stderr carries
 `warning: [node.write.task-used-missing] <the server's text>`; a deployment can refuse
-it instead. A person or a key may name nothing. The refusals, with nothing written:
+it instead. A person or a key may name nothing. The refused write is not
+made; a multi-write command keeps the writes it made before it. The refusals:
 `TASK_USED_REQUIRED` exit 17, `TASK_USED_NOT_IN_LIST` exit 18,
 `TASK_USED_NONE_NEEDS_REASON` exit 19. Each shows the server's text and its code, and
 says which flag to pass on a command that has the flags; `--json` has
-`error.serverCode`. `team session shed` keeps its own exits (0 on a failed
-checkpoint) and names the code in its reason. On a node whose rule names an author
+`error.serverCode`. `team session shed` and `reset-context` keep their own exits (0 on a
+failed checkpoint) and name the code in their reason; `reset-context` then ends nothing. On a node whose rule names an author
 task, `none` counts as no claim: `AUTHORING_ATTESTATION_MISSING`, not a `TASK_USED_*`
 code.
 

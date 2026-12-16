@@ -66,8 +66,8 @@ func ClaimRefusalCode(err error) string {
 
 type claimReasonKey struct{}
 
-// WithClaimReason marks the free text of this context's claim, so that no
-// server message repeats it in an output (cli#3749).
+// WithClaimReason marks the free text of this context's claim, so that a server
+// error quoting it is shown without it (cli#3749).
 func WithClaimReason(ctx context.Context, reason string) context.Context {
 	return context.WithValue(ctx, claimReasonKey{}, reason)
 }

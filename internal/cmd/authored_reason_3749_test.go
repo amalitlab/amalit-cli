@@ -485,7 +485,7 @@ func TestOtherClaimRefusalsKeepTheirCode3749(t *testing.T) {
 func TestTemplateRefusesTheClaimFlags3749(t *testing.T) {
 	for _, flags := range [][]string{{"--authored-with", "task1"}, named3749, none3749} {
 		run := runRoleTask2990(t, map[string]string{}, append([]string{"--template"}, flags...)...)
-		if exitcode.FromError(run.err) != exitcode.Usage || !strings.Contains(run.err.Error(), "--template prints the template") || !strings.Contains(run.err.Error(), "--authored-with") {
+		if run.err == nil || exitCodeFor(run.err) != exitcode.Usage || !strings.Contains(run.err.Error(), "--template prints the template") || !strings.Contains(run.err.Error(), "--authored-with") {
 			t.Errorf("%v: %v", flags, run.err)
 		}
 	}

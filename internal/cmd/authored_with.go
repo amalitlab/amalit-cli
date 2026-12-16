@@ -24,12 +24,14 @@ prove that the task was read or followed.
 ` + cmdutil.ClaimHelp
 
 // claimCommands are the commands whose node writes carry the claim (cli#3749).
+// False: the command reads the flags itself, because session shed parses its own
+// command line and reset-context must reset --no-terminal-check on every way out.
 // node authoring-check takes the same flags in its own code.
 var claimCommands = map[string]bool{
 	"node create": true, "node update": true, "node set-properties": true, "node merge": true, "node import": true,
 	"replace text": true,
 	"spec new":     true, "spec edit": true, "spec replace": true, "spec supersede": true, "spec rescind": true, "spec extract": true,
-	"coding preflight create": true, "coding review create": true, "agent tasks create": true, "team session shed": true,
+	"coding preflight create": true, "coding review create": true, "agent tasks create": true, "team session shed": false, "team session reset-context": false,
 }
 
 type authoredCommandError struct{ error }
@@ -42,11 +44,10 @@ func installAuthoredWith(root *cobra.Command) {
 	var walk func(*cobra.Command)
 	walk = func(cmd *cobra.Command) {
 		path := strings.TrimPrefix(cmd.CommandPath(), root.Name()+" ")
-		if claimCommands[path] && cmd.RunE != nil {
+		if wrap, listed := claimCommands[path]; listed && cmd.RunE != nil {
 			cmdutil.AddClaimFlags(cmd.Flags())
 			cmd.Long += authoredHelp
-			// session shed parses its flags itself, so it also reads the claim itself.
-			if !cmd.DisableFlagParsing {
+			if wrap {
 				run := cmd.RunE
 				cmd.RunE = func(cmd *cobra.Command, args []string) error {
 					claim, err := cmdutil.ClaimFromFlags(cmd.Flags())

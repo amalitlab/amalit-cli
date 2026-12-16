@@ -80,8 +80,8 @@ const (
 	// read, an ended session, exits SessionEnded.
 	SessionNotWorkerBound = 16
 	// The next four (cli#3749; hadron-server#6623, cor:dmo:060:16 and 060:17) are
-	// a node write refused for the role task it says it followed. Nothing was
-	// written. They are four codes because a script's next step differs.
+	// a node write refused for the role task it says it followed. That
+	// write was not made. They are four codes because a script's next step differs.
 	//
 	// TaskUsedRequired is TASK_USED_REQUIRED: this deployment refuses a worker
 	// session's write that names no task. Name one, or none with a reason.
