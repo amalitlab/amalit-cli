@@ -249,7 +249,7 @@ func TestMemoryDetachAppXorHandle4093(t *testing.T) {
 		"both":         {"--app", "acme.com:coach", "--handle", "h"},
 		"neither":      {},
 		"empty handle": {"--handle", ""},
-		"empty app":    {"--app", "", "--handle", "h"},
+		"empty app":    {"--app", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, captured, err := run4093(t, `{"data":{"detachMemoryFromApp":true}}`,

@@ -1430,7 +1430,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   cli#4093, hadron-server#5185, #5276)
   removes the attachment that `memory attach` made and nothing else: the memory
   and its attachments to other Apps are untouched, and detaching an attachment
-  that is not there succeeds. Exactly one of `--app` and `--handle` (both or
+  that is not there succeeds for the memory's owner, whoever manages the App
+  and, for a shared memory, its organization's administrators and owners
+  (anyone else is refused, also on detaching their own a second time). Exactly one of `--app` and `--handle` (both or
   neither: exit 2); `--handle` takes a handle from `memory attachments`, also for
   an App you may not see, and removes every attachment of the memory to that App
   (only your own, if all you did was attach it); a handle that is not this

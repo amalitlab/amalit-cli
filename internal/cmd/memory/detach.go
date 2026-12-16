@@ -31,7 +31,9 @@ func newCmdDetach(f *cmdutil.Factory) *cobra.Command {
 		Long: `Detach a memory from an App: remove the attachment that memory attach made.
 The memory itself is unchanged: it keeps its name, URN, class, owner and
 content, and any attachment to another App stays. Detaching an attachment
-that is not there succeeds and changes nothing.
+that is not there succeeds and changes nothing for the memory's owner, whoever
+manages the App and, for a shared memory, its organization's administrators
+and owners; anyone else is refused, also on detaching their own a second time.
 
 Name the App with --app, or one of its rows in memory attachments with
 --handle: exactly one of the two. --handle also detaches an App you may not
