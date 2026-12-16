@@ -25,7 +25,7 @@ import (
 //	REASSIGNED  -> mark-tracked again, for the new assignee
 //	RELEASED    -> untrack, with the RELEASED id the feed reports (the task holds none)
 //	CANCELLED   -> report, only when the adapter's describe declares it
-//	everything else (ASSIGNED, HANDED_BACK, FINISHED) -> nothing in v1
+//	everything else (ASSIGNED, HANDED_BACK, REJECTED, FINISHED) -> nothing in v1
 //
 // WHERE T LIVES: it is the server's OPAQUE cursor, kept by the CLI in a file
 // beside its config, per server + App + adapter (intake.CursorStore). Never a
@@ -279,7 +279,7 @@ func reconcileOne(ctx context.Context, r *intake.Runner, desc intake.Describe, k
 			return err
 		}
 		dto.Reported++
-	default: // ASSIGNED, HANDED_BACK, FINISHED: nothing in v1 (cor:agt:120 D4)
+	default: // ASSIGNED, HANDED_BACK, REJECTED, FINISHED: nothing in v1 (cor:agt:120 D4)
 		dto.Skipped++
 		dto.SkippedKind++
 	}
