@@ -273,6 +273,14 @@ invalid UTF-8 and an empty flag value are each refused with one fixed line namin
 (never the path or text): exit 2 on a manual run, exit 0 + that stderr line under `--auto`, and in
 both no node, claim or cooldown stamp. `--print-prompt`, a cooldown skip and a claim-only retry
 never open the file. `--json` keeps its shape.
+**A compaction hook** runs, with `TRANSCRIPT` the host's transcript file (cli#4092):
+`hadron team session shed --auto --transcript "$TRANSCRIPT" --authored-with none --authored-reason "automatic checkpoint before compaction"`
+Without the claim, a server set to refuse a worker's write that names no task refuses the node, and the
+hook still exits 0. To update an installed hook: update the CLI first, then the hook, and only where the
+server has hadron-server#6623. `--auto` exits 0 on a flag it does not know and writes nothing, and a
+server without #6623 refuses the `reason`, with the same result. One limit: on a node whose memory rule
+names an author task, `none` counts as no claim (`AUTHORING_ATTESTATION_MISSING`); the checkpoint node is
+created with no role, so no such rule is expected to reach it.
 
 `team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]` (cli#2161) is a context
 reset that comes back at once in the same session. It writes the checkpoint as `shed` does but
@@ -601,7 +609,7 @@ hadron usage record --type <type> [--node-loc <loc>] [--session <id>] [--model <
 hadron memory loc-segments --memory <id-or-URN> [--memory <id-or-URN> ...] [--parent <loc>] [--types <type,...>] [--limit <n>] [--after <cursor>] [--json]
 # One page of next loc segments (including node-less branches), not a recursive tree. --memory is repeatable without -m and never comma-split; explicit nonempty values and parent go unchanged, with no ambient scope/existence read. Limit and after are omitted unless supplied; positive limit is forwarded (server default20/cap200). Rows keep server order and source memory, including inherited memory ids; equal segment names remain separate. JSON: {items:[{segment,hasNode,memoryId}],hasMore,endCursor}, [] for empty, nullable cursor. Text columns MEMORY ID / SEGMENT / HAS NODE; only hasMore adds stderr `more segments remain — continue with --after <cursor>`, the cursor shell-quoted when it holds anything outside `a-zA-Z0-9:._/@-` (JSON carries it raw). Repeat the same scope with that opaque cursor. No auto-drain or snapshot guarantee. Unreadable/unresolvable/empty scope shares the identical empty answer. Null/missing items, null/empty-identity rows, missing/empty continuation when more, and control-altered cursor refuse before output, no fallback. Typed bool decoding cannot distinguish hasNode:null from false (pinned); no raw decoder. Old-provider unknown-field errors use existing schema-skew mapping.
 
-hadron memory list [--shared-with-me | [--owned-by-me] [--include-agent-system] [--org <ref>] [--visibility ORGANIZATION|GROUP|PUBLIC]] | get <id-or-urn> | set [<id-or-urn>] [--org <ref> | --owner-me | --app <ref> [--agent <ref>]] [--class <c>] [--max-rev-count <n>] [--category0|--category1|--category2|--license|--icon-url|--hero-url|--home-url|--git-source|--read-branch|--write-branch <v>] [--data <json>|--data-file <path>] [--embedding-source abstract|contentChunks|both] [--vector-index|--no-vector-index] [--chunk-tokens <n>] [--chunk-overlap <n>] [--force-fixed-size|--no-force-fixed-size] [--acknowledge-vector-inversion-risk] [--schema <json> | --schema-file <path>] [--listed-on-marketplace[=false]] | attach <memory> --app <ref> [--agent <ref>] | detach <memory> --app <ref> [--yes] | set-active <id-or-urn> | rm <id-or-urn> | clone <id-or-urn> --target-urn hrn:mem:<root>:<slug> | transfer <memoryRef> (--org <ref> | --user <ref>) [--class <c>] [--reset-group-members] [--apply | --yes] | extract <parentRef> <targetUrn> [--move] | export <id-or-urn> [--out <dir>] | member list|add|set-role|rm <memory> --user <id> [--role <r>] | share list|create|set-role|revoke <memory> --grantee <user-ref> [--role <r>] | subscription list|create|set-role|rm <memory> --org <id> [--role <r>] | encrypt <memory> (--data-key - | --passphrase-file <file|->) | merge <memoryRef> --into <memoryRef> [--field CONTENT|ABSTRACT|DESCRIPTION|TAGS|DATA|PROPERTIES|EDGES]... [--delete-source] --yes | verify <memoryRef> | link-user <memoryRef> --external-user <id> [--data-key -] --yes | approve-all -m <memory> [--yes] | validate <memoryRef> [--check <kind>]... [--limit N] [--fail-on-findings] | reembed-failed <memoryRef> | config get <memoryRef> | config rule add|update <memoryRef> <role> [--author-task <ref>] [--validation-task <ref>] [--description-node <ref>] [--writers all|admin|owner] [--validate-by agent|platform] [--strict-sub-roles[=false]] [--enabled[=false]] | config rule rm <memoryRef> <role> --yes | config rule unlock <memoryRef> <role> [--yes] | config template list [--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>] | config template get <templateId> | config template create --file <path> (--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>) | config template update <templateId> --file <path> [--expected-revision <n>] | config template rm <templateId> --yes | config template apply <templateId> [<memoryRef>...] [--memories-file <path|->] [--dry-run] [--expected-revision <n>] [--yes] | sync pull <memoryRef> [--yes] | sync push <memoryRef> [--yes] | sync set-token <memoryRef> [--token-file <path|->] [--expires-at <rfc3339>] | usage <memoryRef>
+hadron memory list [--shared-with-me | [--owned-by-me] [--include-agent-system] [--org <ref>] [--visibility ORGANIZATION|GROUP|PUBLIC]] | get <id-or-urn> | set [<id-or-urn>] [--org <ref> | --owner-me | --app <ref> [--agent <ref>]] [--class <c>] [--max-rev-count <n>] [--category0|--category1|--category2|--license|--icon-url|--hero-url|--home-url|--git-source|--read-branch|--write-branch <v>] [--data <json>|--data-file <path>] [--embedding-source abstract|contentChunks|both] [--vector-index|--no-vector-index] [--chunk-tokens <n>] [--chunk-overlap <n>] [--force-fixed-size|--no-force-fixed-size] [--acknowledge-vector-inversion-risk] [--schema <json> | --schema-file <path>] [--listed-on-marketplace[=false]] | attach <memory> --app <ref> [--agent <ref>] | attachments <memory> [--limit N] [--offset N] | detach <memory> (--app <ref> | --handle <handle>) [--yes] | set-active <id-or-urn> | rm <id-or-urn> | clone <id-or-urn> --target-urn hrn:mem:<root>:<slug> | transfer <memoryRef> (--org <ref> | --user <ref>) [--class <c>] [--reset-group-members] [--apply | --yes] | extract <parentRef> <targetUrn> [--move] | export <id-or-urn> [--out <dir>] | member list|add|set-role|rm <memory> --user <id> [--role <r>] | share list|create|set-role|revoke <memory> --grantee <user-ref> [--role <r>] | subscription list|create|set-role|rm <memory> --org <id> [--role <r>] | encrypt <memory> (--data-key - | --passphrase-file <file|->) | merge <memoryRef> --into <memoryRef> [--field CONTENT|ABSTRACT|DESCRIPTION|TAGS|DATA|PROPERTIES|EDGES]... [--delete-source] --yes | verify <memoryRef> | link-user <memoryRef> --external-user <id> [--data-key -] --yes | approve-all -m <memory> [--yes] | validate <memoryRef> [--check <kind>]... [--limit N] [--fail-on-findings] | reembed-failed <memoryRef> | config get <memoryRef> | config rule add|update <memoryRef> <role> [--author-task <ref>] [--validation-task <ref>] [--description-node <ref>] [--writers all|admin|owner] [--validate-by agent|platform] [--strict-sub-roles[=false]] [--enabled[=false]] | config rule rm <memoryRef> <role> --yes | config rule unlock <memoryRef> <role> [--yes] | config template list [--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>] | config template get <templateId> | config template create --file <path> (--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>) | config template update <templateId> --file <path> [--expected-revision <n>] | config template rm <templateId> --yes | config template apply <templateId> [<memoryRef>...] [--memories-file <path|->] [--dry-run] [--expected-revision <n>] [--yes] | sync pull <memoryRef> [--yes] | sync push <memoryRef> [--yes] | sync set-token <memoryRef> [--token-file <path|->] [--expires-at <rfc3339>] | usage <memoryRef>
 # notes moved off the `hadron memory` surface line above (cli#3302), by verb: `get`: cli#4022: shows the vector-index health to a manager (`vector index: N indexed, N waiting, N failed`, `last index error: <code> at <time>`, or `not indexed`; `failed` includes nodes the server retries); `--json` adds `vectorIndex` {indexed,waiting,failed,lastError,lastErrorAt,notIndexed} and `vectorIndexStatus` recorded|withheld|unreadable, `vectorIndex` is an explicit null when withheld or unreadable and both are left out by a server without the field; cli#1014: shows the stored last-sync outcome, Memory.lastSyncReport v1 to v7 (cli#3506, #3527, #3961, #4011; v8+ unavailable); `--json` adds `lastSyncedAt`, `syncError` (URL credentials and well-known token formats masked), `syncReport` (the parsed object {version,outcome,recordedAt,entries[{kind,loc,fromLoc?,code}],code?} — the wire version is carried through; v2 adds the `attestation_refused` kind with AUTHORING_ATTESTATION_MISSING, AUTHORING_ATTESTATION_WRONG_TASK, AUTHORING_ATTESTATION_STALE, AUTHOR_TASK_BROKEN, closed per version so v1 refuses that kind; v4 adds `reserved_key` (JSON_KEY_RESERVED, label `reserved key`); v5 adds `instruction_placement` (INSTRUCTION_ROLE_INVALID, INSTRUCTION_NOT_IN_SYSTEM_MEMORY; label `instruction placement`); v6 adds `spec_placement` (SPEC_NOT_ALLOWED_IN_AGENT_MEMORY; label `spec placement`), each refused in earlier versions; v7 adds SPEC_NOT_ALLOWED_IN_MEMORY to `spec_placement`, refused in v6 and earlier; v3 adds the `oversize` kind with NODE_CONTENT_TOO_LARGE (text label `too large`) and the report-level code OWNER_LIMIT_REACHED, both refused in v1 and v2; every entry; unknown kind, code, code belonging to another kind or report-level code makes the whole report unavailable) and `syncReportStatus` recorded|none|unavailable; an unreadable report is `syncReport: null` + `unavailable`, never clean; text prints a `sync:` block only for a memory with a source or sync history, quoting server strings and capping at 50 entries; `--schema-file <path>]`: update only, cli#592: the opt-in marketplace catalogue flag, cor:acl:080:04, advertisement not access; omitted preserves it; `get` shows it as `marketplace: listed|not listed` and `--json` `listedOnMarketplace`, also on a `set` update's receipt; `sync push`: cli#2513: writes the memory's live nodes, data nodes included, to its repository's write branch: the remote changes; one PushMemoryToGit, never retried; no count or commit reported; `--json` {memory,operation:"push",pushed:true}; `sync set-token`: cli#2511: write-only source token read from a file or stdin, never argv; stores only, starts no pull or push; never in output, --json or errors; --json {memory,operation:"set-token",tokenSet,expiresAt}
 # memory share list (cli#3565, hadron-server#5840, cor:dmo:060:08): reads Memory.canSeeShares because Memory.shares answers [] to everyone but the memory's owner. Visible: unchanged (the share array, `[]` when shared with nobody, exit 0). Not visible: exit 8 (Forbidden) and NO share list: text mode writes nothing to stdout and the message `memory share list: only this memory's owner can see who it is shared with (exit 8)` to stderr; `--json` follows the CLI-wide error rule (#334): stderr empty and the standard envelope `{"error":{"code":8,"message":"…"}}` on stdout, never an array — so a script that read the old `[]` as "shared with nobody" now gets a non-zero exit instead. A server without the field fails through the usual GraphQL mapping and is never turned into `[]`. share create|set-role|rm do not read the field and keep the server's own refusals. Needs a server containing hadron-server#5840.
 # node list inheritance (cli#1708): server-provided canonical urn is retained; inherited rows add inheritedFrom:{agentId,agentUrn} in JSON. Mixed/inherited tables add URN / INHERITED FROM; projected blocks add metadata lines, own-only table layout stays unchanged. Source identity is never inferred from memoryId or composed under the requested child. Base addresses do not grant base read/write access; writing through a child still makes its own override. Both list documents and seq/projection modes preserve this metadata, without per-node lookup or changing scope/refusal rules.
@@ -1414,17 +1422,43 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   impersonation, unknown App or not a member, identical bytes), MEMORY_NOT_FOUND
   4 (unknown or unreadable, concealed), UNSUPPORTED_MEMORY_CLASS 2 (a system
   memory), APP_UNINSTALLED 5. Output shows the memory's own URN. Remove an
-  attachment with `memory detach`.
-- `memory detach <memory> --app <ref> [--yes]` (cli#3277, hadron-server#5185)
+  attachment with `memory detach`; `memory attachments` lists them.
+- `memory attachments <memory> [--limit N] [--offset N]` (cli#4093,
+  hadron-server#5276, cor:dmo:060:22) lists the Apps the memory is attached to,
+  one row per attachment. `--json` `{memory, withheld, total, limit, offset,
+  items[{handle, app{id, urn, name}, attachedById, attachedByHandle, createdAt,
+  active}]}`. The list is for the memory's owner and, for an organization's
+  knowledge, group and app memories, its administrators and owners; anyone else
+  who reads the memory gets `withheld: true` with `total` and `items` null, which
+  is NOT an empty list. An App you may not see is `"app": null` with no attacher
+  (read it as "an App in another organization") and can still be detached.
+  `active: false` is an attachment that does not count right now. Attachments to
+  uninstalled or deleted Apps, or whose organization or owner is deleted, are not
+  listed. `handle` is opaque: pass it whole to `memory detach --handle`, never
+  parse or store it. `--limit` default 20, the server caps a page at 200, 0 gives
+  the total alone; no page is fetched automatically. Person only: the command
+  asks as the signed-in person, never the worktree's worker session (a key, run
+  or impersonation is FORBIDDEN 8). An unreadable memory is exit 4.
+- `memory detach <memory> (--app <ref> | --handle <handle>) [--yes]` (cli#3277,
+  cli#4093, hadron-server#5185, #5276)
   removes the attachment that `memory attach` made and nothing else: the memory
   and its attachments to other Apps are untouched, and detaching an attachment
-  that is not there succeeds. One `detachMemoryFromApp` mutation; the server
+  that is not there succeeds for the memory's owner, whoever manages the App
+  and, for a shared memory, its organization's administrators and owners
+  (anyone else is refused, also on detaching their own a second time). Exactly one of `--app` and `--handle` (both or
+  neither: exit 2); `--handle` takes a handle from `memory attachments`, also for
+  an App you may not see, and removes every attachment of the memory to that App
+  (only your own, if all you did was attach it); a handle that is not this
+  memory's is FORBIDDEN (8), or MEMORY_NOT_FOUND (4) if you can't read the
+  memory. One `detachMemoryFromApp` mutation; the server
   decides who may detach (whoever attached it, the memory's owner, whoever
   manages the App, and an administrator or owner of the memory's organization,
   for knowledge, group and app memories only, never a personal or private
   memory) and the CLI checks nothing. Asks on a terminal, needs `--yes`
-  otherwise (exit 2, nothing sent). Text `✓ detached <memory> from <app>`; `--json`
-  `{memory, app, detached}` with the refs as sent. A false answer exits 1 with
+  otherwise (exit 2, nothing sent). Text `✓ detached <memory> from <app>`, or
+  `from the App behind handle <handle>` and the command that lists what remains;
+  `--json` `{memory, app, handle, detached}` with the refs as sent, and whichever
+  of `app` and `handle` you did not pass null. A false answer exits 1 with
   no success claim. Refusals print the server's code and message as they come
   (`--json` `serverCode`): UNAUTHENTICATED 3, FORBIDDEN 8 (no authority over
   this attachment, a key, run, worker session or impersonation, an unknown App),
@@ -7311,6 +7345,7 @@ hadron app pii set <app-ref> --file <path>|- [--json]
 hadron app pii reviewers list <app-ref> [--json]
 hadron app pii reviewers set <app-ref> (--user <ref> ... | --none) [--json]
 hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
+hadron app pii deleted [--limit <1-200>] [--after <endCursor>] [--json]
 ```
 
 - **Reviewer names can be null.** `reviewers list|set --json` carries `"name": null` (text: `-`) when the person has no name or you may not see it (cli#4074).
@@ -7341,7 +7376,14 @@ hadron app pii record <app-ref> [--limit <1-200>] [--after <endCursor>] [--json]
   listRevision, missedCount, gapFirstAt, gapLastAt, entries, reviewerUserIds}]}` (absent values are `null`). A page is
   never a complete audit: when `hasMore`, stderr names the `--after` cursor and says a row still being
   written can land above a cursor, so a complete read starts again from the top.
-- Reading a deleted App's record is not here: a deleted App has no ref these commands take.
+- **`deleted`** (cli#4082) lists your deleted Apps that still have a record, latest deletion first, paged like
+  `record`. `--json` is `{items: [{appId, name, deletedAt}], hasMore, endCursor}` (`items` `[]` when none; `name` is
+  the name at deletion). Those of the organizations you are an ADMIN or OWNER of now, and those you owned; anyone
+  else gets an empty page, so empty does not mean no deleted App has a record. An App leaves the list when the last row
+  of its record is deleted (13 months after it was written); uninstalled Apps are not in it. Then
+  `record <appId>` reads it (by App ID, not URN; `list`, `set` and `reviewers` do not work on a deleted App). A
+  person only: a bound worktree sends its session and is refused `APP_NOT_FOUND` (exit 4). A server without the
+  query is refused as too old (exit 1).
 
 ## nodeBatch selected-edge cap (cli#1210)
 
@@ -8131,6 +8173,14 @@ Refusals keep the server's message; text appends `(CODE; grantRef: …; reason: 
 - `request-selection-signature`: `SELECTION_EMPTY`, `SELECTION_TOO_LARGE`, `SELECTION_DUPLICATE_GRANT`, `SELECTION_MIXED_APPS` 2; `GRANT_NOT_FOUND` 4; `GRANT_NOT_PENDING`, `GRANT_EXPIRED`, `GRANT_TERMS_UNREPRESENTABLE` 5; `FORBIDDEN` (also asking while impersonating) 8.
 - `get-selection`: no refusal of its own; a selection that is not found or not visible is exit 4.
 - `withdraw-selection`: `SIGNING_REQUEST_NOT_FOUND`, or a selection that is not found or not visible, 4; `SIGNING_REQUEST_ENDED` 5; `SIGNING_REQUEST_NOT_REQUESTER`, `FORBIDDEN` (also withdrawing while impersonating) 8.
+
+### Recording a use of a grant (cli#3885)
+
+`hadron team grant use <grant-id> --value <name=value>... --detail <text>` records ONE use of a grant BEFORE you act, for an act the server cannot see (`recordGrantUse`, hadron-server#6405). It is your own account made before you act, not proof the act happened. A one-use grant is spent by it. `--value` is repeatable and must name EVERY parameter of the grant's action (`team grant action <name>` lists them); the text after the first `=` is the value, commas included; the server judges names and values. `--detail` is 1 to 500 characters (the server judges it; the CLI only refuses an empty one); never put a secret in it or in `--value`. Acts as the worktree's worker session and never binds one; unbound it sends without a session (stderr note) and the server answers `GRANT_NOT_FOUND`; a binding for another server or `--app` exits 2.
+
+Output: `{grantId, uses, usesRemaining, expiresAt}` (`uses` includes this one; `usesRemaining` is null for a standing grant; `expiresAt` null when none); text prints the same four lines with a dash for null.
+
+**Never retried, and do not retry it blind.** (One exit-7 case is safe and says so: the server was never reached, so no use was recorded.) Exit 7 (timeout, gateway error, dropped connection, internal error, unusable answer) means the use MAY already have been recorded: read `hadron team grant get <grant-id>` (`useCount`) first. A refusal records nothing; text is `CODE: <server message>` and `--json` carries `serverCode`: `BAD_USER_INPUT` 2; `GRANT_NOT_FOUND` 4 (unknown, not reaching you, or not a worker session: one answer); `GRANT_NOT_RECORDABLE`, `GRANT_PENDING`, `GRANT_SPENT`, `GRANT_EXPIRED`, `GRANT_REVOKED`, `GRANT_WITHDRAWN`, `GRANT_HOLDER_GONE`, `GRANT_NOT_STARTED` 5; `GRANT_NOT_COVERING` 8. A server without the operation: exit 2, "needs a newer server".
 
 ### Managing an App's grants (cli#1846)
 

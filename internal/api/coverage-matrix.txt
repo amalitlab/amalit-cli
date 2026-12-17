@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 267: 232 command, 11 gap, 24 excluded
+[Query] 267: 233 command, 10 gap, 24 excluded
 accountLogins  gap #3982
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -125,7 +125,7 @@ dashboardWidgetPresetsPage  excluded graphical: saved display settings for a por
 dashboardWidgets  excluded graphical: places portal dashboard widgets on a 12-column grid (position, span, rowSpan)
 dashboardWidgetsPage  excluded graphical: places portal dashboard widgets on a 12-column grid (position, span, rowSpan); the paged spelling of dashboardWidgets, which is excluded for the same reason
 deleteWorkerPreview  command team worker rm
-deletedAppsWithPiiAccessRecord  gap #4082
+deletedAppsWithPiiAccessRecord  command app pii deleted
 deliveryBatches  command team chat inbox
 driveFile  command drive get
 driveFileExport  command drive export
@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 400: 371 command, 12 gap, 17 excluded
+[Mutation] 400: 372 command, 11 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -504,7 +504,7 @@ reAdoptAutomation  command automation re-adopt
 reassignAgentTask  command team task reassign
 recordAgentTaskProgress  command team task progress
 recordAppAction  command app action record
-recordGrantUse  gap #3885
+recordGrantUse  command team grant use
 recordHostSweepRun  command team host up
 recordNodeContentValidationReport  command node validation record
 recordPiiAccess  command team session record-pii-access

@@ -1,0 +1,10 @@
+# cli#3885 (hadron-server#6405): record one use of a grant before acting.
+# Never resent: a lost answer may already have spent a one-use grant.
+mutation TeamRecordGrantUse($grantRef: ID!, $values: JSON!, $detail: String!) {
+  recordGrantUse(grantRef: $grantRef, values: $values, detail: $detail) {
+    grantId
+    uses
+    usesRemaining
+    expiresAt
+  }
+}

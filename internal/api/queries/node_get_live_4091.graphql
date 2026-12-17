@@ -1,0 +1,199 @@
+# cli#4091: `node get <ref>` for ONE node reads the revision in the same request
+# as the content, in place of a revision read before and another after.
+#
+# The selection is GetNode's / GetNodeRaw's, line for line, plus the block under
+# the "cli#4091" comment at the end (a test, TestLiveReadSelectionMatches4091,
+# fails when the two drift). It is a separate operation because an older server
+# refuses revision, authorship, contentValidation (authorCheck) or approvalStatus
+# by name: the command falls back to the bracketed read there, and every other
+# GetNode caller keeps its selection and so keeps working on that server.
+
+query GetNodeLive($ref: ID!) {
+  # @genqlient(typename: "GetNodeLiveNode")
+  node(ref: $ref) {
+    id
+    # The fully-qualified URN and the portal link that opens it (#515).
+    #
+    # BOTH, from the one read, because cor:api:230:01 requires it: the surface
+    # prints an identifier and a link that opens it, and they derive from the
+    # same composition so they cannot disagree about what they address. Two
+    # independent composers is how a surface starts printing a link to a
+    # resource other than the one it just named.
+    #
+    # portalUrl is SERVER-BUILT and nullable, and on a NODE for exactly ONE
+    # reason: the deployment has no usable web origin. It renders as nothing.
+    # Never a locally-composed fallback: a link to a guessed origin fails
+    # silently for whoever clicks it, which is worse than the caller seeing
+    # none. The urn beside it is unaffected by the link's absence.
+    #
+    # The "or there is no identifier to build one from" arm belongs to WORKERS,
+    # not here — `Worker.urn` is nullable, `Node.urn` is `String!`. Stating the
+    # worker's reason on a node is how a reader inherits a nullability that
+    # cannot occur; it had leaked into three places before PR #526 swept it.
+    urn
+    # Register entry's second address (hadron-server#2610): null on every other node (#1138).
+    eventCodeUrn
+    portalUrl
+    memoryId
+    # The node's memory URN, so a caller naming a cross-memory target pays no GetMemory round trip (cli#463). Nullable: null when the caller may not read the memory record (hadron-server#2193) — fall back to memoryId, never slice or compose a URN locally.
+    memory {
+      urn
+    }
+    loc
+    name
+    description
+    abstract
+    abstractOriginHash
+    nodeType
+    role
+    objectType
+    tags
+    content
+    data
+    properties
+    seq
+    isRunnable
+    createdAt
+    # hadron-cli#1513: the provider's {handle, urn} projection or null, passed through verbatim (never a raw id). Selected on BOTH GetNode reads (one Go type) and NodeBatch so `node get <ref>` and `node get <ref> <ref>` cannot disagree.
+    createdByUser {
+      handle
+      urn
+    }
+    # hadron-cli#3653: the Worker behind this node's creation; null when no worker was behind it. Selected on BOTH GetNode and NodeBatch so single and batch `node get` cannot disagree.
+    createdByWorker {
+      name
+      urn
+    }
+    # hadron-cli#3653: the Worker behind the last authored edit; null when none was behind it. Same selection rule as createdByWorker.
+    updatedByWorker {
+      name
+      urn
+    }
+    # hadron-cli#1481: more chunks than the index cap leaves the rest unembedded; null when fully indexed. Selected on BOTH GetNode reads (one Go type) and NodeBatch so single and batch `node get` cannot disagree.
+    indexTruncated {
+      omittedChunks
+    }
+    updatedAt
+    outgoingEdges {
+      id
+      name
+      loc
+      isRunnable
+      priority
+      # cli#2736: the route marker lives in the edge data (crossMemory).
+      data
+      target {
+        id
+        name
+        loc
+        memoryId
+      }
+    }
+    incomingEdges {
+      id
+      name
+      loc
+      isRunnable
+      priority
+      # cli#2736: the route marker lives in the edge data (crossMemory).
+      data
+      source {
+        id
+        loc
+        memoryId
+      }
+    }
+    # cli#4091: the revision and its stamps ride THIS request, so they describe
+    # the content selected beside them (the server resolves Node.revision against
+    # the node state of the same request). No separate revision read brackets it.
+    revision
+    authorship { ...NodeAuthorshipFields }
+    contentValidation { ...NodeContentValidationCheckedFields }
+    approvalStatus { ...NodeApprovalStatusFields }
+  }
+}
+
+query GetNodeLiveRaw($ref: ID!) {
+  # @genqlient(typename: "GetNodeLiveNode")
+  node(ref: $ref, raw: true) {
+    id
+    urn
+    eventCodeUrn
+    portalUrl
+    memoryId
+    # The node's memory URN, so a caller naming a cross-memory target pays no GetMemory round trip (cli#463). Nullable: null when the caller may not read the memory record (hadron-server#2193) — fall back to memoryId, never slice or compose a URN locally.
+    memory {
+      urn
+    }
+    loc
+    name
+    description
+    abstract
+    abstractOriginHash
+    nodeType
+    role
+    objectType
+    tags
+    # Explicit, not the default (cli#916 C3a): a plain node read resolves include tags since hadron-server#2118, and this read feeds writers.
+    content(raw: true)
+    data
+    properties
+    seq
+    isRunnable
+    createdAt
+    # hadron-cli#1513: the provider's {handle, urn} projection or null, passed through verbatim (never a raw id). Selected on BOTH GetNode reads (one Go type) and NodeBatch so `node get <ref>` and `node get <ref> <ref>` cannot disagree.
+    createdByUser {
+      handle
+      urn
+    }
+    createdByWorker {
+      name
+      urn
+    }
+    updatedByWorker {
+      name
+      urn
+    }
+    # hadron-cli#1481: more chunks than the index cap leaves the rest unembedded; null when fully indexed. Selected on BOTH GetNode reads (one Go type) and NodeBatch so single and batch `node get` cannot disagree.
+    indexTruncated {
+      omittedChunks
+    }
+    updatedAt
+    outgoingEdges {
+      id
+      name
+      loc
+      isRunnable
+      priority
+      # cli#2736: the route marker lives in the edge data (crossMemory).
+      data
+      target {
+        id
+        name
+        loc
+        memoryId
+      }
+    }
+    incomingEdges {
+      id
+      name
+      loc
+      isRunnable
+      priority
+      # cli#2736: the route marker lives in the edge data (crossMemory).
+      data
+      source {
+        id
+        loc
+        memoryId
+      }
+    }
+    # cli#4091: the revision and its stamps ride THIS request, so they describe
+    # the content selected beside them (the server resolves Node.revision against
+    # the node state of the same request). No separate revision read brackets it.
+    revision
+    authorship { ...NodeAuthorshipFields }
+    contentValidation { ...NodeContentValidationCheckedFields }
+    approvalStatus { ...NodeApprovalStatusFields }
+  }
+}

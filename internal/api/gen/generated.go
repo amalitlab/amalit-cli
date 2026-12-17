@@ -1553,7 +1553,9 @@ type AddMemoryMemberResponse struct {
 	// Idempotent on the (memoryId, userId) PK: re-calling with a
 	// different role upserts the role.
 	//
-	// The caller MUST be an owner of the Memory (role = owner). The
+	// The caller MUST be an owner of the Memory (role = owner), or, while the
+	// Memory has no owner member (its last owner deleted their account), an
+	// OWNER of its organization, acting as themself (#801, hrn:node:hadronmemory.com:specs:cor:dmo:060:07). The
 	// bootstrap case is handled by createMemory itself, which adds the
 	// creator as the first owner of a newly-created group memory.
 	//
@@ -57786,6 +57788,71 @@ type DeleteWorkerResponse struct {
 // GetDeleteWorker returns DeleteWorkerResponse.DeleteWorker, and is useful for accessing the field via an interface.
 func (v *DeleteWorkerResponse) GetDeleteWorker() bool { return v.DeleteWorker }
 
+// DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage includes the requested fields of the GraphQL type DeletedAppsWithPiiAccessRecordPage.
+type DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage struct {
+	// Whether Apps deleted earlier remain past this page.
+	HasMore bool `json:"hasMore"`
+	// Pass as after for the next page. Null on an empty page.
+	EndCursor *string                                                                                                                             `json:"endCursor"`
+	Items     []*DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord `json:"items"`
+}
+
+// GetHasMore returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage.HasMore, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetEndCursor returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage.EndCursor, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage) GetEndCursor() *string {
+	return v.EndCursor
+}
+
+// GetItems returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage.Items, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage) GetItems() []*DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord {
+	return v.Items
+}
+
+// DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord includes the requested fields of the GraphQL type DeletedAppWithPiiAccessRecord.
+// The GraphQL type's documentation follows.
+//
+// A deleted App whose personal-data access record can still be read. Nothing else of the App is.
+type DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord struct {
+	AppId string `json:"appId"`
+	// The App's name when it was deleted.
+	Name      string `json:"name"`
+	DeletedAt string `json:"deletedAt"`
+}
+
+// GetAppId returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord.AppId, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord) GetAppId() string {
+	return v.AppId
+}
+
+// GetName returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord.Name, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord) GetName() string {
+	return v.Name
+}
+
+// GetDeletedAt returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord.DeletedAt, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord) GetDeletedAt() string {
+	return v.DeletedAt
+}
+
+// DeletedAppsWithPiiAccessRecordResponse is returned by DeletedAppsWithPiiAccessRecord on success.
+type DeletedAppsWithPiiAccessRecordResponse struct {
+	// The caller's deleted Apps that still have a personal-data access record, the latest deletion first: those of the
+	// organizations they are an ADMIN or OWNER of now, and those they owned themselves. Read each record with piiAccessRecords
+	// and the appId. An App leaves the list when the last row of its record is deleted, 13 months after it was written. For a
+	// person; a worker session, an App key, a run and an impersonated session get APP_NOT_FOUND. Anyone else gets an empty page.
+	// Default 20, at most 200; pass endCursor as after for the next page.
+	DeletedAppsWithPiiAccessRecord *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage `json:"deletedAppsWithPiiAccessRecord"`
+}
+
+// GetDeletedAppsWithPiiAccessRecord returns DeletedAppsWithPiiAccessRecordResponse.DeletedAppsWithPiiAccessRecord, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordResponse) GetDeletedAppsWithPiiAccessRecord() *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage {
+	return v.DeletedAppsWithPiiAccessRecord
+}
+
 // DeliveryBatchesDeliveryBatchesDeliveryBatchPage includes the requested fields of the GraphQL type DeliveryBatchPage.
 // The GraphQL type's documentation follows.
 //
@@ -58024,6 +58091,28 @@ var AllDesiredStateReason = []DesiredStateReason{
 	DesiredStateReasonTeamPaused,
 }
 
+// DetachMemoryFromAppByHandleResponse is returned by DetachMemoryFromAppByHandle on success.
+type DetachMemoryFromAppByHandleResponse struct {
+	// #5185 — remove the link of a memory to an App; the memory is never changed. The person who attached it removes their own
+	// link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
+	// that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
+	// shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
+	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided, D-2026-12-01-R2). No link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+	// needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
+	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
+	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
+	// soft-deleted memory cannot be detached; they sit inert until it is restored. Person only, as 'attachMemoryToApp'.
+	// #5276: name the App with exactly one of 'appRef' and 'linkHandle' (a row's handle from Memory.appLinksPage, which detaches an
+	// App you may not see); both or neither is BAD_USER_INPUT. A handle that is not this memory's (edited, forged, or from another
+	// memory) is answered as an unknown App is. A handle whose links are already gone is success.
+	DetachMemoryFromApp bool `json:"detachMemoryFromApp"`
+}
+
+// GetDetachMemoryFromApp returns DetachMemoryFromAppByHandleResponse.DetachMemoryFromApp, and is useful for accessing the field via an interface.
+func (v *DetachMemoryFromAppByHandleResponse) GetDetachMemoryFromApp() bool {
+	return v.DetachMemoryFromApp
+}
+
 // DetachMemoryFromAppResponse is returned by DetachMemoryFromApp on success.
 type DetachMemoryFromAppResponse struct {
 	// #5185 — remove the link of a memory to an App; the memory is never changed. The person who attached it removes their own
@@ -58035,6 +58124,9 @@ type DetachMemoryFromAppResponse struct {
 	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
 	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
 	// soft-deleted memory cannot be detached; they sit inert until it is restored. Person only, as 'attachMemoryToApp'.
+	// #5276: name the App with exactly one of 'appRef' and 'linkHandle' (a row's handle from Memory.appLinksPage, which detaches an
+	// App you may not see); both or neither is BAD_USER_INPUT. A handle that is not this memory's (edited, forged, or from another
+	// memory) is answered as an unknown App is. A handle whose links are already gone is success.
 	DetachMemoryFromApp bool `json:"detachMemoryFromApp"`
 }
 
@@ -65264,6 +65356,698 @@ type GetNodeLintWarningsResponse struct {
 
 // GetNode returns GetNodeLintWarningsResponse.Node, and is useful for accessing the field via an interface.
 func (v *GetNodeLintWarningsResponse) GetNode() *GetNodeLintWarningsNode { return v.Node }
+
+// GetNodeLiveNode includes the requested fields of the GraphQL type Node.
+type GetNodeLiveNode struct {
+	Id string `json:"id"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn string `json:"urn"`
+	// #2610 / #3669 — this node's event code URN (hrn:eventcode:<root>:<agent-slug>:<code>,
+	// the event code register address) when it is a register:<code> entry in an Agent's
+	// system memory; null for every other node (a register: loc in a non-Agent
+	// memory names no entry). Computed on read from the holding Agent's own URN —
+	// never stored — and a second address beside urn: the node URN keeps
+	// resolving. An unemittable stored code atom (charset/length) also reads as
+	// null; the stored loc needs repair.
+	//
+	// Two deliberate asymmetries with resolveUrn's eventcode arm (PR #2711 §10
+	// review): (1) this field computes for ANY caller who can read the node —
+	// including an App participant of an install — while the arm resolves only
+	// under the agent arm's gate, so such a caller can SEE an address that does
+	// not resolve FOR them (it resolves for the Agent's own tenant); the field
+	// leaks nothing the node read didn't already grant. (2) After an Agent
+	// rename this field shows the CURRENT slug (computed from the live Agent's
+	// urn) while the urn field still shows the stored node URN until alias
+	// healing catches up — the computed address is the fresher one on purpose.
+	EventCodeUrn *string `json:"eventCodeUrn"`
+	// #881 — the portal URL that opens this node, built server-side so no client
+	// ever has to construct one (constructing means guessing which URN spelling
+	// the /app/u/<urn> route resolves, and the legacy '::' forms in circulation
+	// make that guess wrong). Form: <portal-origin>/app/u/<urn>, the portal's
+	// stable URN-alias route. NULL when the deployment has no portal origin
+	// configured (FRONTEND_URL) — a link to the wrong host is worse than none, so
+	// clients render the field only when present.
+	PortalUrl *string `json:"portalUrl"`
+	MemoryId  string  `json:"memoryId"`
+	// #2193: this node's memory record, exactly as Query.memory answers it to the
+	// caller, or null when the caller may not read that record (or it is
+	// deleted). Seeing a node does not grant its memory's record, so use urn or
+	// memoryId for the address. Always null on an inherited node.
+	Memory      *GetNodeLiveNodeMemory `json:"memory"`
+	Loc         string                 `json:"loc"`
+	Name        string                 `json:"name"`
+	Description *string                `json:"description"`
+	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	Abstract *string `json:"abstract"`
+	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
+	AbstractOriginHash *string `json:"abstractOriginHash"`
+	// The PLATFORM-kind axis (info / task / prompt / record / …). Load-bearing for
+	// retrieval and rendering.
+	//
+	// NOT 'objectType', which says which domain COLLECTION a node belongs to, and
+	// NOT 'role', which says what the node is FOR. Three kind-ish fields is the
+	// accepted price of keeping retrieval stable while roles stay open, so each
+	// one says what it is not — mixing them up is the predictable failure.
+	NodeType string `json:"nodeType"`
+	// #1201 — what this node is FOR, as an OPEN string. A closed governed
+	// subset has dedicated authoring doors; memory role rules can additionally
+	// constrain arbitrary roles.
+	//
+	// NOT 'nodeType' (the platform-kind axis, load-bearing for retrieval) and NOT
+	// 'objectType' (the collection discriminator, schema-validated). This field
+	// does not change default retrieval or ranking; NodeFilter.role explicitly
+	// selects its exact dotted family (#1322).
+	//
+	// A GOVERNED family routes the write to that kind's own authoring door, and
+	// the generic node surface is refused: 'review' / 'review.*' and 'spec' /
+	// 'spec.*' and 'question' / 'question.*', alongside the task kind, which is
+	// gated on 'isRunnable'
+	// rather than on any label because a label can be omitted and a capability
+	// cannot. Other roles do not invoke a governed door, but can still be
+	// constrained by memory role rules and selected by explicit role filters.
+	Role *string `json:"role"`
+	// #725 — the COLLECTION discriminator: which domain object this node is an
+	// instance of, e.g. "competitor" / "insight". Validated against the memory's
+	// property schema when it has one. NULL for an ordinary node.
+	//
+	// NOT 'nodeType' (the platform-kind axis, which drives retrieval) and NOT
+	// 'role' (what the node is for; role can be filtered explicitly but does not
+	// change default ranking or rendering).
+	ObjectType *string  `json:"objectType"`
+	Tags       []string `json:"tags"`
+	// The node's text. Include tags and data variables resolve for the reader
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
+	// written. Through nodeBatch, an omitted raw returns the stored text
+	// permanently (R21 A) and raw: false resolves.
+	Content    *string          `json:"content"`
+	Data       *json.RawMessage `json:"data"`
+	Properties *json.RawMessage `json:"properties"`
+	Seq        *int             `json:"seq"`
+	// Whether this node can be run as a task (nullable; #513) — it drives the tree
+	// action indicator, and since #1201 it is also the CAPABILITY gate for the
+	// task kind: a write that would PRODUCE a runnable node must come through
+	// createTaskNode / updateTaskNode. Gated here rather than on a label because
+	// omitting a label is free, while omitting this means the node does not run.
+	IsRunnable *bool  `json:"isRunnable"`
+	CreatedAt  string `json:"createdAt"`
+	// #1151 - the User behind this node's creation, as handle and URN only (the same projection as updatedByUser). Null when the stored creator resolves to no live user (a system job, an app key, a deleted user; the stored value is never echoed), and for nodes written before the column was stamped, which are not backfilled.
+	CreatedByUser *GetNodeLiveNodeCreatedByUserNodeRevisionEditor `json:"createdByUser"`
+	// #1610 — the Worker that created this node, when it was written in a worker session. The user is createdBy. Null for a write with no worker behind it, and for nodes written before #1610.
+	CreatedByWorker *GetNodeLiveNodeCreatedByWorkerActorRef `json:"createdByWorker"`
+	// #1610 — the Worker behind the last authored edit. A later authored edit with no worker behind it clears it, so it always describes the last authored edit (not the updatedAt clock, which operational writes also advance).
+	UpdatedByWorker *GetNodeLiveNodeUpdatedByWorkerActorRef `json:"updatedByWorker"`
+	// Passages omitted by the per-node indexing cap; null when not truncated (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
+	IndexTruncated *GetNodeLiveNodeIndexTruncated      `json:"indexTruncated"`
+	UpdatedAt      string                              `json:"updatedAt"`
+	OutgoingEdges  []*GetNodeLiveNodeOutgoingEdgesEdge `json:"outgoingEdges"`
+	IncomingEdges  []*GetNodeLiveNodeIncomingEdgesEdge `json:"incomingEdges"`
+	// #1323 — current live revision. Creation is revision 1; each committed authoring change advances it. NodeRevision.revNo N is the retained snapshot of this node when revision N was current, before the edit that advanced it.
+	Revision int `json:"revision"`
+	// #1326 — attribution of this content state. Null means legacy or unknown. Task identity is redacted unless its memory is independently readable.
+	Authorship *GetNodeLiveNodeAuthorship `json:"authorship"`
+	// #1326 — advisory validation for this exact revision. A report for an older revision is STALE.
+	ContentValidation *GetNodeLiveNodeContentValidationNodeContentValidationStatus `json:"contentValidation"`
+	// #1591 — whether the current revision is approved, and the latest approval on record.
+	ApprovalStatus *GetNodeLiveNodeApprovalStatus `json:"approvalStatus"`
+}
+
+// GetId returns GetNodeLiveNode.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetId() string { return v.Id }
+
+// GetUrn returns GetNodeLiveNode.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetUrn() string { return v.Urn }
+
+// GetEventCodeUrn returns GetNodeLiveNode.EventCodeUrn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetEventCodeUrn() *string { return v.EventCodeUrn }
+
+// GetPortalUrl returns GetNodeLiveNode.PortalUrl, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetPortalUrl() *string { return v.PortalUrl }
+
+// GetMemoryId returns GetNodeLiveNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetMemoryId() string { return v.MemoryId }
+
+// GetMemory returns GetNodeLiveNode.Memory, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetMemory() *GetNodeLiveNodeMemory { return v.Memory }
+
+// GetLoc returns GetNodeLiveNode.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetLoc() string { return v.Loc }
+
+// GetName returns GetNodeLiveNode.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetName() string { return v.Name }
+
+// GetDescription returns GetNodeLiveNode.Description, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetDescription() *string { return v.Description }
+
+// GetAbstract returns GetNodeLiveNode.Abstract, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetAbstract() *string { return v.Abstract }
+
+// GetAbstractOriginHash returns GetNodeLiveNode.AbstractOriginHash, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetAbstractOriginHash() *string { return v.AbstractOriginHash }
+
+// GetNodeType returns GetNodeLiveNode.NodeType, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetNodeType() string { return v.NodeType }
+
+// GetRole returns GetNodeLiveNode.Role, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetRole() *string { return v.Role }
+
+// GetObjectType returns GetNodeLiveNode.ObjectType, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetObjectType() *string { return v.ObjectType }
+
+// GetTags returns GetNodeLiveNode.Tags, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetTags() []string { return v.Tags }
+
+// GetContent returns GetNodeLiveNode.Content, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetContent() *string { return v.Content }
+
+// GetData returns GetNodeLiveNode.Data, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetData() *json.RawMessage { return v.Data }
+
+// GetProperties returns GetNodeLiveNode.Properties, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetProperties() *json.RawMessage { return v.Properties }
+
+// GetSeq returns GetNodeLiveNode.Seq, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetSeq() *int { return v.Seq }
+
+// GetIsRunnable returns GetNodeLiveNode.IsRunnable, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetCreatedAt returns GetNodeLiveNode.CreatedAt, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetCreatedAt() string { return v.CreatedAt }
+
+// GetCreatedByUser returns GetNodeLiveNode.CreatedByUser, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetCreatedByUser() *GetNodeLiveNodeCreatedByUserNodeRevisionEditor {
+	return v.CreatedByUser
+}
+
+// GetCreatedByWorker returns GetNodeLiveNode.CreatedByWorker, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetCreatedByWorker() *GetNodeLiveNodeCreatedByWorkerActorRef {
+	return v.CreatedByWorker
+}
+
+// GetUpdatedByWorker returns GetNodeLiveNode.UpdatedByWorker, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetUpdatedByWorker() *GetNodeLiveNodeUpdatedByWorkerActorRef {
+	return v.UpdatedByWorker
+}
+
+// GetIndexTruncated returns GetNodeLiveNode.IndexTruncated, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetIndexTruncated() *GetNodeLiveNodeIndexTruncated { return v.IndexTruncated }
+
+// GetUpdatedAt returns GetNodeLiveNode.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetUpdatedAt() string { return v.UpdatedAt }
+
+// GetOutgoingEdges returns GetNodeLiveNode.OutgoingEdges, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetOutgoingEdges() []*GetNodeLiveNodeOutgoingEdgesEdge {
+	return v.OutgoingEdges
+}
+
+// GetIncomingEdges returns GetNodeLiveNode.IncomingEdges, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetIncomingEdges() []*GetNodeLiveNodeIncomingEdgesEdge {
+	return v.IncomingEdges
+}
+
+// GetRevision returns GetNodeLiveNode.Revision, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetRevision() int { return v.Revision }
+
+// GetAuthorship returns GetNodeLiveNode.Authorship, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetAuthorship() *GetNodeLiveNodeAuthorship { return v.Authorship }
+
+// GetContentValidation returns GetNodeLiveNode.ContentValidation, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetContentValidation() *GetNodeLiveNodeContentValidationNodeContentValidationStatus {
+	return v.ContentValidation
+}
+
+// GetApprovalStatus returns GetNodeLiveNode.ApprovalStatus, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetApprovalStatus() *GetNodeLiveNodeApprovalStatus { return v.ApprovalStatus }
+
+// GetNodeLiveNodeApprovalStatus includes the requested fields of the GraphQL type NodeApprovalStatus.
+// The GraphQL type's documentation follows.
+//
+// #1591 — a node's approval state plus its latest approval.
+type GetNodeLiveNodeApprovalStatus struct {
+	NodeApprovalStatusFields `json:"-"`
+}
+
+// GetState returns GetNodeLiveNodeApprovalStatus.State, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeApprovalStatus) GetState() NodeApprovalState {
+	return v.NodeApprovalStatusFields.State
+}
+
+// GetApproval returns GetNodeLiveNodeApprovalStatus.Approval, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeApprovalStatus) GetApproval() *NodeApprovalStatusFieldsApprovalNodeApproval {
+	return v.NodeApprovalStatusFields.Approval
+}
+
+func (v *GetNodeLiveNodeApprovalStatus) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GetNodeLiveNodeApprovalStatus
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GetNodeLiveNodeApprovalStatus = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.NodeApprovalStatusFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGetNodeLiveNodeApprovalStatus struct {
+	State NodeApprovalState `json:"state"`
+
+	Approval *NodeApprovalStatusFieldsApprovalNodeApproval `json:"approval"`
+}
+
+func (v *GetNodeLiveNodeApprovalStatus) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GetNodeLiveNodeApprovalStatus) __premarshalJSON() (*__premarshalGetNodeLiveNodeApprovalStatus, error) {
+	var retval __premarshalGetNodeLiveNodeApprovalStatus
+
+	retval.State = v.NodeApprovalStatusFields.State
+	retval.Approval = v.NodeApprovalStatusFields.Approval
+	return &retval, nil
+}
+
+// GetNodeLiveNodeAuthorship includes the requested fields of the GraphQL type NodeAuthorship.
+type GetNodeLiveNodeAuthorship struct {
+	NodeAuthorshipFields `json:"-"`
+}
+
+// GetKind returns GetNodeLiveNodeAuthorship.Kind, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetKind() NodeAuthorshipKind { return v.NodeAuthorshipFields.Kind }
+
+// GetAuthoredAt returns GetNodeLiveNodeAuthorship.AuthoredAt, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetAuthoredAt() string { return v.NodeAuthorshipFields.AuthoredAt }
+
+// GetTaskRef returns GetNodeLiveNodeAuthorship.TaskRef, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetTaskRef() *string { return v.NodeAuthorshipFields.TaskRef }
+
+// GetTaskRevision returns GetNodeLiveNodeAuthorship.TaskRevision, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetTaskRevision() *int {
+	return v.NodeAuthorshipFields.TaskRevision
+}
+
+// GetHuman returns GetNodeLiveNodeAuthorship.Human, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetHuman() *NodeAuthorshipFieldsHumanNodeRevisionEditor {
+	return v.NodeAuthorshipFields.Human
+}
+
+func (v *GetNodeLiveNodeAuthorship) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GetNodeLiveNodeAuthorship
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GetNodeLiveNodeAuthorship = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.NodeAuthorshipFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGetNodeLiveNodeAuthorship struct {
+	Kind NodeAuthorshipKind `json:"kind"`
+
+	AuthoredAt string `json:"authoredAt"`
+
+	TaskRef *string `json:"taskRef"`
+
+	TaskRevision *int `json:"taskRevision"`
+
+	Human *NodeAuthorshipFieldsHumanNodeRevisionEditor `json:"human"`
+}
+
+func (v *GetNodeLiveNodeAuthorship) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GetNodeLiveNodeAuthorship) __premarshalJSON() (*__premarshalGetNodeLiveNodeAuthorship, error) {
+	var retval __premarshalGetNodeLiveNodeAuthorship
+
+	retval.Kind = v.NodeAuthorshipFields.Kind
+	retval.AuthoredAt = v.NodeAuthorshipFields.AuthoredAt
+	retval.TaskRef = v.NodeAuthorshipFields.TaskRef
+	retval.TaskRevision = v.NodeAuthorshipFields.TaskRevision
+	retval.Human = v.NodeAuthorshipFields.Human
+	return &retval, nil
+}
+
+// GetNodeLiveNodeContentValidationNodeContentValidationStatus includes the requested fields of the GraphQL type NodeContentValidationStatus.
+type GetNodeLiveNodeContentValidationNodeContentValidationStatus struct {
+	NodeContentValidationCheckedFields `json:"-"`
+}
+
+// GetState returns GetNodeLiveNodeContentValidationNodeContentValidationStatus.State, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) GetState() NodeContentValidationState {
+	return v.NodeContentValidationCheckedFields.State
+}
+
+// GetLatestReport returns GetNodeLiveNodeContentValidationNodeContentValidationStatus.LatestReport, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) GetLatestReport() *NodeContentValidationCheckedFieldsLatestReportNodeContentValidationReport {
+	return v.NodeContentValidationCheckedFields.LatestReport
+}
+
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GetNodeLiveNodeContentValidationNodeContentValidationStatus
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GetNodeLiveNodeContentValidationNodeContentValidationStatus = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.NodeContentValidationCheckedFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGetNodeLiveNodeContentValidationNodeContentValidationStatus struct {
+	State NodeContentValidationState `json:"state"`
+
+	LatestReport *NodeContentValidationCheckedFieldsLatestReportNodeContentValidationReport `json:"latestReport"`
+}
+
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) __premarshalJSON() (*__premarshalGetNodeLiveNodeContentValidationNodeContentValidationStatus, error) {
+	var retval __premarshalGetNodeLiveNodeContentValidationNodeContentValidationStatus
+
+	retval.State = v.NodeContentValidationCheckedFields.State
+	retval.LatestReport = v.NodeContentValidationCheckedFields.LatestReport
+	return &retval, nil
+}
+
+// GetNodeLiveNodeCreatedByUserNodeRevisionEditor includes the requested fields of the GraphQL type NodeRevisionEditor.
+// The GraphQL type's documentation follows.
+//
+// A revision's editor resolved to PUBLIC IDENTIFIERS ONLY (#617). Deliberately
+// excludes name / email / any PII — resolving editedBy must never widen the
+// disclosure surface. handle + urn are the same public identifiers the users
+// search already exposes, so no per-caller visibility gate applies.
+type GetNodeLiveNodeCreatedByUserNodeRevisionEditor struct {
+	Handle *string `json:"handle"`
+	Urn    *string `json:"urn"`
+}
+
+// GetHandle returns GetNodeLiveNodeCreatedByUserNodeRevisionEditor.Handle, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByUserNodeRevisionEditor) GetHandle() *string { return v.Handle }
+
+// GetUrn returns GetNodeLiveNodeCreatedByUserNodeRevisionEditor.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByUserNodeRevisionEditor) GetUrn() *string { return v.Urn }
+
+// GetNodeLiveNodeCreatedByWorkerActorRef includes the requested fields of the GraphQL type ActorRef.
+// The GraphQL type's documentation follows.
+//
+// #1610, #5319 — public identity of a Worker, an Agent or a person (the owner of a ticker, the creator of a subscription): never the full object, whose own read gate this does not pass.
+type GetNodeLiveNodeCreatedByWorkerActorRef struct {
+	Name string `json:"name"`
+	// The canonical hrn:worker:/hrn:agent: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle (such a person has no hrn:user: address).
+	Urn *string `json:"urn"`
+}
+
+// GetName returns GetNodeLiveNodeCreatedByWorkerActorRef.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByWorkerActorRef) GetName() string { return v.Name }
+
+// GetUrn returns GetNodeLiveNodeCreatedByWorkerActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByWorkerActorRef) GetUrn() *string { return v.Urn }
+
+// GetNodeLiveNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
+type GetNodeLiveNodeIncomingEdgesEdge struct {
+	Id string `json:"id"`
+	// Free-form relationship name (e.g. imports, depends_on). Optional since
+	// spec 037 — loc is the identity. (Was the required 'label'.)
+	Name *string `json:"name"`
+	// Colon-delimited path within the (source node's) memory — the edge's
+	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
+	Loc string `json:"loc"`
+	// If true, this edge can be executed/run (task automation, conversation
+	// transitions). Mirrors Node.isRunnable.
+	IsRunnable *bool `json:"isRunnable"`
+	// Resolution-order hook (lower = earlier; default 0). When two edges
+	// share a priority, fall back to insertion order.
+	Priority int              `json:"priority"`
+	Data     *json.RawMessage `json:"data"`
+	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
+	Source *GetNodeLiveNodeIncomingEdgesEdgeSourceNode `json:"source"`
+}
+
+// GetId returns GetNodeLiveNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetId() string { return v.Id }
+
+// GetName returns GetNodeLiveNodeIncomingEdgesEdge.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetName() *string { return v.Name }
+
+// GetLoc returns GetNodeLiveNodeIncomingEdgesEdge.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetLoc() string { return v.Loc }
+
+// GetIsRunnable returns GetNodeLiveNodeIncomingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns GetNodeLiveNodeIncomingEdgesEdge.Priority, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetPriority() int { return v.Priority }
+
+// GetData returns GetNodeLiveNodeIncomingEdgesEdge.Data, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetData() *json.RawMessage { return v.Data }
+
+// GetSource returns GetNodeLiveNodeIncomingEdgesEdge.Source, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetSource() *GetNodeLiveNodeIncomingEdgesEdgeSourceNode {
+	return v.Source
+}
+
+// GetNodeLiveNodeIncomingEdgesEdgeSourceNode includes the requested fields of the GraphQL type Node.
+type GetNodeLiveNodeIncomingEdgesEdgeSourceNode struct {
+	Id       string `json:"id"`
+	Loc      string `json:"loc"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetId() string { return v.Id }
+
+// GetLoc returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetLoc() string { return v.Loc }
+
+// GetMemoryId returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetMemoryId() string { return v.MemoryId }
+
+// GetNodeLiveNodeIndexTruncated includes the requested fields of the GraphQL type IndexTruncated.
+// The GraphQL type's documentation follows.
+//
+// Declared successful partial passage indexing (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
+type GetNodeLiveNodeIndexTruncated struct {
+	// Number of passage chunks not embedded.
+	OmittedChunks int `json:"omittedChunks"`
+}
+
+// GetOmittedChunks returns GetNodeLiveNodeIndexTruncated.OmittedChunks, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIndexTruncated) GetOmittedChunks() int { return v.OmittedChunks }
+
+// GetNodeLiveNodeMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// A Hadron memory (git repo + branch settings).
+type GetNodeLiveNodeMemory struct {
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn string `json:"urn"`
+}
+
+// GetUrn returns GetNodeLiveNodeMemory.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeMemory) GetUrn() string { return v.Urn }
+
+// GetNodeLiveNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
+type GetNodeLiveNodeOutgoingEdgesEdge struct {
+	Id string `json:"id"`
+	// Free-form relationship name (e.g. imports, depends_on). Optional since
+	// spec 037 — loc is the identity. (Was the required 'label'.)
+	Name *string `json:"name"`
+	// Colon-delimited path within the (source node's) memory — the edge's
+	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
+	Loc string `json:"loc"`
+	// If true, this edge can be executed/run (task automation, conversation
+	// transitions). Mirrors Node.isRunnable.
+	IsRunnable *bool `json:"isRunnable"`
+	// Resolution-order hook (lower = earlier; default 0). When two edges
+	// share a priority, fall back to insertion order.
+	Priority int              `json:"priority"`
+	Data     *json.RawMessage `json:"data"`
+	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
+	Target *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode `json:"target"`
+}
+
+// GetId returns GetNodeLiveNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetId() string { return v.Id }
+
+// GetName returns GetNodeLiveNodeOutgoingEdgesEdge.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetName() *string { return v.Name }
+
+// GetLoc returns GetNodeLiveNodeOutgoingEdgesEdge.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetLoc() string { return v.Loc }
+
+// GetIsRunnable returns GetNodeLiveNodeOutgoingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns GetNodeLiveNodeOutgoingEdgesEdge.Priority, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetPriority() int { return v.Priority }
+
+// GetData returns GetNodeLiveNodeOutgoingEdgesEdge.Data, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetData() *json.RawMessage { return v.Data }
+
+// GetTarget returns GetNodeLiveNodeOutgoingEdgesEdge.Target, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetTarget() *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode {
+	return v.Target
+}
+
+// GetNodeLiveNodeOutgoingEdgesEdgeTargetNode includes the requested fields of the GraphQL type Node.
+type GetNodeLiveNodeOutgoingEdgesEdgeTargetNode struct {
+	Id       string `json:"id"`
+	Name     string `json:"name"`
+	Loc      string `json:"loc"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetId() string { return v.Id }
+
+// GetName returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetName() string { return v.Name }
+
+// GetLoc returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetLoc() string { return v.Loc }
+
+// GetMemoryId returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetMemoryId() string { return v.MemoryId }
+
+// GetNodeLiveNodeUpdatedByWorkerActorRef includes the requested fields of the GraphQL type ActorRef.
+// The GraphQL type's documentation follows.
+//
+// #1610, #5319 — public identity of a Worker, an Agent or a person (the owner of a ticker, the creator of a subscription): never the full object, whose own read gate this does not pass.
+type GetNodeLiveNodeUpdatedByWorkerActorRef struct {
+	Name string `json:"name"`
+	// The canonical hrn:worker:/hrn:agent: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle (such a person has no hrn:user: address).
+	Urn *string `json:"urn"`
+}
+
+// GetName returns GetNodeLiveNodeUpdatedByWorkerActorRef.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeUpdatedByWorkerActorRef) GetName() string { return v.Name }
+
+// GetUrn returns GetNodeLiveNodeUpdatedByWorkerActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeUpdatedByWorkerActorRef) GetUrn() *string { return v.Urn }
+
+// GetNodeLiveRawResponse is returned by GetNodeLiveRaw on success.
+type GetNodeLiveRawResponse struct {
+	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
+	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
+	//
+	// 1. a primary key (the unambiguous read — the old nodeById),
+	// 2. a fully-qualified node URN (`hrn:node:<root>:<memory>:<loc>`,
+	// legacy `urn:` scheme accepted),
+	// 3. a bare loc — scoped by 'memoryRef' (an ID or URN) when given; unscoped,
+	// it resolves across every readable memory and a cross-memory loc
+	// collision is REJECTED with extensions.code AMBIGUOUS_NODE_LOC
+	// (listing the candidate memoryIds) rather than silently returning
+	// one (#335). An unprefixed 3+-segment ref whose first two segments
+	// name a live memory is treated as form 2 (a full URN); pass
+	// 'memoryRef' to force loc interpretation.
+	//
+	// raw: true selects stored content without include or variable resolution.
+	// Soft-deleted nodes do not resolve. Access uses the caller's readable-memory
+	// set. A denied or missing node returns null; an explicit memoryRef that is
+	// missing or unreadable raises MEMORY_NOT_FOUND. When addressed in a system
+	// memory by memoryRef or a full node URN, a loc with no local node may read
+	// through to an eligible inherited node under its own address; overrides and
+	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	Node *GetNodeLiveNode `json:"node"`
+}
+
+// GetNode returns GetNodeLiveRawResponse.Node, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveRawResponse) GetNode() *GetNodeLiveNode { return v.Node }
+
+// GetNodeLiveResponse is returned by GetNodeLive on success.
+type GetNodeLiveResponse struct {
+	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
+	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
+	//
+	// 1. a primary key (the unambiguous read — the old nodeById),
+	// 2. a fully-qualified node URN (`hrn:node:<root>:<memory>:<loc>`,
+	// legacy `urn:` scheme accepted),
+	// 3. a bare loc — scoped by 'memoryRef' (an ID or URN) when given; unscoped,
+	// it resolves across every readable memory and a cross-memory loc
+	// collision is REJECTED with extensions.code AMBIGUOUS_NODE_LOC
+	// (listing the candidate memoryIds) rather than silently returning
+	// one (#335). An unprefixed 3+-segment ref whose first two segments
+	// name a live memory is treated as form 2 (a full URN); pass
+	// 'memoryRef' to force loc interpretation.
+	//
+	// raw: true selects stored content without include or variable resolution.
+	// Soft-deleted nodes do not resolve. Access uses the caller's readable-memory
+	// set. A denied or missing node returns null; an explicit memoryRef that is
+	// missing or unreadable raises MEMORY_NOT_FOUND. When addressed in a system
+	// memory by memoryRef or a full node URN, a loc with no local node may read
+	// through to an eligible inherited node under its own address; overrides and
+	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	Node *GetNodeLiveNode `json:"node"`
+}
+
+// GetNode returns GetNodeLiveResponse.Node, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveResponse) GetNode() *GetNodeLiveNode { return v.Node }
 
 // GetNodeNode includes the requested fields of the GraphQL type Node.
 type GetNodeNode struct {
@@ -79425,6 +80209,142 @@ type MemoryAssetsResponse struct {
 func (v *MemoryAssetsResponse) GetMemoryAssets() *MemoryAssetsMemoryAssetsAssetListResult {
 	return v.MemoryAssets
 }
+
+// MemoryAttachmentsMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// A Hadron memory (git repo + branch settings).
+type MemoryAttachmentsMemory struct {
+	Id string `json:"id"`
+	// #5276 — the Apps this memory is attached to, one row per link ('attachMemoryToApp'), so its owner and its organization's
+	// administrators can find what to detach (hrn:node:hadronmemory.com:specs:cor:dmo:060:22). Read by the memory's owner and, for an
+	// organization's shared memory (knowledge, group, app; never personal or private), an ADMIN or OWNER of that organization.
+	// null means WITHHELD from this caller: anyone else who reads the memory gets null, never an empty page. Person only:
+	// UNAUTHENTICATED signed out; FORBIDDEN for an App key, run, worker session or impersonation. No platform-admin bypass.
+	// An App is named only when you may see it; any other row has 'app' and its attacher null and carries nothing of the App
+	// (clients show it as "an App in another organization"), and is still detached with its 'linkHandle'. Only links that can be
+	// detached are listed: none to an App that is deleted or uninstalled, or whose organization or owning user is deleted (such a
+	// link grants nothing; a reinstalled App's links are listed again). Ordered by 'createdAt', then 'linkHandle'; limit default 20, cap 200, 0 = count only
+	// (hrn:node:hadronmemory.com:specs:cor:api:120:02).
+	AppLinksPage *MemoryAttachmentsMemoryAppLinksPage `json:"appLinksPage"`
+}
+
+// GetId returns MemoryAttachmentsMemory.Id, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemory) GetId() string { return v.Id }
+
+// GetAppLinksPage returns MemoryAttachmentsMemory.AppLinksPage, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemory) GetAppLinksPage() *MemoryAttachmentsMemoryAppLinksPage {
+	return v.AppLinksPage
+}
+
+// MemoryAttachmentsMemoryAppLinksPage includes the requested fields of the GraphQL type MemoryAppLinksPage.
+// The GraphQL type's documentation follows.
+//
+// #5276 — one page of a memory's App links (Memory.appLinksPage).
+type MemoryAttachmentsMemoryAppLinksPage struct {
+	Total int                                                      `json:"total"`
+	Items []*MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink `json:"items"`
+}
+
+// GetTotal returns MemoryAttachmentsMemoryAppLinksPage.Total, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPage) GetTotal() int { return v.Total }
+
+// GetItems returns MemoryAttachmentsMemoryAppLinksPage.Items, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPage) GetItems() []*MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink {
+	return v.Items
+}
+
+// MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink includes the requested fields of the GraphQL type MemoryAppLink.
+// The GraphQL type's documentation follows.
+//
+// #5276 — one link of a memory to an App, seen from the memory.
+type MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink struct {
+	// The opaque handle of this memory's links in this App: pass it to detachMemoryFromApp(memoryRef, linkHandle) to remove them.
+	// The same on every row of one App within this memory, different on another memory, and stable across reads. It carries
+	// nothing readable; never parse or build one.
+	LinkHandle string `json:"linkHandle"`
+	// The App, when you may see it. null means WITHHELD: an App you may not see (clients show it as 'an App in another organization').
+	App *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp `json:"app"`
+	// The user who attached it. null means WITHHELD: on a withheld App's row always; on a named row as the App's member list is (#2089).
+	AttachedById     *string `json:"attachedById"`
+	AttachedByHandle *string `json:"attachedByHandle"`
+	CreatedAt        string  `json:"createdAt"`
+	// Whether the link stands right now, as AppAttachedMemory.active says.
+	Active bool `json:"active"`
+}
+
+// GetLinkHandle returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.LinkHandle, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetLinkHandle() string {
+	return v.LinkHandle
+}
+
+// GetApp returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.App, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetApp() *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp {
+	return v.App
+}
+
+// GetAttachedById returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.AttachedById, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetAttachedById() *string {
+	return v.AttachedById
+}
+
+// GetAttachedByHandle returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.AttachedByHandle, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetAttachedByHandle() *string {
+	return v.AttachedByHandle
+}
+
+// GetCreatedAt returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.CreatedAt, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetActive returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink.Active, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetActive() bool { return v.Active }
+
+// MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp.Id, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp) GetId() string { return v.Id }
+
+// GetUrn returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp.Urn, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp) GetUrn() string { return v.Urn }
+
+// GetName returns MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp.Name, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLinkApp) GetName() string { return v.Name }
+
+// MemoryAttachmentsResponse is returned by MemoryAttachments on success.
+type MemoryAttachmentsResponse struct {
+	// Fetch a single Memory (org member, shared-read gate, or platform ADMIN).
+	// Missing and unreadable refs both return null without an error, so a caller
+	// cannot use this field to test whether a private memory exists. Malformed
+	// refs still fail as caller errors, and operational faults still propagate.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Memory *MemoryAttachmentsMemory `json:"memory"`
+}
+
+// GetMemory returns MemoryAttachmentsResponse.Memory, and is useful for accessing the field via an interface.
+func (v *MemoryAttachmentsResponse) GetMemory() *MemoryAttachmentsMemory { return v.Memory }
 
 type MemoryClass string
 
@@ -127187,6 +128107,47 @@ func (v *TeamMetricsTeamMetricsWorkersOverdueTeamMetricsCount) __premarshalJSON(
 	return &retval, nil
 }
 
+// TeamRecordGrantUseRecordGrantUseGrantUseReceipt includes the requested fields of the GraphQL type GrantUseReceipt.
+// The GraphQL type's documentation follows.
+//
+// #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — what recordGrantUse answers when it recorded the use.
+type TeamRecordGrantUseRecordGrantUseGrantUseReceipt struct {
+	GrantId string `json:"grantId"`
+	// The uses the grant has now, this one included.
+	Uses int `json:"uses"`
+	// What is left of the grant's own count, or null when it has none (a standing grant).
+	UsesRemaining *int `json:"usesRemaining"`
+	// The grant's own expiry, or null.
+	ExpiresAt *string `json:"expiresAt"`
+}
+
+// GetGrantId returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.GrantId, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetGrantId() string { return v.GrantId }
+
+// GetUses returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.Uses, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetUses() int { return v.Uses }
+
+// GetUsesRemaining returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.UsesRemaining, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetUsesRemaining() *int {
+	return v.UsesRemaining
+}
+
+// GetExpiresAt returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.ExpiresAt, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetExpiresAt() *string { return v.ExpiresAt }
+
+// TeamRecordGrantUseResponse is returned by TeamRecordGrantUse on success.
+type TeamRecordGrantUseResponse struct {
+	// #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, the use-recording door, Proposed; QFR A) — record that you are about to use a grant for an act the server cannot see (an action whose level is HARNESS_INSTRUCTION, such as prod.read). Call it BEFORE you act; the harness honours the grant, this call keeps its count. Only a bound worker session in its own App may call it, and only for a grant that reaches it: the worker holds it, or its role agent does where the action's reach allows. values names EVERY parameter of the grant's action, each as one string, exactly as you are about to act (for prod.read: target and query-shape); the server judges them against the signed terms in the same transaction that spends the use, so a grant for target=logs does not cover target=database. detail (1 to 500 characters, never a secret) is your own words about the act. In one transaction the grant row is locked, one use is added and one USE event is written; two racing calls on a one-use grant record once, and the other reads GRANT_SPENT.
+	//
+	// A record is your own account made before you act; it is not proof the act happened and not an execution log. Refusals, in this order, each writing nothing: BAD_USER_INPUT (values or detail malformed in shape); GRANT_NOT_FOUND (unknown, another App's, not held by or not reaching you, a person's, or called by anything but a worker session: one answer for all, so the call is no existence oracle); GRANT_NOT_RECORDABLE (a SERVER- or CREDENTIAL-enforced grant: only its own door spends it); GRANT_PENDING; GRANT_SPENT; GRANT_EXPIRED; GRANT_REVOKED; GRANT_WITHDRAWN; GRANT_HOLDER_GONE; GRANT_NOT_STARTED (signed, start time not yet come); then, for a grant that is live, BAD_USER_INPUT (values that do not name exactly the action's parameters, which the holder signed, so naming them discloses nothing) and GRANT_NOT_COVERING (a value outside the signed terms).
+	RecordGrantUse *TeamRecordGrantUseRecordGrantUseGrantUseReceipt `json:"recordGrantUse"`
+}
+
+// GetRecordGrantUse returns TeamRecordGrantUseResponse.RecordGrantUse, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseResponse) GetRecordGrantUse() *TeamRecordGrantUseRecordGrantUseGrantUseReceipt {
+	return v.RecordGrantUse
+}
+
 // TeamRegisterCandidatesRegisterRoleCandidatesRegisterRoleCandidatePage includes the requested fields of the GraphQL type RegisterRoleCandidatePage.
 // The GraphQL type's documentation follows.
 //
@@ -158409,6 +159370,18 @@ func (v *__DeleteWorkerPreviewInstructedInput) GetInstruction() *ActInstructionI
 	return v.Instruction
 }
 
+// __DeletedAppsWithPiiAccessRecordInput is used internally by genqlient
+type __DeletedAppsWithPiiAccessRecordInput struct {
+	After *string `json:"after,omitempty"`
+	Limit *int    `json:"limit,omitempty"`
+}
+
+// GetAfter returns __DeletedAppsWithPiiAccessRecordInput.After, and is useful for accessing the field via an interface.
+func (v *__DeletedAppsWithPiiAccessRecordInput) GetAfter() *string { return v.After }
+
+// GetLimit returns __DeletedAppsWithPiiAccessRecordInput.Limit, and is useful for accessing the field via an interface.
+func (v *__DeletedAppsWithPiiAccessRecordInput) GetLimit() *int { return v.Limit }
+
 // __DeliveryBatchesInput is used internally by genqlient
 type __DeliveryBatchesInput struct {
 	AppRef string  `json:"appRef"`
@@ -158424,6 +159397,18 @@ func (v *__DeliveryBatchesInput) GetFirst() int { return v.First }
 
 // GetAfter returns __DeliveryBatchesInput.After, and is useful for accessing the field via an interface.
 func (v *__DeliveryBatchesInput) GetAfter() *string { return v.After }
+
+// __DetachMemoryFromAppByHandleInput is used internally by genqlient
+type __DetachMemoryFromAppByHandleInput struct {
+	MemoryRef  string `json:"memoryRef"`
+	LinkHandle string `json:"linkHandle"`
+}
+
+// GetMemoryRef returns __DetachMemoryFromAppByHandleInput.MemoryRef, and is useful for accessing the field via an interface.
+func (v *__DetachMemoryFromAppByHandleInput) GetMemoryRef() string { return v.MemoryRef }
+
+// GetLinkHandle returns __DetachMemoryFromAppByHandleInput.LinkHandle, and is useful for accessing the field via an interface.
+func (v *__DetachMemoryFromAppByHandleInput) GetLinkHandle() string { return v.LinkHandle }
 
 // __DetachMemoryFromAppInput is used internally by genqlient
 type __DetachMemoryFromAppInput struct {
@@ -159388,6 +160373,22 @@ func (v *__GetNodeLintWarningsInput) GetRef() string { return v.Ref }
 
 // GetAfter returns __GetNodeLintWarningsInput.After, and is useful for accessing the field via an interface.
 func (v *__GetNodeLintWarningsInput) GetAfter() *string { return v.After }
+
+// __GetNodeLiveInput is used internally by genqlient
+type __GetNodeLiveInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetNodeLiveInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetNodeLiveInput) GetRef() string { return v.Ref }
+
+// __GetNodeLiveRawInput is used internally by genqlient
+type __GetNodeLiveRawInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetNodeLiveRawInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetNodeLiveRawInput) GetRef() string { return v.Ref }
 
 // __GetNodeRawInput is used internally by genqlient
 type __GetNodeRawInput struct {
@@ -160662,6 +161663,22 @@ func (v *__MemoryAssetsInput) GetSkip() *int { return v.Skip }
 
 // GetCount returns __MemoryAssetsInput.Count, and is useful for accessing the field via an interface.
 func (v *__MemoryAssetsInput) GetCount() *int { return v.Count }
+
+// __MemoryAttachmentsInput is used internally by genqlient
+type __MemoryAttachmentsInput struct {
+	Ref    string `json:"ref"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetRef returns __MemoryAttachmentsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__MemoryAttachmentsInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __MemoryAttachmentsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MemoryAttachmentsInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __MemoryAttachmentsInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MemoryAttachmentsInput) GetOffset() int { return v.Offset }
 
 // __MemoryConfigInput is used internally by genqlient
 type __MemoryConfigInput struct {
@@ -165036,6 +166053,22 @@ func (v *__TeamMetricsInput) GetSince() *string { return v.Since }
 
 // GetUntil returns __TeamMetricsInput.Until, and is useful for accessing the field via an interface.
 func (v *__TeamMetricsInput) GetUntil() *string { return v.Until }
+
+// __TeamRecordGrantUseInput is used internally by genqlient
+type __TeamRecordGrantUseInput struct {
+	GrantRef string          `json:"grantRef"`
+	Values   json.RawMessage `json:"values"`
+	Detail   string          `json:"detail"`
+}
+
+// GetGrantRef returns __TeamRecordGrantUseInput.GrantRef, and is useful for accessing the field via an interface.
+func (v *__TeamRecordGrantUseInput) GetGrantRef() string { return v.GrantRef }
+
+// GetValues returns __TeamRecordGrantUseInput.Values, and is useful for accessing the field via an interface.
+func (v *__TeamRecordGrantUseInput) GetValues() json.RawMessage { return v.Values }
+
+// GetDetail returns __TeamRecordGrantUseInput.Detail, and is useful for accessing the field via an interface.
+func (v *__TeamRecordGrantUseInput) GetDetail() string { return v.Detail }
 
 // __TeamRegisterCandidatesInput is used internally by genqlient
 type __TeamRegisterCandidatesInput struct {
@@ -191125,6 +192158,50 @@ func DeleteWorkerPreviewInstructed(
 	return data_, err_
 }
 
+// The query executed by DeletedAppsWithPiiAccessRecord.
+const DeletedAppsWithPiiAccessRecord_Operation = `
+query DeletedAppsWithPiiAccessRecord ($after: String, $limit: Int) {
+	deletedAppsWithPiiAccessRecord(after: $after, limit: $limit) {
+		hasMore
+		endCursor
+		items {
+			appId
+			name
+			deletedAt
+		}
+	}
+}
+`
+
+// The caller's deleted Apps that still have a record (cli#4082, server#6837).
+// Page arguments are absent when omitted, as for PiiAccessRecords.
+func DeletedAppsWithPiiAccessRecord(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	after *string,
+	limit *int,
+) (data_ *DeletedAppsWithPiiAccessRecordResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "DeletedAppsWithPiiAccessRecord",
+		Query:  DeletedAppsWithPiiAccessRecord_Operation,
+		Variables: &__DeletedAppsWithPiiAccessRecordInput{
+			After: after,
+			Limit: limit,
+		},
+	}
+
+	data_ = &DeletedAppsWithPiiAccessRecordResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by DeliveryBatches.
 const DeliveryBatches_Operation = `
 query DeliveryBatches ($appRef: String!, $first: Int!, $after: String) {
@@ -191212,6 +192289,42 @@ func DetachMemoryFromApp(
 	}
 
 	data_ = &DetachMemoryFromAppResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by DetachMemoryFromAppByHandle.
+const DetachMemoryFromAppByHandle_Operation = `
+mutation DetachMemoryFromAppByHandle ($memoryRef: ID!, $linkHandle: String!) {
+	detachMemoryFromApp(memoryRef: $memoryRef, linkHandle: $linkHandle)
+}
+`
+
+// Detach by the opaque handle of an attachment row (hadron-server#5276). Its own
+// operation, so `detach --app` keeps working against a server without linkHandle.
+func DetachMemoryFromAppByHandle(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	memoryRef string,
+	linkHandle string,
+) (data_ *DetachMemoryFromAppByHandleResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "DetachMemoryFromAppByHandle",
+		Query:  DetachMemoryFromAppByHandle_Operation,
+		Variables: &__DetachMemoryFromAppByHandleInput{
+			MemoryRef:  memoryRef,
+			LinkHandle: linkHandle,
+		},
+	}
+
+	data_ = &DetachMemoryFromAppByHandleResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -194646,6 +195759,298 @@ func GetNodeLintWarnings(
 	}
 
 	data_ = &GetNodeLintWarningsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetNodeLive.
+const GetNodeLive_Operation = `
+query GetNodeLive ($ref: ID!) {
+	node(ref: $ref) {
+		id
+		urn
+		eventCodeUrn
+		portalUrl
+		memoryId
+		memory {
+			urn
+		}
+		loc
+		name
+		description
+		abstract
+		abstractOriginHash
+		nodeType
+		role
+		objectType
+		tags
+		content
+		data
+		properties
+		seq
+		isRunnable
+		createdAt
+		createdByUser {
+			handle
+			urn
+		}
+		createdByWorker {
+			name
+			urn
+		}
+		updatedByWorker {
+			name
+			urn
+		}
+		indexTruncated {
+			omittedChunks
+		}
+		updatedAt
+		outgoingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			target {
+				id
+				name
+				loc
+				memoryId
+			}
+		}
+		incomingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			source {
+				id
+				loc
+				memoryId
+			}
+		}
+		revision
+		authorship {
+			... NodeAuthorshipFields
+		}
+		contentValidation {
+			... NodeContentValidationCheckedFields
+		}
+		approvalStatus {
+			... NodeApprovalStatusFields
+		}
+	}
+}
+fragment NodeAuthorshipFields on NodeAuthorship {
+	kind
+	authoredAt
+	taskRef
+	taskRevision
+	human {
+		handle
+		urn
+	}
+}
+fragment NodeContentValidationCheckedFields on NodeContentValidationStatus {
+	state
+	latestReport {
+		outcome
+		nodeRevision
+		reportedAt
+		validationTaskRef
+		validationTaskRevision
+		authorCheck
+	}
+}
+fragment NodeApprovalStatusFields on NodeApprovalStatus {
+	state
+	approval {
+		... NodeApprovalFields
+	}
+}
+fragment NodeApprovalFields on NodeApproval {
+	revision
+	approvedAt
+	approvedBy {
+		handle
+		urn
+	}
+	approvedByInfo
+	hash
+}
+`
+
+func GetNodeLive(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetNodeLiveResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetNodeLive",
+		Query:  GetNodeLive_Operation,
+		Variables: &__GetNodeLiveInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetNodeLiveResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetNodeLiveRaw.
+const GetNodeLiveRaw_Operation = `
+query GetNodeLiveRaw ($ref: ID!) {
+	node(ref: $ref, raw: true) {
+		id
+		urn
+		eventCodeUrn
+		portalUrl
+		memoryId
+		memory {
+			urn
+		}
+		loc
+		name
+		description
+		abstract
+		abstractOriginHash
+		nodeType
+		role
+		objectType
+		tags
+		content(raw: true)
+		data
+		properties
+		seq
+		isRunnable
+		createdAt
+		createdByUser {
+			handle
+			urn
+		}
+		createdByWorker {
+			name
+			urn
+		}
+		updatedByWorker {
+			name
+			urn
+		}
+		indexTruncated {
+			omittedChunks
+		}
+		updatedAt
+		outgoingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			target {
+				id
+				name
+				loc
+				memoryId
+			}
+		}
+		incomingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			source {
+				id
+				loc
+				memoryId
+			}
+		}
+		revision
+		authorship {
+			... NodeAuthorshipFields
+		}
+		contentValidation {
+			... NodeContentValidationCheckedFields
+		}
+		approvalStatus {
+			... NodeApprovalStatusFields
+		}
+	}
+}
+fragment NodeAuthorshipFields on NodeAuthorship {
+	kind
+	authoredAt
+	taskRef
+	taskRevision
+	human {
+		handle
+		urn
+	}
+}
+fragment NodeContentValidationCheckedFields on NodeContentValidationStatus {
+	state
+	latestReport {
+		outcome
+		nodeRevision
+		reportedAt
+		validationTaskRef
+		validationTaskRevision
+		authorCheck
+	}
+}
+fragment NodeApprovalStatusFields on NodeApprovalStatus {
+	state
+	approval {
+		... NodeApprovalFields
+	}
+}
+fragment NodeApprovalFields on NodeApproval {
+	revision
+	approvedAt
+	approvedBy {
+		handle
+		urn
+	}
+	approvedByInfo
+	hash
+}
+`
+
+func GetNodeLiveRaw(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetNodeLiveRawResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetNodeLiveRaw",
+		Query:  GetNodeLiveRaw_Operation,
+		Variables: &__GetNodeLiveRawInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetNodeLiveRawResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -200093,6 +201498,61 @@ func MemoryAssets(
 	}
 
 	data_ = &MemoryAssetsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MemoryAttachments.
+const MemoryAttachments_Operation = `
+query MemoryAttachments ($ref: ID!, $limit: Int!, $offset: Int!) {
+	memory(ref: $ref) {
+		id
+		appLinksPage(limit: $limit, offset: $offset) {
+			total
+			items {
+				linkHandle
+				app {
+					id
+					urn
+					name
+				}
+				attachedById
+				attachedByHandle
+				createdAt
+				active
+			}
+		}
+	}
+}
+`
+
+// The memory-side list of attachments (hadron-server#5276). appLinksPage is null
+// when the list is withheld from this caller, which is not an empty page.
+func MemoryAttachments(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit int,
+	offset int,
+) (data_ *MemoryAttachmentsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryAttachments",
+		Query:  MemoryAttachments_Operation,
+		Variables: &__MemoryAttachmentsInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &MemoryAttachmentsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -217442,6 +218902,49 @@ func TeamMetrics(
 	}
 
 	data_ = &TeamMetricsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamRecordGrantUse.
+const TeamRecordGrantUse_Operation = `
+mutation TeamRecordGrantUse ($grantRef: ID!, $values: JSON!, $detail: String!) {
+	recordGrantUse(grantRef: $grantRef, values: $values, detail: $detail) {
+		grantId
+		uses
+		usesRemaining
+		expiresAt
+	}
+}
+`
+
+// cli#3885 (hadron-server#6405): record one use of a grant before acting.
+// Never resent: a lost answer may already have spent a one-use grant.
+func TeamRecordGrantUse(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	grantRef string,
+	values json.RawMessage,
+	detail string,
+) (data_ *TeamRecordGrantUseResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamRecordGrantUse",
+		Query:  TeamRecordGrantUse_Operation,
+		Variables: &__TeamRecordGrantUseInput{
+			GrantRef: grantRef,
+			Values:   values,
+			Detail:   detail,
+		},
+	}
+
+	data_ = &TeamRecordGrantUseResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

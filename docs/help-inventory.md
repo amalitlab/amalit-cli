@@ -70,9 +70,10 @@ section between the markers.
 | `edge rm` | delete |  | y | #1051 | c59567cab1dd |  | unread |  |
 | `edge update` |  |  | y | #1051 | 04fd859db568 |  | unread |  |
 | `find` |  |  | y | #1051 | 2c1d315bed5e |  | unread |  |
-| `memory` | memories |  | y | #1051 | fb37d696b07c |  | unread |  |
+| `memory` | memories |  | y | #1051 | add33cce7d59 |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | d5c55c7d3f20 |  | unread |  |
-| `memory attach` |  |  | y | #1051 | 223a9b432fbd |  | unread |  |
+| `memory attach` |  |  | y | #1051 | de2c2c2efb29 |  | unread |  |
+| `memory attachments` |  |  | y | #1051 | 8d9b0222a1e1 |  | unread |  |
 | `memory clone` | cp |  | y | #1051 | 2b0667cf898c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory config` |  |  | y | #1051 | 880303ce9999 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory config get` |  |  | y | #1051 | 2d8bef37e68c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
@@ -88,7 +89,7 @@ section between the markers.
 | `memory config template list` | ls |  | y | #1051 | e7425af69612 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory config template rm` | remove |  | y | #1051 | e4b17c0a8755 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory config template update` |  |  | y | #1051 | 6ae446c910a9 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory detach` |  |  | y | #1051 | caa1eca45c39 |  | unread |  |
+| `memory detach` |  |  | y | #1051 | e3002901d817 |  | unread |  |
 | `memory encrypt` |  |  | y | #1051 | 96fc8b04009c |  | unread |  |
 | `memory export` |  |  | y | #1051 | 3991ee178481 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory extract` |  |  | y | #1051 | 30d9fa57b900 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
@@ -412,10 +413,11 @@ section between the markers.
 | `app model-group list` | ls |  | y | #1053 | 9aabafbce112 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
 | `app model-group set` |  |  | y | #1053 | f19f27b72a0f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app nodes` |  |  | y | #1053 | 1964915b9bb7 |  | unread |  |
-| `app pii` |  |  | n | #1053 | a3dcff6c23b9 |  | unread |  |
+| `app pii` |  |  | n | #1053 | 09c7b3870382 |  | unread |  |
+| `app pii deleted` |  |  | y | #1053 | 9b43c6220fe2 |  | unread |  |
 | `app pii list` | ls |  | y | #1053 | 241abd2024ae |  | unread |  |
-| `app pii record` |  |  | y | #1053 | b0545a508744 |  | unread |  |
-| `app pii reviewers` |  |  | n | #1053 | 9db72edbfa80 |  | unread |  |
+| `app pii record` |  |  | y | #1053 | 736686bf8f2c |  | unread |  |
+| `app pii reviewers` |  |  | n | #1053 | 3585c23503ca |  | unread |  |
 | `app pii reviewers list` | ls |  | y | #1053 | 0638a8409433 |  | unread |  |
 | `app pii reviewers set` |  |  | y | #1053 | 4eb30dce5144 |  | unread |  |
 | `app pii set` |  |  | y | #1053 | 49f7f16f0302 |  | unread |  |
@@ -545,7 +547,7 @@ section between the markers.
 | `team events` |  |  | n | #1054 | b07b158ca58f |  | unread |  |
 | `team external-tasks` |  |  | n | #1054 | 524804e05036 |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 93c4ed08f746 |  | unread |  |
-| `team grant` |  |  | n | #1054 | 242d865776b5 |  | unread |  |
+| `team grant` |  |  | n | #1054 | ef4f8b970d8b |  | unread |  |
 | `team grant action` |  |  | y | #1054 | 4ebe021a5c38 |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 9cd0bacf4e53 |  | unread |  |
 | `team grant add` |  |  | y | #1054 | cb7210e017cc |  | unread |  |
@@ -563,6 +565,7 @@ section between the markers.
 | `team grant signing-request get-selection` |  |  | y | #1054 | e2c82dfe8d03 |  | unread |  |
 | `team grant signing-request withdraw` |  |  | y | #1054 | dce0c45ece21 |  | unread |  |
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 4f29225ca5ae |  | unread |  |
+| `team grant use` |  |  | y | #1054 | 456b68ff3e4d |  | unread |  |
 | `team grant withdraw` |  |  | y | #1054 | e987968e09de |  | unread |  |
 | `team health` |  |  | n | #1054 | d1b3825cdd4d | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health install` |  |  | y | #1054 | a76bdde1626d |  | unread |  |
@@ -637,7 +640,7 @@ section between the markers.
 | `team session resume-claim` |  |  | y | #1054 | 766da90e0ff4 |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | d668bb78f149 |  | unread |  |
 | `team session set-model` |  |  | y | #1054 | e51736abe5b9 |  | unread |  |
-| `team session shed` |  |  | y | #1054 | 2ad8af61c4fc |  | unread |  |
+| `team session shed` |  |  | y | #1054 | 6cafcab32153 |  | unread |  |
 | `team session start` |  |  | y | #1054 | 8a73b34cec6b |  | unread |  |
 | `team session sync-model` |  |  | y | #1054 | d8aff4e37dea |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | 618014d04cb5 |  | unread |  |

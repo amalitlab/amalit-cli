@@ -96,22 +96,59 @@ func TestWorkerGetReadsGoOutTogether1677(t *testing.T) {
 	}
 }
 
-func TestNodeGetBracketProbeOverlapsResolve1677(t *testing.T) {
+// cli#4091 retired the bracket for a single node, and with it the first
+// revision probe that used to overlap the URN resolve: the revision rides the
+// content request now, so the resolve is followed by exactly one content read.
+// The ORDER that remains is pinned: resolve, then (--json) the edge-set marker,
+// then the content, and no revision read of its own anywhere.
+func TestNodeGetLiveReadFollowsResolveAndHasNoBracket1677(t *testing.T) {
 	stubs := nodeGetStubs(nodeGetJSON(testNodeURL))
-	revs := liveRevisions(map[string]int{"n1": 12})
-	// The first revision read and the URN resolve must be in flight together.
-	// Both revision reads share one name per projection, so the barrier waits
-	// for ResolveUrn plus any one revision projection.
-	rv := newRendezvous(t, "ResolveUrn", "NodeLiveRevisionsMinted")
+	stubs["GetNodeLive"] = withLiveFields4091(t, nodeGetJSON(testNodeURL), `"revision":12,"authorship":null,"contentValidation":null,"approvalStatus":null`)
 	log := &profileOpLog{}
-	var firstRev sync.Once
 	gql, _ := captureGraphQLFunc(t, func(op string) string {
 		log.add(op)
-		if op == "ResolveUrn" {
-			rv.arrive(op)
-		}
+		return stubs[op]
+	})
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"node", "get", testNodeURN, "--json", "--server", gql.URL})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("execute: %v\n%s", err, out)
+	}
+	at := map[string]int{"ResolveUrn": -1, "NodeEdgeSetSeqs": -1, "GetNodeLive": -1}
+	log.mu.Lock()
+	for i, op := range log.ops {
 		if strings.HasPrefix(op, "NodeLiveRevisions") {
-			firstRev.Do(func() { rv.arrive("NodeLiveRevisionsMinted") })
+			t.Errorf("a revision read of its own was sent: %v", log.ops)
+		}
+		if _, ok := at[op]; ok {
+			at[op] = i
+		}
+	}
+	ops := append([]string(nil), log.ops...)
+	log.mu.Unlock()
+	if at["ResolveUrn"] < 0 || at["GetNodeLive"] < at["ResolveUrn"] {
+		t.Errorf("the content read must follow the resolve: %v", ops)
+	}
+	if at["NodeEdgeSetSeqs"] < 0 || at["NodeEdgeSetSeqs"] > at["GetNodeLive"] {
+		t.Errorf("the edge-set marker must be read before the content: %v", ops)
+	}
+	for _, op := range []string{"ResolveUrn", "NodeEdgeSetSeqs", "GetNodeLive"} {
+		if n := log.count(op); n != 1 {
+			t.Errorf("%s sent %d times, want 1", op, n)
+		}
+	}
+}
+
+// Against a server that predates the live fields, the bracketed read stays:
+// one probe before the content read, one after, the content between.
+func TestNodeGetBracketStaysOnAServerWithoutTheLiveFields1677(t *testing.T) {
+	stubs := nodeGetStubs(nodeGetJSON(testNodeURL))
+	revs := liveRevisions(map[string]int{"n1": 12})
+	log := &profileOpLog{}
+	gql, _ := captureGraphQLFunc(t, func(op string) string {
+		log.add(op)
+		if strings.HasPrefix(op, "NodeLiveRevisions") {
 			return revs
 		}
 		return stubs[op]
@@ -122,8 +159,6 @@ func TestNodeGetBracketProbeOverlapsResolve1677(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
 	}
-	// The bracket itself is the consistency guarantee and stays: one probe
-	// before the content read, one after, and the content read between.
 	revReads := 0
 	getAt, lastRevAt := -1, -1
 	log.mu.Lock()
@@ -143,8 +178,8 @@ func TestNodeGetBracketProbeOverlapsResolve1677(t *testing.T) {
 	if getAt < 0 || lastRevAt < getAt {
 		t.Errorf("the after-probe must follow the content read (GetNode at %d, last revision read at %d)", getAt, lastRevAt)
 	}
-	if n := log.count("ResolveUrn"); n != 1 {
-		t.Errorf("ResolveUrn sent %d times, want 1", n)
+	if n := log.count("NodeEdgeSetSeqs"); n != 1 {
+		t.Errorf("the edge-set marker was read %d times on a settled read, want 1", n)
 	}
 }
 
