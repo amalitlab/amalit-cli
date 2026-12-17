@@ -3488,7 +3488,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `read mark is N behind the channel head` past 500. `--json` still lists the mention items.
   `--json` shape (keys always present):
   `{bootPrompt, worker:{id,urn,name,role,appId,lastActiveAt}, session:{id,startedAt,server,open,endedAt},
-  tasks:[{id,handle,status,priority,title,blocked,waitingOnChildren,parentTaskId}],
+  taskUse:{task,revision}|null, tasks:[{id,handle,status,priority,title,blocked,waitingOnChildren,parentTaskId}],
   tasksMore, stateNote:{urn,updatedAt,content}|null, standingDirections:string|null,
   mentions:{watermark,head,items:[chat message DTO, oldest first],more},
   unavailable:[{section,reason,kind}]}`. `tasks` = your PENDING and STARTED tasks
@@ -7985,12 +7985,13 @@ worktree. Setting it needs a complete worker-session binding for the same server
 otherwise); showing or clearing it in an unbound worktree is exit 0. It is kept in the
 worktree's session binding: `session end` here, or a start or resume here, removes it, so
 the next worker does not inherit it. A session ended elsewhere leaves it until the next
-bind. It survives a context reset: `session whoami` prints `task used: ...`
-(`taskUse: {task, revision}` in `--json`, only when set). A write to another
+bind. It survives a context reset: `session whoami` and `session recover` print
+`task used: ...` (`taskUse: {task, revision}` in `--json`: `whoami` only when set,
+`recover` null when not). A write to another
 `--server` or App (`--app` or the configured one) goes out as the person, so it does not
 carry the setting; `shed` and `reset-context` checkpoints always go out in the bound
 session, so they carry it whatever the App. When the server refuses the claim, the error says that it
-came from `hadron task use`.
+came from `hadron task use`; so does the text (not the `--json`) of a `node authoring-check` that answers REFUSED.
 
 **No task followed (cli#3749, hadron-server#6623, cor:dmo:060:16).**
 `--authored-with none --authored-reason <text>` says the write followed no task and

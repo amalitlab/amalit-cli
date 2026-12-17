@@ -461,7 +461,7 @@ section between the markers.
 | `task` |  |  | n | #1053 | af03ca38f9f0 |  | unread |  |
 | `task render` |  |  | y | #1053 | 1225deb52ad2 |  | unread |  |
 | `task run` |  |  | y | #1053 | fec884ed55b4 | Charles | pass | [round 3](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-7000738848) |
-| `task use` |  |  | y | #1053 | 7af45c863671 |  | unread |  |
+| `task use` |  |  | y | #1053 | 8616ffad56d6 |  | unread |  |
 | `ticker` |  |  | n | #1053 | 3f5fe3163136 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker apply-templates` |  |  | y | #1053 | 80c586728b67 |  | unread |  |
 | `ticker create` |  |  | y | #1053 | ca69890f1ea5 |  | unread |  |
@@ -631,7 +631,7 @@ section between the markers.
 | `team session log` |  |  | y | #1054 | 98dcd2702482 |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 447243aadda4 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | a95841380989 |  | unread |  |
-| `team session recover` |  |  | y | #1054 | 6b3a1ff14aa9 |  | unread |  |
+| `team session recover` |  |  | y | #1054 | 5550c7bf692f |  | unread |  |
 | `team session reset-context` |  |  | y | #1054 | 36c4d3db82df |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 0498c3bc78f1 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 766da90e0ff4 |  | unread |  |

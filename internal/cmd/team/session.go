@@ -2289,7 +2289,7 @@ predates the field exits 1. The three flags exclude each other (exit 2).`,
 					fmt.Fprintf(w, "  prs: %s\n", strings.Join(prs, " "))
 				}
 				if b.TaskUse != nil {
-					fmt.Fprintf(w, "  task used: %s, revision %d (node writes here say they followed it; `hadron task use --clear` removes it)\n", output.SafeLine(b.TaskUse.Task, 512), b.TaskUse.Revision)
+					fmt.Fprintf(w, "  %s\n", taskUseLine(*b.TaskUse))
 				}
 				if result.Checked {
 					fmt.Fprintf(w, "  server: %s\n", stateLine(result))

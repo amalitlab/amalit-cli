@@ -64,6 +64,12 @@ func checkpointClaim(ctx context.Context, f *cmdutil.Factory, flags *pflag.FlagS
 	})
 }
 
+// taskUseLine is how whoami and recover show the default to a context that did
+// not set it.
+func taskUseLine(u taskUse) string {
+	return fmt.Sprintf("task used: %s, revision %d (node writes here say they followed it; `hadron task use --clear` removes it)", output.SafeLine(u.Task, 512), u.Revision)
+}
+
 // taskUseDTO is the --json shape of set, show and clear.
 type taskUseDTO struct {
 	Task      *string `json:"task"`
@@ -113,7 +119,7 @@ The setting needs a worktree bound to a worker session, and belongs to that
 session: it ends when the session is ended here or another one is started or
 resumed here, so the next worker does not inherit it. A write sent to another
 server or App goes out as you, not as the worker, and does not carry it. It stays through a context
-reset, and ` + "`hadron team session whoami`" + ` shows it. No request is made.`,
+reset, and ` + "`hadron team session whoami` and `recover`" + ` show it. No request is made.`,
 		Example: `  # I am following revision 7 of this task
   hadron task use hrn:node:acme.com:kb:tasks:write-a-finding --revision 7
 

@@ -85,7 +85,7 @@ missing node.`,
 		Example: "  hadron node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  hadron node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			in, err := authoringCheckInput(f, cmd, args[0], memory, role, runnable, noContentChange)
+			in, fromTaskUse, err := authoringCheckInput(f, cmd, args[0], memory, role, runnable, noContentChange)
 			if err != nil {
 				return err
 			}
@@ -98,7 +98,15 @@ missing node.`,
 				return api.MapError(err)
 			}
 			dto := authoringCheckToDTO(resp.NodeAuthoringCheck)
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderAuthoringCheck(w, dto) })
+			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+				if err := renderAuthoringCheck(w, dto); err != nil {
+					return err
+				}
+				if fromTaskUse && gen.NodeAuthoringCheckState(dto.State) == gen.NodeAuthoringCheckStateRefused {
+					fmt.Fprintln(w, "  source:  the task checked was the one set with `hadron task use`; `hadron task use --clear` removes it")
+				}
+				return nil
+			})
 		},
 	}
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
@@ -110,17 +118,19 @@ missing node.`,
 }
 
 // authoringCheckInput validates the flags and builds the request. Every refusal
-// here happens before any request.
-func authoringCheckInput(f *cmdutil.Factory, cmd *cobra.Command, nodeRef, memory, role string, runnable, noContentChange bool) (*gqltypes.NodeAuthoringCheckInput, error) {
+// here happens before any request, except that a default set with `hadron task
+// use` may need one to compare the App (Factory.Claim). fromTaskUse says the claim
+// is that default.
+func authoringCheckInput(f *cmdutil.Factory, cmd *cobra.Command, nodeRef, memory, role string, runnable, noContentChange bool) (in *gqltypes.NodeAuthoringCheckInput, fromTaskUse bool, err error) {
 	flags := cmd.Flags()
 	nodeRef = strings.TrimSpace(nodeRef)
 	if nodeRef == "" {
-		return nil, exitcode.Newf(exitcode.Usage, "a node (id, node URN, or a bare loc with -m/--memory) is required")
+		return nil, false, exitcode.Newf(exitcode.Usage, "a node (id, node URN, or a bare loc with -m/--memory) is required")
 	}
 	if flags.Changed("memory") && strings.TrimSpace(memory) == "" {
-		return nil, exitcode.Newf(exitcode.Usage, "-m/--memory must not be empty")
+		return nil, false, exitcode.Newf(exitcode.Usage, "-m/--memory must not be empty")
 	}
-	in := &gqltypes.NodeAuthoringCheckInput{}
+	in = &gqltypes.NodeAuthoringCheckInput{}
 	switch {
 	case cmdutil.IsNodeID(nodeRef) || cmdutil.IsEventCodeRef(nodeRef) || cmdutil.IsQualifiedNodeRef(nodeRef):
 		// Names its own memory: -m has nothing to compose onto it.
@@ -129,7 +139,7 @@ func authoringCheckInput(f *cmdutil.Factory, cmd *cobra.Command, nodeRef, memory
 		mem := cmdutil.CanonicalMemoryRef(memory)
 		in.MemoryRef, in.Loc = &mem, &nodeRef
 	default:
-		return nil, exitcode.Newf(exitcode.Usage, "a bare loc needs -m/--memory <memory>; otherwise pass a node id or node URN")
+		return nil, false, exitcode.Newf(exitcode.Usage, "a bare loc needs -m/--memory <memory>; otherwise pass a node id or node URN")
 	}
 	if flags.Changed("role") {
 		// Blank clears, exactly as node update's clearRole decides
@@ -148,12 +158,12 @@ func authoringCheckInput(f *cmdutil.Factory, cmd *cobra.Command, nodeRef, memory
 		no := false
 		in.ChangesAuthoredContent = &no
 	}
-	claim, _, err := f.Claim(cmd.Context(), flags)
+	claim, fromTaskUse, err := f.Claim(cmd.Context(), flags)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	in.AuthoredWith = claim
-	return in, nil
+	return in, fromTaskUse, nil
 }
 
 func authoringCheckToDTO(c *gen.NodeAuthoringCheckNodeAuthoringCheck) authoringCheckDTO {

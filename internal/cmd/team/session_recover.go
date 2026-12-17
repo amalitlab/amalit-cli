@@ -52,14 +52,17 @@ const (
 type recoverDTO struct {
 	// BootPrompt names what the worker's next bind would be served and the command that prints it (hadron-cli#3341);
 	// null when the read failed (then listed under unavailable).
-	BootPrompt         *recoverBootPromptDTO `json:"bootPrompt"`
-	Worker             recoverWorkerDTO      `json:"worker"`
-	Session            recoverSessionDTO     `json:"session"`
-	Tasks              []recoverTaskDTO      `json:"tasks"`
-	TasksMore          bool                  `json:"tasksMore"`
-	StateNote          *recoverNoteDTO       `json:"stateNote"`
-	StandingDirections *string               `json:"standingDirections"`
-	Mentions           recoverMentionsDTO    `json:"mentions"`
+	BootPrompt *recoverBootPromptDTO `json:"bootPrompt"`
+	Worker     recoverWorkerDTO      `json:"worker"`
+	Session    recoverSessionDTO     `json:"session"`
+	// TaskUse is the claim `hadron task use` recorded here, which this worktree's
+	// node writes send (cli#3749); null when none is set.
+	TaskUse            *taskUse           `json:"taskUse"`
+	Tasks              []recoverTaskDTO   `json:"tasks"`
+	TasksMore          bool               `json:"tasksMore"`
+	StateNote          *recoverNoteDTO    `json:"stateNote"`
+	StandingDirections *string            `json:"standingDirections"`
+	Mentions           recoverMentionsDTO `json:"mentions"`
 	// Unavailable lists every section that could not be read, with the
 	// reason. A section named here is null/empty because the read failed, NOT
 	// because there was nothing: the command also exits 7.
@@ -190,7 +193,9 @@ worktree's bound worker:
              ` + "`" + bootPromptCommand + "`" + `. Read that prompt in full: it is your
              instructions, and recover does not print it
   worker     who you are: name, role, URN, App, and the bound session
-             (open or ended, as the server says)
+             (open or ended, as the server says); and the task set with
+             ` + "`hadron task use`" + `, when one is, because your node writes
+             here still say they followed it
   tasks      your PENDING and STARTED tasks (up to 200; tasksMore says more exist)
   state note the worker's state note: the node "` + recoverStateNoteLoc + `" in its own working
              memory; null when there is none
@@ -253,6 +258,7 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 	dto := recoverDTO{
 		Worker:      recoverWorkerDTO{ID: b.WorkerID, Name: b.WorkerName, Role: b.WorkerRole, AppID: b.AppID},
 		Session:     recoverSessionDTO{ID: b.SessionID, StartedAt: b.StartedAt, Server: urlsec.Redact(b.Server)},
+		TaskUse:     b.TaskUse,
 		Tasks:       []recoverTaskDTO{},
 		Mentions:    recoverMentionsDTO{Items: []teamChatMessageDTO{}},
 		Unavailable: []recoverUnavailableDTO{},
@@ -441,7 +447,11 @@ func renderRecover(w io.Writer, d recoverDTO) error {
 			state = "ENDED"
 		}
 	}
-	p("  session: %s (%s, started %s)\n\n", output.SafeCell(d.Session.ID), state, output.SafeCell(d.Session.StartedAt))
+	p("  session: %s (%s, started %s)\n", output.SafeCell(d.Session.ID), state, output.SafeCell(d.Session.StartedAt))
+	if d.TaskUse != nil {
+		p("  %s\n", taskUseLine(*d.TaskUse))
+	}
+	p("\n")
 
 	p("open tasks: %d\n", len(d.Tasks))
 	if len(d.Tasks) > 0 {
