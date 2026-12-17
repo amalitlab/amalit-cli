@@ -118,7 +118,7 @@ worker's worktree.`,
 func piiDeletedError(err error, sessionSent bool) error {
 	const field = "deletedAppsWithPiiAccessRecord"
 	if api.IsUnknownQueryField(err, field) {
-		return exitcode.Newf(exitcode.Error, "this hadron-server is too old to list deleted Apps with an access record (no %s field; needs hadron-server #6837) — upgrade the server (server said: %s)", field, strings.TrimSpace(api.MapError(err).Error()))
+		return exitcode.Newf(exitcode.Error, "this hadron-server is too old to list deleted Apps with an access record (no %s field; needs hadron-server #6837) — upgrade the server (server said: %s)", field, api.ServerMessage(err))
 	}
 	mapped := api.MapErrorKeepingCode(err)
 	if !api.HasErrorCode(err, "APP_NOT_FOUND") {
@@ -137,7 +137,9 @@ func piiDeletedError(err error, sessionSent bool) error {
 // end of the list and not an empty list.
 func writePiiDeleted(w io.Writer, page piiDeletedPageDTO, later bool) error {
 	if len(page.Items) == 0 {
-		if later {
+		if page.HasMore {
+			_, _ = fmt.Fprintln(w, "no Apps on this page")
+		} else if later {
 			_, _ = fmt.Fprintln(w, "no more deleted Apps whose record you may read")
 		} else {
 			_, _ = fmt.Fprintln(w, "no deleted App whose record you may read")
