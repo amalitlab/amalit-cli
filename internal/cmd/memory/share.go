@@ -49,7 +49,8 @@ renew or clear the end time, or you can remove the share. In --json each share
 has endsAt (null when it never ends) and ended. These are shares of this memory, given by its owner. To see
 the memories other people have shared with you, use memory list
 --shared-with-me. Only the memory's owner can list its shares; anyone else gets
-exit 8, not an empty list.`,
+exit 8, not an empty list. It needs a server released on or after
+2026-12-16.`,
 		Example: `  hadron memory share list hrn:mem:jane:notes
   hadron memory share list hrn:mem:jane:notes --json`,
 		Args: cobra.ExactArgs(1),
@@ -136,8 +137,8 @@ and with neither the request leaves the end time as it is (a new share never
 ends). From the end time on the person has no access. You still see the share
 in share list, marked (ended); to renew it, run this command again with a later
 --ends-at or with --clear-ends-at. The server refuses a time that is not in the
-future and changes nothing. Both flags need a server released on or after
-2026-12-16.`
+future and changes nothing. This command needs a server released on or after
+2026-12-16, with or without these flags.`
 
 func newCmdShareCreate(f *cmdutil.Factory) *cobra.Command {
 	var grantee, role string

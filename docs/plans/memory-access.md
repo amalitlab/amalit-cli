@@ -77,6 +77,8 @@ hadron memory share create|set-role <memory> --grantee <user> --role <writer|rea
   server's answer, never derived). `list` has an `ENDS` column, `(ended)` marked.
 - **Older servers.** The share list and the two writes select the new fields, so
   a server without hadron-server#6561 refuses them (exit 2) and nothing is
-  written. There is no fallback document. `share rm` is unaffected.
+  written, also when neither flag is passed. That is deliberate: an older
+  document could not report whether the share it returns has ended. There is no
+  fallback document. `share rm` is unaffected.
 - **Not here.** `memory list --shared-with-me` does not show the grantee their
   own end time; an ended share is not listed for them at all.
