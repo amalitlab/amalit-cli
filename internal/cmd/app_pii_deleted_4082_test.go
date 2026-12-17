@@ -211,6 +211,10 @@ func TestAppPiiDeletedLaterAndCursorlessPages4082(t *testing.T) {
 	if err != nil || !strings.Contains(stderr, "no cursor") {
 		t.Fatalf("more without a cursor must be said: %q %v", stderr, err)
 	}
+	_, out, _, err = runPiiDeleted4082(t, piiDeleted4082(`{"hasMore":true,"endCursor":null,"items":[]}`))
+	if err != nil || strings.TrimSpace(out) != "no Apps on this page" {
+		t.Fatalf("an empty page with more to come is not an empty list: %q %v", out, err)
+	}
 }
 
 // F7: an App's name cannot drive the terminal or break the table.
@@ -266,6 +270,12 @@ func TestAppPiiDeletedOlderServer400IsShort4082(t *testing.T) {
 	msg := err.Error()
 	if !strings.Contains(msg, "too old to list deleted Apps") || !strings.Contains(msg, `Cannot query field "deletedAppsWithPiiAccessRecord"`) {
 		t.Fatalf("message: %q", msg)
+	}
+	// The server's own message only: not the generic schema-skew text, which
+	// nests a second "server said" and advises upgrading the CLI.
+	if !strings.HasSuffix(msg, `(server said: Cannot query field "deletedAppsWithPiiAccessRecord" on type "Query".)`) ||
+		strings.Count(msg, "server said") != 1 || strings.Contains(msg, "upgrade the CLI") {
+		t.Fatalf("want the server's message alone: %q", msg)
 	}
 	if strings.Contains(msg, "stacktrace") || strings.Contains(msg, "\n") {
 		t.Fatalf("the raw body must not be appended: %q", msg)
