@@ -454,3 +454,62 @@ func TestTaskUseShedIgnoresTheApp3749(t *testing.T) {
 		t.Errorf("exit %d, claims %v: %s", r.code, r.claims, r.errOut)
 	}
 }
+
+// A relaunched agent is sent to recover, not whoami: it must see a default it
+// did not set, and that it is sent.
+func TestTaskUseIsInRecover3749(t *testing.T) {
+	for _, set := range []bool{true, false} {
+		for _, asJSON := range []bool{false, true} {
+			t.Run(fmt.Sprintf("set %v, json %v", set, asJSON), func(t *testing.T) {
+				srv, _ := attnServer(t, recoverResponses2062())
+				task := ""
+				if set {
+					task = useTask3749
+				}
+				bindFor3749(t, srv.URL, task)
+				args := []string{"team", "session", "recover"}
+				if asJSON {
+					args = append(args, "--json")
+				}
+				r := local3749(t, srv.URL, args...)
+				if r.code != 0 {
+					t.Fatalf("exit %d: %s", r.code, r.errOut)
+				}
+				if !asJSON {
+					if strings.Contains(r.out, "task used: "+useTask3749+", revision 7") != set || strings.Contains(r.out, "task used") != set {
+						t.Errorf("text: %s", r.out)
+					}
+					return
+				}
+				var dto map[string]json.RawMessage
+				if err := json.Unmarshal([]byte(r.out), &dto); err != nil {
+					t.Fatal(err)
+				}
+				var got bytes.Buffer
+				_ = json.Compact(&got, dto["taskUse"])
+				want := "null"
+				if set {
+					want = `{"task":"` + useTask3749 + `","revision":7}`
+				}
+				if got.String() != want {
+					t.Errorf("taskUse = %s, want %s", got.String(), want)
+				}
+			})
+		}
+	}
+}
+
+// The preview's refusal is an answer, not an error, and names the source too.
+func TestTaskUseAuthoringCheckNamesItsSource3749(t *testing.T) {
+	for _, state := range []string{"REFUSED", "PASS"} {
+		for _, flags := range [][]string{nil, named3749} {
+			t.Run(fmt.Sprintf("%s/%d", state, len(flags)), func(t *testing.T) {
+				inner := fakeGraphQL(t, map[string]string{"NodeAuthoringCheck": `{"data":{"nodeAuthoringCheck":{"state":"` + state + `","code":null,"message":null,"role":null,"recovery":null}}}`})
+				r := driveUse3749(t, inner, append([]string{"node", "authoring-check", "hrn:node:acme.com:kb:x"}, flags...)...)
+				if want := state == "REFUSED" && flags == nil; r.code != 0 || strings.Contains(r.out, "hadron task use") != want {
+					t.Errorf("exit %d: %s%s", r.code, r.out, r.errOut)
+				}
+			})
+		}
+	}
+}
