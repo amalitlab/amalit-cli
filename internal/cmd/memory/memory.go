@@ -110,7 +110,8 @@ Health and maintenance
 Encryption and Apps
   encrypt       encrypt a private memory (cannot be undone)
   attach        attach a memory you can read to an App
-  detach        remove that attachment (the memory is unchanged)
+  attachments   list the Apps a memory is attached to
+  detach        remove an attachment (the memory is unchanged)
   link-user     move an anonymous App memory to a registered user`,
 		Example: `  hadron memory set --org acme.com --name "Project KB"
   hadron memory set-active hrn:mem:acme.com:project-kb
@@ -123,6 +124,7 @@ Encryption and Apps
 	cmd.AddCommand(newCmdSet(f))
 	cmd.AddCommand(newCmdAttach(f))
 	cmd.AddCommand(newCmdDetach(f))
+	cmd.AddCommand(newCmdAttachments(f))
 	cmd.AddCommand(newCmdSetActive(f))
 	cmd.AddCommand(newCmdRm(f))
 	cmd.AddCommand(newCmdClone(f))
