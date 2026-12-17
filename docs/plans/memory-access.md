@@ -55,3 +55,28 @@ Create/Update/RevokeMemoryShare.
 normalized to lower-case + forwarded), bad-role rejected, ls, set-role, rm
 (`--yes` gating); share create, owner-role-rejected, ls, revoke. `make build` /
 `go test ./...` / `golangci-lint run` / `make generate` (no drift) all green.
+
+## Share end times (cli#3996)
+
+Server: hadron-server#6561, `cor:dmo:060:08`.
+
+```
+hadron memory share create|set-role <memory> --grantee <user> --role <writer|reader>
+                                   [--ends-at <RFC 3339> | --clear-ends-at]
+```
+
+- **Three states on the wire.** Neither flag omits `endsAt`, so the server keeps
+  the stored end time; `--clear-ends-at` sends `null`; `--ends-at` sends the text
+  as written. The variable is bound to raw JSON with `omitempty`.
+- **The server judges the past.** It compares with the database clock and refuses
+  `BAD_USER_INPUT` (exit 2). The CLI checks only that the value is RFC 3339.
+- **`--role` stays required** on both: the server requires it, so renewing a
+  share restates its role. A role change alone leaves an ended share ended, and
+  the receipt says so.
+- **Output.** Every share carries `endsAt` (null: never) and `ended` (the
+  server's answer, never derived). `list` has an `ENDS` column, `(ended)` marked.
+- **Older servers.** The share list and the two writes select the new fields, so
+  a server without hadron-server#6561 refuses them (exit 2) and nothing is
+  written. There is no fallback document. `share rm` is unaffected.
+- **Not here.** `memory list --shared-with-me` does not show the grantee their
+  own end time; an ended share is not listed for them at all.
