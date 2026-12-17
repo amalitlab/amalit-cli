@@ -413,10 +413,11 @@ section between the markers.
 | `app model-group list` | ls |  | y | #1053 | 9aabafbce112 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
 | `app model-group set` |  |  | y | #1053 | f19f27b72a0f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app nodes` |  |  | y | #1053 | 1964915b9bb7 |  | unread |  |
-| `app pii` |  |  | n | #1053 | a3dcff6c23b9 |  | unread |  |
+| `app pii` |  |  | n | #1053 | 09c7b3870382 |  | unread |  |
+| `app pii deleted` |  |  | y | #1053 | 9b43c6220fe2 |  | unread |  |
 | `app pii list` | ls |  | y | #1053 | 241abd2024ae |  | unread |  |
-| `app pii record` |  |  | y | #1053 | b0545a508744 |  | unread |  |
-| `app pii reviewers` |  |  | n | #1053 | 9db72edbfa80 |  | unread |  |
+| `app pii record` |  |  | y | #1053 | 736686bf8f2c |  | unread |  |
+| `app pii reviewers` |  |  | n | #1053 | 3585c23503ca |  | unread |  |
 | `app pii reviewers list` | ls |  | y | #1053 | 0638a8409433 |  | unread |  |
 | `app pii reviewers set` |  |  | y | #1053 | 4eb30dce5144 |  | unread |  |
 | `app pii set` |  |  | y | #1053 | 49f7f16f0302 |  | unread |  |

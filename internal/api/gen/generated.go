@@ -57788,6 +57788,71 @@ type DeleteWorkerResponse struct {
 // GetDeleteWorker returns DeleteWorkerResponse.DeleteWorker, and is useful for accessing the field via an interface.
 func (v *DeleteWorkerResponse) GetDeleteWorker() bool { return v.DeleteWorker }
 
+// DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage includes the requested fields of the GraphQL type DeletedAppsWithPiiAccessRecordPage.
+type DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage struct {
+	// Whether Apps deleted earlier remain past this page.
+	HasMore bool `json:"hasMore"`
+	// Pass as after for the next page. Null on an empty page.
+	EndCursor *string                                                                                                                             `json:"endCursor"`
+	Items     []*DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord `json:"items"`
+}
+
+// GetHasMore returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage.HasMore, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetEndCursor returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage.EndCursor, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage) GetEndCursor() *string {
+	return v.EndCursor
+}
+
+// GetItems returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage.Items, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage) GetItems() []*DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord {
+	return v.Items
+}
+
+// DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord includes the requested fields of the GraphQL type DeletedAppWithPiiAccessRecord.
+// The GraphQL type's documentation follows.
+//
+// A deleted App whose personal-data access record can still be read. Nothing else of the App is.
+type DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord struct {
+	AppId string `json:"appId"`
+	// The App's name when it was deleted.
+	Name      string `json:"name"`
+	DeletedAt string `json:"deletedAt"`
+}
+
+// GetAppId returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord.AppId, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord) GetAppId() string {
+	return v.AppId
+}
+
+// GetName returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord.Name, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord) GetName() string {
+	return v.Name
+}
+
+// GetDeletedAt returns DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord.DeletedAt, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPageItemsDeletedAppWithPiiAccessRecord) GetDeletedAt() string {
+	return v.DeletedAt
+}
+
+// DeletedAppsWithPiiAccessRecordResponse is returned by DeletedAppsWithPiiAccessRecord on success.
+type DeletedAppsWithPiiAccessRecordResponse struct {
+	// The caller's deleted Apps that still have a personal-data access record, the latest deletion first: those of the
+	// organizations they are an ADMIN or OWNER of now, and those they owned themselves. Read each record with piiAccessRecords
+	// and the appId. An App leaves the list when the last row of its record is deleted, 13 months after it was written. For a
+	// person; a worker session, an App key, a run and an impersonated session get APP_NOT_FOUND. Anyone else gets an empty page.
+	// Default 20, at most 200; pass endCursor as after for the next page.
+	DeletedAppsWithPiiAccessRecord *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage `json:"deletedAppsWithPiiAccessRecord"`
+}
+
+// GetDeletedAppsWithPiiAccessRecord returns DeletedAppsWithPiiAccessRecordResponse.DeletedAppsWithPiiAccessRecord, and is useful for accessing the field via an interface.
+func (v *DeletedAppsWithPiiAccessRecordResponse) GetDeletedAppsWithPiiAccessRecord() *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordPage {
+	return v.DeletedAppsWithPiiAccessRecord
+}
+
 // DeliveryBatchesDeliveryBatchesDeliveryBatchPage includes the requested fields of the GraphQL type DeliveryBatchPage.
 // The GraphQL type's documentation follows.
 //
@@ -159305,6 +159370,18 @@ func (v *__DeleteWorkerPreviewInstructedInput) GetInstruction() *ActInstructionI
 	return v.Instruction
 }
 
+// __DeletedAppsWithPiiAccessRecordInput is used internally by genqlient
+type __DeletedAppsWithPiiAccessRecordInput struct {
+	After *string `json:"after,omitempty"`
+	Limit *int    `json:"limit,omitempty"`
+}
+
+// GetAfter returns __DeletedAppsWithPiiAccessRecordInput.After, and is useful for accessing the field via an interface.
+func (v *__DeletedAppsWithPiiAccessRecordInput) GetAfter() *string { return v.After }
+
+// GetLimit returns __DeletedAppsWithPiiAccessRecordInput.Limit, and is useful for accessing the field via an interface.
+func (v *__DeletedAppsWithPiiAccessRecordInput) GetLimit() *int { return v.Limit }
+
 // __DeliveryBatchesInput is used internally by genqlient
 type __DeliveryBatchesInput struct {
 	AppRef string  `json:"appRef"`
@@ -192070,6 +192147,50 @@ func DeleteWorkerPreviewInstructed(
 	}
 
 	data_ = &DeleteWorkerPreviewInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by DeletedAppsWithPiiAccessRecord.
+const DeletedAppsWithPiiAccessRecord_Operation = `
+query DeletedAppsWithPiiAccessRecord ($after: String, $limit: Int) {
+	deletedAppsWithPiiAccessRecord(after: $after, limit: $limit) {
+		hasMore
+		endCursor
+		items {
+			appId
+			name
+			deletedAt
+		}
+	}
+}
+`
+
+// The caller's deleted Apps that still have a record (cli#4082, server#6837).
+// Page arguments are absent when omitted, as for PiiAccessRecords.
+func DeletedAppsWithPiiAccessRecord(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	after *string,
+	limit *int,
+) (data_ *DeletedAppsWithPiiAccessRecordResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "DeletedAppsWithPiiAccessRecord",
+		Query:  DeletedAppsWithPiiAccessRecord_Operation,
+		Variables: &__DeletedAppsWithPiiAccessRecordInput{
+			After: after,
+			Limit: limit,
+		},
+	}
+
+	data_ = &DeletedAppsWithPiiAccessRecordResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
