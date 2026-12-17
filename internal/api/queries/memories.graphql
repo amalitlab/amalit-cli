@@ -388,6 +388,35 @@ mutation DetachMemoryFromApp($memoryRef: ID!, $appRef: ID!) {
   detachMemoryFromApp(memoryRef: $memoryRef, appRef: $appRef)
 }
 
+# Detach by the opaque handle of an attachment row (hadron-server#5276). Its own
+# operation, so `detach --app` keeps working against a server without linkHandle.
+mutation DetachMemoryFromAppByHandle($memoryRef: ID!, $linkHandle: String!) {
+  detachMemoryFromApp(memoryRef: $memoryRef, linkHandle: $linkHandle)
+}
+
+# The memory-side list of attachments (hadron-server#5276). appLinksPage is null
+# when the list is withheld from this caller, which is not an empty page.
+query MemoryAttachments($ref: ID!, $limit: Int!, $offset: Int!) {
+  memory(ref: $ref) {
+    id
+    appLinksPage(limit: $limit, offset: $offset) {
+      total
+      items {
+        linkHandle
+        app {
+          id
+          urn
+          name
+        }
+        attachedById
+        attachedByHandle
+        createdAt
+        active
+      }
+    }
+  }
+}
+
 # Omitted = preserve; flags the user didn't pass must not reach the wire.
 mutation UpdateMemory(
   $ref: ID!
