@@ -37,7 +37,7 @@ func TestSessionShedHookLineSendsItsClaim(t *testing.T) {
 	}
 
 	bindWorktree(t)
-	url, rig := shedServer(t, nil)
+	url, rig := shedServer(t, map[string]string{"RegisterSessionCheckpoint": `{"data":{"registerSessionCheckpoint":true}}`})
 	transcript := filepath.Join(t.TempDir(), "transcript")
 	if err := os.WriteFile(transcript, []byte("last turn\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -78,12 +78,17 @@ func TestSessionShedHookUpdateOrderIsStated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for where, text := range map[string]string{"help": shed.Long, "agentic-usage.md": agenticUsage4092(t)} {
+	// Help carries no issue numbers (cli#2525), so it names the server floor as a date.
+	for where, page := range map[string]struct{ text, floor string }{
+		"help":             {shed.Long, "only where the server is from 2026-12-15 or later"},
+		"agentic-usage.md": {agenticUsage4092(t), "only where the server has hadron-server#6623"},
+	} {
+		text := page.text
 		flat := strings.Join(strings.Fields(text), " ")
 		for _, want := range []string{
 			"update the CLI first, then the hook",
-			"only where the server has hadron-server#6623",
-			"exits 0 on a flag it does not know and writes nothing",
+			page.floor,
+			"on a flag it does not know and writes nothing",
 			"AUTHORING_ATTESTATION_MISSING",
 		} {
 			if !strings.Contains(flat, want) {
