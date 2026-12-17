@@ -65265,6 +65265,698 @@ type GetNodeLintWarningsResponse struct {
 // GetNode returns GetNodeLintWarningsResponse.Node, and is useful for accessing the field via an interface.
 func (v *GetNodeLintWarningsResponse) GetNode() *GetNodeLintWarningsNode { return v.Node }
 
+// GetNodeLiveNode includes the requested fields of the GraphQL type Node.
+type GetNodeLiveNode struct {
+	Id string `json:"id"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn string `json:"urn"`
+	// #2610 / #3669 — this node's event code URN (hrn:eventcode:<root>:<agent-slug>:<code>,
+	// the event code register address) when it is a register:<code> entry in an Agent's
+	// system memory; null for every other node (a register: loc in a non-Agent
+	// memory names no entry). Computed on read from the holding Agent's own URN —
+	// never stored — and a second address beside urn: the node URN keeps
+	// resolving. An unemittable stored code atom (charset/length) also reads as
+	// null; the stored loc needs repair.
+	//
+	// Two deliberate asymmetries with resolveUrn's eventcode arm (PR #2711 §10
+	// review): (1) this field computes for ANY caller who can read the node —
+	// including an App participant of an install — while the arm resolves only
+	// under the agent arm's gate, so such a caller can SEE an address that does
+	// not resolve FOR them (it resolves for the Agent's own tenant); the field
+	// leaks nothing the node read didn't already grant. (2) After an Agent
+	// rename this field shows the CURRENT slug (computed from the live Agent's
+	// urn) while the urn field still shows the stored node URN until alias
+	// healing catches up — the computed address is the fresher one on purpose.
+	EventCodeUrn *string `json:"eventCodeUrn"`
+	// #881 — the portal URL that opens this node, built server-side so no client
+	// ever has to construct one (constructing means guessing which URN spelling
+	// the /app/u/<urn> route resolves, and the legacy '::' forms in circulation
+	// make that guess wrong). Form: <portal-origin>/app/u/<urn>, the portal's
+	// stable URN-alias route. NULL when the deployment has no portal origin
+	// configured (FRONTEND_URL) — a link to the wrong host is worse than none, so
+	// clients render the field only when present.
+	PortalUrl *string `json:"portalUrl"`
+	MemoryId  string  `json:"memoryId"`
+	// #2193: this node's memory record, exactly as Query.memory answers it to the
+	// caller, or null when the caller may not read that record (or it is
+	// deleted). Seeing a node does not grant its memory's record, so use urn or
+	// memoryId for the address. Always null on an inherited node.
+	Memory      *GetNodeLiveNodeMemory `json:"memory"`
+	Loc         string                 `json:"loc"`
+	Name        string                 `json:"name"`
+	Description *string                `json:"description"`
+	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	Abstract *string `json:"abstract"`
+	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
+	AbstractOriginHash *string `json:"abstractOriginHash"`
+	// The PLATFORM-kind axis (info / task / prompt / record / …). Load-bearing for
+	// retrieval and rendering.
+	//
+	// NOT 'objectType', which says which domain COLLECTION a node belongs to, and
+	// NOT 'role', which says what the node is FOR. Three kind-ish fields is the
+	// accepted price of keeping retrieval stable while roles stay open, so each
+	// one says what it is not — mixing them up is the predictable failure.
+	NodeType string `json:"nodeType"`
+	// #1201 — what this node is FOR, as an OPEN string. A closed governed
+	// subset has dedicated authoring doors; memory role rules can additionally
+	// constrain arbitrary roles.
+	//
+	// NOT 'nodeType' (the platform-kind axis, load-bearing for retrieval) and NOT
+	// 'objectType' (the collection discriminator, schema-validated). This field
+	// does not change default retrieval or ranking; NodeFilter.role explicitly
+	// selects its exact dotted family (#1322).
+	//
+	// A GOVERNED family routes the write to that kind's own authoring door, and
+	// the generic node surface is refused: 'review' / 'review.*' and 'spec' /
+	// 'spec.*' and 'question' / 'question.*', alongside the task kind, which is
+	// gated on 'isRunnable'
+	// rather than on any label because a label can be omitted and a capability
+	// cannot. Other roles do not invoke a governed door, but can still be
+	// constrained by memory role rules and selected by explicit role filters.
+	Role *string `json:"role"`
+	// #725 — the COLLECTION discriminator: which domain object this node is an
+	// instance of, e.g. "competitor" / "insight". Validated against the memory's
+	// property schema when it has one. NULL for an ordinary node.
+	//
+	// NOT 'nodeType' (the platform-kind axis, which drives retrieval) and NOT
+	// 'role' (what the node is for; role can be filtered explicitly but does not
+	// change default ranking or rendering).
+	ObjectType *string  `json:"objectType"`
+	Tags       []string `json:"tags"`
+	// The node's text. Include tags and data variables resolve for the reader
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
+	// written. Through nodeBatch, an omitted raw returns the stored text
+	// permanently (R21 A) and raw: false resolves.
+	Content    *string          `json:"content"`
+	Data       *json.RawMessage `json:"data"`
+	Properties *json.RawMessage `json:"properties"`
+	Seq        *int             `json:"seq"`
+	// Whether this node can be run as a task (nullable; #513) — it drives the tree
+	// action indicator, and since #1201 it is also the CAPABILITY gate for the
+	// task kind: a write that would PRODUCE a runnable node must come through
+	// createTaskNode / updateTaskNode. Gated here rather than on a label because
+	// omitting a label is free, while omitting this means the node does not run.
+	IsRunnable *bool  `json:"isRunnable"`
+	CreatedAt  string `json:"createdAt"`
+	// #1151 - the User behind this node's creation, as handle and URN only (the same projection as updatedByUser). Null when the stored creator resolves to no live user (a system job, an app key, a deleted user; the stored value is never echoed), and for nodes written before the column was stamped, which are not backfilled.
+	CreatedByUser *GetNodeLiveNodeCreatedByUserNodeRevisionEditor `json:"createdByUser"`
+	// #1610 — the Worker that created this node, when it was written in a worker session. The user is createdBy. Null for a write with no worker behind it, and for nodes written before #1610.
+	CreatedByWorker *GetNodeLiveNodeCreatedByWorkerActorRef `json:"createdByWorker"`
+	// #1610 — the Worker behind the last authored edit. A later authored edit with no worker behind it clears it, so it always describes the last authored edit (not the updatedAt clock, which operational writes also advance).
+	UpdatedByWorker *GetNodeLiveNodeUpdatedByWorkerActorRef `json:"updatedByWorker"`
+	// Passages omitted by the per-node indexing cap; null when not truncated (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
+	IndexTruncated *GetNodeLiveNodeIndexTruncated      `json:"indexTruncated"`
+	UpdatedAt      string                              `json:"updatedAt"`
+	OutgoingEdges  []*GetNodeLiveNodeOutgoingEdgesEdge `json:"outgoingEdges"`
+	IncomingEdges  []*GetNodeLiveNodeIncomingEdgesEdge `json:"incomingEdges"`
+	// #1323 — current live revision. Creation is revision 1; each committed authoring change advances it. NodeRevision.revNo N is the retained snapshot of this node when revision N was current, before the edit that advanced it.
+	Revision int `json:"revision"`
+	// #1326 — attribution of this content state. Null means legacy or unknown. Task identity is redacted unless its memory is independently readable.
+	Authorship *GetNodeLiveNodeAuthorship `json:"authorship"`
+	// #1326 — advisory validation for this exact revision. A report for an older revision is STALE.
+	ContentValidation *GetNodeLiveNodeContentValidationNodeContentValidationStatus `json:"contentValidation"`
+	// #1591 — whether the current revision is approved, and the latest approval on record.
+	ApprovalStatus *GetNodeLiveNodeApprovalStatus `json:"approvalStatus"`
+}
+
+// GetId returns GetNodeLiveNode.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetId() string { return v.Id }
+
+// GetUrn returns GetNodeLiveNode.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetUrn() string { return v.Urn }
+
+// GetEventCodeUrn returns GetNodeLiveNode.EventCodeUrn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetEventCodeUrn() *string { return v.EventCodeUrn }
+
+// GetPortalUrl returns GetNodeLiveNode.PortalUrl, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetPortalUrl() *string { return v.PortalUrl }
+
+// GetMemoryId returns GetNodeLiveNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetMemoryId() string { return v.MemoryId }
+
+// GetMemory returns GetNodeLiveNode.Memory, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetMemory() *GetNodeLiveNodeMemory { return v.Memory }
+
+// GetLoc returns GetNodeLiveNode.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetLoc() string { return v.Loc }
+
+// GetName returns GetNodeLiveNode.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetName() string { return v.Name }
+
+// GetDescription returns GetNodeLiveNode.Description, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetDescription() *string { return v.Description }
+
+// GetAbstract returns GetNodeLiveNode.Abstract, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetAbstract() *string { return v.Abstract }
+
+// GetAbstractOriginHash returns GetNodeLiveNode.AbstractOriginHash, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetAbstractOriginHash() *string { return v.AbstractOriginHash }
+
+// GetNodeType returns GetNodeLiveNode.NodeType, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetNodeType() string { return v.NodeType }
+
+// GetRole returns GetNodeLiveNode.Role, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetRole() *string { return v.Role }
+
+// GetObjectType returns GetNodeLiveNode.ObjectType, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetObjectType() *string { return v.ObjectType }
+
+// GetTags returns GetNodeLiveNode.Tags, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetTags() []string { return v.Tags }
+
+// GetContent returns GetNodeLiveNode.Content, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetContent() *string { return v.Content }
+
+// GetData returns GetNodeLiveNode.Data, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetData() *json.RawMessage { return v.Data }
+
+// GetProperties returns GetNodeLiveNode.Properties, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetProperties() *json.RawMessage { return v.Properties }
+
+// GetSeq returns GetNodeLiveNode.Seq, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetSeq() *int { return v.Seq }
+
+// GetIsRunnable returns GetNodeLiveNode.IsRunnable, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetCreatedAt returns GetNodeLiveNode.CreatedAt, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetCreatedAt() string { return v.CreatedAt }
+
+// GetCreatedByUser returns GetNodeLiveNode.CreatedByUser, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetCreatedByUser() *GetNodeLiveNodeCreatedByUserNodeRevisionEditor {
+	return v.CreatedByUser
+}
+
+// GetCreatedByWorker returns GetNodeLiveNode.CreatedByWorker, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetCreatedByWorker() *GetNodeLiveNodeCreatedByWorkerActorRef {
+	return v.CreatedByWorker
+}
+
+// GetUpdatedByWorker returns GetNodeLiveNode.UpdatedByWorker, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetUpdatedByWorker() *GetNodeLiveNodeUpdatedByWorkerActorRef {
+	return v.UpdatedByWorker
+}
+
+// GetIndexTruncated returns GetNodeLiveNode.IndexTruncated, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetIndexTruncated() *GetNodeLiveNodeIndexTruncated { return v.IndexTruncated }
+
+// GetUpdatedAt returns GetNodeLiveNode.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetUpdatedAt() string { return v.UpdatedAt }
+
+// GetOutgoingEdges returns GetNodeLiveNode.OutgoingEdges, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetOutgoingEdges() []*GetNodeLiveNodeOutgoingEdgesEdge {
+	return v.OutgoingEdges
+}
+
+// GetIncomingEdges returns GetNodeLiveNode.IncomingEdges, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetIncomingEdges() []*GetNodeLiveNodeIncomingEdgesEdge {
+	return v.IncomingEdges
+}
+
+// GetRevision returns GetNodeLiveNode.Revision, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetRevision() int { return v.Revision }
+
+// GetAuthorship returns GetNodeLiveNode.Authorship, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetAuthorship() *GetNodeLiveNodeAuthorship { return v.Authorship }
+
+// GetContentValidation returns GetNodeLiveNode.ContentValidation, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetContentValidation() *GetNodeLiveNodeContentValidationNodeContentValidationStatus {
+	return v.ContentValidation
+}
+
+// GetApprovalStatus returns GetNodeLiveNode.ApprovalStatus, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNode) GetApprovalStatus() *GetNodeLiveNodeApprovalStatus { return v.ApprovalStatus }
+
+// GetNodeLiveNodeApprovalStatus includes the requested fields of the GraphQL type NodeApprovalStatus.
+// The GraphQL type's documentation follows.
+//
+// #1591 — a node's approval state plus its latest approval.
+type GetNodeLiveNodeApprovalStatus struct {
+	NodeApprovalStatusFields `json:"-"`
+}
+
+// GetState returns GetNodeLiveNodeApprovalStatus.State, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeApprovalStatus) GetState() NodeApprovalState {
+	return v.NodeApprovalStatusFields.State
+}
+
+// GetApproval returns GetNodeLiveNodeApprovalStatus.Approval, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeApprovalStatus) GetApproval() *NodeApprovalStatusFieldsApprovalNodeApproval {
+	return v.NodeApprovalStatusFields.Approval
+}
+
+func (v *GetNodeLiveNodeApprovalStatus) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GetNodeLiveNodeApprovalStatus
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GetNodeLiveNodeApprovalStatus = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.NodeApprovalStatusFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGetNodeLiveNodeApprovalStatus struct {
+	State NodeApprovalState `json:"state"`
+
+	Approval *NodeApprovalStatusFieldsApprovalNodeApproval `json:"approval"`
+}
+
+func (v *GetNodeLiveNodeApprovalStatus) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GetNodeLiveNodeApprovalStatus) __premarshalJSON() (*__premarshalGetNodeLiveNodeApprovalStatus, error) {
+	var retval __premarshalGetNodeLiveNodeApprovalStatus
+
+	retval.State = v.NodeApprovalStatusFields.State
+	retval.Approval = v.NodeApprovalStatusFields.Approval
+	return &retval, nil
+}
+
+// GetNodeLiveNodeAuthorship includes the requested fields of the GraphQL type NodeAuthorship.
+type GetNodeLiveNodeAuthorship struct {
+	NodeAuthorshipFields `json:"-"`
+}
+
+// GetKind returns GetNodeLiveNodeAuthorship.Kind, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetKind() NodeAuthorshipKind { return v.NodeAuthorshipFields.Kind }
+
+// GetAuthoredAt returns GetNodeLiveNodeAuthorship.AuthoredAt, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetAuthoredAt() string { return v.NodeAuthorshipFields.AuthoredAt }
+
+// GetTaskRef returns GetNodeLiveNodeAuthorship.TaskRef, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetTaskRef() *string { return v.NodeAuthorshipFields.TaskRef }
+
+// GetTaskRevision returns GetNodeLiveNodeAuthorship.TaskRevision, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetTaskRevision() *int {
+	return v.NodeAuthorshipFields.TaskRevision
+}
+
+// GetHuman returns GetNodeLiveNodeAuthorship.Human, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeAuthorship) GetHuman() *NodeAuthorshipFieldsHumanNodeRevisionEditor {
+	return v.NodeAuthorshipFields.Human
+}
+
+func (v *GetNodeLiveNodeAuthorship) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GetNodeLiveNodeAuthorship
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GetNodeLiveNodeAuthorship = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.NodeAuthorshipFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGetNodeLiveNodeAuthorship struct {
+	Kind NodeAuthorshipKind `json:"kind"`
+
+	AuthoredAt string `json:"authoredAt"`
+
+	TaskRef *string `json:"taskRef"`
+
+	TaskRevision *int `json:"taskRevision"`
+
+	Human *NodeAuthorshipFieldsHumanNodeRevisionEditor `json:"human"`
+}
+
+func (v *GetNodeLiveNodeAuthorship) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GetNodeLiveNodeAuthorship) __premarshalJSON() (*__premarshalGetNodeLiveNodeAuthorship, error) {
+	var retval __premarshalGetNodeLiveNodeAuthorship
+
+	retval.Kind = v.NodeAuthorshipFields.Kind
+	retval.AuthoredAt = v.NodeAuthorshipFields.AuthoredAt
+	retval.TaskRef = v.NodeAuthorshipFields.TaskRef
+	retval.TaskRevision = v.NodeAuthorshipFields.TaskRevision
+	retval.Human = v.NodeAuthorshipFields.Human
+	return &retval, nil
+}
+
+// GetNodeLiveNodeContentValidationNodeContentValidationStatus includes the requested fields of the GraphQL type NodeContentValidationStatus.
+type GetNodeLiveNodeContentValidationNodeContentValidationStatus struct {
+	NodeContentValidationCheckedFields `json:"-"`
+}
+
+// GetState returns GetNodeLiveNodeContentValidationNodeContentValidationStatus.State, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) GetState() NodeContentValidationState {
+	return v.NodeContentValidationCheckedFields.State
+}
+
+// GetLatestReport returns GetNodeLiveNodeContentValidationNodeContentValidationStatus.LatestReport, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) GetLatestReport() *NodeContentValidationCheckedFieldsLatestReportNodeContentValidationReport {
+	return v.NodeContentValidationCheckedFields.LatestReport
+}
+
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GetNodeLiveNodeContentValidationNodeContentValidationStatus
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GetNodeLiveNodeContentValidationNodeContentValidationStatus = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.NodeContentValidationCheckedFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGetNodeLiveNodeContentValidationNodeContentValidationStatus struct {
+	State NodeContentValidationState `json:"state"`
+
+	LatestReport *NodeContentValidationCheckedFieldsLatestReportNodeContentValidationReport `json:"latestReport"`
+}
+
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GetNodeLiveNodeContentValidationNodeContentValidationStatus) __premarshalJSON() (*__premarshalGetNodeLiveNodeContentValidationNodeContentValidationStatus, error) {
+	var retval __premarshalGetNodeLiveNodeContentValidationNodeContentValidationStatus
+
+	retval.State = v.NodeContentValidationCheckedFields.State
+	retval.LatestReport = v.NodeContentValidationCheckedFields.LatestReport
+	return &retval, nil
+}
+
+// GetNodeLiveNodeCreatedByUserNodeRevisionEditor includes the requested fields of the GraphQL type NodeRevisionEditor.
+// The GraphQL type's documentation follows.
+//
+// A revision's editor resolved to PUBLIC IDENTIFIERS ONLY (#617). Deliberately
+// excludes name / email / any PII — resolving editedBy must never widen the
+// disclosure surface. handle + urn are the same public identifiers the users
+// search already exposes, so no per-caller visibility gate applies.
+type GetNodeLiveNodeCreatedByUserNodeRevisionEditor struct {
+	Handle *string `json:"handle"`
+	Urn    *string `json:"urn"`
+}
+
+// GetHandle returns GetNodeLiveNodeCreatedByUserNodeRevisionEditor.Handle, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByUserNodeRevisionEditor) GetHandle() *string { return v.Handle }
+
+// GetUrn returns GetNodeLiveNodeCreatedByUserNodeRevisionEditor.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByUserNodeRevisionEditor) GetUrn() *string { return v.Urn }
+
+// GetNodeLiveNodeCreatedByWorkerActorRef includes the requested fields of the GraphQL type ActorRef.
+// The GraphQL type's documentation follows.
+//
+// #1610, #5319 — public identity of a Worker, an Agent or a person (the owner of a ticker, the creator of a subscription): never the full object, whose own read gate this does not pass.
+type GetNodeLiveNodeCreatedByWorkerActorRef struct {
+	Name string `json:"name"`
+	// The canonical hrn:worker:/hrn:agent: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle (such a person has no hrn:user: address).
+	Urn *string `json:"urn"`
+}
+
+// GetName returns GetNodeLiveNodeCreatedByWorkerActorRef.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByWorkerActorRef) GetName() string { return v.Name }
+
+// GetUrn returns GetNodeLiveNodeCreatedByWorkerActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeCreatedByWorkerActorRef) GetUrn() *string { return v.Urn }
+
+// GetNodeLiveNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
+type GetNodeLiveNodeIncomingEdgesEdge struct {
+	Id string `json:"id"`
+	// Free-form relationship name (e.g. imports, depends_on). Optional since
+	// spec 037 — loc is the identity. (Was the required 'label'.)
+	Name *string `json:"name"`
+	// Colon-delimited path within the (source node's) memory — the edge's
+	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
+	Loc string `json:"loc"`
+	// If true, this edge can be executed/run (task automation, conversation
+	// transitions). Mirrors Node.isRunnable.
+	IsRunnable *bool `json:"isRunnable"`
+	// Resolution-order hook (lower = earlier; default 0). When two edges
+	// share a priority, fall back to insertion order.
+	Priority int              `json:"priority"`
+	Data     *json.RawMessage `json:"data"`
+	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
+	Source *GetNodeLiveNodeIncomingEdgesEdgeSourceNode `json:"source"`
+}
+
+// GetId returns GetNodeLiveNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetId() string { return v.Id }
+
+// GetName returns GetNodeLiveNodeIncomingEdgesEdge.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetName() *string { return v.Name }
+
+// GetLoc returns GetNodeLiveNodeIncomingEdgesEdge.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetLoc() string { return v.Loc }
+
+// GetIsRunnable returns GetNodeLiveNodeIncomingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns GetNodeLiveNodeIncomingEdgesEdge.Priority, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetPriority() int { return v.Priority }
+
+// GetData returns GetNodeLiveNodeIncomingEdgesEdge.Data, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetData() *json.RawMessage { return v.Data }
+
+// GetSource returns GetNodeLiveNodeIncomingEdgesEdge.Source, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetSource() *GetNodeLiveNodeIncomingEdgesEdgeSourceNode {
+	return v.Source
+}
+
+// GetNodeLiveNodeIncomingEdgesEdgeSourceNode includes the requested fields of the GraphQL type Node.
+type GetNodeLiveNodeIncomingEdgesEdgeSourceNode struct {
+	Id       string `json:"id"`
+	Loc      string `json:"loc"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetId() string { return v.Id }
+
+// GetLoc returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetLoc() string { return v.Loc }
+
+// GetMemoryId returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetMemoryId() string { return v.MemoryId }
+
+// GetNodeLiveNodeIndexTruncated includes the requested fields of the GraphQL type IndexTruncated.
+// The GraphQL type's documentation follows.
+//
+// Declared successful partial passage indexing (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
+type GetNodeLiveNodeIndexTruncated struct {
+	// Number of passage chunks not embedded.
+	OmittedChunks int `json:"omittedChunks"`
+}
+
+// GetOmittedChunks returns GetNodeLiveNodeIndexTruncated.OmittedChunks, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIndexTruncated) GetOmittedChunks() int { return v.OmittedChunks }
+
+// GetNodeLiveNodeMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// A Hadron memory (git repo + branch settings).
+type GetNodeLiveNodeMemory struct {
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn string `json:"urn"`
+}
+
+// GetUrn returns GetNodeLiveNodeMemory.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeMemory) GetUrn() string { return v.Urn }
+
+// GetNodeLiveNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
+type GetNodeLiveNodeOutgoingEdgesEdge struct {
+	Id string `json:"id"`
+	// Free-form relationship name (e.g. imports, depends_on). Optional since
+	// spec 037 — loc is the identity. (Was the required 'label'.)
+	Name *string `json:"name"`
+	// Colon-delimited path within the (source node's) memory — the edge's
+	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
+	Loc string `json:"loc"`
+	// If true, this edge can be executed/run (task automation, conversation
+	// transitions). Mirrors Node.isRunnable.
+	IsRunnable *bool `json:"isRunnable"`
+	// Resolution-order hook (lower = earlier; default 0). When two edges
+	// share a priority, fall back to insertion order.
+	Priority int              `json:"priority"`
+	Data     *json.RawMessage `json:"data"`
+	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
+	Target *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode `json:"target"`
+}
+
+// GetId returns GetNodeLiveNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetId() string { return v.Id }
+
+// GetName returns GetNodeLiveNodeOutgoingEdgesEdge.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetName() *string { return v.Name }
+
+// GetLoc returns GetNodeLiveNodeOutgoingEdgesEdge.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetLoc() string { return v.Loc }
+
+// GetIsRunnable returns GetNodeLiveNodeOutgoingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns GetNodeLiveNodeOutgoingEdgesEdge.Priority, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetPriority() int { return v.Priority }
+
+// GetData returns GetNodeLiveNodeOutgoingEdgesEdge.Data, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetData() *json.RawMessage { return v.Data }
+
+// GetTarget returns GetNodeLiveNodeOutgoingEdgesEdge.Target, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetTarget() *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode {
+	return v.Target
+}
+
+// GetNodeLiveNodeOutgoingEdgesEdgeTargetNode includes the requested fields of the GraphQL type Node.
+type GetNodeLiveNodeOutgoingEdgesEdgeTargetNode struct {
+	Id       string `json:"id"`
+	Name     string `json:"name"`
+	Loc      string `json:"loc"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Id, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetId() string { return v.Id }
+
+// GetName returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetName() string { return v.Name }
+
+// GetLoc returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetLoc() string { return v.Loc }
+
+// GetMemoryId returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetMemoryId() string { return v.MemoryId }
+
+// GetNodeLiveNodeUpdatedByWorkerActorRef includes the requested fields of the GraphQL type ActorRef.
+// The GraphQL type's documentation follows.
+//
+// #1610, #5319 — public identity of a Worker, an Agent or a person (the owner of a ticker, the creator of a subscription): never the full object, whose own read gate this does not pass.
+type GetNodeLiveNodeUpdatedByWorkerActorRef struct {
+	Name string `json:"name"`
+	// The canonical hrn:worker:/hrn:agent: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle (such a person has no hrn:user: address).
+	Urn *string `json:"urn"`
+}
+
+// GetName returns GetNodeLiveNodeUpdatedByWorkerActorRef.Name, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeUpdatedByWorkerActorRef) GetName() string { return v.Name }
+
+// GetUrn returns GetNodeLiveNodeUpdatedByWorkerActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeUpdatedByWorkerActorRef) GetUrn() *string { return v.Urn }
+
+// GetNodeLiveRawResponse is returned by GetNodeLiveRaw on success.
+type GetNodeLiveRawResponse struct {
+	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
+	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
+	//
+	// 1. a primary key (the unambiguous read — the old nodeById),
+	// 2. a fully-qualified node URN (`hrn:node:<root>:<memory>:<loc>`,
+	// legacy `urn:` scheme accepted),
+	// 3. a bare loc — scoped by 'memoryRef' (an ID or URN) when given; unscoped,
+	// it resolves across every readable memory and a cross-memory loc
+	// collision is REJECTED with extensions.code AMBIGUOUS_NODE_LOC
+	// (listing the candidate memoryIds) rather than silently returning
+	// one (#335). An unprefixed 3+-segment ref whose first two segments
+	// name a live memory is treated as form 2 (a full URN); pass
+	// 'memoryRef' to force loc interpretation.
+	//
+	// raw: true selects stored content without include or variable resolution.
+	// Soft-deleted nodes do not resolve. Access uses the caller's readable-memory
+	// set. A denied or missing node returns null; an explicit memoryRef that is
+	// missing or unreadable raises MEMORY_NOT_FOUND. When addressed in a system
+	// memory by memoryRef or a full node URN, a loc with no local node may read
+	// through to an eligible inherited node under its own address; overrides and
+	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	Node *GetNodeLiveNode `json:"node"`
+}
+
+// GetNode returns GetNodeLiveRawResponse.Node, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveRawResponse) GetNode() *GetNodeLiveNode { return v.Node }
+
+// GetNodeLiveResponse is returned by GetNodeLive on success.
+type GetNodeLiveResponse struct {
+	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
+	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
+	//
+	// 1. a primary key (the unambiguous read — the old nodeById),
+	// 2. a fully-qualified node URN (`hrn:node:<root>:<memory>:<loc>`,
+	// legacy `urn:` scheme accepted),
+	// 3. a bare loc — scoped by 'memoryRef' (an ID or URN) when given; unscoped,
+	// it resolves across every readable memory and a cross-memory loc
+	// collision is REJECTED with extensions.code AMBIGUOUS_NODE_LOC
+	// (listing the candidate memoryIds) rather than silently returning
+	// one (#335). An unprefixed 3+-segment ref whose first two segments
+	// name a live memory is treated as form 2 (a full URN); pass
+	// 'memoryRef' to force loc interpretation.
+	//
+	// raw: true selects stored content without include or variable resolution.
+	// Soft-deleted nodes do not resolve. Access uses the caller's readable-memory
+	// set. A denied or missing node returns null; an explicit memoryRef that is
+	// missing or unreadable raises MEMORY_NOT_FOUND. When addressed in a system
+	// memory by memoryRef or a full node URN, a loc with no local node may read
+	// through to an eligible inherited node under its own address; overrides and
+	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	Node *GetNodeLiveNode `json:"node"`
+}
+
+// GetNode returns GetNodeLiveResponse.Node, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveResponse) GetNode() *GetNodeLiveNode { return v.Node }
+
 // GetNodeNode includes the requested fields of the GraphQL type Node.
 type GetNodeNode struct {
 	Id string `json:"id"`
@@ -159389,6 +160081,22 @@ func (v *__GetNodeLintWarningsInput) GetRef() string { return v.Ref }
 // GetAfter returns __GetNodeLintWarningsInput.After, and is useful for accessing the field via an interface.
 func (v *__GetNodeLintWarningsInput) GetAfter() *string { return v.After }
 
+// __GetNodeLiveInput is used internally by genqlient
+type __GetNodeLiveInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetNodeLiveInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetNodeLiveInput) GetRef() string { return v.Ref }
+
+// __GetNodeLiveRawInput is used internally by genqlient
+type __GetNodeLiveRawInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetNodeLiveRawInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetNodeLiveRawInput) GetRef() string { return v.Ref }
+
 // __GetNodeRawInput is used internally by genqlient
 type __GetNodeRawInput struct {
 	Ref string `json:"ref"`
@@ -194646,6 +195354,298 @@ func GetNodeLintWarnings(
 	}
 
 	data_ = &GetNodeLintWarningsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetNodeLive.
+const GetNodeLive_Operation = `
+query GetNodeLive ($ref: ID!) {
+	node(ref: $ref) {
+		id
+		urn
+		eventCodeUrn
+		portalUrl
+		memoryId
+		memory {
+			urn
+		}
+		loc
+		name
+		description
+		abstract
+		abstractOriginHash
+		nodeType
+		role
+		objectType
+		tags
+		content
+		data
+		properties
+		seq
+		isRunnable
+		createdAt
+		createdByUser {
+			handle
+			urn
+		}
+		createdByWorker {
+			name
+			urn
+		}
+		updatedByWorker {
+			name
+			urn
+		}
+		indexTruncated {
+			omittedChunks
+		}
+		updatedAt
+		outgoingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			target {
+				id
+				name
+				loc
+				memoryId
+			}
+		}
+		incomingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			source {
+				id
+				loc
+				memoryId
+			}
+		}
+		revision
+		authorship {
+			... NodeAuthorshipFields
+		}
+		contentValidation {
+			... NodeContentValidationCheckedFields
+		}
+		approvalStatus {
+			... NodeApprovalStatusFields
+		}
+	}
+}
+fragment NodeAuthorshipFields on NodeAuthorship {
+	kind
+	authoredAt
+	taskRef
+	taskRevision
+	human {
+		handle
+		urn
+	}
+}
+fragment NodeContentValidationCheckedFields on NodeContentValidationStatus {
+	state
+	latestReport {
+		outcome
+		nodeRevision
+		reportedAt
+		validationTaskRef
+		validationTaskRevision
+		authorCheck
+	}
+}
+fragment NodeApprovalStatusFields on NodeApprovalStatus {
+	state
+	approval {
+		... NodeApprovalFields
+	}
+}
+fragment NodeApprovalFields on NodeApproval {
+	revision
+	approvedAt
+	approvedBy {
+		handle
+		urn
+	}
+	approvedByInfo
+	hash
+}
+`
+
+func GetNodeLive(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetNodeLiveResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetNodeLive",
+		Query:  GetNodeLive_Operation,
+		Variables: &__GetNodeLiveInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetNodeLiveResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetNodeLiveRaw.
+const GetNodeLiveRaw_Operation = `
+query GetNodeLiveRaw ($ref: ID!) {
+	node(ref: $ref, raw: true) {
+		id
+		urn
+		eventCodeUrn
+		portalUrl
+		memoryId
+		memory {
+			urn
+		}
+		loc
+		name
+		description
+		abstract
+		abstractOriginHash
+		nodeType
+		role
+		objectType
+		tags
+		content(raw: true)
+		data
+		properties
+		seq
+		isRunnable
+		createdAt
+		createdByUser {
+			handle
+			urn
+		}
+		createdByWorker {
+			name
+			urn
+		}
+		updatedByWorker {
+			name
+			urn
+		}
+		indexTruncated {
+			omittedChunks
+		}
+		updatedAt
+		outgoingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			target {
+				id
+				name
+				loc
+				memoryId
+			}
+		}
+		incomingEdges {
+			id
+			name
+			loc
+			isRunnable
+			priority
+			data
+			source {
+				id
+				loc
+				memoryId
+			}
+		}
+		revision
+		authorship {
+			... NodeAuthorshipFields
+		}
+		contentValidation {
+			... NodeContentValidationCheckedFields
+		}
+		approvalStatus {
+			... NodeApprovalStatusFields
+		}
+	}
+}
+fragment NodeAuthorshipFields on NodeAuthorship {
+	kind
+	authoredAt
+	taskRef
+	taskRevision
+	human {
+		handle
+		urn
+	}
+}
+fragment NodeContentValidationCheckedFields on NodeContentValidationStatus {
+	state
+	latestReport {
+		outcome
+		nodeRevision
+		reportedAt
+		validationTaskRef
+		validationTaskRevision
+		authorCheck
+	}
+}
+fragment NodeApprovalStatusFields on NodeApprovalStatus {
+	state
+	approval {
+		... NodeApprovalFields
+	}
+}
+fragment NodeApprovalFields on NodeApproval {
+	revision
+	approvedAt
+	approvedBy {
+		handle
+		urn
+	}
+	approvedByInfo
+	hash
+}
+`
+
+func GetNodeLiveRaw(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetNodeLiveRawResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetNodeLiveRaw",
+		Query:  GetNodeLiveRaw_Operation,
+		Variables: &__GetNodeLiveRawInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetNodeLiveRawResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
