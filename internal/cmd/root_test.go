@@ -154,6 +154,12 @@ func unstubbedDefault(op string) (string, bool) {
 	// Modern lifecycle tests supply their explicit response.
 	case "GetAgentLifecycle":
 		return missingFieldJSON("lifecycle"), true
+	// cli#4091: a single-node `node get` first tries the live read (revision and
+	// stamps in the content request). Unstubbed, the server predates those fields
+	// (the validation refusal), so every older test of `node get` keeps running
+	// through the bracketed read; the tests of the live read stub GetNodeLive.
+	case "GetNodeLive", "GetNodeLiveRaw":
+		return `{"errors":[{"message":"Cannot query field \"revision\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	// cli#3938: `node get --json` reads Node.edgeSetSeq in a query of its own.
 	// Unstubbed, the server predates the field (the validation refusal, so the
 	// key is null); the tests of the marker stub NodeEdgeSetSeqs themselves.
