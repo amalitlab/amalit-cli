@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/hadron-memory/hadron-cli/internal/config"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
@@ -231,6 +232,7 @@ func TestTaskUseRefusals3749(t *testing.T) {
 		{"blank", "task", []string{" ", "--revision", "7"}},
 		{"a bare loc", "node URN", []string{"tasks:write-a-node", "--revision", "7"}},
 		{"a negative revision", "--revision", []string{useTask3749, "--revision", "-1"}},
+		{"revision 0", "--revision", []string{useTask3749, "--revision", "0"}},
 		{"too large a revision", "--revision", []string{useTask3749, "--revision", "2147483648"}},
 		{"clear with a task", "--clear", []string{useTask3749, "--clear"}},
 		{"clear with a revision", "--clear", []string{"--clear", "--revision", "7"}},
@@ -369,5 +371,86 @@ func TestTaskUseShedReason3749(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// A write for another App drops the worker session, so it drops the session's
+// default too: the claim and the session are sent together or not at all.
+func TestTaskUseFollowsTheSessionsApp3749(t *testing.T) {
+	const own = "capp100000000000000000000"
+	for _, c := range []struct {
+		name, app, answer string
+		config, sent      bool
+	}{
+		{"no App", "", "", false, true},
+		{"its own id", own, "", false, true},
+		{"its own URN", "acme.com:team", own, false, true},
+		{"another App", "acme.com:other", "other", false, false},
+		{"another App in the config", "acme.com:other", "other", true, false},
+		{"an App that cannot be looked up", "acme.com:team", "", false, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			res := run3749{claims: map[string][]string{}}
+			sessions := map[string]string{}
+			inner := nodeInner3749(t, "CreateNode", "createNode").Config.Handler
+			srv := httptest.NewServer(recordClaims3749(&res, boundSession3749(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				r.Body = io.NopCloser(bytes.NewReader(body))
+				var req struct {
+					OperationName string `json:"operationName"`
+				}
+				_ = json.Unmarshal(body, &req)
+				sessions[req.OperationName] = r.Header.Get("X-Hadron-Session")
+				if req.OperationName == "TeamAppIdentity" {
+					if c.answer == "" {
+						_, _ = w.Write([]byte(`{"errors":[{"message":"m","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`))
+						return
+					}
+					fmt.Fprintf(w, `{"data":{"app":{"id":%q}}}`, c.answer)
+					return
+				}
+				inner.ServeHTTP(w, r)
+			}))))
+			defer srv.Close()
+			bindFor3749(t, srv.URL, useTask3749)
+			f, _ := testFactory(t)
+			f.IOStreams.ErrOut = io.Discard
+			args := append(create3749(), "--server", srv.URL)
+			if c.config {
+				base := f.ConfigFn
+				f.ConfigFn = func() (*config.Config, error) {
+					cfg, err := base()
+					if err == nil {
+						err = cfg.Set("app", c.app)
+					}
+					return cfg, err
+				}
+			} else if c.app != "" {
+				args = append(args, "--app", c.app)
+			}
+			root := NewRootCmd(f)
+			root.SetArgs(args)
+			if err := root.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			wantClaim, wantSession := "", ""
+			if c.sent {
+				wantClaim, wantSession = useClaim3749, "s-new"
+			}
+			if got := res.claims["CreateNode"]; len(got) != 1 || got[0] != wantClaim || sessions["CreateNode"] != wantSession {
+				t.Errorf("claim %v and session %q, want %q and %q", got, sessions["CreateNode"], wantClaim, wantSession)
+			}
+		})
+	}
+}
+
+// A checkpoint always goes out in the bound session, whatever the App, so it
+// keeps the default.
+func TestTaskUseShedIgnoresTheApp3749(t *testing.T) {
+	bindWorktree(t)
+	_, rig := shedServer(t, nil)
+	r := driveUse3749(t, rig.server, "team", "session", "shed", "--app", "acme.com:other")
+	if got := r.claims["CreateNode"]; r.code != 0 || len(got) != 1 || got[0] != useClaim3749 {
+		t.Errorf("exit %d, claims %v: %s", r.code, r.claims, r.errOut)
 	}
 }
