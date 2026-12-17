@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -21,10 +22,8 @@ const (
 )
 
 func page4093(total int, items string) string {
-	return `{"data":{"memory":{"id":"m1","appLinksPage":{"total":` + itoa4093(total) + `,"items":[` + items + `]}}}}`
+	return `{"data":{"memory":{"id":"m1","appLinksPage":{"total":` + strconv.Itoa(total) + `,"items":[` + items + `]}}}}`
 }
-
-func itoa4093(n int) string { b, _ := json.Marshal(n); return string(b) }
 
 func rows4093() string {
 	named := `{"linkHandle":"` + handle4093 + `","app":{"id":"app1","urn":"hrn:app:acme.com:coach","name":"Coach"},` +

@@ -14,14 +14,23 @@ import (
 	"github.com/hadron-memory/hadron-cli/internal/output"
 )
 
+// memberWriteRule is who may add, change or remove a member (cor:dmo:060:07;
+// the ownerless-group exception is hadron-server#6765).
+const memberWriteRule = `Only an owner of the memory may do this. While an organization's group memory
+has no owner member, an OWNER of that organization may, acting as themselves.`
+
 func newCmdMember(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "member <command>",
 		Aliases: []string{"members"},
 		Short:   "Give people access to a group memory",
-		Long: `Give people access to a group memory, as reader, writer or owner. Only an
-owner of the memory may add, change or remove members, and the last owner
-cannot be removed or demoted. A member finds the memory in memory list.
+		Long: `Add, change and remove the members of a group memory: give people access to
+it as reader, writer or owner.
+
+` + memberWriteRule + `
+
+The last owner cannot be removed or demoted. A member finds the memory in
+memory list.
 
 ` + accessHelp,
 		Example: `  hadron memory member add hrn:mem:acme.com:team --user jane@acme.com --role writer
@@ -147,7 +156,9 @@ func newCmdMemberAdd(f *cmdutil.Factory) *cobra.Command {
 		Long: `Give a person access to a group memory with a role. If they are already a
 member, their role changes to the one you give, so running it twice is safe.
 The memory then shows in their memory list, and they can do what the role
-allows (see memory member). Only an owner of the memory may add members.
+allows (see memory member).
+
+` + memberWriteRule + `
 
 --user takes a user id, email, handle or hrn:user:<handle> URN.`,
 		Example: `  hadron memory member add hrn:mem:acme.com:team --user jane@acme.com --role writer
@@ -189,6 +200,7 @@ func newCmdMemberSetRole(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "set-role <memoryRef> --user <user> --role <owner|writer|reader>",
 		Short:   "Change a member's role",
+		Long:    "Change the role of a group memory's member.\n\n" + memberWriteRule,
 		Example: `  hadron memory member set-role hrn:mem:acme.com:team --user jane --role reader`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -229,6 +241,7 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <memoryRef> --user <user>",
 		Aliases: []string{"remove"},
 		Short:   "Remove a member from a memory",
+		Long:    "Remove a member from a group memory.\n\n" + memberWriteRule,
 		Example: `  hadron memory member rm hrn:mem:acme.com:team --user jane --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

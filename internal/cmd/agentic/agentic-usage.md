@@ -1435,16 +1435,22 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   uninstalled or deleted Apps, or whose organization or owner is deleted, are not
   listed. `handle` is opaque: pass it whole to `memory detach --handle`, never
   parse or store it. `--limit` default 20, the server caps a page at 200, 0 gives
-  the total alone; no page is fetched automatically. Person only: the command
-  asks as the signed-in person, never the worktree's worker session (a key, run
-  or impersonation is FORBIDDEN 8). An unreadable memory is exit 4.
+  the total alone; `--json` `limit` is the page size after that cap; no page is
+  fetched automatically. Person only: the command asks as the signed-in person,
+  never the worktree's worker session. Refusals: a caller with no person behind
+  it, such as a plain App key, gets `UNAUTHENTICATED` (exit 3); a worker
+  session, a run, an impersonation, or an App key acting for a person gets
+  `FORBIDDEN` (exit 8). An unreadable memory is exit 4.
 - `memory detach <memory> (--app <ref> | --handle <handle>) [--yes]` (cli#3277,
   cli#4093, hadron-server#5185, #5276)
   removes the attachment that `memory attach` made and nothing else: the memory
-  and its attachments to other Apps are untouched, and detaching an attachment
-  that is not there succeeds for the memory's owner, whoever manages the App
-  and, for a shared memory, its organization's administrators and owners
-  (anyone else is refused, also on detaching their own a second time). Exactly one of `--app` and `--handle` (both or
+  and its attachments to other Apps are untouched. If the memory isn't attached
+  to that App, the command still succeeds for anyone who could detach any
+  attachment: the memory's owner, whoever manages the App and, for an
+  organization's knowledge, group and app memories, its administrators and
+  owners. Anyone else is refused, so detaching your own attachment twice fails
+  the second time. The refusal is `FORBIDDEN` if you can read the memory and
+  `MEMORY_NOT_FOUND` if you can't. Exactly one of `--app` and `--handle` (both or
   neither: exit 2); `--handle` takes a handle from `memory attachments`, also for
   an App you may not see, and removes every attachment of the memory to that App
   (only your own, if all you did was attach it); a handle that is not this
@@ -1459,9 +1465,12 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `--json` `{memory, app, handle, detached}` with the refs as sent, and whichever
   of `app` and `handle` you did not pass null. A false answer exits 1 with
   no success claim. Refusals print the server's code and message as they come
-  (`--json` `serverCode`): UNAUTHENTICATED 3, FORBIDDEN 8 (no authority over
-  this attachment, a key, run, worker session or impersonation, an unknown App),
-  MEMORY_NOT_FOUND 4 (unknown or unreadable, concealed). To undo it, attach again.
+  (`--json` `serverCode`): a caller with no person behind it, such as a plain
+  App key, gets `UNAUTHENTICATED` (exit 3); a worker session, a run, an
+  impersonation, or an App key acting for a person gets `FORBIDDEN` (exit 8).
+  FORBIDDEN 8 is also no authority over this attachment or an unknown App, and
+  MEMORY_NOT_FOUND 4 an unknown or unreadable memory, concealed. To undo it,
+  attach again.
 - Successful node writes can carry server advice (including `include.pin.unkept`
   for a readable plain revision pin with no recorded approval or signature).
   The writes that display it are exactly those that send one of these
@@ -2339,6 +2348,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
 - `memory member` and `memory share` control who can access a memory.
   `member list|add|set-role|rm <memory> --user <id> --role <owner|writer|reader>`
   manages team membership (rows exist only on group-class memories).
+  Adding, changing and removing members: Only an owner of the memory may do
+  this. While an organization's group memory has no owner member, an OWNER of
+  that organization may, acting as themselves. (An organization ADMIN and a
+  platform admin may not.)
   `member list` prints every member, and also answers an organization OWNER or
   ADMIN who is not a member; against a server without `memoryMembers` it reads
   through the memory record, which that caller cannot open (not found).

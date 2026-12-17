@@ -43,6 +43,9 @@ type attachmentAppDTO struct {
 
 const unseenApp = "an App in another organization"
 
+// attachmentsPageCap is the server's largest appLinksPage page.
+const attachmentsPageCap = 200
+
 // wholeCell is SafeCell without its length bound: a handle is opaque and is
 // pasted back, so it is shown whole.
 func wholeCell(s string) string { return output.SafeLine(s, len(s)) }
@@ -73,8 +76,8 @@ list: a handle can stop working.
 
 --limit takes the page size (default 20; the server caps a page at 200; 0 gives
 the total alone) and --offset the first row. With --json: {memory, withheld,
-total, limit, offset, items}; a withheld list has total and items null, and an
-App you may not see is "app": null.`,
+total, limit, offset, items}; limit is the page size after that cap, a withheld
+list has total and items null, and an App you may not see is "app": null.`,
 		Example: `  hadron memory attachments hrn:mem:acme.com:handbook
   hadron memory attachments hrn:mem:acme.com:handbook --limit 50 --offset 50 --json`,
 		Args: cobra.ExactArgs(1),
@@ -96,7 +99,7 @@ App you may not see is "app": null.`,
 			if resp == nil || resp.Memory == nil {
 				return exitcode.Newf(exitcode.NotFound, "memory not found")
 			}
-			dto := attachmentsDTO{Memory: memoryRef, Limit: limit, Offset: offset, Withheld: true}
+			dto := attachmentsDTO{Memory: memoryRef, Limit: min(limit, attachmentsPageCap), Offset: offset, Withheld: true}
 			if page := resp.Memory.AppLinksPage; page != nil {
 				dto.Withheld, dto.Total, dto.Items = false, &page.Total, []attachmentDTO{}
 				for _, r := range page.Items {
@@ -114,7 +117,7 @@ App you may not see is "app": null.`,
 				}
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				return writeAttachments(w, dto)
+				return writeAttachments(w, dto, cmd.Flags().Changed("limit"))
 			})
 		},
 	}
@@ -123,7 +126,9 @@ App you may not see is "app": null.`,
 	return cmd
 }
 
-func writeAttachments(w io.Writer, dto attachmentsDTO) error {
+// writeAttachments prints the table. limitSet keeps a user's --limit in the
+// next-page hint.
+func writeAttachments(w io.Writer, dto attachmentsDTO, limitSet bool) error {
 	if dto.Withheld {
 		_, err := fmt.Fprintf(w, "The attachments of %s are not shown to you: the list is for its owner and, for an organization's knowledge, group and app memories, its administrators and owners.\n",
 			output.SafeCell(dto.Memory))
@@ -135,7 +140,7 @@ func writeAttachments(w io.Writer, dto attachmentsDTO) error {
 			app, by, state := unseenApp, output.Dash(r.AttachedByHandle), "inactive"
 			if r.App != nil {
 				app = output.SafeCell(r.App.URN)
-				if by == "—" {
+				if r.AttachedByHandle == nil || *r.AttachedByHandle == "" {
 					by = output.Dash(r.AttachedByID)
 				}
 			}
@@ -149,7 +154,11 @@ func writeAttachments(w io.Writer, dto attachmentsDTO) error {
 		}
 	}
 	if next := dto.Offset + len(dto.Items); len(dto.Items) > 0 && next < *dto.Total {
-		if _, err := fmt.Fprintf(w, "More rows: --offset %d\n", next); err != nil {
+		more := fmt.Sprintf("More rows: --offset %d", next)
+		if limitSet {
+			more += fmt.Sprintf(" --limit %d", dto.Limit)
+		}
+		if _, err := fmt.Fprintln(w, more); err != nil {
 			return err
 		}
 	}
