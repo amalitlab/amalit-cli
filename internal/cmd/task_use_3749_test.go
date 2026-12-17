@@ -77,7 +77,7 @@ func TestTaskUseIsSentByEveryClaimCommand3749(t *testing.T) {
 	for _, fl := range flows {
 		t.Run(fl.name, func(t *testing.T) {
 			inner := fl.inner(t)
-			r := driveUse3749(t, inner, useTask3749, fl.args...)
+			r := driveUse3749(t, inner, fl.args...)
 			if r.code != 0 {
 				t.Fatalf("exit %d: %s%s", r.code, r.out, r.errOut)
 			}
@@ -104,13 +104,14 @@ func boundSession3749(next http.Handler) http.Handler {
 	})
 }
 
-// driveUse3749 is drive3749 in a worktree bound to the server it talks to.
-func driveUse3749(t *testing.T, inner *httptest.Server, task string, args ...string) run3749 {
+// driveUse3749 is drive3749 in a worktree bound to the server it talks to, with
+// useTask3749 as its default.
+func driveUse3749(t *testing.T, inner *httptest.Server, args ...string) run3749 {
 	t.Helper()
 	res := run3749{claims: map[string][]string{}}
 	srv := httptest.NewServer(recordClaims3749(&res, boundSession3749(inner.Config.Handler)))
 	defer srv.Close()
-	bindFor3749(t, srv.URL, task)
+	bindFor3749(t, srv.URL, useTask3749)
 	t.Setenv(team.AgentPIDEnv, "")
 	r := local3749(t, srv.URL, args...)
 	res.out, res.errOut, res.code = r.out, r.errOut, r.code
@@ -132,7 +133,7 @@ func TestTaskUseFlagsOverride3749(t *testing.T) {
 		{"a task alone", "", []string{"--authored-with", "task1"}, exitcode.Usage},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			r := driveUse3749(t, nodeInner3749(t, "CreateNode", "createNode"), useTask3749, append(create3749(), c.flags...)...)
+			r := driveUse3749(t, nodeInner3749(t, "CreateNode", "createNode"), append(create3749(), c.flags...)...)
 			if r.code != c.code {
 				t.Fatalf("exit %d, want %d: %s", r.code, c.code, r.errOut)
 			}
@@ -255,6 +256,20 @@ func TestTaskUseRefusals3749(t *testing.T) {
 			t.Errorf("exit %d: %s", r.code, r.errOut)
 		}
 	})
+	t.Run("an incomplete binding", func(t *testing.T) {
+		path := filepath.Join(teamGitDir(t), team.BindingFileName)
+		for _, missing := range []string{"sessionId", "workerId", "appId"} {
+			b := map[string]any{"sessionId": "s", "workerId": "w", "appId": "a", "server": url}
+			delete(b, missing)
+			data, _ := json.Marshal(b)
+			if err := os.WriteFile(path, data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if r := local3749(t, url, set...); r.code != exitcode.Usage || !strings.Contains(r.errOut, "incomplete") {
+				t.Errorf("without %s: exit %d: %s", missing, r.code, r.errOut)
+			}
+		}
+	})
 	t.Run("another server's binding", func(t *testing.T) {
 		bindFor3749(t, "https://other.example.com", "")
 		if r := local3749(t, url, set...); r.code != exitcode.Usage || !strings.Contains(r.errOut, "another server") {
@@ -266,7 +281,20 @@ func TestTaskUseRefusals3749(t *testing.T) {
 // Set, show and clear share one JSON shape, make no request, and whoami shows
 // the default to a context that did not set it.
 func TestTaskUseReceipts3749(t *testing.T) {
-	url := noRequests3749(t)
+	asking := false // whoami reads the worker's reporting line; task use asks nothing
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if !asking {
+			t.Error("a request was made")
+		}
+		http.Error(w, "unexpected", 500)
+	}))
+	defer srv.Close()
+	url := srv.URL
+	whoami := func() run3749 {
+		asking = true
+		defer func() { asking = false }()
+		return local3749(t, url, "team", "session", "whoami")
+	}
 	bindFor3749(t, url, "")
 	shape := func(args ...string) string {
 		t.Helper()
@@ -295,14 +323,14 @@ func TestTaskUseReceipts3749(t *testing.T) {
 			t.Errorf("step %d %v = %s, want %s", i, step.args, got, step.want)
 		}
 	}
-	if r := local3749(t, url, "team", "session", "whoami"); strings.Contains(r.out, "task used") {
+	if r := whoami(); strings.Contains(r.out, "task used") {
 		t.Errorf("whoami with none: %s", r.out)
 	}
 	shape(useTask3749, "--revision", "7")
 	if r := local3749(t, url, "task", "use"); !strings.Contains(r.out, useTask3749) || !strings.Contains(r.out, "revision 7") {
 		t.Errorf("show: %s", r.out)
 	}
-	if r := local3749(t, url, "team", "session", "whoami"); !strings.Contains(r.out, "task used: "+useTask3749+", revision 7") {
+	if r := whoami(); !strings.Contains(r.out, "task used: "+useTask3749+", revision 7") {
 		t.Errorf("whoami: %s%s", r.out, r.errOut)
 	}
 	teamGitDir(t) // unbound: nothing is set, and that is no error
@@ -319,8 +347,24 @@ func TestTaskUseRefusalNamesItsSource3749(t *testing.T) {
 		for _, flags := range [][]string{nil, named3749} {
 			t.Run(fmt.Sprintf("%s/%d", code, len(flags)), func(t *testing.T) {
 				inner := fakeGraphQL(t, map[string]string{"CreateNode": `{"errors":[{"message":"m","extensions":{"code":"` + code + `","taskAccess":"READABLE","task":"t","taskId":"t1","taskRevision":4}}]}`})
-				r := driveUse3749(t, inner, useTask3749, append(create3749(), flags...)...)
+				r := driveUse3749(t, inner, append(create3749(), flags...)...)
 				if r.code == 0 || strings.Contains(r.errOut, "hadron task use") != (flags == nil) {
+					t.Errorf("exit %d: %s", r.code, r.errOut)
+				}
+			})
+		}
+	}
+}
+
+// A checkpoint refused for a claim nobody typed says where it came from too.
+func TestTaskUseShedReason3749(t *testing.T) {
+	for _, command := range []string{"shed", "reset-context"} {
+		for _, flags := range [][]string{nil, named3749} {
+			t.Run(fmt.Sprintf("%s/%d", command, len(flags)), func(t *testing.T) {
+				bindWorktree(t)
+				_, rig := shedServer(t, map[string]string{"CreateNode": `{"errors":[{"message":"m","extensions":{"code":"TASK_USED_NOT_IN_LIST"}}]}`})
+				r := driveUse3749(t, rig.server, append([]string{"team", "session", command}, flags...)...)
+				if r.code != 0 || !strings.Contains(r.errOut, "could not be written (TASK_USED_NOT_IN_LIST") || strings.Contains(r.errOut, "hadron task use") != (flags == nil) {
 					t.Errorf("exit %d: %s", r.code, r.errOut)
 				}
 			})

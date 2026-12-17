@@ -85,7 +85,7 @@ missing node.`,
 		Example: "  hadron node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  hadron node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			in, err := authoringCheckInput(cmd, args[0], memory, role, runnable, noContentChange)
+			in, err := authoringCheckInput(f, cmd, args[0], memory, role, runnable, noContentChange)
 			if err != nil {
 				return err
 			}
@@ -111,7 +111,7 @@ missing node.`,
 
 // authoringCheckInput validates the flags and builds the request. Every refusal
 // here happens before any request.
-func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role string, runnable, noContentChange bool) (*gqltypes.NodeAuthoringCheckInput, error) {
+func authoringCheckInput(f *cmdutil.Factory, cmd *cobra.Command, nodeRef, memory, role string, runnable, noContentChange bool) (*gqltypes.NodeAuthoringCheckInput, error) {
 	flags := cmd.Flags()
 	nodeRef = strings.TrimSpace(nodeRef)
 	if nodeRef == "" {
@@ -148,7 +148,7 @@ func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role string, runna
 		no := false
 		in.ChangesAuthoredContent = &no
 	}
-	claim, err := cmdutil.ClaimFromFlags(flags)
+	claim, _, err := f.Claim(cmd.Context(), flags)
 	if err != nil {
 		return nil, err
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/Khan/genqlient/graphql"
 
 	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
 	"github.com/hadron-memory/hadron-cli/internal/auth"
 	"github.com/hadron-memory/hadron-cli/internal/auth/store"
 	"github.com/hadron-memory/hadron-cli/internal/config"
@@ -79,6 +80,10 @@ type Factory struct {
 	// worktree's worker-session binding ("" when there is none), for a write that must prove the
 	// binding did not change while a confirmation prompt waited.
 	BindingSnapshot func(ctx context.Context) (string, error)
+
+	// TaskUseClaim is installed by the root (cli#3749): the claim `hadron task use`
+	// recorded for this worktree's worker session, nil when there is none.
+	TaskUseClaim func(ctx context.Context) *gqltypes.AuthoredWithInput
 
 	// NoteApprovingAsPerson is installed by the root (cli#1843). An approval on
 	// the default path calls it just before its mutation: from a worktree bound

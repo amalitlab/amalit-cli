@@ -15,9 +15,8 @@ const authoredHelp = `
 
 --authored-with <task URN or id> and --authored-revision <n> state the task
 revision used to author these writes. Pass both or neither; one alone is
-refused before any request. With neither, no claim is sent, and the CLI never
-infers one: a worker session is then warned, or refused where the server is set
-to. A multi-write command carries the same claim on each node write that accepts
+refused before any request. When no claim is sent, a worker session is warned,
+or refused where the server is set to. The CLI never guesses one. A multi-write command carries the same claim on each node write that accepts
 it. This is attested authorship, not verified compliance: the check does not
 prove that the task was read or followed.
 
@@ -34,13 +33,16 @@ var claimCommands = map[string]bool{
 	"coding preflight create": true, "coding review create": true, "agent tasks create": true, "team session shed": false, "team session reset-context": false,
 }
 
-type authoredCommandError struct{ error }
+type authoredCommandError struct {
+	error
+	fromTaskUse bool // the claim was `hadron task use`'s, not typed on this command
+}
 
 func (e *authoredCommandError) Unwrap() error { return e.error }
 
 // Install on the assembled tree so validation precedes every command's reads,
 // including all scaffold/retirement writes that share the command context.
-func installAuthoredWith(root *cobra.Command) {
+func installAuthoredWith(root *cobra.Command, f *cmdutil.Factory) {
 	var walk func(*cobra.Command)
 	walk = func(cmd *cobra.Command) {
 		path := strings.TrimPrefix(cmd.CommandPath(), root.Name()+" ")
@@ -50,7 +52,7 @@ func installAuthoredWith(root *cobra.Command) {
 			if wrap {
 				run := cmd.RunE
 				cmd.RunE = func(cmd *cobra.Command, args []string) error {
-					claim, err := cmdutil.ClaimFromFlags(cmd.Flags())
+					claim, fromTaskUse, err := f.Claim(cmd.Context(), cmd.Flags())
 					if err != nil {
 						return err
 					}
@@ -58,7 +60,7 @@ func installAuthoredWith(root *cobra.Command) {
 					cmd.SetContext(cmdutil.WithAuthoredWith(previous, claim))
 					defer cmd.SetContext(previous)
 					if err := run(cmd, args); err != nil {
-						return &authoredCommandError{err}
+						return &authoredCommandError{err, fromTaskUse}
 					}
 					return nil
 				}
@@ -71,7 +73,18 @@ func installAuthoredWith(root *cobra.Command) {
 	walk(root)
 }
 
+// authoredRefusalText is the text of a refusal about the claim. When the caller
+// did not type the claim, it says where it came from.
 func authoredRefusalText(err error) (string, bool) {
+	text, ok := claimRefusalText(err)
+	var flags *authoredCommandError
+	if ok && errors.As(err, &flags) && flags.fromTaskUse {
+		text += "\nThe task sent was the one set with `hadron task use`. Set it again after reading the task, or remove it with `hadron task use --clear`."
+	}
+	return text, ok
+}
+
+func claimRefusalText(err error) (string, bool) {
 	d := api.AuthoringAttestationDetails(err)
 	if d == nil {
 		return taskUsedRefusalText(err)

@@ -611,6 +611,7 @@ hadron object create -m <memory> --type <t> --fields <json>|--fields-file <path>
 hadron asset list -m <memory> | --all [-m <memory>]... [--org <org>] [--scan-status PENDING|CLEAN|BLOCKED] [--mine] [--mime <type>] [--include-deleted] [--limit N] [--offset N] | get <asset-ref> [-o <path>|-] [--force] | url <asset-ref> [-m <memory>] | upload <file> -m <memory> [--mime <t>] [--name <n>] [--description <d>] [--agent-request <id>] | rm <asset-ref> [--yes] | restore <asset-ref> | public-link <asset-ref> (--on | --off) [--yes] | link <asset-ref> --node <new-node-urn> [--name <n>] [--description <d>]
 hadron task run <task-urn>|<loc> -m <memory> [--arg k=v]... [--app <ref> [--as-self] [--agent <ref>]]
 hadron task render <node-ref>|<loc> -m <memory> [--args <json-object|@file>]
+hadron task use [<task> --revision <n> | --clear]
 hadron chat read [--since <seq>] [--node <urn> | -m <memory> --messages-loc <prefix>] | post (--body <text|-> | --body-file <path>) [--node <urn>] [--session <id>] [--reply-to <seq|loc>] | config show [--node <urn> | -m <memory> --messages-loc <prefix>] (offline, exit 0) | config set (--node <urn> | -m <memory> and/or --messages-loc <prefix>) (the only config writer; edits just those chat.* keys, backup + atomic, exit 2 and nothing written on a bad file) | doctor [same coordinate flags] (read-only Channel check, report always printed; exit 0 ok, else first failing check: 2 bad config/coords, 4 Channel unavailable, or a failed read's own code)
 hadron channel list [--owner-app <ref>] [-m <memory>] | get <id|address> | create <name> -m <memory> --loc <loc> [--description <d>] | update <id|address> [--name <n>] [--description <d>] | rm <id|address> [--yes] | read <id|address> [--since <seq>] [--before <seq>] [--limit N] [--offset N] [--mentions <ref>] [--thread <seq>] [--team-head <id>... | --untagged | --tagged] | post <id|address> <body|-> (--session <id> | --as-me) [--reply-to <seq>] | mark-read <id|address> --attendee <ref> --seq N [--owner-app <ref>] | read-state <id|address> --attendee <ref> [--owner-app <ref>] | register list [--channel <ref>] [--attendee <ref>] [--owner <ref>] [--org <id>] [--limit N] [--offset N] | register add --channel <ref> --owner <ref> (--attendee <ref> | --all-attendees) [--role both|post|watch] [--mention-only] [--description <d>] | register set <entry-id> (--role <r> | --mention-only[=false] | --description <d>)... | register rm <entry-id> [--yes] | search <id|address> <query> [--limit <n>] [--cursor <c>]   # post REQUIRES --session or --as-me (the server records the human silently otherwise); read --since is strictly-greater and the output reports nextSince; read --thread <seq> = the DIRECT replies to that message (server-filtered; unknown seq exit 4, reply-less message an empty page); a ref is the Channel id OR its address (chatRootUrn, printed by list); chatRootUrn is NULL for some Channels — the id always works; list/get/create/update preserve readable Channels with null host memory: memoryUrn and memoryName are explicit JSON null, text says "not readable", memoryId unchanged, no extra memory lookup; read-state exits 0 with lastSeenSeq 0 for a never-read attendee and 4 for an attendee that is unknown, unreadable or not registered on the Channel (one message for all three).
 # channel get records a node read and may decrypt internally during its optional authorized root read; identity/URL selection does not imply no provider read effects. It also emits a best-effort chat-root node portalUrl (nullable JSON key; text URL: only when supplied). One authorized node read by chatRootNodeId; missing/concealed/failed pointer read gives null without failing the Channel read. List is unchanged; no transcript fetch. Portal-tab destination and default-team shortcut are not delivered by this pointer.
@@ -7960,16 +7961,34 @@ worker command JSON DTOs and `worker get` text stay unchanged.
 `coding review create`, `agent tasks create`, `team session shed` and `team session reset-context`
 (their checkpoint node) accept
 `--authored-with <task URN or id> --authored-revision <n>`. Pass both or neither;
-one alone exits 2 before any request. Neither sends no `authoredWith` key.
-The CLI never infers the task from a binding, role or content.
+one alone exits 2 before any request. Neither sends what `hadron task use` set for this
+worktree (below), and without that no `authoredWith` key.
+The CLI never infers the task from a role or content.
 Multi-write commands carry the same claim on every node write that accepts it;
 edge-only mutations have no such argument. `node import` sends the claim on its
 content import (`importNode`), on each node write of a restore (the update and
-the create fallback) and on every node a directory import (`-r`) creates. A node document cannot carry a claim: without the flags no
-claim is sent. A half pair is refused before the target is looked up.
+the create fallback) and on every node a directory import (`-r`) creates. A node document cannot carry a claim: without the flags or
+`hadron task use` no claim is sent. A half pair is refused before the target is looked up.
 
 This is attested authorship, not verified compliance: a successful check does
 not prove that the task was read or followed. The server judges the claim.
+
+**The task this worktree follows (cli#3749).** `hadron task use <task URN or id>
+--revision <n>` records a claim that every command above, and `node authoring-check`,
+sends when it is given none of the three `--authored-*` flags; any of them replaces it
+whole for that command (a half pair is still exit 2). It makes no request, so the
+task is not looked up: the revision is sent as you gave it, never looked up or refreshed, so run it
+again after reading a newer revision. `none` cannot be set. With no argument it shows the
+setting; `--clear` removes it. `--json` for all three: `{task, revision, sessionId,
+cleared}`, the first two null when nothing is set, `sessionId` null in an unbound
+worktree. Setting it needs a complete worker-session binding for the same server (exit 2
+otherwise); showing or clearing it in an unbound worktree is exit 0. It is kept in the
+worktree's session binding: `session end` here, or a start or resume here, removes it, so
+the next worker does not inherit it. A session ended elsewhere leaves it until the next
+bind. It survives a context reset: `session whoami` prints `task used: ...`
+(`taskUse: {task, revision}` in `--json`, only when set). A command aimed at another
+`--server` does not send it. When the server refuses the claim, the error says that it
+came from `hadron task use`.
 
 **No task followed (cli#3749, hadron-server#6623, cor:dmo:060:16).**
 `--authored-with none --authored-reason <text>` says the write followed no task and

@@ -192,11 +192,11 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			if o.transcriptEmpty {
 				return exitcode.Newf(exitcode.Usage, "--transcript names a file but was empty (an unset variable?); omit it for no transcript tail")
 			}
-			claim, err := cmdutil.ClaimFromFlags(cmd.Flags())
+			claim, fromTaskUse, err := f.Claim(cmd.Context(), cmd.Flags())
 			if err != nil {
 				return err
 			}
-			o.claim = claim
+			o.claim, o.claimFromTaskUse = claim, fromTaskUse
 			o.noteFileSet = cmd.Flags().Changed("note-file")
 			o.now = time.Now
 			if o.printPrompt {
