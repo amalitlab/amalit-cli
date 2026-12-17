@@ -7977,7 +7977,7 @@ not prove that the task was read or followed. The server judges the claim.
 --revision <n>` records a claim that every command above, and `node authoring-check`,
 sends when it is given none of the three `--authored-*` flags; any of them replaces it
 whole for that command (a half pair is still exit 2). It makes no request, so the
-task is not looked up: the revision is sent as you gave it, never looked up or refreshed, so run it
+task is not looked up: the revision (1 or more) is sent as you gave it, never looked up or refreshed, so run it
 again after reading a newer revision. `none` cannot be set. With no argument it shows the
 setting; `--clear` removes it. `--json` for all three: `{task, revision, sessionId,
 cleared}`, the first two null when nothing is set, `sessionId` null in an unbound
@@ -7986,8 +7986,10 @@ otherwise); showing or clearing it in an unbound worktree is exit 0. It is kept 
 worktree's session binding: `session end` here, or a start or resume here, removes it, so
 the next worker does not inherit it. A session ended elsewhere leaves it until the next
 bind. It survives a context reset: `session whoami` prints `task used: ...`
-(`taskUse: {task, revision}` in `--json`, only when set). A command aimed at another
-`--server` does not send it. When the server refuses the claim, the error says that it
+(`taskUse: {task, revision}` in `--json`, only when set). A write to another
+`--server` or App (`--app` or the configured one) goes out as the person, so it does not
+carry the setting; `shed` and `reset-context` checkpoints always go out in the bound
+session, so they carry it whatever the App. When the server refuses the claim, the error says that it
 came from `hadron task use`.
 
 **No task followed (cli#3749, hadron-server#6623, cor:dmo:060:16).**

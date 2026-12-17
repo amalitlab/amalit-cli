@@ -74,11 +74,16 @@ func ClaimFromFlags(flags *pflag.FlagSet) (*gqltypes.AuthoredWithInput, error) {
 // given, else the one `hadron task use` recorded for this worktree, which
 // fromTaskUse reports. The two are never combined.
 func (f *Factory) Claim(ctx context.Context, flags *pflag.FlagSet) (claim *gqltypes.AuthoredWithInput, fromTaskUse bool, err error) {
+	return ClaimOr(ctx, flags, f.TaskUseClaim)
+}
+
+// ClaimOr is Claim with the recorded claim read by taskUse (nil: there is none).
+func ClaimOr(ctx context.Context, flags *pflag.FlagSet, taskUse func(context.Context) *gqltypes.AuthoredWithInput) (claim *gqltypes.AuthoredWithInput, fromTaskUse bool, err error) {
 	claim, err = ClaimFromFlags(flags)
-	if err != nil || claim != nil || f.TaskUseClaim == nil {
+	if err != nil || claim != nil || taskUse == nil {
 		return claim, false, err
 	}
-	claim = f.TaskUseClaim(ctx)
+	claim = taskUse(ctx)
 	return claim, claim != nil, nil
 }
 

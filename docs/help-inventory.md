@@ -461,7 +461,7 @@ section between the markers.
 | `task` |  |  | n | #1053 | af03ca38f9f0 |  | unread |  |
 | `task render` |  |  | y | #1053 | 1225deb52ad2 |  | unread |  |
 | `task run` |  |  | y | #1053 | fec884ed55b4 | Charles | pass | [round 3](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-7000738848) |
-| `task use` |  |  | y | #1053 | 8b0dfae6d0b7 |  | unread |  |
+| `task use` |  |  | y | #1053 | 7af45c863671 |  | unread |  |
 | `ticker` |  |  | n | #1053 | 3f5fe3163136 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker apply-templates` |  |  | y | #1053 | 80c586728b67 |  | unread |  |
 | `ticker create` |  |  | y | #1053 | ca69890f1ea5 |  | unread |  |

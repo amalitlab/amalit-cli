@@ -873,7 +873,7 @@ func runShedCommand(cmd *cobra.Command, f *cmdutil.Factory, o *shedOptions, args
 		}
 		o.notes, o.notesRead = text, true
 	}
-	claim, fromTaskUse, err := f.Claim(cmd.Context(), cmd.Flags())
+	claim, fromTaskUse, err := checkpointClaim(cmd.Context(), f, cmd.Flags())
 	if err != nil {
 		if !auto {
 			return err

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
 	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
@@ -17,22 +18,50 @@ import (
 )
 
 // TaskUseClaim is the claim `hadron task use` recorded for this worktree's worker
-// session, or nil (cli#3749). It reads the binding file and makes no request, so
-// a command's own refusals still come before any. The revision is the recorded
-// one, never looked up. A binding this command's writes would not go out under
-// (none, unreadable, another server's) has no claim to give.
+// session, or nil (cli#3749). A write sends it on the terms on which it carries
+// the session (AuthoredWriteContext): the binding's server and App. Otherwise the
+// write is the person's, who stated no claim. The revision is the recorded one,
+// never looked up. Only an App given as something other than the binding's own id
+// takes a request, and only when a default is set.
 func TaskUseClaim(f *cmdutil.Factory) func(context.Context) *gqltypes.AuthoredWithInput {
 	return func(ctx context.Context) *gqltypes.AuthoredWithInput {
-		b, _, err := readBindingFile(ctx)
-		if err != nil || b == nil || b.TaskUse == nil {
+		claim, b := sessionTaskUse(ctx, f)
+		if claim == nil {
 			return nil
 		}
-		if server, err := f.Server(); err != nil || server != b.Server {
+		app, err := f.App()
+		if err != nil {
 			return nil
 		}
-		revision := b.TaskUse.Revision
-		return &gqltypes.AuthoredWithInput{Task: b.TaskUse.Task, Revision: &revision}
+		if app != "" {
+			if same, err := bindingsAppIdentity(ctx, f, app, b.AppID); err != nil || !same {
+				return nil
+			}
+		}
+		return claim
 	}
+}
+
+// sessionTaskUse is the recorded claim and its binding, whatever the App: for the
+// checkpoint writes, which always go out in the bound session. No request.
+func sessionTaskUse(ctx context.Context, f *cmdutil.Factory) (*gqltypes.AuthoredWithInput, *binding) {
+	b, _, err := readBindingFile(ctx)
+	if err != nil || b == nil || b.TaskUse == nil {
+		return nil, nil
+	}
+	if server, err := f.Server(); err != nil || server != b.Server {
+		return nil, nil
+	}
+	revision := b.TaskUse.Revision
+	return &gqltypes.AuthoredWithInput{Task: b.TaskUse.Task, Revision: &revision}, b
+}
+
+// checkpointClaim is Factory.Claim for shed and reset-context.
+func checkpointClaim(ctx context.Context, f *cmdutil.Factory, flags *pflag.FlagSet) (*gqltypes.AuthoredWithInput, bool, error) {
+	return cmdutil.ClaimOr(ctx, flags, func(ctx context.Context) *gqltypes.AuthoredWithInput {
+		claim, _ := sessionTaskUse(ctx, f)
+		return claim
+	})
 }
 
 // taskUseDTO is the --json shape of set, show and clear.
@@ -82,7 +111,8 @@ here.
 
 The setting needs a worktree bound to a worker session, and belongs to that
 session: it ends when the session is ended here or another one is started or
-resumed here, so the next worker does not inherit it. It stays through a context
+resumed here, so the next worker does not inherit it. A write sent to another
+server or App goes out as you, not as the worker, and does not carry it. It stays through a context
 reset, and ` + "`hadron team session whoami`" + ` shows it. No request is made.`,
 		Example: `  # I am following revision 7 of this task
   hadron task use hrn:node:acme.com:kb:tasks:write-a-finding --revision 7
@@ -117,8 +147,8 @@ reset, and ` + "`hadron team session whoami`" + ` shows it. No request is made.`
 				return exitcode.Newf(exitcode.Usage, "name the task by its node URN or id; nothing was changed")
 			case !revSet:
 				return exitcode.Newf(exitcode.Usage, "--revision is required: the revision of the task you read (`hadron node get <task>` shows it); nothing was changed")
-			case revision < 0 || int64(revision) > math.MaxInt32:
-				return exitcode.Newf(exitcode.Usage, "--revision must be between 0 and %d; nothing was changed", math.MaxInt32)
+			case revision < 1 || int64(revision) > math.MaxInt32:
+				return exitcode.Newf(exitcode.Usage, "--revision must be between 1 and %d; nothing was changed", math.MaxInt32)
 			}
 			return setTaskUse(ctx, f, taskUse{Task: task, Revision: revision})
 		},
@@ -175,7 +205,7 @@ func writeTaskUse(f *cmdutil.Factory, d taskUseDTO) error {
 		var err error
 		switch {
 		case d.Task != nil:
-			_, err = fmt.Fprintf(w, "task used: %s, revision %d\n  sent by node writes here that name no task, until this worker session ends\n", output.SafeLine(*d.Task, 512), *d.Revision)
+			_, err = fmt.Fprintf(w, "task used: %s, revision %d\n  sent by this worker session's node writes that name no task, until the session ends\n", output.SafeLine(*d.Task, 512), *d.Revision)
 		case d.Cleared:
 			_, err = fmt.Fprintln(w, "✓ cleared: node writes here name no task unless you pass --authored-with")
 		default:
