@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 400: 371 command, 12 gap, 17 excluded
+[Mutation] 400: 372 command, 11 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -504,7 +504,7 @@ reAdoptAutomation  command automation re-adopt
 reassignAgentTask  command team task reassign
 recordAgentTaskProgress  command team task progress
 recordAppAction  command app action record
-recordGrantUse  gap #3885
+recordGrantUse  command team grant use
 recordHostSweepRun  command team host up
 recordNodeContentValidationReport  command node validation record
 recordPiiAccess  command team session record-pii-access

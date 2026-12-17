@@ -70,9 +70,11 @@ withholds. Three groups of commands live here:
                         for a worker in an App. Done by a person who manages
                         the App.
   worker action grants  request, request-signature, request-selection-signature,
-                        signing-request, list, get: a worker asks for a grant of
-                        one action, a PERSON signs it (one grant, or a selection
-                        at once), and the worker reads the result.
+                        signing-request, list, get, use: a worker asks for a
+                        grant of one action, a PERSON signs it (one grant, or a
+                        selection at once), the worker reads the result and,
+                        for an act the server cannot see, records each use
+                        BEFORE it acts ('use').
   manager verbs         create, app-list, revoke, withdraw: a person who manages
                         an App creates, lists and revokes its grants, and the
                         requester withdraws a pending one.
@@ -195,7 +197,7 @@ not visible here.
 			return nil
 		})
 	}}
-	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
+	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantUse(f), newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
 	return group
 }
 
