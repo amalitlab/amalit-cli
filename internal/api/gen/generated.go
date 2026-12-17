@@ -127944,6 +127944,47 @@ func (v *TeamMetricsTeamMetricsWorkersOverdueTeamMetricsCount) __premarshalJSON(
 	return &retval, nil
 }
 
+// TeamRecordGrantUseRecordGrantUseGrantUseReceipt includes the requested fields of the GraphQL type GrantUseReceipt.
+// The GraphQL type's documentation follows.
+//
+// #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — what recordGrantUse answers when it recorded the use.
+type TeamRecordGrantUseRecordGrantUseGrantUseReceipt struct {
+	GrantId string `json:"grantId"`
+	// The uses the grant has now, this one included.
+	Uses int `json:"uses"`
+	// What is left of the grant's own count, or null when it has none (a standing grant).
+	UsesRemaining *int `json:"usesRemaining"`
+	// The grant's own expiry, or null.
+	ExpiresAt *string `json:"expiresAt"`
+}
+
+// GetGrantId returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.GrantId, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetGrantId() string { return v.GrantId }
+
+// GetUses returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.Uses, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetUses() int { return v.Uses }
+
+// GetUsesRemaining returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.UsesRemaining, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetUsesRemaining() *int {
+	return v.UsesRemaining
+}
+
+// GetExpiresAt returns TeamRecordGrantUseRecordGrantUseGrantUseReceipt.ExpiresAt, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetExpiresAt() *string { return v.ExpiresAt }
+
+// TeamRecordGrantUseResponse is returned by TeamRecordGrantUse on success.
+type TeamRecordGrantUseResponse struct {
+	// #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, the use-recording door, Proposed; QFR A) — record that you are about to use a grant for an act the server cannot see (an action whose level is HARNESS_INSTRUCTION, such as prod.read). Call it BEFORE you act; the harness honours the grant, this call keeps its count. Only a bound worker session in its own App may call it, and only for a grant that reaches it: the worker holds it, or its role agent does where the action's reach allows. values names EVERY parameter of the grant's action, each as one string, exactly as you are about to act (for prod.read: target and query-shape); the server judges them against the signed terms in the same transaction that spends the use, so a grant for target=logs does not cover target=database. detail (1 to 500 characters, never a secret) is your own words about the act. In one transaction the grant row is locked, one use is added and one USE event is written; two racing calls on a one-use grant record once, and the other reads GRANT_SPENT.
+	//
+	// A record is your own account made before you act; it is not proof the act happened and not an execution log. Refusals, in this order, each writing nothing: BAD_USER_INPUT (values or detail malformed in shape); GRANT_NOT_FOUND (unknown, another App's, not held by or not reaching you, a person's, or called by anything but a worker session: one answer for all, so the call is no existence oracle); GRANT_NOT_RECORDABLE (a SERVER- or CREDENTIAL-enforced grant: only its own door spends it); GRANT_PENDING; GRANT_SPENT; GRANT_EXPIRED; GRANT_REVOKED; GRANT_WITHDRAWN; GRANT_HOLDER_GONE; GRANT_NOT_STARTED (signed, start time not yet come); then, for a grant that is live, BAD_USER_INPUT (values that do not name exactly the action's parameters, which the holder signed, so naming them discloses nothing) and GRANT_NOT_COVERING (a value outside the signed terms).
+	RecordGrantUse *TeamRecordGrantUseRecordGrantUseGrantUseReceipt `json:"recordGrantUse"`
+}
+
+// GetRecordGrantUse returns TeamRecordGrantUseResponse.RecordGrantUse, and is useful for accessing the field via an interface.
+func (v *TeamRecordGrantUseResponse) GetRecordGrantUse() *TeamRecordGrantUseRecordGrantUseGrantUseReceipt {
+	return v.RecordGrantUse
+}
+
 // TeamRegisterCandidatesRegisterRoleCandidatesRegisterRoleCandidatePage includes the requested fields of the GraphQL type RegisterRoleCandidatePage.
 // The GraphQL type's documentation follows.
 //
@@ -165821,6 +165862,22 @@ func (v *__TeamMetricsInput) GetSince() *string { return v.Since }
 
 // GetUntil returns __TeamMetricsInput.Until, and is useful for accessing the field via an interface.
 func (v *__TeamMetricsInput) GetUntil() *string { return v.Until }
+
+// __TeamRecordGrantUseInput is used internally by genqlient
+type __TeamRecordGrantUseInput struct {
+	GrantRef string          `json:"grantRef"`
+	Values   json.RawMessage `json:"values"`
+	Detail   string          `json:"detail"`
+}
+
+// GetGrantRef returns __TeamRecordGrantUseInput.GrantRef, and is useful for accessing the field via an interface.
+func (v *__TeamRecordGrantUseInput) GetGrantRef() string { return v.GrantRef }
+
+// GetValues returns __TeamRecordGrantUseInput.Values, and is useful for accessing the field via an interface.
+func (v *__TeamRecordGrantUseInput) GetValues() json.RawMessage { return v.Values }
+
+// GetDetail returns __TeamRecordGrantUseInput.Detail, and is useful for accessing the field via an interface.
+func (v *__TeamRecordGrantUseInput) GetDetail() string { return v.Detail }
 
 // __TeamRegisterCandidatesInput is used internally by genqlient
 type __TeamRegisterCandidatesInput struct {
@@ -218563,6 +218620,49 @@ func TeamMetrics(
 	}
 
 	data_ = &TeamMetricsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamRecordGrantUse.
+const TeamRecordGrantUse_Operation = `
+mutation TeamRecordGrantUse ($grantRef: ID!, $values: JSON!, $detail: String!) {
+	recordGrantUse(grantRef: $grantRef, values: $values, detail: $detail) {
+		grantId
+		uses
+		usesRemaining
+		expiresAt
+	}
+}
+`
+
+// cli#3885 (hadron-server#6405): record one use of a grant before acting.
+// Never resent: a lost answer may already have spent a one-use grant.
+func TeamRecordGrantUse(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	grantRef string,
+	values json.RawMessage,
+	detail string,
+) (data_ *TeamRecordGrantUseResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamRecordGrantUse",
+		Query:  TeamRecordGrantUse_Operation,
+		Variables: &__TeamRecordGrantUseInput{
+			GrantRef: grantRef,
+			Values:   values,
+			Detail:   detail,
+		},
+	}
+
+	data_ = &TeamRecordGrantUseResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
