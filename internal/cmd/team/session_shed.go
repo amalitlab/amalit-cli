@@ -736,6 +736,13 @@ seconds, so reset immediately afterwards.
           --cooldown (default 10m) writes no node: it exits 0 as skipped, and
           retries only a claim that failed. Without --auto, usage mistakes
           exit with the normal usage code; other failures still exit 0.
+          A HOOK should say that its checkpoint followed no task (the example
+          below): a server set to refuse a worker's write that names no task
+          otherwise refuses the node, and --auto still exits 0. To update an
+          installed hook, update the CLI first, then the hook, and only where
+          the server is from 2026-12-15 or later: --auto exits 0 on a flag it
+          does not know and writes nothing, and an older server refuses the
+          reason, with the same result.
 --print-prompt  print the recovery prompt and nothing else: no node, no claim,
           no cooldown stamp. Only the read-only reads run; with --offline none.
 --transcript <path>  append the last whole lines (8 KiB at most) of that file as
@@ -783,7 +790,7 @@ still holds the handoff.`,
   hadron team session shed --json      # want status "written", claim "written"
 
   # from a host hook; TRANSCRIPT is the host's own transcript file path
-  hadron team session shed --auto --transcript "$TRANSCRIPT"
+  hadron team session shed --auto --transcript "$TRANSCRIPT" --authored-with none --authored-reason "automatic checkpoint before compaction"
 
   # carry your own narrative into the recovery node
   hadron team session shed --note-file /tmp/shed-notes.md`,

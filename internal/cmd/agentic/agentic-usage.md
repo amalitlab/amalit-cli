@@ -273,6 +273,14 @@ invalid UTF-8 and an empty flag value are each refused with one fixed line namin
 (never the path or text): exit 2 on a manual run, exit 0 + that stderr line under `--auto`, and in
 both no node, claim or cooldown stamp. `--print-prompt`, a cooldown skip and a claim-only retry
 never open the file. `--json` keeps its shape.
+**A compaction hook** runs, with `TRANSCRIPT` the host's transcript file (cli#4092):
+`hadron team session shed --auto --transcript "$TRANSCRIPT" --authored-with none --authored-reason "automatic checkpoint before compaction"`
+Without the claim, a server set to refuse a worker's write that names no task refuses the node, and the
+hook still exits 0. To update an installed hook: update the CLI first, then the hook, and only where the
+server has hadron-server#6623. `--auto` exits 0 on a flag it does not know and writes nothing, and a
+server without #6623 refuses the `reason`, with the same result. One limit: on a node whose memory rule
+names an author task, `none` counts as no claim (`AUTHORING_ATTESTATION_MISSING`); the checkpoint node is
+created with no role, so no such rule is expected to reach it.
 
 `team session reset-context [--note-file <path>] [--transcript <path>] [--print-prompt] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]` (cli#2161) is a context
 reset that comes back at once in the same session. It writes the checkpoint as `shed` does but
