@@ -281,3 +281,15 @@ func TestAppPiiDeletedOlderServer400IsShort4082(t *testing.T) {
 		t.Fatalf("the raw body must not be appended: %q", msg)
 	}
 }
+
+// The quoted server text cannot drive the terminal or add lines.
+func TestAppPiiDeletedOlderServerTextIsCleaned4082(t *testing.T) {
+	r := map[string]string{piiDeletedOp4082: `{"errors":[{"message":"Cannot query field \"deletedAppsWithPiiAccessRecord\" on type \"Query\". \u001b[31mred\r\nsecond","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`}
+	_, _, _, err := runPiiDeleted4082(t, r)
+	if err == nil || !strings.Contains(err.Error(), "too old to list deleted Apps") {
+		t.Fatalf("want the too-old refusal: %v", err)
+	}
+	if strings.ContainsAny(err.Error(), "\x1b\r\n") {
+		t.Fatalf("control characters must be removed: %q", err.Error())
+	}
+}
