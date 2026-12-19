@@ -120,3 +120,26 @@ func TestPreFoldToleranceReadsEitherServersWording4116(t *testing.T) {
 		})
 	}
 }
+
+// cli#4125 item 3: the same sentence is the refusal only under the validation
+// code. With no code, or another code, it is some other failure that happens to
+// quote the value, and the pre-fold tolerance must not swallow it.
+func TestPreFoldToleranceNeedsTheValidationCode4125(t *testing.T) {
+	message := `Value "WORKERS_STAFF" does not exist in "AppGrantName" enum.`
+	for _, tc := range []struct {
+		name       string
+		extensions map[string]any
+	}{
+		{"no extensions", nil},
+		{"no code", map[string]any{}},
+		{"another code", map[string]any{"code": "FORBIDDEN"}},
+		{"bad user input", map[string]any{"code": "BAD_USER_INPUT"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := gqlerror.List{{Message: message, Extensions: tc.extensions}}
+			if IsGraphQLValidationOnlyFor(errs, "WORKERS_STAFF") {
+				t.Fatalf("read as the refusal of WORKERS_STAFF: %v", tc.extensions)
+			}
+		})
+	}
+}
