@@ -106,7 +106,8 @@ the cosign step above.
 ## Quick start
 
 ```sh
-hadron auth login                         # browser OAuth via GitHub (default)
+hadron auth login                         # browser OAuth (the server's first configured provider)
+hadron auth login --provider github       # browser OAuth via GitHub
 hadron auth login --provider google       # browser OAuth via Google
 hadron auth whoami
 hadron memory list --json

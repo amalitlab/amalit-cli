@@ -3,6 +3,7 @@ package cmd
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"regexp"
 	"strings"
 	"sync/atomic"
@@ -50,18 +51,21 @@ func TestAuthLoginHelpDescribesPasskeyStepConditionally(t *testing.T) {
 			t.Errorf("auth login help missing %q:\n%s", want, help)
 		}
 	}
-	// #941 UX P2 (Uma): --provider github sends no hint (loginProviderParam),
-	// so it must not be advised as a way past the sign-in page, and the flag
-	// must not claim a "github" default.
+	// #941 UX P2 (Uma): the flag must not claim a "github" default. #4108: the
+	// server picks its first configured provider when none is named, and
+	// --provider github now names GitHub, so it is no longer the default page.
 	if strings.Contains(help, "--provider github or") || strings.Contains(help, `(default "github")`) {
 		t.Errorf("help advises --provider github or claims it is the default:\n%s", help)
 	}
 	// cli#1624 (UX delta P3): the short usage line, still true to routing.
-	if !strings.Contains(help, "browser identity provider: github or google (google skips the sign-in page)") {
+	if !strings.Contains(help, "browser identity provider: github or google (skips the sign-in page)") {
 		t.Errorf("help lacks the short --provider usage line:\n%s", help)
 	}
-	if !strings.Contains(help, "--provider github opens the same sign-in page as the default") {
-		t.Errorf("help does not say --provider github opens the default page:\n%s", help)
+	if strings.Contains(help, "opens the same sign-in page as the default") {
+		t.Errorf("help still says --provider github opens the default page:\n%s", help)
+	}
+	if !strings.Contains(help, "--provider github goes straight to GitHub") {
+		t.Errorf("help does not say --provider github goes straight to GitHub:\n%s", help)
 	}
 	if strings.Contains(help, "using GitHub for identity") {
 		t.Error("help still says the browser flow is GitHub-only")
@@ -78,7 +82,7 @@ func TestAgenticUsageDescribesPasskeyStepConditionally(t *testing.T) {
 			t.Errorf("agentic-usage.md missing %q", want)
 		}
 	}
-	if strings.Contains(doc, "--provider github|google") || !strings.Contains(doc, "`--provider github` sends no hint") {
+	if strings.Contains(doc, "--provider github|google") || !strings.Contains(doc, "`--provider github` goes straight to GitHub") || strings.Contains(doc, "sends no hint") {
 		t.Error("agentic-usage.md advises --provider github past the sign-in page")
 	}
 	if m := enrolmentPromiseVocabulary.FindString(doc); m != "" {
@@ -154,5 +158,22 @@ func TestEnvCredentialRefusalGetsNoStoredHint(t *testing.T) {
 	}
 	if got := errOut(); strings.Contains(got, "stored credential") {
 		t.Errorf("an env credential must not get the stored-credential hint: %q", got)
+	}
+}
+
+// #4108: since hadron-server#7200 the server signs in with its first
+// configured provider when none is named, so the README quick start must not
+// call GitHub the default.
+func TestReadmeQuickStartDoesNotCallGitHubTheDefault(t *testing.T) {
+	b, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatalf("read README: %v", err)
+	}
+	readme := string(b)
+	if strings.Contains(readme, "browser OAuth via GitHub (default)") {
+		t.Error("README still calls GitHub the default sign-in")
+	}
+	if !strings.Contains(readme, "browser OAuth (the server's first configured provider)") {
+		t.Error("README quick start does not say the server picks its first configured provider")
 	}
 }

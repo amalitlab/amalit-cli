@@ -50,7 +50,8 @@ func newCmdLogin(f *cmdutil.Factory) *cobra.Command {
 
 By default this opens your browser and runs an OAuth flow against the
 server's sign-in page, which offers the methods that server supports, such
-as GitHub, Google or email. Pass --provider google to go straight to Google.
+as GitHub, Google or email. Name a provider with --provider (github or google) to
+go straight to it; a server that does not offer it refuses the sign-in.
 The resulting token is stored in the OS keychain (or
 ~/.config/hadron/auth.json when no keychain is available).
 
@@ -58,8 +59,8 @@ If the server requires a passkey for email sign-in, its page asks for one
 before the CLI receives anything. Where the server offers passkey
 registration, it emails a second link: open it in the same browser.
 Otherwise choose GitHub or Google on that page, or pass --provider google
-to go straight to Google (--provider github opens the same sign-in page as
-the default). An agent cannot complete a browser passkey step; agents use
+to go straight to Google (--provider github goes straight to GitHub). An
+agent cannot complete a browser passkey step; agents use
 HADRON_TOKEN or --with-token.
 
 On a host with no browser, the sign-in address is printed and the CLI asks for
@@ -221,7 +222,7 @@ only whether the credential authenticates.`,
 	cmd.Flags().BoolVar(&noInstallSkills, "no-install-skills", false, "skip the skill installation offer and command hint")
 	cmd.MarkFlagsMutuallyExclusive("install-skills", "no-install-skills")
 	cmd.Flags().BoolVar(&withToken, "with-token", false, "read the token from standard input")
-	cmd.Flags().StringVar(&provider, "provider", "", "browser identity provider: github or google (google skips the sign-in page)")
+	cmd.Flags().StringVar(&provider, "provider", "", "browser identity provider: github or google (skips the sign-in page)")
 	cmd.Flags().BoolVar(&noBrowser, "no-browser", false, "print the sign-in address and paste the code it shows, for a host with no browser")
 	cmd.MarkFlagsMutuallyExclusive("with-token", "provider")
 	cmd.MarkFlagsMutuallyExclusive("with-token", "no-browser")
