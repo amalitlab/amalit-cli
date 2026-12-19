@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 267: 233 command, 10 gap, 24 excluded
+[Query] 265: 233 command, 10 gap, 22 excluded
 accountLogins  gap #3982
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -35,7 +35,6 @@ action  command team grant action
 actionRegisterIndex  command team register
 actionTickets  command ticket list
 agent  command agent get
-agentAIConfig  excluded internal: returns DECRYPTED provider keys to a runtime that makes LLM calls; a person reads the masked config with `ai-config get`
 agentAssets  excluded deprecated: its description says "Deprecated; use memoryAssets", which `asset list` reaches
 agentInstructions  command agent instructions
 agentModelGroups  command agent model-group list
@@ -68,7 +67,6 @@ aiServiceConfig  command ai-config get
 aiServiceConfigs  command ai-config list
 aiSpend  command billing spend
 app  command app get
-appAIConfig  excluded internal: returns DECRYPTED provider keys to a runtime that makes LLM calls; a person reads the masked config with `ai-config get`
 appDeliverySettings  command team delivery-settings set
 appGrants  command team grant app-list
 appKeyScopeCatalogue  command app key scope catalogue
@@ -296,7 +294,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 400: 372 command, 11 gap, 17 excluded
+[Mutation] 399: 372 command, 11 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -646,7 +644,6 @@ unlinkGithubApp  command org github unlink
 unlockNodeRoleRule  command memory config rule unlock
 unsubscribeWorker  command ticker unsubscribe
 updateAgent  command agent update
-updateAgentAIConfig  excluded deprecated: its description names createAiServiceConfig/updateAiServiceConfig as the successor, which `ai-config create` and `ai-config update` reach
 updateAgentMemoryRole  command agent memory set-role
 updateAgentSchedule  command schedule update
 updateAgentTask  command team task update
