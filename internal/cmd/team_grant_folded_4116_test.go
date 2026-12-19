@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"errors"
 	"os"
 	"strings"
 	"sync"
@@ -41,41 +40,38 @@ func runTeamTaskTTY4116(t *testing.T, responses map[string]string, answers strin
 
 // Item 3 (spec check, cor:acl:140:05): a non-manager's folded add is refused
 // GRANT_NOT_MANAGER, which the server gives alike for an unknown App and for one
-// the caller does not manage. The CLI keeps the code, exits 8, and prints the
-// same thing for both: nothing tells the two apart, and no App ref is echoed.
+// the caller does not manage. Rendered as the binary renders it (renderError,
+// --json): exit 8, the code in the envelope, and the same bytes for both, with
+// no App ref echoed: nothing tells the two apart.
 func TestGrantAddFoldedNotManagerHasNoAppTell4116(t *testing.T) {
 	refusal := `{"errors":[{"message":"Only a person who manages the App can do that.","path":["createGrant"],"extensions":{"code":"GRANT_NOT_MANAGER"}}]}`
 	type result struct {
-		out, errOut, msg, serverCode string
-		code                         int
+		out, errOut string
+		exit        int
 	}
 	run := func(app string) result {
 		r := responses3695()
 		r["TeamCreateGrant"] = refusal
-		res := runTeamTaskFactory(t, r, "team", "grant", "add", "holder-ref", "APP_MEMBERS", "--holder", "agent", "--reason", "r", "--app", app)
+		res := runTeamTaskFactory(t, r, "team", "grant", "add", "holder-ref", "APP_MEMBERS", "--holder", "agent", "--reason", "r", "--app", app, "--json")
 		if res.Err == nil {
 			t.Fatalf("app %s: a GRANT_NOT_MANAGER refusal succeeded", app)
 		}
-		var coded interface{ ServerCode() string }
-		sc := ""
-		if errors.As(res.Err, &coded) {
-			sc = coded.ServerCode()
-		}
-		return result{out: res.Out.String(), errOut: errOut4116(t, res), msg: res.Err.Error(), serverCode: sc, code: exitCodeFor(res.Err)}
+		exit := renderError(res.Factory, res.Err)
+		return result{out: res.Out.String(), errOut: errOut4116(t, res), exit: exit}
 	}
 	known := run("hrn:app:acme.com:managed-elsewhere")
 	unknown := run("hrn:app:acme.com:no-such-app")
-	if known.code != exitcode.Forbidden {
-		t.Fatalf("exit %d, want %d (forbidden)", known.code, exitcode.Forbidden)
+	if known.exit != exitcode.Forbidden {
+		t.Fatalf("exit %d, want %d (forbidden)", known.exit, exitcode.Forbidden)
 	}
-	if known.serverCode != "GRANT_NOT_MANAGER" {
-		t.Fatalf("the server's code is not kept for the --json envelope: %q (message %q)", known.serverCode, known.msg)
+	if !strings.Contains(known.out+known.errOut, `"GRANT_NOT_MANAGER"`) {
+		t.Fatalf("the --json error envelope does not carry the server's code: stdout %q stderr %q", known.out, known.errOut)
 	}
 	if known != unknown {
 		t.Fatalf("an unknown App and an unmanaged one read differently:\n known   %+v\n unknown %+v", known, unknown)
 	}
 	for _, leak := range []string{"managed-elsewhere", "no-such-app", "unknown App", "does not exist"} {
-		if strings.Contains(known.msg+known.errOut+known.out, leak) {
+		if strings.Contains(known.out+known.errOut, leak) {
 			t.Fatalf("the refusal says %q", leak)
 		}
 	}
