@@ -27,7 +27,7 @@ import (
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 
 	"github.com/amalitlab/hadron-cli/internal/nodedoc"
 )

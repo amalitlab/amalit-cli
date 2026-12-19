@@ -9,7 +9,7 @@ import (
 
 	"github.com/amalitlab/hadron-cli/internal/api/gen"
 	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 )
 
 type selectedPlan = gen.SelectedSkillFilePlanSelectedSkillFilePlanSkillPlan

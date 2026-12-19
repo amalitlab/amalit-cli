@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	urn "github.com/hadron-memory/urn-lib-go"
+	urn "github.com/amalitlab/urn-lib-go"
 	"os"
 	"path/filepath"
 	"strings"

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	urn "github.com/hadron-memory/urn-lib-go"
+	urn "github.com/amalitlab/urn-lib-go"
 
 	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )

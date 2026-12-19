@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	urn "github.com/hadron-memory/urn-lib-go"
+	urn "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/hadron-cli/internal/api"

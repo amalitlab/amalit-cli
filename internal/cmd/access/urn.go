@@ -3,7 +3,7 @@ package access
 import (
 	"strings"
 
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 )
 
 // canonicalResourceURN renders the URN the server resolved a resource to in the
