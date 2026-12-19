@@ -91,7 +91,7 @@ func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
 		want, not    []string
 	}{
 		{"homebrew", MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"),
-			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "If brew tap lists hadron-memory/hadron-cli", "First: brew uninstall --cask hadron && brew untap hadron-memory/hadron-cli && brew tap amalitlab/hadron-cli .", "except on Homebrew older than 5.1.15", "Then: brew install --cask amalitlab/hadron-cli/hadron"},
+			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "If brew tap lists hadron-memory/hadron-cli", "leave out brew trust on Homebrew older than 5.1.15", "go on from that command", "\n  brew uninstall --cask hadron\n  brew untap hadron-memory/hadron-cli\n  brew tap amalitlab/hadron-cli\n  brew trust --cask amalitlab/hadron-cli/hadron\n  brew install --cask amalitlab/hadron-cli/hadron"},
 			[]string{gocmd, curl, "brew trust --cask hadron-memory"}},
 		{"go install", MethodGoInstall, goEnv, []string{gocmd, "cannot tell whether it is current"}, []string{brew, curl}},
 		{"release archive", MethodReleaseArchive, fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "0.67.0"),
@@ -599,11 +599,23 @@ func TestOldTapIsRemovedBeforeAnyTap(t *testing.T) {
 	if move == "" {
 		t.Fatalf("no move note in %q", opt.Notes)
 	}
-	un, untap, tap := strings.Index(move, "brew uninstall --cask hadron"), strings.Index(move, "brew untap hadron-memory/hadron-cli"), strings.Index(move, "brew tap amalitlab/hadron-cli")
-	if un < 0 || untap < 0 || tap < 0 || un >= untap || untap >= tap {
-		t.Errorf("want uninstall, untap, then tap; got %q", move)
+	// Each command stands alone on its own line, so a pasted line carries no
+	// sentence punctuation into brew's arguments, and they come in this order.
+	want := []string{
+		"brew uninstall --cask hadron",
+		"brew untap hadron-memory/hadron-cli",
+		"brew tap amalitlab/hadron-cli",
+		"brew trust --cask amalitlab/hadron-cli/hadron",
+		"brew install --cask amalitlab/hadron-cli/hadron",
 	}
-	if strings.Contains(move, "&& brew trust") {
-		t.Errorf("brew trust must not be chained (old Homebrew has none): %q", move)
+	var got []string
+	for _, line := range strings.Split(move, "\n")[1:] {
+		got = append(got, strings.TrimSpace(line))
+	}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("move commands = %q, want exactly %q, one per line", got, want)
+	}
+	if strings.Contains(move, "&&") {
+		t.Errorf("the move commands must not be chained (old Homebrew has no brew trust): %q", move)
 	}
 }

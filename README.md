@@ -43,13 +43,18 @@ and the tap moved with it. If `brew tap` lists `hadron-memory/hadron-cli`, move
 to the new tap once:
 
 ```sh
-brew uninstall --cask hadron && brew untap hadron-memory/hadron-cli && brew tap amalitlab/hadron-cli
+brew uninstall --cask hadron
+brew untap hadron-memory/hadron-cli
+brew tap amalitlab/hadron-cli
 brew trust --cask amalitlab/hadron-cli/hadron    # leave out on Homebrew older than 5.1.15
 brew install --cask amalitlab/hadron-cli/hadron
 ```
 
-Remove the old tap before `brew tap`: `brew tap` updates every installed tap
-first, so the old one has to be gone by then.
+Run them one at a time, in this order. If one fails, nothing but the `hadron`
+binary is lost: fix the cause and go on from that command. The old tap is
+removed before `brew tap` because `brew tap` first updates every tap you have,
+and `brew uninstall` reads the cask from the tap it was installed from: with
+the old tap gone first, neither reads from the old location again.
 
 Your configuration and sign-in are kept: they live in your home directory, not
 in the cask.

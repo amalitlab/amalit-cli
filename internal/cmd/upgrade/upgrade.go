@@ -384,7 +384,12 @@ func steps(method string, env Env, latest *string, exe string) optionDTO {
 		opt.Commands = append(opt.Commands, "brew upgrade --cask hadron")
 		opt.Notes = append(opt.Notes,
 			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask,
-			"If brew tap lists "+brewTapOld+" (added before the org was renamed to amalitlab), move to the new tap once instead of upgrading. First: brew uninstall --cask hadron && brew untap "+brewTapOld+" && brew tap "+brewTap+" . Then, except on Homebrew older than 5.1.15, which has no brew trust: brew trust --cask "+brewTapCask+" . Then: brew install --cask "+brewTapCask)
+			"If brew tap lists "+brewTapOld+" (added before the org was renamed to amalitlab), move to the new tap once instead of upgrading, running these one at a time, in order (leave out brew trust on Homebrew older than 5.1.15, which has none). If one fails, nothing but the hadron binary is lost: fix the cause and go on from that command.\n"+
+				"  brew uninstall --cask hadron\n"+
+				"  brew untap "+brewTapOld+"\n"+
+				"  brew tap "+brewTap+"\n"+
+				"  brew trust --cask "+brewTapCask+"\n"+
+				"  brew install --cask "+brewTapCask)
 	case MethodGoInstall:
 		opt.Commands = append(opt.Commands, "go install "+goModule+"@latest")
 		opt.Notes = append(opt.Notes,
