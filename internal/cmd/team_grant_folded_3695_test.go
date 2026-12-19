@@ -174,6 +174,9 @@ func TestGrantFoldedRefusesBeforeRequests3695(t *testing.T) {
 		{"team", "grant", "add", "w", "WORKERS_STAFF", "--reason", "r", "--holder", "app"},
 		{"team", "grant", "rm", "w", "TICKER_SUBSCRIBE_WORKERS", "--holder", "agent", "--yes"},
 		{"team", "grant", "rm", "w", "WORKERS_STAFF", "--holder", "person", "--yes"},
+		{"team", "grant", "add", "  ", "WORKERS_STAFF", "--reason", "r"},
+		{"team", "grant", "add", "", "APP_MEMBERS", "--reason", "r", "--holder", "agent"},
+		{"team", "grant", "rm", " ", "APP_MEMBERS", "--holder", "agent", "--yes"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			calls, _, err := runTeamTask(t, responses3695(), args...)
@@ -323,6 +326,7 @@ func TestGrantRmFoldedPreFoldToleranceIsNarrow3695(t *testing.T) {
 		"not found without path":      `{"errors":[{"message":"none","extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`,
 		"concealed bad input":         `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}]}`,
 		"validation of another value": `{"errors":[{"message":"Value \"APP_MEMBERS\" does not exist in \"AppGrantName\" enum.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"validation plus forbidden":   `{"errors":[{"message":"Value \"WORKERS_STAFF\" does not exist in \"AppGrantName\" enum.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := responses3695()
@@ -412,5 +416,58 @@ func TestGrantRmFoldedInstructed3695(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), `"g1"`) {
 		t.Fatalf("out %s", out.String())
+	}
+}
+
+// LOCAL F1 / BLIND F1: an EXPIRED or SPENT grant allows nothing, and the
+// server's endGrant leaves it as it is (no stamp, changed:false), so rm never
+// sends revokeGrant for one and never lists it as revoked.
+func TestGrantRmFoldedSkipsExpiredAndSpent3695(t *testing.T) {
+	r := responses3695()
+	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":3,"items":[` +
+		grant3695("g1", "app.members", "AGENT", agent3695, "EXPIRED") + `,` +
+		grant3695("g2", "app.members", "AGENT", agent3695, "SPENT") + `,` +
+		grant3695("g3", "app.members", "AGENT", agent3695, "ACTIVE") + `]}}}`
+	r["TeamRevokeGrant"] = `{"data":{"revokeGrant":` + grant3695("g3", "app.members", "AGENT", agent3695, "REVOKED") + `}}`
+	calls, out, err := runTeamTask(t, r, "team", "grant", "rm", "role-agent", "APP_MEMBERS", "--holder", "agent", "--yes", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rv := calls3695(calls, "TeamRevokeGrant"); len(rv) != 1 || rv[0].Vars["ref"] != "g3" {
+		t.Fatalf("revokeGrant = %#v, want only g3", rv)
+	}
+	if strings.Contains(out, `"g1"`) || strings.Contains(out, `"g2"`) || !strings.Contains(out, `"g3"`) {
+		t.Fatalf("--json = %s", out)
+	}
+}
+
+// A holder whose only grants of the action are EXPIRED or SPENT has nothing to
+// revoke: exit 4, and no revokeGrant is sent.
+func TestGrantRmFoldedExpiredOnlyIsNotFound3695(t *testing.T) {
+	r := responses3695()
+	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":2,"items":[` +
+		grant3695("g1", "app.members", "AGENT", agent3695, "EXPIRED") + `,` +
+		grant3695("g2", "app.members", "AGENT", agent3695, "SPENT") + `]}}}`
+	calls, _, err := runTeamTask(t, r, "team", "grant", "rm", "role-agent", "APP_MEMBERS", "--holder", "agent", "--yes", "--json")
+	if exitCodeFor(err) != exitcode.NotFound {
+		t.Fatalf("err %v, want exit 4", err)
+	}
+	if n := len(calls3695(calls, "TeamRevokeGrant")); n != 0 {
+		t.Fatalf("revokeGrant sent %d times for ended grants", n)
+	}
+}
+
+// A grant that ends between the read and the revoke comes back as it is; it
+// is not reported as revoked, so with nothing else revoked rm exits 4.
+func TestGrantRmFoldedGrantEndedMeanwhileIsNotCounted3695(t *testing.T) {
+	r := responses3695()
+	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "app.members", "AGENT", agent3695, "ACTIVE") + `]}}}`
+	r["TeamRevokeGrant"] = `{"data":{"revokeGrant":` + grant3695("g1", "app.members", "AGENT", agent3695, "EXPIRED") + `}}`
+	calls, _, err := runTeamTask(t, r, "team", "grant", "rm", "role-agent", "APP_MEMBERS", "--holder", "agent", "--yes", "--json")
+	if exitCodeFor(err) != exitcode.NotFound {
+		t.Fatalf("err %v, want exit 4", err)
+	}
+	if n := len(calls3695(calls, "TeamRevokeGrant")); n != 1 {
+		t.Fatalf("revokeGrant sent %d times, want 1", n)
 	}
 }

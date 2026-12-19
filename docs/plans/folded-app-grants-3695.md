@@ -45,10 +45,11 @@ a worker or an Agent.
 
 1. Resolve the holder id as above.
 2. Page `appGrants(appRef)` to exhaustion (page 200; issue #23). Keep the
-   holder's grants of the action whose `state` hasn't ended (anything but
-   REVOKED, WITHDRAWN, HOLDER_GONE). The read goes as the person: a worker
+   holder's grants of the action that are PENDING or ACTIVE. The server's
+   `endGrant` leaves REVOKED, WITHDRAWN, HOLDER_GONE, EXPIRED and SPENT grants
+   as they are, and none of them allows anything. The read goes as the person: a worker
    session reads an empty page.
-3. `revokeGrant` each one, with `--instruction`'s claim on the instructed path.
+3. `revokeGrant` each one, with `--instruction`'s claim on the instructed path. A grant counts as revoked only if it comes back REVOKED: one that ended between the read and the call comes back as it is.
 4. For a worker holder only, revoke a pre-fold row (D2) with `revokeAppGrant`,
    through an operation whose document names the value as a **literal**
    (`TeamPreFoldGrantRm{WorkersStaff,AppMembers}[Instructed]`), never as a
@@ -80,6 +81,9 @@ The pre-fold row is printed as the `AppGrant` it is, never as a `Grant`.
 ## Not done here
 
 - There is no server read that lists `AppGrant` rows, so the CLI cannot list a
-  pre-fold row. `rm` reports one when it revokes it.
+  pre-fold row, and no command has ever listed named App grants. Acceptance 3's
+  "stays listed" is therefore not delivered here: the row stays revocable, and
+  `rm` reports it when it revokes it. Listing it needs a server read first
+  (hadron-server#7219).
 - The signing ceremony and the production re-sign step (cor:agt:080:24 "Sign
   again") stay out of scope.

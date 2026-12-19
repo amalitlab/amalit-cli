@@ -8221,7 +8221,7 @@ last two are signed grants a worker or an Agent (`--holder agent`) holds. add ma
 a PENDING grant through createGrant (values {}, --reason required, shown to the
 signer; never grantApp, so no unsigned grant) and prints it as `team grant create`
 does; next is `team grant request-signature <grant-id>`. rm pages `appGrants` to the
-end, revokes each of the holder's not-ended grants of the action (revokeGrant, with
+end, revokes each of the holder's PENDING or ACTIVE grants of the action (expired or spent ones allow nothing and are left; a grant counts only if it comes back REVOKED) (revokeGrant, with
 the instruction when given), and for a worker also revokes a live pre-fold App grant
 of the name (revokeAppGrant with the name as a document literal; APP_GRANT_NOT_FOUND,
 or a static validation refusal of that literal from a server whose AppGrantName has
