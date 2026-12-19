@@ -124736,6 +124736,34 @@ func (v *TeamGrantGrant) GetState() GrantState { return v.State }
 // GetRequestedByAgentId returns TeamGrantGrant.RequestedByAgentId, and is useful for accessing the field via an interface.
 func (v *TeamGrantGrant) GetRequestedByAgentId() *string { return v.RequestedByAgentId }
 
+// TeamGrantHolderAgentAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type TeamGrantHolderAgentAgent struct {
+	Id string `json:"id"`
+}
+
+// GetId returns TeamGrantHolderAgentAgent.Id, and is useful for accessing the field via an interface.
+func (v *TeamGrantHolderAgentAgent) GetId() string { return v.Id }
+
+// TeamGrantHolderAgentResponse is returned by TeamGrantHolderAgent on success.
+type TeamGrantHolderAgentResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *TeamGrantHolderAgentAgent `json:"agent"`
+}
+
+// GetAgent returns TeamGrantHolderAgentResponse.Agent, and is useful for accessing the field via an interface.
+func (v *TeamGrantHolderAgentResponse) GetAgent() *TeamGrantHolderAgentAgent { return v.Agent }
+
 // TeamGrantResponse is returned by TeamGrant on success.
 type TeamGrantResponse struct {
 	// One grant by id or hrn:grant URN (#3789; URN per #3709). Read only by a BOUND WORKER SESSION, in its own App, for a grant naming that worker directly, a pending one it requested itself, or (#3711) one held by its role agent in this App while the agent is installed and licensed here.
@@ -165845,6 +165873,14 @@ func (v *__TeamExternalTasksReportInput) GetAppRef() string { return v.AppRef }
 
 // GetExist returns __TeamExternalTasksReportInput.Exist, and is useful for accessing the field via an interface.
 func (v *__TeamExternalTasksReportInput) GetExist() bool { return v.Exist }
+
+// __TeamGrantHolderAgentInput is used internally by genqlient
+type __TeamGrantHolderAgentInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __TeamGrantHolderAgentInput.Ref, and is useful for accessing the field via an interface.
+func (v *__TeamGrantHolderAgentInput) GetRef() string { return v.Ref }
 
 // __TeamGrantInput is used internally by genqlient
 type __TeamGrantInput struct {
@@ -218020,6 +218056,42 @@ func TeamGrant(
 	}
 
 	data_ = &TeamGrantResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamGrantHolderAgent.
+const TeamGrantHolderAgent_Operation = `
+query TeamGrantHolderAgent ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+	}
+}
+`
+
+// cli#3695: createGrant names its holder by id, never a URN, so an Agent
+// holder of a folded App grant (workers.staff, app.members) is read once.
+func TeamGrantHolderAgent(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *TeamGrantHolderAgentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamGrantHolderAgent",
+		Query:  TeamGrantHolderAgent_Operation,
+		Variables: &__TeamGrantHolderAgentInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &TeamGrantHolderAgentResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

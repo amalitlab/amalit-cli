@@ -64,11 +64,11 @@ func TestGrantInstructionConfirmedTarget2448(t *testing.T) {
 			}}
 			f.IOStreams = streams
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"team", "grant", "rm", "wkr1", "WORKERS_STAFF", "--instruction", "live-chat:one", "--server", srv.URL, "--json"})
+			root.SetArgs([]string{"team", "grant", "rm", "wkr1", "TICKER_SUBSCRIBE_WORKERS", "--instruction", "live-chat:one", "--server", srv.URL, "--json"})
 			if err := root.Execute(); err != nil {
 				t.Fatal(err)
 			}
-			prompt := "Revoke grant WORKERS_STAFF from worker wkr1 in App " + app1594 + "?"
+			prompt := "Revoke grant TICKER_SUBSCRIBE_WORKERS from worker wkr1 in App " + app1594 + "?"
 			if !strings.HasPrefix(stderr.String(), prompt) {
 				t.Fatalf("wrong confirmed target: %q", stderr.String())
 			}
@@ -118,7 +118,7 @@ func TestGrantInstructionLegacyPromptRefusal2448(t *testing.T) {
 	streams.In = &managerPromptReader2448{answer: streams.In, before: func() { prompted = true }}
 	f.IOStreams = streams
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "grant", "rm", "wkr1", "WORKERS_STAFF", "--instruction", "task:one", "--server", srv.URL, "--json"})
+	root.SetArgs([]string{"team", "grant", "rm", "wkr1", "TICKER_SUBSCRIBE_WORKERS", "--instruction", "task:one", "--server", srv.URL, "--json"})
 	err := root.Execute()
 	if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "--app") || !strings.Contains(err.Error(), "configured App") {
 		t.Fatalf("legacy prompt must refuse with App remedy: %v", err)
@@ -162,7 +162,7 @@ func TestGrantInstructionLegacyPreservedPaths2448(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			args := []string{"team", "grant", "rm", "wkr1", "WORKERS_STAFF", "--server", srv.URL, "--json"}
+			args := []string{"team", "grant", "rm", "wkr1", "TICKER_SUBSCRIBE_WORKERS", "--server", srv.URL, "--json"}
 			instructed := !strings.HasPrefix(mode, "plain-")
 			if instructed {
 				args = append(args, "--instruction", "task:one")
@@ -190,7 +190,7 @@ func TestGrantInstructionLegacyPreservedPaths2448(t *testing.T) {
 				t.Fatalf("claim changed: %+v", call)
 			}
 			if mode == "explicit-app" || mode == "configured-app" {
-				if !strings.HasPrefix(stderr.String(), "Revoke grant WORKERS_STAFF from worker wkr1 in App "+app1594+"?") {
+				if !strings.HasPrefix(stderr.String(), "Revoke grant TICKER_SUBSCRIBE_WORKERS from worker wkr1 in App "+app1594+"?") {
 					t.Fatalf("prompt target=%q", stderr.String())
 				}
 			}

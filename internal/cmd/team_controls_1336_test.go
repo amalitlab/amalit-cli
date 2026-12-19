@@ -15,8 +15,8 @@ func TestTeamControls1336ReachEveryGap(t *testing.T) {
 		op, body, key string
 		want          any
 	}{
-		{"grant add", []string{"team", "grant", "add", "worker-id", "WORKERS_STAFF"}, "TeamAppGrantAdd", `{"grantApp":{"id":"g1","name":"WORKERS_STAFF","grantedAt":"2026-11-13","revokedAt":null,"app":{"id":"app1"},"worker":{"id":"w1"}}}`, "workerRef", "worker-id"},
-		{"grant rm", []string{"team", "grant", "rm", "worker-id", "WORKERS_STAFF", "--yes"}, "TeamAppGrantRm", `{"revokeAppGrant":{"id":"g1","name":"WORKERS_STAFF","grantedAt":"2026-11-13","revokedAt":"2026-11-14","app":{"id":"app1"},"worker":{"id":"w1"}}}`, "workerRef", "worker-id"},
+		{"grant add", []string{"team", "grant", "add", "worker-id", "TICKER_SUBSCRIBE_WORKERS"}, "TeamAppGrantAdd", `{"grantApp":{"id":"g1","name":"TICKER_SUBSCRIBE_WORKERS","grantedAt":"2026-11-13","revokedAt":null,"app":{"id":"app1"},"worker":{"id":"w1"}}}`, "workerRef", "worker-id"},
+		{"grant rm", []string{"team", "grant", "rm", "worker-id", "TICKER_SUBSCRIBE_WORKERS", "--yes"}, "TeamAppGrantRm", `{"revokeAppGrant":{"id":"g1","name":"TICKER_SUBSCRIBE_WORKERS","grantedAt":"2026-11-13","revokedAt":"2026-11-14","app":{"id":"app1"},"worker":{"id":"w1"}}}`, "workerRef", "worker-id"},
 		{"ticker", []string{"team", "ticker", "settings", "set", "--live-cap", "101", "--clear-wake-daily-budget=false"}, "TeamTickerSettingsSet", `{"setAppTickerSettings":{"minCadenceSeconds":60,"liveCap":10,"selfSubscribeCadenceSeconds":120,"dailyWakeBudget":100,"dailyWakeBudgetDerived":true}}`, "liveCap", float64(101)},
 		{"held", []string{"team", "worker", "held", "--user", "missing-user"}, "TeamHeldWorkers", `{"heldWorkers":{"items":[],"total":0}}`, "userRef", "missing-user"},
 		{"pick", []string{"team", "register", "pick", "task.finish"}, "TeamRegisterPick", `{"registerRolePick":{"appId":"app1","code":"task.finish","entries":[]}}`, "code", "task.finish"},
@@ -70,7 +70,7 @@ func TestTeamControls1336ReachEveryGap(t *testing.T) {
 
 func TestTeamControls1336RefuseBeforeRequests(t *testing.T) {
 	for _, args := range [][]string{
-		{"team", "grant", "rm", "worker-id", "APP_MEMBERS"},
+		{"team", "grant", "rm", "worker-id", "TICKER_SUBSCRIBE_WORKERS"},
 		{"team", "grant", "add", "worker-id", "UNKNOWN"},
 		{"team", "ticker", "settings", "set", "--live-cap", "null"},
 		{"team", "role", "update", "frontend-engineer", "--repo", "a/b", "--clear-repos"},
@@ -127,8 +127,8 @@ func TestTeamControls1336RefusalMapping(t *testing.T) {
 		op, code string
 		exit     int
 	}{
-		{[]string{"team", "grant", "add", "w", "APP_MEMBERS"}, "TeamAppGrantAdd", "FORBIDDEN", 8},
-		{[]string{"team", "grant", "rm", "w", "APP_MEMBERS", "--yes"}, "TeamAppGrantRm", "WORKER_NOT_FOUND", 4},
+		{[]string{"team", "grant", "add", "w", "TICKER_SUBSCRIBE_WORKERS"}, "TeamAppGrantAdd", "FORBIDDEN", 8},
+		{[]string{"team", "grant", "rm", "w", "TICKER_SUBSCRIBE_WORKERS", "--yes"}, "TeamAppGrantRm", "WORKER_NOT_FOUND", 4},
 		{[]string{"team", "ticker", "settings", "set", "--live-cap", "101"}, "TeamTickerSettingsSet", "TICKER_SETTINGS_OUT_OF_RANGE", 2},
 		{[]string{"team", "ticker", "settings", "set", "--min-cadence-seconds", "120"}, "TeamTickerSettingsSet", "TICKER_SETTINGS_CONFLICT", 5},
 		{[]string{"team", "ticker", "settings", "set", "--min-cadence-seconds", "120"}, "TeamTickerSettingsSet", "DELIVERY_SETTINGS_CONFLICT", 2},

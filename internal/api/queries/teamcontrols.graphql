@@ -95,3 +95,9 @@ mutation RenameWorkerInstructed($workerRef: ID!, $name: String!, $instruction: A
     ...WorkerFields
   }
 }
+
+# cli#3695: createGrant names its holder by id, never a URN, so an Agent
+# holder of a folded App grant (workers.staff, app.members) is read once.
+query TeamGrantHolderAgent($ref: ID!) {
+  agent(ref: $ref) { id }
+}

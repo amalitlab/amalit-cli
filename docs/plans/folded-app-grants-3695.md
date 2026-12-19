@@ -1,0 +1,76 @@
+# Folded App grants through `Grant` (cli#3695), as built
+
+Companion of hadron-server#6159 (server slice: PR #6241). The named App grants
+`WORKERS_STAFF` and `APP_MEMBERS` moved to signed `Grant`s of the actions
+`workers.staff` and `app.members` (cor:agt:080:24, cor:acl:140:02). Either a
+worker or an Agent installed in the App may hold one. Since #6241 an `AppGrant`
+of either name allows nothing, and the server will drop both names from
+`AppGrantName` once the CLI, portal and docs have moved. `TICKER_SUBSCRIBE_WORKERS`
+stays an `AppGrant` (Q3).
+
+## Command shape
+
+No new command: `hadron team grant add|rm <holder-ref> <name>` route by name.
+
+| name | add | rm |
+|---|---|---|
+| `TICKER_SUBSCRIBE_WORKERS` | `grantApp`, as before | `revokeAppGrant`, as before |
+| `WORKERS_STAFF`, `APP_MEMBERS` | `createGrant` (pending) | `appGrants` scan + `revokeGrant` each, then `revokeAppGrant` for a worker's pre-fold row |
+
+New flags on both verbs: `--holder worker|agent` (default `worker`); on `add`,
+`--reason <text>`. They are refused (exit 2, before any request) where they
+don't apply: `--holder agent` and `--reason` with `TICKER_SUBSCRIBE_WORKERS`.
+For a folded name, `--reason` is required, because `CreateGrantInput.reason`
+is required and is shown to the signer. This is how the holder rule splits
+(the issue's D3): the ticker name is held only by a worker, the folded names by
+a worker or an Agent.
+
+## add, folded name
+
+- The holder ref is resolved to an id (`createGrant` takes an id, never a URN):
+  a worker through `resolveWorkerID` (id, URN or name in the App), an Agent
+  through `agent(ref:) { id }` (new operation `TeamGrantHolderAgent`).
+- `createGrant(input: {action, values: {}, holderKind, holderRef, reason, appRef})`:
+  the person arm, naming the App. `createGrant` isn't an authored write, so no
+  worker session goes with it. Giving stays person-only, as `add` always was
+  (cor:dmo:050:12). The actions declare no parameters, hence `values: {}`.
+- The grant is born pending and allows nothing until a person signs it
+  (cor:acl:140:04, :07). The CLI neither signs nor asks for a signature. The
+  stderr line names `team grant request-signature <id>`.
+- `grantApp` is never sent for these names (acceptance 4), so the command keeps
+  working when the enum drops them, and no unsigned grant is made (acceptance 1).
+- Output is the manager grant shape `team grant create` already prints.
+
+## rm, folded name
+
+1. Resolve the holder id as above.
+2. Page `appGrants(appRef)` to exhaustion (page 200; issue #23). Keep the
+   holder's grants of the action whose `state` hasn't ended (anything but
+   REVOKED, WITHDRAWN, HOLDER_GONE). The read goes as the person: a worker
+   session reads an empty page.
+3. `revokeGrant` each one, with `--instruction`'s claim on the instructed path.
+4. For a worker holder only, `revokeAppGrant(name)` revokes a pre-fold row (D2).
+   `APP_GRANT_NOT_FOUND` means there is none. `BAD_USER_INPUT` and
+   `GRAPHQL_VALIDATION_FAILED` on this step alone mean the server no longer has
+   the name, so it can hold no such row. Any other refusal fails the command;
+   any grant revoked before it is named on stderr.
+5. Nothing revoked at all → exit 4.
+
+`--json`: `{grants: [<manager grant>...], appGrant: <AppGrant receipt> | null}`.
+The pre-fold row is printed as the `AppGrant` it is, never as a `Grant`.
+
+## Contract changes
+
+- `--json` of `add`/`rm` for the two folded names changes shape: it was the
+  `AppGrant` receipt and is now the `Grant` (add) or the revoke summary (rm).
+  The `AppGrant` receipt stays for `TICKER_SUBSCRIBE_WORKERS`. Existing pins that
+  exercised the `grantApp`/`revokeAppGrant` path through a folded name
+  (#1336, #2448) now use `TICKER_SUBSCRIBE_WORKERS`, which is still that path.
+- The interactive rm prompt names the holder kind ("from worker …" / "from agent …").
+
+## Not done here
+
+- There is no server read that lists `AppGrant` rows, so the CLI cannot list a
+  pre-fold row. `rm` reports one when it revokes it.
+- The signing ceremony and the production re-sign step (cor:agt:080:24 "Sign
+  again") stay out of scope.

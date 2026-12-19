@@ -3,11 +3,13 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"reflect"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
 	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
@@ -262,7 +264,7 @@ func TestGrantRmFoldedAgentSendsNoAppGrantRevoke3695(t *testing.T) {
 func TestGrantRmFoldedNothingHeldIsNotFound3695(t *testing.T) {
 	r := responses3695()
 	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":0,"items":[]}}}`
-	r["TeamAppGrantRm"] = `{"errors":[{"message":"That worker does not hold this grant.","extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`
+	r["TeamAppGrantRm"] = `{"errors":[{"message":"That worker does not hold this grant.","path":["revokeAppGrant"],"extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`
 	calls, _, err := runTeamTask(t, r, "team", "grant", "rm", "holder-ref", "APP_MEMBERS", "--yes")
 	if exitCodeFor(err) != exitcode.NotFound {
 		t.Fatalf("err %v", err)
@@ -273,20 +275,42 @@ func TestGrantRmFoldedNothingHeldIsNotFound3695(t *testing.T) {
 }
 
 // Against a server whose AppGrantName no longer has the folded names, the
-// pre-fold step is refused as bad input: there is no such row to revoke, and
-// the Grant revocation still stands.
+// pre-fold step is refused before any resolver with hadron-server's concealed
+// variable-coercion answer: there is no such row to revoke, and the Grant
+// revocation still stands.
 func TestGrantRmFoldedAfterEnumDropStillRevokesGrants3695(t *testing.T) {
-	for _, code := range []string{"BAD_USER_INPUT", "GRAPHQL_VALIDATION_FAILED"} {
-		t.Run(code, func(t *testing.T) {
+	r := responses3695()
+	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "workers.staff", "WORKER", worker3695, "ACTIVE") + `]}}}`
+	r["TeamAppGrantRm"] = `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}]}`
+	_, out, err := runTeamTask(t, r, "team", "grant", "rm", "holder-ref", "WORKERS_STAFF", "--yes", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `"g1"`) || !strings.Contains(out, `"appGrant": null`) {
+		t.Fatalf("out %s", out)
+	}
+}
+
+// Only those two answers, and only alone, mean "no pre-fold row" (cli#3741): a
+// resolver's BAD_USER_INPUT, a not-found below the field, and a mixed envelope
+// are real refusals, and the command fails after naming what it revoked.
+func TestGrantRmFoldedPreFoldToleranceIsNarrow3695(t *testing.T) {
+	for name, body := range map[string]string{
+		"resolver bad input":       `{"errors":[{"message":"Unknown grant name.","path":["revokeAppGrant"],"extensions":{"code":"BAD_USER_INPUT"}}]}`,
+		"not found plus forbidden": `{"errors":[{"message":"none","path":["revokeAppGrant"],"extensions":{"code":"APP_GRANT_NOT_FOUND"}},{"message":"no","path":["revokeAppGrant"],"extensions":{"code":"FORBIDDEN"}}]}`,
+		"concealed plus forbidden": `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}},{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`,
+		"not found without path":   `{"errors":[{"message":"none","extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
 			r := responses3695()
 			r["TeamAppGrants"] = `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "workers.staff", "WORKER", worker3695, "ACTIVE") + `]}}}`
-			r["TeamAppGrantRm"] = `{"errors":[{"message":"Variable \"$name\" got invalid value \"WORKERS_STAFF\"","extensions":{"code":"` + code + `"}}]}`
-			_, out, err := runTeamTask(t, r, "team", "grant", "rm", "holder-ref", "WORKERS_STAFF", "--yes", "--json")
-			if err != nil {
-				t.Fatal(err)
+			r["TeamAppGrantRm"] = body
+			run := runTeamTaskFactory(t, r, "team", "grant", "rm", "holder-ref", "WORKERS_STAFF", "--yes", "--json")
+			if run.Err == nil {
+				t.Fatal("a real refusal of the pre-fold step was swallowed")
 			}
-			if !strings.Contains(out, `"g1"`) {
-				t.Fatalf("out %s", out)
+			if errOut := run.Factory.IOStreams.ErrOut.(*strings.Builder).String(); !strings.Contains(errOut, "revoked before the failure: g1") {
+				t.Fatalf("stderr does not name the grant already revoked: %q", errOut)
 			}
 		})
 	}
@@ -314,5 +338,56 @@ func TestGrantRmTickerStaysOnRevokeAppGrant3695(t *testing.T) {
 	}
 	if rm := calls3695(calls, "TeamAppGrantRm"); len(rm) != 1 || rm[0].Vars["workerRef"] != "worker-id" {
 		t.Fatalf("revokeAppGrant = %#v", rm)
+	}
+}
+
+// The instructed rm of a folded name: the App's grants are read as the person
+// (no worker session: a worker session reads an empty page), and each revoke,
+// of the Grant and of the pre-fold row, carries the claim and the session.
+func TestGrantRmFoldedInstructed3695(t *testing.T) {
+	teamGitDir(t)
+	srv, calls := snapshotServer1614(t, func(c snapshotCall1614) string {
+		switch c.OperationName {
+		case "GetBoundSessionEnd":
+			return `{"data":{"session":{"id":"s-new","endedAt":null,"endReason":null}}}`
+		case "TeamAppIdentity":
+			return teamAppIdentityJSON
+		case "GetWorkerIdInApp":
+			return `{"data":{"worker":{"id":"` + worker3695 + `"}}}`
+		case "TeamAppGrants":
+			return `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "workers.staff", "WORKER", worker3695, "ACTIVE") + `]}}}`
+		case "TeamRevokeGrantInstructed":
+			return `{"data":{"revokeGrant":` + grant3695("g1", "workers.staff", "WORKER", worker3695, "REVOKED") + `}}`
+		case "TeamAppGrantRmInstructed":
+			return `{"errors":[{"message":"none","path":["revokeAppGrant"],"extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`
+		}
+		t.Errorf("unexpected operation %s", c.OperationName)
+		return `{}`
+	})
+	writeTeamBindingIn(t, os.Getenv(team.GitDirEnv), srv.URL)
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "grant", "rm", "holder-ref", "WORKERS_STAFF", "--yes", "--instruction", "task:one", "--app", app1594, "--json", "--server", srv.URL})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]snapshotCall1614{}
+	for _, c := range *calls {
+		seen[c.OperationName] = c
+	}
+	if c, ok := seen["TeamAppGrants"]; !ok || c.Session != "" {
+		t.Fatalf("appGrants read must go as the person: %#v", c)
+	}
+	for _, op := range []string{"TeamRevokeGrantInstructed", "TeamAppGrantRmInstructed"} {
+		c, ok := seen[op]
+		if !ok || c.Session == "" || c.Variables["instruction"] == nil {
+			t.Fatalf("%s must carry the claim and the session: %#v", op, c)
+		}
+	}
+	if _, plain := seen["TeamRevokeGrant"]; plain {
+		t.Fatal("plain revokeGrant sent on the instructed path")
+	}
+	if !strings.Contains(out.String(), `"g1"`) {
+		t.Fatalf("out %s", out.String())
 	}
 }
