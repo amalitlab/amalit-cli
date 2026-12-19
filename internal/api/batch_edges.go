@@ -8,9 +8,9 @@ import (
 	"strconv"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // ReadNodeBatch preserves the NodeBatch projection when its selected-edge

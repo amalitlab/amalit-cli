@@ -9,8 +9,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3029 (#2898 policy): the framework's own refusals quote what the operator typed. pflag says

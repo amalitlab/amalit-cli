@@ -21,9 +21,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/auth"
+	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const (

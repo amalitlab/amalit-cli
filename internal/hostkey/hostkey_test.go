@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostcred"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/hostcred"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
 )
 
 func seed(t *testing.T, entries ...hostcred.Entry) {

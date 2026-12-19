@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // hadron-cli#3832: every clear of the mark `team host move` set names that

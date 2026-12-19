@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // hadron-server#5080 renamed the task object's parentTaskId to parentTaskRef

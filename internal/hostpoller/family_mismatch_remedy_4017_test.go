@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // cli#4017: each remedy `host status` prints for a family-mismatch must clear

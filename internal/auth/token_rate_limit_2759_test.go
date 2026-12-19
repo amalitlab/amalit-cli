@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // hadron-server#4659 refuses a token request at admission with HTTP 429,

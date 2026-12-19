@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // #864 over server #1706/#1707 and #1863 (cor:agt:050:14–:17, cor:agt:070:01):

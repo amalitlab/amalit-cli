@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 func TestRelaunchEventIdentifiesWorkerWithoutFakeOperation2060(t *testing.T) {

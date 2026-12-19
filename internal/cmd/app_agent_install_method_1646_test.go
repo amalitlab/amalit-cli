@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 func TestAppAgentInstallMethod1646(t *testing.T) {

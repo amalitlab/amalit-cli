@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#1852 (P3 from #1851): `task create --match` prints the skipped-candidate

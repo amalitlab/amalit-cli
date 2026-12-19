@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostkey"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/hostkey"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
 )
 
 var (

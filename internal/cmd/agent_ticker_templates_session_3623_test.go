@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3623 (cor:agt:080:35, Holger's V19): an Agent ticker-template write made

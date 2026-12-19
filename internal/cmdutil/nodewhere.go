@@ -7,8 +7,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // WhereFlagUsage and SortPropertyFlagUsage are the shared `--where` /

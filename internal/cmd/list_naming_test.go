@@ -11,8 +11,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 // walkCommands visits cmd and every command beneath it.

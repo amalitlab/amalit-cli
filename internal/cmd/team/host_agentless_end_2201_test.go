@@ -8,8 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
 )
 
 func agentlessServer(t *testing.T, status int, body string, seen *map[string]any) *hostServer {

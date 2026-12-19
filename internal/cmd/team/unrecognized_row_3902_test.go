@@ -3,7 +3,7 @@ package team
 import (
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
 )
 
 // cli#3902: the poller keeps the unmatched row. The one-shot delivery of

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // #515 / cor:api:230:01 — `node get` prints the fully-qualified URN and the

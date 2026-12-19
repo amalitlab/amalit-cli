@@ -13,9 +13,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3749 (hadron-server#6623, cor:dmo:060:16): a write says which role task it

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3979: `hadron app pii` (hadron-server#6321's list, reviewers and record).

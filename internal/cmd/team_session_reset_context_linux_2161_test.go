@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 
-	"github.com/hadron-memory/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/hadron-cli/internal/testagentpid"
 )
 
 // Wolfgang #109891 / Jibril's delta P2 on #2167, at the command level: an

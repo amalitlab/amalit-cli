@@ -9,7 +9,7 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // Memory.vectorIndex in `memory get` (hadron-cli#4022; server field

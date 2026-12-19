@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/modelreport"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/modelreport"
 )
 
 // Host is everything the poller does to the machine: git worktrees and agent

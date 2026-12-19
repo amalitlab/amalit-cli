@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 // cli#2952 telegram status/get (reads). Fake HTTP only: no Telegram, no network.

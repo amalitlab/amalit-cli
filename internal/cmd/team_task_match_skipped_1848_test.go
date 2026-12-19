@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#1848 (hadron-server#3816, V21–V23, cor:agt:050:01): a failed

@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3695 (hadron-server#6159 / #6241, cor:agt:080:24, cor:acl:140:02): the

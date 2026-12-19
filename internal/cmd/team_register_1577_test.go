@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/auth"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
 )
 
 const registerRows1577 = `[{"code":"z.mapped","state":"MAPPED","eventCodeUrn":"hrn:eventcode:acme.com:team:z.mapped","entryUrn":"hrn:node:acme.com:team:register:z.mapped","definedBy":"hrn:agent:acme.com:team","taskLoc":"tasks:finish","taskUrn":"hrn:node:acme.com:coder:tasks:finish"},{"code":"a.unresolved","state":"UNRESOLVED","eventCodeUrn":"eventcode","entryUrn":"entry","definedBy":"agent","taskLoc":"tasks:missing","taskUrn":null},{"code":"b.unmapped","state":"UNMAPPED","eventCodeUrn":null,"entryUrn":null,"definedBy":null,"taskLoc":null,"taskUrn":null}]`

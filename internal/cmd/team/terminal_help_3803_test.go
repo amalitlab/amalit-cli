@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 // cli#3803: a sweepMode the viewer may not read (null, no error) is withheld,

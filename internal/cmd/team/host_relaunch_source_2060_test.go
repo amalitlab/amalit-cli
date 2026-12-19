@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api"
 )
 
 func TestRelaunchSnapshotRequiresCanonicalIdentityAndHeaderlessRead2060(t *testing.T) {

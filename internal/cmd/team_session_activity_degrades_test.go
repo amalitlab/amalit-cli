@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // #553 — `session start`'s sessions read is NARRATION, so it degrades. The one

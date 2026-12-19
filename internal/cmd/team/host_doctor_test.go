@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // cli#3236: the parts of `team host doctor` a command test cannot reach: a tmpfs state directory and the

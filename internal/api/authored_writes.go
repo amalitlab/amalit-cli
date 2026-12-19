@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
 )
 
 // UpdateNodeDataWithClaim preserves the old document when there is no explicit

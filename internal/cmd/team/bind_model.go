@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/modelreport"
+	"github.com/amalitlab/hadron-cli/internal/modelreport"
 )
 
 // bindModel is the model a bind (session start or resume) reports, given the

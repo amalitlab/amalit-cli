@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/skilldoc"
 )
 
 // Command-level acceptance tests for `hadron skill export` (#621): the writer

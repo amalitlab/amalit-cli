@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/spec"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/cmd/spec"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // cli#737: `spec edit --dry-run` shows the change itself, read from the STORED

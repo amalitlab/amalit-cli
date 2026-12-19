@@ -1,6 +1,6 @@
 package hostpoller
 
-import "github.com/hadron-memory/hadron-cli/internal/api/gen"
+import "github.com/amalitlab/hadron-cli/internal/api/gen"
 
 // The platform's desired-state values this package acts on, taken from the
 // generated schema enums so each is spelled once (hadron-cli#3449). A

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
 )
 
 // The token store is resolved after the binding snapshot and before its final

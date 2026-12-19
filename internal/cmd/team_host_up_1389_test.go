@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 	"github.com/gofrs/flock"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
 )
 
 // cli#1389: `team host up` against a fake server (a stateful host-operation

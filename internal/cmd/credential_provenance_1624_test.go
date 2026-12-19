@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/hadron-cli/internal/auth"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/testplatform"
 )
 
 // hadron-cli#1624 (#941 §10 P3-1, Riana): the stored-credential remedy must

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // `team push` clears a composer too, and the line it clears may be one the

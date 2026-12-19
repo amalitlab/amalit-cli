@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api"
 )
 
 // hadron-cli#2980: the host's fresh "task finished" read. One agentTasksPage query

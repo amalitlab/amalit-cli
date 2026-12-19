@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 // cli#2161 (C12): `team session reset-context` (Holger's name, #109658) is the

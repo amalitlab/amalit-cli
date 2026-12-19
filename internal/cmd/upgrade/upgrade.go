@@ -24,24 +24,28 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/build"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/build"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 const (
-	repoURL     = "https://github.com/hadron-memory/hadron-cli"
+	repoURL     = "https://github.com/amalitlab/hadron-cli"
 	releasesURL = repoURL + "/releases"
 	// cosignURL is the README's signature-verification step for the release
 	// archives; the printed archive commands check the checksum, this checks
 	// the checksum manifest's signature.
 	cosignURL = repoURL + "#release-archives-macos-linux-windows"
-	goModule  = "github.com/hadron-memory/hadron-cli/cmd/hadron"
+	goModule  = "github.com/amalitlab/hadron-cli/cmd/hadron"
 	// modulePath is this module, as a binary's build info names it.
-	modulePath = "github.com/hadron-memory/hadron-cli"
+	modulePath = "github.com/amalitlab/hadron-cli"
 
-	// The tap the cask comes from (README "Homebrew (macOS)").
-	brewTapCask = "hadron-memory/hadron-cli/hadron"
+	// The tap the cask comes from (README "Homebrew (macOS)"). A tap added
+	// before the GitHub org was renamed (hadron-memory → amalitlab,
+	// 2026-12-19) is moved, not trusted: the note says how.
+	brewTapCask = "amalitlab/hadron-cli/hadron"
+	brewTap     = "amalitlab/hadron-cli"
+	brewTapOld  = "hadron-memory/hadron-cli"
 
 	lookupTimeout = 5 * time.Second
 	maxLookupBody = 1 << 20
@@ -49,7 +53,7 @@ const (
 
 // ReleaseAPIURL is GitHub's latest-release endpoint for this repository. A
 // variable only so tests can point the lookup at a fake server.
-var ReleaseAPIURL = "https://api.github.com/repos/hadron-memory/hadron-cli/releases/latest"
+var ReleaseAPIURL = "https://api.github.com/repos/amalitlab/hadron-cli/releases/latest"
 
 // ReleaseChannel is build.Channel's value in a release-pipeline build.
 const ReleaseChannel = "release"
@@ -155,7 +159,7 @@ path, the release pipeline's stamp, a go install's module checksum), never
 guessed from a version or a directory:
 
   Homebrew         brew upgrade --cask hadron
-  go install       go install github.com/hadron-memory/hadron-cli/cmd/hadron@latest
+  go install       go install github.com/amalitlab/hadron-cli/cmd/hadron@latest
   release archive  commands that download the archive and checksums.txt, stop
                    unless the checksum matches, then replace the binary at
                    its current path
@@ -379,7 +383,13 @@ func steps(method string, env Env, latest *string, exe string) optionDTO {
 	case MethodHomebrew:
 		opt.Commands = append(opt.Commands, "brew upgrade --cask hadron")
 		opt.Notes = append(opt.Notes,
-			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask)
+			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask,
+			"If brew tap lists "+brewTapOld+" (added before the org was renamed to amalitlab), move to the new tap once instead of upgrading, running these one at a time, in order (leave out brew trust on Homebrew older than 5.1.15, which has none). If one fails, nothing but the hadron binary is lost: fix the cause and go on from that command.\n"+
+				"  brew uninstall --cask hadron\n"+
+				"  brew untap "+brewTapOld+"\n"+
+				"  brew tap "+brewTap+"\n"+
+				"  brew trust --cask "+brewTapCask+"\n"+
+				"  brew install --cask "+brewTapCask)
 	case MethodGoInstall:
 		opt.Commands = append(opt.Commands, "go install "+goModule+"@latest")
 		opt.Notes = append(opt.Notes,

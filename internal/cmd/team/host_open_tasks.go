@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // OpenTasks answers whether any task assigned to the worker in the App is still

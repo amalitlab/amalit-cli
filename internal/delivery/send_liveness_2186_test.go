@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // #2186: two liveness lines of #2182 are pinned directly. Each fails when its

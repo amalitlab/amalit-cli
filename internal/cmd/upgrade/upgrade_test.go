@@ -19,8 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // cli#3434: `hadron upgrade` prints how to upgrade this installation. Every
@@ -79,7 +79,7 @@ func runJSON(t *testing.T, env Env) map[string]any {
 // Acceptance 1: each detection outcome prints its own steps, and only those.
 func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
 	brew := "brew upgrade --cask hadron"
-	gocmd := "go install github.com/hadron-memory/hadron-cli/cmd/hadron@latest"
+	gocmd := "go install github.com/amalitlab/hadron-cli/cmd/hadron@latest"
 	curl := `curl -fsSLO "$B/$F"`
 	// A go install from the module proxy records the module's checksum; it
 	// is told by that, wherever GOBIN is.
@@ -91,7 +91,8 @@ func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
 		want, not    []string
 	}{
 		{"homebrew", MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"),
-			[]string{brew, "brew trust --cask hadron-memory/hadron-cli/hadron"}, []string{gocmd, curl}},
+			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "If brew tap lists hadron-memory/hadron-cli", "leave out brew trust on Homebrew older than 5.1.15", "go on from that command", "\n  brew uninstall --cask hadron\n  brew untap hadron-memory/hadron-cli\n  brew tap amalitlab/hadron-cli\n  brew trust --cask amalitlab/hadron-cli/hadron\n  brew install --cask amalitlab/hadron-cli/hadron"},
+			[]string{gocmd, curl, "brew trust --cask hadron-memory"}},
 		{"go install", MethodGoInstall, goEnv, []string{gocmd, "cannot tell whether it is current"}, []string{brew, curl}},
 		{"release archive", MethodReleaseArchive, fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "0.67.0"),
 			[]string{curl, "  V=0.67.0", "F=hadron_${V}_linux_amd64.tar.gz", "sha256sum -c -", "install -m 755 hadron '/home/u/.local/bin/hadron'", "cosign"}, []string{brew, gocmd}},
@@ -138,7 +139,7 @@ func TestCannotTellListsEveryOptionAndPicksNone3434(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			out := run(t, env, false)
-			for _, w := range []string{"cannot be told", "brew upgrade --cask hadron", "go install github.com/hadron-memory/hadron-cli/cmd/hadron@latest", `curl -fsSLO "$B/$F"`} {
+			for _, w := range []string{"cannot be told", "brew upgrade --cask hadron", "go install github.com/amalitlab/hadron-cli/cmd/hadron@latest", `curl -fsSLO "$B/$F"`} {
 				if !strings.Contains(out, w) {
 					t.Errorf("missing %q:\n%s", w, out)
 				}
@@ -206,8 +207,8 @@ func TestCurrentReleaseSaysSoAndPrintsNoSteps3434(t *testing.T) {
 func TestFailedLookupStillPrintsTheSteps3434(t *testing.T) {
 	env := fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "")
 	out := run(t, env, false)
-	for _, w := range []string{"Latest:    unknown (could not reach GitHub)", "https://github.com/hadron-memory/hadron-cli/releases", `curl -fsSLO "$B/$F"`,
-		`V="${V:?set V to the release version from https://github.com/hadron-memory/hadron-cli/releases, for example 1.2.3}"`} {
+	for _, w := range []string{"Latest:    unknown (could not reach GitHub)", "https://github.com/amalitlab/hadron-cli/releases", `curl -fsSLO "$B/$F"`,
+		`V="${V:?set V to the release version from https://github.com/amalitlab/hadron-cli/releases, for example 1.2.3}"`} {
 		if !strings.Contains(out, w) {
 			t.Errorf("missing %q:\n%s", w, out)
 		}
@@ -248,7 +249,7 @@ func TestJSONShape3434(t *testing.T) {
 	}
 	if doc["currentVersion"] != "0.66.0" || doc["latestVersion"] != "0.67.0" || doc["os"] != "linux" || doc["arch"] != "amd64" ||
 		doc["method"] != MethodReleaseArchive || doc["executable"] != "/home/u/.local/bin/hadron" || doc["shell"] != "posix" ||
-		doc["latestUrl"] != "https://github.com/hadron-memory/hadron-cli/releases/tag/v0.67.0" {
+		doc["latestUrl"] != "https://github.com/amalitlab/hadron-cli/releases/tag/v0.67.0" {
 		t.Fatalf("values: %v", doc)
 	}
 	opts, _ := doc["options"].([]any)
@@ -557,5 +558,64 @@ func TestDrivePathExceptionIsWindowsOnly3660(t *testing.T) {
 		if err != nil || string(out) != tc.want {
 			t.Errorf("HADRON_PATH=%q resolved to %q (err %v), want %q", tc.in, out, err, tc.want)
 		}
+	}
+}
+
+// The release lookup, the printed links and the go install module all name
+// the amalitlab repository (org renamed from hadron-memory, 2026-12-19): the
+// lookup tests swap ReleaseAPIURL for a fake, so pin the real values here.
+func TestReleaseLocationsNameTheAmalitlabRepo(t *testing.T) {
+	for name, got := range map[string]string{
+		"ReleaseAPIURL": ReleaseAPIURL,
+		"releasesURL":   releasesURL,
+		"goModule":      goModule,
+		"modulePath":    modulePath,
+		"brewTapCask":   brewTapCask,
+	} {
+		want := map[string]string{
+			"ReleaseAPIURL": "https://api.github.com/repos/amalitlab/hadron-cli/releases/latest",
+			"releasesURL":   "https://github.com/amalitlab/hadron-cli/releases",
+			"goModule":      "github.com/amalitlab/hadron-cli/cmd/hadron",
+			"modulePath":    "github.com/amalitlab/hadron-cli",
+			"brewTapCask":   "amalitlab/hadron-cli/hadron",
+		}[name]
+		if got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
+
+// Moving a pre-rename tap: the old cask is uninstalled and the old tap removed
+// before any brew tap, because brew tap auto-updates every installed tap and
+// uninstall evaluates the installed tap's current cask file.
+func TestOldTapIsRemovedBeforeAnyTap(t *testing.T) {
+	opt := steps(MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"), nil, "")
+	var move string
+	for _, n := range opt.Notes {
+		if strings.Contains(n, "brew untap hadron-memory/hadron-cli") {
+			move = n
+		}
+	}
+	if move == "" {
+		t.Fatalf("no move note in %q", opt.Notes)
+	}
+	// Each command stands alone on its own line, so a pasted line carries no
+	// sentence punctuation into brew's arguments, and they come in this order.
+	want := []string{
+		"brew uninstall --cask hadron",
+		"brew untap hadron-memory/hadron-cli",
+		"brew tap amalitlab/hadron-cli",
+		"brew trust --cask amalitlab/hadron-cli/hadron",
+		"brew install --cask amalitlab/hadron-cli/hadron",
+	}
+	var got []string
+	for _, line := range strings.Split(move, "\n")[1:] {
+		got = append(got, strings.TrimSpace(line))
+	}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("move commands = %q, want exactly %q, one per line", got, want)
+	}
+	if strings.Contains(move, "&&") {
+		t.Errorf("the move commands must not be chained (old Homebrew has no brew trust): %q", move)
 	}
 }

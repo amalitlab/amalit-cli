@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/hostcred"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/hostcred"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 const (

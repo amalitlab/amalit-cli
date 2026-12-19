@@ -18,13 +18,13 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/filterreport"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/auth"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/filterreport"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // TestFindFilteredNoTerminalRowAgentTree2483 pins F9: the fallback row for a

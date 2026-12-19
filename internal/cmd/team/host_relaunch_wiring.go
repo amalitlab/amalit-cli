@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // wireRelaunch has no independent trigger or RPC. An explicitly typed Orca

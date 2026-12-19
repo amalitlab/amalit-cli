@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/orca"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	tp "github.com/hadron-memory/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/hadron-cli/internal/cmd/orca"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
 )
 
 // hadron-cli#6368: a worker's own reset refuses while a person is typing into its terminal. "A person is attached"

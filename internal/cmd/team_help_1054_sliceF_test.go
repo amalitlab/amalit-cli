@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 func sliceFFactory(t *testing.T) *cmdutil.Factory {

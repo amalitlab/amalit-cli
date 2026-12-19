@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/secretfile"
+	"github.com/amalitlab/hadron-cli/internal/secretfile"
 )
 
 // #1239 item 1: an explicit empty --label= is a usage error before the file is

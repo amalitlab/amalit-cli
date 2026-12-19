@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const propsObject1118 = `{"review":{"tier":"T1","seats":["blind","local"]},"complexity":3}`

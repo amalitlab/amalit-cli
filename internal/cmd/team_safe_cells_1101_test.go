@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
 )
 
 // These snapshots are captured from main 5face16e before the rendering change.

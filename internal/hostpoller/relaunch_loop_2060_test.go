@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 type loopSource2060 struct {

@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // hadron-cli#3237 (U3 of hadron-server#5210): on a host that runs from the platform, worktree.create goes

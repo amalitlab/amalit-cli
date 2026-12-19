@@ -17,10 +17,10 @@ builds:
         goarch: arm64
     ldflags:
       - -s -w
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Version={{.Version}}
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Commit={{.ShortCommit}}
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Date={{.Date}}
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Channel=release
+      - -X github.com/amalitlab/hadron-cli/internal/build.Version={{.Version}}
+      - -X github.com/amalitlab/hadron-cli/internal/build.Commit={{.ShortCommit}}
+      - -X github.com/amalitlab/hadron-cli/internal/build.Date={{.Date}}
+      - -X github.com/amalitlab/hadron-cli/internal/build.Channel=release
 
 archives:
   - formats: [tar.gz]
@@ -95,12 +95,12 @@ signs:
 
 homebrew_casks:
   - repository:
-      owner: hadron-memory
+      owner: amalitlab
       name: homebrew-hadron-cli
       token: '{{ .Env.HOMEBREW_TAP_TOKEN }}'
     homepage: https://hadronmemory.com
     description: CLI for the Hadron AI-memory platform
-    # The cask is pushed to hadron-memory/homebrew-hadron-cli on every release
+    # The cask is pushed to amalitlab/homebrew-hadron-cli on every release
     # via the HOMEBREW_TAP_TOKEN repo secret (a token with write access to that
     # repo;
     # the workflow's GITHUB_TOKEN can't push to a sibling repo). That secret

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/hadron-cli/internal/testplatform"
 )
 
 // cli#968: the host's collect sends an EXPLICIT first of 50 — today's effective

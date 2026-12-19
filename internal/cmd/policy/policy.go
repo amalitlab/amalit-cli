@@ -9,7 +9,7 @@ package policy
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 // NewCmdPolicy builds the `policy` command group.

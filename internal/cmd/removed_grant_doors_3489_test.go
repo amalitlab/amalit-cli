@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3489 (hadron-server#5446): the server removed the retired unsigned-grant doors, so the commands that called them are

@@ -3,7 +3,7 @@ package org
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 // NewCmdOrg builds the `hadron org` command group.

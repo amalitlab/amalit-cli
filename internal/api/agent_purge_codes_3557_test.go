@@ -3,7 +3,7 @@ package api
 import (
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3557: one pinned exit-code row per code hadron-server#5839 names for

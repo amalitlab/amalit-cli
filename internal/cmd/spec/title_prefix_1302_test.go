@@ -3,7 +3,7 @@ package spec
 import (
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // #1302 item 1: name composition and the new/edit copied-prefix guards read

@@ -4,7 +4,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // ResolveTextInput resolves a text field that may be supplied inline, from a

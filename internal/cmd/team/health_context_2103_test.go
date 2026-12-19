@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/contextsize"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/contextsize"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
 )
 
 // A numeric-only projection of a real orca1 claude-glm / glm-5.3 record.

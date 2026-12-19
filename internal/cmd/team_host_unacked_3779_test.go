@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 // cli#3779: `team host status` counts each worker's typed records by the kind

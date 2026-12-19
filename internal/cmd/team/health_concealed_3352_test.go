@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/contextsize"
+	"github.com/amalitlab/hadron-cli/internal/contextsize"
 )
 
 // hadron-cli#3352: the real server conceals a variable-coercion failure as

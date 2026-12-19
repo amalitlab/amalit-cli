@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3263: `hadron agent tasks lint <agent>` is a thin wrapper over hadron-server#5170's agentTaskLint read. The CLI

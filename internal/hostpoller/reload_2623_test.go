@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/hadron-cli/internal/testplatform"
 )
 
 // cli#2623: a running poller picks up a change to its configuration file. Each

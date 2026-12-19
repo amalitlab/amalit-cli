@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 // hadron-cli#3301 fix head (BLIND P2-3, P2-4 on C3): delivery is wired once on a platform host and follows the

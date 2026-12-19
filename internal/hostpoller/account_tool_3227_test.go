@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
 )
 
 func toolAccount3227(t *testing.T, body string) hostfacts.Entry {

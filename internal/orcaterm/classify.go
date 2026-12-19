@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // Observation is what one terminal's screen proves. The dark rule's

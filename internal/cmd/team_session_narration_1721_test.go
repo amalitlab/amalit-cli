@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const takeover1721 = "the old session is ended without a handoff from this command; any handoff it already saved is kept"

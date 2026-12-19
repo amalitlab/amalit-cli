@@ -3,8 +3,8 @@ package run
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/servedprompt"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmd/servedprompt"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 // NewCmdRun builds the `run` command group.

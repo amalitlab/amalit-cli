@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
 )
 
 // cli#3724: `agent clone` and `app install` embed the grant-report outcome in

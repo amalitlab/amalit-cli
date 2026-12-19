@@ -3,7 +3,7 @@ package connection
 import (
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // validScopeList is the closed set of connection-grant scopes (spec-042);

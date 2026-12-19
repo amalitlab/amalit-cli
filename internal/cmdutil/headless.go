@@ -7,7 +7,7 @@ import (
 	urnlib "github.com/hadron-memory/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // ResolveAppRef resolves the App a headless-run command targets: the explicit

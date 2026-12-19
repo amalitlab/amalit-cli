@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api"
 )
 
 var revisionProjections1199 = []string{"NodeLiveRevisionsContentChecked", "NodeLiveRevisionsApproved", "NodeLiveRevisionsStamped", "NodeLiveRevisions"}

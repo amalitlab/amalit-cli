@@ -44,8 +44,8 @@ var ungovernedFiles = map[string][]string{
 var authoringPkgs = []string{"spec", "coding"}
 
 const (
-	genPkgPath = "github.com/hadron-memory/hadron-cli/internal/api/gen"
-	apiPkgPath = "github.com/hadron-memory/hadron-cli/internal/api"
+	genPkgPath = "github.com/amalitlab/hadron-cli/internal/api/gen"
+	apiPkgPath = "github.com/amalitlab/hadron-cli/internal/api"
 )
 
 // A structural guard, because the fixture-keyed command tests cannot provide

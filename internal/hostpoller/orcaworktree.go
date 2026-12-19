@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // worktree.create on a host that runs from the platform (hadron-cli#3237, U3 of hadron-server#5210): the tree is

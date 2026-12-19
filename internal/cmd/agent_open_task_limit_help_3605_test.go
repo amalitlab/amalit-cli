@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
 )
 
 // hadron-cli#3605 (cor:agt:060:05): HELP/DOCUMENTATION WORDING ONLY. The

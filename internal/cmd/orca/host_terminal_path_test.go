@@ -2,7 +2,7 @@ package orca
 
 import (
 	"context"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 	"path/filepath"
 	"strings"
 	"testing"

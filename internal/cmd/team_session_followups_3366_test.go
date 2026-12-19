@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // hadron-cli#3366 (E1-E13) and #3372 (G1-G6): the deferred P3 follow-ups of #3358's and #3368's review seats, built

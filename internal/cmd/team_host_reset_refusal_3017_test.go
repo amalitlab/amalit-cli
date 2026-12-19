@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/hadron-cli/internal/testplatform"
 )
 
 // hadron-cli#3017: no host this CLI runs carries out worker.reset-context.

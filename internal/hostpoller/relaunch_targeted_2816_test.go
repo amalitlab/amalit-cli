@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 // hadron-cli#2816: C5's fresh reads about ONE worker — the guards under the

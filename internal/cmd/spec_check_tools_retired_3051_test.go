@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3051: `spec check-tools` skips RETIRED specs (the `superseded` tag, which every retirement

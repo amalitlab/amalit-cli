@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // detachedError is an error's public face with none of its chain: the redacted

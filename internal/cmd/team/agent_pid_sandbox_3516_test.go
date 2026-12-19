@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/hadron-cli/internal/testagentpid"
 )
 
 // cli#3516, acceptance 2 and 3: this package holds reset-context and its one

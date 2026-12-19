@@ -3,7 +3,7 @@ package cmdutil
 import (
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 	"github.com/spf13/cobra"
 )
 

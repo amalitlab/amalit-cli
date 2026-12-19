@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/lintwarn"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/lintwarn"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#2007: the CLI reads and shows the three lint pages the server serves

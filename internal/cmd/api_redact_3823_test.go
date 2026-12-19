@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/hadron-cli/internal/urlsec"
 )
 
 // cli#3823 (SEC F1 at a3a5083f, Peter's ruling 7698525793): `hadron api` ran

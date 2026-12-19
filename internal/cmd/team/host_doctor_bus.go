@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 // The two relaunch proofs a host's operator can get wrong in setup (cli#3783):

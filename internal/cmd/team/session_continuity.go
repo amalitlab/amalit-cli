@@ -5,7 +5,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // sessionStartContinuity is the stable JSON projection delivered at bind.

@@ -5,7 +5,7 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // cli#2774 (child of #1617, over hadron-server#3398): the instructed twins

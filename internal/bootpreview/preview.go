@@ -6,8 +6,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // Fields are additive public JSON keys. Null means unknown/withheld/refused,

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
 )
 
 // realTree3301 makes <tmp>/<repo>/<name> on disk and adds it as an Orca worktree of repoID, so EvalSymlinks

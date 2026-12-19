@@ -33,21 +33,42 @@ produce; nothing requires it. See
 ### Homebrew (macOS)
 
 ```sh
-brew tap hadron-memory/hadron-cli
-brew trust --cask hadron-memory/hadron-cli/hadron
+brew tap amalitlab/hadron-cli
+brew trust --cask amalitlab/hadron-cli/hadron
 brew install --cask hadron
 ```
 
+The GitHub org was renamed from `hadron-memory` to `amalitlab` on 2026-12-19,
+and the tap moved with it. If `brew tap` lists `hadron-memory/hadron-cli`, move
+to the new tap once:
+
+```sh
+brew uninstall --cask hadron
+brew untap hadron-memory/hadron-cli
+brew tap amalitlab/hadron-cli
+brew trust --cask amalitlab/hadron-cli/hadron    # leave out on Homebrew older than 5.1.15
+brew install --cask amalitlab/hadron-cli/hadron
+```
+
+Run them one at a time, in this order. If one fails, nothing but the `hadron`
+binary is lost: fix the cause and go on from that command. The old tap is
+removed before `brew tap` because `brew tap` first updates every tap you have,
+and `brew uninstall` reads the cask from the tap it was installed from: with
+the old tap gone first, neither reads from the old location again.
+
+Your configuration and sign-in are kept: they live in your home directory, not
+in the cask.
+
 Homebrew 7.0 and later refuses to load a cask from a non-official tap until you
 trust it with `brew trust`. If you tapped before that, your next `brew upgrade`
-stops with `Refusing to load cask hadron-memory/hadron-cli/hadron from untrusted
-tap`. Run the `brew trust` line above once, then upgrade again. Homebrew older
-than 5.1.15 has no `brew trust` command, so skip that line there.
+stops with `Refusing to load cask amalitlab/hadron-cli/hadron from untrusted
+tap`. Run the `brew trust` line above once, then upgrade again. Homebrew older than 5.1.15
+has no `brew trust` command, so skip that line there.
 
 ### Release archives (macOS, Linux, Windows)
 
 Download the archive for your platform from the
-[latest release](https://github.com/hadron-memory/hadron-cli/releases/latest),
+[latest release](https://github.com/amalitlab/hadron-cli/releases/latest),
 verify it, and put `hadron` on your PATH.
 
 `checksums.txt` is signed with [cosign](https://docs.sigstore.dev/) keyless, so
@@ -60,7 +81,7 @@ checksums in it. Download `checksums.txt` and `checksums.txt.sigstore.json`
 cosign verify-blob \
   --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(amalitlab/hadron-cli/\.github/workflows/release\.yml@refs/tags/v|hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v(0\.|1\.[0-5]\.))' \
   checksums.txt
 
 # 2. Only once that prints "Verified OK", check your archive against it.
@@ -72,6 +93,9 @@ The `--certificate-identity-regexp` pins the signer to the release workflow on a
 GitHub identity. Verifying the signature first is what makes the checksum
 meaningful: the manifest is co-hosted with the archives, so checking an archive
 against an unsigned `checksums.txt` only proves they agree with each other.
+The regexp names both org names: releases cut before the 2026-12-19 rename
+(v1.5.0 and earlier) are signed as `hadron-memory/hadron-cli`, later ones as
+`amalitlab/hadron-cli`. The old name is accepted only for those versions.
 
 On Windows, run the above from WSL or Git Bash, or use the native
 [`cosign.exe`](https://docs.sigstore.dev/system_config/installation/) with
@@ -82,8 +106,13 @@ Suggested commands: suggested commands are POSIX shell syntax; on Windows run th
 ### Go
 
 ```sh
-go install github.com/hadron-memory/hadron-cli/cmd/hadron@latest
+go install github.com/amalitlab/hadron-cli/cmd/hadron@latest
 ```
+
+The module path moved with the org rename. Releases before the rename declare
+`github.com/hadron-memory/hadron-cli`, so the `amalitlab` path resolves only
+from the first release cut after it; until then, `go install` fails with
+"module declares its path as …".
 
 (`go install` builds without the version stamp — `hadron version` reports `dev`.)
 
@@ -130,7 +159,7 @@ supports `--json` with stable field names.
 This repo is also a Claude Code plugin marketplace. In Claude Code:
 
 ```
-/plugin marketplace add hadron-memory/hadron-cli
+/plugin marketplace add amalitlab/hadron-cli
 /plugin install hadron-cli@hadron-cli
 ```
 
@@ -263,7 +292,7 @@ which runs [goreleaser](https://goreleaser.com) ([`.goreleaser.yaml`](.gorelease
   otherwise skipped and the release ships unsigned;
 - publish a GitHub Release with those assets and an auto-generated changelog;
 - push the Homebrew cask bump to
-  [homebrew-hadron-cli](https://github.com/hadron-memory/homebrew-hadron-cli),
+  [homebrew-hadron-cli](https://github.com/amalitlab/homebrew-hadron-cli),
   so `brew upgrade --cask hadron` picks it up.
 
 The cask push uses the `HOMEBREW_TAP_TOKEN` repo secret (a token with write
@@ -278,7 +307,7 @@ via [quill](https://github.com/anchore/quill), which runs on the Linux runner �
 no macOS runner needed. It's **gated on the signing secrets being present**, so
 releases keep working unsigned until they're configured. Until then the Homebrew
 cask strips the Gatekeeper quarantine flag on install; once notarized releases
-are verified, that strip is removed ([#158](https://github.com/hadron-memory/hadron-cli/issues/158)).
+are verified, that strip is removed ([#158](https://github.com/amalitlab/hadron-cli/issues/158)).
 
 To enable it, you set up **five repository secrets** — two from a signing
 certificate, three from a notary API key. One-time setup (an Apple Developer
@@ -355,7 +384,7 @@ starts failing when it lapses, so renew and re-export the `.p12` then. Windows
 codesigning (a separate EV-cert lift) is out of scope.
 
 Verify from the Actions run, the new
-[release](https://github.com/hadron-memory/hadron-cli/releases/latest), and the
+[release](https://github.com/amalitlab/hadron-cli/releases/latest), and the
 `goreleaserbot` cask commit in the tap.
 
 ## Architecture notes
@@ -379,10 +408,10 @@ Verify from the Actions run, the new
 
 The Hadron Claude Code slash commands — `/hadron:h-task`, `/hadron:h-search`,
 `/hadron:h-open-node` — live in their own marketplace,
-[`hadron-memory/hadron-plugins`](https://github.com/hadron-memory/hadron-plugins),
+[`amalitlab/hadron-plugins`](https://github.com/amalitlab/hadron-plugins),
 so they're available without the CLI:
 
 ```
-/plugin marketplace add hadron-memory/hadron-plugins
+/plugin marketplace add amalitlab/hadron-plugins
 /plugin install hadron@hadron
 ```

@@ -12,7 +12,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 const personalGrant2021 = `{"id":"g1","appId":"app-other","action":"node.read","values":{"node":"n1"},"holderKind":"USER","holderId":"u1","startsAt":null,"expiresAt":"2026-11-01T00:00:00Z","maxUses":2,"useCount":2,"reason":"Past terms","createdAt":"2026-10-01T00:00:00Z","activatedAt":"2026-10-02T00:00:00Z","revokedAt":null,"allows":false,"signatureStatus":{"state":"EARLIER","integrityProblems":0}}`

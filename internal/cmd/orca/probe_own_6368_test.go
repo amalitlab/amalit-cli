@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	tp "github.com/hadron-memory/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
 )
 
 // hadron-cli#6368: ReadWorkerInput is `orca terminal input <worker-id>` as a function: a busy screen with an empty

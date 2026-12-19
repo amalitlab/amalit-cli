@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/guardedpush"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/guardedpush"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // cli#3880: `team push` into a plan-mode session holds by name and sends no

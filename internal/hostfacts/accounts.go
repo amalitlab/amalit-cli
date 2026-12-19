@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
+	"github.com/amalitlab/hadron-cli/internal/config"
 	"go.yaml.in/yaml/v3"
 )
 

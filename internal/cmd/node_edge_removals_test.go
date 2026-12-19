@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // #1160 — `node edge-removals` reads the hard-delete edge audit trail

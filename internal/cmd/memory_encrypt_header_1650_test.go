@@ -14,8 +14,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 const encrypt1650OK = `{"data":{"encryptMemory":{"id":"m1","urn":"hrn:mem:acme.com:kb","name":"KB","isEncrypted":true}}}`

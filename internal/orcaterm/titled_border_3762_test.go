@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // cli#3762: Claude Code prints a session title inside the composer's top

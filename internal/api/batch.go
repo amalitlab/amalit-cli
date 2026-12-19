@@ -3,7 +3,7 @@ package api
 import (
 	"fmt"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // NodeBatchCap mirrors hadron-server's BATCH_READ_MAX_NODES (cor:api:040): a

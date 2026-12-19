@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/pkg/intakecontract"
+	"github.com/amalitlab/hadron-cli/pkg/intakecontract"
 )
 
 // adapter writes an executable POSIX shell script and returns a Runner on it.

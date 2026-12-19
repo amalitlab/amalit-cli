@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd"
+	"github.com/amalitlab/hadron-cli/internal/cmd"
 )
 
 func main() {

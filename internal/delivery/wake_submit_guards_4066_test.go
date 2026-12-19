@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // inPlanMode is the captured plan-mode screen holding our wake line in its composer.

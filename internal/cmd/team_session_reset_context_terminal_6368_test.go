@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	tp "github.com/hadron-memory/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
 )
 
 // hadron-cli#6368: a host-run worker's own `session reset-context` reads its prompt box first and refuses while a

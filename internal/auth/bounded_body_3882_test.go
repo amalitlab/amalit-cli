@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const fault3882 = `{"error":"server_error","request_id":"4f0e1c2a-8b3d-4a6e-9c1f-2d3e4f5a6b7c"}`

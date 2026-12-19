@@ -3,9 +3,9 @@ VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo d
 COMMIT     ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE       ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS    := -s -w \
-  -X github.com/hadron-memory/hadron-cli/internal/build.Version=$(VERSION) \
-  -X github.com/hadron-memory/hadron-cli/internal/build.Commit=$(COMMIT) \
-  -X github.com/hadron-memory/hadron-cli/internal/build.Date=$(DATE)
+  -X github.com/amalitlab/hadron-cli/internal/build.Version=$(VERSION) \
+  -X github.com/amalitlab/hadron-cli/internal/build.Commit=$(COMMIT) \
+  -X github.com/amalitlab/hadron-cli/internal/build.Date=$(DATE)
 
 # Sibling checkout of hadron-server, used to refresh the schema snapshot.
 # QUOTED at every use (@copilot): it is user-overridable, and an unquoted path
