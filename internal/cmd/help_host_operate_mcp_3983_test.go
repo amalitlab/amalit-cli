@@ -14,8 +14,8 @@ func TestHostOperateHelpSaysMCPAccessEnds3983(t *testing.T) {
 		verb string
 		want []string
 	}{
-		{"grant", []string{"A key granted host:operate can no longer use MCP tools, also after a revoke", "use a separate App key for a host", "HOST_KEY_MCP_REFUSED"}},
-		{"revoke", []string{"Revoking host:operate does not bring MCP access back", "frees the key to be granted it for another host"}},
+		{"grant", []string{"A key that was ever granted host:operate can no longer use MCP tools, also after a revoke", "use a separate App key for MCP", "Every MCP tool call such a key makes is refused HOST_KEY_MCP_REFUSED"}},
+		{"revoke", []string{"Revoking host:operate does not bring MCP access back", "a key that was ever granted it can no longer use MCP tools", "frees the key to be granted it for another host"}},
 	} {
 		help := flatHelp1053S2(t, "app", "key", "scope", c.verb)
 		for _, want := range c.want {
@@ -24,8 +24,17 @@ func TestHostOperateHelpSaysMCPAccessEnds3983(t *testing.T) {
 			}
 		}
 	}
-	const agent = "a key ever granted host:operate can no longer use MCP tools (HOST_KEY_MCP_REFUSED), also after a revoke: use a separate App key for a host"
+	const agent = "a key that was ever granted host:operate can no longer use MCP tools (HOST_KEY_MCP_REFUSED), also after a revoke: use a separate App key for MCP"
 	if !strings.Contains(agentic.Doc(), agent) {
 		t.Errorf("agentic-usage lacks %q", agent)
+	}
+}
+
+// hadron-cli#4037 item 2: the revoke page's own sentence is pinned in the
+// source, so removing it from key.go cannot pass on the grant page's wording.
+func TestHostOperateRevokeHelpPinsEverGranted4037(t *testing.T) {
+	help := flatHelp1053S2(t, "app", "key", "scope", "revoke")
+	if !strings.Contains(help, "a key that was ever granted it can no longer use MCP tools") {
+		t.Errorf("revoke help lacks the ever-granted sentence:\n%s", help)
 	}
 }

@@ -70,8 +70,8 @@ func TestUsage1895TooOldKeepsPrefixAndServerMessage(t *testing.T) {
 				t.Fatalf("want exit 1, got %v (%d)", err, exitOf(err))
 			}
 			// The documented join, exactly: prefix + " (server said: " + the
-			// server's error + ")" (#1901 BLIND P3-6).
-			want := c.prefix + " (server said: " + gqlerror.List{{Message: server}}.Error() + ")"
+			// server's message + ")" (#1901 BLIND P3-6, cli#4105).
+			want := c.prefix + " (server said: " + server + ")"
 			if err.Error() != want {
 				t.Fatalf("too-old text:\n got %q\nwant %q", err.Error(), want)
 			}
@@ -182,6 +182,59 @@ func TestUsage1895NonTooOldIsExactlyMapError(t *testing.T) {
 				want := api.MapError(list)
 				if got == nil || exitOf(got) != exitOf(want) || got.Error() != want.Error() {
 					t.Fatalf("not api.MapError:\n got %d %q\nwant %d %q", exitOf(got), got, exitOf(want), want)
+				}
+			})
+		}
+	}
+}
+
+// cli#4105: a real older server answers HTTP 400. The refusal quotes its
+// message once, cleaned, never the raw response body; exit 1, text and --json.
+func TestUsage4105TooOld400QuotesTheMessageOnly(t *testing.T) {
+	for _, c := range []struct{ cmd, field, prefix string }{
+		{"accounts", "accountUsageAccounts", accountsTooOld1895},
+		{"project", "accountUsageProjection", projectionTooOld1895},
+	} {
+		for _, format := range []string{"text", "json"} {
+			t.Run(c.cmd+"/"+format, func(t *testing.T) {
+				msg := `Cannot query field "` + c.field + `" on type "Query".`
+				body, err := json.Marshal(map[string]any{"errors": []map[string]any{{
+					"message":    msg + " \x1b[31mred\r\nsecond",
+					"extensions": map[string]any{"code": "GRAPHQL_VALIDATION_FAILED", "stacktrace": []string{"at x"}},
+				}}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write(body)
+				}))
+				t.Cleanup(srv.Close)
+				writeTeamBinding(t)
+				setTeamBindingServer(t, srv.URL)
+				f, out := testFactory(t)
+				root := NewRootCmd(f)
+				argv := []string{"--server", srv.URL, "team", "usage", c.cmd}
+				if c.cmd == "project" {
+					argv = append(argv, "--account", "team-rupali")
+				}
+				if format == "json" {
+					argv = append(argv, "--json")
+				}
+				root.SetArgs(argv)
+				err = root.Execute()
+				if err == nil || exitOf(err) != exitcode.Error || out.String() != "" {
+					t.Fatalf("want exit 1 and no output, got %q %v", out.String(), err)
+				}
+				got := err.Error()
+				if !strings.HasPrefix(got, c.prefix+" (server said: "+msg) || strings.Count(got, "server said") != 1 {
+					t.Fatalf("want the server's message once: %q", got)
+				}
+				for _, raw := range []string{"stacktrace", "extensions", "400", "\x1b", "\r", "\n"} {
+					if strings.Contains(got, raw) {
+						t.Fatalf("%q in the message: %q", raw, got)
+					}
 				}
 			})
 		}
