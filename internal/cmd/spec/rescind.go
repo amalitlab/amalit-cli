@@ -143,7 +143,7 @@ and revision.`,
 				return err
 			}
 
-			// The claim is the operator's --authored-with pair (cli#2018), nil without it.
+			// The claim the caller stated (cli#2018, cli#3749), nil without one.
 			in := &gen.RetireSpecInput{
 				AuthoredWith: cmdutil.AuthoredWith(cmd.Context()),
 				Ref:          node.Id, Form: gen.RetireSpecFormRescind, Withdrawn: &withdrawn,
