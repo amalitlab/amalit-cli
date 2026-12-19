@@ -52862,6 +52862,13 @@ func (v *CreateMemoryShareCreateMemoryShareCreateMemorySharePayload) GetMemorySh
 // paired-with-Mentor-B Memory, each with its own MemoryShare).
 type CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare struct {
 	Role MemoryShareRole `json:"role"`
+	// #6561 (hrn:node:hadronmemory.com:specs:cor:dmo:060:08): when the share ends, or null when it never does. From this instant
+	// the grantee reads and writes nothing through it, on every surface, judged at read time on the database clock. The row stays:
+	// the owner still lists it (see ended), and may renew it with a new end time, clear it, or delete the share.
+	EndsAt *string `json:"endsAt"`
+	// #6561: true once endsAt has passed on the database clock, so the owner's list can mark the share as ended. Only the owner
+	// reads a share that has ended: the grantee's Memory.myShare is null from then on, as after a revoke.
+	Ended bool `json:"ended"`
 	// The User who was granted access.
 	Grantee *CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShareGranteeUser `json:"grantee"`
 }
@@ -52869,6 +52876,16 @@ type CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare struc
 // GetRole returns CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare.Role, and is useful for accessing the field via an interface.
 func (v *CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare) GetRole() MemoryShareRole {
 	return v.Role
+}
+
+// GetEndsAt returns CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare.EndsAt, and is useful for accessing the field via an interface.
+func (v *CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare) GetEndsAt() *string {
+	return v.EndsAt
+}
+
+// GetEnded returns CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare.Ended, and is useful for accessing the field via an interface.
+func (v *CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare) GetEnded() bool {
+	return v.Ended
 }
 
 // GetGrantee returns CreateMemoryShareCreateMemoryShareCreateMemorySharePayloadMemoryShare.Grantee, and is useful for accessing the field via an interface.
@@ -82352,6 +82369,13 @@ func (v *MemorySharesMemory) GetShares() []*MemorySharesMemorySharesMemoryShare 
 type MemorySharesMemorySharesMemoryShare struct {
 	Role      MemoryShareRole `json:"role"`
 	CreatedAt string          `json:"createdAt"`
+	// #6561 (hrn:node:hadronmemory.com:specs:cor:dmo:060:08): when the share ends, or null when it never does. From this instant
+	// the grantee reads and writes nothing through it, on every surface, judged at read time on the database clock. The row stays:
+	// the owner still lists it (see ended), and may renew it with a new end time, clear it, or delete the share.
+	EndsAt *string `json:"endsAt"`
+	// #6561: true once endsAt has passed on the database clock, so the owner's list can mark the share as ended. Only the owner
+	// reads a share that has ended: the grantee's Memory.myShare is null from then on, as after a revoke.
+	Ended bool `json:"ended"`
 	// The User who was granted access.
 	Grantee *MemorySharesMemorySharesMemoryShareGranteeUser `json:"grantee"`
 }
@@ -82361,6 +82385,12 @@ func (v *MemorySharesMemorySharesMemoryShare) GetRole() MemoryShareRole { return
 
 // GetCreatedAt returns MemorySharesMemorySharesMemoryShare.CreatedAt, and is useful for accessing the field via an interface.
 func (v *MemorySharesMemorySharesMemoryShare) GetCreatedAt() string { return v.CreatedAt }
+
+// GetEndsAt returns MemorySharesMemorySharesMemoryShare.EndsAt, and is useful for accessing the field via an interface.
+func (v *MemorySharesMemorySharesMemoryShare) GetEndsAt() *string { return v.EndsAt }
+
+// GetEnded returns MemorySharesMemorySharesMemoryShare.Ended, and is useful for accessing the field via an interface.
+func (v *MemorySharesMemorySharesMemoryShare) GetEnded() bool { return v.Ended }
 
 // GetGrantee returns MemorySharesMemorySharesMemoryShare.Grantee, and is useful for accessing the field via an interface.
 func (v *MemorySharesMemorySharesMemoryShare) GetGrantee() *MemorySharesMemorySharesMemoryShareGranteeUser {
@@ -142779,6 +142809,13 @@ func (v *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayload)
 // paired-with-Mentor-B Memory, each with its own MemoryShare).
 type UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare struct {
 	Role MemoryShareRole `json:"role"`
+	// #6561 (hrn:node:hadronmemory.com:specs:cor:dmo:060:08): when the share ends, or null when it never does. From this instant
+	// the grantee reads and writes nothing through it, on every surface, judged at read time on the database clock. The row stays:
+	// the owner still lists it (see ended), and may renew it with a new end time, clear it, or delete the share.
+	EndsAt *string `json:"endsAt"`
+	// #6561: true once endsAt has passed on the database clock, so the owner's list can mark the share as ended. Only the owner
+	// reads a share that has ended: the grantee's Memory.myShare is null from then on, as after a revoke.
+	Ended bool `json:"ended"`
 	// The User who was granted access.
 	Grantee *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShareGranteeUser `json:"grantee"`
 }
@@ -142786,6 +142823,16 @@ type UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemor
 // GetRole returns UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare.Role, and is useful for accessing the field via an interface.
 func (v *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare) GetRole() MemoryShareRole {
 	return v.Role
+}
+
+// GetEndsAt returns UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare.EndsAt, and is useful for accessing the field via an interface.
+func (v *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare) GetEndsAt() *string {
+	return v.EndsAt
+}
+
+// GetEnded returns UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare.Ended, and is useful for accessing the field via an interface.
+func (v *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare) GetEnded() bool {
+	return v.Ended
 }
 
 // GetGrantee returns UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadMemoryShare.Grantee, and is useful for accessing the field via an interface.
@@ -158399,6 +158446,7 @@ type __CreateMemoryShareInput struct {
 	MemoryRef  string          `json:"memoryRef"`
 	GranteeRef string          `json:"granteeRef"`
 	Role       MemoryShareRole `json:"role"`
+	EndsAt     json.RawMessage `json:"endsAt,omitempty"`
 }
 
 // GetMemoryRef returns __CreateMemoryShareInput.MemoryRef, and is useful for accessing the field via an interface.
@@ -158409,6 +158457,9 @@ func (v *__CreateMemoryShareInput) GetGranteeRef() string { return v.GranteeRef 
 
 // GetRole returns __CreateMemoryShareInput.Role, and is useful for accessing the field via an interface.
 func (v *__CreateMemoryShareInput) GetRole() MemoryShareRole { return v.Role }
+
+// GetEndsAt returns __CreateMemoryShareInput.EndsAt, and is useful for accessing the field via an interface.
+func (v *__CreateMemoryShareInput) GetEndsAt() json.RawMessage { return v.EndsAt }
 
 // __CreateMemorySubscriptionInput is used internally by genqlient
 type __CreateMemorySubscriptionInput struct {
@@ -168021,6 +168072,7 @@ type __UpdateMemoryShareRoleInput struct {
 	MemoryRef  string          `json:"memoryRef"`
 	GranteeRef string          `json:"granteeRef"`
 	Role       MemoryShareRole `json:"role"`
+	EndsAt     json.RawMessage `json:"endsAt,omitempty"`
 }
 
 // GetMemoryRef returns __UpdateMemoryShareRoleInput.MemoryRef, and is useful for accessing the field via an interface.
@@ -168031,6 +168083,9 @@ func (v *__UpdateMemoryShareRoleInput) GetGranteeRef() string { return v.Grantee
 
 // GetRole returns __UpdateMemoryShareRoleInput.Role, and is useful for accessing the field via an interface.
 func (v *__UpdateMemoryShareRoleInput) GetRole() MemoryShareRole { return v.Role }
+
+// GetEndsAt returns __UpdateMemoryShareRoleInput.EndsAt, and is useful for accessing the field via an interface.
+func (v *__UpdateMemoryShareRoleInput) GetEndsAt() json.RawMessage { return v.EndsAt }
 
 // __UpdateMemorySubscriptionInput is used internally by genqlient
 type __UpdateMemorySubscriptionInput struct {
@@ -189005,10 +189060,12 @@ func CreateMemoryInApp(
 
 // The mutation executed by CreateMemoryShare.
 const CreateMemoryShare_Operation = `
-mutation CreateMemoryShare ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!) {
-	createMemoryShare(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role) {
+mutation CreateMemoryShare ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!, $endsAt: DateTime) {
+	createMemoryShare(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role, endsAt: $endsAt) {
 		memoryShare {
 			role
+			endsAt
+			ended
 			grantee {
 				... MemUserFields
 			}
@@ -189023,6 +189080,9 @@ fragment MemUserFields on User {
 }
 `
 
+// cli#3996 (server#6561): endsAt is three-state on the wire — omitted keeps the
+// end time, null clears it, a string sets it — so it is bound to raw JSON with
+// omitempty: a nil value drops the key, `null` is sent as written.
 // #769/#304: granteeRef is server-resolved (id / email / handle / hrn:user URN),
 // but the share commands resolve --grantee client-side first
 // (cmdutil.ResolveUserID) and send the user id. #4137: memoryRef (an id or URN) replaced memoryId,
@@ -189033,6 +189093,7 @@ func CreateMemoryShare(
 	memoryRef string,
 	granteeRef string,
 	role MemoryShareRole,
+	endsAt json.RawMessage,
 ) (data_ *CreateMemoryShareResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "CreateMemoryShare",
@@ -189041,6 +189102,7 @@ func CreateMemoryShare(
 			MemoryRef:  memoryRef,
 			GranteeRef: granteeRef,
 			Role:       role,
+			EndsAt:     endsAt,
 		},
 	}
 
@@ -202029,6 +202091,8 @@ query MemoryShares ($ref: ID!) {
 		shares {
 			role
 			createdAt
+			endsAt
+			ended
 			grantee {
 				... MemUserFields
 			}
@@ -224021,10 +224085,12 @@ func UpdateMemoryMemberRole(
 
 // The mutation executed by UpdateMemoryShareRole.
 const UpdateMemoryShareRole_Operation = `
-mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!) {
-	updateMemoryShareRole(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role) {
+mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!, $endsAt: DateTime) {
+	updateMemoryShareRole(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role, endsAt: $endsAt) {
 		memoryShare {
 			role
+			endsAt
+			ended
 			grantee {
 				... MemUserFields
 			}
@@ -224045,6 +224111,7 @@ func UpdateMemoryShareRole(
 	memoryRef string,
 	granteeRef string,
 	role MemoryShareRole,
+	endsAt json.RawMessage,
 ) (data_ *UpdateMemoryShareRoleResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "UpdateMemoryShareRole",
@@ -224053,6 +224120,7 @@ func UpdateMemoryShareRole(
 			MemoryRef:  memoryRef,
 			GranteeRef: granteeRef,
 			Role:       role,
+			EndsAt:     endsAt,
 		},
 	}
 
