@@ -90,14 +90,18 @@ func pendingText(what, after, id, link string) string {
 	fmt.Fprintf(&b, "request id: %s\n", output.SafeCell(id))
 	switch {
 	case strings.TrimSpace(link) == "":
-		b.WriteString("link: none was returned, so this request cannot be completed from here\n")
-		return strings.TrimSuffix(b.String(), "\n")
+		// A request with no link is the server's defect, not something the person can finish: nothing will happen, so
+		// say so and never build the page's address from the id (the address is the server's, in ceremonyUrl only).
+		b.WriteString("link: none was returned, so nothing will happen on this request and it cannot be completed from here\n")
+		b.WriteString("It expires on its own; run the command again, or report it if it keeps happening.")
+		return b.String()
 	case UnsafeForTerminal(link):
-		b.WriteString("link: contains control or format characters and is not printed as text; use --json to read it exactly\n")
+		b.WriteString("link: contains control or format characters and is not printed as text\n")
+		b.WriteString("Read the link with --json, open it in a browser and approve it with your own passkey; hadron never completes it. ")
 	default:
 		fmt.Fprintf(&b, "link: %s\n", link)
+		b.WriteString("Open the link in a browser and approve it with your own passkey; hadron never completes it. ")
 	}
-	b.WriteString("Open the link in a browser and approve it with your passkey; hadron never completes it. ")
 	if after != "" {
 		b.WriteString(after)
 		b.WriteString(" ")

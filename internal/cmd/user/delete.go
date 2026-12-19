@@ -54,8 +54,7 @@ After deleting your own account, your stored sign-in no longer works: run
 hadron auth logout to clear it. --json prints {"deleted": true, "user": <the
 --user you named, or null for your own account>}.
 
-Where the server asks for a passkey confirmation (production does), nothing is
-deleted in the call: the command prints a link and says it is pending, reports
+Where the server's passkey confirmation is on, nothing is deleted in the call: the command prints a link and says it is pending, reports
 no deletion and exits 5. Open the link and approve with your passkey; hadron
 never completes it. With no passkey registered it says to register one first
 (exit 8); a worker session, an App key, a run or an impersonation cannot
