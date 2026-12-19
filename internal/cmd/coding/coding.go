@@ -356,13 +356,13 @@ func scanPrefix(ctx context.Context, client graphql.Client, mem codingMemory, lo
 	const pageSize = 200
 	var all []*api.ListNode
 	pfx := locPrefix
-	err := api.PageNodes(pageSize, func(limit, offset int) ([]*api.ListNode, error) {
+	err := api.PageNodes(pageSize, func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		page, err := api.FindNodes(ctx, client, nil, nil,
 			&gen.NodeFilter{MemoryRefs: []string{mem.Ref}, LocPrefix: &pfx}, nil, nil, &limit, &offset)
 		if err != nil {
-			return nil, api.MapError(err)
+			return nil, nil, api.MapError(err)
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	}, func(n *api.ListNode) bool {
 		all = append(all, n)
 		return true

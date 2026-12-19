@@ -1,0 +1,259 @@
+package team
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/Khan/genqlient/graphql"
+	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/hadron-memory/hadron-cli/internal/output"
+)
+
+// cli#3695 (hadron-server#6159 / #6241, cor:agt:080:24, cor:acl:140:02): the
+// named App grants WORKERS_STAFF and APP_MEMBERS moved to signed Grants of the
+// actions workers.staff and app.members, which a worker or an Agent may hold.
+// An AppGrant of either name allows nothing since #6241, and the server is to
+// drop both names from AppGrantName once the clients have moved, so `team grant
+// add` never sends them to grantApp. `rm` still revokes a pre-fold AppGrant row
+// of the name, reported as the AppGrant it is, never as a Grant.
+// TICKER_SUBSCRIBE_WORKERS stays on grantApp / revokeAppGrant (Q3).
+var foldedAppGrantActions = map[gen.AppGrantName]string{
+	gen.AppGrantNameWorkersStaff: "workers.staff",
+	gen.AppGrantNameAppMembers:   "app.members",
+}
+
+// foldedGrantPage is the appGrants page size the rm scan asks for: the
+// server's own ceiling, so an App with many grants takes few reads.
+const foldedGrantPage = 200
+
+// unrevocableGrantStates are the states revokeGrant leaves as they are: an
+// ended grant keeps its first end, and an EXPIRED or SPENT one is not stamped
+// either (hadron-server lib/grants/manage.ts endGrant, #4173, cor:acl:140:03).
+// None of them allows anything, so rm sends no revoke for them; only PENDING
+// and ACTIVE grants are revoked.
+var unrevocableGrantStates = map[gen.GrantState]bool{
+	gen.GrantStateRevoked:    true,
+	gen.GrantStateWithdrawn:  true,
+	gen.GrantStateHolderGone: true,
+	gen.GrantStateExpired:    true,
+	gen.GrantStateSpent:      true,
+}
+
+// foldedRevokeDTO is rm's --json for a folded name: every Grant it revoked, and
+// the pre-fold AppGrant row it revoked, or null when there was none.
+type foldedRevokeDTO struct {
+	Grants   []managerGrantDTO `json:"grants"`
+	AppGrant *appGrantDTO      `json:"appGrant"`
+}
+
+func foldedHolderKind(holder string) gen.GrantHolderKind {
+	if holder == "agent" {
+		return gen.GrantHolderKindAgent
+	}
+	return gen.GrantHolderKindWorker
+}
+
+// foldedHolderID resolves the holder ref to the id createGrant and appGrants
+// carry: a worker by id, URN or name in the App, an Agent by id or URN.
+func foldedHolderID(ctx context.Context, client graphql.Client, appRef, holder, ref string) (string, error) {
+	if holder != "agent" {
+		return resolveWorkerID(ctx, client, appRef, ref)
+	}
+	resp, err := gen.TeamGrantHolderAgent(ctx, client, strings.TrimSpace(ref))
+	if err != nil {
+		if api.HasErrorCode(err, "AGENT_NOT_FOUND") || api.HasErrorCode(err, "NOT_FOUND") {
+			return "", exitcode.Newf(exitcode.NotFound, "no agent has that ref (the ref given is not shown)")
+		}
+		return "", api.MapError(err)
+	}
+	if resp == nil || resp.Agent == nil || resp.Agent.Id == "" {
+		return "", exitcode.Newf(exitcode.NotFound, "no agent has that ref (the ref given is not shown)")
+	}
+	return resp.Agent.Id, nil
+}
+
+// addFoldedGrant creates the pending Grant of the folded name's action. It goes
+// as the signed-in person naming the App (createGrant is not an authored write,
+// so no worker session rides it): a person who manages the App gives it, and it
+// allows nothing until a person signs it (cor:acl:140:04, :07).
+func addFoldedGrant(ctx context.Context, f *cmdutil.Factory, client graphql.Client, appRef, holder, holderRef, reason string, name gen.AppGrantName) error {
+	id, err := foldedHolderID(ctx, client, appRef, holder, holderRef)
+	if err != nil {
+		return err
+	}
+	app := appRef
+	in := gen.CreateGrantInput{Action: foldedAppGrantActions[name], Values: json.RawMessage(`{}`), HolderKind: foldedHolderKind(holder), HolderRef: id, Reason: strings.TrimSpace(reason), AppRef: &app}
+	resp, err := gen.TeamCreateGrant(ctx, client, &in)
+	if err != nil {
+		return cmdutil.MapGrantSigningError(err)
+	}
+	if resp == nil || resp.CreateGrant == nil {
+		return exitcode.Newf(exitcode.Error, "server returned no grant result")
+	}
+	dto := managerGrantFrom(&resp.CreateGrant.GrantManagerFields)
+	if !f.JSON {
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "created a pending %s grant; it allows nothing until a person signs it; next: hadron team grant request-signature %s\n", output.SafeCell(dto.Action), output.SafeCell(dto.ID))
+	}
+	return writeManagerGrant(f, dto)
+}
+
+// liveFoldedGrants pages the App's grants to exhaustion (cli#23: one page is
+// never the whole list) and keeps the holder's pending and active grants of action.
+func liveFoldedGrants(ctx context.Context, client graphql.Client, appRef, action string, kind gen.GrantHolderKind, holderID string) ([]string, error) {
+	var ids []string
+	for offset := 0; ; {
+		resp, err := gen.TeamAppGrants(ctx, client, appRef, foldedGrantPage, offset)
+		if err != nil {
+			return nil, api.MapError(err)
+		}
+		if resp == nil || resp.AppGrants == nil {
+			return nil, exitcode.Newf(exitcode.Error, "server returned no grants page")
+		}
+		for _, g := range resp.AppGrants.Items {
+			if g != nil && g.Action == action && g.HolderKind == kind && g.HolderId == holderID && !unrevocableGrantStates[g.State] {
+				ids = append(ids, g.Id)
+			}
+		}
+		offset += len(resp.AppGrants.Items)
+		if len(resp.AppGrants.Items) == 0 || offset >= resp.AppGrants.Total {
+			return ids, nil
+		}
+	}
+}
+
+// revokePreFoldRow revokes a worker's pre-fold AppGrant row of a folded name,
+// through an operation whose document names the value as a literal.
+//
+// TODO(hadron-server#6159): delete this step, its four operations and
+// preFoldGone once the server has dropped WORKERS_STAFF and APP_MEMBERS from
+// AppGrantName; from then on every call is refused statically and tolerated.
+func revokePreFoldRow(ctx context.Context, client graphql.Client, appRef, workerID string, name gen.AppGrantName, claim *gen.ActInstructionInput) (*gen.TeamAppGrantFields, error) {
+	switch {
+	case name == gen.AppGrantNameWorkersStaff && claim == nil:
+		r, err := gen.TeamPreFoldGrantRmWorkersStaff(ctx, client, appRef, workerID)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	case name == gen.AppGrantNameWorkersStaff:
+		r, err := gen.TeamPreFoldGrantRmWorkersStaffInstructed(ctx, client, appRef, workerID, claim)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	case name == gen.AppGrantNameAppMembers && claim == nil:
+		r, err := gen.TeamPreFoldGrantRmAppMembers(ctx, client, appRef, workerID)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	case name == gen.AppGrantNameAppMembers:
+		r, err := gen.TeamPreFoldGrantRmAppMembersInstructed(ctx, client, appRef, workerID, claim)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	default:
+		return nil, exitcode.Newf(exitcode.Error, "internal: no pre-fold revoke for this grant name")
+	}
+}
+
+// preFoldGone reports a pre-fold revoke answer that means there is no such row
+// to revoke, and nothing else: every error must be one of the two (a mixed
+// answer is a real refusal, cli#3741). APP_GRANT_NOT_FOUND from the resolver
+// itself (hadron-server resolvers.ticker.ts changeGrant) means no live row. A
+// static validation refusal of the name's literal means the server's
+// AppGrantName no longer has it (#6159), so it can hold no such row. The
+// concealed BAD_USER_INPUT is never read as either: it covers unrelated input
+// too (findings:new-enum-variable-coercion-hides-schema-skew).
+func preFoldGone(err error, name gen.AppGrantName) bool {
+	return api.OnlyErrorCodesAtField(err, "revokeAppGrant", "APP_GRANT_NOT_FOUND") || api.IsGraphQLValidationOnlyFor(err, string(name))
+}
+
+// rmFoldedGrant revokes every pending or active Grant of the folded name's action that
+// the holder has in the App, then, for a worker, a pre-fold AppGrant row of the
+// name. The App's grants are read as the person (a worker session reads an
+// empty page); the revocations carry the instruction when one was given.
+func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.Client, writeCtx context.Context, appRef, holder, holderRef string, name gen.AppGrantName, claim *gen.ActInstructionInput) error {
+	id, err := foldedHolderID(readCtx, client, appRef, holder, holderRef)
+	if err != nil {
+		return err
+	}
+	ids, err := liveFoldedGrants(readCtx, client, appRef, foldedAppGrantActions[name], foldedHolderKind(holder), id)
+	if err != nil {
+		return err
+	}
+	dto := foldedRevokeDTO{Grants: []managerGrantDTO{}}
+	failAfter := func(err error) error {
+		if len(dto.Grants) > 0 {
+			revoked := make([]string, 0, len(dto.Grants))
+			for _, g := range dto.Grants {
+				revoked = append(revoked, output.SafeCell(g.ID))
+			}
+			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: revoked before the failure: %s\n", strings.Join(revoked, ", "))
+		}
+		return err
+	}
+	for _, gid := range ids {
+		var g *gen.GrantManagerFields
+		if claim == nil {
+			resp, e := gen.TeamRevokeGrant(writeCtx, client, gid)
+			if e != nil {
+				return failAfter(api.MapError(e))
+			}
+			if resp != nil && resp.RevokeGrant != nil {
+				g = &resp.RevokeGrant.GrantManagerFields
+			}
+		} else {
+			resp, e := gen.TeamRevokeGrantInstructed(writeCtx, client, gid, claim)
+			if e != nil {
+				return failAfter(api.MapError(e))
+			}
+			if resp != nil && resp.RevokeGrant != nil {
+				g = &resp.RevokeGrant.GrantManagerFields
+			}
+		}
+		if g == nil {
+			return failAfter(exitcode.Newf(exitcode.Error, "server returned no grant result"))
+		}
+		// The grant may have ended (expired, been spent, revoked by someone
+		// else) between the read and this call; the server then returns it as
+		// it is. Only a grant that comes back REVOKED counts as revoked here.
+		if g.State != gen.GrantStateRevoked {
+			continue
+		}
+		dto.Grants = append(dto.Grants, managerGrantFrom(g))
+	}
+	if holder != "agent" {
+		g, e := revokePreFoldRow(writeCtx, client, appRef, id, name, claim)
+		switch {
+		case e != nil && !preFoldGone(e, name):
+			return failAfter(api.MapError(e))
+		case e == nil && g != nil && g.App != nil && g.Worker != nil:
+			dto.AppGrant = &appGrantDTO{ID: g.Id, AppID: g.App.Id, WorkerID: g.Worker.Id, Name: string(g.Name), GrantedAt: g.GrantedAt, RevokedAt: g.RevokedAt}
+		case e == nil:
+			return failAfter(exitcode.Newf(exitcode.Error, "the earlier App grant was revoked, but the server returned it without its App or worker"))
+		}
+	}
+	if len(dto.Grants) == 0 && dto.AppGrant == nil {
+		return exitcode.Newf(exitcode.NotFound, "the %s named holds no live grant of that name in this App (the ref given is not shown): nothing was revoked", holder)
+	}
+	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+		for _, g := range dto.Grants {
+			if _, e := fmt.Fprintf(w, "Grant %s: %s for %s %s in App %s; state %s; revoked %s\n", output.SafeCell(g.ID), output.SafeCell(g.Action), strings.ToLower(output.SafeCell(g.HolderKind)), output.SafeCell(g.HolderID), output.SafeCell(g.AppID), output.SafeCell(g.State), output.SafeCell(dashIfNil(g.RevokedAt))); e != nil {
+				return e
+			}
+		}
+		if d := dto.AppGrant; d != nil {
+			_, e := fmt.Fprintf(w, "App grant %s (given before the move to signed grants): %s for worker %s in App %s; granted %s; revoked %s\n", output.SafeCell(d.ID), output.SafeCell(d.Name), output.SafeCell(d.WorkerID), output.SafeCell(d.AppID), output.SafeCell(d.GrantedAt), output.SafeCell(strOr(d.RevokedAt)))
+			return e
+		}
+		return nil
+	})
+}

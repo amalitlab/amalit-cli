@@ -68,6 +68,9 @@ query FindNodes(
     offset: $offset
   ) {
     total
+    # Whether rows remain past this page: true/false, or null where the read does not say (vector, hybrid, minScore).
+    # Older servers lack it; FindNodesRaw retries without it (cli#4107).
+    hasMore
     degraded
     reason
     hits {

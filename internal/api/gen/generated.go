@@ -62770,6 +62770,15 @@ func (v *FilteredWorkerTarget953Worker) GetAppUrn() *string { return v.AppUrn }
 // reduced-fidelity outcomes.
 type FindNodesFindNodesFindNodesResult struct {
 	Total *int `json:"total"`
+	// Whether rows match past this page (hrn:node:hadronmemory.com:specs:cor:api:120:04; hadron-server#7093), so a client
+	// need not ask for a row past the page to find out. true or false for a list (no query), plain or with where,
+	// childrenOf or sortProperty, and for a keyword or regex search without minScore. null where the search does not say:
+	// a vector or hybrid search, and any search with minScore, whose rows past the page are not judged against the floor.
+	// The answer is as of the read: a row that changes before the next page is asked can leave that page empty. Rows that
+	// expand appends are context and are not counted. false, whatever the mode, when the search has no memory to read
+	// (none named that the caller reads, or a reference that names nothing): the same answer for an unreadable memory as
+	// for a missing one.
+	HasMore *bool `json:"hasMore"`
 	// Reduced-fidelity flag(s); hits are usable. May carry MULTIPLE
 	// comma-separated codes (e.g. 'no_vector_index,literal_fallback') —
 	// parse the set, never compare the whole string. Codes: no_vector_index,
@@ -62800,6 +62809,9 @@ type FindNodesFindNodesFindNodesResult struct {
 
 // GetTotal returns FindNodesFindNodesFindNodesResult.Total, and is useful for accessing the field via an interface.
 func (v *FindNodesFindNodesFindNodesResult) GetTotal() *int { return v.Total }
+
+// GetHasMore returns FindNodesFindNodesFindNodesResult.HasMore, and is useful for accessing the field via an interface.
+func (v *FindNodesFindNodesFindNodesResult) GetHasMore() *bool { return v.HasMore }
 
 // GetDegraded returns FindNodesFindNodesFindNodesResult.Degraded, and is useful for accessing the field via an interface.
 func (v *FindNodesFindNodesFindNodesResult) GetDegraded() *string { return v.Degraded }
@@ -124928,6 +124940,34 @@ func (v *TeamGrantGrant) GetState() GrantState { return v.State }
 // GetRequestedByAgentId returns TeamGrantGrant.RequestedByAgentId, and is useful for accessing the field via an interface.
 func (v *TeamGrantGrant) GetRequestedByAgentId() *string { return v.RequestedByAgentId }
 
+// TeamGrantHolderAgentAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type TeamGrantHolderAgentAgent struct {
+	Id string `json:"id"`
+}
+
+// GetId returns TeamGrantHolderAgentAgent.Id, and is useful for accessing the field via an interface.
+func (v *TeamGrantHolderAgentAgent) GetId() string { return v.Id }
+
+// TeamGrantHolderAgentResponse is returned by TeamGrantHolderAgent on success.
+type TeamGrantHolderAgentResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *TeamGrantHolderAgentAgent `json:"agent"`
+}
+
+// GetAgent returns TeamGrantHolderAgentResponse.Agent, and is useful for accessing the field via an interface.
+func (v *TeamGrantHolderAgentResponse) GetAgent() *TeamGrantHolderAgentAgent { return v.Agent }
+
 // TeamGrantResponse is returned by TeamGrant on success.
 type TeamGrantResponse struct {
 	// One grant by id or hrn:grant URN (#3789; URN per #3709). Read only by a BOUND WORKER SESSION, in its own App, for a grant naming that worker directly, a pending one it requested itself, or (#3711) one held by its role agent in this App while the agent is installed and licensed here.
@@ -128296,6 +128336,434 @@ func (v *TeamMetricsTeamMetricsWorkersOverdueTeamMetricsCount) __premarshalJSON(
 	retval.Ids = v.TeamMetricsCountFields.Ids
 	retval.Named = v.TeamMetricsCountFields.Named
 	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamPreFoldGrantRmAppMembersInstructedResponse is returned by TeamPreFoldGrantRmAppMembersInstructed on success.
+type TeamPreFoldGrantRmAppMembersInstructedResponse struct {
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	RevokeAppGrant *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant `json:"revokeAppGrant"`
+}
+
+// GetRevokeAppGrant returns TeamPreFoldGrantRmAppMembersInstructedResponse.RevokeAppGrant, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersInstructedResponse) GetRevokeAppGrant() *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant {
+	return v.RevokeAppGrant
+}
+
+// TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant includes the requested fields of the GraphQL type AppGrant.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a narrow, named permission held by one worker (hrn:node:hadronmemory.com:specs:cor:agt:080:24).
+type TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant struct {
+	TeamAppGrantFields `json:"-"`
+}
+
+// GetId returns TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) GetId() string {
+	return v.TeamAppGrantFields.Id
+}
+
+// GetName returns TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant.Name, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) GetName() AppGrantName {
+	return v.TeamAppGrantFields.Name
+}
+
+// GetGrantedAt returns TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant.GrantedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) GetGrantedAt() string {
+	return v.TeamAppGrantFields.GrantedAt
+}
+
+// GetRevokedAt returns TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant.RevokedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) GetRevokedAt() *string {
+	return v.TeamAppGrantFields.RevokedAt
+}
+
+// GetApp returns TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant.App, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) GetApp() *TeamAppGrantFieldsApp {
+	return v.TeamAppGrantFields.App
+}
+
+// GetWorker returns TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant.Worker, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) GetWorker() *TeamAppGrantFieldsWorker {
+	return v.TeamAppGrantFields.Worker
+}
+
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamAppGrantFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant struct {
+	Id string `json:"id"`
+
+	Name AppGrantName `json:"name"`
+
+	GrantedAt string `json:"grantedAt"`
+
+	RevokedAt *string `json:"revokedAt"`
+
+	App *TeamAppGrantFieldsApp `json:"app"`
+
+	Worker *TeamAppGrantFieldsWorker `json:"worker"`
+}
+
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) __premarshalJSON() (*__premarshalTeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant, error) {
+	var retval __premarshalTeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant
+
+	retval.Id = v.TeamAppGrantFields.Id
+	retval.Name = v.TeamAppGrantFields.Name
+	retval.GrantedAt = v.TeamAppGrantFields.GrantedAt
+	retval.RevokedAt = v.TeamAppGrantFields.RevokedAt
+	retval.App = v.TeamAppGrantFields.App
+	retval.Worker = v.TeamAppGrantFields.Worker
+	return &retval, nil
+}
+
+// TeamPreFoldGrantRmAppMembersResponse is returned by TeamPreFoldGrantRmAppMembers on success.
+type TeamPreFoldGrantRmAppMembersResponse struct {
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	RevokeAppGrant *TeamPreFoldGrantRmAppMembersRevokeAppGrant `json:"revokeAppGrant"`
+}
+
+// GetRevokeAppGrant returns TeamPreFoldGrantRmAppMembersResponse.RevokeAppGrant, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersResponse) GetRevokeAppGrant() *TeamPreFoldGrantRmAppMembersRevokeAppGrant {
+	return v.RevokeAppGrant
+}
+
+// TeamPreFoldGrantRmAppMembersRevokeAppGrant includes the requested fields of the GraphQL type AppGrant.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a narrow, named permission held by one worker (hrn:node:hadronmemory.com:specs:cor:agt:080:24).
+type TeamPreFoldGrantRmAppMembersRevokeAppGrant struct {
+	TeamAppGrantFields `json:"-"`
+}
+
+// GetId returns TeamPreFoldGrantRmAppMembersRevokeAppGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) GetId() string { return v.TeamAppGrantFields.Id }
+
+// GetName returns TeamPreFoldGrantRmAppMembersRevokeAppGrant.Name, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) GetName() AppGrantName {
+	return v.TeamAppGrantFields.Name
+}
+
+// GetGrantedAt returns TeamPreFoldGrantRmAppMembersRevokeAppGrant.GrantedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) GetGrantedAt() string {
+	return v.TeamAppGrantFields.GrantedAt
+}
+
+// GetRevokedAt returns TeamPreFoldGrantRmAppMembersRevokeAppGrant.RevokedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) GetRevokedAt() *string {
+	return v.TeamAppGrantFields.RevokedAt
+}
+
+// GetApp returns TeamPreFoldGrantRmAppMembersRevokeAppGrant.App, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) GetApp() *TeamAppGrantFieldsApp {
+	return v.TeamAppGrantFields.App
+}
+
+// GetWorker returns TeamPreFoldGrantRmAppMembersRevokeAppGrant.Worker, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) GetWorker() *TeamAppGrantFieldsWorker {
+	return v.TeamAppGrantFields.Worker
+}
+
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamPreFoldGrantRmAppMembersRevokeAppGrant
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamPreFoldGrantRmAppMembersRevokeAppGrant = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamAppGrantFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamPreFoldGrantRmAppMembersRevokeAppGrant struct {
+	Id string `json:"id"`
+
+	Name AppGrantName `json:"name"`
+
+	GrantedAt string `json:"grantedAt"`
+
+	RevokedAt *string `json:"revokedAt"`
+
+	App *TeamAppGrantFieldsApp `json:"app"`
+
+	Worker *TeamAppGrantFieldsWorker `json:"worker"`
+}
+
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) __premarshalJSON() (*__premarshalTeamPreFoldGrantRmAppMembersRevokeAppGrant, error) {
+	var retval __premarshalTeamPreFoldGrantRmAppMembersRevokeAppGrant
+
+	retval.Id = v.TeamAppGrantFields.Id
+	retval.Name = v.TeamAppGrantFields.Name
+	retval.GrantedAt = v.TeamAppGrantFields.GrantedAt
+	retval.RevokedAt = v.TeamAppGrantFields.RevokedAt
+	retval.App = v.TeamAppGrantFields.App
+	retval.Worker = v.TeamAppGrantFields.Worker
+	return &retval, nil
+}
+
+// TeamPreFoldGrantRmWorkersStaffInstructedResponse is returned by TeamPreFoldGrantRmWorkersStaffInstructed on success.
+type TeamPreFoldGrantRmWorkersStaffInstructedResponse struct {
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	RevokeAppGrant *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant `json:"revokeAppGrant"`
+}
+
+// GetRevokeAppGrant returns TeamPreFoldGrantRmWorkersStaffInstructedResponse.RevokeAppGrant, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedResponse) GetRevokeAppGrant() *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant {
+	return v.RevokeAppGrant
+}
+
+// TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant includes the requested fields of the GraphQL type AppGrant.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a narrow, named permission held by one worker (hrn:node:hadronmemory.com:specs:cor:agt:080:24).
+type TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant struct {
+	TeamAppGrantFields `json:"-"`
+}
+
+// GetId returns TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) GetId() string {
+	return v.TeamAppGrantFields.Id
+}
+
+// GetName returns TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant.Name, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) GetName() AppGrantName {
+	return v.TeamAppGrantFields.Name
+}
+
+// GetGrantedAt returns TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant.GrantedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) GetGrantedAt() string {
+	return v.TeamAppGrantFields.GrantedAt
+}
+
+// GetRevokedAt returns TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant.RevokedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) GetRevokedAt() *string {
+	return v.TeamAppGrantFields.RevokedAt
+}
+
+// GetApp returns TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant.App, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) GetApp() *TeamAppGrantFieldsApp {
+	return v.TeamAppGrantFields.App
+}
+
+// GetWorker returns TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant.Worker, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) GetWorker() *TeamAppGrantFieldsWorker {
+	return v.TeamAppGrantFields.Worker
+}
+
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamAppGrantFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant struct {
+	Id string `json:"id"`
+
+	Name AppGrantName `json:"name"`
+
+	GrantedAt string `json:"grantedAt"`
+
+	RevokedAt *string `json:"revokedAt"`
+
+	App *TeamAppGrantFieldsApp `json:"app"`
+
+	Worker *TeamAppGrantFieldsWorker `json:"worker"`
+}
+
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) __premarshalJSON() (*__premarshalTeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant, error) {
+	var retval __premarshalTeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant
+
+	retval.Id = v.TeamAppGrantFields.Id
+	retval.Name = v.TeamAppGrantFields.Name
+	retval.GrantedAt = v.TeamAppGrantFields.GrantedAt
+	retval.RevokedAt = v.TeamAppGrantFields.RevokedAt
+	retval.App = v.TeamAppGrantFields.App
+	retval.Worker = v.TeamAppGrantFields.Worker
+	return &retval, nil
+}
+
+// TeamPreFoldGrantRmWorkersStaffResponse is returned by TeamPreFoldGrantRmWorkersStaff on success.
+type TeamPreFoldGrantRmWorkersStaffResponse struct {
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	RevokeAppGrant *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant `json:"revokeAppGrant"`
+}
+
+// GetRevokeAppGrant returns TeamPreFoldGrantRmWorkersStaffResponse.RevokeAppGrant, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffResponse) GetRevokeAppGrant() *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant {
+	return v.RevokeAppGrant
+}
+
+// TeamPreFoldGrantRmWorkersStaffRevokeAppGrant includes the requested fields of the GraphQL type AppGrant.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a narrow, named permission held by one worker (hrn:node:hadronmemory.com:specs:cor:agt:080:24).
+type TeamPreFoldGrantRmWorkersStaffRevokeAppGrant struct {
+	TeamAppGrantFields `json:"-"`
+}
+
+// GetId returns TeamPreFoldGrantRmWorkersStaffRevokeAppGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) GetId() string { return v.TeamAppGrantFields.Id }
+
+// GetName returns TeamPreFoldGrantRmWorkersStaffRevokeAppGrant.Name, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) GetName() AppGrantName {
+	return v.TeamAppGrantFields.Name
+}
+
+// GetGrantedAt returns TeamPreFoldGrantRmWorkersStaffRevokeAppGrant.GrantedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) GetGrantedAt() string {
+	return v.TeamAppGrantFields.GrantedAt
+}
+
+// GetRevokedAt returns TeamPreFoldGrantRmWorkersStaffRevokeAppGrant.RevokedAt, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) GetRevokedAt() *string {
+	return v.TeamAppGrantFields.RevokedAt
+}
+
+// GetApp returns TeamPreFoldGrantRmWorkersStaffRevokeAppGrant.App, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) GetApp() *TeamAppGrantFieldsApp {
+	return v.TeamAppGrantFields.App
+}
+
+// GetWorker returns TeamPreFoldGrantRmWorkersStaffRevokeAppGrant.Worker, and is useful for accessing the field via an interface.
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) GetWorker() *TeamAppGrantFieldsWorker {
+	return v.TeamAppGrantFields.Worker
+}
+
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamPreFoldGrantRmWorkersStaffRevokeAppGrant
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamPreFoldGrantRmWorkersStaffRevokeAppGrant = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamAppGrantFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamPreFoldGrantRmWorkersStaffRevokeAppGrant struct {
+	Id string `json:"id"`
+
+	Name AppGrantName `json:"name"`
+
+	GrantedAt string `json:"grantedAt"`
+
+	RevokedAt *string `json:"revokedAt"`
+
+	App *TeamAppGrantFieldsApp `json:"app"`
+
+	Worker *TeamAppGrantFieldsWorker `json:"worker"`
+}
+
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant) __premarshalJSON() (*__premarshalTeamPreFoldGrantRmWorkersStaffRevokeAppGrant, error) {
+	var retval __premarshalTeamPreFoldGrantRmWorkersStaffRevokeAppGrant
+
+	retval.Id = v.TeamAppGrantFields.Id
+	retval.Name = v.TeamAppGrantFields.Name
+	retval.GrantedAt = v.TeamAppGrantFields.GrantedAt
+	retval.RevokedAt = v.TeamAppGrantFields.RevokedAt
+	retval.App = v.TeamAppGrantFields.App
+	retval.Worker = v.TeamAppGrantFields.Worker
 	return &retval, nil
 }
 
@@ -166083,6 +166551,14 @@ func (v *__TeamExternalTasksReportInput) GetAppRef() string { return v.AppRef }
 // GetExist returns __TeamExternalTasksReportInput.Exist, and is useful for accessing the field via an interface.
 func (v *__TeamExternalTasksReportInput) GetExist() bool { return v.Exist }
 
+// __TeamGrantHolderAgentInput is used internally by genqlient
+type __TeamGrantHolderAgentInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __TeamGrantHolderAgentInput.Ref, and is useful for accessing the field via an interface.
+func (v *__TeamGrantHolderAgentInput) GetRef() string { return v.Ref }
+
 // __TeamGrantInput is used internally by genqlient
 type __TeamGrantInput struct {
 	Ref string `json:"ref"`
@@ -166290,6 +166766,66 @@ func (v *__TeamMetricsInput) GetSince() *string { return v.Since }
 
 // GetUntil returns __TeamMetricsInput.Until, and is useful for accessing the field via an interface.
 func (v *__TeamMetricsInput) GetUntil() *string { return v.Until }
+
+// __TeamPreFoldGrantRmAppMembersInput is used internally by genqlient
+type __TeamPreFoldGrantRmAppMembersInput struct {
+	AppRef    string `json:"appRef"`
+	WorkerRef string `json:"workerRef"`
+}
+
+// GetAppRef returns __TeamPreFoldGrantRmAppMembersInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmAppMembersInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamPreFoldGrantRmAppMembersInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmAppMembersInput) GetWorkerRef() string { return v.WorkerRef }
+
+// __TeamPreFoldGrantRmAppMembersInstructedInput is used internally by genqlient
+type __TeamPreFoldGrantRmAppMembersInstructedInput struct {
+	AppRef      string               `json:"appRef"`
+	WorkerRef   string               `json:"workerRef"`
+	Instruction *ActInstructionInput `json:"instruction,omitempty"`
+}
+
+// GetAppRef returns __TeamPreFoldGrantRmAppMembersInstructedInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmAppMembersInstructedInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamPreFoldGrantRmAppMembersInstructedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmAppMembersInstructedInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetInstruction returns __TeamPreFoldGrantRmAppMembersInstructedInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmAppMembersInstructedInput) GetInstruction() *ActInstructionInput {
+	return v.Instruction
+}
+
+// __TeamPreFoldGrantRmWorkersStaffInput is used internally by genqlient
+type __TeamPreFoldGrantRmWorkersStaffInput struct {
+	AppRef    string `json:"appRef"`
+	WorkerRef string `json:"workerRef"`
+}
+
+// GetAppRef returns __TeamPreFoldGrantRmWorkersStaffInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmWorkersStaffInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamPreFoldGrantRmWorkersStaffInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmWorkersStaffInput) GetWorkerRef() string { return v.WorkerRef }
+
+// __TeamPreFoldGrantRmWorkersStaffInstructedInput is used internally by genqlient
+type __TeamPreFoldGrantRmWorkersStaffInstructedInput struct {
+	AppRef      string               `json:"appRef"`
+	WorkerRef   string               `json:"workerRef"`
+	Instruction *ActInstructionInput `json:"instruction,omitempty"`
+}
+
+// GetAppRef returns __TeamPreFoldGrantRmWorkersStaffInstructedInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmWorkersStaffInstructedInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamPreFoldGrantRmWorkersStaffInstructedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmWorkersStaffInstructedInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetInstruction returns __TeamPreFoldGrantRmWorkersStaffInstructedInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__TeamPreFoldGrantRmWorkersStaffInstructedInput) GetInstruction() *ActInstructionInput {
+	return v.Instruction
+}
 
 // __TeamRecordGrantUseInput is used internally by genqlient
 type __TeamRecordGrantUseInput struct {
@@ -194621,6 +195157,7 @@ const FindNodes_Operation = `
 query FindNodes ($query: String, $mode: FindNodesMode, $filter: NodeFilter, $sort: NodeSort, $sortProperty: NodePropertySort, $limit: Int, $offset: Int, $withProperties: Boolean!, $withData: Boolean!) {
 	findNodes(query: $query, mode: $mode, filter: $filter, sort: $sort, sortProperty: $sortProperty, limit: $limit, offset: $offset) {
 		total
+		hasMore
 		degraded
 		reason
 		hits {
@@ -218377,6 +218914,42 @@ func TeamGrant(
 	return data_, err_
 }
 
+// The query executed by TeamGrantHolderAgent.
+const TeamGrantHolderAgent_Operation = `
+query TeamGrantHolderAgent ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+	}
+}
+`
+
+// cli#3695: createGrant names its holder by id, never a URN, so an Agent
+// holder of a folded App grant (workers.staff, app.members) is read once.
+func TeamGrantHolderAgent(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *TeamGrantHolderAgentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamGrantHolderAgent",
+		Query:  TeamGrantHolderAgent_Operation,
+		Variables: &__TeamGrantHolderAgentInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &TeamGrantHolderAgentResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by TeamGrantSigningRequest.
 const TeamGrantSigningRequest_Operation = `
 query TeamGrantSigningRequest ($id: ID!) {
@@ -219248,6 +219821,208 @@ func TeamMetrics(
 	}
 
 	data_ = &TeamMetricsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamPreFoldGrantRmAppMembers.
+const TeamPreFoldGrantRmAppMembers_Operation = `
+mutation TeamPreFoldGrantRmAppMembers ($appRef: String!, $workerRef: String!) {
+	revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: APP_MEMBERS) {
+		... TeamAppGrantFields
+	}
+}
+fragment TeamAppGrantFields on AppGrant {
+	id
+	name
+	grantedAt
+	revokedAt
+	app {
+		id
+	}
+	worker {
+		id
+	}
+}
+`
+
+func TeamPreFoldGrantRmAppMembers(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+) (data_ *TeamPreFoldGrantRmAppMembersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamPreFoldGrantRmAppMembers",
+		Query:  TeamPreFoldGrantRmAppMembers_Operation,
+		Variables: &__TeamPreFoldGrantRmAppMembersInput{
+			AppRef:    appRef,
+			WorkerRef: workerRef,
+		},
+	}
+
+	data_ = &TeamPreFoldGrantRmAppMembersResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamPreFoldGrantRmAppMembersInstructed.
+const TeamPreFoldGrantRmAppMembersInstructed_Operation = `
+mutation TeamPreFoldGrantRmAppMembersInstructed ($appRef: String!, $workerRef: String!, $instruction: ActInstructionInput!) {
+	revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: APP_MEMBERS, instruction: $instruction) {
+		... TeamAppGrantFields
+	}
+}
+fragment TeamAppGrantFields on AppGrant {
+	id
+	name
+	grantedAt
+	revokedAt
+	app {
+		id
+	}
+	worker {
+		id
+	}
+}
+`
+
+func TeamPreFoldGrantRmAppMembersInstructed(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+	instruction *ActInstructionInput,
+) (data_ *TeamPreFoldGrantRmAppMembersInstructedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamPreFoldGrantRmAppMembersInstructed",
+		Query:  TeamPreFoldGrantRmAppMembersInstructed_Operation,
+		Variables: &__TeamPreFoldGrantRmAppMembersInstructedInput{
+			AppRef:      appRef,
+			WorkerRef:   workerRef,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &TeamPreFoldGrantRmAppMembersInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamPreFoldGrantRmWorkersStaff.
+const TeamPreFoldGrantRmWorkersStaff_Operation = `
+mutation TeamPreFoldGrantRmWorkersStaff ($appRef: String!, $workerRef: String!) {
+	revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: WORKERS_STAFF) {
+		... TeamAppGrantFields
+	}
+}
+fragment TeamAppGrantFields on AppGrant {
+	id
+	name
+	grantedAt
+	revokedAt
+	app {
+		id
+	}
+	worker {
+		id
+	}
+}
+`
+
+// cli#3695: revoke a pre-fold AppGrant row of a folded name. The name is a
+// LITERAL in the document, never a variable: once hadron-server drops it from
+// AppGrantName (#6159), the document fails static validation naming the value
+// (GRAPHQL_VALIDATION_FAILED), while a variable would be redacted to the
+// concealed BAD_USER_INPUT that also covers unrelated input
+// (findings:new-enum-variable-coercion-hides-schema-skew).
+func TeamPreFoldGrantRmWorkersStaff(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+) (data_ *TeamPreFoldGrantRmWorkersStaffResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamPreFoldGrantRmWorkersStaff",
+		Query:  TeamPreFoldGrantRmWorkersStaff_Operation,
+		Variables: &__TeamPreFoldGrantRmWorkersStaffInput{
+			AppRef:    appRef,
+			WorkerRef: workerRef,
+		},
+	}
+
+	data_ = &TeamPreFoldGrantRmWorkersStaffResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamPreFoldGrantRmWorkersStaffInstructed.
+const TeamPreFoldGrantRmWorkersStaffInstructed_Operation = `
+mutation TeamPreFoldGrantRmWorkersStaffInstructed ($appRef: String!, $workerRef: String!, $instruction: ActInstructionInput!) {
+	revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: WORKERS_STAFF, instruction: $instruction) {
+		... TeamAppGrantFields
+	}
+}
+fragment TeamAppGrantFields on AppGrant {
+	id
+	name
+	grantedAt
+	revokedAt
+	app {
+		id
+	}
+	worker {
+		id
+	}
+}
+`
+
+func TeamPreFoldGrantRmWorkersStaffInstructed(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+	instruction *ActInstructionInput,
+) (data_ *TeamPreFoldGrantRmWorkersStaffInstructedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamPreFoldGrantRmWorkersStaffInstructed",
+		Query:  TeamPreFoldGrantRmWorkersStaffInstructed_Operation,
+		Variables: &__TeamPreFoldGrantRmWorkersStaffInstructedInput{
+			AppRef:      appRef,
+			WorkerRef:   workerRef,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &TeamPreFoldGrantRmWorkersStaffInstructedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

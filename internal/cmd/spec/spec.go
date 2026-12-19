@@ -1165,13 +1165,13 @@ func scanAllNodes(ctx context.Context, client graphql.Client, memory, prefix *st
 }
 
 func scanAllNodesFiltered(ctx context.Context, client graphql.Client, filter *gen.NodeFilter) ([]*api.ListNode, error) {
-	return paginateNodes(func(limit, offset int) ([]*api.ListNode, error) {
+	return paginateNodes(func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		l, o := limit, offset
 		page, err := api.FindNodes(ctx, client, nil, nil, filter, sortLoc(), nil, &l, &o)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	})
 }
 
@@ -1326,12 +1326,13 @@ func sortLoc() *gen.NodeSort {
 }
 
 // paginateNodes drives the offset loop independently of the GraphQL layer so
-// the termination logic is unit-testable. It requests fixed-size pages until an
+// the termination logic is unit-testable. It requests fixed-size pages until
+// hasMore=false or, where the server does not say, an
 // EMPTY page: a short page may be a server clamp below nodesPageSize, and
 // treating it as the tail made the corpus scans (lint, list, the number
 // allocator) silently partial (cli#967). Each node is returned once.
 // fetch is called with (limit, offset).
-func paginateNodes(fetch func(limit, offset int) ([]*api.ListNode, error)) ([]*api.ListNode, error) {
+func paginateNodes(fetch func(limit, offset int) ([]*api.ListNode, *bool, error)) ([]*api.ListNode, error) {
 	var all []*api.ListNode
 	err := api.PageNodes(nodesPageSize, fetch, func(n *api.ListNode) bool {
 		all = append(all, n)

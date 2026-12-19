@@ -95,3 +95,28 @@ mutation RenameWorkerInstructed($workerRef: ID!, $name: String!, $instruction: A
     ...WorkerFields
   }
 }
+
+# cli#3695: createGrant names its holder by id, never a URN, so an Agent
+# holder of a folded App grant (workers.staff, app.members) is read once.
+query TeamGrantHolderAgent($ref: ID!) {
+  agent(ref: $ref) { id }
+}
+
+# cli#3695: revoke a pre-fold AppGrant row of a folded name. The name is a
+# LITERAL in the document, never a variable: once hadron-server drops it from
+# AppGrantName (#6159), the document fails static validation naming the value
+# (GRAPHQL_VALIDATION_FAILED), while a variable would be redacted to the
+# concealed BAD_USER_INPUT that also covers unrelated input
+# (findings:new-enum-variable-coercion-hides-schema-skew).
+mutation TeamPreFoldGrantRmWorkersStaff($appRef: String!, $workerRef: String!) {
+  revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: WORKERS_STAFF) { ...TeamAppGrantFields }
+}
+mutation TeamPreFoldGrantRmAppMembers($appRef: String!, $workerRef: String!) {
+  revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: APP_MEMBERS) { ...TeamAppGrantFields }
+}
+mutation TeamPreFoldGrantRmWorkersStaffInstructed($appRef: String!, $workerRef: String!, $instruction: ActInstructionInput!) {
+  revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: WORKERS_STAFF, instruction: $instruction) { ...TeamAppGrantFields }
+}
+mutation TeamPreFoldGrantRmAppMembersInstructed($appRef: String!, $workerRef: String!, $instruction: ActInstructionInput!) {
+  revokeAppGrant(appRef: $appRef, workerRef: $workerRef, name: APP_MEMBERS, instruction: $instruction) { ...TeamAppGrantFields }
+}

@@ -709,8 +709,8 @@ hadron team worker onboard --name <worker> --host <id> --repo <token> --branch <
 hadron team role list [--team-agent <ref>] (uses --app or the binding) | get <role> [--team-agent <ref>] | create <role> [--description <d>] [--team-agent <ref>] | update <role> --description <d> | rm <role> [--yes]
 hadron team grant list [--limit N] [--offset N] | get <id> | actions [--limit N] [--offset N] | action <name> | request --action <name> --values <json|@file> --reason <text> [--holder worker|agent] [--holder-id <id>] [--starts-at <time>] [--expires-at <time>] [--max-uses <n>] | request-signature <grant-id> | signing-request get <request-id> | signing-request withdraw <request-id> | request-selection-signature <grant-id>... | signing-request get-selection <selection-id> | signing-request withdraw-selection <selection-id>   # worker-bound; see "Worker-own grants" below
 hadron team grant create --app <app> --action <name> --values <json|@file> --reason <text> --holder worker|agent|app [--holder-id <id>] [--starts-at <time>] [--expires-at <time>] [--max-uses <n>] | app-list <app> [--limit N] [--offset N] | revoke <grant-id> [--instruction <kind>:<ref>] | withdraw <grant-id>   # cli#1846: the PERSON manager verbs; see "Managing an App's grants" below. A memory.read grant the App holds takes two values forms: {"memory":["<id>",...]} (named memories) or {"memory":"<org-id>"} (the App's own organization); the organization form reaches the App's userless runs only, never a key
-hadron team grant add <worker-ref> <name>
-# notes on `team grant add`: gives a worker one named App grant (a write; its counterpart is `team grant rm <worker> <name> --yes`), separate from the action-grant `request`/`create` workflow above
+hadron team grant add <holder-ref> <name> [--holder worker|agent] [--reason <text>]
+# notes on `team grant add`: gives one named App grant (a write; its counterpart is `team grant rm <holder> <name> [--holder worker|agent] --yes`); WORKERS_STAFF and APP_MEMBERS make a pending signed grant (need --reason), see "Team App controls" below
 hadron team session work-items --worker <ref> [--limit N] [--offset N] | start (--as <worker> | --launch-grant <g>) [-m <team-memory>] [--repo <r>] [--branch <b>] [--transcript <path>] [--host <h>] [--tool <t>] [--model <m>] [--reports-to <worker>] [--force] | start [--session <id>] [--transcript <path>] [--host <h>] [--tool <t>] [--model <m>] | whoami [--check | --signature | --trailer] | recover [--mentions-limit N] | log (--pr | --issue | --commit | --branch) <ref> [--action <a>] [--detail <json>] [--model <m>] [--tool <t>] [-m <team-memory>] | end [--handoff <text> | --handoff-file <path>] [--summary <text>] [--session <id>] [--resume-claim] | resume-claim [--session <id>] | restart <worker> --reason <text> | list [--active] [--as <worker>] [--repo <r>] [--limit N] [--offset N] | list (--pr | --issue | --commit | --branch) <ref> [-m <team-memory>] | sync-model [--hook] | shed [--auto] [--print-prompt] [--offline] [--cooldown <d>] [--transcript <path>] [--note-file <path>] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>] | set-model [<model>] [--family <token>] [--effort <level>] | record-pii-access --tool claude|codex | install-pii-hook [--tool claude|codex] [--codex-home <dir>]
 # `team task create --schedule <slot,...>` validates unique colon-separated slot ids before creating the task, then records them with pr schedule; no fixed name list. A failed schedule leaves the task and exits non-zero with its id and a recovery command. JSON retains task fields and adds schedule {recorded, slots, retryCommand, error?}; recorded is true for success, false for refusal, null for an unknown outcome (check task before retry); error carries code and message. Without --schedule the output is unchanged.
 # notes moved off the `hadron team` surface line above (cli#3302), by verb: `start`: no worker named: RESUME, cli#842
@@ -8210,18 +8210,28 @@ Exit codes: `GRANT_NOT_MANAGER` (not allowed, unknown and unseen are one answer)
 
 ## Team App controls and read filters
 
-`hadron team grant add <worker-id-or-URN> <name>` and
-`team grant rm <worker-id-or-URN> <name> --yes` give/revoke named App grants,
-separate from the existing worker action-grant list/request workflow. Ordinary
-person authentication is used without --instruction; rm also supports the
-held-worker instruction path below. add has no instruction flag. The server owns
-manager permission. Names: TICKER_SUBSCRIBE_WORKERS (subscribe/unsubscribe other
-workers at any cadence), WORKERS_STAFF (headless casting/retiring/deleting;
-holder's staffing rights still apply), APP_MEMBERS (headless member add/remove;
-holder's member rights still apply). The latter two are provisioned before the
-separate server#3308 enforcement rollout; no gating effect is inferred here.
-Giving is person-only/idempotent; revoking takes effect at the next grantee call.
-The JSON receipt is {id,appId,workerId,name,grantedAt,revokedAt}; revokedAt may be null.
+`hadron team grant add <holder-ref> <name> [--holder worker|agent] [--reason <text>]` and
+`team grant rm <holder-ref> <name> [--holder worker|agent] --yes` give/revoke named App grants.
+Ordinary person authentication is used without --instruction; rm also supports the
+held-worker instruction path below. add has no instruction flag and is person-only.
+The server owns manager permission. Names: TICKER_SUBSCRIBE_WORKERS (subscribe/unsubscribe
+other workers at any cadence; an App grant held by a worker; JSON receipt
+{id,appId,workerId,name,grantedAt,revokedAt}, revokedAt may be null), WORKERS_STAFF
+(the signed action workers.staff: headless casting/retiring/deleting; holder's
+staffing rights still apply), APP_MEMBERS (the signed action app.members: headless
+member add/remove; holder's member rights still apply). cli#3695 (server#6241): the
+last two are signed grants a worker or an Agent (`--holder agent`) holds. add makes
+a PENDING grant through createGrant (values {}, --reason required, shown to the
+signer; never grantApp, so no unsigned grant) and prints it as `team grant create`
+does; next is `team grant request-signature <grant-id>`. rm pages `appGrants` to the
+end, revokes each of the holder's PENDING or ACTIVE grants of the action (expired or spent ones allow nothing and are left; a grant counts only if it comes back REVOKED) (revokeGrant, with
+the instruction when given), and for a worker also revokes a live pre-fold App grant
+of the name (revokeAppGrant with the name as a document literal; APP_GRANT_NOT_FOUND,
+or a static validation refusal of that literal from a server whose AppGrantName has
+dropped it, each alone, means none; any other answer fails). JSON {grants:[<team grant create fields>...],
+appGrant:{id,appId,workerId,name,grantedAt,revokedAt}|null}; nothing revoked exits 4.
+`--holder agent` and `--reason` are refused (exit 2) for TICKER_SUBSCRIBE_WORKERS.
+Revoking takes effect at the holder's next call.
 rm confirms on a terminal, or requires --yes. Refusals retain normal CLI exit codes.
 
 `hadron team ticker settings get` reads the App's ticker settings (any App

@@ -67,8 +67,8 @@ withholds. Three groups of commands live here:
 
   named App grants      add, rm: give or take away one named permission
                         (TICKER_SUBSCRIBE_WORKERS, WORKERS_STAFF, APP_MEMBERS)
-                        for a worker in an App. Done by a person who manages
-                        the App.
+                        for a worker, or (the last two, as signed grants) an
+                        Agent, in an App. Done by a person who manages the App.
   worker action grants  request, request-signature, request-selection-signature,
                         signing-request, list, get, use: a worker asks for a
                         grant of one action, a PERSON signs it (one grant, or a
