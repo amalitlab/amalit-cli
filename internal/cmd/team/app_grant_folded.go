@@ -32,12 +32,13 @@ var foldedAppGrantActions = map[gen.AppGrantName]string{
 // server's own ceiling, so an App with many grants takes few reads.
 const foldedGrantPage = 200
 
-// unrevocableGrantStates are the states revokeGrant leaves as they are: an
-// ended grant keeps its first end, and an EXPIRED or SPENT one is not stamped
-// either (hadron-server lib/grants/manage.ts endGrant, #4173, cor:acl:140:03).
-// None of them allows anything, so rm sends no revoke for them; only PENDING
-// and ACTIVE grants are revoked.
-var unrevocableGrantStates = map[gen.GrantState]bool{
+// grantEndStates are exactly the five end states of GrantState (cor:acl:140:03):
+// a grant in one allows nothing, and revokeGrant returns it as it is (the first
+// end stands; an EXPIRED or SPENT grant is not stamped either: hadron-server
+// lib/grants/manage.ts endGrant). rm revokes only the other two, PENDING and
+// ACTIVE. A state the server adds must be placed here or among those two
+// (TestGrantRmFoldedRevokesOnlyPendingAndActive4116 walks the enum).
+var grantEndStates = map[gen.GrantState]bool{
 	gen.GrantStateRevoked:    true,
 	gen.GrantStateWithdrawn:  true,
 	gen.GrantStateHolderGone: true,
@@ -116,7 +117,7 @@ func liveFoldedGrants(ctx context.Context, client graphql.Client, appRef, action
 			return nil, exitcode.Newf(exitcode.Error, "server returned no grants page")
 		}
 		for _, g := range resp.AppGrants.Items {
-			if g != nil && g.Action == action && g.HolderKind == kind && g.HolderId == holderID && !unrevocableGrantStates[g.State] {
+			if g != nil && g.Action == action && g.HolderKind == kind && g.HolderId == holderID && !grantEndStates[g.State] {
 				ids = append(ids, g.Id)
 			}
 		}
@@ -222,13 +223,19 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 		if g == nil {
 			return failAfter(exitcode.Newf(exitcode.Error, "server returned no grant result"))
 		}
-		// The grant may have ended (expired, been spent, revoked by someone
-		// else) between the read and this call; the server then returns it as
-		// it is. Only a grant that comes back REVOKED counts as revoked here.
-		if g.State != gen.GrantStateRevoked {
-			continue
+		switch {
+		case g.State == gen.GrantStateRevoked:
+			dto.Grants = append(dto.Grants, managerGrantFrom(g))
+		case grantEndStates[g.State]:
+			// It ended (expired, was spent, was revoked by someone else) between
+			// the read and this call, and the server returned it as it is: not
+			// revoked by this command, and said so (cli#4116 item 12).
+			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: grant %s had already ended (%s) and was not revoked\n", output.SafeCell(g.Id), output.SafeCell(string(g.State)))
+		default:
+			// revokeGrant ends a grant at once (cor:acl:140:05): an answer still
+			// PENDING or ACTIVE means the revoke did not take (cli#4116 item 14).
+			return failAfter(exitcode.Newf(exitcode.Error, "grant %s came back %s: the revoke did not take", output.SafeCell(g.Id), output.SafeCell(string(g.State))))
 		}
-		dto.Grants = append(dto.Grants, managerGrantFrom(g))
 	}
 	if holder != "agent" {
 		g, e := revokePreFoldRow(writeCtx, client, appRef, id, name, claim)
