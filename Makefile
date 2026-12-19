@@ -48,7 +48,7 @@ TOOLS_SOURCES ?= src/mcp src/lib/runner/tools \
   src/composition/mcp ':(glob)src/modules/*/mcp/**' ':(glob)src/tools/*/mcp/**' \
   src/composition/lib/runner/tools ':(glob)src/modules/*/lib/runner/tools/**' ':(glob)src/tools/*/lib/runner/tools/**'
 
-.PHONY: build cross-build cross-test-build cross-vet test lint fmt generate schema schema-check tools-manifest tools-manifest-check help-inventory help-inventory-check help-inventory-revert-check conflict-markers-check premerge-pin-check coverage-matrix coverage-matrix-check unbound-ops unbound-ops-check clean
+.PHONY: build cross-build cross-test-build cross-vet test lint fmt generate schema schema-check tools-manifest tools-manifest-check help-inventory help-inventory-check help-inventory-revert-check conflict-markers-check old-owner-check premerge-pin-check coverage-matrix coverage-matrix-check unbound-ops unbound-ops-check clean
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/hadron
@@ -250,6 +250,11 @@ help-inventory-revert-check:
 # it on every push and pull request; the rule and its exit codes are in the script.
 conflict-markers-check:
 	@bash scripts/check-conflict-markers.sh
+
+# cli#4130: fail on the old GitHub org name (renamed to amalitlab, 2026-12-19) in a
+# tracked file, outside scripts/old-owner-allowlist.txt. The rule is in the script.
+old-owner-check:
+	@bash scripts/check-old-owner.sh
 
 # cli#3393: fail while schema/SOURCE still carries a PRE-MERGE PIN block (the snapshot of an
 # unmerged server PR head). CI runs it on a pull request that is not a draft; the Release

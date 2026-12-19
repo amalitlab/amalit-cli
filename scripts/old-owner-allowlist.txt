@@ -1,0 +1,26 @@
+# Where the old GitHub org name (renamed to amalitlab on 2026-12-19) may stay.
+# Read by scripts/check-old-owner.sh (hadron-cli#4130); its header gives the format:
+# `<path glob>|<fixed text>`, an empty fixed text allowing the whole file.
+# Every entry says why. Prefer amalitlab; add an entry only when the old name is
+# the point of the line.
+
+# Design records: plans are written as built and not rewritten afterwards. Their
+# links still resolve, because GitHub redirects the old owner.
+docs/plans/*|
+
+# Review evidence: the help inventory's links record where a row was assessed.
+# They resolve through GitHub's redirect.
+docs/help-inventory.md|
+
+# The tap move for installs that predate the rename (README "Homebrew (macOS)",
+# and `hadron upgrade`'s Homebrew note with its tests): the old tap's name is
+# what the user must find in `brew tap` and remove.
+README.md|If `brew tap` lists `hadron-memory/hadron-cli`
+README.md|brew untap hadron-memory/hadron-cli
+internal/cmd/upgrade/upgrade.go|brewTapOld  = "hadron-memory/hadron-cli"
+internal/cmd/upgrade/upgrade_test.go|hadron-memory/hadron-cli
+
+# Signature verification of releases cut before the rename (v1.5.0 and earlier),
+# which were signed by the old org's release workflow.
+README.md|hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v(0\.|1\.[0-4]\.|1\.5\.0$)
+README.md|are signed as `hadron-memory/hadron-cli`
