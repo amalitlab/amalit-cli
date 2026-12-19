@@ -116,7 +116,7 @@ func TestPasskeyRegistrationRequired3936(t *testing.T) {
 			if err == nil || out != "" || exitCodeFor(err) != exitcode.Forbidden {
 				t.Fatalf("exit=%d want %d out=%q err=%v", exitCodeFor(err), exitcode.Forbidden, out, err)
 			}
-			for _, want := range []string{"register a passkey", "Nothing was done"} {
+			for _, want := range []string{"Register a passkey", "Nothing was done"} {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("missing %q in %q", want, err.Error())
 				}

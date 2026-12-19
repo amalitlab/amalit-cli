@@ -621,6 +621,14 @@ func renderError(f *cmdutil.Factory, err error) int {
 			failure["requestId"] = output.ExactJSONString(id)
 			failure["ceremonyUrl"] = output.ExactJSONString(url)
 		}
+		// cli#3936: an act (an API token, an account deletion, an OWNER grant) the server staged for a passkey
+		// confirmation. Same two keys and the same exactness; the two kinds never occur together.
+		var stagedAct interface{ StagedActConfirmation() (string, string) }
+		if errors.As(err, &stagedAct) {
+			id, url := stagedAct.StagedActConfirmation()
+			failure["requestId"] = output.ExactJSONString(id)
+			failure["ceremonyUrl"] = output.ExactJSONString(url)
+		}
 		// cli#2758: a refused person reveal carries the server's own link to its passkey page
 		// (SecretReadClient.revealUrl), byte for byte; absent for every other refusal.
 		var reveal interface{ RevealURL() string }
@@ -699,6 +707,11 @@ func renderError(f *cmdutil.Factory, err error) int {
 		// escape so the raw bytes cannot act on a terminal that shows the document.
 		if errors.As(err, &staged) {
 			id, url := staged.StagedSecretChange()
+			failure["requestId"] = output.ExactJSONString(id)
+			failure["ceremonyUrl"] = output.ExactJSONString(url)
+		}
+		if errors.As(err, &stagedAct) {
+			id, url := stagedAct.StagedActConfirmation()
 			failure["requestId"] = output.ExactJSONString(id)
 			failure["ceremonyUrl"] = output.ExactJSONString(url)
 		}

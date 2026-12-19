@@ -52,7 +52,15 @@ terminal; in a script or agent pass --yes, or it refuses with exit 2.
 
 After deleting your own account, your stored sign-in no longer works: run
 hadron auth logout to clear it. --json prints {"deleted": true, "user": <the
---user you named, or null for your own account>}.`,
+--user you named, or null for your own account>}.
+
+Where the server asks for a passkey confirmation (production does), nothing is
+deleted in the call: the command prints a link and says it is pending, reports
+no deletion and exits 5. Open the link and approve with your passkey; hadron
+never completes it. With no passkey registered it says to register one first
+(exit 8); a worker session, an App key, a run or an impersonation cannot
+confirm and nothing is staged (exit 2). --json errors carry serverCode,
+requestId and ceremonyUrl.`,
 		Example: `  hadron user delete --yes                                   # your own account
   hadron user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,
@@ -84,7 +92,7 @@ hadron auth logout to clear it. --json prints {"deleted": true, "user": <the
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
 			if err != nil {
-				return api.MapErrorKeepingCode(err)
+				return cmdutil.ConfirmableActError(err, "deleting "+output.SafeCell(what), "Nothing is deleted until you complete it.", api.MapErrorKeepingCode)
 			}
 			if resp == nil || !resp.DeleteUser {
 				return exitcode.Newf(exitcode.Error, "server did not confirm the deletion")
