@@ -46,7 +46,9 @@ one) gets them past it. A user-owned App
 match, so your own personal or private memory (made with memory set --owner-me)
 can be attached like any other memory you can read. Attaching the same memory
 again changes nothing. To remove an attachment, use memory detach; the memory's
-owner and its organization's administrators list them with memory attachments.
+owner can list them with memory attachments, and so can an administrator or
+owner of its organization for the organization's knowledge, group and app
+memories.
 
 Memory and App references accept an ID or a URN, with or without the hrn:
 prefix. --agent is ignored by current servers, which attach the memory to the

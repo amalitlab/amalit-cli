@@ -30,10 +30,14 @@ func newCmdDetach(f *cmdutil.Factory) *cobra.Command {
 		Short: "Detach a memory from an App",
 		Long: `Detach a memory from an App: remove the attachment that memory attach made.
 The memory itself is unchanged: it keeps its name, URN, class, owner and
-content, and any attachment to another App stays. Detaching an attachment
-that is not there succeeds and changes nothing for the memory's owner, whoever
-manages the App and, for a shared memory, its organization's administrators
-and owners; anyone else is refused, also on detaching their own a second time.
+content, and any attachment to another App stays.
+
+If the memory isn't attached to that App, the command still succeeds for anyone
+who could detach any attachment: the memory's owner, whoever manages the App
+and, for an organization's knowledge, group and app memories, its
+administrators and owners. Anyone else is refused, so detaching your own
+attachment twice fails the second time. The refusal is FORBIDDEN if you can read
+the memory and MEMORY_NOT_FOUND if you can't.
 
 Name the App with --app, or one of its rows in memory attachments with
 --handle: exactly one of the two. --handle also detaches an App you may not
@@ -119,7 +123,7 @@ ID or a URN, with or without the hrn: prefix.`,
 					return nil
 				}
 				// One handle can cover several rows: what is left is the server's to say.
-				_, err := fmt.Fprintf(w, "See what remains: hadron memory attachments %s\n", output.SafeCell(memoryRef))
+				_, err := fmt.Fprintf(w, "See what remains: hadron memory attachments %s\n", wholeCell(memoryRef))
 				return err
 			})
 		},
