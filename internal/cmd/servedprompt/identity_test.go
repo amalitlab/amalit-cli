@@ -3,7 +3,7 @@ package servedprompt
 import (
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/lintwarn"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/lintwarn"
 )
 
 // cli#2007: currentLint is output-only. The provenance-paging identity check

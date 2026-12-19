@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // unsubmitted is the screen after a send whose Enter did nothing: the line in an

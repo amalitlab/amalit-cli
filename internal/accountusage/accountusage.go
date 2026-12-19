@@ -30,7 +30,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 	"go.yaml.in/yaml/v3"
 )
 

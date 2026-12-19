@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // Problem codes shared with `team host doctor` and (hadron-cli#3237) `host run`: the same words

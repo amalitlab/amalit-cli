@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 func TestRelaunchRepairWireUsesOnlyHonestClosedOutcomes2060(t *testing.T) {

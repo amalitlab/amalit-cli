@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 // cli#3509: boundary pins for the optional host diagnostics #3501 added to

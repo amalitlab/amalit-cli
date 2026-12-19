@@ -18,13 +18,13 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/filterreport"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/filterreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // TestFindFilteredNoTerminalRowAgentTree2483 pins F9: the fallback row for a

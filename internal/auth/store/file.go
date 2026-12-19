@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
 // File stores tokens in ~/.config/hadron/auth.json with 0600 perms.

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 var now = time.Date(2026, 10, 29, 16, 41, 40, 0, time.UTC)

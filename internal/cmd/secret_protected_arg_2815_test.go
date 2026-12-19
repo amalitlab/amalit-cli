@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2815: secret create/update reach createSecret/updateSecret's `protected`

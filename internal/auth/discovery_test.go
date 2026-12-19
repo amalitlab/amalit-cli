@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 func TestValidateEndpoint(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // `hadron spec ledger` (cli#662) end to end against a fake server. The grammar

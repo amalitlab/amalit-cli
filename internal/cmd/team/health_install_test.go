@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/healthsched"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/healthsched"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 

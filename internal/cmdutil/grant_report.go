@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3645 (hadron-server#5525, merged as #6037; cor:acl:140:01): the OTHER

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // cli#3257: grantRequestHelp renders on every grant-signing page, but only

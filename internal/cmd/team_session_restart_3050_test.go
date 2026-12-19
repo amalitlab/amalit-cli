@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3050 — `team session restart` pins. The restart door (cor:agt:070:08
@@ -430,7 +430,7 @@ func TestSessionRestart3058BindingServerMismatchRefused(t *testing.T) {
 // An unquoted unset variable drops the argument altogether: cobra's arity
 // check refuses it before any request (hadron-cli#3058 BLIND F4), so the
 // "unset variable" wording is true for both spellings. The exit class is
-// mapped to usage (2) by cmd/hadron/main.go, which this in-process harness does
+// mapped to usage (2) by cmd/amalit/main.go, which this in-process harness does
 // not run, so the pin is the refusal and the zero requests.
 func TestSessionRestart3058MissingWorkerArgRefusedBeforeAnyRequest(t *testing.T) {
 	r := runTeamTaskFactory(t, restartResponses3050(restartSuccess3050),

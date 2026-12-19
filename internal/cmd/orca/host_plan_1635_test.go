@@ -3,7 +3,7 @@ package orca
 import (
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 func TestHostPlan1635Surface(t *testing.T) {

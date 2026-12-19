@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // QA F1 on cli#2738: Ctrl-C during `secret change get --wait` must exit 6 (the

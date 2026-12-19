@@ -6,8 +6,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2964: follow-ups to the cli#2896 reviews. The help and the agent contract name the server

@@ -8,7 +8,7 @@ import (
 
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 // cli#2694 D4: githubAppWriteError guarded only secret == nil, so an empty

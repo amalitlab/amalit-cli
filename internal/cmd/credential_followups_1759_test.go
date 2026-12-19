@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#1759 row 2 (Riana §10 P3 on #1632): PublicGraphQLClient records

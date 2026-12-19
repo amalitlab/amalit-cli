@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // testFactory builds a Factory backed by a temp config dir (so the real user

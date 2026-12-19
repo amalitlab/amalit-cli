@@ -16,12 +16,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/settingscheck"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/settingscheck"
 )
 
 type settingsAccountDTO struct {

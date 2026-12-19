@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 // A private PTY adapter executes the real fixed command; only its own process

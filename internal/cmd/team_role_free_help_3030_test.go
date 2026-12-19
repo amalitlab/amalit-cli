@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 )
 
 // hadron-cli#3030 (the help-text half, after hadron-server#4921 slice B): the help of the defect-link, withdraw

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3030 (companion to hadron-server#4921 slice A, server 330e16176): `hadron team role-lists get|set`, the

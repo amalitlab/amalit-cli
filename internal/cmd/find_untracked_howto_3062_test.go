@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/intake"
-	"github.com/amalitlab/hadron-cli/pkg/intakecontract"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/intake"
+	"github.com/amalitlab/amalit-cli/v2/pkg/intakecontract"
 )
 
 // cli#3062 (cor:agt:120:04): a team with no intake adapter gets a user-facing
@@ -206,15 +206,15 @@ func TestHowToSampleAdapterPages3062(t *testing.T) {
 func TestHowToPageNumbersAreThePublishedContract3062(t *testing.T) {
 	page := strings.Join(strings.Fields(readHowTo3062(t)), " ")
 	for want, ok := range map[string]bool{
-		"`\"contractVersion\": 1`":                           intakecontract.ContractVersion == 1,
-		"stdout is capped at 1 MiB per call":                 intakecontract.MaxOutputBytes == 1<<20,
-		"A page holds at most 100 items":                     intakecontract.MaxItemsPerPage == 100,
-		"a list at most 50 pages":                            intakecontract.MaxPages == 50,
-		"An external id is at most 512 characters":           intakecontract.ServerExternalIDMax == 512,
-		"the adapter's name at most 1024 bytes":              intakecontract.MaxTextLen == 1024,
-		"cursor at most 4096 bytes":                          intakecontract.MaxCursorLen == 4096,
-		"with exit status **20**":                            intakecontract.ExitNotMine == 20,
-		"github.com/amalitlab/hadron-cli/pkg/intakecontract": true,
+		"`\"contractVersion\": 1`":                              intakecontract.ContractVersion == 1,
+		"stdout is capped at 1 MiB per call":                    intakecontract.MaxOutputBytes == 1<<20,
+		"A page holds at most 100 items":                        intakecontract.MaxItemsPerPage == 100,
+		"a list at most 50 pages":                               intakecontract.MaxPages == 50,
+		"An external id is at most 512 characters":              intakecontract.ServerExternalIDMax == 512,
+		"the adapter's name at most 1024 bytes":                 intakecontract.MaxTextLen == 1024,
+		"cursor at most 4096 bytes":                             intakecontract.MaxCursorLen == 4096,
+		"with exit status **20**":                               intakecontract.ExitNotMine == 20,
+		"github.com/amalitlab/amalit-cli/v2/pkg/intakecontract": true,
 	} {
 		stated := strings.Contains(page, want)
 		if !stated {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 const commentResult = `{"id":"c1","urn":"hrn:node:acme.com:kb:comments:c1","portalUrl":null,"target":{"id":"n1","urn":"hrn:node:acme.com:kb:target","name":"Target","nodeType":"info","revSeq":9},"revSeq":4,"anchorRevision":2,"anchorApprovalHash":"hash","anchorIsCurrent":false,"isTopLevel":true,"author":{"kind":"WORKER","worker":{"id":"w1","name":"Jane","urn":"hrn:worker:acme.com:team:jane"}},"provenanceUser":{"id":"u1","handle":"holger"},"body":"body","quote":null,"state":"RESOLVED","createdAt":"2026-10-05T00:00:00Z","viewerIsAuthor":true}`

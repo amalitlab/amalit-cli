@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 )
 
 type fakeStore struct {

@@ -7,10 +7,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
 // lintFindingDTO is one lint result — the stable --json row. The vocabulary

@@ -11,7 +11,7 @@ import (
 	"unicode"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Every worker on a host shares one OS user, so the cwd's binding says whose

@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 type cleanupSequence2208 struct {

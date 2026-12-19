@@ -19,8 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3434: `hadron upgrade` prints how to upgrade this installation. Every
@@ -79,7 +79,7 @@ func runJSON(t *testing.T, env Env) map[string]any {
 // Acceptance 1: each detection outcome prints its own steps, and only those.
 func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
 	brew := "brew upgrade --cask hadron"
-	gocmd := "go install github.com/amalitlab/hadron-cli/cmd/hadron@latest"
+	gocmd := "go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest"
 	curl := `curl -fsSLO "$B/$F"`
 	// A go install from the module proxy records the module's checksum; it
 	// is told by that, wherever GOBIN is.
@@ -139,7 +139,7 @@ func TestCannotTellListsEveryOptionAndPicksNone3434(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			out := run(t, env, false)
-			for _, w := range []string{"cannot be told", "brew upgrade --cask hadron", "go install github.com/amalitlab/hadron-cli/cmd/hadron@latest", `curl -fsSLO "$B/$F"`} {
+			for _, w := range []string{"cannot be told", "brew upgrade --cask hadron", "go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest", `curl -fsSLO "$B/$F"`} {
 				if !strings.Contains(out, w) {
 					t.Errorf("missing %q:\n%s", w, out)
 				}
@@ -207,8 +207,8 @@ func TestCurrentReleaseSaysSoAndPrintsNoSteps3434(t *testing.T) {
 func TestFailedLookupStillPrintsTheSteps3434(t *testing.T) {
 	env := fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "")
 	out := run(t, env, false)
-	for _, w := range []string{"Latest:    unknown (could not reach GitHub)", "https://github.com/amalitlab/hadron-cli/releases", `curl -fsSLO "$B/$F"`,
-		`V="${V:?set V to the release version from https://github.com/amalitlab/hadron-cli/releases, for example 1.2.3}"`} {
+	for _, w := range []string{"Latest:    unknown (could not reach GitHub)", "https://github.com/amalitlab/amalit-cli/releases", `curl -fsSLO "$B/$F"`,
+		`V="${V:?set V to the release version from https://github.com/amalitlab/amalit-cli/releases, for example 1.2.3}"`} {
 		if !strings.Contains(out, w) {
 			t.Errorf("missing %q:\n%s", w, out)
 		}
@@ -249,7 +249,7 @@ func TestJSONShape3434(t *testing.T) {
 	}
 	if doc["currentVersion"] != "0.66.0" || doc["latestVersion"] != "0.67.0" || doc["os"] != "linux" || doc["arch"] != "amd64" ||
 		doc["method"] != MethodReleaseArchive || doc["executable"] != "/home/u/.local/bin/hadron" || doc["shell"] != "posix" ||
-		doc["latestUrl"] != "https://github.com/amalitlab/hadron-cli/releases/tag/v0.67.0" {
+		doc["latestUrl"] != "https://github.com/amalitlab/amalit-cli/releases/tag/v0.67.0" {
 		t.Fatalf("values: %v", doc)
 	}
 	opts, _ := doc["options"].([]any)
@@ -574,9 +574,9 @@ func TestReleaseLocationsNameTheAmalitlabRepo(t *testing.T) {
 	} {
 		want := map[string]string{
 			"ReleaseAPIURL": "https://api.github.com/repos/amalitlab/hadron-cli/releases/latest",
-			"releasesURL":   "https://github.com/amalitlab/hadron-cli/releases",
-			"goModule":      "github.com/amalitlab/hadron-cli/cmd/hadron",
-			"modulePath":    "github.com/amalitlab/hadron-cli",
+			"releasesURL":   "https://github.com/amalitlab/amalit-cli/releases",
+			"goModule":      "github.com/amalitlab/amalit-cli/v2/cmd/amalit",
+			"modulePath":    "github.com/amalitlab/amalit-cli/v2",
 			"brewTapCask":   "amalitlab/hadron-cli/hadron",
 		}[name]
 		if got != want {

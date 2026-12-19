@@ -3,7 +3,7 @@ package task
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // NewCmdTask builds the `hadron task` command group.

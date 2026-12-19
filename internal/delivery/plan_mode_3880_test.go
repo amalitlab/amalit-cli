@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // cli#3880: delivery holds in plan mode, names it, and types nothing: not the

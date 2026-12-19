@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // cli#3236 (host-file C2): a host's facts are detected when needed, never read from a file.

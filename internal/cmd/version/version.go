@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/build"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/build"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type versionDTO struct {
@@ -40,7 +40,7 @@ version, operating system and architecture. Needs no network or sign-in.
 The server's version is a different number: see 'hadron server-info'. To
 update the CLI, run 'hadron upgrade': it shows the latest release and prints
 the steps for how this copy was installed (Homebrew, go install or a
-release archive). Releases: https://github.com/amalitlab/hadron-cli/releases.`,
+release archive). Releases: https://github.com/amalitlab/amalit-cli/releases.`,
 		Example: `  hadron version
   hadron version --json`,
 		Args: cobra.NoArgs,

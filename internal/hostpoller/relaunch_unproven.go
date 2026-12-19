@@ -3,7 +3,7 @@ package hostpoller
 import (
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 // A missing proof is named once per episode (cli#3783): the first line, then

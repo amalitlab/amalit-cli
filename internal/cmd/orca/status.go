@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 	"github.com/spf13/cobra"
 )
 

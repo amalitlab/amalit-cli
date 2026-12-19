@@ -7,8 +7,8 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // cli#3787 (epic hadron-server#6399). The server keeps the stored terminal

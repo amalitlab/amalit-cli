@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/question"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/question"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // The one recovery sentence (hadron-cli#2995): the error and the help are both

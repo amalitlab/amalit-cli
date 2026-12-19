@@ -1,7 +1,7 @@
 package team
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"strings"
 	"testing"
 )

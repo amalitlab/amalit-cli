@@ -494,7 +494,7 @@ jobs:
         env:
           HADRON_TOKEN: ${{ secrets.HADRON_SPECS_TOKEN }}
         run: |
-          go build -o "$RUNNER_TEMP/hadron" ./cmd/hadron
+          go build -o "$RUNNER_TEMP/hadron" ./cmd/amalit
           set +e
           "$RUNNER_TEMP/hadron" spec check-tools -m "$SPECS_MEMORY" --json > findings.json
           code=$?

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // The #2268 suite's own names for the shared task-render fixture (cli#2402 F6):

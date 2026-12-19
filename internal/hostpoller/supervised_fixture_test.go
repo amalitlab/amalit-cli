@@ -1,6 +1,6 @@
 package hostpoller
 
-import "github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+import "github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 
 // Every worker launches through the supervised (Orca) path (cli#2914). supervisedYAML renders the older
 // fixtures' `launch: [program]` worker shorthand into what that path needs (see package hostyaml).

@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/helpinventory"
+	"github.com/amalitlab/amalit-cli/v2/internal/helpinventory"
 	"os"
 	"os/exec"
 	"path/filepath"

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // cli#3804: a process scan that failed is not a scan that found no poller. Doctor

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // Existing read fixtures model a consistent independent baseline. Dedicated

@@ -18,8 +18,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/auth"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The fixture's host is NOT the --server host (a 127.0.0.1 httptest server):

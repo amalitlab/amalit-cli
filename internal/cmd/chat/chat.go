@@ -18,9 +18,9 @@ import (
 	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/servedprompt"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/servedprompt"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // NewCmdChat builds the `chat` command group.

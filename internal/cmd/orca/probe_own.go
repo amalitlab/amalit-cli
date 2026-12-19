@@ -3,9 +3,9 @@ package orca
 import (
 	"context"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
 // ReadWorkerInput reads the prompt box of the one terminal the worker (an id) has on this host, exactly as

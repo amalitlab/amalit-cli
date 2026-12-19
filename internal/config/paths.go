@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/hostid"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostid"
 )
 
 // Dir returns the hadron config directory: $XDG_CONFIG_HOME/hadron,

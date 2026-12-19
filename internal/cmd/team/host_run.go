@@ -33,15 +33,15 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostkey"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostkey"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hostServer is the poller's Server over GraphQL, with the host key.
@@ -666,7 +666,7 @@ root (a sticky directory lets anyone add one).
 Moving a host from the Orca attention router: see
 docs/how-to/move-from-the-attention-router-to-the-host-poller.md — in a
 hadron-cli checkout, or at
-https://github.com/amalitlab/hadron-cli/blob/main/docs/how-to/move-from-the-attention-router-to-the-host-poller.md
+https://github.com/amalitlab/amalit-cli/blob/main/docs/how-to/move-from-the-attention-router-to-the-host-poller.md
 (not shipped with the installed CLI). Preparing a config authorizes no
 cutover.
 

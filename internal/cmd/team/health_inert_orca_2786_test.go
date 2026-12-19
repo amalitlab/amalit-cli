@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 // cli#2786: pins for the cli#2404 private-child guards. Everything here runs a

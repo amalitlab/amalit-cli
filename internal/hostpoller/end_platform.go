@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // worker.end on a host that runs from the platform (hadron-cli#3948, C4 of hadron-server#5209).

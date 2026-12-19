@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // hadron-cli#2057 C2a: worker.end stops the worker's process, behind a

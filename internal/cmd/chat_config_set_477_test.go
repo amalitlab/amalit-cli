@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #477 writer cut: `chat config set` edits ONLY the named chat.* keys of the

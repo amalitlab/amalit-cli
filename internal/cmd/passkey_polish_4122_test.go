@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 )
 
 // cli#4122: the deferred polish of cli#4120's pending text and help. Wording only: no behaviour changes.

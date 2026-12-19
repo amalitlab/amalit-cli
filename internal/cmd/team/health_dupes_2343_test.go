@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // writeRawList writes the fake orca's terminal listing from raw row JSON, for

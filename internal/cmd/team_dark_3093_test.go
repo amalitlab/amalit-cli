@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3093 (server hadron-server#5038, Refs #4531; cor:agt:050:34, Proposed): `hadron team dark` reads whether the

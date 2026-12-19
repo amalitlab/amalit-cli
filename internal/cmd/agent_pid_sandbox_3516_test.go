@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
 // cli#3516, acceptance 2: TestMain clears a HADRON_AGENT_PID inherited from

@@ -16,7 +16,7 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 func TestTaskPropertiesOmittedUnlessNamed1331(t *testing.T) {

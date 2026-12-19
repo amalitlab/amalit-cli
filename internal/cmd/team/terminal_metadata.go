@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // A display transformation must never silently become an action argument.

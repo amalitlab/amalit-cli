@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const deliverySettingsJSON = `{"darkAlarmWindowSeconds":1800,"hostAlarmWindowSeconds":600,"wakeCeilingAlarmSeconds":4200,"batchWindowSeconds":120,"busyDelaySeconds":600,"stuckWindowSeconds":900,"checkPeriodSeconds":600,"failedChecksToOverdue":2}`

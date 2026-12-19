@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // cli#3236: the accounts file (hadron-server#5210's note): ~/.config/hadron/accounts.yaml, keys

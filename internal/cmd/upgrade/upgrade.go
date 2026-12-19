@@ -24,21 +24,21 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/build"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/build"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
-	repoURL     = "https://github.com/amalitlab/hadron-cli"
+	repoURL     = "https://github.com/amalitlab/amalit-cli"
 	releasesURL = repoURL + "/releases"
 	// cosignURL is the README's signature-verification step for the release
 	// archives; the printed archive commands check the checksum, this checks
 	// the checksum manifest's signature.
 	cosignURL = repoURL + "#release-archives-macos-linux-windows"
-	goModule  = "github.com/amalitlab/hadron-cli/cmd/hadron"
+	goModule  = "github.com/amalitlab/amalit-cli/v2/cmd/amalit"
 	// modulePath is this module, as a binary's build info names it.
-	modulePath = "github.com/amalitlab/hadron-cli"
+	modulePath = "github.com/amalitlab/amalit-cli/v2"
 
 	// The tap the cask comes from (README "Homebrew (macOS)"). A tap added
 	// before the GitHub org was renamed (hadron-memory → amalitlab,
@@ -159,7 +159,7 @@ path, the release pipeline's stamp, a go install's module checksum), never
 guessed from a version or a directory:
 
   Homebrew         brew upgrade --cask hadron
-  go install       go install github.com/amalitlab/hadron-cli/cmd/hadron@latest
+  go install       go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest
   release archive  commands that download the archive and checksums.txt, stop
                    unless the checksum matches, then replace the binary at
                    its current path

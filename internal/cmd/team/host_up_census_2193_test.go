@@ -6,9 +6,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
-	"github.com/amalitlab/hadron-cli/internal/hostup"
-	"github.com/amalitlab/hadron-cli/internal/teamrouter"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
+	"github.com/amalitlab/amalit-cli/v2/internal/teamrouter"
 )
 
 func TestHostUpCensusUnknownTerminal2193(t *testing.T) {

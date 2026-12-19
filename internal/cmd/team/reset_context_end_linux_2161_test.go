@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
 // cli#2161 (C12): `session reset-context` ends its own agent by exact pid

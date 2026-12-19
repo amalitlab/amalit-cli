@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ---- the edge-set marker (hadron-cli#3938, hadron-server#6049) ----

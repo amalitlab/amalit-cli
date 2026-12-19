@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostkey"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostkey"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 func storeKeys3781(t *testing.T, keys ...string) {

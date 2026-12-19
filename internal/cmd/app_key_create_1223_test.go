@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/secretfile"
+	"github.com/amalitlab/amalit-cli/v2/internal/secretfile"
 )
 
 // cli#1223 `app key create`: the raw key goes to a 0600 file, never to output,

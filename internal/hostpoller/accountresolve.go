@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 )
 
 // Account resolution for a host that runs from the platform (hadron-cli#3237, C3 of hadron-server#5209; R7 of

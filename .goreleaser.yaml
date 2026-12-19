@@ -6,7 +6,7 @@ project_name: hadron
 
 builds:
   - id: hadron
-    main: ./cmd/hadron
+    main: ./cmd/amalit
     binary: hadron
     env:
       - CGO_ENABLED=0
@@ -17,10 +17,10 @@ builds:
         goarch: arm64
     ldflags:
       - -s -w
-      - -X github.com/amalitlab/hadron-cli/internal/build.Version={{.Version}}
-      - -X github.com/amalitlab/hadron-cli/internal/build.Commit={{.ShortCommit}}
-      - -X github.com/amalitlab/hadron-cli/internal/build.Date={{.Date}}
-      - -X github.com/amalitlab/hadron-cli/internal/build.Channel=release
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Version={{.Version}}
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Commit={{.ShortCommit}}
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Date={{.Date}}
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Channel=release
 
 archives:
   - formats: [tar.gz]

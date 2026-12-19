@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/helpinventory"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/helpinventory"
 	"github.com/spf13/cobra"
 )
 

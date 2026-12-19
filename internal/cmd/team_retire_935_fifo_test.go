@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // cli#935 — the stubs read no router config and no worktree binding at all,

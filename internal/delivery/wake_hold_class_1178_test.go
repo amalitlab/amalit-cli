@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // hadron-cli#1178 pins the hadron-server#2746 class. On orca1, ticker-wake

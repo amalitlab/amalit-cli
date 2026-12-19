@@ -3,9 +3,9 @@ VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo d
 COMMIT     ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE       ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS    := -s -w \
-  -X github.com/amalitlab/hadron-cli/internal/build.Version=$(VERSION) \
-  -X github.com/amalitlab/hadron-cli/internal/build.Commit=$(COMMIT) \
-  -X github.com/amalitlab/hadron-cli/internal/build.Date=$(DATE)
+  -X github.com/amalitlab/amalit-cli/v2/internal/build.Version=$(VERSION) \
+  -X github.com/amalitlab/amalit-cli/v2/internal/build.Commit=$(COMMIT) \
+  -X github.com/amalitlab/amalit-cli/v2/internal/build.Date=$(DATE)
 
 # Sibling checkout of hadron-server, used to refresh the schema snapshot.
 # QUOTED at every use (@copilot): it is user-overridable, and an unquoted path
@@ -51,7 +51,7 @@ TOOLS_SOURCES ?= src/mcp src/lib/runner/tools \
 .PHONY: build cross-build cross-test-build cross-vet test lint fmt generate schema schema-check tools-manifest tools-manifest-check help-inventory help-inventory-check help-inventory-revert-check conflict-markers-check old-owner-check premerge-pin-check coverage-matrix coverage-matrix-check unbound-ops unbound-ops-check clean
 
 build:
-	go build -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/hadron
+	go build -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/amalit
 
 # Every target .goreleaser.yaml builds (keep the two in step). CI builds only
 # linux, so a unix-only identifier passed every check and first failed at the

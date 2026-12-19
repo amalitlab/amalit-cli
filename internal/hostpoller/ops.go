@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 )
 
 // worktree.create: a new worktree for a worker, from a configured repo. Its

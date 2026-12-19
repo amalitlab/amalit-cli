@@ -4,7 +4,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // unreadPipeWait bounds the one-byte peek RefuseUnreadStdinPipe makes. A pipe

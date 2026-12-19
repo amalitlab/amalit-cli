@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/secretfile"
+	"github.com/amalitlab/amalit-cli/v2/internal/secretfile"
 )
 
 func TestAppKey1353RevokeLostAnswer(t *testing.T) {

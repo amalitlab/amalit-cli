@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #1485 S1 (cor:agt:060:12, cor:api:240:01): Agent and App model-group CRUD.

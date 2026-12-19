@@ -20,11 +20,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // NewCmdQuestion is the group constructor, wired in internal/cmd/root.go.
@@ -386,7 +386,7 @@ AskQuestionInput, passed through unchanged:
 --title, --background, --tier, --priority and --assignee override the file's
 value. Keys are exact and case-sensitive, and a key given twice is refused.
 Every field's exact shape is AskQuestionInput in the server's schema, published
-at https://github.com/amalitlab/hadron-cli/blob/main/schema/schema.graphql.
+at https://github.com/amalitlab/amalit-cli/blob/main/schema/schema.graphql.
 The server validates the object (QUESTION_INVALID names each bad field by JSON
 pointer) and decides who may ask: any writer of the log's Memory.
 

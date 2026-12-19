@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // The write guards on a proposed node body (cli#873). Both exist because a

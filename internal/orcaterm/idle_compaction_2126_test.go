@@ -3,7 +3,7 @@ package orcaterm
 import (
 	"testing"
 
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // cli#2126 (Charles's repro of Hugo's #108970): Claude draws its idle

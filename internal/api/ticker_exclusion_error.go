@@ -3,7 +3,7 @@ package api
 import (
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // TickerSubscribeMinServer names the first hadron-server the `ticker subscribe`

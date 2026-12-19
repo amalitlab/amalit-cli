@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // hadron-cli#3449: the follow-ups to the stop after an agent-ended session

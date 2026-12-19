@@ -219,7 +219,7 @@ there.
 
 It is Go so that it runs the same everywhere the CLI does; an adapter can be
 written in any language. If you write yours in Go, the package
-`github.com/amalitlab/hadron-cli/pkg/intakecontract` holds the exact checks
+`github.com/amalitlab/amalit-cli/v2/pkg/intakecontract` holds the exact checks
 the CLI applies to `describe` and `list-untracked` answers, for your tests.
 
 `items.json`, the "tracker" (put it beside the built adapter, or name it with

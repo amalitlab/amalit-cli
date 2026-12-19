@@ -29,7 +29,7 @@ import (
 
 	urnlib "github.com/amalitlab/urn-lib-go"
 
-	"github.com/amalitlab/hadron-cli/internal/nodedoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/nodedoc"
 )
 
 // Host limits for a Claude Code skill, per the skill spec (verified against the

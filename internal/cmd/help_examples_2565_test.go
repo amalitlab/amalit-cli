@@ -13,9 +13,9 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	questioncmd "github.com/amalitlab/hadron-cli/internal/cmd/question"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	questioncmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/question"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2565 (the 25 unread group-1051 rows): every example on those pages is run

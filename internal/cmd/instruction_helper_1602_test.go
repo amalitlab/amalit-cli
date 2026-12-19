@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/app"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/app"
 )
 
 func TestInstructionMinimumHelp1602(t *testing.T) {

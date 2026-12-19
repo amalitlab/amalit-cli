@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // BindingSnapshot is the LOCAL-ONLY look at this worktree's worker-session binding that a write

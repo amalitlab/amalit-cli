@@ -1,6 +1,6 @@
 package api
 
-import "github.com/amalitlab/hadron-cli/internal/exitcode"
+import "github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 
 // ListNotAdvancing is the error returned when a non-empty page brings nothing the scan
 // has not already read: the server is not honouring the offset. The list cannot

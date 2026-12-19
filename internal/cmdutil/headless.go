@@ -7,7 +7,7 @@ import (
 	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ResolveAppRef resolves the App a headless-run command targets: the explicit

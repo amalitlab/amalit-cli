@@ -90,7 +90,7 @@ func passThrough(fn *types.Func) bool {
 	// A text-to-text helper (ShellQuote, SafeCell, CanonicalMemoryRef) is judged by the value
 	// it is given here, not by what some other caller gives it.
 	sig := fn.Type().(*types.Signature)
-	return strings.HasPrefix(fn.Pkg().Path(), "github.com/amalitlab/hadron-cli/") && sig.Params().Len() == 1 && sig.Results().Len() == 1 &&
+	return strings.HasPrefix(fn.Pkg().Path(), "github.com/amalitlab/amalit-cli/v2/") && sig.Params().Len() == 1 && sig.Results().Len() == 1 &&
 		textual(sig.Params().At(0).Type()) && textual(sig.Results().At(0).Type())
 }
 
@@ -309,7 +309,7 @@ func (e *echoFlow) call(info *types.Info, c *ast.CallExpr) {
 			}
 		}
 	}
-	if fn == nil || fn.Pkg() == nil || !strings.HasPrefix(fn.Pkg().Path(), "github.com/amalitlab/hadron-cli/internal/cmd") {
+	if fn == nil || fn.Pkg() == nil || !strings.HasPrefix(fn.Pkg().Path(), "github.com/amalitlab/amalit-cli/v2/internal/cmd") {
 		return
 	}
 	sig := fn.Type().(*types.Signature)
@@ -412,7 +412,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 type shape struct{ ref string }

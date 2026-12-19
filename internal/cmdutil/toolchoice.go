@@ -1,8 +1,8 @@
 package cmdutil
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ToolChoiceName is the server's tool-choice decision as it came back. The CLI

@@ -69,7 +69,7 @@ has no `brew trust` command, so skip that line there.
 ### Release archives (macOS, Linux, Windows)
 
 Download the archive for your platform from the
-[latest release](https://github.com/amalitlab/hadron-cli/releases/latest),
+[latest release](https://github.com/amalitlab/amalit-cli/releases/latest),
 verify it, and put `hadron` on your PATH.
 
 `checksums.txt` is signed with [cosign](https://docs.sigstore.dev/) keyless, so
@@ -107,7 +107,7 @@ Suggested commands: suggested commands are POSIX shell syntax; on Windows run th
 ### Go
 
 ```sh
-go install github.com/amalitlab/hadron-cli/cmd/hadron@latest
+go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest
 ```
 
 (`go install` builds without the version stamp — `hadron version` reports `dev`.)
@@ -303,7 +303,7 @@ via [quill](https://github.com/anchore/quill), which runs on the Linux runner �
 no macOS runner needed. It's **gated on the signing secrets being present**, so
 releases keep working unsigned until they're configured. Until then the Homebrew
 cask strips the Gatekeeper quarantine flag on install; once notarized releases
-are verified, that strip is removed ([#158](https://github.com/amalitlab/hadron-cli/issues/158)).
+are verified, that strip is removed ([#158](https://github.com/amalitlab/amalit-cli/issues/158)).
 
 To enable it, you set up **five repository secrets** — two from a signing
 certificate, three from a notary API key. One-time setup (an Apple Developer
@@ -380,7 +380,7 @@ starts failing when it lapses, so renew and re-export the `.p12` then. Windows
 codesigning (a separate EV-cert lift) is out of scope.
 
 Verify from the Actions run, the new
-[release](https://github.com/amalitlab/hadron-cli/releases/latest), and the
+[release](https://github.com/amalitlab/amalit-cli/releases/latest), and the
 `goreleaserbot` cask commit in the tap.
 
 ## Architecture notes

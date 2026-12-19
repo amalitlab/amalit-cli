@@ -51,7 +51,7 @@ func footerBinary(t *testing.T) string {
 		}
 		footerBinDir = dir
 		footerBin = filepath.Join(dir, "hadron")
-		if out, err := exec.Command("go", "build", "-o", footerBin, "../../cmd/hadron").CombinedOutput(); err != nil {
+		if out, err := exec.Command("go", "build", "-o", footerBin, "../../cmd/amalit").CombinedOutput(); err != nil {
 			footerBinErr = string(out)
 		}
 	})

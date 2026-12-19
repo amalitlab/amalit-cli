@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const successHTML = `<!doctype html><meta charset="utf-8"><title>hadron</title>

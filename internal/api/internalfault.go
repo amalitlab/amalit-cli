@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // InternalServerErrorCode is the one generic code the server attaches to an

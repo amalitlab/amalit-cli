@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 func c1ResolveRun(t *testing.T, mode, ref string, flags ...string) (*[]attnCall, string, error) {

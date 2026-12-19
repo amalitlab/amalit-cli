@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmd/connection"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/connection"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Escaped spellings of connectURL, built from explicit escape sequences in raw
@@ -423,7 +423,7 @@ func apiDetached(err error) error {
 // message, exit code and serverCode, and never the link.
 func TestCompiledConnectErrorSinksStayRedactedAndPublic(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "hadron")
-	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/hadron").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/amalit").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	// Stand-in launchers so no real browser can start: xdg-open on Linux, open on macOS (cli#3848).

@@ -22,11 +22,11 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // taskAssignerDoc is the assigner authority (cor:agt:050:09) every
@@ -418,7 +418,7 @@ flags above, by their API names (title, assignee, description, tags, ...): for
 example {"title": "Fix login", "assignee": {"worker": "Iris"}}. Every field is
 listed in the published schema: an item is CreateAgentTasksItemInput and its
 "task" is CreateAgentTaskInput
-(https://github.com/amalitlab/hadron-cli/blob/main/schema/schema.graphql;
+(https://github.com/amalitlab/amalit-cli/blob/main/schema/schema.graphql;
 a server newer than that file can have fields it does not list yet).
 "blockedByPositions" lists the 1-based positions, in this same file, of tasks
 that must end first; a self-block or a cycle is refused (TASK_BLOCKER_CYCLE). The

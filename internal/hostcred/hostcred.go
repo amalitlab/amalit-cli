@@ -40,10 +40,10 @@ import (
 
 	"github.com/gofrs/flock"
 
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/hostid"
-	"github.com/amalitlab/hadron-cli/internal/secretfile"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostid"
+	"github.com/amalitlab/amalit-cli/v2/internal/secretfile"
 )
 
 // FileName and LockName are the store's file and its lock, in the config dir.

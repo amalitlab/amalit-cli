@@ -4,7 +4,7 @@ package auth
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 func NewCmdAuth(f *cmdutil.Factory) *cobra.Command {

@@ -3,7 +3,7 @@ package cmd
 import (
 	"context"
 	"errors"
-	"github.com/amalitlab/hadron-cli/internal/cmd/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/auth"
 	"strings"
 	"testing"
 )

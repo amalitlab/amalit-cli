@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/nodedoc"
-	"github.com/amalitlab/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/nodedoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
 // Fixtures for `hadron skill lint`. Memory mem1 is org-owned with a prefix;

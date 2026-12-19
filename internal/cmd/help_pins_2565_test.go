@@ -46,7 +46,7 @@ func Test2565PagesSayWhatRound1FoundMissing(t *testing.T) {
 			"hadron node sign signs a node's content, not an answer",
 			"not both (QUESTION_INVALID, exit 2)",
 			"neither one (QUESTION_RECOMMENDATION_MISSING)",
-			"https://github.com/amalitlab/hadron-cli/blob/main/schema/schema.graphql",
+			"https://github.com/amalitlab/amalit-cli/blob/main/schema/schema.graphql",
 			"question get <code> --log <log> reads it back",
 			`prefixed "✓ asked"`,
 			"cat > ask.json <<'EOF'",

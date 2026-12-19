@@ -1,7 +1,7 @@
 package orca
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"os"
 )
 

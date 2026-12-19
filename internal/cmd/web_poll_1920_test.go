@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const webPollJSON = `{"jobId":"job_1","appId":"app_1","sourceRunId":"run_1","url":"https://example.com/status",

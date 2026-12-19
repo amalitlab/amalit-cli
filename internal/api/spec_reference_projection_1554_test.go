@@ -1,7 +1,7 @@
 package api
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"strings"
 	"testing"
 )

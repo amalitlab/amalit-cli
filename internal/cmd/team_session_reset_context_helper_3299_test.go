@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // cli#3299: `team session reset-context` finishes the reset through a HOST-CONFIGURED exit helper, so one command

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3238: the two App-limit refusals of a staged secret change. #3291 (cli#3280) and #3317 (cli#3305) mapped them

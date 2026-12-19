@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/build"
+	"github.com/amalitlab/amalit-cli/v2/internal/build"
 )
 
 // #393: `--version` and `-v` are what a human reaches for first — and both were

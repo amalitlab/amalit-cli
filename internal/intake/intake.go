@@ -27,8 +27,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/pkg/intakecontract"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/pkg/intakecontract"
 )
 
 // ContractVersion is the one contract version this CLI speaks. An adapter that

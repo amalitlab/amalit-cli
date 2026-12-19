@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/node"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/node"
 )
 
 // signatureLineServer answers the node reads and, if asked, the signature
