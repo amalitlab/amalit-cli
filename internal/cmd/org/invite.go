@@ -100,7 +100,7 @@ session, an App key, a run or an impersonation cannot confirm (exit 2).
 			}
 			resp, err := gen.CreateUserInvitation(cmd.Context(), client, org, r, &email, namePtr, githubPtr, expPtr, maxPtr)
 			if err != nil {
-				return ownerGrantError(err, "inviting "+output.SafeCell(email)+" to "+output.SafeCell(org)+" as OWNER", "The invitation does not exist yet; the page shows its slug once, when you complete it, and hadron cannot fetch it afterwards.")
+				return ownerGrantError(err, "inviting the person to the organization as OWNER", "The invitation does not exist yet; the page shows its slug once, when you complete it, and hadron cannot fetch it afterwards.")
 			}
 			if resp.CreateUserInvitation == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no invitation")

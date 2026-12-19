@@ -77,10 +77,12 @@ requestId and ceremonyUrl.`,
 				return err
 			}
 			what := "your account"
+			deletingWhat := "deleting your account"
 			var refArg, reasonArg *string
 			var shown *string
 			if named {
 				what = "account " + userRef
+				deletingWhat = "deleting the named account" // the typed ref is not echoed (cli#3114)
 				refArg = &userRef
 				shown = &userRef
 			}
@@ -92,7 +94,7 @@ requestId and ceremonyUrl.`,
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
 			if err != nil {
-				return cmdutil.ConfirmableActError(err, "deleting "+output.SafeCell(what), "Nothing is deleted until you complete it.", api.MapErrorKeepingCode)
+				return cmdutil.ConfirmableActError(err, deletingWhat, "Nothing is deleted until you complete it.", api.MapErrorKeepingCode)
 			}
 			if resp == nil || !resp.DeleteUser {
 				return exitcode.Newf(exitcode.Error, "server did not confirm the deletion")

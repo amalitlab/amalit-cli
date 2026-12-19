@@ -64,6 +64,11 @@ func TestPasskeyConfirmationPendingPrintsTheLink3936(t *testing.T) {
 					t.Errorf("missing %q in %q", want, err.Error())
 				}
 			}
+			for _, typed := range []string{"alice@acme.com", "acme.com", "laptop"} {
+				if strings.Contains(err.Error(), typed) {
+					t.Errorf("a typed value is not echoed in a refusal (cli#3114): %q in %q", typed, err.Error())
+				}
+			}
 			for _, bad := range []string{"✓", "hdr_user_", "Created", "Deleted", "invited"} {
 				if strings.Contains(out+err.Error(), bad) {
 					t.Errorf("a pending act must not read as done: found %q in %q / %q", bad, out, err.Error())

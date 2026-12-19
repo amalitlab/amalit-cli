@@ -123,7 +123,7 @@ other role is added in the call, as before.`,
 			}
 			resp, err := gen.AddOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return ownerGrantError(err, "adding "+output.SafeCell(user)+" to "+output.SafeCell(args[0])+" as OWNER", "")
+				return ownerGrantError(err, "adding the user to the organization as OWNER", "")
 			}
 			if resp.AddOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
@@ -176,7 +176,7 @@ call, as before.`,
 			}
 			resp, err := gen.UpdateOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return ownerGrantError(err, "making "+output.SafeCell(user)+" an OWNER of "+output.SafeCell(args[0]), "")
+				return ownerGrantError(err, "making the member an OWNER of the organization", "")
 			}
 			if resp.UpdateOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
