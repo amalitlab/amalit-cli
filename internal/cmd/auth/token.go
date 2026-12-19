@@ -251,8 +251,7 @@ list, find any unexpected token by its label, and use hadron auth token revoke
 <id> to revoke it (add --yes when non-interactive). The new file has mode 600
 (umask 077).
 
-Where the server asks for a passkey confirmation (production does), no token
-is minted in the call: the command prints a link and says it is pending, prints
+Where the server's passkey confirmation is on, no token is minted in the call: the command prints a link and says it is pending, prints
 no token and exits 5. Open the link and approve with your passkey; the page
 shows the token once. hadron never completes it. With no passkey registered it
 says to register one first (exit 8); a worker session, an App key, a run or an
@@ -260,6 +259,8 @@ impersonation cannot confirm and nothing is staged (exit 2). --json errors
 carry serverCode, requestId and ceremonyUrl, so a script must not expect rawKey
 here: a pending mint exits 5.`,
 		Example: `  hadron auth token create --label ci-deploy
+  # The script below works only where the server asks for no passkey confirmation. Where it is on, it exits 5
+  # with the pending link and writes no token.
   bash -c '
     set -euo pipefail
     umask 077

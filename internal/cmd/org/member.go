@@ -102,8 +102,8 @@ hrn:user:<handle> (hadron user search finds them). Someone removed earlier is
 reinstated. A user who is already a member is refused: use member set-role to
 change their role.
 
-Adding someone as OWNER: where the server asks for a passkey confirmation
-(production does), they are not added in the call. The command prints a link and
+Adding someone as OWNER: where the server's passkey confirmation is on, they
+are not added in the call. The command prints a link and
 says it is pending and exits 5; open the link and approve with your passkey
 (hadron never completes it). With no passkey registered it says to register one
 first (exit 8); a worker session, an App key, a run or an impersonation cannot
@@ -154,8 +154,8 @@ CONTRIBUTOR or READER revokes the invitations they sent.
 or hrn:user:<handle> (see hadron org member list). Someone who is not a member
 is refused: use member add.
 
-Promoting to OWNER someone who is not one already: where the server asks for a
-passkey confirmation (production does), the role is not changed in the call. The
+Promoting to OWNER someone who is not one already: where the server's passkey
+confirmation is on, the role is not changed in the call. The
 command prints a link and says it is pending and exits 5; open the link and
 approve with your passkey (hadron never completes it). With no passkey
 registered it says to register one first (exit 8); a worker session, an App key,

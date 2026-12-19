@@ -62,8 +62,8 @@ Prints "✓ invited <email> as <role>" and "accept with: hadron org invite accep
 <slug>"; --json gives the invitation, including slug, maxActivations and
 expiresAt. Its id is internal: the slug is what the other commands take.
 
-Inviting someone as OWNER: where the server asks for a passkey confirmation
-(production does), no invitation exists yet. The command prints a link and says
+Inviting someone as OWNER: where the server's passkey confirmation is on, no
+invitation exists yet. The command prints a link and says
 it is pending, exits 5 and prints no slug; open the link and approve with your
 passkey, and the page shows the slug once (hadron cannot fetch it afterwards).
 With no passkey registered it says to register one first (exit 8); a worker
