@@ -256,13 +256,18 @@ type pasteResult struct {
 }
 
 // loginProviderParam returns the provider hint sent to /oauth/authorize.
-// GitHub is deliberately omitted so the default CLI remains compatible with
-// servers predating provider selection. Credentials stay on the server; this
-// value only chooses which first-party login route performs the browser hop.
+// No --provider sends nothing, and the server signs in with its first
+// configured provider (hadron-server#7200). A named provider is always sent,
+// GitHub included (#4108): a server that does not offer it refuses with 503
+// rather than signing the user in with one they did not name. Credentials
+// stay on the server; this value only chooses which first-party login route
+// performs the browser hop.
 func loginProviderParam(provider string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(provider)) {
-	case "", "github":
+	case "":
 		return "", nil
+	case "github":
+		return "github", nil
 	case "google":
 		return "google", nil
 	default:

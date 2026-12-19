@@ -58,7 +58,7 @@ func TestAuthLoginHelpDescribesPasskeyStepConditionally(t *testing.T) {
 		t.Errorf("help advises --provider github or claims it is the default:\n%s", help)
 	}
 	// cli#1624 (UX delta P3): the short usage line, still true to routing.
-	if !strings.Contains(help, "browser identity provider: github or google (google skips the sign-in page)") {
+	if !strings.Contains(help, "browser identity provider: github or google (skips the sign-in page)") {
 		t.Errorf("help lacks the short --provider usage line:\n%s", help)
 	}
 	if strings.Contains(help, "opens the same sign-in page as the default") {
