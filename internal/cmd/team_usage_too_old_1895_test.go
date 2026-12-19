@@ -240,3 +240,30 @@ func TestUsage4105TooOld400QuotesTheMessageOnly(t *testing.T) {
 		}
 	}
 }
+
+// cli#4111: an envelope of SEVERAL unknown-field errors for the command's own
+// field is still "too old" (every error is that shape), and the refusal quotes
+// the FIRST server message only (api.ServerMessage), not a join of them all.
+func TestUsage4111SeveralUnknownFieldErrorsKeepTheFirst(t *testing.T) {
+	for _, c := range usageCases1895() {
+		t.Run(c.name, func(t *testing.T) {
+			base := `Cannot query field "` + c.field + `" on type "Query".`
+			first, second := base+" first", base+" second"
+			body, err := json.Marshal(map[string]any{"errors": []map[string]string{{"message": first}, {"message": second}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := c.run(t, map[string]string{c.op: string(body)})
+			if got == nil || exitOf(got) != exitcode.Error {
+				t.Fatalf("want exit 1, got %v (%d)", got, exitOf(got))
+			}
+			want := c.prefix + " (server said: " + first + ")"
+			if got.Error() != want {
+				t.Fatalf("want the first message only:\n got %q\nwant %q", got.Error(), want)
+			}
+			if strings.Contains(got.Error(), "second") {
+				t.Fatalf("later message leaked into the refusal: %q", got.Error())
+			}
+		})
+	}
+}
