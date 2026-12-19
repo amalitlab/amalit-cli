@@ -107,29 +107,29 @@ func TestTeamControls1336AttendeeTableText(t *testing.T) {
 // LOCAL P3-3 / §10 P3-1: the interactive revoke prompt was unpinned; deleting it
 // left every 1336 test green.
 func TestTeamControls1336GrantRmPromptDeclineAndAccept(t *testing.T) {
-	rm := `{"data":{"revokeAppGrant":{"id":"g1","name":"WORKERS_STAFF","grantedAt":"2026-11-13","revokedAt":"2026-11-14","app":{"id":"app1"},"worker":{"id":"w1"}}}}`
+	rm := `{"data":{"revokeAppGrant":{"id":"g1","name":"TICKER_SUBSCRIBE_WORKERS","grantedAt":"2026-11-13","revokedAt":"2026-11-14","app":{"id":"app1"},"worker":{"id":"w1"}}}}`
 	r := taskResponses()
 	r["TeamAppGrantRm"] = rm
-	calls, _, errOut, err := runTeamTaskTTY(t, r, "n\n", "team", "grant", "rm", "worker-id", "WORKERS_STAFF")
+	calls, _, errOut, err := runTeamTaskTTY(t, r, "n\n", "team", "grant", "rm", "worker-id", "TICKER_SUBSCRIBE_WORKERS")
 	if exitCodeFor(err) != exitcode.Cancelled {
 		t.Fatalf("declined revoke must exit Cancelled, got %v", err)
 	}
 	if opCalls1336(calls, "TeamAppGrantRm") != 0 {
 		t.Fatal("the revoke ran after the prompt was declined")
 	}
-	if !strings.Contains(errOut, "WORKERS_STAFF") || !strings.Contains(errOut, "worker-id") {
+	if !strings.Contains(errOut, "TICKER_SUBSCRIBE_WORKERS") || !strings.Contains(errOut, "worker-id") {
 		t.Fatalf("prompt must name the grant and the worker: %q", errOut)
 	}
 	r = taskResponses()
 	r["TeamAppGrantRm"] = rm
-	calls, out, _, err := runTeamTaskTTY(t, r, "y\n", "team", "grant", "rm", "worker-id", "WORKERS_STAFF")
+	calls, out, _, err := runTeamTaskTTY(t, r, "y\n", "team", "grant", "rm", "worker-id", "TICKER_SUBSCRIBE_WORKERS")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if opCalls1336(calls, "TeamAppGrantRm") != 1 {
 		t.Fatal("an accepted revoke must send exactly one mutation")
 	}
-	if !strings.Contains(out, "WORKERS_STAFF") || !strings.Contains(out, "revoked 2026-11-14") {
+	if !strings.Contains(out, "TICKER_SUBSCRIBE_WORKERS") || !strings.Contains(out, "revoked 2026-11-14") {
 		t.Fatalf("text output: %q", out)
 	}
 }
@@ -137,8 +137,8 @@ func TestTeamControls1336GrantRmPromptDeclineAndAccept(t *testing.T) {
 // §10 P3-2: a blank worker reference is refused before any request.
 func TestTeamControls1336BlankWorkerRefRefused(t *testing.T) {
 	for _, argv := range [][]string{
-		{"team", "grant", "add", "  ", "WORKERS_STAFF"},
-		{"team", "grant", "rm", "  ", "WORKERS_STAFF", "--yes"},
+		{"team", "grant", "add", "  ", "TICKER_SUBSCRIBE_WORKERS"},
+		{"team", "grant", "rm", "  ", "TICKER_SUBSCRIBE_WORKERS", "--yes"},
 	} {
 		calls, _, err := runTeamTask(t, taskResponses(), argv...)
 		if exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 {
@@ -149,10 +149,16 @@ func TestTeamControls1336BlankWorkerRefRefused(t *testing.T) {
 
 // BLIND P3-2: the grant name is validated against the generated closed list.
 func TestTeamControls1336GrantNameFromGeneratedList(t *testing.T) {
+	// cli#3695: the two folded names take the Grant path (and --reason); every
+	// name on the generated list is accepted.
 	for _, name := range []string{"APP_MEMBERS", "WORKERS_STAFF", "TICKER_SUBSCRIBE_WORKERS"} {
-		r := taskResponses()
+		r := responses3695()
 		r["TeamAppGrantAdd"] = `{"data":{"grantApp":{"id":"g1","name":"` + name + `","grantedAt":"2026-11-13","revokedAt":null,"app":{"id":"app1"},"worker":{"id":"w1"}}}}`
-		if _, _, err := runTeamTask(t, r, "team", "grant", "add", "w", name); err != nil {
+		args := []string{"team", "grant", "add", "w", name}
+		if name != "TICKER_SUBSCRIBE_WORKERS" {
+			args = append(args, "--reason", "r")
+		}
+		if _, _, err := runTeamTask(t, r, args...); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
@@ -258,10 +264,10 @@ func TestTeamControls1336HeldIncludeRetiredAndBounds(t *testing.T) {
 // BLIND P3-8: text-mode output of the new write commands.
 func TestTeamControls1336TextOutputOfWrites(t *testing.T) {
 	r := taskResponses()
-	r["TeamAppGrantAdd"] = `{"data":{"grantApp":{"id":"g1","name":"APP_MEMBERS","grantedAt":"2026-11-13","revokedAt":null,"app":{"id":"app1"},"worker":{"id":"w1"}}}}`
+	r["TeamAppGrantAdd"] = `{"data":{"grantApp":{"id":"g1","name":"TICKER_SUBSCRIBE_WORKERS","grantedAt":"2026-11-13","revokedAt":null,"app":{"id":"app1"},"worker":{"id":"w1"}}}}`
 	r["TeamTickerSettingsSet"] = `{"data":{"setAppTickerSettings":{"minCadenceSeconds":60,"liveCap":10,"selfSubscribeCadenceSeconds":120,"dailyWakeBudget":100,"dailyWakeBudgetDerived":true}}}`
-	_, out, err := runTeamTask(t, r, "team", "grant", "add", "w1", "APP_MEMBERS")
-	if err != nil || !strings.Contains(out, "App grant g1: APP_MEMBERS for worker w1 in App app1; granted 2026-11-13; revoked —") {
+	_, out, err := runTeamTask(t, r, "team", "grant", "add", "w1", "TICKER_SUBSCRIBE_WORKERS")
+	if err != nil || !strings.Contains(out, "App grant g1: TICKER_SUBSCRIBE_WORKERS for worker w1 in App app1; granted 2026-11-13; revoked —") {
 		t.Fatalf("grant add text: %q err %v", out, err)
 	}
 	_, out, err = runTeamTask(t, r, "team", "ticker", "settings", "set", "--live-cap", "10")
