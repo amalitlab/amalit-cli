@@ -100,7 +100,15 @@ refused (exit 8).
 <org> is the org's id, URN or root. --user is the user's id, email, handle or
 hrn:user:<handle> (hadron user search finds them). Someone removed earlier is
 reinstated. A user who is already a member is refused: use member set-role to
-change their role.`,
+change their role.
+
+Adding someone as OWNER: where the server asks for a passkey confirmation
+(production does), they are not added in the call. The command prints a link and
+says it is pending and exits 5; open the link and approve with your passkey
+(hadron never completes it). With no passkey registered it says to register one
+first (exit 8); a worker session, an App key, a run or an impersonation cannot
+confirm (exit 2). --json errors carry serverCode, requestId and ceremonyUrl. Any
+other role is added in the call, as before.`,
 		Example: `  hadron user search alice
   hadron org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
 		Args: cobra.ExactArgs(1),
@@ -115,7 +123,7 @@ change their role.`,
 			}
 			resp, err := gen.AddOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return cmdutil.OrgOwnerRoleForbiddenGuidance(err)
+				return ownerGrantError(err, "adding the user to the organization as OWNER", "")
 			}
 			if resp.AddOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
@@ -144,7 +152,16 @@ CONTRIBUTOR or READER revokes the invitations they sent.
 
 <org> is the org's id, URN or root; --user is the member's id, email, handle
 or hrn:user:<handle> (see hadron org member list). Someone who is not a member
-is refused: use member add.`,
+is refused: use member add.
+
+Promoting to OWNER someone who is not one already: where the server asks for a
+passkey confirmation (production does), the role is not changed in the call. The
+command prints a link and says it is pending and exits 5; open the link and
+approve with your passkey (hadron never completes it). With no passkey
+registered it says to register one first (exit 8); a worker session, an App key,
+a run or an impersonation cannot confirm (exit 2). --json errors carry
+serverCode, requestId and ceremonyUrl. Any other role change is made in the
+call, as before.`,
 		Example: `  hadron org member list acme.com
   hadron org member set-role acme.com --user alice@acme.com --role ADMIN`,
 		Args: cobra.ExactArgs(1),
@@ -159,7 +176,7 @@ is refused: use member add.`,
 			}
 			resp, err := gen.UpdateOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return cmdutil.OrgOwnerRoleForbiddenGuidance(err)
+				return ownerGrantError(err, "making the member an OWNER of the organization", "")
 			}
 			if resp.UpdateOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
@@ -250,4 +267,11 @@ func emitMember(f *cmdutil.Factory, verb, memberID, role string, user gen.UserFi
 		_, err := fmt.Fprintf(w, "%s %s as %s\n", verb, label, role)
 		return err
 	})
+}
+
+// ownerGrantError maps the error of a door that grants the OWNER role (member add, member set-role, invite create). A
+// passkey confirmation answer (cli#3936) is told as pending; any other refusal keeps the owner-role guidance it had.
+// Only a grant of OWNER can be staged, so the server never answers these for another role.
+func ownerGrantError(err error, what, after string) error {
+	return cmdutil.ConfirmableActError(err, what, after, cmdutil.OrgOwnerRoleForbiddenGuidance)
 }

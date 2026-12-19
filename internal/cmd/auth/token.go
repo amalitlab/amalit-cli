@@ -249,7 +249,16 @@ A mint or JSON failure exits non-zero and removes only this run's temporary
 file; it never removes ci-token. After any non-zero exit, run hadron auth token
 list, find any unexpected token by its label, and use hadron auth token revoke
 <id> to revoke it (add --yes when non-interactive). The new file has mode 600
-(umask 077).`,
+(umask 077).
+
+Where the server asks for a passkey confirmation (production does), no token
+is minted in the call: the command prints a link and says it is pending, prints
+no token and exits 5. Open the link and approve with your passkey; the page
+shows the token once. hadron never completes it. With no passkey registered it
+says to register one first (exit 8); a worker session, an App key, a run or an
+impersonation cannot confirm and nothing is staged (exit 2). --json errors
+carry serverCode, requestId and ceremonyUrl, so a script must not expect rawKey
+here: a pending mint exits 5.`,
 		Example: `  hadron auth token create --label ci-deploy
   bash -c '
     set -euo pipefail
@@ -281,7 +290,7 @@ list, find any unexpected token by its label, and use hadron auth token revoke
 			}
 			resp, err := gen.CreateUserApiKey(cmd.Context(), client, labelArg)
 			if err != nil {
-				return api.MapError(err)
+				return cmdutil.ConfirmableActError(err, "creating the API token", "No token exists yet and none is printed here; the page shows the new token once, when you complete it.", api.MapError)
 			}
 			if resp.CreateUserApiKey == nil || resp.CreateUserApiKey.UserApiKey == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no token")
