@@ -43,12 +43,15 @@ and the tap moved with it. If `brew tap` lists `hadron-memory/hadron-cli`, move
 to the new tap once:
 
 ```sh
+brew tap amalitlab/hadron-cli
+brew trust --cask amalitlab/hadron-cli/hadron
 brew uninstall --cask hadron
 brew untap hadron-memory/hadron-cli
+brew install --cask amalitlab/hadron-cli/hadron
 ```
 
-then run the three commands above. Your configuration and sign-in are kept: they
-live in your home directory, not in the cask.
+Your configuration and sign-in are kept: they live in your home directory, not
+in the cask.
 
 Homebrew 7.0 and later refuses to load a cask from a non-official tap until you
 trust it with `brew trust`. If you tapped before that, your next `brew upgrade`

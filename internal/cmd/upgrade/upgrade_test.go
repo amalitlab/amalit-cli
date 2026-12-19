@@ -91,7 +91,7 @@ func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
 		want, not    []string
 	}{
 		{"homebrew", MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"),
-			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "brew uninstall --cask hadron && brew untap hadron-memory/hadron-cli && brew tap amalitlab/hadron-cli && brew trust --cask amalitlab/hadron-cli/hadron && brew install --cask hadron"},
+			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "If brew tap lists hadron-memory/hadron-cli", "brew tap amalitlab/hadron-cli && brew trust --cask amalitlab/hadron-cli/hadron && brew uninstall --cask hadron", "brew untap hadron-memory/hadron-cli", "brew install --cask amalitlab/hadron-cli/hadron", "leave that step out"},
 			[]string{gocmd, curl, "brew trust --cask hadron-memory"}},
 		{"go install", MethodGoInstall, goEnv, []string{gocmd, "cannot tell whether it is current"}, []string{brew, curl}},
 		{"release archive", MethodReleaseArchive, fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "0.67.0"),
