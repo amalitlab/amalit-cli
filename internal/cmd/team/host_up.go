@@ -219,7 +219,7 @@ WHERE THE DESIRED STATE COMES FROM:
     {"hostId":"orca1","sweepMode":"APPLY","workers":[{"workerId":"…",
      "name":"Iris","desired":"RUNNING","reason":"LONG_LIVED","wouldBe":null,
      "sessionId":null,"setup":{"worktree":"hadron-cli/iris",
-     "repo":"hadron-memory/hadron-cli","baseBranch":"main",
+     "repo":"amalitlab/hadron-cli","baseBranch":"main",
      "branch":"iris/work","family":"claude"}}]}
 
 WHAT IT NEVER DOES:

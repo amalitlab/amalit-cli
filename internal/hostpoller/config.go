@@ -71,7 +71,7 @@ type Config struct {
 	// keep. Empty means hadron-host-state.json beside the config.
 	StateFile string `yaml:"state_file"`
 	// Repos maps a repo token (as worktree.create names it, e.g.
-	// hadron-memory/hadron-cli) to the local clone worktrees are added from.
+	// amalitlab/hadron-cli) to the local clone worktrees are added from.
 	Repos map[string]string `yaml:"repos"`
 	// Workers maps a worker reference (its name in the App, URN or id) to
 	// how this host runs it.

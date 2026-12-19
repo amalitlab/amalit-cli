@@ -283,17 +283,17 @@ act on (agent busy or still running, session ended); 6 the prompt was declined, 
 1 a step failed.`,
 		Example: `  # on orca1, the host the worker leaves
   hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
-    --repo hadron-memory/hadron-cli --receipt-out jonas-move.json
+    --repo amalitlab/hadron-cli --receipt-out jonas-move.json
   # copy jonas-move.json to m1, then on m1
   hadron team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json
   # back again: m1 takes its workers from the platform, so no --config there
-  hadron team host move Jonas --from m1 --to orca1 --repo hadron-memory/hadron-cli \
+  hadron team host move Jonas --from m1 --to orca1 --repo amalitlab/hadron-cli \
     --receipt-out jonas-back.json
   # while that runs, on orca1
   hadron team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json
   # to a host that takes its workers from the platform: no --config on it
   hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
-    --repo hadron-memory/hadron-cli --receipt-out jonas-move.json
+    --repo amalitlab/hadron-cli --receipt-out jonas-move.json
   # copy jonas-move.json to m1, then on m1
   hadron team host move Jonas --from orca1 --to m1 --receipt jonas-move.json`,
 		Args: cobra.ExactArgs(1),
