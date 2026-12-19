@@ -362,12 +362,12 @@ func listDeclaredIDs(cmd *cobra.Command, client graphql.Client, memIDs []string)
 	filter := &gen.NodeFilter{MemoryRefs: memIDs, Where: where}
 	sortBy := gen.NodeSortLoc
 	var ids []string
-	err := api.PageNodes(listPageSize, func(limit, offset int) ([]*api.ListNode, error) {
+	err := api.PageNodes(listPageSize, func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		page, err := api.FindNodes(cmd.Context(), client, nil, nil, filter, &sortBy, nil, &limit, &offset)
 		if err != nil {
-			return nil, api.MapError(err)
+			return nil, nil, api.MapError(err)
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	}, func(n *api.ListNode) bool {
 		ids = append(ids, n.Id)
 		return true
