@@ -61,7 +61,7 @@ registration, it emails a second link: open it in the same browser.
 Otherwise choose GitHub or Google on that page, or pass --provider google
 to go straight to Google (--provider github goes straight to GitHub). An
 agent cannot complete a browser passkey step; agents use
-HADRON_TOKEN or --with-token.
+AMALIT_TOKEN or --with-token.
 
 On a host with no browser, the sign-in address is printed and the CLI asks for
 the code the sign-in page shows once you finish, on any device. --no-browser
@@ -71,7 +71,7 @@ type); the CLI sends it to the server as it is and never prints or logs it. A
 code the server does not accept (wrong, expired or already used) gets one
 answer and exit 1, and the server limits how many tries a sign-in allows.
 Pasting needs a terminal: with standard input piped, as in an agent or CI, the
-command exits 2 and points to --with-token or HADRON_TOKEN. Needs server
+command exits 2 and points to --with-token or AMALIT_TOKEN. Needs server
 2026-11-25 or later; an older one redirects to the CLI's own address instead,
 so no code is shown.
 
@@ -90,7 +90,7 @@ rather than storing a key the CLI cannot use; sign in with --with-token instead.
 
 For CI and scripting, mint a personal token once (amalit auth token create),
 then either pipe it to ` + "`amalit auth login --with-token`" + ` (stored like a
-browser login) or set the HADRON_TOKEN environment variable, which is used
+browser login) or set the AMALIT_TOKEN environment variable, which is used
 first and never stored. Read it from a file or a secret store rather than
 typing it on the command line.
 
@@ -102,7 +102,7 @@ Set skills.installPrompt to false with amalit config set to silence it;
 --install-skills overrides that setting. Non-interactive input and --json
 print a command on stderr instead of prompting, unless --install-skills is
 explicit. With that flag, --json includes the export report under skills.
-The installer uses this login's account, even when HADRON_TOKEN names another.
+The installer uses this login's account, even when AMALIT_TOKEN names another.
 It preserves export's ownership rules and never forces or prunes files.
 Restart the detected agent only if the report says files changed.
 
@@ -110,7 +110,7 @@ Login applies to the current server; add --server to sign in to another one.
 On success it prints "✓ Signed in to <server>" and where the token is stored,
 then a line naming the account the token belongs to (--json adds "account", or
 null when it could not be read; login still succeeds, with a note on stderr).
-That line is read with the token just stored, not HADRON_TOKEN. The browser
+That line is read with the token just stored, not AMALIT_TOKEN. The browser
 flow reuses the Hadron session already open in your browser, so if it names
 the wrong account, sign out of Hadron there (or use a private window) and run
 login again. amalit auth whoami shows the account any time; auth status checks
@@ -167,7 +167,7 @@ only whether the credential authenticates.`,
 
 			dto := loginResult{Server: urlsec.Redact(server), TokenStorage: st.Name()}
 			// Name the account the token just stored belongs to, read with
-			// THAT token: f.GraphQLClient() would send HADRON_TOKEN or an
+			// THAT token: f.GraphQLClient() would send AMALIT_TOKEN or an
 			// impersonation token instead and name the wrong principal.
 			var accountLine string
 			if acct, line, err := readLoginAccount(cmd.Context(), f, server, token); err != nil {

@@ -15,7 +15,7 @@ import (
 )
 
 // cli#2161 (C12): `session reset-context` ends its own agent by exact pid
-// (Wolfgang #109662): the pid the Orca launch exported as HADRON_AGENT_PID,
+// (Wolfgang #109662): the pid the Orca launch exported as AMALIT_AGENT_PID,
 // and only when that pid is an ANCESTOR of the command. Anything else is
 // never signalled: the agent is told to exit instead.
 
@@ -23,11 +23,11 @@ import (
 // test binary as a child of a bash that exported its own pid, and this child
 // ends that bash.
 func TestEndAgentHelper2161(t *testing.T) {
-	if os.Getenv("HADRON_TEST_END_AGENT_2161") != "1" {
+	if os.Getenv("AMALIT_TEST_END_AGENT_2161") != "1" {
 		t.Skip("helper process only")
 	}
 	want := agentEnded
-	if os.Getenv("HADRON_TEST_SIGNAL_FAILS_2161") == "1" {
+	if os.Getenv("AMALIT_TEST_SIGNAL_FAILS_2161") == "1" {
 		sendAgentSignal = func(int) error { return syscall.EPERM }
 		want = agentExitNow
 	}
@@ -44,7 +44,7 @@ func TestResetContextEndsItsOwnAgentByExactPID2161(t *testing.T) {
 	// bash is the "agent": it exports its own $$, runs the command as a child
 	// (as Claude Code runs a tool), and would otherwise live on.
 	cmd := exec.Command("bash", "-c", testagentpid.StandInExport+`; "$0" -test.run='^TestEndAgentHelper2161$' >/dev/null 2>&1; sleep 30`, bin)
-	cmd.Env = append(os.Environ(), "HADRON_TEST_END_AGENT_2161=1")
+	cmd.Env = append(os.Environ(), "AMALIT_TEST_END_AGENT_2161=1")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestResetContextReportsExitNowWhenTheSignalFails2161(t *testing.T) {
 	}
 	// The helper's verdict decides bash's exit status; bash then ends itself.
 	cmd := exec.Command("bash", "-c", testagentpid.StandInExport+`; "$0" -test.run='^TestEndAgentHelper2161$' >/dev/null 2>&1; exit $?`, bin)
-	cmd.Env = append(os.Environ(), "HADRON_TEST_END_AGENT_2161=1", "HADRON_TEST_SIGNAL_FAILS_2161=1")
+	cmd.Env = append(os.Environ(), "AMALIT_TEST_END_AGENT_2161=1", "AMALIT_TEST_SIGNAL_FAILS_2161=1")
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("a failed signal was not reported exit-now (or the agent was signalled anyway): %v", err)
 	}

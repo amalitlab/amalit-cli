@@ -18,7 +18,7 @@ default one, or the one --server names.
   Sign in:            amalit auth login   (then: amalit auth status)
   Who am I:           amalit auth whoami
   Sign out:           amalit auth logout
-  Automation / CI:    amalit auth token create, then HADRON_TOKEN or
+  Automation / CI:    amalit auth token create, then AMALIT_TOKEN or
                       amalit auth login --with-token
   Your grants:        amalit auth grants (across Apps, as the person)
   Your passkeys:      amalit auth passkey list, and
@@ -26,7 +26,7 @@ default one, or the one --server names.
   Support (admins):   amalit auth impersonate <user> --org <org>, and
                       amalit auth impersonate --stop
 
-Which credential a command uses, in order: the HADRON_TOKEN environment
+Which credential a command uses, in order: the AMALIT_TOKEN environment
 variable, then a live impersonation session, then the login stored for the
 server (OS keychain, or ~/.config/hadron/auth.json without one).`,
 	}

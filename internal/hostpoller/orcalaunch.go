@@ -31,7 +31,7 @@ import (
 // file the poller wrote (the launch grant, the first prompt, the disk temp,
 // CODEX_HOME), deletes it, records the shell's own pid and tty in a marker,
 // and execs the shell-quoted argv, whose prompt slot expands to
-// "$HADRON_FIRST_PROMPT".
+// "$AMALIT_FIRST_PROMPT".
 //
 // The agent is not the poller's child, so it is identified, not owned:
 // Orca's reply names the terminal's process id, the process writes its own
@@ -82,7 +82,7 @@ type OrcaLaunchSpec struct {
 	Title string
 }
 
-const firstPromptVar = "HADRON_FIRST_PROMPT"
+const firstPromptVar = "AMALIT_FIRST_PROMPT"
 
 // shq quotes s for a POSIX shell, as one word.
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
@@ -738,7 +738,7 @@ func firstPromptWithTool(workerRef, family, taskID string, hasGrant bool, bind B
 		}
 	}
 	return "Hadron started this fresh run for worker " + workerRef + ". First bind your worker session: amalit team session start --tool " + tool + report +
-		" (the launch grant is in HADRON_LAUNCH_GRANT, so no --as is needed); " + next
+		" (the launch grant is in AMALIT_LAUNCH_GRANT, so no --as is needed); " + next
 }
 
 // RelaunchPromptWithCheckpoint adds the context-reset step to a relaunch prompt, following the shed's own recovery

@@ -211,8 +211,8 @@ func TestHostMoveNextCommandAndExitCodes3784(t *testing.T) {
 // newMoveCommandForText is the command without --json.
 func newMoveCommandForText(t *testing.T, streams *output.IOStreams, server string) *cobra.Command {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "tok")
-	t.Setenv("HADRON_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMALIT_TOKEN", "tok")
+	t.Setenv("AMALIT_CONFIG_DIR", t.TempDir())
 	c := newCmdTeamHostMove(&cmdutil.Factory{IOStreams: streams, ServerFlag: server, AppFlag: "hrn:app:example.com:team"})
 	c.SetContext(context.Background())
 	c.SilenceUsage, c.SilenceErrors = true, true

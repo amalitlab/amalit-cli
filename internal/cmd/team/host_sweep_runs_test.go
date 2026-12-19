@@ -65,7 +65,7 @@ func TestSweepRecordUsesOnlyHostKeyAndCodeLines2056(t *testing.T) {
 	for i := 0; i < 60; i++ {
 		res.Failed = append(res.Failed, hostup.Item{WorkerID: fmt.Sprintf("worker-%d", i), Worker: "SECRET NAME", Reason: "free text SECRET", Detail: "never send SECRET"})
 	}
-	t.Setenv("HADRON_TOKEN", "manager-must-not-be-used")
+	t.Setenv("AMALIT_TOKEN", "manager-must-not-be-used")
 	for i := 0; i < 2; i++ {
 		got := recordSweepRun(context.Background(), f, cfg, "test-app", "orca1", "replay:1", time.Now(), true, res)
 		if !got.Recorded {
@@ -184,7 +184,7 @@ func TestSweepHistoryEmptyAndMalformed2056(t *testing.T) {
 			defer srv.Close()
 			io, out, _ := output.Test()
 			f := &cmdutil.Factory{IOStreams: io, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team", JSON: true}
-			t.Setenv("HADRON_TOKEN", "reader-key")
+			t.Setenv("AMALIT_TOKEN", "reader-key")
 			c := newCmdTeamHostSweepRuns(f)
 			c.SetArgs([]string{"--host", "orca1"})
 			err := c.Execute()
@@ -353,7 +353,7 @@ func TestSweepHistoryRequiresHostBeforeNetwork2295(t *testing.T) {
 			defer srv.Close()
 			streams, out, _ := output.Test()
 			f := &cmdutil.Factory{IOStreams: streams, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team", JSON: true}
-			t.Setenv("HADRON_TOKEN", "synthetic-reader-2295")
+			t.Setenv("AMALIT_TOKEN", "synthetic-reader-2295")
 			c := newCmdTeamHostSweepRuns(f)
 			c.SilenceErrors, c.SilenceUsage = true, true
 			c.SetArgs(append([]string{"--limit", "10"}, tc.args...))

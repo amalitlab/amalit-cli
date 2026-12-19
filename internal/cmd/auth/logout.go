@@ -23,8 +23,8 @@ impersonation session filed for it. Other servers' logins are kept.
 
 Logout is local. It does not revoke the token on the server: a personal token
 you also copied elsewhere keeps working until you run amalit auth token revoke.
-It cannot remove HADRON_TOKEN either: while that variable is set, commands
-keep using it, so unset it as well (unset HADRON_TOKEN).
+It cannot remove AMALIT_TOKEN either: while that variable is set, commands
+keep using it, so unset it as well (unset AMALIT_TOKEN).
 
 The browser's Hadron session is not signed out: the next amalit auth login
 reuses it and lands on the same account. To log in as another account, sign
@@ -33,7 +33,7 @@ out of Hadron in the browser first, or use a private window.
 Prints "✓ Logged out of <server>", or "no stored credential for <server>" when
 there was nothing to remove (both exit 0). Check with amalit auth status.`,
 		Example: `  amalit auth logout
-  unset HADRON_TOKEN; amalit auth logout; amalit auth status`,
+  unset AMALIT_TOKEN; amalit auth logout; amalit auth status`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			server, err := f.Server()

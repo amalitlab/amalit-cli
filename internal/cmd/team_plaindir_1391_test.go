@@ -28,10 +28,10 @@ func fakeGitAnswer1969(t *testing.T, stderr string) {
 		return nil, []byte(stderr + "\n"), errors.New("exit status 128")
 	}))
 	t.Setenv(team.GitDirEnv, "")
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 }
 
-// plainDir1391 is a directory with no .git and no HADRON_TEAM_GIT_DIR, and a
+// plainDir1391 is a directory with no .git and no AMALIT_TEAM_GIT_DIR, and a
 // git that answers as it does there — so the test does not depend on where
 // the temp dir happens to sit.
 func plainDir1391(t *testing.T) string {

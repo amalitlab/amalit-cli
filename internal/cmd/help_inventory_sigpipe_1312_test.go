@@ -43,7 +43,7 @@ func inventoryLargeFixture(t *testing.T, aliases, fail bool) ([]byte, error) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("bash", filepath.Join("..", "..", "scripts", "gen-help-inventory.sh"))
-	cmd.Env = append(os.Environ(), "HADRON_BIN="+bin, "HELP_INVENTORY_GROUPS="+groups, "HELP_INVENTORY_EXISTING=", "FIXTURE_ALIASES=", "FIXTURE_FAIL=")
+	cmd.Env = append(os.Environ(), "AMALIT_BIN="+bin, "HELP_INVENTORY_GROUPS="+groups, "HELP_INVENTORY_EXISTING=", "FIXTURE_ALIASES=", "FIXTURE_FAIL=")
 	if aliases {
 		cmd.Env = append(cmd.Env, "FIXTURE_ALIASES=y")
 	}

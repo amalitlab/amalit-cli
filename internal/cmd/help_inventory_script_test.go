@@ -52,7 +52,7 @@ func runInventoryScriptAs(t *testing.T, dir, existing, versionPrefix string) str
 		t.Fatal(err)
 	}
 	cmd := exec.Command(bash, filepath.Join("..", "..", "scripts", "gen-help-inventory.sh"))
-	cmd.Env = append(os.Environ(), "HADRON_BIN="+bin, "HELP_INVENTORY_GROUPS="+groups, "HELP_INVENTORY_EXISTING="+existing)
+	cmd.Env = append(os.Environ(), "AMALIT_BIN="+bin, "HELP_INVENTORY_GROUPS="+groups, "HELP_INVENTORY_EXISTING="+existing)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("generator failed: %v\n%s", err, out)
@@ -154,7 +154,7 @@ func captureInventory1126(t *testing.T, cmd *exec.Cmd) inventoryResult1126 {
 func runInventoryScriptErr(t *testing.T, f inventoryFixture1126, existing string) inventoryResult1126 {
 	t.Helper()
 	cmd := exec.Command("bash", filepath.Join("..", "..", "scripts", "gen-help-inventory.sh"))
-	cmd.Env = append(os.Environ(), "HADRON_BIN="+f.bin, "HELP_INVENTORY_GROUPS="+f.groups, "HELP_INVENTORY_EXISTING="+existing)
+	cmd.Env = append(os.Environ(), "AMALIT_BIN="+f.bin, "HELP_INVENTORY_GROUPS="+f.groups, "HELP_INVENTORY_EXISTING="+existing)
 	return captureInventory1126(t, cmd)
 }
 
@@ -327,7 +327,7 @@ func TestHelpInventoryFailureLeavesCommittedFileUntouched(t *testing.T) {
 				t.Fatal(err)
 			}
 			cmd := exec.Command("bash", filepath.Join("..", "..", "scripts", "write-if-produced.sh"), dest)
-			command := "HADRON_BIN=" + shellQuote1126(f.bin) + " HELP_INVENTORY_GROUPS=" + shellQuote1126(f.groups) + " HELP_INVENTORY_EXISTING=" + shellQuote1126(dest) + " bash " + shellQuote1126(generator)
+			command := "AMALIT_BIN=" + shellQuote1126(f.bin) + " HELP_INVENTORY_GROUPS=" + shellQuote1126(f.groups) + " HELP_INVENTORY_EXISTING=" + shellQuote1126(dest) + " bash " + shellQuote1126(generator)
 			cmd.Env = append(os.Environ(), "WRITE_IF_PRODUCED_CMD="+command)
 			r := captureInventory1126(t, cmd)
 			if r.code != 1 || !strings.Contains(r.stderr, "generator failed") {

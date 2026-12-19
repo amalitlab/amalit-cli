@@ -33,7 +33,7 @@ func startInput(t *testing.T, raw json.RawMessage) map[string]any {
 // The environment path is the one the poller uses: no flag, no --as.
 func TestSessionStartRedeemsLaunchGrantFromEnvironment(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "hlg_abc")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_abc")
 	gql, captured := captureGraphQL(t, launchGrantStubs())
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -63,7 +63,7 @@ func TestSessionStartRedeemsLaunchGrantFromEnvironment(t *testing.T) {
 // The flag wins over the environment.
 func TestSessionStartLaunchGrantFlagOverridesEnvironment(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "hlg_env")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_env")
 	gql, captured := captureGraphQL(t, launchGrantStubs())
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
@@ -80,7 +80,7 @@ func TestSessionStartLaunchGrantFlagOverridesEnvironment(t *testing.T) {
 // wire is not an absent field).
 func TestSessionStartWithoutGrantOmitsLaunchGrant(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, captured := captureGraphQL(t, startWithAffinityStubs(irisWorkerJSON, nil))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
@@ -105,7 +105,7 @@ func TestSessionStartLaunchGrantRefusals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			gql, captured := captureGraphQL(t, launchGrantStubs())
 			f, _ := testFactory(t)
 			root := NewRootCmd(f)
@@ -156,7 +156,7 @@ func TestSessionStartLaunchGrantServerRefusals(t *testing.T) {
 // --force is not refused on a grant the user never chose.
 func TestSessionStartAsIgnoresTheGrantInTheEnvironment(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "hlg_spent")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_spent")
 	gql, captured := captureGraphQL(t, startWithAffinityStubs(irisWorkerJSON, nil))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)

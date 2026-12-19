@@ -132,9 +132,9 @@ func piiWorktree(t *testing.T, srv *piiServer, bound bool) piiTree {
 		t.Fatal(err)
 	}
 	t.Chdir(root)
-	t.Setenv("HADRON_TEAM_GIT_DIR", "")
+	t.Setenv("AMALIT_TEAM_GIT_DIR", "")
 	t.Setenv("CLAUDE_PROJECT_DIR", "")
-	t.Setenv("HADRON_LAUNCH_FAMILY", "")
+	t.Setenv("AMALIT_LAUNCH_FAMILY", "")
 	tree := piiTree{root: root, gitDir: filepath.Join(root, ".git")}
 	if bound {
 		b, _ := json.Marshal(map[string]any{"sessionId": "s-new", "workerId": "wkr1", "workerName": "Iris", "appId": "app1", "server": srv.url, "tool": "claude-code", "prNumbers": []int{}})
@@ -484,7 +484,7 @@ func TestPIIHookNamesTheLaunchedFamily3792(t *testing.T) {
 	for family, want := range map[string]string{"glm": "glm", "kimi": "kimi", "": "claude", "Not A Family!": "claude"} {
 		srv := newPIIServer(t, [2]string{"PATH", "secrets/**"})
 		tree := piiWorktree(t, srv, true)
-		t.Setenv("HADRON_LAUNCH_FAMILY", family)
+		t.Setenv("AMALIT_LAUNCH_FAMILY", family)
 		runPII(t, srv, "claude", tree.payload(t, "claude-read"))
 		wantPosted(t, srv, accessRow("Read", want, "secrets/a.csv", 1))
 	}
@@ -727,7 +727,7 @@ func TestInstallPIIHookInAPlainDirectory3792(t *testing.T) {
 		srv := newPIIServer(t)
 		dir := t.TempDir()
 		t.Chdir(dir)
-		t.Setenv("HADRON_TEAM_GIT_DIR", "")
+		t.Setenv("AMALIT_TEAM_GIT_DIR", "")
 		b, _ := json.Marshal(map[string]any{"sessionId": "s-new", "workerId": "wkr1", "appId": app, "server": srv.url, "tool": "claude-code", "prNumbers": []int{}})
 		if err := os.Mkdir(filepath.Join(dir, ".hadron-team"), 0o700); err != nil {
 			t.Fatal(err)

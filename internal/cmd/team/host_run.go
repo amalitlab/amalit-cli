@@ -4,7 +4,7 @@ package team
 // the host's own side of host operations. It authenticates with an App key
 // carrying host:operate for ONE host (cor:agt:070:04), read from the host
 // configuration's key_file, or with none from the joined host's stored
-// credential (internal/hostkey) — never from HADRON_TOKEN or the token store,
+// credential (internal/hostkey) — never from AMALIT_TOKEN or the token store,
 // which the agents it launches use as their holder's own credential, and
 // never from an environment variable. The poller never puts the key in a
 // launched agent's environment, argv or files: worker.start hands it the
@@ -386,7 +386,7 @@ reports every outcome. One poller per host or container.
                    orca worktree create in the Orca repository of that
                    name; a taken branch name fails)
   worker.start     launch the worker's agent through an Orca terminal in a
-                   registered worktree with HADRON_LAUNCH_GRANT, then report
+                   registered worktree with AMALIT_LAUNCH_GRANT, then report
                    once the agent's session binds (team session start reads
                    the grant);
                    refused before launching when any process is working in the
@@ -435,7 +435,7 @@ reports every outcome. One poller per host or container.
                    info/exclude, so the tree stays clean. A hook that cannot
                    be installed is logged and never stops the launch. Codex
                    runs the hook only once it is trusted (/hooks). The
-                   launch also sets HADRON_RECORD_TRANSCRIPT, so the bind
+                   launch also sets AMALIT_RECORD_TRANSCRIPT, so the bind
                    records the transcript the hook reads, and the first
                    prompt passes --model only for a full model id, never an
                    alias such as opus. A relaunch does not bind again, so its
@@ -560,10 +560,10 @@ Non-Linux hosts close no unidentified tab. No old terminal is reused.
 
 THE HOST KEY is never put in a launched agent's environment, argv or files.
 It is read only from key_file, which must be mode 0600 or tighter, or with no
-key_file from the host credential store (0600) — never from HADRON_TOKEN, the
+key_file from the host credential store (0600) — never from AMALIT_TOKEN, the
 token store, or any environment variable. The agent
-gets the parent environment minus HADRON_TOKEN, HADRON_HOST_KEY,
-HADRON_LAUNCH_GRANT and any variable carrying the key, plus its own grant,
+gets the parent environment minus AMALIT_TOKEN, AMALIT_HOST_KEY,
+AMALIT_LAUNCH_GRANT and any variable carrying the key, plus its own grant,
 and binds on its holder's own stored token. An agent running as the SAME OS
 user as the poller can still read key_file itself: run the poller as its own
 user, with key_file (or the credential store) readable by that user only, to

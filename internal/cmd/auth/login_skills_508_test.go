@@ -48,7 +48,7 @@ func setupLogin508(t *testing.T, tty, jsonMode bool, answer string, dirs, bins [
 	// empty, so HOME is sandboxed too: no resolver branch can reach the
 	// developer's real config (#2500 BLIND review).
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", envTok)
+	t.Setenv("AMALIT_TOKEN", envTok)
 	keyring.MockInit()
 	home, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {

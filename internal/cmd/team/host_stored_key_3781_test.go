@@ -33,10 +33,10 @@ func storeKeys3781(t *testing.T, keys ...string) {
 }
 
 func TestHealthStatusChildWithAStoredKey3781(t *testing.T) {
-	t.Setenv("HADRON_TEST_HEALTH_CHILD", "1")
-	t.Setenv("HADRON_TOKEN", "AMBIENT_DECOY")
-	t.Setenv("HADRON_HOST_KEY", "")
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_TEST_HEALTH_CHILD", "1")
+	t.Setenv("AMALIT_TOKEN", "AMBIENT_DECOY")
+	t.Setenv("AMALIT_HOST_KEY", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	t.Setenv("CONTAINS_KEY", "prefix-SYNTHETIC_ENTRY_KEY_1181-suffix")
 	t.Setenv("PATH", "SYNTHETIC_PATH_1181")
 	storeKeys3781(t, "SYNTHETIC_OTHER_3781", "SYNTHETIC_ENTRY_KEY_1181")

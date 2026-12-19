@@ -263,7 +263,7 @@ func TestUsageAccounts1875AppKeyCallerIsAdmitted(t *testing.T) {
 	t.Cleanup(srv.Close)
 	t.Chdir(t.TempDir()) // no worktree binding
 	f, out := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "hdr_app_key_1875")
+	t.Setenv("AMALIT_TOKEN", "hdr_app_key_1875")
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"--server", srv.URL, "--app", "hrn:app:acme.com:eng-team", "team", "usage", "accounts", "--json"})
 	if err := root.Execute(); err != nil {

@@ -42,10 +42,10 @@ type backWorld struct {
 
 func newBackWorld(t *testing.T) *backWorld {
 	t.Helper()
-	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "HADRON_CONFIG_DIR"} {
+	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "AMALIT_CONFIG_DIR"} {
 		t.Setenv(env, t.TempDir())
 	}
-	t.Setenv("HADRON_TOKEN", "tok")
+	t.Setenv("AMALIT_TOKEN", "tok")
 	w := &backWorld{platform: &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, joined: true, trees: []string{"repo/iris"}}}
 	w.url = w.platform.serve(t).URL
 	w.source, w.target = newMoveMachine(t), newMoveMachine(t)

@@ -52,9 +52,9 @@ func driveInboxIdentity3004(t *testing.T, o inboxIdentityOpts3004) inboxIdentity
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	if o.noToken {
-		t.Setenv("HADRON_TOKEN", "")
+		t.Setenv("AMALIT_TOKEN", "")
 	} else {
-		t.Setenv("HADRON_TOKEN", "synthetic-token-3004")
+		t.Setenv("AMALIT_TOKEN", "synthetic-token-3004")
 	}
 	dir := t.TempDir()
 	t.Setenv(GitDirEnv, dir)
@@ -269,7 +269,7 @@ func TestInboxIdentityClientSetupFailureIsNotAServerFault3004(t *testing.T) {
 	}
 	msg := run.err.Error()
 	// The auth remedy is part of the contract: a missing credential says how to fix it.
-	if !strings.Contains(msg, "not authenticated; run amalit auth login or set HADRON_TOKEN") {
+	if !strings.Contains(msg, "not authenticated; run amalit auth login or set AMALIT_TOKEN") {
 		t.Fatalf("a missing credential must carry its remedy: %q", msg)
 	}
 	if !strings.Contains(msg, "could not confirm the App for this worktree") || !strings.Contains(msg, "could not set up its server call") {

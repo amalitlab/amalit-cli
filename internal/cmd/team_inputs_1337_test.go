@@ -16,7 +16,7 @@ import (
 // surface must reach GraphQL, not merely appear in Cobra's flag table.
 func TestInputs1337ResumeWire(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	srv, calls := captureGraphQL(t, resumeStubs("CHOOSE"))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
@@ -447,7 +447,7 @@ func TestInputs1337CapabilityDeclarationWarnsWithoutAHandler(t *testing.T) {
 func TestInputs1337LaunchInputsAndResumeOmission(t *testing.T) {
 	t.Run("launch", func(t *testing.T) {
 		teamGitDir(t)
-		t.Setenv("HADRON_LAUNCH_GRANT", "")
+		t.Setenv("AMALIT_LAUNCH_GRANT", "")
 		srv, calls := captureGraphQL(t, map[string]string{"StartTeamSession": `{"errors":[{"message":"synthetic refusal","extensions":{"code":"FORBIDDEN"}}]}`})
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
@@ -469,7 +469,7 @@ func TestInputs1337LaunchInputsAndResumeOmission(t *testing.T) {
 	})
 	t.Run("resume omitted", func(t *testing.T) {
 		teamGitDir(t)
-		t.Setenv("HADRON_LAUNCH_GRANT", "")
+		t.Setenv("AMALIT_LAUNCH_GRANT", "")
 		srv, calls := captureGraphQL(t, resumeStubs("CHOOSE"))
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)

@@ -15,7 +15,7 @@ import (
 func testFactory(t *testing.T) (*cmdutil.Factory, *config.Config, func() string) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_SPEC_MEMORY", "")
+	t.Setenv("AMALIT_SPEC_MEMORY", "")
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatal(err)

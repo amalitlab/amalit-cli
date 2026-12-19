@@ -40,7 +40,7 @@ const (
 func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 	for _, mode := range []string{"sent", "output-failure", "locked", "unknown", "busy", "unconfirmed", "wrong-tool", "ended", "foreign-app", "missing-server", "sender-ended", "server-error", "other-worker-only", "two-recipient-terminals", "lapsed-sender", "lapsed-recipient", "missing-liveness", "unknown-liveness", "sender-lapses-before-input", "sender-lapses-while-busy", "unsupported-draft"} {
 		t.Run(mode, func(t *testing.T) {
-			t.Setenv("HADRON_TOKEN", "hdr_user_FAKE_PRIVATE_KEY")
+			t.Setenv("AMALIT_TOKEN", "hdr_user_FAKE_PRIVATE_KEY")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 			cache := testplatform.IsolateUserCache(t)
 			senderDir := t.TempDir()

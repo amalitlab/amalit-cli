@@ -62,7 +62,7 @@ func refusingServer1624(t *testing.T, onPost func()) (*httptest.Server, func() [
 	return srv, func() []string { mu.Lock(); defer mu.Unlock(); return append([]string{}, bearers...) }
 }
 
-// withStoredLogin1624 drops HADRON_TOKEN and files a stored user token (plus
+// withStoredLogin1624 drops AMALIT_TOKEN and files a stored user token (plus
 // any extra entries) for srv.
 func withStoredLogin1624(t *testing.T, f *cmdutil.Factory, srvURL string, extra map[string]string) memStore {
 	t.Helper()
@@ -137,7 +137,7 @@ func TestCredentialProvenance1624NoRequestGetsNoStoredHint(t *testing.T) {
 	// Point key_file at nothing.
 	f, out := testFactory(t)
 	withStoredLogin1624(t, f, srv.URL, nil)
-	t.Setenv("HADRON_HOST_KEY", "")
+	t.Setenv("AMALIT_HOST_KEY", "")
 	missing := strings.Replace(mustRead1624(t, cfg), "host.key", "absent.key", 1)
 	writeFile1624(t, cfg, missing)
 	code, errText := run1624(t, f, []string{"team", "host", "run", "--once", "--config", cfg, "--server", srv.URL})

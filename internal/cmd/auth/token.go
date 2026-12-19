@@ -58,7 +58,7 @@ func newCmdToken(f *cmdutil.Factory) *cobra.Command {
 
 A token is minted for the signed-in user, so you sign in once interactively
 (amalit auth login) and then mint long-lived tokens to use via the
-HADRON_TOKEN env var or "amalit auth login --with-token". Token operations
+AMALIT_TOKEN env var or "amalit auth login --with-token". Token operations
 require a user login — an app or agent key cannot manage user tokens.
 
 A token acts as you, with your access, until you revoke it; it has no expiry of
@@ -111,7 +111,7 @@ a rejected or revoked token exits 3. A network or server failure is an error
 --json gives valid, then for a valid token principalType, userId, name, email,
 handle, roles and key (its id, label, preview and times; never the token).`,
 		Example: `  amalit auth token validate < ci-token
-  printf '%s' "$HADRON_TOKEN" | amalit auth token validate --json`,
+  printf '%s' "$AMALIT_TOKEN" | amalit auth token validate --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			token, err := readToken(f.IOStreams.In, "token validate")
@@ -303,7 +303,7 @@ here: a pending mint exits 5.`,
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				fmt.Fprintf(w, "✓ Created API token %s\n\n  %s\n\n", dto.ID, dto.RawKey)
 				fmt.Fprintln(w, "This is the only time the token is shown — store it now")
-				fmt.Fprintln(w, "(e.g. set HADRON_TOKEN, or save it in your CI secret store).")
+				fmt.Fprintln(w, "(e.g. set AMALIT_TOKEN, or save it in your CI secret store).")
 				return nil
 			})
 		},

@@ -48,7 +48,7 @@ func runMetrics3099(t *testing.T, args ...string) (string, error) {
 func runMetrics3099With(t *testing.T, response string, args ...string) (string, error) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "hdr_user_test")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_test")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && r.URL.Path == "/capabilities" {
 			w.Header().Set("Content-Type", "application/json")

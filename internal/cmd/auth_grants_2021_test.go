@@ -450,7 +450,7 @@ func TestAuthGrantsMissingConfiguredCredential2028(t *testing.T) {
 	// testFactory supplies an empty in-memory store; clearing its test env
 	// credential cannot read a host keychain or a developer's auth.json.
 	f, _ := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"--server", srv.URL, "auth", "grants"})
 	err := root.Execute()
@@ -551,7 +551,7 @@ func TestAuthGrantsExplicitAppNeverScopesPersonalRead2028(t *testing.T) {
 				got[0].vars["limit"] != float64(20) || got[0].vars["offset"] != float64(0) {
 				t.Fatalf("App flag added a variable/resolution: op=%s vars=%+v", got[0].op, got[0].vars)
 			}
-			// testFactory's synthetic credential is HADRON_TOKEN=hdr_user_test; no
+			// testFactory's synthetic credential is AMALIT_TOKEN=hdr_user_test; no
 			// separate worker credential exists in this fixture, so the exact value
 			// (not just "nonempty") shows the personal token is what was sent.
 			if got[0].header.Get("Authorization") != "Bearer hdr_user_test" {

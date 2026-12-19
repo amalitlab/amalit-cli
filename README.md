@@ -47,7 +47,7 @@ the `brew trust` line once.
 ### Moving from `hadron`
 
 This CLI was called `hadron` until v2.0.0, which renamed it to `amalit`: the
-binary, the cask and tap, the release archives and the `HADRON_*` environment
+binary, the cask and tap, the release archives and the `AMALIT_*` environment
 variables (now `AMALIT_*`). The first `amalit` command you run copies your
 `hadron` configuration, sign-in and state, so you stay signed in; see
 [docs/how-to/move-from-hadron-to-amalit.md](docs/how-to/move-from-hadron-to-amalit.md).
@@ -135,7 +135,7 @@ amalit api 'query { me { id email } }'
 ```
 
 For CI/scripting, mint a token with `amalit auth token create`, then set
-`HADRON_TOKEN` or pipe it to `amalit auth login --with-token`. None of the
+`AMALIT_TOKEN` or pipe it to `amalit auth login --with-token`. None of the
 ways to authenticate require the web portal — a self-hosted `hadron-server`
 is enough; see [Authentication](docs/how-to/authentication.md).
 

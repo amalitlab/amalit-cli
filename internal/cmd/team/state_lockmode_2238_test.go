@@ -23,13 +23,13 @@ import (
 // failed "permission denied". The mode is exact whatever the umask. The umask
 // is process wide, so the probe runs in a subprocess of this test binary.
 func TestBindingLockFileModeIgnoresTheUmask2238(t *testing.T) {
-	if mask := os.Getenv("HADRON_TEST_UMASK_PROBE_2238"); mask != "" {
+	if mask := os.Getenv("AMALIT_TEST_UMASK_PROBE_2238"); mask != "" {
 		var m int
 		if _, err := fmt.Sscanf(mask, "%o", &m); err != nil {
 			t.Fatal(err)
 		}
 		syscall.Umask(m)
-		if dir := os.Getenv("HADRON_TEST_UMASK_DIR"); dir != "" {
+		if dir := os.Getenv("AMALIT_TEST_UMASK_DIR"); dir != "" {
 			if err := os.Chdir(dir); err != nil {
 				t.Fatal(err)
 			}
@@ -80,7 +80,7 @@ func TestBindingLockFileModeIgnoresTheUmask2238(t *testing.T) {
 func runLockProbe2238(t *testing.T, mask, dir, gitDir string) {
 	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestBindingLockFileModeIgnoresTheUmask2238$")
-	env := append(os.Environ(), "HADRON_TEST_UMASK_PROBE_2238="+mask, "HADRON_TEST_UMASK_DIR="+dir)
+	env := append(os.Environ(), "AMALIT_TEST_UMASK_PROBE_2238="+mask, "AMALIT_TEST_UMASK_DIR="+dir)
 	if gitDir == "" {
 		// A PATH with no git: the directory reads as plain.
 		env = append(env, "PATH="+t.TempDir(), GitDirEnv+"=")
@@ -196,7 +196,7 @@ func TestBindingLockCompetingCreators2238(t *testing.T) {
 // such a filesystem fails, under umask 0277; two binds still succeed and the
 // lock is exactly 0600.
 func TestBindingLockWithoutHardLinks2238(t *testing.T) {
-	if mask := os.Getenv("HADRON_TEST_UMASK_PROBE_2238_NOLINK"); mask != "" {
+	if mask := os.Getenv("AMALIT_TEST_UMASK_PROBE_2238_NOLINK"); mask != "" {
 		var m int
 		if _, err := fmt.Sscanf(mask, "%o", &m); err != nil {
 			t.Fatal(err)
@@ -213,7 +213,7 @@ func TestBindingLockWithoutHardLinks2238(t *testing.T) {
 	}
 	gitDir := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestBindingLockWithoutHardLinks2238$")
-	cmd.Env = append(os.Environ(), "HADRON_TEST_UMASK_PROBE_2238_NOLINK=277", GitDirEnv+"="+gitDir)
+	cmd.Env = append(os.Environ(), "AMALIT_TEST_UMASK_PROBE_2238_NOLINK=277", GitDirEnv+"="+gitDir)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("two binds without hard links: %v\n%s", err, out)
 	}

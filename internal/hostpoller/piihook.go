@@ -13,7 +13,7 @@ import (
 // hook's files and its add-only installer.
 
 // LaunchFamilyEnvVar tells a launched agent's hook which harness family it is.
-const LaunchFamilyEnvVar = "HADRON_LAUNCH_FAMILY"
+const LaunchFamilyEnvVar = "AMALIT_LAUNCH_FAMILY"
 
 // piiHookTimeout is the hook's own bound, in seconds. It is longer than the
 // bound `record-pii-access` keeps itself to.

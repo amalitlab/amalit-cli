@@ -65,9 +65,9 @@ to quote inline). Exactly one is required. --body - is for a PIPE: it is
 refused when stdin is an interactive terminal, which can truncate a long
 message before the CLI sees it; use --body-file there.
 
-WHERE IT GOES: each coordinate comes from a flag, then HADRON_CHAT_*, then
+WHERE IT GOES: each coordinate comes from a flag, then AMALIT_CHAT_*, then
 "chat" in .hadron/config.json (nearest ancestor). A node URN (--node,
-HADRON_CHAT_NODE or chat.node, from ANY of those sources) beats the two-field
+AMALIT_CHAT_NODE or chat.node, from ANY of those sources) beats the two-field
 form (-m + --messages-loc). "amalit chat config show" prints the result and
 where each value came from; "chat doctor" also checks the Channel is readable.
 With no flags it posts to the configured chat.
@@ -75,7 +75,7 @@ With no flags it posts to the configured chat.
 AUTHORSHIP COMES FROM THE SESSION. --session <id> (printed by "amalit team
 session whoami") posts as the Worker bound to that session; with no --session
 the server records you, the human. --handle, --identity and --role are LEGACY:
-still accepted from flags, HADRON_CHAT_HANDLE and .hadron/config.json, but
+still accepted from flags, AMALIT_CHAT_HANDLE and .hadron/config.json, but
 ignored — they no longer affect the post: hand-typed attribution
 is what the Worker model replaced. Reads still show the stored envelope on
 messages written before this, so old transcripts keep their author.
@@ -103,7 +103,7 @@ post sent once more.`,
 			// --handle is no longer required, and no longer used: the server
 			// records the author from the session (or the caller). Kept as an
 			// accepted no-op so a configured agent does not start failing.
-			h := firstNonEmpty(handle, os.Getenv("HADRON_CHAT_HANDLE"), pc.Handle)
+			h := firstNonEmpty(handle, os.Getenv("AMALIT_CHAT_HANDLE"), pc.Handle)
 			warnDeprecatedIdentityFlags(f, cmd, h, firstNonEmpty(identity, pc.Identity), firstNonEmpty(role, pc.Role))
 			text, err := ResolveBody(cmd, body, bodyFile, f.IOStreams.In, f.IOStreams.IsInputTerminal())
 			if err != nil {

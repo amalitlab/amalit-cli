@@ -70,9 +70,9 @@ func Load() (*Config, error) {
 }
 
 // Server returns the configured server base URL, with the
-// HADRON_SERVER environment variable taking precedence.
+// AMALIT_SERVER environment variable taking precedence.
 func (c *Config) Server() string {
-	if env := os.Getenv("HADRON_SERVER"); env != "" {
+	if env := os.Getenv("AMALIT_SERVER"); env != "" {
 		return env
 	}
 	return c.v.GetString("server")
@@ -100,12 +100,12 @@ func (c *Config) Scope() string { return c.v.GetString("scope") }
 func (c *Config) Org() string { return c.v.GetString("org") }
 
 // SpecMemory returns the default memory for `amalit spec` commands, with the
-// HADRON_SPEC_MEMORY environment variable taking precedence over the
+// AMALIT_SPEC_MEMORY environment variable taking precedence over the
 // spec_memory config key. Empty means no spec-specific default (callers then
 // fall back to the global Memory()). The spec corpus is usually a fixed memory
 // distinct from the global active memory, so it gets its own default.
 func (c *Config) SpecMemory() string {
-	if env := os.Getenv("HADRON_SPEC_MEMORY"); env != "" {
+	if env := os.Getenv("AMALIT_SPEC_MEMORY"); env != "" {
 		return env
 	}
 	return c.v.GetString("spec_memory")

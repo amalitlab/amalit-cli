@@ -36,7 +36,7 @@ path. To write one, see docs/how-to/write-an-intake-adapter.md in the CLI
 repository (the calls it must answer, and a sample to try), and "App
 properties, task externalId and find-untracked" in ` + "`amalit agentic-usage`" + `
 for the machine contract. Name it with --adapter <executable>,
-or set $HADRON_INTAKE_ADAPTER (it counts only when no --adapter is given).
+or set $AMALIT_INTAKE_ADAPTER (it counts only when no --adapter is given).
 Without an adapter the command cannot run. The server's task integrations are
 retired, and so are --integration and the flags that belonged to it (--team,
 --no-team, --ready, --repo, --skip, --assign-to-me): naming one is refused by name
@@ -47,7 +47,7 @@ INTAKE ADAPTER (--adapter <executable> [--for <worker>] [--track] [--assignee
 executable that knows its tracker and holds the tracker credential; Hadron
 never calls the tracker. The CLI runs it as ` + "`<executable> <call>`" + ` (describe,
 list-untracked, mark-tracked, untrack, report), a JSON request on stdin and one JSON answer on
-stdout. Every HADRON_* environment variable is removed before invocation;
+stdout. Every AMALIT_* environment variable is removed before invocation;
 configure the tracker credential under its own name. Its output is untrusted:
 capped, parsed strictly, printed terminal-safe.
 An adapter that speaks another contract version exits 15 before it is asked

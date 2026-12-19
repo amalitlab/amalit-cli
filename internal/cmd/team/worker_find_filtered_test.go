@@ -141,7 +141,7 @@ func TestFindFilteredScanErrorRedacted953(t *testing.T) {
 }
 
 func TestFindFilteredRosterReadAvoidsBindingHook953(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "fake953")
+	t.Setenv("AMALIT_TOKEN", "fake953")
 	for _, named := range []bool{false, true} {
 		t.Run(fmt.Sprint(named), func(t *testing.T) {
 			var calls atomic.Int32
@@ -211,7 +211,7 @@ func TestFindFilteredEmptyJSON953(t *testing.T) {
 }
 
 func TestFindFilteredTargetScope953(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "fake953")
+	t.Setenv("AMALIT_TOKEN", "fake953")
 	for _, tc := range []struct {
 		name, arg, app, returnedApp string
 		want                        int
@@ -248,7 +248,7 @@ func TestFindFilteredTargetScope953(t *testing.T) {
 }
 
 func TestFindFilteredRosterPagesAndRefusesPartial953(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "fake953")
+	t.Setenv("AMALIT_TOKEN", "fake953")
 	for _, badSecond := range []bool{false, true} {
 		t.Run(fmt.Sprint(badSecond), func(t *testing.T) {
 			var calls atomic.Int32
@@ -291,7 +291,7 @@ func TestFindFilteredRosterPagesAndRefusesPartial953(t *testing.T) {
 }
 
 func TestFindFilteredSelectedAppSources953(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "fake953")
+	t.Setenv("AMALIT_TOKEN", "fake953")
 	const appID = "0123456789abcdef0123456789abcdef"
 	for _, mode := range []string{"short flag", "id flag", "configured short", "ambient binding"} {
 		t.Run(mode, func(t *testing.T) {

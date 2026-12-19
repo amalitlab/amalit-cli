@@ -40,7 +40,7 @@ func TestRetiredStubsOpenNoRouterConfig(t *testing.T) {
 			if err := syscall.Mkfifo(fifo, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			t.Setenv("HADRON_ROUTER_CONFIG", fifo)
+			t.Setenv("AMALIT_ROUTER_CONFIG", fifo)
 			t.Setenv("ORCA_ROUTER_CONFIG", fifo)
 			gitDir := t.TempDir()
 			binding := filepath.Join(gitDir, "hadron-team-session.json")

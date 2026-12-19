@@ -379,11 +379,11 @@ func TestStartMarksTheLaunchForTranscriptRecording3524(t *testing.T) {
 	} {
 		args := map[string]any{"family": tool}
 		_, rec, _ := hookStart(t, c.prof, c.acct, args, nil)
-		if len(rec.specs) != 1 || !slices.Contains(rec.specs[0].Env, "HADRON_RECORD_TRANSCRIPT="+tool) {
+		if len(rec.specs) != 1 || !slices.Contains(rec.specs[0].Env, "AMALIT_RECORD_TRANSCRIPT="+tool) {
 			t.Fatalf("%s: %+v", tool, rec.specs)
 		}
 	}
-	env := agentEnv([]string{"HADRON_RECORD_TRANSCRIPT=claude", "KEEP=1"}, hostKey)
+	env := agentEnv([]string{"AMALIT_RECORD_TRANSCRIPT=claude", "KEEP=1"}, hostKey)
 	if !reflect.DeepEqual(env, []string{"KEEP=1"}) {
 		t.Fatalf("env = %q", env)
 	}

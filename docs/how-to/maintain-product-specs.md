@@ -279,7 +279,7 @@ Specs in different memories share citations and names — `msg:010:02` exists in
 as many corpora as have a messaging module — so an *unscoped* `list`/`find`
 returns rows that look identical. Two things keep that straight:
 
-- **Scope the session.** `export HADRON_SPEC_MEMORY=$M` scopes every `amalit
+- **Scope the session.** `export AMALIT_SPEC_MEMORY=$M` scopes every `amalit
   spec` call in that shell (and any agent it launches). Prefer it over `amalit
   spec use` when you work on more than one corpus: `use` writes the
   machine-global user config, so two concurrent sessions would fight over it.

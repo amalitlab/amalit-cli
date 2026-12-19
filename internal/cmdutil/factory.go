@@ -138,7 +138,7 @@ func (f *Factory) Config() (*config.Config, error) {
 }
 
 // Server resolves the server base URL: --server flag, then
-// HADRON_SERVER env, then config, then the hosted default.
+// AMALIT_SERVER env, then config, then the hosted default.
 func (f *Factory) Server() (string, error) {
 	if f.ServerFlag != "" {
 		return f.ServerFlag, nil
@@ -201,7 +201,7 @@ func (f *Factory) TokenStore() store.Store {
 }
 
 // Token returns the active token and its source for the resolved
-// server ("" source when unauthenticated). HADRON_TOKEN is checked
+// server ("" source when unauthenticated). AMALIT_TOKEN is checked
 // before the token store so CI never triggers a keyring probe.
 func (f *Factory) Token() (string, auth.TokenSource, error) {
 	if env := os.Getenv(store.EnvToken); env != "" {
@@ -213,7 +213,7 @@ func (f *Factory) Token() (string, auth.TokenSource, error) {
 	}
 	// Admin impersonation: a LIVE stored impersonation token supersedes the
 	// admin's own credential (so every command runs read-only as the target).
-	// HADRON_TOKEN still wins above — an explicit env credential is never
+	// AMALIT_TOKEN still wins above — an explicit env credential is never
 	// silently overridden. An expired stored token is deleted inside
 	// ResolveImpersonationToken and we fall through to the real credential.
 	if impToken := auth.ResolveImpersonationToken(f.TokenStore(), server); impToken != "" {

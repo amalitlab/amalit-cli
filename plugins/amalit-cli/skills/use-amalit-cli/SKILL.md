@@ -20,7 +20,7 @@ amalit auth whoami --json   # who am I?
 
 If not signed in, do NOT run `amalit auth login` (interactive browser flow —
 humans only). Ask the user to log in, or use a token:
-`HADRON_TOKEN=hdr_user_...` env var, or `printf '%s\n' "$TOKEN" | amalit auth login --with-token`.
+`AMALIT_TOKEN=hdr_user_...` env var, or `printf '%s\n' "$TOKEN" | amalit auth login --with-token`.
 
 ## Non-negotiable rules for agents
 

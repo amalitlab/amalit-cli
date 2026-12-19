@@ -138,14 +138,14 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 }
 
 // The hint names the STORED credential, so it must not appear when the
-// refused key came from HADRON_TOKEN: re-login would not replace it.
+// refused key came from AMALIT_TOKEN: re-login would not replace it.
 func TestEnvCredentialRefusalGetsNoStoredHint(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}))
 	defer srv.Close()
 
-	f, _ := testFactory(t) // HADRON_TOKEN is set
+	f, _ := testFactory(t) // AMALIT_TOKEN is set
 	errOut := captureErrOut(f)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"memory", "ls", "--server", srv.URL})

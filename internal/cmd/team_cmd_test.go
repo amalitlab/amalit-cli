@@ -1544,7 +1544,7 @@ func TestTeamSessionStartAlreadyBoundStillRefusesWhenSignedOut(t *testing.T) {
 	}
 	gql, captured := captureGraphQL(t, map[string]string{})
 	f, _ := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "") // signed out: GraphQLClient() fails before any request
+	t.Setenv("AMALIT_TOKEN", "") // signed out: GraphQLClient() fails before any request
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "Dara", "--server", gql.URL})
 	err := root.Execute()
@@ -2397,7 +2397,7 @@ func TestTeamSessionWhoamiUnboundIsNotFound(t *testing.T) {
 //
 // It must also not tell them about a worktree they do not have.
 func TestTeamSessionWhoamiAnswersOutsideAnyWorktree(t *testing.T) {
-	// The sandbox sets HADRON_TEAM_GIT_DIR for every test, which is exactly the
+	// The sandbox sets AMALIT_TEAM_GIT_DIR for every test, which is exactly the
 	// override that makes a worktree appear. Clearing it is what lets this test
 	// reach the real `git rev-parse` — without it the test passes while
 	// measuring the sandbox, not the code (an empty value is skipped, so this
@@ -2742,7 +2742,7 @@ func TestTeamSessionWhoamiCheckUnknownSessionIsNotCalledEnded(t *testing.T) {
 // wrong produced a materially misleading message: classifying on `me` answered
 // null for a rejected token and a valid App key ALIKE, so a caller whose token
 // was simply not accepted was told they had no sessions. Measured live against
-// the real server with a bogus HADRON_TOKEN before the fix.
+// the real server with a bogus AMALIT_TOKEN before the fix.
 //
 // The remedy is not a better message on the same branch — it is asking
 // authContext, which distinguishes them, exactly as `auth whoami` does.
@@ -4789,7 +4789,7 @@ func TestTeamChatPostReplyToSeq(t *testing.T) {
 // `git rev-parse` (PR #382 review); without one, the worktree error stands.
 // A post takes that path only with --as-me since #842.
 func TestTeamChatOutsideWorktreeWithApp(t *testing.T) {
-	t.Setenv("HADRON_TEAM_GIT_DIR", "")
+	t.Setenv("AMALIT_TEAM_GIT_DIR", "")
 	t.Chdir(t.TempDir()) // no .git anywhere above a fresh temp dir
 	gql, captured := captureGraphQL(t, map[string]string{
 		"CreateTeamChatMessage": `{"data":{"createTeamChatMessage":` + teamChatHumanMsgJSON + `}}`,

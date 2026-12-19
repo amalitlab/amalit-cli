@@ -47,7 +47,7 @@ func TestEveryStoredKeyIsScrubbed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	environ := []string{"KEEP=1", "A=x-hk_mine", "B=hk_theirs", "HADRON_TOKEN=person"}
+	environ := []string{"KEEP=1", "A=x-hk_mine", "B=hk_theirs", "AMALIT_TOKEN=person"}
 	for name, keys := range map[string][]string{"resolved": k.Scrub, "child": child} {
 		if got := Scrubbed(environ, keys); !slices.Equal(got, []string{"KEEP=1"}) {
 			t.Errorf("%s: the child keeps %v", name, got)

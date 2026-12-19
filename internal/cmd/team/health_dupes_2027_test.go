@@ -422,8 +422,8 @@ func (w *health2027World) run(t *testing.T, text bool, args ...string) (health20
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("HADRON_TOKEN", "AMBIENT_TOKEN_2027")
-	t.Setenv("HADRON_SERVER", w.serverURL())
+	t.Setenv("AMALIT_TOKEN", "AMBIENT_TOKEN_2027")
+	t.Setenv("AMALIT_SERVER", w.serverURL())
 	f := cmdutil.NewFactory()
 	streams, out, errOut := output.Test()
 	f.IOStreams = streams

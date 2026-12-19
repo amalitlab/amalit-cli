@@ -19,7 +19,7 @@ import (
 )
 
 // hadron-cli#6368: a host-run worker's own `session reset-context` reads its prompt box first and refuses while a
-// person is typing. The "host-run" proof is the real one (the pid exported as HADRON_AGENT_PID is an ancestor of
+// person is typing. The "host-run" proof is the real one (the pid exported as AMALIT_AGENT_PID is an ancestor of
 // the command): the test pins its own parent and stubs the signal, so nothing is ever ended.
 
 type ownTerminal struct {

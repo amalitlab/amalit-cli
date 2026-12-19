@@ -21,7 +21,7 @@ import (
 // TestResetContextPidChild3299 is the child of the bash "agent": it runs reset-context with a helper configured and
 // records the receipt and whether the helper ran.
 func TestResetContextPidChild3299(t *testing.T) {
-	result := os.Getenv("HADRON_TEST_RESET_RESULT_3299")
+	result := os.Getenv("AMALIT_TEST_RESET_RESULT_3299")
 	if result == "" {
 		t.Skip("helper process only")
 	}
@@ -42,7 +42,7 @@ func TestResetContextTheSignalPathNeverRunsTheHelper3299(t *testing.T) {
 	}
 	result := filepath.Join(t.TempDir(), "result.json")
 	cmd := exec.Command("bash", "-c", testagentpid.StandInExport+`; "$0" -test.run='^TestResetContextPidChild3299$' >/dev/null 2>&1; sleep 30`, bin)
-	cmd.Env = append(os.Environ(), "HADRON_TEST_RESET_RESULT_3299="+result)
+	cmd.Env = append(os.Environ(), "AMALIT_TEST_RESET_RESULT_3299="+result)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

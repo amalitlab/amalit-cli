@@ -195,7 +195,7 @@ func TestHostUpCommandUsesRealCensusAdapter2208(t *testing.T) {
 	root := t.TempDir()
 	t.Chdir(root)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "synthetic-manager")
+	t.Setenv("AMALIT_TOKEN", "synthetic-manager")
 	work := filepath.Join(root, "worker")
 	if err := os.Mkdir(work, 0700); err != nil {
 		t.Fatal(err)
@@ -233,9 +233,9 @@ func TestHostUpCommandUsesRealCensusAdapter2208(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_TEST_TERMINALS_2208", string(terminalJSON))
+	t.Setenv("AMALIT_TEST_TERMINALS_2208", string(terminalJSON))
 	orca := filepath.Join(root, "orca")
-	script := "#!/bin/sh\ncase \"$1 $2\" in\n'status --json') printf '%s' '{\"ok\":true,\"result\":{\"runtime\":{\"reachable\":true}}}';;\n'terminal list') printf '%s' \"$HADRON_TEST_TERMINALS_2208\";;\n*) exit 19;;\nesac\n"
+	script := "#!/bin/sh\ncase \"$1 $2\" in\n'status --json') printf '%s' '{\"ok\":true,\"result\":{\"runtime\":{\"reachable\":true}}}';;\n'terminal list') printf '%s' \"$AMALIT_TEST_TERMINALS_2208\";;\n*) exit 19;;\nesac\n"
 	if err := os.WriteFile(orca, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}

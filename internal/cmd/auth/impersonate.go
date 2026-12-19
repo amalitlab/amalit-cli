@@ -56,7 +56,7 @@ instead of your own login: reads show the target's view, and any write is
 refused. The session ends after an hour by default (the server can set 1 minute
 to 24 hours; the start message prints the expiry) or when you run --stop,
 and your own login is then used again; it is never changed. amalit auth whoami
-shows "IMPERSONATED (read-only)" while one is active. Unset HADRON_TOKEN first: it would
+shows "IMPERSONATED (read-only)" while one is active. Unset AMALIT_TOKEN first: it would
 override the session, so starting one while it is set is refused.`,
 		Example: `  amalit auth impersonate alice@acme.com --org hrn:org:acme.com --reason "ticket 4521"
   amalit auth whoami
@@ -85,7 +85,7 @@ override the session, so starting one while it is set is refused.`,
 }
 
 func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org, reason string, yes bool) error {
-	// HADRON_TOKEN outranks the stored impersonation token in Factory.Token(),
+	// AMALIT_TOKEN outranks the stored impersonation token in Factory.Token(),
 	// so starting a session while it is exported would report a READ-ONLY
 	// session that isn't: every later command would silently run with the
 	// admin credential, mutations included. Refuse rather than mislead

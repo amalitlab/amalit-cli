@@ -23,7 +23,7 @@ func TestDescribeAppFallbacksNeutraliseTheRef3685(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			t.Setenv("HADRON_TOKEN", "synthetic-key")
+			t.Setenv("AMALIT_TOKEN", "synthetic-key")
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = w.Write([]byte(body))

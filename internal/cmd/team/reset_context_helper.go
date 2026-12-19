@@ -161,7 +161,7 @@ func runExitHelper(path, checkpoint, promptFile string) error {
 		args = append(args, "--prompt-file", promptFile)
 	}
 	cmd := exec.CommandContext(ctx, path, args...)
-	cmd.Env = envWithout(os.Environ(), "HADRON_TOKEN")
+	cmd.Env = envWithout(envWithout(os.Environ(), "AMALIT_TOKEN"), "HADRON_TOKEN") // the pre-v2 name of the same token (#4130)
 	if err := cmd.Run(); err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return fmt.Errorf("timed out")

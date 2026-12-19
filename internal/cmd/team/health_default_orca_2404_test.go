@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const inertSweepOrcaEnv2404 = "HADRON_TEST_INERT_SWEEP_ORCA"
+const inertSweepOrcaEnv2404 = "AMALIT_TEST_INERT_SWEEP_ORCA"
 
 // inertSweepOrcaDirPrefix2404 is what the guard recognises a private inert
 // Orca's directory by; the cli#2786 tests build their private copies with it too.

@@ -43,7 +43,7 @@ func TestAuthStatusAnswers1726(t *testing.T) {
 				}))
 				defer srv.Close()
 				f, out := testFactory(t)
-				t.Setenv("HADRON_TOKEN", "fixture-secret-1726")
+				t.Setenv("AMALIT_TOKEN", "fixture-secret-1726")
 				args := []string{"auth", "status", "--server", srv.URL}
 				if jsonMode {
 					args = append(args, "--json")
@@ -94,7 +94,7 @@ func TestAuthStatusAnonymousRequest1726(t *testing.T) {
 	}))
 	defer srv.Close()
 	f, out := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	f.TokenStoreFn = func() store.Store { return memStore{} }
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"auth", "status", "--json", "--server", srv.URL})
@@ -259,7 +259,7 @@ func TestAuthStatusCredentialSources1726(t *testing.T) {
 				}))
 				defer srv.Close()
 				f, out := testFactory(t)
-				t.Setenv("HADRON_TOKEN", tc.env)
+				t.Setenv("AMALIT_TOKEN", tc.env)
 				host, impKey := authpkg.Host(srv.URL), authpkg.ImpersonationHostKey(srv.URL)
 				values := map[string]string{}
 				if !tc.absentLogin {
@@ -327,7 +327,7 @@ func TestAuthStatusStoredCredentialErrorStopsBeforeRequest1726(t *testing.T) {
 			}))
 			defer srv.Close()
 			f, out := testFactory(t)
-			t.Setenv("HADRON_TOKEN", "")
+			t.Setenv("AMALIT_TOKEN", "")
 			var stderr strings.Builder
 			f.IOStreams.ErrOut = &stderr
 			st := &authStatusStore1726{values: map[string]string{}, impersonationKey: authpkg.ImpersonationHostKey(srv.URL), failOrdinary: true}
@@ -500,7 +500,7 @@ func TestAuthStatusScopeRefusalKeepsTheRemedy1752(t *testing.T) {
 				}))
 				defer srv.Close()
 				f, out := testFactory(t)
-				t.Setenv("HADRON_TOKEN", "fixture-secret-1752")
+				t.Setenv("AMALIT_TOKEN", "fixture-secret-1752")
 				var stderr strings.Builder
 				f.IOStreams.ErrOut = &stderr
 				root := NewRootCmd(f)

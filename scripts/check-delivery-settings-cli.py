@@ -64,7 +64,7 @@ count = 0
 try:
     with tempfile.TemporaryDirectory(prefix='delivery-settings-cli-') as work:
         env = os.environ.copy()
-        env.update(HADRON_TOKEN='hdr_user_synthetic', HADRON_SERVER='', XDG_CONFIG_HOME=work, HOME=work)
+        env.update(AMALIT_TOKEN='hdr_user_synthetic', AMALIT_SERVER='', XDG_CONFIG_HOME=work, HOME=work)
 
         def run(args, mode=True, code=0):
             global count

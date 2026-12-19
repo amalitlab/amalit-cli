@@ -129,7 +129,7 @@ const BindingFileName = bindingFileName
 // sandbox names the same string this reads rather than a copy of it: two
 // spellings of one well-known key is how a sandbox silently stops sandboxing
 // (hadron-cli#498).
-const GitDirEnv = "HADRON_TEAM_GIT_DIR"
+const GitDirEnv = "AMALIT_TEAM_GIT_DIR"
 
 // gitDirOrPlain resolves the current worktree's git dir (GitDirEnv overrides
 // the git call: tests, and environments without a git binary), and says

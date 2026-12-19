@@ -613,7 +613,7 @@ func resolveSpecMemoryID(cmd *cobra.Command, client graphql.Client, ref string) 
 }
 
 // specMemoryDefault resolves the memory ref for a spec command from, in order:
-// the -m/--memory flag, the spec-specific default (HADRON_SPEC_MEMORY env or the
+// the -m/--memory flag, the spec-specific default (AMALIT_SPEC_MEMORY env or the
 // spec_memory config key, set via `amalit spec use`), then the global active
 // memory (`amalit memory set-active`). It returns the ref and a human note
 // naming the source when a default was used (empty note for the flag or when
@@ -628,7 +628,7 @@ func specMemoryDefault(f *cmdutil.Factory, flagVal string) (ref, note string, er
 		return "", "", cerr
 	}
 	if m := cfg.SpecMemory(); m != "" {
-		return m, "note: using spec memory " + m + " (amalit spec use / HADRON_SPEC_MEMORY)", nil
+		return m, "note: using spec memory " + m + " (amalit spec use / AMALIT_SPEC_MEMORY)", nil
 	}
 	if m := cfg.Memory(); m != "" {
 		return m, "note: using active memory " + m + " (amalit memory set-active)", nil

@@ -44,7 +44,7 @@ memory and the message location. The two-field form (-m + --messages-loc, or
 "chat":{"memory","messagesLoc"} — what the push channel uses) is equivalent.
 
 Those coordinates resolve from (highest first): a flag, the matching
-HADRON_CHAT_* env var, then the project-local .hadron/config.json (the same
+AMALIT_CHAT_* env var, then the project-local .hadron/config.json (the same
 file the hadron-client push channel reads — "chat": { "node" |
 "memory"+"messagesLoc" }). Configure once and a turn is just 'chat read --since
 <seq>' / 'chat post --body …'. The legacy handle/identity/role settings do NOT
@@ -91,10 +91,10 @@ type Coords struct {
 }
 
 // resolveCoords locates the chat. The primary form is a single message-parent
-// node URN — --node, then HADRON_CHAT_NODE, then chat.node — which packs the
+// node URN — --node, then AMALIT_CHAT_NODE, then chat.node — which packs the
 // memory and messagesLoc into one copyable, URN-conformant value. The
-// equivalent two-field form (-m + --messages-loc, the HADRON_CHAT_MEMORY /
-// HADRON_CHAT_MESSAGES_LOC env vars, or chat.memory + chat.messagesLoc — what
+// equivalent two-field form (-m + --messages-loc, the AMALIT_CHAT_MEMORY /
+// AMALIT_CHAT_MESSAGES_LOC env vars, or chat.memory + chat.messagesLoc — what
 // the push channel uses) is the fallback. All resolve to the same (memory,
 // messagesLoc); messages are direct children of messagesLoc.
 func resolveCoords(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag string) (Coords, error) {
@@ -108,7 +108,7 @@ func resolveCoords(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag string)
 type coordInput struct {
 	Key    string // node | memory | messagesLoc
 	Source string // flag | env | config
-	Name   string // --node, HADRON_CHAT_NODE, chat.node, …
+	Name   string // --node, AMALIT_CHAT_NODE, chat.node, …
 	Value  string
 	Used   bool
 }
@@ -143,15 +143,15 @@ func resolveCoordsTraced(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag s
 	}
 	nodeAt := add("node",
 		coordInput{Source: "flag", Name: "--node", Value: nodeFlag},
-		coordInput{Source: "env", Name: "HADRON_CHAT_NODE", Value: os.Getenv("HADRON_CHAT_NODE")},
+		coordInput{Source: "env", Name: "AMALIT_CHAT_NODE", Value: os.Getenv("AMALIT_CHAT_NODE")},
 		coordInput{Source: "config", Name: "chat.node", Value: pc.Node})
 	memoryAt := add("memory",
 		coordInput{Source: "flag", Name: "--memory", Value: memoryFlag},
-		coordInput{Source: "env", Name: "HADRON_CHAT_MEMORY", Value: os.Getenv("HADRON_CHAT_MEMORY")},
+		coordInput{Source: "env", Name: "AMALIT_CHAT_MEMORY", Value: os.Getenv("AMALIT_CHAT_MEMORY")},
 		coordInput{Source: "config", Name: "chat.memory", Value: pc.Memory})
 	locAt := add("messagesLoc",
 		coordInput{Source: "flag", Name: "--messages-loc", Value: messagesLocFlag},
-		coordInput{Source: "env", Name: "HADRON_CHAT_MESSAGES_LOC", Value: os.Getenv("HADRON_CHAT_MESSAGES_LOC")},
+		coordInput{Source: "env", Name: "AMALIT_CHAT_MESSAGES_LOC", Value: os.Getenv("AMALIT_CHAT_MESSAGES_LOC")},
 		coordInput{Source: "config", Name: "chat.messagesLoc", Value: pc.MessagesLoc})
 
 	if nodeAt >= 0 {
@@ -167,7 +167,7 @@ func resolveCoordsTraced(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag s
 		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no chat — pass --node <message-parent-urn>, or -m/--memory + --messages-loc; or set them (chat.node, or chat.memory + chat.messagesLoc) in .hadron/config.json")
 	}
 	if locAt < 0 {
-		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set HADRON_CHAT_MESSAGES_LOC, or add chat.messagesLoc to .hadron/config.json")
+		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set AMALIT_CHAT_MESSAGES_LOC, or add chat.messagesLoc to .hadron/config.json")
 	}
 	tr.Inputs[memoryAt].Used, tr.Inputs[locAt].Used = true, true
 	tr.Form = "memory+messagesLoc"

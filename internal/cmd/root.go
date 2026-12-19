@@ -113,7 +113,7 @@ Which server, App and memory a command uses: by default the hosted server
 'scope use') applies to every later command until you change it, including
 the saved org and search scope; 'amalit config list' shows them. The
 --server and --app flags override the saved setting for one command; the
-HADRON_SERVER environment variable overrides the saved server too.
+AMALIT_SERVER environment variable overrides the saved server too.
 
 --json prints machine-readable JSON instead of text on commands that have a
 JSON form (most do); 'amalit agentic-usage' documents every shape. -v and
@@ -358,6 +358,12 @@ Then start a new shell.`
 func Execute() int {
 	f := cmdutil.NewFactory()
 	root := NewRootCmd(f)
+
+	// An old HADRON_* setting would otherwise be ignored without a word (#4130).
+	if err := legacyEnvRefusal(os.LookupEnv); err != nil {
+		f.JSON = argsWantJSON(os.Args[1:])
+		return renderError(f, err)
+	}
 
 	// Catch an unknown subcommand before cobra dispatches — it would
 	// otherwise print the group's help and exit 0 (#232). This runs
@@ -790,7 +796,7 @@ const storedCredentialHint = "your stored credential was refused; run `amalit au
 // AuthRequired, the message does not already name `amalit auth login` as its
 // remedy, and every credential this invocation actually SENT was the stored
 // user login (cli#1624). It reads the send-time record, never a second token
-// lookup: HADRON_TOKEN, an impersonation token (even one purged since), a host
+// lookup: AMALIT_TOKEN, an impersonation token (even one purged since), a host
 // key or an explicit token gets no stored-login remedy, and neither does a
 // failure before any request or after a mix of credentials, whose provenance
 // is unknown.

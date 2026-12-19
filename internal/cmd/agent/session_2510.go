@@ -57,7 +57,7 @@ func newCmdAgentSession(f *cmdutil.Factory) *cobra.Command {
 App's end users. These are not worker sessions: to bind or end a team worker's
 session, use "amalit team session".
 
-Both verbs need an App key as the credential (for example in HADRON_TOKEN),
+Both verbs need an App key as the credential (for example in AMALIT_TOKEN),
 and act only on that key's own App, its Agents and its sessions; --app does
 not choose a different App. With a personal sign-in instead of an App key the
 server refuses (exit 8). Apps that identify their users by a secret key are
@@ -92,8 +92,8 @@ refuses an Agent owned by a user rather than an organization.
 Prints "✓ started session <id> for agent <agent-id> (<state>)"; --json is the
 session: {"id", "agentId", "appId", "memoryId", "userId", "type", "state",
 "isLive", "startedAt", "expiresAt"}.`,
-		Example: `  HADRON_TOKEN=$APP_KEY amalit agent session start 01a0091679447ebb87ffec2301cd12c1 --external-user u-42
-  HADRON_TOKEN=$APP_KEY amalit agent session start hrn:agent:acme.com:support-bot --timeout-seconds 900 --json`,
+		Example: `  AMALIT_TOKEN=$APP_KEY amalit agent session start 01a0091679447ebb87ffec2301cd12c1 --external-user u-42
+  AMALIT_TOKEN=$APP_KEY amalit agent session start hrn:agent:acme.com:support-bot --timeout-seconds 900 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := args[0]
@@ -158,7 +158,7 @@ the same App key. Ending a session that has already ended succeeds and changes
 nothing; a session of another App answers as not found.
 
 Prints "✓ ended session <id>"; --json is {"sessionId", "ended": true}.`,
-		Example: `  HADRON_TOKEN=$APP_KEY amalit agent session end 01a1f5fb56f2727a9052df532c43bee4`,
+		Example: `  AMALIT_TOKEN=$APP_KEY amalit agent session end 01a1f5fb56f2727a9052df532c43bee4`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := nonBlank(args[0], "session id"); err != nil {

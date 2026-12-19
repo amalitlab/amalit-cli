@@ -11,7 +11,7 @@ import (
 )
 
 // cli#3536: an inherited sandbox mark alone must not prove that a
-// HADRON_AGENT_PID is the test's own. Clear keeps the variable only when the
+// AMALIT_AGENT_PID is the test's own. Clear keeps the variable only when the
 // harness associated that exact pid with its stand-in (the mark names it).
 // Every pid here is synthetic, and nothing is signalled.
 
@@ -19,7 +19,7 @@ import (
 // fresh copy of this binary, as a descendant test run, and reads what Clear
 // left in the variable.
 func TestClearProbe3536(t *testing.T) {
-	out := os.Getenv("HADRON_TEST_CLEAR_PROBE_3536")
+	out := os.Getenv("AMALIT_TEST_CLEAR_PROBE_3536")
 	if out == "" {
 		t.Skip("helper process only")
 	}
@@ -78,7 +78,7 @@ func probeClear3536(t *testing.T, extra []string) (pid, mark string) {
 	}
 	out := filepath.Join(t.TempDir(), "pid")
 	cmd := exec.Command(bin, "-test.run=^TestClearProbe3536$")
-	cmd.Env = append(append(env, extra...), "HADRON_TEST_CLEAR_PROBE_3536="+out)
+	cmd.Env = append(append(env, extra...), "AMALIT_TEST_CLEAR_PROBE_3536="+out)
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("probe: %v\n%s", err, b)
 	}

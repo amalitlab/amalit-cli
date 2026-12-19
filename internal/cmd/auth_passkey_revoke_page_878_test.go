@@ -129,7 +129,7 @@ func TestPasskeyRevokePageOffMakesNoGraphQLRequest(t *testing.T) {
 		{"switch off", 200, `{"capabilities":["node-signing"]}`, nil, "this server does not offer passkeys"},
 		{"older server 404", 404, `not found`, nil, "could not confirm that this server offers passkeys"},
 		{"unparsable discovery", 200, `{`, nil, "could not confirm that this server offers passkeys"},
-		{"off and no credential", 200, `{"capabilities":[]}`, map[string]string{"HADRON_TOKEN": ""}, "this server does not offer passkeys"},
+		{"off and no credential", 200, `{"capabilities":[]}`, map[string]string{"AMALIT_TOKEN": ""}, "this server does not offer passkeys"},
 	}
 	for _, tc := range cases {
 		for _, js := range []bool{false, true} {
@@ -159,7 +159,7 @@ func TestPasskeyRevokePageOffMakesNoGraphQLRequest(t *testing.T) {
 // serverInfo{passkeyRevokeUrl}, with no Authorization header.
 func TestPasskeyRevokePageSignedOut(t *testing.T) {
 	s := newRevokePageServer(t, 200, passkeysOn, 200, revokeURLBody(revokeURLFixture))
-	r := runRevokePage(t, s.url, false, nil, map[string]string{"HADRON_TOKEN": ""})
+	r := runRevokePage(t, s.url, false, nil, map[string]string{"AMALIT_TOKEN": ""})
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if r.code != 0 {
@@ -322,7 +322,7 @@ func TestPasskeyRevokePageTransportFailure(t *testing.T) {
 
 // Pin 9: a URL that is not an absolute http(s) URL with a host and no
 // userinfo, starts with '-', or fails the CLI's own transport rule is exit 1
-// and never reaches the opener; loopback http and HADRON_ALLOW_HTTP=1 pass.
+// and never reaches the opener; loopback http and AMALIT_ALLOW_HTTP=1 pass.
 func TestPasskeyRevokePageInvalidURL(t *testing.T) {
 	for _, bad := range []string{
 		"",
@@ -342,7 +342,7 @@ func TestPasskeyRevokePageInvalidURL(t *testing.T) {
 		t.Run(bad, func(t *testing.T) {
 			s := newRevokePageServer(t, 200, passkeysOn, 200, revokeURLBody(bad))
 			for _, extra := range [][]string{{"--open"}, {"--json"}, nil} {
-				r := runRevokePage(t, s.url, true, nil, map[string]string{"HADRON_ALLOW_HTTP": ""}, extra...)
+				r := runRevokePage(t, s.url, true, nil, map[string]string{"AMALIT_ALLOW_HTTP": ""}, extra...)
 				if r.code != 1 || len(r.opened) != 0 {
 					t.Fatalf("%v: exit %d opened %v, want 1 and none", extra, r.code, r.opened)
 				}
@@ -369,7 +369,7 @@ func TestPasskeyRevokePageInvalidURL(t *testing.T) {
 	} {
 		t.Run("ok "+tc.url, func(t *testing.T) {
 			s := newRevokePageServer(t, 200, passkeysOn, 200, revokeURLBody(tc.url))
-			r := runRevokePage(t, s.url, true, nil, map[string]string{"HADRON_ALLOW_HTTP": tc.allow}, "--open")
+			r := runRevokePage(t, s.url, true, nil, map[string]string{"AMALIT_ALLOW_HTTP": tc.allow}, "--open")
 			if r.code != 0 || len(r.opened) != 1 || r.opened[0] != tc.url || r.out != tc.url+"\n" {
 				t.Fatalf("exit %d opened %v out %q err %q", r.code, r.opened, r.out, r.errOut)
 			}

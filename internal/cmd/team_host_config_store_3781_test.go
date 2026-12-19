@@ -165,7 +165,7 @@ func assertRefused3781(t *testing.T, err error, out string, code int, calls []ca
 }
 
 func TestHostConfig3781RunsOnTheStoredKey(t *testing.T) {
-	t.Setenv("HADRON_HOST_KEY", "hk_env")
+	t.Setenv("AMALIT_HOST_KEY", "hk_env")
 	for _, argv := range [][]string{{"run", "--once"}, {"status"}} {
 		t.Run(argv[0], func(t *testing.T) {
 			// Only run launches workers; status reads the config and the server on any OS.
@@ -224,7 +224,7 @@ func TestHostConfig3781TheConfigsServerDecides(t *testing.T) {
 }
 
 func TestHostConfig3781RefusesWithNoMatch(t *testing.T) {
-	t.Setenv("HADRON_HOST_KEY", "hk_env")
+	t.Setenv("AMALIT_HOST_KEY", "hk_env")
 	srv, calls := srv3781(t, map[string]string{"hk_other": "hrn:app:acme.com:ops"})
 	cases := map[string]struct {
 		app     string

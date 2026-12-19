@@ -216,7 +216,7 @@ func TestTeamRegister1577SessionAttribution(t *testing.T) {
 				appRef = "hrn:app:other.com:hidden"
 				responses["TeamAppIdentity"] = `{"errors":[{"message":"hidden","extensions":{"code":"FORBIDDEN"}}]}`
 			}
-			path := filepath.Join(os.Getenv("HADRON_TEAM_GIT_DIR"), "hadron-team-session.json")
+			path := filepath.Join(os.Getenv("AMALIT_TEAM_GIT_DIR"), "hadron-team-session.json")
 			srv, calls := attnServerHook(t, responses, func(op string) {
 				if mode == "rebound-after-app-lookup" && op == "TeamAppIdentity" {
 					body, err := os.ReadFile(path)
@@ -261,7 +261,7 @@ func TestTeamRegister1577SessionAttribution(t *testing.T) {
 			}
 			f, out := testFactory(t)
 			if mode == "rebound" {
-				t.Setenv("HADRON_TOKEN", "")
+				t.Setenv("AMALIT_TOKEN", "")
 				f.TokenStoreFn = func() store.Store {
 					body, err := os.ReadFile(path)
 					if err != nil {

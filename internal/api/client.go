@@ -35,7 +35,7 @@ const EnvAllowHTTP = urlsec.EnvAllowHTTP
 // server URL — cleartext credentials are trivially captured by an on-path
 // attacker on the shared CI/dev machines this CLI runs on (#114). Carve-outs:
 // a loopback host (local dev, incl. the test httptest servers) and
-// HADRON_ALLOW_HTTP=1 (a trusted self-hosted backend). An empty token means no
+// AMALIT_ALLOW_HTTP=1 (a trusted self-hosted backend). An empty token means no
 // credential rides, so the check is a no-op — anonymous http is allowed.
 func RequireSecureURL(serverURL, token string) error {
 	if token == "" {
@@ -66,7 +66,7 @@ func RequireSecureURL(serverURL, token string) error {
 func URLIsSecure(u *url.URL) bool { return schemeIsSecure(u) }
 
 // schemeIsSecure reports whether the bearer token may ride on u: https, an http
-// loopback host, or — via the HADRON_ALLOW_HTTP escape hatch — cleartext http.
+// loopback host, or — via the AMALIT_ALLOW_HTTP escape hatch — cleartext http.
 // The scheme is allow-listed explicitly: a loopback host must NOT green-light a
 // token on ftp/ssh/vscode/other non-HTTP schemes (which url.Hostname() would
 // still report as "localhost").

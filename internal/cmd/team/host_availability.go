@@ -31,7 +31,7 @@ unavailable, no new work is assigned to it. This is the host's own way to set
 that record — for example when the worker is out of tokens or the machine is
 about to go down — using only the host:operate key of --config (its key_file,
 or the one ` + "`team host join`" + ` stored), never
-HADRON_TOKEN or a worker session. The App comes from that configuration;
+AMALIT_TOKEN or a worker session. The App comes from that configuration;
 --app does not change it. The server resolves the registered worker's name,
 id or URN and authorizes the call. This command does not register or poll
 the host.

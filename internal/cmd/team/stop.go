@@ -466,7 +466,7 @@ var stopRefusals = map[string]string{
 	"STOP_SIGNAL_SCOPE_FORBIDDEN": "this credential may not act on that scope or target; nothing changed",
 	"APP_NOT_FOUND":               "the App was not found for this caller",
 	"FORBIDDEN":                   "this caller is not permitted to do that in this App",
-	"UNAUTHENTICATED":             "not authenticated; run amalit auth login or set HADRON_TOKEN",
+	"UNAUTHENTICATED":             "not authenticated; run amalit auth login or set AMALIT_TOKEN",
 	"GRAPHQL_VALIDATION_FAILED":   "this server does not accept the stop-signal operation; check the CLI and server versions",
 }
 

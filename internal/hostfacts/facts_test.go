@@ -178,14 +178,14 @@ func TestGuardAllowsOnlyTheThreeReads(t *testing.T) {
 }
 
 func TestScrubbedEnvKeepsWhatOrcaNeedsAndNothingOfHadron(t *testing.T) {
-	got := ScrubbedEnv([]string{"PATH=/bin", "HOME=/home/u", "HADRON_TOKEN=sekrit", "HADRON_HOST_KEY=k", "ANTHROPIC_API_KEY=a", "XDG_CONFIG_HOME=/c", "USER=u", "OPENAI_API_KEY=o"})
+	got := ScrubbedEnv([]string{"PATH=/bin", "HOME=/home/u", "AMALIT_TOKEN=sekrit", "AMALIT_HOST_KEY=k", "ANTHROPIC_API_KEY=a", "XDG_CONFIG_HOME=/c", "USER=u", "OPENAI_API_KEY=o"})
 	joined := strings.Join(got, "\n")
 	for _, keep := range []string{"PATH=/bin", "HOME=/home/u", "XDG_CONFIG_HOME=/c", "USER=u"} {
 		if !strings.Contains(joined, keep) {
 			t.Errorf("%s must be kept: %v", keep, got)
 		}
 	}
-	for _, drop := range []string{"HADRON_TOKEN", "HADRON_HOST_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "sekrit"} {
+	for _, drop := range []string{"AMALIT_TOKEN", "AMALIT_HOST_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "sekrit"} {
 		if strings.Contains(joined, drop) {
 			t.Errorf("%s must not reach Orca: %v", drop, got)
 		}

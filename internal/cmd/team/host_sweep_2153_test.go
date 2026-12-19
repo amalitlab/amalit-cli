@@ -28,7 +28,7 @@ const sweepApp2153 = "hrn:app:example.com:team"
 func sweepFixture2153(t *testing.T, serve func(http.ResponseWriter, *http.Request)) (*cmdutil.Factory, string, string) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "synthetic-manager-key")
+	t.Setenv("AMALIT_TOKEN", "synthetic-manager-key")
 	srv := httptest.NewServer(http.HandlerFunc(serve))
 	t.Cleanup(srv.Close)
 	dir := t.TempDir()
@@ -237,7 +237,7 @@ func TestSweepHistoryLimitsAndHumanOutput2153(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				fmt.Fprint(w, `{"data":{"hostSweepRuns":[{"id":"r","hostId":"h1","runId":"run\u001b[31m","startedAt":"2026-01-01T00:00:00Z","endedAt":"2026-01-01T00:00:01Z","mode":"OBSERVE","planned":1,"applied":0,"skipped":1,"failed":0,"recordedAt":"2026-01-01T00:00:01Z","lines":[]}]}}`)
 			})
-			t.Setenv("HADRON_TOKEN", "synthetic-reader")
+			t.Setenv("AMALIT_TOKEN", "synthetic-reader")
 			f.AppFlag = "hrn:app:example.com:team"
 			streams, out, _ := output.Test()
 			f.IOStreams = streams

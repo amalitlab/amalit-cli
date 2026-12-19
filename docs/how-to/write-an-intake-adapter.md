@@ -28,7 +28,7 @@ If your tracker is GitHub, an adapter already exists:
   shipped CLI speaks", not as a standard.
 
 Tell the CLI where it is with `--adapter <executable>`, or set
-`$HADRON_INTAKE_ADAPTER` (used only when no `--adapter` is given).
+`$AMALIT_INTAKE_ADAPTER` (used only when no `--adapter` is given).
 
 ## How the CLI calls it
 
@@ -48,8 +48,8 @@ Every call is one run of the executable:
 - **Any other exit status is a refusal.** The CLI reports it with the exit
   status and the start of your stderr, made one terminal-safe line, so put the
   reason there.
-- **Your environment arrives without `HADRON_*`.** Every variable whose name
-  starts with `HADRON_` (in any case) is removed before the adapter runs, so a
+- **Your environment arrives without `AMALIT_*`.** Every variable whose name
+  starts with `AMALIT_` (in any case) is removed before the adapter runs, so a
   Hadron token never reaches it. Name your own settings differently.
 - **Limits.** stdout is capped at 1 MiB per call and a call at 60 seconds. A
   page holds at most 100 items, and a list at most 50 pages. An external id is
@@ -393,5 +393,5 @@ contract (`--json` shapes, exit codes) is in `amalit agentic-usage`, section
 - Return each item's canonical URL as `externalId`, the same URL every time.
 - Write the mark in `mark-tracked`, and answer `untrack` (remove the mark) and
   `get`; list them in `describe`.
-- Read the tracker credential from a variable of your own (not `HADRON_*`) and
+- Read the tracker credential from a variable of your own (not `AMALIT_*`) and
   put the reason for any refusal on stderr.

@@ -216135,7 +216135,7 @@ fragment WorkerReportingRefFields on Worker {
 // plan (#934) arrived in the same refresh; the CLI does not drive it yet, but
 // the refreshed field still needs its omitempty line (the #139 trap).
 // launchGrant (#1709 slice 2, hadron-cli#831): sent only with --launch-grant or
-// HADRON_LAUNCH_GRANT, so an ordinary start never puts `"launchGrant": null` on the wire.
+// AMALIT_LAUNCH_GRANT, so an ordinary start never puts `"launchGrant": null` on the wire.
 func StartTeamSession(
 	ctx_ context.Context,
 	client_ graphql.Client,

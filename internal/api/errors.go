@@ -514,14 +514,14 @@ const apolloContextFailurePrefix = "Context creation failed: "
 const MCPOnlyRemedy = "This key was issued for MCP clients only, and the CLI needs one with the `account` scope. " +
 	"Sign in again with `amalit auth logout && amalit auth login` (amalit v0.15.0 or later requests `account`), " +
 	"or create a key on the portal's API keys page (/app/account/api-keys) and run `amalit auth login --with-token` with it. " +
-	"If the key comes from HADRON_TOKEN, replace that variable instead."
+	"If the key comes from AMALIT_TOKEN, replace that variable instead."
 
 // UnsupportedScopeRemedy is appended for a key whose OAuth grant carries a
 // scope this server does not support: it is refused everywhere, so the only
 // fix is a new credential (server#1306).
 const UnsupportedScopeRemedy = "Sign in again with `amalit auth logout && amalit auth login`, " +
 	"or create a key on the portal's API keys page (/app/account/api-keys) and run `amalit auth login --with-token` with it. " +
-	"If the key comes from HADRON_TOKEN, replace that variable instead."
+	"If the key comes from AMALIT_TOKEN, replace that variable instead."
 
 // ScopeRefusal names why the server refused a credential by its OAuth scope.
 // Its values are also `auth token validate`'s rejectedReason.

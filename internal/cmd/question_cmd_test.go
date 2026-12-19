@@ -1195,7 +1195,7 @@ func TestQuestionWriteTransportShapesAreRefusalOrUnknownAccordingly(t *testing.T
 		} {
 			for _, asJSON := range []bool{false, true} {
 				f, out := testFactory(t)
-				srv, own := serve(t, tc.h) // after testFactory: it sets this leg's HADRON_TOKEN over the default
+				srv, own := serve(t, tc.h) // after testFactory: it sets this leg's AMALIT_TOKEN over the default
 				args := append([]string{"question"}, verb...)
 				if asJSON {
 					args = append(args, "--json")

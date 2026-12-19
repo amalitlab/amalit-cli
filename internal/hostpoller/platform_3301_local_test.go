@@ -304,7 +304,7 @@ func TestAnEndPromptScrubsEveryStoredKey3301(t *testing.T) {
 	step(t, fx.p)
 	other := "hk_other_hosts_key_3301"
 	fx.p.SetScrubKeys([]string{hostKey, other})
-	t.Setenv("HADRON_SCRUB_PIN_3301", other)
+	t.Setenv("AMALIT_SCRUB_PIN_3301", other)
 	c := *fx.p.config()
 	ws := map[string]WorkerConfig{}
 	for k, v := range c.Workers {

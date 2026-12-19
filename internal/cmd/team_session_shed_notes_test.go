@@ -38,7 +38,7 @@ func shedCreatedBody(t *testing.T, rig *shedRig) string {
 }
 
 func shedStampExists() bool {
-	_, err := os.Stat(filepath.Join(os.Getenv("HADRON_TEAM_GIT_DIR"), "hadron-team-shed.json"))
+	_, err := os.Stat(filepath.Join(os.Getenv("AMALIT_TEAM_GIT_DIR"), "hadron-team-shed.json"))
 	return err == nil
 }
 

@@ -192,7 +192,7 @@ func TestHowToSampleAdapterPages3062(t *testing.T) {
 
 // The behavioural claims the page makes about the runner (exit 15 on a wrong
 // describe version, exit 2 for a describe missing a call, exit 1 with
-// marked:false on a mark-tracked refusal, the 60 s timeout, the HADRON_*
+// marked:false on a mark-tracked refusal, the 60 s timeout, the AMALIT_*
 // environment scrub, the repeated-cursor refusal, the reconcile cursor) are
 // not pinned here: they are pinned where the runner lives, in
 // internal/intake/intake_test.go, find_untracked_adapter_1961_test.go and

@@ -98,7 +98,7 @@ type rig3822 struct {
 
 func newRig3822(t *testing.T) *rig3822 {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "hdr_user_FAKE")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_FAKE")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	testplatform.IsolateUserCache(t)
 	senderDir := t.TempDir()

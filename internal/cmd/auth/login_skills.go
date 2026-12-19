@@ -80,7 +80,7 @@ func installLoginSkills(cmd *cobra.Command, f *cmdutil.Factory, server, token st
 		_, err := fmt.Fprintln(f.IOStreams.ErrOut, "To install skills for detected hosts: "+loginInstallCommand(server))
 		return nil, err
 	}
-	// Do not ask Factory for a client: HADRON_TOKEN/impersonation can name a
+	// Do not ask Factory for a client: AMALIT_TOKEN/impersonation can name a
 	// different account. All preflight and export reads use this login's token.
 	client, err := api.NewClient(server, token, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialExplicit), api.WithDeliveryPending(f.DeliveryPending))
 	if err != nil {

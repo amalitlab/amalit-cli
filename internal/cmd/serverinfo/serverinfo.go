@@ -73,7 +73,7 @@ func NewCmdServerInfo(f *cmdutil.Factory) *cobra.Command {
 out, so a failure here means the server or the network, not your sign-in. To
 check you are signed in, use 'amalit auth status'.
 
-The server is chosen by --server, then the HADRON_SERVER environment variable,
+The server is chosen by --server, then the AMALIT_SERVER environment variable,
 then 'amalit config get server', then the hosted default
 (https://srv.hadronmemory.com).
 

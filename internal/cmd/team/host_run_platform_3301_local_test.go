@@ -108,7 +108,7 @@ func TestHostRunPlatformRetriesATransientStartRead3301(t *testing.T) {
 // runCtx3301 runs `host run` bounded: a host that retries when it should not ends at the deadline, never hangs.
 func runCtx3301(t *testing.T, ctx context.Context, args ...string) (string, error) {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "hdr_person_must_not_be_used")
+	t.Setenv("AMALIT_TOKEN", "hdr_person_must_not_be_used")
 	io, _, _ := output.Test()
 	out, errOut := &strings.Builder{}, &strings.Builder{}
 	io.Out, io.ErrOut = output.Tracked(out), errOut
@@ -261,13 +261,13 @@ func TestTheWorktreeCreateRunnerHasAScrubbedEnv3301(t *testing.T) {
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nenv\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_TOKEN", "hdr_person_must_not_be_used")
-	t.Setenv("HADRON_HOST_KEY_PIN_3301", key1)
+	t.Setenv("AMALIT_TOKEN", "hdr_person_must_not_be_used")
+	t.Setenv("AMALIT_HOST_KEY_PIN_3301", key1)
 	res := platformDepsFor().worktreeRun(bin)(context.Background(), []string{"worktree", "create"})
 	if res.Code != 0 {
 		t.Fatalf("the fake orca ran: %+v", res)
 	}
-	if strings.Contains(res.Stdout, "HADRON_TOKEN") || strings.Contains(res.Stdout, key1) {
+	if strings.Contains(res.Stdout, "AMALIT_TOKEN") || strings.Contains(res.Stdout, key1) {
 		t.Fatalf("the create's env is not scrubbed:\n%s", res.Stdout)
 	}
 	if !strings.Contains(res.Stdout, "PATH=") {

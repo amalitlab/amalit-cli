@@ -21,7 +21,7 @@ func TestRetiredPromptFlagsRefuseBeforeAnyRequest(t *testing.T) {
 			t.Run(strings.Join(prefix, " ")+flag, func(t *testing.T) {
 				srv, calls := captureGraphQL(t, map[string]string{})
 				f, _ := testFactory(t)
-				t.Setenv("HADRON_TOKEN", "")
+				t.Setenv("AMALIT_TOKEN", "")
 				root := NewRootCmd(f)
 				args := append(append([]string{}, prefix...), flag)
 				if !strings.HasPrefix(flag, "--clear-") {

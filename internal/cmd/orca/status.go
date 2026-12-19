@@ -206,7 +206,7 @@ way: an otherwise-idle worker then fails closed to locked/unrecognized.
 same file as ` + "`team host run --config`" + `. Orca is delivery.orca_bin when set
 (absolute) and it resolves, else orca on PATH (a stale path falls back). The server is read with the host's App key from
 key_file (mode 0600 or tighter), or with none from the credential
-` + "`team host join`" + ` stored; never HADRON_TOKEN, the token store or an
+` + "`team host join`" + ` stored; never AMALIT_TOKEN, the token store or an
 environment variable), with no session. The key is never put in the Orca
 subprocess's argv or environment, and never printed. The App is the file's, so
 --app is refused with --config (exit 2); --all then covers only the App's

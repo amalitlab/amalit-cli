@@ -45,8 +45,8 @@ func threadDeleteStub(t *testing.T, body string, calls *atomic.Int32) *httptest.
 func runDeleteThread(t *testing.T, srvURL string, jsonMode bool) (string, string, error) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "hdr_user_test")
-	t.Setenv("HADRON_SERVER", srvURL)
+	t.Setenv("AMALIT_TOKEN", "hdr_user_test")
+	t.Setenv("AMALIT_SERVER", srvURL)
 	return runDeleteThreadWith(t, jsonMode, func(f *cmdutil.Factory) Connect { return ConnectGraphQL(f) })
 }
 

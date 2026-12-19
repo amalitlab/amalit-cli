@@ -551,7 +551,7 @@ func TestBulkTemplate1701StdinCannotAlsoConfirm(t *testing.T) {
 func TestBulkTemplate1701UsageBeforeAuth(t *testing.T) {
 	for _, args := range [][]string{{"t1"}, {"t1", "--memories-file", ""}} {
 		f, _ := testFactory(t)
-		t.Setenv("HADRON_TOKEN", "")
+		t.Setenv("AMALIT_TOKEN", "")
 		root := NewRootCmd(f)
 		root.SetArgs(append([]string{"memory", "config", "template", "apply"}, args...))
 		if code := exitCodeFor(root.Execute()); code != 2 {

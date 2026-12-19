@@ -20,7 +20,7 @@ import (
 
 // hadron-cli#831: `team host run|status` against a fake server. What is pinned
 // here is the wire: the host key is the only credential on every host call
-// (never HADRON_TOKEN), no session rides along, the workers list is always
+// (never AMALIT_TOKEN), no session rides along, the workers list is always
 // sent, and an operation outside the closed set is reported FAILED.
 
 type hostCall struct {
@@ -143,7 +143,7 @@ func TestTeamHostRunOnceUsesOnlyTheHostKey(t *testing.T) {
 		"CollectHostOperations": `{"data":{"collectHostOperations":[` + strings.Replace(polledOpJSON("o1", "shell.exec", "COLLECTED"), `"failureReason":null}`, `"failureReason":null,"launchGrant":null}`, 1) + `]}}`,
 		"ReportHostOperation":   `{"data":{"reportHostOperation":` + polledOpJSON("o1", "shell.exec", "FAILED") + `}}`,
 	})
-	f, out := testFactory(t) // sets HADRON_TOKEN to a person's token
+	f, out := testFactory(t) // sets AMALIT_TOKEN to a person's token
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "host", "run", "--once", "--config", cfg, "--server", srv.URL})
 	if err := root.Execute(); err != nil {
@@ -200,8 +200,8 @@ func TestTeamHostRunRefusesWithoutAHostKey(t *testing.T) {
 	if err := os.WriteFile(cfg, []byte(hostyaml.Supervised("app: a\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\n")), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_HOST_KEY", "")
-	f, _ := testFactory(t) // HADRON_TOKEN is set, and must not be used
+	t.Setenv("AMALIT_HOST_KEY", "")
+	f, _ := testFactory(t) // AMALIT_TOKEN is set, and must not be used
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "host", "run", "--once", "--config", cfg, "--server", "http://127.0.0.1:1"})
 	err := root.Execute()

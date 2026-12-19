@@ -33,7 +33,7 @@ func TestWorkerStartCarriesNoLaunchedWorker3785(t *testing.T) {
 	if len(rec.specs) != 1 {
 		t.Fatalf("orca launches = %d", len(rec.specs))
 	}
-	for _, name := range []string{"HADRON_LAUNCHED_WORKER", "HADRON_LAUNCHED_SERVER"} {
+	for _, name := range []string{"AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER"} {
 		if _, n := envValue(rec.specs[0].Env, name); n != 0 {
 			t.Errorf("a granted start carries %s: %q", name, rec.specs[0].Env)
 		}
@@ -43,8 +43,8 @@ func TestWorkerStartCarriesNoLaunchedWorker3785(t *testing.T) {
 // The poller's own launched worker and server (a poller started from a launched agent's shell) are
 // that agent's, never a child's: they do not pass through the scrubbed environment.
 func TestPollersOwnLaunchedWorkerIsScrubbed3785(t *testing.T) {
-	env := agentEnv([]string{"HADRON_LAUNCHED_WORKER=id-host-agent", "HADRON_LAUNCHED_SERVER=https://h.invalid", "PATH=/bin"}, "")
-	for _, name := range []string{"HADRON_LAUNCHED_WORKER", "HADRON_LAUNCHED_SERVER"} {
+	env := agentEnv([]string{"AMALIT_LAUNCHED_WORKER=id-host-agent", "AMALIT_LAUNCHED_SERVER=https://h.invalid", "PATH=/bin"}, "")
+	for _, name := range []string{"AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER"} {
 		if _, n := envValue(env, name); n != 0 {
 			t.Errorf("the poller's own %s leaked: %q", name, env)
 		}

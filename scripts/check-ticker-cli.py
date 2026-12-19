@@ -31,7 +31,7 @@ class H(http.server.BaseHTTPRequestHandler):
   self.send_response(200);self.end_headers();self.wfile.write(json.dumps(payload).encode())
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
 with tempfile.TemporaryDirectory(prefix='joost923-compiled-') as d:
- env=os.environ.copy();env.update(HADRON_TOKEN='hdr_user_synthetic',HADRON_SERVER='',XDG_CONFIG_HOME=d)
+ env=os.environ.copy();env.update(AMALIT_TOKEN='hdr_user_synthetic',AMALIT_SERVER='',XDG_CONFIG_HOME=d)
  def run(args,jsonmode=True,code=0):
   before=len(requests);cmd=[binary,'ticker',*args,'--server',f'http://127.0.0.1:{srv.server_port}']
   if jsonmode:cmd+=['--json']

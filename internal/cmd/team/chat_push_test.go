@@ -87,7 +87,7 @@ func runPushWith(t *testing.T, args []string, mentions []string, kind map[string
 	t.Helper()
 	t.Setenv(GitDirEnv, t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "synthetic-post")
+	t.Setenv("AMALIT_TOKEN", "synthetic-post")
 	dir := t.TempDir()
 	posts := 0
 	twin, twinWorker := "Mary Jane", ""

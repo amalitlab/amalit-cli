@@ -11,7 +11,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
-// cli#3516, acceptance 2: TestMain clears a HADRON_AGENT_PID inherited from
+// cli#3516, acceptance 2: TestMain clears a AMALIT_AGENT_PID inherited from
 // outside the test run, once for the whole package, so a test added later
 // cannot reach the real agent. A value a test sets itself is kept
 // only when its stand-in blesses that exact pid (testagentpid.Blessed,
@@ -20,7 +20,7 @@ import (
 // TestAgentPIDProbe3516 is not a test on its own: the pin below runs it in a
 // fresh copy of this binary and reads what TestMain left in the variable.
 func TestAgentPIDProbe3516(t *testing.T) {
-	out := os.Getenv("HADRON_TEST_AGENT_PID_PROBE_3516")
+	out := os.Getenv("AMALIT_TEST_AGENT_PID_PROBE_3516")
 	if out == "" {
 		t.Skip("helper process only")
 	}
@@ -62,7 +62,7 @@ func probeAgentPID3516(t *testing.T, env []string) string {
 	}
 	out := filepath.Join(t.TempDir(), "pid")
 	cmd := exec.Command(bin, "-test.run=^TestAgentPIDProbe3516$")
-	cmd.Env = append(env, "HADRON_TEST_AGENT_PID_PROBE_3516="+out)
+	cmd.Env = append(env, "AMALIT_TEST_AGENT_PID_PROBE_3516="+out)
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("probe: %v\n%s", err, b)
 	}

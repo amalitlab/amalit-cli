@@ -26,7 +26,7 @@ import (
 
 // ForeignBindingOptInEnv names the explicit opt-in: set to 1 to act through
 // another worktree's binding on purpose.
-const ForeignBindingOptInEnv = "HADRON_ALLOW_FOREIGN_BINDING"
+const ForeignBindingOptInEnv = "AMALIT_ALLOW_FOREIGN_BINDING"
 
 // invokerWorkspaceEnv is the launcher's per-terminal worktree signal.
 const invokerWorkspaceEnv = "ORCA_WORKSPACE_ID"

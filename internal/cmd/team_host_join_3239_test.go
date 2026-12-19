@@ -425,7 +425,7 @@ func TestHostJoin3239RefusesBadFlagsAndNoSignInBeforeAnyCall(t *testing.T) {
 		})
 	}
 	s := newSrv3239(t, nil)
-	r := exec3239(t, s, func(string) { t.Setenv("HADRON_TOKEN", "") }, "team", "host", "join", "--app", "acme.com:eng")
+	r := exec3239(t, s, func(string) { t.Setenv("AMALIT_TOKEN", "") }, "team", "host", "join", "--app", "acme.com:eng")
 	if r.code != exitcode.AuthRequired || len(s.ops()) != 0 {
 		t.Fatalf("signed out: exit %d, calls %v; want 3 and none", r.code, s.ops())
 	}

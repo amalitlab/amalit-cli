@@ -811,7 +811,7 @@ func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
 		Long: `Start a worker session: bind this worktree to a worker and print its briefing.
 
 BEFORE YOU START:
-  1. Sign in (` + "`amalit auth login`" + `, or HADRON_TOKEN) and work in a git worktree of
+  1. Sign in (` + "`amalit auth login`" + `, or AMALIT_TOKEN) and work in a git worktree of
      your own — one worktree per worker (below). A worker that writes no code
      may use a plain directory of its own instead: the binding is cached in
      its .hadron-team/, and another worker's start there is refused.
@@ -941,7 +941,7 @@ replaces a live one. Either way the rule above ends your old session. It
 never separates two live agents working in one tree.
 
 A LAUNCH THAT RECORDS ITS TRANSCRIPT. The host poller sets
-HADRON_RECORD_TRANSCRIPT=claude or codex in the agent it launches. With it
+AMALIT_RECORD_TRANSCRIPT=claude or codex in the agent it launches. With it
 set and no --transcript, a start (or its resume) records the file named by
 that tool's own session id: Claude Code's
 $CLAUDE_CONFIG_DIR/projects/<project>/<CLAUDE_CODE_SESSION_ID>.jsonl, or
@@ -951,14 +951,14 @@ note, no transcript, and the bind goes on. ` + "`sync-model`" + ` reads that fil
 
 A LAUNCHED AGENT binds with --launch-grant instead. The host poller
 (` + "`team host run`" + `) hands the agent it starts
-a single-use grant in HADRON_LAUNCH_GRANT, and this command reads it from
+a single-use grant in AMALIT_LAUNCH_GRANT, and this command reads it from
 there when neither --launch-grant nor --as is given. The grant names the
 worker, so --as is not needed with it; --as with --launch-grant has the
 server check both name the same worker. A plain ` + "`start --as <worker>`" + ` ignores
 the variable, so a spent grant left in the environment never gets in the
 way of an ordinary bind later. When the host could not apply the run
 settings its start named (for example a worker whose command is fixed), it
-also sets HADRON_START_SETTINGS_APPLIED=false; with a grant, this command then
+also sets AMALIT_START_SETTINGS_APPLIED=false; with a grant, this command then
 tells the server (startSettingsApplied: false) so the bind records none of
 those settings as run, and it does not send --model either, since that may
 name the model the start asked for. Any other value sends nothing. Redeem
@@ -997,8 +997,8 @@ is untouched, no binding is written; run start in that worker's own worktree,
 or start --as <worker>. Any other refused resume (exit 5, RESUME_REFUSED) has
 spent its claim. With no binding file, an agent the host poller relaunched
 sends the worker it was relaunched for instead: a relaunch under an open
-session sets that worker's id in HADRON_LAUNCHED_WORKER and its server in
-HADRON_LAUNCHED_SERVER, so a relaunched or moved worker binds its own claim
+session sets that worker's id in AMALIT_LAUNCHED_WORKER and its server in
+AMALIT_LAUNCHED_SERVER, so a relaunched or moved worker binds its own claim
 or live session rather than listing yours. The pair counts only against that
 server; against any other it is ignored. A session quiet past its liveness
 window with no claim is not found that way. A person's own shell has no such
@@ -1872,7 +1872,7 @@ func openWorkerSessionsForCaller(ctx context.Context, client graphql.Client) ([]
 	// style preference. `me` answers null for a valid App key AND for a
 	// rejected credential alike, so classifying on it reports "nothing to
 	// recover" to someone whose token was simply not accepted. Measured on PR
-	// #625: a bogus HADRON_TOKEN produced exactly that, while `auth whoami` —
+	// #625: a bogus AMALIT_TOKEN produced exactly that, while `auth whoami` —
 	// which reads authContext — correctly said the token was not accepted.
 	// authContext is the credential-type-agnostic read that separates them
 	// (it is populated for an App key, and null only when the credential does

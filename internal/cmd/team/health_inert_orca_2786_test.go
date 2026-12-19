@@ -25,9 +25,9 @@ import (
 // into the suite. The bound is a backstop for a child that hangs.
 
 const (
-	noReentryEnv2786 = "HADRON_TEST_2786_NO_REENTRY"
+	noReentryEnv2786 = "AMALIT_TEST_2786_NO_REENTRY"
 	// The ambient trap recognises itself, and records that it was reached, by
-	// files beside it, never by environment: the real launch scrubs HADRON_* from
+	// files beside it, never by environment: the real launch scrubs AMALIT_* from
 	// what an Orca receives, and a marker carried that way would be lost exactly
 	// when the trap is reached through the production launch path.
 	trapSentinelFile2786 = "ambient-trap-2786"
@@ -47,7 +47,7 @@ func failIfUnclaimed2786() {
 // disablePrimaryGuardEnv2786 makes runInertSweepOrca2404 return at once. It
 // stands for a regression that removes or breaks that guard, so the test below
 // can show the SECOND, independent guard still stops a private inert Orca.
-const disablePrimaryGuardEnv2786 = "HADRON_TEST_2786_DISABLE_PRIMARY_GUARD"
+const disablePrimaryGuardEnv2786 = "AMALIT_TEST_2786_DISABLE_PRIMARY_GUARD"
 
 // failIfPrivateOrca2786 is the second guard, keyed on the executable's own
 // directory and nothing else: a test binary that is running from a private
@@ -67,11 +67,11 @@ func failIfPrivateOrca2786() {
 }
 
 // cleanEnv2786 is the parent's environment without anything that could point a
-// child at a real host Orca or carry a credential (HADRON_*, ORCA_*).
+// child at a real host Orca or carry a credential (AMALIT_*, ORCA_*).
 func cleanEnv2786() []string {
 	var env []string
 	for _, kv := range os.Environ() {
-		if strings.HasPrefix(kv, "HADRON_") || strings.HasPrefix(kv, "ORCA_") {
+		if strings.HasPrefix(kv, "AMALIT_") || strings.HasPrefix(kv, "ORCA_") {
 			continue
 		}
 		env = append(env, kv)
@@ -306,7 +306,7 @@ func TestHealthDupeDefaultNeverExecutesAmbientOrcaNatively2786(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, "-test.v", "-test.run=^TestHealthDupeDefaultChild2786$")
 	cmd.WaitDelay = time.Second
-	cmd.Env = append(cleanEnv2786(), "PATH="+dir, "HADRON_TEST_2786_CHILD=1")
+	cmd.Env = append(cleanEnv2786(), "PATH="+dir, "AMALIT_TEST_2786_CHILD=1")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("the unconfigured dupe client must see the inert world: %v\n%s", err, out)
@@ -320,7 +320,7 @@ func TestHealthDupeDefaultNeverExecutesAmbientOrcaNatively2786(t *testing.T) {
 }
 
 func TestHealthDupeDefaultChild2786(t *testing.T) {
-	if os.Getenv("HADRON_TEST_2786_CHILD") != "1" {
+	if os.Getenv("AMALIT_TEST_2786_CHILD") != "1" {
 		t.Skip("only run in the controlled-PATH subprocess")
 	}
 	client, terms := sweepOrcaClient(context.Background(), &hostpoller.Config{}, nil)

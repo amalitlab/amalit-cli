@@ -10,7 +10,7 @@ import (
 // input with no alias, so a request still carrying it is refused whole.
 func TestResumeRequestNamesTheExpectedWorkerAsARef(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	writeBinding(t, dir)
 	gql, captured := captureGraphQL(t, mismatchStubs("CLAIM"))
 	f, _ := testFactory(t)

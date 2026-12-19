@@ -60,7 +60,7 @@ func TestHostRunPlatformScrubsTheKeysOfHostsItDoesNotServe3301(t *testing.T) {
 		{Server: srv1.URL, AppID: "app-1", HostID: "host-1", Key: key1},
 		{Server: "https://other.example", AppID: "app-2", HostID: "host-2", Key: key2},
 	})
-	t.Setenv("HADRON_TOKEN", "hdr_person_must_not_be_used")
+	t.Setenv("AMALIT_TOKEN", "hdr_person_must_not_be_used")
 	io, _, _ := output.Test()
 	out, errOut := &strings.Builder{}, &strings.Builder{}
 	io.Out, io.ErrOut = output.Tracked(out), errOut

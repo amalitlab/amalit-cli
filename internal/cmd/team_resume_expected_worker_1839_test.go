@@ -48,7 +48,7 @@ func TestResumeSendsTheWorktreesWorkerAndRefusesAMismatch(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			path := writeBinding(t, dir)
 			gql, captured := captureGraphQL(t, tc.stubs)
 			f, _ := testFactory(t)
@@ -81,7 +81,7 @@ func TestResumeSendsTheWorktreesWorkerAndRefusesAMismatch(t *testing.T) {
 
 func TestResumeMismatchJSONCarriesOnlyWhatTheServerSent(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	writeBinding(t, dir)
 	gql, _ := captureGraphQL(t, mismatchStubs("CLAIM"))
 	f, out := testFactory(t)
@@ -112,7 +112,7 @@ func TestResumeMismatchJSONCarriesOnlyWhatTheServerSent(t *testing.T) {
 func TestResumeSameWorkerAndNoBinding(t *testing.T) {
 	t.Run("same worker resumes and sends the id", func(t *testing.T) {
 		dir := teamGitDir(t)
-		t.Setenv("HADRON_LAUNCH_GRANT", "")
+		t.Setenv("AMALIT_LAUNCH_GRANT", "")
 		writeBinding(t, dir)
 		stubs := resumeStubs("RESUMED")
 		stubs["GetBoundSessionLiveness"] = `{"data":{"session":{"id":"s-new","startedAt":"2026-08-11T10:00:00Z","endedAt":null,"isLive":false}}}`
@@ -129,7 +129,7 @@ func TestResumeSameWorkerAndNoBinding(t *testing.T) {
 	})
 	t.Run("no binding sends nothing", func(t *testing.T) {
 		teamGitDir(t)
-		t.Setenv("HADRON_LAUNCH_GRANT", "")
+		t.Setenv("AMALIT_LAUNCH_GRANT", "")
 		gql, captured := captureGraphQL(t, resumeStubs("RESUMED"))
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
@@ -145,7 +145,7 @@ func TestResumeSameWorkerAndNoBinding(t *testing.T) {
 
 func TestResumeNeverSentWithAs(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	writeBinding(t, dir)
 	successor := strings.Replace(startedSessionJSON, `"s-new"`, `"s-successor"`, 1)
 	gql, captured := captureGraphQL(t, map[string]string{
@@ -191,7 +191,7 @@ func mismatchWith(ext string) map[string]string {
 func runMismatch(t *testing.T, ext string, jsonMode bool) (string, error) {
 	t.Helper()
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	writeBinding(t, dir)
 	gql, _ := captureGraphQL(t, mismatchWith(ext))
 	f, out := testFactory(t)
@@ -290,7 +290,7 @@ func TestResumeMismatchServerOmitsFields(t *testing.T) {
 // A whitespace-only WorkerID in the binding file is not a worker: send nothing.
 func TestResumeBlankBindingWorkerSendsNothing(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	blank := strings.Replace(bindingFixture, `"workerId":"wkr1"`, `"workerId":"  "`, 1)
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(blank), 0o600); err != nil {
 		t.Fatal(err)
@@ -320,7 +320,7 @@ func TestResumeServerWithoutExpectedWorkerRefusesActionably(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			path := writeBinding(t, dir)
 			stubs := mismatchStubs("CLAIM")
 			stubs["ResumeTeamSession"] = tc.errs
@@ -355,7 +355,7 @@ func TestResumeServerWithoutExpectedWorkerRefusesActionably(t *testing.T) {
 func TestResumeOtherRefusalsAreNotMismatch(t *testing.T) {
 	for _, ext := range []string{`"code":"RESUME_REFUSED","reason":"WORKER_HELD"`, `"code":"RESUME_REFUSED"`} {
 		dir := teamGitDir(t)
-		t.Setenv("HADRON_LAUNCH_GRANT", "")
+		t.Setenv("AMALIT_LAUNCH_GRANT", "")
 		path := writeBinding(t, dir)
 		stubs := mismatchStubs("CLAIM")
 		stubs["ResumeTeamSession"] = `{"errors":[{"message":"the worker is dormant","extensions":{` + ext + `}}],"data":null}`

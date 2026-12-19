@@ -50,7 +50,7 @@ func runDocumentStdinRefusal(t *testing.T, args []string, remedy string, signedI
 	t.Cleanup(gql.Close)
 	f, _, errOut := testFactoryTTY(t, "typed at a terminal\n")
 	if !signedIn {
-		t.Setenv("HADRON_TOKEN", "") // testFactory's token store is empty
+		t.Setenv("AMALIT_TOKEN", "") // testFactory's token store is empty
 	}
 	root := NewRootCmd(f)
 	root.SetArgs(append(args, "--server", gql.URL))

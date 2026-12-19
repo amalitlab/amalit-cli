@@ -492,11 +492,11 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         continue-on-error: true
         env:
-          HADRON_TOKEN: ${{ secrets.HADRON_SPECS_TOKEN }}
+          AMALIT_TOKEN: ${{ secrets.HADRON_SPECS_TOKEN }}
         run: |
-          go build -o "$RUNNER_TEMP/hadron" ./cmd/amalit
+          go build -o "$RUNNER_TEMP/amalit" ./cmd/amalit
           set +e
-          "$RUNNER_TEMP/hadron" spec check-tools -m "$SPECS_MEMORY" --json > findings.json
+          "$RUNNER_TEMP/amalit" spec check-tools -m "$SPECS_MEMORY" --json > findings.json
           code=$?
           set -e
           echo "check-tools exited $code"

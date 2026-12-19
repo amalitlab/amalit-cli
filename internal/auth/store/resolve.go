@@ -27,4 +27,4 @@ func Resolve() Store {
 
 // EnvToken is the environment variable that overrides any stored
 // token (CI and scripting; same role as GH_TOKEN for gh).
-const EnvToken = "HADRON_TOKEN"
+const EnvToken = "AMALIT_TOKEN"

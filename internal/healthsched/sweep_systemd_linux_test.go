@@ -116,7 +116,7 @@ func writeSweepUnit2294(path, body string, created func(string), write func(*os.
 // Run ONLY in a disposable systemd container with no Hadron units installed.
 // The emitted units are unmodified; the fake CLI is a local effect-free probe.
 func TestSweepSystemdAcceptance2183(t *testing.T) {
-	if os.Getenv("HADRON_TEST_SYSTEMD") != "1" {
+	if os.Getenv("AMALIT_TEST_SYSTEMD") != "1" {
 		t.Skip("opt-in disposable systemd container; see docs/testing/sweep-systemd.md")
 	}
 	if os.Geteuid() != 0 {

@@ -21,10 +21,10 @@ func TestRelaunchTellsTheAgentItsWorker3785(t *testing.T) {
 		t.Fatalf("launches=%d", len(f.launches))
 	}
 	env := f.launches[0].Env
-	if got, n := envValue(env, "HADRON_LAUNCHED_WORKER"); n != 1 || got != "id-iris" {
-		t.Errorf("relaunch env must carry HADRON_LAUNCHED_WORKER=id-iris once, got %q (%d): %q", got, n, env)
+	if got, n := envValue(env, "AMALIT_LAUNCHED_WORKER"); n != 1 || got != "id-iris" {
+		t.Errorf("relaunch env must carry AMALIT_LAUNCHED_WORKER=id-iris once, got %q (%d): %q", got, n, env)
 	}
-	if got, n := envValue(env, "HADRON_LAUNCHED_SERVER"); n != 1 || got != "https://private.invalid" {
+	if got, n := envValue(env, "AMALIT_LAUNCHED_SERVER"); n != 1 || got != "https://private.invalid" {
 		t.Errorf("relaunch env must carry the snapshot's server once, got %q (%d): %q", got, n, env)
 	}
 }

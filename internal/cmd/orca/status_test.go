@@ -151,7 +151,7 @@ type rig struct {
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_APP", "")
+	t.Setenv("AMALIT_APP", "")
 	io, _, _ := output.Test()
 	out, errs := &strings.Builder{}, &strings.Builder{}
 	io.Out = output.Tracked(out)

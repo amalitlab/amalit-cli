@@ -209,7 +209,7 @@ tools-manifest-check:
 # refresh resets a row only when its help hash changes; legacy rows are seeded
 # without discarding assessments. Written through write-if-produced.sh like
 # the other generated artifacts (#555): a failing walk leaves the file alone.
-help-inventory: export WRITE_IF_PRODUCED_CMD := HADRON_BIN=bin/amalit HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh
+help-inventory: export WRITE_IF_PRODUCED_CMD := AMALIT_BIN=bin/amalit HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh
 help-inventory: build
 	@bash scripts/write-if-produced.sh docs/help-inventory.md
 
@@ -222,7 +222,7 @@ help-inventory: build
 help-inventory-check: build
 	@set -e; \
 	tmp=$$(mktemp); trap 'rm -f $$tmp' EXIT; \
-	HADRON_BIN=bin/amalit HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh > $$tmp; \
+	AMALIT_BIN=bin/amalit HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh > $$tmp; \
 	[ -s $$tmp ] || { echo "✗ help-inventory: the generator produced nothing"; exit 1; }; \
 	if ! diff -u docs/help-inventory.md $$tmp; then \
 	  echo "✗ help-inventory drift: the command tree changed — run 'make help-inventory' and commit."; \

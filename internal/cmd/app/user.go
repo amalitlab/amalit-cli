@@ -50,7 +50,7 @@ server already has. The same external id always gives the same user: a user's
 identity is the App plus that external id, so running this twice never makes a
 second user.
 
-Run this with an App key, for example in HADRON_TOKEN; mint one with "amalit
+Run this with an App key, for example in AMALIT_TOKEN; mint one with "amalit
 app key create". The user belongs to the App that key belongs to; the global
 --app is not used. It is for App key callers only: with a personal token the
 server refuses, and the refusal is printed as it comes (a typed error and a

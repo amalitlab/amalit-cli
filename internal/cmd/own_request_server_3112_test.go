@@ -12,16 +12,16 @@ import (
 // (cli#3112). Loopback ports are recycled: under port churn another process on the host can dial the
 // port this server was just given, and counting EVERY request then reports a second request the CLI
 // never sent (question_cmd_test.go saw requests=2 on a leg that expects exactly one). The command's own
-// requests are the ones carrying its bearer token, which the test sets per leg (HADRON_TOKEN), so a
+// requests are the ones carrying its bearer token, which the test sets per leg (AMALIT_TOKEN), so a
 // stranger's request is answered 404 without reaching the handler and is counted apart in strangers.
 //
-// The helper sets HADRON_TOKEN itself, so it must run AFTER testFactory (which sets the default token):
+// The helper sets AMALIT_TOKEN itself, so it must run AFTER testFactory (which sets the default token):
 // the order is one call site, not a comment. A non-zero strangers count is logged at the end of the test,
 // so a recurrence of the churn is visible rather than masked.
 func ownRequestServer(t *testing.T, token string, h func(w http.ResponseWriter, r *http.Request)) (srv *httptest.Server, own, strangers *int32) {
 	t.Helper()
 	own, strangers = new(int32), new(int32)
-	t.Setenv("HADRON_TOKEN", token)
+	t.Setenv("AMALIT_TOKEN", token)
 	t.Cleanup(func() {
 		if n := atomic.LoadInt32(strangers); n != 0 {
 			t.Logf("cli#3112: %d request(s) without this leg's token reached %s and were not counted", n, srv.URL)

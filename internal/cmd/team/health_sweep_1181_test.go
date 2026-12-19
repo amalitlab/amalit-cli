@@ -82,7 +82,7 @@ func health1181RunFixture(t *testing.T, wire string, statusCode int, jsonMode bo
 		registrations = health1181Registrations
 	}
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "AMBIENT_MUST_NOT_BE_USED")
+	t.Setenv("AMALIT_TOKEN", "AMBIENT_MUST_NOT_BE_USED")
 	dir := t.TempDir()
 	key := "SYNTHETIC_HOST_KEY_1181"
 	var mu sync.Mutex
@@ -295,11 +295,11 @@ func TestHealth1181ClosedStatusCodes(t *testing.T) {
 }
 
 func TestHealth1181StatusSubprocessBoundary(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "AMBIENT_SECRET_1181")
-	t.Setenv("HADRON_LAUNCH_GRANT", "GRANT_SECRET_1181")
+	t.Setenv("AMALIT_TOKEN", "AMBIENT_SECRET_1181")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "GRANT_SECRET_1181")
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "fake-status")
-	script := "#!/bin/sh\n[ -z \"$HADRON_TOKEN\" ] || exit 41\n[ -z \"$HADRON_LAUNCH_GRANT\" ] || exit 42\n[ \"$1 $2 $3 $4 $5 $6\" = 'orca terminal status --all --json --config' ] || exit 43\n[ \"$7\" = '" + filepath.Join(dir, "host.yaml") + "' ] || exit 44\nprintf '[]'\nprintf 'PRIVATE_SCREEN' >&2\n"
+	script := "#!/bin/sh\n[ -z \"$AMALIT_TOKEN\" ] || exit 41\n[ -z \"$AMALIT_LAUNCH_GRANT\" ] || exit 42\n[ \"$1 $2 $3 $4 $5 $6\" = 'orca terminal status --all --json --config' ] || exit 43\n[ \"$7\" = '" + filepath.Join(dir, "host.yaml") + "' ] || exit 44\nprintf '[]'\nprintf 'PRIVATE_SCREEN' >&2\n"
 	if err := os.WriteFile(bin, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}

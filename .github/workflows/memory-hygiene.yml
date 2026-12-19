@@ -44,8 +44,8 @@ jobs:
   memory-hygiene:
     runs-on: ubuntu-latest
     env:
-      HADRON_TOKEN: ${{ secrets.HADRON_TOKEN }}
-      HADRON_SERVER: ${{ vars.HADRON_SERVER }}
+      AMALIT_TOKEN: ${{ secrets.HADRON_TOKEN }}
+      AMALIT_SERVER: ${{ vars.HADRON_SERVER }}
       MEMORY: ${{ vars.HADRON_MEMORY || 'hadronmemory.com::hadron-cli' }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
@@ -56,8 +56,8 @@ jobs:
       - name: Gate on a Hadron token
         id: gate
         run: |
-          if [ -z "$HADRON_TOKEN" ]; then
-            echo "::notice::HADRON_TOKEN not set — skipping the memory-hygiene check."
+          if [ -z "$AMALIT_TOKEN" ]; then
+            echo "::notice::the HADRON_TOKEN secret is not set — skipping the memory-hygiene check."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"

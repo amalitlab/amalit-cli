@@ -68,7 +68,7 @@ type hostListCall struct {
 // to it (#2824).
 func hostListPageFake(t *testing.T, bodies map[string][]string) (string, func() []hostListCall) {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "synthetic")
+	t.Setenv("AMALIT_TOKEN", "synthetic")
 	var mu sync.Mutex
 	calls := []hostListCall{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -110,13 +110,13 @@ func hostListRunBoth(t *testing.T, server string, args ...string) (string, strin
 
 // hostListRunFlags runs `team host list` with the --app flag value given ("" means the caller did not
 // pass --app: the App comes from the configured context instead) and the --server flag optional:
-// serverFlag false reaches the fake through HADRON_SERVER instead (cli#2939).
+// serverFlag false reaches the fake through AMALIT_SERVER instead (cli#2939).
 func hostListRunFlags(t *testing.T, server, appFlag string, serverFlag bool, args ...string) (string, string, error) {
 	t.Helper()
 	if serverFlag {
 		return hostListRunGiven(t, server, appFlag, args...)
 	}
-	t.Setenv("HADRON_SERVER", server)
+	t.Setenv("AMALIT_SERVER", server)
 	return hostListRunGiven(t, "", appFlag, args...)
 }
 
@@ -921,7 +921,7 @@ func TestHostListMinimalHintAndHintlessLastPage_2971(t *testing.T) {
 			"HostRegistrationsPage": {hostPageBody([]string{hostListHost("orca1"), hostListHost("orca2")}, 9, true)},
 			"TeamAppIdentity":       {hostListLabelBody},
 		})
-		// No --server flag (HADRON_SERVER carries the fake), no --app (the configured
+		// No --server flag (AMALIT_SERVER carries the fake), no --app (the configured
 		// context), no --limit: the hint names nothing but the advanced --offset.
 		out, _, err := hostListRunFlags(t, server, "", false, "--offset", "0")
 		if err != nil {

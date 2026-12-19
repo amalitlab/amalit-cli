@@ -2,7 +2,7 @@
 // when the file names none, the credential `team host join` stored (hadron-cli#3781). One resolution, shared by
 // every --config caller.
 //
-// Never HADRON_TOKEN, the token store or an environment variable: those are the holder's own credential, which
+// Never AMALIT_TOKEN, the token store or an environment variable: those are the holder's own credential, which
 // the launched agents bind on (cor:agt:070:04).
 //
 // From the store it takes exactly one entry: the config's server, its App and, where the saved state names one,

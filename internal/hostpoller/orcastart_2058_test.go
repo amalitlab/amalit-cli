@@ -63,8 +63,8 @@ func TestWorkerStartLaunchesThroughOrcaFromTheProfile2058(t *testing.T) {
 	if s.Dir != p.startCfg.WorktreePath("repo/iris") || s.Title != "iris" {
 		t.Fatalf("dir %q title %q", s.Dir, s.Title)
 	}
-	want := []string{"HADRON_LAUNCH_GRANT=hlg_grant", "TMPDIR=" + disk, "CLAUDE_CODE_TMPDIR=" + disk,
-		"NODE_COMPILE_CACHE=" + filepath.Join(disk, "node-compile-cache"), "CODEX_HOME=/acct/home", "HADRON_LAUNCH_FAMILY=codex", "HADRON_RECORD_TRANSCRIPT=codex"}
+	want := []string{"AMALIT_LAUNCH_GRANT=hlg_grant", "TMPDIR=" + disk, "CLAUDE_CODE_TMPDIR=" + disk,
+		"NODE_COMPILE_CACHE=" + filepath.Join(disk, "node-compile-cache"), "CODEX_HOME=/acct/home", "AMALIT_LAUNCH_FAMILY=codex", "AMALIT_RECORD_TRANSCRIPT=codex"}
 	if !reflect.DeepEqual(s.Env, want) {
 		t.Fatalf("env = %q", s.Env)
 	}

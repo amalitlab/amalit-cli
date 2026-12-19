@@ -41,7 +41,7 @@ make schema-check  # fail if the committed snapshot is stale vs ../hadron-server
 ```
 
 - Run one test: `go test ./internal/cmd/ -run TestSpecGet -v` (any `<pkg> -run <name>`).
-- Run the dev binary: `./bin/amalit <cmd>` (e.g. `./bin/amalit memory ls --json`). `--server <url>` points at a non-default backend; auth via `amalit auth login` or the `HADRON_TOKEN` env var.
+- Run the dev binary: `./bin/amalit <cmd>` (e.g. `./bin/amalit memory ls --json`). `--server <url>` points at a non-default backend; auth via `amalit auth login` or the `AMALIT_TOKEN` env var.
 
 ## GraphQL codegen pipeline (read before touching the API layer)
 

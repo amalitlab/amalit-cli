@@ -167,7 +167,7 @@ func inboxIdentityFailure(err error, fallback string, recheck bool) error {
 // inboxClientClass names a local client-setup failure without server wording.
 func inboxClientClass(code int) string {
 	if code == exitcode.AuthRequired {
-		return "not authenticated; run amalit auth login or set HADRON_TOKEN"
+		return "not authenticated; run amalit auth login or set AMALIT_TOKEN"
 	}
 	return "check the server and credential configuration"
 }

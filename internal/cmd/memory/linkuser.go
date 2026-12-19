@@ -35,7 +35,7 @@ used it without an account signs up, so the notes they made as a guest become
 theirs instead of expiring.
 
 Requires an APP KEY. The server gates this on the calling App, so a personal
-user token is refused; authenticate with the App's key (HADRON_TOKEN, or
+user token is refused; authenticate with the App's key (AMALIT_TOKEN, or
 ` + "`amalit auth login --with-token`" + `). The memory must be a user/anonymous memory
 belonging to that same App's organization.
 

@@ -28,7 +28,7 @@ type checkFixture struct {
 func TestChatCheckProductionTransport(t *testing.T) {
 	for _, mode := range []string{"normal", "empty", "page_error", "path_error", "wrong_page_incarnation", "lost_confirmed", "lost_legacy_retry", "lost_twice", "lost_mismatch", "wrong_mark_incarnation", "mismatch", "binding_changed", "ended", "unavailable_metadata", "null_cursor", "stale_cursor", "lost_old_label", "wrong_session_worker", "wrong_mark_worker", "low_mark_response", "wrong_head_incarnation", "binding_before_mark", "mark_label_null", "mark_label_stale", "retry_mark_label_null", "retry_mark_label_stale"} {
 		t.Run(mode, func(t *testing.T) {
-			t.Setenv("HADRON_TOKEN", "fixture")
+			t.Setenv("AMALIT_TOKEN", "fixture")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 			testplatform.IsolateUserCache(t)
 			dir := t.TempDir()
@@ -301,7 +301,7 @@ func TestChatCheckRegistered(t *testing.T) {
 func TestChatCheckLocalBoundaryRefusals(t *testing.T) {
 	for _, mode := range []string{"unbound", "server", "app", "lock"} {
 		t.Run(mode, func(t *testing.T) {
-			t.Setenv("HADRON_TOKEN", "fixture")
+			t.Setenv("AMALIT_TOKEN", "fixture")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 			dir := t.TempDir()
 			t.Setenv(GitDirEnv, dir)

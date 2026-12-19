@@ -323,7 +323,7 @@ func TestEndedBindingExemptCommandsDoNotDoubleTheirAnswer(t *testing.T) {
 			fk.endedAt, fk.reason = "2026-10-17T09:00:00Z", "ended"
 			fk.stubs["GetWorker"] = `{"data":{"worker":` + irisWorkerJSON + `}}`
 			bindEndedWorktree(t, fk.srv.URL)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			_, errOut, _ := runBound(t, fk, args...)
 			if fk.checks() != 0 || strings.Contains(errOut, "warning: this worktree") {
 				t.Errorf("%v must not add the notice: ops=%v\n%s", args, fk.ops, errOut)

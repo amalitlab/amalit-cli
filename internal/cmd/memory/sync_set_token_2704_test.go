@@ -85,8 +85,8 @@ func TestRedactTokenNodeLineSeparators2704(t *testing.T) {
 func setTokenRun(t *testing.T, typedRef, urn, token string, asJSON bool) (string, error) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "hdr_user_test")
-	t.Setenv("HADRON_SPEC_MEMORY", "")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_test")
+	t.Setenv("AMALIT_SPEC_MEMORY", "")
 	io, outBuf, _ := output.Test()
 	f := &cmdutil.Factory{IOStreams: io, ConfigFn: config.Load, JSON: asJSON}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

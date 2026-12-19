@@ -18,7 +18,7 @@ func (fakeStore) Set(string, string) error     { return nil }
 func (fakeStore) Delete(string) error          { return nil }
 
 func TestResolveToken(t *testing.T) {
-	t.Setenv(store.EnvToken, "") // ignore any ambient HADRON_TOKEN
+	t.Setenv(store.EnvToken, "") // ignore any ambient AMALIT_TOKEN
 
 	// A corrupt/unreadable store must PROPAGATE, not masquerade as logged-out (#125).
 	if _, src, err := ResolveToken(fakeStore{err: errors.New("auth.json: invalid character")}, "https://s"); err == nil {
@@ -37,9 +37,9 @@ func TestResolveToken(t *testing.T) {
 		t.Errorf("valid = (%q, %q, %v), want (hdr_x, store, nil)", tok, src, err)
 	}
 
-	// HADRON_TOKEN wins over the store, even a broken one.
+	// AMALIT_TOKEN wins over the store, even a broken one.
 	t.Setenv(store.EnvToken, "hdr_env")
 	if tok, src, err := ResolveToken(fakeStore{err: errors.New("boom")}, "https://s"); err != nil || src != SourceEnv || tok != "hdr_env" {
-		t.Errorf("env override = (%q, %q, %v), want (hdr_env, HADRON_TOKEN, nil)", tok, src, err)
+		t.Errorf("env override = (%q, %q, %v), want (hdr_env, AMALIT_TOKEN, nil)", tok, src, err)
 	}
 }

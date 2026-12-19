@@ -148,7 +148,7 @@ func TestCredential1595RebindDuringClientSetup(t *testing.T) {
 			teamGitDir(t)
 			writeTeamBindingIn(t, os.Getenv(team.GitDirEnv), srv.URL)
 			f, _ := testFactory(t)
-			t.Setenv("HADRON_TOKEN", "")
+			t.Setenv("AMALIT_TOKEN", "")
 			f.TokenStoreFn = func() store.Store {
 				rewriteBinding1592(t, func(b map[string]any) { b["sessionId"] = "successor" })
 				return memStore{auth.Host(srv.URL): "hdr_user_test"}

@@ -143,7 +143,7 @@ func TestCensusForeignSkipIdentityAndDisappearance2195(t *testing.T) {
 				}
 				defer func() { _ = f.Close() }()
 				opened <- struct{}{}
-				if fifoSwitch2197("HADRON_TEST_FIFO_STALL_2197") {
+				if fifoSwitch2197("AMALIT_TEST_FIFO_STALL_2197") {
 					<-resumeWriter
 				}
 				if mode == "reused" {
@@ -160,7 +160,7 @@ func TestCensusForeignSkipIdentityAndDisappearance2195(t *testing.T) {
 			}()
 			foreignSkipped := 0
 			ctx := context.Background()
-			if fifoSwitch2197("HADRON_TEST_FIFO_EARLY_REFUSAL_2197") {
+			if fifoSwitch2197("AMALIT_TEST_FIFO_EARLY_REFUSAL_2197") {
 				var cancel context.CancelFunc
 				ctx, cancel = context.WithCancel(ctx)
 				cancel()
@@ -234,7 +234,7 @@ const (
 // child-mode guard, so a stray variable in a parent environment cannot alter
 // the shared ordinary fixture test.
 func fifoSwitch2197(name string) bool {
-	return os.Getenv("HADRON_TEST_FIFO_CHILD_2197") == "1" && os.Getenv(name) == "1"
+	return os.Getenv("AMALIT_TEST_FIFO_CHILD_2197") == "1" && os.Getenv(name) == "1"
 }
 
 // fifoChildCmd2197 is the one place the child test process is built (cli#2384
@@ -254,11 +254,11 @@ func runFIFOChild2197(t *testing.T, scenario string) ([]byte, error) {
 	defer cancel()
 	var env []string
 	for _, kv := range os.Environ() {
-		if !strings.HasPrefix(kv, "HADRON_TEST_FIFO_") {
+		if !strings.HasPrefix(kv, "AMALIT_TEST_FIFO_") {
 			env = append(env, kv)
 		}
 	}
-	cmd := fifoChildCmd2197(ctx, append(env, "HADRON_TEST_FIFO_CHILD_2197=1", scenario))
+	cmd := fifoChildCmd2197(ctx, append(env, "AMALIT_TEST_FIFO_CHILD_2197=1", scenario))
 	began := time.Now()
 	out, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
@@ -275,8 +275,8 @@ func runFIFOChild2197(t *testing.T, scenario string) ([]byte, error) {
 // are the expected evidence, rather than a successful census.
 func TestCensusFIFORefusalIsBounded2197(t *testing.T) {
 	for _, scenario := range []struct{ name, env, want string }{
-		{"earlier refusal", "HADRON_TEST_FIFO_EARLY_REFUSAL_2197=1", "FIFO writer did not open before deadline"},
-		{"stalled completion", "HADRON_TEST_FIFO_STALL_2197=1", "FIFO writer did not complete before deadline"},
+		{"earlier refusal", "AMALIT_TEST_FIFO_EARLY_REFUSAL_2197=1", "FIFO writer did not open before deadline"},
+		{"stalled completion", "AMALIT_TEST_FIFO_STALL_2197=1", "FIFO writer did not complete before deadline"},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			out, err := runFIFOChild2197(t, scenario.env)

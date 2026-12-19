@@ -435,7 +435,7 @@ func TestAgentRetiredPersonaPromptFlagsRefuseBeforeRequest(t *testing.T) {
 				gql, captured := captureGraphQL(t, map[string]string{})
 				f, _ := testFactory(t)
 				if !signedIn {
-					t.Setenv("HADRON_TOKEN", "")
+					t.Setenv("AMALIT_TOKEN", "")
 				}
 				root := NewRootCmd(f)
 				root.SetArgs(append(tc.args, "--server", gql.URL))

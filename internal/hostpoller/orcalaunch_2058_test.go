@@ -183,7 +183,7 @@ func fakeAgentScript(t *testing.T, dir, out string, sleep bool) string {
 	if sleep {
 		tail = "exec sleep 120"
 	}
-	s := "#!/bin/bash\n{ for a in \"$@\"; do printf 'ARG<%s>\\n' \"$a\"; done; printf 'GRANT<%s>\\nTMPDIR<%s>\\nCODEX_HOME<%s>\\n' \"$HADRON_LAUNCH_GRANT\" \"$TMPDIR\" \"$CODEX_HOME\"; } > " + shq(out) + "\n" + tail + "\n"
+	s := "#!/bin/bash\n{ for a in \"$@\"; do printf 'ARG<%s>\\n' \"$a\"; done; printf 'GRANT<%s>\\nTMPDIR<%s>\\nCODEX_HOME<%s>\\n' \"$AMALIT_LAUNCH_GRANT\" \"$TMPDIR\" \"$CODEX_HOME\"; } > " + shq(out) + "\n" + tail + "\n"
 	p := filepath.Join(dir, "fake-agent")
 	if err := os.WriteFile(p, []byte(s), 0o755); err != nil {
 		t.Fatal(err)
@@ -226,7 +226,7 @@ func TestOrcaLaunchTypesNoSecretAndPassesThePromptIntact2058(t *testing.T) {
 	prompt := "it's \"quoted\" $(touch " + pwned + ") `touch " + pwned + "`\nsecond line"
 	a, err := l.Launch(context.Background(), OrcaLaunchSpec{
 		Argv: []string{agentBin, "--dangerously-skip-permissions", PromptArg}, Dir: wt,
-		Env:    []string{"HADRON_LAUNCH_GRANT=grant-SECRET-123", "TMPDIR=/disk/tmp", "CODEX_HOME=/acct/home"},
+		Env:    []string{"AMALIT_LAUNCH_GRANT=grant-SECRET-123", "TMPDIR=/disk/tmp", "CODEX_HOME=/acct/home"},
 		Prompt: prompt, Title: "iris",
 	})
 	if err != nil {
@@ -371,7 +371,7 @@ func TestLaunchCommandAndEnvGuards2058(t *testing.T) {
 	}
 	dir := t.TempDir()
 	for name, env := range map[string][]string{
-		"no equals":       {"HADRON_LAUNCH_GRANT"},
+		"no equals":       {"AMALIT_LAUNCH_GRANT"},
 		"bad name":        {"BAD-NAME=x"},
 		"prompt override": {firstPromptVar + "=x"},
 	} {
@@ -747,7 +747,7 @@ func TestOrcaLaunchRunsTheAgentPlainlyInOrcasScope2088(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f.typed) != 1 || strings.Contains(f.typed[0], "unshare") || !strings.Contains(f.typed[0], "&& exec "+shq(bin)+` "$HADRON_FIRST_PROMPT"`) {
+	if len(f.typed) != 1 || strings.Contains(f.typed[0], "unshare") || !strings.Contains(f.typed[0], "&& exec "+shq(bin)+` "$AMALIT_FIRST_PROMPT"`) {
 		t.Fatalf("the agent is not run plainly in the terminal: %q", f.typed)
 	}
 	if got := strings.TrimSpace(waitFile(t, out)); got != strconv.Itoa(a.PID()) {

@@ -79,7 +79,7 @@ func TestPackageSandboxIsInEffect(t *testing.T) {
 //
 // Extracted from the test above so each branch can be EXERCISED. It cannot be
 // driven through the environment any more: TestMain overrides
-// HADRON_TEAM_GIT_DIR for the whole package, which is the point of it — so a
+// AMALIT_TEAM_GIT_DIR for the whole package, which is the point of it — so a
 // guard that only reads that variable has branches nothing can reach, which is
 // the defect this file exists to remove, one level up.
 func sandboxProblem(dir string) error {

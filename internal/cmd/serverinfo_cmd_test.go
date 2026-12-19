@@ -57,9 +57,9 @@ func TestServerInfoWorksUnauthenticated(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	f, out := testFactory(t)
-	// testFactory installs a credential via HADRON_TOKEN and an empty
+	// testFactory installs a credential via AMALIT_TOKEN and an empty
 	// token store; clearing the env var leaves nothing to resolve.
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"server-info", "--json", "--server", srv.URL})

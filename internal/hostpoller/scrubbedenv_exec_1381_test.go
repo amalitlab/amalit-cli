@@ -52,7 +52,7 @@ func runEnvChild1381(t *testing.T, env []string) map[string]bool {
 }
 
 func TestScrubbedEnvChildInheritsNothing1381(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "leaked-token-1381")
+	t.Setenv("AMALIT_TOKEN", "leaked-token-1381")
 	t.Setenv("INHERIT_SENTINEL_1381", "leaked-sentinel")
 	// Prove the control first: a nil Env makes the child inherit the parent's
 	// variables, so a leak would be visible to this very helper.
@@ -60,10 +60,10 @@ func TestScrubbedEnvChildInheritsNothing1381(t *testing.T) {
 	if !inherited["INHERIT_SENTINEL_1381"] || !inherited["PATH"] {
 		t.Fatalf("control failed: a nil Env must inherit the parent's variables (child saw %d variables; sentinel=%v PATH=%v)", len(inherited), inherited["INHERIT_SENTINEL_1381"], inherited["PATH"])
 	}
-	scrubbed := ScrubbedEnv([]string{"HADRON_TOKEN=leaked-token-1381"}, "k")
+	scrubbed := ScrubbedEnv([]string{"AMALIT_TOKEN=leaked-token-1381"}, "k")
 	if got := runEnvChild1381(t, scrubbed); len(got) != 0 {
 		// Names and values of the real environment are never printed: counts and
 		// the markers only.
-		t.Fatalf("a fully scrubbed environment must reach the child as NOTHING, child saw %d variables (sentinel=%v HADRON_TOKEN=%v PATH=%v)", len(got), got["INHERIT_SENTINEL_1381"], got["HADRON_TOKEN"], got["PATH"])
+		t.Fatalf("a fully scrubbed environment must reach the child as NOTHING, child saw %d variables (sentinel=%v AMALIT_TOKEN=%v PATH=%v)", len(got), got["INHERIT_SENTINEL_1381"], got["AMALIT_TOKEN"], got["PATH"])
 	}
 }

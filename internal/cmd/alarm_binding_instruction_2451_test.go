@@ -19,7 +19,7 @@ func TestAlarmInstructionChangedBinding2451(t *testing.T) {
 	srv, calls := attnServer(t, r)
 	setTeamBindingServer(t, srv.URL)
 	f, _ := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	changed := false
 	f.TokenStoreFn = func() store.Store {
 		path := filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-session.json")

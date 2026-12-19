@@ -119,7 +119,7 @@ func Discover(ctx context.Context, serverURL string, httpClient *http.Client) (*
 
 // validateEndpoint rejects a discovery-provided endpoint URL unless it (a) uses
 // https — or, for local development, http to a loopback host or under
-// HADRON_ALLOW_HTTP=1 — and (b) is same-origin with the trusted server host.
+// AMALIT_ALLOW_HTTP=1 — and (b) is same-origin with the trusted server host.
 // The scheme is allow-listed explicitly (http/https only): a loopback host alone
 // must NOT admit an arbitrary scheme like vscode://localhost, the URL-opener
 // injection this guards. The same-host check (b) is the defense against a

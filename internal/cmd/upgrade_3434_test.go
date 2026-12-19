@@ -45,7 +45,7 @@ func TestUpgradeSendsNothingToHadronAndWritesNothing3434(t *testing.T) {
 	t.Cleanup(amalit.Close)
 
 	for _, asJSON := range []bool{false, true} {
-		f, out := testFactory(t) // HADRON_TOKEN is set; a temp config home
+		f, out := testFactory(t) // AMALIT_TOKEN is set; a temp config home
 		home := os.Getenv("XDG_CONFIG_HOME")
 		before := listFiles3434(t, home)
 		var errOut strings.Builder

@@ -18,7 +18,7 @@ import (
 
 func TestHostPlan1635IdentityWireAndLaterRefusal(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "fixture-token")
+	t.Setenv("AMALIT_TOKEN", "fixture-token")
 	repo := hostRepo1635(t)
 	file := roster1635(t, repo, "Iris", "Dara")
 	for _, refusal := range []string{"", "FORBIDDEN", "WORKER_NOT_FOUND"} {

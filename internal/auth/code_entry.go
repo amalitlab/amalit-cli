@@ -32,7 +32,7 @@ const (
 )
 
 // noCodeInputHint is the remedy when a pasted code cannot be read at all.
-const noCodeInputHint = "sign in with a token instead: echo $TOKEN | amalit auth login --with-token, or set HADRON_TOKEN"
+const noCodeInputHint = "sign in with a token instead: echo $TOKEN | amalit auth login --with-token, or set AMALIT_TOKEN"
 
 // CodeReader reads the code a person pastes, returning when it arrives or
 // ctx ends. It must not echo what it reads, and it MUST return promptly when

@@ -6,7 +6,7 @@
 # write-if-produced.sh and `help-inventory-check` diffs it for drift.
 #
 # Inputs (environment):
-#   HADRON_BIN                 the binary to walk (default bin/amalit; `make` builds it)
+#   AMALIT_BIN                 the binary to walk (default bin/amalit; `make` builds it)
 #   HELP_INVENTORY_EXISTING    the committed inventory, whose HUMAN columns
 #                              (evaluator, result, finding) are carried over by
 #                              path while help is unchanged; the generator owns every other column
@@ -19,11 +19,11 @@
 # inventoried.
 set -euo pipefail
 
-BIN="${HADRON_BIN:-bin/amalit}"
+BIN="${AMALIT_BIN:-bin/amalit}"
 EXISTING="${HELP_INVENTORY_EXISTING:-}"
 GROUPS_FILE="${HELP_INVENTORY_GROUPS:-scripts/help-inventory-groups.txt}"
 
-[ -x "$BIN" ] || { echo "gen-help-inventory: $BIN not found or not executable (run 'make build', or set HADRON_BIN)" >&2; exit 2; }
+[ -x "$BIN" ] || { echo "gen-help-inventory: $BIN not found or not executable (run 'make build', or set AMALIT_BIN)" >&2; exit 2; }
 [ -f "$GROUPS_FILE" ] || { echo "gen-help-inventory: $GROUPS_FILE not found" >&2; exit 2; }
 
 # Help must not depend on, or touch, the caller's configuration or credentials.
@@ -34,7 +34,7 @@ export XDG_CONFIG_HOME="$cfg" HOME="$cfg"
 # Help hashes must not inherit locale or terminal-width choices from the
 # developer's shell. Capture every page in the C locale at 80 columns.
 export LC_ALL=C COLUMNS=80
-unset HADRON_TOKEN HADRON_SERVER || :
+unset AMALIT_TOKEN AMALIT_SERVER || :
 
 # Hash the captured help, not structural metadata or the binary's version.
 # macOS provides shasum rather than sha256sum.

@@ -70,7 +70,7 @@ func TestInboxReviewBoundIdentityGuards(t *testing.T) {
 	for _, mode := range []string{"server", "app"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			t.Setenv("HADRON_TOKEN", "synthetic")
+			t.Setenv("AMALIT_TOKEN", "synthetic")
 			dir := t.TempDir()
 			t.Setenv(GitDirEnv, dir)
 			calls := 0

@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as scratch:
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}"
     binding = root / "hadron-team-session.json"
-    env = dict(os.environ, HADRON_TEAM_GIT_DIR=scratch, XDG_CONFIG_HOME=scratch, HADRON_TOKEN="synthetic-user", HADRON_SERVER=url)
+    env = dict(os.environ, AMALIT_TEAM_GIT_DIR=scratch, XDG_CONFIG_HOME=scratch, AMALIT_TOKEN="synthetic-user", AMALIT_SERVER=url)
     try:
         for mode in ("human-success", "json-success", "empty", "human-unknown", "json-unknown", "human-refused", "json-refused", "read-refused", "unbound", "server-mismatch", "ack-only", "duplicate-ack", "empty-after"):
             calls.clear()

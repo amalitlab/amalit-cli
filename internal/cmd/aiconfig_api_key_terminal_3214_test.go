@@ -68,7 +68,7 @@ func TestAIConfigAPIKeyDashOnTerminalRefused3214(t *testing.T) {
 				defer srv.Close()
 				f, out, errOut := testFactoryTTY(t, pasted+"\n")
 				if !signedIn {
-					t.Setenv("HADRON_TOKEN", "")
+					t.Setenv("AMALIT_TOKEN", "")
 				}
 				root := NewRootCmd(f)
 				root.SetArgs(append(append([]string{}, c.args...), "--server", srv.URL))

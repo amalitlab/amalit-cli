@@ -53,7 +53,7 @@ org, scope or skills.installPrompt ('amalit config --help' explains each).
 
 A key that was never set prints an empty line, except server, which prints
 the default (https://srv.hadronmemory.com), and skills.installPrompt (true). It prints the saved value only: the
-HADRON_SERVER environment variable and the --server flag are not applied. An
+AMALIT_SERVER environment variable and the --server flag are not applied. An
 unknown key is refused with the list of known keys (exit 2).
 
 --json prints one object with the key and its value as a string:
@@ -138,7 +138,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 		Long: `List every setting (server, app, memory, spec_memory, org, scope and
 skills.installPrompt) with its saved value. A key that was never set shows
 empty, except server (the default URL) and skills.installPrompt (true). It shows
-the saved values only: the HADRON_SERVER environment variable and the --server flag are not applied.
+the saved values only: the AMALIT_SERVER environment variable and the --server flag are not applied.
 
 This does not read the sign-in credential store ('amalit auth' keeps that).
 It does show the server URL and the App, memory and org you work with.

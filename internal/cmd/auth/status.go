@@ -24,7 +24,7 @@ func newCmdStatus(f *cmdutil.Factory) *cobra.Command {
 		Use:   "status",
 		Short: "Ask the server whether this request's credential authenticates",
 		Long: `Ask the server whether the credential presented on this request authenticates.
-The active credential comes from HADRON_TOKEN, a live impersonation session or
+The active credential comes from AMALIT_TOKEN, a live impersonation session or
 the stored login, in that order. With none held, the query is anonymous.
 
 AUTHENTICATED exits 0. REFUSED exits 3 and says a credential was presented but

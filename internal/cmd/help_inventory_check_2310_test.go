@@ -62,7 +62,7 @@ func generate2310(t *testing.T, dir string) string {
 	t.Helper()
 	cmd := exec.Command("bash", "scripts/gen-help-inventory.sh")
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "HADRON_BIN=bin/amalit", "HELP_INVENTORY_EXISTING=docs/help-inventory.md")
+	cmd.Env = append(os.Environ(), "AMALIT_BIN=bin/amalit", "HELP_INVENTORY_EXISTING=docs/help-inventory.md")
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("generator failed: %v", err)

@@ -34,7 +34,7 @@ Your server may be newer or older than that file, so it can have fields the
 file does not list, and the file can list fields your server does not have.
 
 A query only reads. A MUTATION CHANGES REAL DATA, on the server this command
-talks to (--server, HADRON_SERVER, or 'amalit config get server'), with your
+talks to (--server, AMALIT_SERVER, or 'amalit config get server'), with your
 sign-in's permissions, and nothing asks you to confirm. There is no dry run,
 so try a mutation first on data you can afford to lose, such as a node in a
 memory made for the test ('amalit memory set' creates one). If you have a test

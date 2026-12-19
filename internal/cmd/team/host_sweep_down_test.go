@@ -26,7 +26,7 @@ func TestSweepDaemonDownReadsAndRecordsButIssuesNoOperation2056(t *testing.T) {
 func unavailableSweep2056(t *testing.T, notReady error, reason string, runs int) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "manager-only")
+	t.Setenv("AMALIT_TOKEN", "manager-only")
 	writes := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get(api.SessionHeader) != "" {

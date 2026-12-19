@@ -14,7 +14,7 @@ type CredentialKind string
 const (
 	// CredentialStoredUser is the person's own login from the token store.
 	CredentialStoredUser CredentialKind = "stored-user"
-	// CredentialEnv is HADRON_TOKEN.
+	// CredentialEnv is AMALIT_TOKEN.
 	CredentialEnv CredentialKind = "env"
 	// CredentialImpersonation is a stored admin-impersonation token.
 	CredentialImpersonation CredentialKind = "impersonation"

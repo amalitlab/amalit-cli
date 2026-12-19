@@ -32,7 +32,7 @@ func TestCompiledBinaryInterruptMidDescribeExitsCancelled1961(t *testing.T) {
 	}
 
 	cmd := exec.Command(bin, "team", "task", "find-untracked", "--adapter", adapter)
-	cmd.Env = append(os.Environ(), "HADRON_TOKEN=unused", "HADRON_INTAKE_ADAPTER=", "HOME="+dir, "TEST_INTAKE_STARTED="+started)
+	cmd.Env = append(os.Environ(), "AMALIT_TOKEN=unused", "AMALIT_INTAKE_ADAPTER=", "HOME="+dir, "TEST_INTAKE_STARTED="+started)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {

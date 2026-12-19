@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// cli#3524: on a launch the host poller marked (HADRON_RECORD_TRANSCRIPT),
+// cli#3524: on a launch the host poller marked (AMALIT_RECORD_TRANSCRIPT),
 // `session start` records the transcript the tool's OWN session id names, so
 // the model-report hook has a file to read. Exactly one match, never a
 // "newest file", and never over an explicit --transcript.
@@ -16,7 +16,7 @@ const (
 	codexID3524       = "01a232b1-1a18-7ea3-baf1-638ebbb49c81"
 	noteNoFile3524    = "note: transcript not recorded: no single transcript file matches this tool's session id, so the model-report hook cannot report this session's model\n"
 	otherSession3524  = "00000000-1111-2222-3333-444444444444"
-	recordEnvVar3524  = "HADRON_RECORD_TRANSCRIPT"
+	recordEnvVar3524  = "AMALIT_RECORD_TRANSCRIPT"
 	claudeEnvVar3524  = "CLAUDE_CODE_SESSION_ID"
 	codexEnvVar3524   = "CODEX_THREAD_ID"
 	claudeHomeVar3524 = "CLAUDE_CONFIG_DIR"

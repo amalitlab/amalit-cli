@@ -26,7 +26,7 @@ func TestInboxProductionRegistered(t *testing.T) {
 }
 
 func TestInboxProductionSessionWireAndOrdering(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "hdr_user_fixture")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_fixture")
 	dir := t.TempDir()
 	t.Setenv(GitDirEnv, dir)
 	streams, out, _ := output.Test()
@@ -91,7 +91,7 @@ func TestInboxProductionSessionWireAndOrdering(t *testing.T) {
 }
 
 func TestInboxAdapterRejectsIncompleteAck(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "hdr_user_fixture")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_fixture")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"data":{"acknowledgeDeliveryBatches":{"acknowledged":0,"unchanged":0}}}`)
 	}))

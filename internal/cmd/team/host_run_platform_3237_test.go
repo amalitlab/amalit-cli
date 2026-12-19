@@ -145,7 +145,7 @@ func stateHome3237(t *testing.T) string {
 
 func run3237(t *testing.T, json bool, args ...string) (string, string, error) {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "hdr_person_must_not_be_used")
+	t.Setenv("AMALIT_TOKEN", "hdr_person_must_not_be_used")
 	io, _, _ := output.Test()
 	out, errOut := &strings.Builder{}, &strings.Builder{}
 	io.Out, io.ErrOut = output.Tracked(out), errOut

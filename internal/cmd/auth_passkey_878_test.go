@@ -112,7 +112,7 @@ func TestPasskeyListOffMakesNoGraphQLRequest(t *testing.T) {
 		{"all off", 200, `{"capabilities":[]}`, nil},
 		{"older server 404", 404, `not found`, nil},
 		{"unparsable discovery", 200, `{`, nil},
-		{"off and no credential", 200, `{"capabilities":[]}`, map[string]string{"HADRON_TOKEN": ""}},
+		{"off and no credential", 200, `{"capabilities":[]}`, map[string]string{"AMALIT_TOKEN": ""}},
 	}
 	for _, tc := range cases {
 		for _, js := range []bool{false, true} {
@@ -473,7 +473,7 @@ func TestPasskeyListRefusals(t *testing.T) {
 // answers 3 with no GraphQL request.
 func TestPasskeyListOnWithoutCredential(t *testing.T) {
 	srv, posts, _ := passkeyServer(t, 200, passkeysOn, 200, passkeyListJSON)
-	_, _, code := runPasskeyList(t, srv.URL, false, map[string]string{"HADRON_TOKEN": ""})
+	_, _, code := runPasskeyList(t, srv.URL, false, map[string]string{"AMALIT_TOKEN": ""})
 	if code != 3 || posts.Load() != 0 {
 		t.Fatalf("exit %d posts %d, want 3 and 0", code, posts.Load())
 	}

@@ -38,7 +38,7 @@ import (
 )
 
 const (
-	adapterEnv          = "HADRON_INTAKE_ADAPTER"
+	adapterEnv          = "AMALIT_INTAKE_ADAPTER"
 	adapterDefaultList  = 20
 	adapterDefaultTrack = 1
 	adapterMaxLimit     = 100

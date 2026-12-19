@@ -103,7 +103,7 @@ func TestSweepRunsHelpNamesThePrintedColumns2617(t *testing.T) {
 	defer srv.Close()
 	io, out, _ := output.Test()
 	f := &cmdutil.Factory{IOStreams: io, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team"}
-	t.Setenv("HADRON_TOKEN", "reader-key")
+	t.Setenv("AMALIT_TOKEN", "reader-key")
 	c := newCmdTeamHostSweepRuns(f)
 	c.SetArgs([]string{"--host", "orca1"})
 	if err := c.Execute(); err != nil {

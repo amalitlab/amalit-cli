@@ -70,7 +70,7 @@ cannot be confirmed. A server that offers passkeys but does not advertise the
 page also exits 2 (it may be an older server, or passkey registration was
 switched off since the check). Both printing and --open refuse an insecure
 server address (exit 2): use https, loopback for local development, or
-HADRON_ALLOW_HTTP=1 for a trusted self-hosted server. If the server returns no
+AMALIT_ALLOW_HTTP=1 for a trusted self-hosted server. If the server returns no
 address, exit 1 says so. An address that is not a valid, secure web address
 exits 1 and is never printed or opened.`,
 		Example: `  amalit auth passkey revoke-page
@@ -100,7 +100,7 @@ func runPasskeyRevokePage(ctx context.Context, f *cmdutil.Factory, open, termina
 	}
 	u, parseErr := url.Parse(server)
 	if parseErr != nil || !api.URLIsSecure(u) {
-		return exitcode.Newf(exitcode.Usage, "refusing an insecure server address; use https, loopback for local development, or HADRON_ALLOW_HTTP=1 for a trusted self-hosted server; nothing was printed or opened")
+		return exitcode.Newf(exitcode.Usage, "refusing an insecure server address; use https, loopback for local development, or AMALIT_ALLOW_HTTP=1 for a trusted self-hosted server; nothing was printed or opened")
 	}
 	caps, err := PasskeyCapabilities(ctx, server)
 	if err != nil {
@@ -155,7 +155,7 @@ func runPasskeyRevokePage(ctx context.Context, f *cmdutil.Factory, open, termina
 // (it is printed to a terminal verbatim; url.Parse refuses ASCII controls
 // only before the '#', so an ESC in the fragment, a C1 control or a bidi
 // override would pass it), and passing the CLI's own transport rule:
-// https, http to a loopback host, or HADRON_ALLOW_HTTP=1. No same-origin check
+// https, http to a loopback host, or AMALIT_ALLOW_HTTP=1. No same-origin check
 // against --server: the value is the deployment's canonical baseUrl, which
 // may differ from the API host the CLI dials (gate 6835278968).
 func validRevokeURL(s string) bool {

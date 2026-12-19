@@ -232,7 +232,7 @@ func TestSessionShedPrintPromptMutatesNothing(t *testing.T) {
 	if !strings.Contains(out, "whoami --check") || !strings.Contains(out, "team session start") {
 		t.Errorf("the prompt names the recovery commands: %s", out)
 	}
-	if _, err := os.Stat(filepath.Join(os.Getenv("HADRON_TEAM_GIT_DIR"), "hadron-team-shed.json")); err == nil {
+	if _, err := os.Stat(filepath.Join(os.Getenv("AMALIT_TEAM_GIT_DIR"), "hadron-team-shed.json")); err == nil {
 		t.Error("--print-prompt must not stamp the cooldown")
 	}
 	rig2url, rig2 := shedServer(t, nil)

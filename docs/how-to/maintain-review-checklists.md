@@ -271,7 +271,7 @@ list <node> --direction outgoing`.
 Both linters emit `--json` and carry a documented exit code, which is enough to
 gate a repo's memory hygiene. This repo does it in
 [`.github/workflows/memory-hygiene.yml`](../../.github/workflows/memory-hygiene.yml):
-nightly, gated on a `HADRON_TOKEN` secret, filing a de-duped tracking issue when
+nightly, gated on a `AMALIT_TOKEN` secret, filing a de-duped tracking issue when
 an error-severity finding appears.
 
 It is deliberately **not** a pull-request gate. Memories are edited out of band
