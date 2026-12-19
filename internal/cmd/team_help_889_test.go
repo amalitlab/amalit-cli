@@ -69,10 +69,10 @@ func TestTeamHostIssueHelpNamesTheIssuerArms(t *testing.T) {
 func TestTeamHostIssueExamplesUseFullTokens(t *testing.T) {
 	help := cmdHelpOut(t, "team", "host", "issue")
 	// A repo key is a full owner/repo; a worktree token is a full <repo>/<label>.
-	if !strings.Contains(help, "--arg repo=hadron-memory/hadron-cli") {
+	if !strings.Contains(help, "--arg repo=amalitlab/hadron-cli") {
 		t.Fatalf("the worktree.create example must use a full owner/repo repo key:\n%s", help)
 	}
-	if !strings.Contains(help, "--arg worktree=hadron-memory/hadron-cli/jonas-3") {
+	if !strings.Contains(help, "--arg worktree=amalitlab/hadron-cli/jonas-3") {
 		t.Fatalf("the worktree.remove example must use a full <repo>/<label> worktree token:\n%s", help)
 	}
 }

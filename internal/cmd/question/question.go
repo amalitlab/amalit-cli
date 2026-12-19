@@ -386,7 +386,7 @@ AskQuestionInput, passed through unchanged:
 --title, --background, --tier, --priority and --assignee override the file's
 value. Keys are exact and case-sensitive, and a key given twice is refused.
 Every field's exact shape is AskQuestionInput in the server's schema, published
-at https://github.com/hadron-memory/hadron-cli/blob/main/schema/schema.graphql.
+at https://github.com/amalitlab/hadron-cli/blob/main/schema/schema.graphql.
 The server validates the object (QUESTION_INVALID names each bad field by JSON
 pointer) and decides who may ask: any writer of the log's Memory.
 

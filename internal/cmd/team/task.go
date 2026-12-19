@@ -418,7 +418,7 @@ flags above, by their API names (title, assignee, description, tags, ...): for
 example {"title": "Fix login", "assignee": {"worker": "Iris"}}. Every field is
 listed in the published schema: an item is CreateAgentTasksItemInput and its
 "task" is CreateAgentTaskInput
-(https://github.com/hadron-memory/hadron-cli/blob/main/schema/schema.graphql;
+(https://github.com/amalitlab/hadron-cli/blob/main/schema/schema.graphql;
 a server newer than that file can have fields it does not list yet).
 "blockedByPositions" lists the 1-based positions, in this same file, of tasks
 that must end first; a self-block or a cycle is refused (TASK_BLOCKER_CYCLE). The

@@ -344,9 +344,16 @@ func TestWorkflowStepsAreWellFormedAndSnapshotJobReports2465(t *testing.T) {
 		}
 	}
 	snap, ok := wf.Jobs["snapshot-reproduces"]
+	serverCheckouts := 0
 	for _, s := range snap.Steps {
-		if strings.HasPrefix(s.Uses, "actions/checkout@") && s.With["repository"] == "hadron-memory/hadron-server" && fmt.Sprint(s.With["persist-credentials"]) != "false" {
-			t.Errorf("the server checkout must not persist the token (persist-credentials: false), step %q", s.Name)
+		// The server repo is matched by name, not owner: the organization was renamed (hadron-memory to amalitlab), and a guard
+		// keyed on the old owner would have gone on passing while checking nothing.
+		repo, _ := s.With["repository"].(string)
+		if strings.HasPrefix(s.Uses, "actions/checkout@") && strings.HasSuffix(repo, "/hadron-server") {
+			serverCheckouts++
+			if fmt.Sprint(s.With["persist-credentials"]) != "false" {
+				t.Errorf("the server checkout must not persist the token (persist-credentials: false), step %q", s.Name)
+			}
 		}
 		if s.Name == "Export at that commit" {
 			for k, v := range s.Env {
@@ -358,6 +365,9 @@ func TestWorkflowStepsAreWellFormedAndSnapshotJobReports2465(t *testing.T) {
 	}
 	if !ok {
 		t.Fatal("no snapshot-reproduces job")
+	}
+	if serverCheckouts == 0 {
+		t.Fatal("snapshot-reproduces checks out no hadron-server repository: the persist-credentials guard above matched nothing")
 	}
 	var compare, report string
 	for _, s := range snap.Steps {

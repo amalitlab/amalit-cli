@@ -817,8 +817,8 @@ the App's manager — with no worker session. With --instruction the write
 goes out through a verified manager-held worker session with the holder's
 claim, as the --instruction paragraph above describes.`,
 		Example: `  hadron team host issue worktree.create --host orca1 --worker Jonas \
-    --arg repo=hadron-memory/hadron-cli --arg baseBranch=main --arg branchName=jonas/871 --arg label=jonas-3
-  hadron team host issue worktree.remove --host orca1 --worker Jonas --arg worktree=hadron-memory/hadron-cli/jonas-3 --as-person`,
+    --arg repo=amalitlab/hadron-cli --arg baseBranch=main --arg branchName=jonas/871 --arg label=jonas-3
+  hadron team host issue worktree.remove --host orca1 --worker Jonas --arg worktree=amalitlab/hadron-cli/jonas-3 --as-person`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#2774: parse the claim and snapshot the binding before the
