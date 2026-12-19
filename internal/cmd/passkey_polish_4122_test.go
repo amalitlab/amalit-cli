@@ -12,7 +12,7 @@ import (
 // A link the terminal must not print is read with --json, and the next step stays: open it in a browser and approve
 // with your own passkey (Vera's delta 1).
 func TestWithheldLinkPointsToJSONAndKeepsTheNextStep4122(t *testing.T) {
-	const evil = "https://alpha.example/confirmations/x‮evil"
+	const evil = "https://alpha.example/confirmations/x\u202eevil"
 	answer := refusal3936("createUserApiKey", "PASSKEY_CONFIRMATION_REQUIRED", `,"requestId":"`+confirmID3936+`","ceremonyUrl":`+mustJSON2631(evil))
 	_, _, err := runDoor3936(t, answer, "CreateUserApiKey", []string{"auth", "token", "create"}, false)
 	if err == nil {
