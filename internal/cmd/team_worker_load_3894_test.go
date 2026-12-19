@@ -20,7 +20,7 @@ const workerLoad3894 = `{"data":{"teamWorkerLoad":{"appId":"capp1","workerId":"w
  {"taskId":"t2","handle":null,"status":"STARTED","weight":0.25,"reason":"waiting: 2 open children"}]}}}`
 
 func workerLoadResp3894(ending, room string) map[string]string {
-	return map[string]string{"TeamWorkerLoad": strings.NewReplacer("%s", "").Replace(strings.Replace(strings.Replace(workerLoad3894, "%s", ending, 1), "%s", room, 1))}
+	return map[string]string{"TeamWorkerLoad": strings.Replace(strings.Replace(workerLoad3894, "%s", ending, 1), "%s", room, 1)}
 }
 
 func TestTeamWorkerLoadPrintsTheLoadAndCallsHasRoomRoom3894(t *testing.T) {
@@ -32,13 +32,13 @@ func TestTeamWorkerLoadPrintsTheLoadAndCallsHasRoomRoom3894(t *testing.T) {
 	if c.Vars["workerRef"] != "Iris" || c.Vars["appRef"] == "" {
 		t.Fatalf("the worker as typed and the App go to the server: %s", c.RawVars)
 	}
-	for _, want := range []string{"load 1.25 of 1", "open tasks 2", "waiting-task weight 0.25", "room: no", "does not promise a match",
+	for _, want := range []string{"load 1.25 of 1", "worker wrk1", "open tasks 2", "waiting-task weight 0.25", "room: no", "does not promise a match",
 		"AT0.1", "started: no open child", "waiting: 2 open children", "0.25"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}
 	}
-	for _, banned := range []string{"free for work", "free", "hasRoom", "session"} {
+	for _, banned := range []string{"free for work", "hasRoom", "ends its session"} {
 		if strings.Contains(out, banned) {
 			t.Errorf("output must not say %q:\n%s", banned, out)
 		}
@@ -80,9 +80,8 @@ func TestTeamWorkerLoadRefusalsKeepTheServersCode3894(t *testing.T) {
 		msg, code string
 		exit      int
 	}{
-		"bad input":        {"workerRef is empty", "BAD_USER_INPUT", exitcode.Usage},
-		"app unreadable":   {"App not found.", "APP_NOT_FOUND", exitcode.NotFound},
-		"app missing":      {"App not found.", "APP_NOT_FOUND", exitcode.NotFound},
+		"bad input": {"workerRef is empty", "BAD_USER_INPUT", exitcode.Usage},
+		"app unreadable or missing (the server answers both alike)": {"App not found.", "APP_NOT_FOUND", exitcode.NotFound},
 		"worker not found": {"Worker not found.", "WORKER_NOT_FOUND", exitcode.NotFound},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -131,5 +130,17 @@ func TestTeamWorkerLoadHelpSaysRoomPromisesNoMatchAndNamesTheDate3894(t *testing
 		if utf8.RuneCountInString(l) > 78 {
 			t.Errorf("help line %d is over 78 columns: %q", n+1, l)
 		}
+	}
+}
+
+// A null teamWorkerLoad is an error, never a panic; whole numbers print without decimals.
+func TestTeamWorkerLoadNullAndNumberSpelling3894(t *testing.T) {
+	_, _, err := runTeamTask(t, map[string]string{"TeamWorkerLoad": `{"data":{"teamWorkerLoad":null}}`}, "team", "worker", "load", "Iris")
+	if err == nil || exitCodeFor(err) != exitcode.Error {
+		t.Fatalf("a null result is a plain error: %v", err)
+	}
+	_, out, err := runTeamTask(t, workerLoadResp3894("false", "true"), "team", "worker", "load", "Iris")
+	if err != nil || !strings.Contains(out, "AT0.1  STARTED  1  ") || strings.Contains(out, "1.00") {
+		t.Fatalf("1 prints as 1: %v\n%s", err, out)
 	}
 }

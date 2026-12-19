@@ -15,7 +15,9 @@ var waitingTaskWeightRejectedRE = regexp.MustCompile(`^(?:Unknown argument "wait
 // weight refusing the write by validation, before running anything: EVERY error is a validation
 // failure naming the weight as an unknown argument of createAgent/updateAgent or an unknown field.
 // One other error, or a business refusal, makes it false, so a real refusal is never read as an
-// old server. A rejected document changes nothing.
+// old server. A rejected document changes nothing. It recognises a server that has the document's
+// other fields and lacks only the weight; a much older server also rejects those, every error then
+// names another field, this returns false, and the user sees that server's own validation text.
 func IsWaitingTaskWeightUnsupported(err error) bool {
 	list := graphQLErrors(err)
 	if len(list) == 0 {

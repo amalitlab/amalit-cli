@@ -13,7 +13,7 @@ matcher reads it. Both need server 2026-12-15 or later.
 - With `--open-task-limit` the weight goes in the same write, so a refused
   weight leaves the limit unchanged. A write without the flag is unchanged and
   works on an older server.
-- On an older server the weight write is refused (exit 2, nothing changed),
+- On a server without the weight the write is refused (exit 2, nothing changed),
   and `agent get` shows `waiting task weight: unknown (server before
   2026-12-15)`.
 - `team worker load` prints `hasRoom` as "room". It is the matcher's room test

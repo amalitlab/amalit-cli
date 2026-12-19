@@ -8,6 +8,7 @@ package team
 import (
 	"fmt"
 	"io"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -99,6 +100,9 @@ refuses the query as an unknown field (exit 2).`,
 				return api.MapErrorKeepingCode(err)
 			}
 			l := resp.TeamWorkerLoad
+			if l == nil {
+				return exitcode.Newf(exitcode.Error, "the server returned no load (teamWorkerLoad was null)")
+			}
 			dto := workerLoadDTO{
 				AppID: l.AppId, WorkerID: l.WorkerId, AsOf: l.AsOf, Load: l.Load, OpenTaskCount: l.OpenTaskCount,
 				OpenTaskLimit: l.OpenTaskLimit, WaitingTaskWeight: l.WaitingTaskWeight,
@@ -107,23 +111,23 @@ refuses the query as an unknown field (exit 2).`,
 			for _, t := range l.Tasks {
 				dto.Tasks = append(dto.Tasks, workerLoadTaskDTO{TaskID: t.TaskId, Handle: t.Handle, Status: t.Status, Weight: t.Weight, Reason: t.Reason})
 			}
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderWorkerLoad(w, worker, dto) })
+			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderWorkerLoad(w, dto) })
 		},
 	}
 	return cmd
 }
 
-// loadNumber prints a weight or a load the way the server counts it: at most two decimals, no
-// trailing zeros ("1", "0.25").
-func loadNumber(v float64) string { return fmt.Sprintf("%.2f", v) }
+// loadNumber prints a weight or a load as served, shortest exact form ("1", "0.25", "1.255"),
+// the same spelling `agent get` uses for the weight; nothing is rounded.
+func loadNumber(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
-func renderWorkerLoad(w io.Writer, worker string, d workerLoadDTO) error {
+func renderWorkerLoad(w io.Writer, d workerLoadDTO) error {
 	room := "no"
 	if d.HasRoom {
 		room = "yes"
 	}
 	if _, err := fmt.Fprintf(w, "worker %s   as of %s\nload %s of %d   open tasks %d   waiting-task weight %s   room: %s\n",
-		output.SafeCell(worker), output.SafeCell(d.AsOf), loadNumber(d.Load), d.OpenTaskLimit, d.OpenTaskCount, loadNumber(d.WaitingTaskWeight), room); err != nil {
+		output.SafeCell(d.WorkerID), output.SafeCell(d.AsOf), loadNumber(d.Load), d.OpenTaskLimit, d.OpenTaskCount, loadNumber(d.WaitingTaskWeight), room); err != nil {
 		return err
 	}
 	if d.HoldsSessionEndingTask {

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -281,6 +282,81 @@ func TestAgentWaitingTaskWeightHelpNamesTheServerDate3894(t *testing.T) {
 			if !strings.Contains(help, want) {
 				t.Errorf("%v help lacks %q:\n%s", argv, want, help)
 			}
+		}
+	}
+}
+
+// A refused weight with every other flag the document carries: ONE write request, and no
+// separate default-chat-home or index write ahead of it.
+func TestAgentRefusedWeightWithEveryCarriedFlagWritesNothingElse3894(t *testing.T) {
+	const refused = `{"errors":[{"message":"no.","extensions":{"code":"BAD_USER_INPUT"}}]}`
+	for name, w := range map[string][]string{
+		"update": {"agent", "update", "agt1", "--waiting-task-weight", "2", "--open-task-limit", "3", "--may-edit-any-task",
+			"--default-chat-home", "PERSONAL", "--context-cap", "9000", "--surface", "chat", "--register-mention-only"},
+		"update, home cleared": {"agent", "update", "agt1", "--waiting-task-weight", "2", "--clear-default-chat-home"},
+		"create": {"agent", "create", "--name", "Engineer", "--slug", "eng", "--waiting-task-weight", "2", "--open-task-limit", "3",
+			"--may-edit-any-task", "--context-cap", "9000", "--surface", "chat"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			op := "UpdateAgentWithWaitingTaskWeight"
+			if w[1] == "create" {
+				op = "CreateAgentWithWaitingTaskWeight"
+			}
+			calls, _, err := runTeamTask(t, map[string]string{op: refused}, w...)
+			if err == nil {
+				t.Fatal("want the refusal")
+			}
+			for _, c := range *calls {
+				if c.Op != op && c.Op != "GetBoundSessionEnd" {
+					t.Fatalf("only the one weight write may go out, got %s in %+v", c.Op, *calls)
+				}
+			}
+			c := findCall(t, calls, op)
+			if c.Vars["waitingTaskWeight"] != float64(2) || (name != "update, home cleared" && c.Vars["openTaskLimit"] != float64(3)) {
+				t.Fatalf("carried flags must be in the one document: %s", c.RawVars)
+			}
+		})
+	}
+}
+
+// F3: an accepted weight write counts as written, so a later failing request prints the
+// partial-write note; a refused one stays silent.
+func TestAgentWeightWriteCountsAsWrittenForTheNote3894(t *testing.T) {
+	const note = "earlier changes in this command were already written"
+	args := []string{"agent", "update", "agt1", "--waiting-task-weight", "0.5", "--tasks-index", "hrn:node:acme.com:sys:tasks"}
+	ok := `{"data":{"updateAgent":` + agentWithWeight3894("0.5") + `}}`
+	_, stderr, code, _ := mg3624Run(t, "", map[string]string{"UpdateAgentWithWaitingTaskWeight": ok, "SetAgentIndexRefs": mg3624Err("FORBIDDEN")}, args...)
+	if code == 0 || !strings.Contains(stderr, note) {
+		t.Fatalf("exit %d; the weight was written before the index failure: %s", code, stderr)
+	}
+	_, stderr, code, _ = mg3624Run(t, "", map[string]string{"UpdateAgentWithWaitingTaskWeight": mg3624Err("BAD_USER_INPUT")}, args...)
+	if code == 0 || strings.Contains(stderr, note) {
+		t.Fatalf("exit %d; nothing was written: %s", code, stderr)
+	}
+}
+
+// F9: each weight document sends every argument and variable its base document does, so a flag
+// combination cannot silently lose a field when the weight is added.
+func TestWeightDocumentsCarryEveryVariableOfTheMayEditDocuments3894(t *testing.T) {
+	vars := func(q string) map[string]bool {
+		out := map[string]bool{}
+		for _, m := range regexp.MustCompile(`\$(\w+):`).FindAllStringSubmatch(q, -1) {
+			out[m[1]] = true
+		}
+		return out
+	}
+	for base, weight := range map[string][2]string{
+		"create": {gen.CreateAgentWithMayEditAnyTask_Operation, gen.CreateAgentWithWaitingTaskWeight_Operation},
+		"update": {gen.UpdateAgentWithMayEditAnyTask_Operation, gen.UpdateAgentWithWaitingTaskWeight_Operation},
+	} {
+		have := vars(weight[1])
+		for v := range vars(weight[0]) {
+			if !have[v] {
+				t.Errorf("%s: the weight document lacks $%s the may-edit document carries", base, v)
+			}
+		}
+		if !have["waitingTaskWeight"] {
+			t.Errorf("%s: the weight document lacks $waitingTaskWeight", base)
 		}
 	}
 }
