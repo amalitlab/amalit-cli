@@ -38,7 +38,7 @@ func TestUsageCollectCapRefusalNamesAccountAndCarriesOn3982(t *testing.T) {
 		t.Errorf("stderr must name acct-b, the code and the cap, and only acct-b: %q", errOut)
 	}
 	var doc struct {
-		Logins []map[string]any `json:"logins"`
+		Logins []map[string]any `json:"loginExpiry"`
 	}
 	raw := out[strings.Index(out, "{"):]
 	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
@@ -140,6 +140,9 @@ func newLoginsFake(t *testing.T, pages ...[]string) (*httptest.Server, *loginsFa
 			_, _ = w.Write([]byte(fk.rm))
 		case "TeamAppIdentity":
 			_, _ = w.Write([]byte(`{"data":{"app":null}}`))
+		case "GetBoundSessionEnd":
+			resp, _ := unstubbedDefault("GetBoundSessionEnd")
+			_, _ = w.Write([]byte(resp))
 		default:
 			t.Errorf("unexpected operation %q", body.OperationName)
 			_, _ = w.Write([]byte(`{"errors":[{"message":"unexpected"}]}`))
@@ -312,7 +315,7 @@ func TestUsageLoginHelpStatesWhoAndTheComesBack3982(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	h := strings.ToLower(out.String())
+	h := strings.Join(strings.Fields(strings.ToLower(out.String())), " ")
 	for _, want := range []string{"comes back", "usage config", "manages the app"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("rm help lacks %q:\n%s", want, h)
