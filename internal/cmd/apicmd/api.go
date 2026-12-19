@@ -29,7 +29,7 @@ hadron command does what you need. The fields you can ask for are listed in
 the server's GraphQL schema. The hosted server (the default) refuses
 introspection, so a '__schema' or '__type' query there fails with exit 2.
 Read the published schema instead:
-https://github.com/hadron-memory/hadron-cli/blob/main/schema/schema.graphql
+https://github.com/amalitlab/hadron-cli/blob/main/schema/schema.graphql
 Your server may be newer or older than that file, so it can have fields the
 file does not list, and the file can list fields your server does not have.
 

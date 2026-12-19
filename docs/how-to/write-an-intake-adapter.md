@@ -12,7 +12,7 @@ build and run in a minute. The sample is a starting point, not a complete
 adapter.
 
 If your tracker is GitHub, an adapter already exists:
-[hadron-task-adapter-github](https://github.com/hadron-memory/hadron-task-adapter-github).
+[hadron-task-adapter-github](https://github.com/amalitlab/hadron-task-adapter-github).
 
 ## What an adapter is
 

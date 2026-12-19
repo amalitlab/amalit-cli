@@ -11,7 +11,7 @@ import (
 // branch.
 const apiSchemaPath1056 = "schema/schema.graphql"
 
-const apiSchemaURL1056 = "https://github.com/hadron-memory/hadron-cli/blob/main/" + apiSchemaPath1056
+const apiSchemaURL1056 = "https://github.com/amalitlab/hadron-cli/blob/main/" + apiSchemaPath1056
 
 func apiLong1056(t *testing.T) string {
 	t.Helper()

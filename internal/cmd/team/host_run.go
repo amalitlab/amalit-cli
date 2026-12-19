@@ -602,7 +602,7 @@ The configuration (YAML):
   worktrees_root: /srv/worktrees
   state_file: /var/lib/hadron/host-state.json   # default: beside the config
   repos:
-    hadron-memory/hadron-cli: /srv/repos/hadron-cli
+    amalitlab/hadron-cli: /srv/repos/hadron-cli
   workers:
     jonas:                          # name in the App, URN or id
       family: claude
@@ -666,7 +666,7 @@ root (a sticky directory lets anyone add one).
 Moving a host from the Orca attention router: see
 docs/how-to/move-from-the-attention-router-to-the-host-poller.md — in a
 hadron-cli checkout, or at
-https://github.com/hadron-memory/hadron-cli/blob/main/docs/how-to/move-from-the-attention-router-to-the-host-poller.md
+https://github.com/amalitlab/hadron-cli/blob/main/docs/how-to/move-from-the-attention-router-to-the-host-poller.md
 (not shipped with the installed CLI). Preparing a config authorizes no
 cutover.
 
