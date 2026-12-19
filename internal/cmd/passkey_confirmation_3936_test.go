@@ -37,7 +37,7 @@ func staged3936(field string) string {
 	return refusal3936(field, "PASSKEY_CONFIRMATION_REQUIRED", `,"requestId":"`+confirmID3936+`","ceremonyUrl":`+mustJSON2631(confirmURL3936))
 }
 
-func runDoor3936(t *testing.T, answer string, op string, args []string, asJSON bool) (string, error, *[]attnCall) {
+func runDoor3936(t *testing.T, answer string, op string, args []string, asJSON bool) (string, *[]attnCall, error) {
 	t.Helper()
 	srv, calls := attnServer(t, map[string]string{op: answer})
 	f, out := testFactory(t)
@@ -47,7 +47,7 @@ func runDoor3936(t *testing.T, answer string, op string, args []string, asJSON b
 	root := NewRootCmd(f)
 	root.SetArgs(append(append([]string{}, args...), "--server", srv.URL))
 	err := root.Execute()
-	return out.String(), err, calls
+	return out.String(), calls, err
 }
 
 // On the confirmation refusal each command prints the link, says the act is pending, reports no success and no key,
@@ -55,7 +55,7 @@ func runDoor3936(t *testing.T, answer string, op string, args []string, asJSON b
 func TestPasskeyConfirmationPendingPrintsTheLink3936(t *testing.T) {
 	for _, d := range confirmDoors3936 {
 		t.Run(d.name, func(t *testing.T) {
-			out, err, calls := runDoor3936(t, staged3936(d.field), d.op, d.args, false)
+			out, calls, err := runDoor3936(t, staged3936(d.field), d.op, d.args, false)
 			if err == nil || exitCodeFor(err) != exitcode.Conflict {
 				t.Fatalf("exit=%d want %d: %v", exitCodeFor(err), exitcode.Conflict, err)
 			}
@@ -83,7 +83,7 @@ func TestPasskeyConfirmationPendingPrintsTheLink3936(t *testing.T) {
 func TestPasskeyConfirmationPendingJSON3936(t *testing.T) {
 	for _, d := range confirmDoors3936 {
 		t.Run(d.name, func(t *testing.T) {
-			out, err, _ := runDoor3936(t, staged3936(d.field), d.op, d.args, true)
+			out, _, err := runDoor3936(t, staged3936(d.field), d.op, d.args, true)
 			if err == nil || out != "" {
 				t.Fatalf("a refusal with nothing on stdout: out=%q err=%v", out, err)
 			}
@@ -97,10 +97,10 @@ func TestPasskeyConfirmationPendingJSON3936(t *testing.T) {
 
 // A link that could act on a terminal is not printed as text; --json still carries it exactly.
 func TestPasskeyConfirmationUnsafeLinkIsWithheld3936(t *testing.T) {
-	const evil = "https://alpha.example/confirmations/x‮evil"
+	const evil = "https://alpha.example/confirmations/x\u202eevil"
 	answer := refusal3936("createUserApiKey", "PASSKEY_CONFIRMATION_REQUIRED", `,"requestId":"`+confirmID3936+`","ceremonyUrl":`+mustJSON2631(evil))
-	_, err, _ := runDoor3936(t, answer, "CreateUserApiKey", []string{"auth", "token", "create"}, false)
-	if err == nil || strings.Contains(err.Error(), "‮") || !strings.Contains(err.Error(), "--json") {
+	_, _, err := runDoor3936(t, answer, "CreateUserApiKey", []string{"auth", "token", "create"}, false)
+	if err == nil || strings.Contains(err.Error(), "\u202e") || !strings.Contains(err.Error(), "--json") {
 		t.Fatalf("withheld from text, pointing at --json: %v", err)
 	}
 	if env := renderJSON3315(t, err); env["ceremonyUrl"] != evil {
@@ -112,7 +112,7 @@ func TestPasskeyConfirmationUnsafeLinkIsWithheld3936(t *testing.T) {
 func TestPasskeyRegistrationRequired3936(t *testing.T) {
 	for _, d := range confirmDoors3936 {
 		t.Run(d.name, func(t *testing.T) {
-			out, err, _ := runDoor3936(t, refusal3936(d.field, "PASSKEY_REGISTRATION_REQUIRED", ""), d.op, d.args, false)
+			out, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_REGISTRATION_REQUIRED", ""), d.op, d.args, false)
 			if err == nil || out != "" || exitCodeFor(err) != exitcode.Forbidden {
 				t.Fatalf("exit=%d want %d out=%q err=%v", exitCodeFor(err), exitcode.Forbidden, out, err)
 			}
@@ -137,7 +137,7 @@ func TestPasskeyRegistrationRequired3936(t *testing.T) {
 func TestPasskeyConfirmationWithoutAnIDStagedNothing3936(t *testing.T) {
 	for _, d := range confirmDoors3936 {
 		t.Run(d.name, func(t *testing.T) {
-			_, err, _ := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_REQUIRED", ""), d.op, d.args, false)
+			_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_REQUIRED", ""), d.op, d.args, false)
 			if err == nil || exitCodeFor(err) != exitcode.Usage {
 				t.Fatalf("exit=%d want %d: %v", exitCodeFor(err), exitcode.Usage, err)
 			}
@@ -160,7 +160,7 @@ func TestPasskeyConfirmationWithoutAnIDStagedNothing3936(t *testing.T) {
 func TestActConfirmationLimit3936(t *testing.T) {
 	for _, d := range confirmDoors3936 {
 		t.Run(d.name, func(t *testing.T) {
-			_, err, _ := runDoor3936(t, refusal3936(d.field, "ACT_CONFIRMATION_LIMIT", ""), d.op, d.args, false)
+			_, _, err := runDoor3936(t, refusal3936(d.field, "ACT_CONFIRMATION_LIMIT", ""), d.op, d.args, false)
 			if err == nil || exitCodeFor(err) != exitcode.Conflict {
 				t.Fatalf("exit=%d want %d: %v", exitCodeFor(err), exitcode.Conflict, err)
 			}
@@ -177,7 +177,7 @@ func TestActConfirmationLimit3936(t *testing.T) {
 // The code riding beside another error, or below the mutation, proves nothing about what was staged: it is not claimed.
 func TestPasskeyConfirmationIsOnlyClaimedWhenItIsTheWholeAnswer3936(t *testing.T) {
 	mixed := `{"errors":[{"message":"a","path":["createUserApiKey"],"extensions":{"code":"PASSKEY_CONFIRMATION_REQUIRED","requestId":"` + confirmID3936 + `","ceremonyUrl":"` + confirmURL3936 + `"}},{"message":"b","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
-	_, err, _ := runDoor3936(t, mixed, "CreateUserApiKey", []string{"auth", "token", "create"}, false)
+	_, _, err := runDoor3936(t, mixed, "CreateUserApiKey", []string{"auth", "token", "create"}, false)
 	if err == nil || strings.Contains(err.Error(), "request id: ") {
 		t.Fatalf("a mixed answer is not claimed as staged: %v", err)
 	}
@@ -198,7 +198,7 @@ func TestActsStillHappenInTheCallWhenTheServerDoesNotStage3936(t *testing.T) {
 		{"set-role READER", "UpdateOrgMember", `{"data":{"updateOrgMember":{"id":"m1","role":"READER","user":` + user + `}}}`, "set", []string{"org", "member", "set-role", "acme.com", "--user", "u", "--role", "READER"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			out, err, _ := runDoor3936(t, tc.answer, tc.op, tc.args, false)
+			out, _, err := runDoor3936(t, tc.answer, tc.op, tc.args, false)
 			if err != nil || !strings.Contains(out, tc.want) {
 				t.Fatalf("acts in the call: err=%v out=%q", err, out)
 			}
