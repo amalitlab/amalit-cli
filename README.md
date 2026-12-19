@@ -143,7 +143,7 @@ supports `--json` with stable field names.
 This repo is also a Claude Code plugin marketplace. In Claude Code:
 
 ```
-/plugin marketplace add hadron-memory/hadron-cli
+/plugin marketplace add amalitlab/hadron-cli
 /plugin install hadron-cli@hadron-cli
 ```
 
@@ -291,7 +291,7 @@ via [quill](https://github.com/anchore/quill), which runs on the Linux runner �
 no macOS runner needed. It's **gated on the signing secrets being present**, so
 releases keep working unsigned until they're configured. Until then the Homebrew
 cask strips the Gatekeeper quarantine flag on install; once notarized releases
-are verified, that strip is removed ([#158](https://github.com/hadron-memory/hadron-cli/issues/158)).
+are verified, that strip is removed ([#158](https://github.com/amalitlab/hadron-cli/issues/158)).
 
 To enable it, you set up **five repository secrets** — two from a signing
 certificate, three from a notary API key. One-time setup (an Apple Developer
@@ -392,10 +392,10 @@ Verify from the Actions run, the new
 
 The Hadron Claude Code slash commands — `/hadron:h-task`, `/hadron:h-search`,
 `/hadron:h-open-node` — live in their own marketplace,
-[`hadron-memory/hadron-plugins`](https://github.com/hadron-memory/hadron-plugins),
+[`amalitlab/hadron-plugins`](https://github.com/amalitlab/hadron-plugins),
 so they're available without the CLI:
 
 ```
-/plugin marketplace add hadron-memory/hadron-plugins
+/plugin marketplace add amalitlab/hadron-plugins
 /plugin install hadron@hadron
 ```
