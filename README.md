@@ -38,16 +38,22 @@ brew trust --cask amalitlab/hadron-cli/hadron
 brew install --cask hadron
 ```
 
-The GitHub org was renamed from `hadron-memory` to `amalitlab` on 2026-12-19.
-A tap added before that keeps its local name, `hadron-memory/hadron-cli`, and
-keeps updating through GitHub's redirect: nothing to redo. Where a command below
-names the tap, use `hadron-memory/hadron-cli/hadron` for such a tap.
+The GitHub org was renamed from `hadron-memory` to `amalitlab` on 2026-12-19,
+and the tap moved with it. If `brew tap` lists `hadron-memory/hadron-cli`, move
+to the new tap once:
+
+```sh
+brew uninstall --cask hadron
+brew untap hadron-memory/hadron-cli
+```
+
+then run the three commands above. Your configuration and sign-in are kept: they
+live in your home directory, not in the cask.
 
 Homebrew 7.0 and later refuses to load a cask from a non-official tap until you
 trust it with `brew trust`. If you tapped before that, your next `brew upgrade`
 stops with `Refusing to load cask amalitlab/hadron-cli/hadron from untrusted
-tap` (or `hadron-memory/…` for a tap added before the rename). Run the
-`brew trust` line above once, then upgrade again. Homebrew older than 5.1.15
+tap`. Run the `brew trust` line above once, then upgrade again. Homebrew older than 5.1.15
 has no `brew trust` command, so skip that line there.
 
 ### Release archives (macOS, Linux, Windows)
@@ -66,7 +72,7 @@ checksums in it. Download `checksums.txt` and `checksums.txt.sigstore.json`
 cosign verify-blob \
   --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/(amalitlab|hadron-memory)/hadron-cli/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github.com/(amalitlab/hadron-cli/\.github/workflows/release\.yml@refs/tags/v|hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v(0\.|1\.[0-5]\.))' \
   checksums.txt
 
 # 2. Only once that prints "Verified OK", check your archive against it.
@@ -78,8 +84,9 @@ The `--certificate-identity-regexp` pins the signer to the release workflow on a
 GitHub identity. Verifying the signature first is what makes the checksum
 meaningful: the manifest is co-hosted with the archives, so checking an archive
 against an unsigned `checksums.txt` only proves they agree with each other.
-The regexp names both org names: releases cut before the 2026-12-19 rename are
-signed as `hadron-memory/hadron-cli`, later ones as `amalitlab/hadron-cli`.
+The regexp names both org names: releases cut before the 2026-12-19 rename
+(v1.5.0 and earlier) are signed as `hadron-memory/hadron-cli`, later ones as
+`amalitlab/hadron-cli`. The old name is accepted only for those versions.
 
 On Windows, run the above from WSL or Git Bash, or use the native
 [`cosign.exe`](https://docs.sigstore.dev/system_config/installation/) with

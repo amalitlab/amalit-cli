@@ -91,7 +91,8 @@ func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
 		want, not    []string
 	}{
 		{"homebrew", MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"),
-			[]string{brew, "brew trust --cask amalitlab/hadron-cli/hadron (a tap added before the hadron-memory → amalitlab org rename: brew trust --cask hadron-memory/hadron-cli/hadron)"}, []string{gocmd, curl}},
+			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "brew uninstall --cask hadron && brew untap hadron-memory/hadron-cli && brew tap amalitlab/hadron-cli && brew trust --cask amalitlab/hadron-cli/hadron && brew install --cask hadron"},
+			[]string{gocmd, curl, "brew trust --cask hadron-memory"}},
 		{"go install", MethodGoInstall, goEnv, []string{gocmd, "cannot tell whether it is current"}, []string{brew, curl}},
 		{"release archive", MethodReleaseArchive, fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "0.67.0"),
 			[]string{curl, "  V=0.67.0", "F=hadron_${V}_linux_amd64.tar.gz", "sha256sum -c -", "install -m 755 hadron '/home/u/.local/bin/hadron'", "cosign"}, []string{brew, gocmd}},
@@ -556,6 +557,30 @@ func TestDrivePathExceptionIsWindowsOnly3660(t *testing.T) {
 		out, err := cmd.Output()
 		if err != nil || string(out) != tc.want {
 			t.Errorf("HADRON_PATH=%q resolved to %q (err %v), want %q", tc.in, out, err, tc.want)
+		}
+	}
+}
+
+// The release lookup, the printed links and the go install module all name
+// the amalitlab repository (org renamed from hadron-memory, 2026-12-19): the
+// lookup tests swap ReleaseAPIURL for a fake, so pin the real values here.
+func TestReleaseLocationsNameTheAmalitlabRepo(t *testing.T) {
+	for name, got := range map[string]string{
+		"ReleaseAPIURL": ReleaseAPIURL,
+		"releasesURL":   releasesURL,
+		"goModule":      goModule,
+		"modulePath":    modulePath,
+		"brewTapCask":   brewTapCask,
+	} {
+		want := map[string]string{
+			"ReleaseAPIURL": "https://api.github.com/repos/amalitlab/hadron-cli/releases/latest",
+			"releasesURL":   "https://github.com/amalitlab/hadron-cli/releases",
+			"goModule":      "github.com/amalitlab/hadron-cli/cmd/hadron",
+			"modulePath":    "github.com/amalitlab/hadron-cli",
+			"brewTapCask":   "amalitlab/hadron-cli/hadron",
+		}[name]
+		if got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
 }

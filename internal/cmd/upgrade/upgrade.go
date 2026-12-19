@@ -42,10 +42,10 @@ const (
 
 	// The tap the cask comes from (README "Homebrew (macOS)"). A tap added
 	// before the GitHub org was renamed (hadron-memory → amalitlab,
-	// 2026-12-19, hadron-internal#147) keeps its old local name and keeps
-	// updating through GitHub's redirect, so the note names both.
-	brewTapCask       = "amalitlab/hadron-cli/hadron"
-	brewTapCaskLegacy = "hadron-memory/hadron-cli/hadron"
+	// 2026-12-19) is moved, not trusted: the note says how.
+	brewTapCask = "amalitlab/hadron-cli/hadron"
+	brewTap     = "amalitlab/hadron-cli"
+	brewTapOld  = "hadron-memory/hadron-cli"
 
 	lookupTimeout = 5 * time.Second
 	maxLookupBody = 1 << 20
@@ -383,8 +383,8 @@ func steps(method string, env Env, latest *string, exe string) optionDTO {
 	case MethodHomebrew:
 		opt.Commands = append(opt.Commands, "brew upgrade --cask hadron")
 		opt.Notes = append(opt.Notes,
-			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask+
-				" (a tap added before the hadron-memory → amalitlab org rename: brew trust --cask "+brewTapCaskLegacy+")")
+			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask,
+			"If brew tap lists "+brewTapOld+" (added before the org was renamed to amalitlab), move to the new tap once instead of upgrading: brew uninstall --cask hadron && brew untap "+brewTapOld+" && brew tap "+brewTap+" && brew trust --cask "+brewTapCask+" && brew install --cask hadron")
 	case MethodGoInstall:
 		opt.Commands = append(opt.Commands, "go install "+goModule+"@latest")
 		opt.Notes = append(opt.Notes,
