@@ -97,9 +97,10 @@ removed, is refused HOST_NOT_FOUND (exit 4). A key already operating as another
 host is refused APP_KEY_SCOPE_HOST_CONFLICT (exit 5): revoke host:operate first,
 or use another key. --host-id is refused for every other scope (exit 2).
 
-A key granted host:operate can no longer use MCP tools, also after a revoke: use
-a separate App key for a host. Every MCP tool call it makes is refused
-HOST_KEY_MCP_REFUSED.
+A key that was ever granted host:operate can no longer use MCP tools, also after
+a revoke: use a separate App key for MCP. Every MCP tool call such a key makes
+is refused HOST_KEY_MCP_REFUSED. A successful host:operate grant says so once on
+stderr; stdout and --json are unchanged.
 
 grant:read is a key's side of a memory.read grant the App holds ("hadron team
 grant create --holder app"): while a key holds it, that key reads what the grant
@@ -141,6 +142,11 @@ Prints which scope the key now holds, then the key's scopes.`,
 				return exitcode.Newf(exitcode.Error, "server returned no grant result")
 			}
 			dto := appKeyScopesDTOFrom(&resp.GrantAppKeyScope.AppKeyScopesFields)
+			// cor:agt:070:04 (cli#4037): the grant ends this key's MCP access for
+			// good, and only the help said so. stderr, so stdout and --json stay put.
+			if scope == "host:operate" {
+				_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "note: this key can no longer use MCP tools, also after a revoke. Use a separate App key for MCP.")
+			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				msg := fmt.Sprintf("✓ key %s holds %s", dto.ID, scope)
 				if host != nil {
