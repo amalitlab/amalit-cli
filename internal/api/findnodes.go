@@ -164,19 +164,28 @@ func FindNodesRaw(
 }
 
 // hasMoreRefused remembers the clients whose server rejected `hasMore`, so a drain of many pages pays the refused
-// request once. Only a client that can be a map key is remembered; any other is retried per request.
+// request once. Only a pointer client is remembered (see memoKey); any other is retried per request.
 var hasMoreRefused sync.Map
 
 // hasMoreFallbackClient retries only the framework's exact missing-field refusal of `hasMore`, with the generated
 // document minus that one selection (its operation, variables and other selections stay identical).
 type hasMoreFallbackClient struct{ graphql.Client }
 
-func (c hasMoreFallbackClient) comparable() bool { return reflect.TypeOf(c.Client).Comparable() }
+// memoKey is the client as a memo key: only a non-nil pointer client is remembered (every production client is one), so a
+// nil, struct or otherwise unhashable client is retried per request and never panics the map.
+func (c hasMoreFallbackClient) memoKey() (any, bool) {
+	v := reflect.ValueOf(c.Client)
+	if v.Kind() != reflect.Pointer || v.IsNil() {
+		return nil, false
+	}
+	return c.Client, true
+}
 
 func (c hasMoreFallbackClient) MakeRequest(ctx context.Context, req *graphql.Request, resp *graphql.Response) error {
 	const field = "\n\t\thasMore"
-	if c.comparable() {
-		if _, old := hasMoreRefused.Load(c.Client); old && strings.Count(req.Query, field) == 1 {
+	key, memo := c.memoKey()
+	if memo {
+		if _, old := hasMoreRefused.Load(key); old && strings.Count(req.Query, field) == 1 {
 			return c.retryWithout(ctx, req, resp, field)
 		}
 	}
@@ -196,8 +205,8 @@ func (c hasMoreFallbackClient) MakeRequest(ctx context.Context, req *graphql.Req
 	if retryErr := c.retryWithout(ctx, req, resp, field); retryErr != nil {
 		return retryErr
 	}
-	if c.comparable() {
-		hasMoreRefused.Store(c.Client, struct{}{})
+	if memo {
+		hasMoreRefused.Store(key, struct{}{})
 	}
 	return nil
 }

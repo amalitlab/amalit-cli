@@ -184,3 +184,43 @@ func TestPageNodesHasMoreTrueStillRefusesARepeatedPage4107(t *testing.T) {
 		t.Fatalf("want ListNotAdvancing (Unavailable), got %v", err)
 	}
 }
+
+// cli#4107 (LOCAL F1): the guard order. A non-empty page that brings nothing new is ListNotAdvancing even when the
+// server says hasMore=false: the repeat is what is wrong, and stopping quietly would certify a prefix.
+func TestPageNodesRepeatedPageWithHasMoreFalseStillFails4107(t *testing.T) {
+	no := false
+	err := PageNodes(50, func(limit, offset int) ([]*ListNode, *bool, error) {
+		return []*ListNode{{Id: "a"}}, &no, nil
+	}, func(*ListNode) bool { return true })
+	// The first page is new and ends the drain on hasMore=false; the repeat is only reachable when the first page
+	// said true, so ask for it that way: page one true, page two the same row with false.
+	if err != nil {
+		t.Fatalf("a single new page with hasMore=false must end cleanly, got %v", err)
+	}
+	yes := true
+	err = PageNodes(50, func(limit, offset int) ([]*ListNode, *bool, error) {
+		if offset == 0 {
+			return []*ListNode{{Id: "a"}}, &yes, nil
+		}
+		return []*ListNode{{Id: "a"}}, &no, nil
+	}, func(*ListNode) bool { return true })
+	if err == nil || exitcode.FromError(err) != exitcode.Unavailable {
+		t.Fatalf("a repeated page must be ListNotAdvancing even when it says hasMore=false, got %v", err)
+	}
+}
+
+// cli#4107 (BLIND P2): rows that vanish between pages. The page that follows is empty and says hasMore=false (nothing
+// remains past it), which ends the drain cleanly with the rows already read; only an empty page that says true fails.
+func TestPageNodesRowsDeletedBetweenPagesEndCleanly4107(t *testing.T) {
+	yes, no := true, false
+	var got int
+	err := PageNodes(2, func(limit, offset int) ([]*ListNode, *bool, error) {
+		if offset == 0 {
+			return []*ListNode{{Id: "a"}, {Id: "b"}}, &yes, nil
+		}
+		return []*ListNode{}, &no, nil // the rest was deleted after page one was read
+	}, func(*ListNode) bool { got++; return true })
+	if err != nil || got != 2 {
+		t.Fatalf("err=%v visited=%d, want a clean end after 2 rows", err, got)
+	}
+}

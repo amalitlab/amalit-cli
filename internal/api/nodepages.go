@@ -51,6 +51,9 @@ func PageNodes(pageSize int, fetch func(limit, offset int) ([]*ListNode, *bool, 
 			}
 		}
 		if len(page) == 0 {
+			// An empty page is the one place hasMore must be false: it is judged against the rows past THIS page, and a row
+			// that changed since the previous page leaves the page empty with nothing past it. true here says rows remain
+			// beyond an offset that returned none (a clamp, a server fault), so continuing would loop or certify a partial list.
 			if hasMore != nil && *hasMore {
 				return exitcode.Newf(exitcode.Unavailable, "the server returned an empty page at offset %d with hasMore=true: the list cannot be certified complete", offset)
 			}
