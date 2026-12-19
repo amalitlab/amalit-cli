@@ -27,8 +27,8 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 265: 233 command, 10 gap, 22 excluded
-accountLogins  gap #3982
+[Query] 265: 234 command, 9 gap, 22 excluded
+accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
 action  command team grant action
@@ -294,7 +294,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 399: 372 command, 11 gap, 16 excluded
+[Mutation] 399: 373 command, 10 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -521,7 +521,7 @@ rejectAgentTask  gap #3670
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
 releaseWorker  command team worker release
-removeAccountLogin  gap #3982
+removeAccountLogin  command team usage login rm
 removeAgentFromApp  excluded deprecated: @deprecated: Use uninstallAgentFromApp (spec 023-app-shape US1).
 removeAgentImport  command agent import rm
 removeAgentTaskBlocker  command team task add-blocker

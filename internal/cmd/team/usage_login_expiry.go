@@ -23,14 +23,20 @@ import (
 // lapse was read, Reason exactly when Status is failed.
 type loginExpiryDTO struct {
 	Label     string  `json:"label"`
-	Status    string  `json:"status"` // reported | none | unreadable | failed
+	Host      string  `json:"host,omitempty"`   // set with Status failed, so a refused account is named in full
+	Family    string  `json:"family,omitempty"` // likewise
+	Status    string  `json:"status"`           // reported | none | unreadable | failed
 	ExpiresAt *string `json:"expiresAt,omitempty"`
 	Reason    string  `json:"reason,omitempty"`
 }
 
 const (
 	loginNotPermitted = "ACCOUNT_LOGIN_NOT_PERMITTED"
-	loginNoApp        = "memory-has-no-app"
+	loginLimitReached = "ACCOUNT_LOGIN_LIMIT_REACHED"
+	// accountLoginCap is the server's per-App cap (V92, Proposed); the server
+	// enforces it, the CLI only names it in a refusal.
+	accountLoginCap = 200
+	loginNoApp      = "memory-has-no-app"
 	// loginTime keeps the milliseconds the file holds.
 	loginTime = "2006-01-02T15:04:05.000Z"
 )
@@ -78,8 +84,11 @@ func reportLoginExpiries(ctx context.Context, client graphql.Client, errOut io.W
 				d.Status = "reported"
 				break
 			}
-			d.Status = "failed"
-			if d.Reason != loginNotPermitted {
+			d.Status, d.Host, d.Family = "failed", host, a.Family
+			if d.Reason == loginLimitReached {
+				// The server's cap, named with its number (V92); the other accounts go on.
+				_, _ = fmt.Fprintf(errOut, "%s: login expiry not reported (%s: the App is at its cap of %d account logins; remove one with `hadron team usage login rm`)\n", output.SafeCell(a.Label), d.Reason, accountLoginCap)
+			} else if d.Reason != loginNotPermitted {
 				_, _ = fmt.Fprintf(errOut, "%s: login expiry not reported (%s)\n", output.SafeCell(a.Label), d.Reason)
 			} else if refused == "" {
 				// The refusal is about the credential, so no other account is tried.

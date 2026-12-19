@@ -68,6 +68,98 @@ var AllAccessSource = []AccessSource{
 	AccessSourcePublicVisibility,
 }
 
+// AccountLoginsAccountLoginsAccountLoginPage includes the requested fields of the GraphQL type AccountLoginPage.
+// The GraphQL type's documentation follows.
+//
+// #6688 (V94, Proposed) — one page of an App's account logins, in label, host, family order.
+type AccountLoginsAccountLoginsAccountLoginPage struct {
+	// All the App's logins, not just this page.
+	Total   int  `json:"total"`
+	HasMore bool `json:"hasMore"`
+	// Pass as after for the next page; null on the last.
+	NextCursor *string                                                        `json:"nextCursor"`
+	Items      []*AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin `json:"items"`
+}
+
+// GetTotal returns AccountLoginsAccountLoginsAccountLoginPage.Total, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns AccountLoginsAccountLoginsAccountLoginPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPage) GetHasMore() bool { return v.HasMore }
+
+// GetNextCursor returns AccountLoginsAccountLoginsAccountLoginPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPage) GetNextCursor() *string { return v.NextCursor }
+
+// GetItems returns AccountLoginsAccountLoginsAccountLoginPage.Items, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPage) GetItems() []*AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin {
+	return v.Items
+}
+
+// AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin includes the requested fields of the GraphQL type AccountLogin.
+// The GraphQL type's documentation follows.
+//
+// #6309 — one login of a model account of a team App: its expiry, owner and which warnings were posted.
+type AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin struct {
+	Label  string `json:"label"`
+	Host   string `json:"host"`
+	Family string `json:"family"`
+	// Null until the first report.
+	LoginExpiresAt *string `json:"loginExpiresAt"`
+	OwnerWorkerId  *string `json:"ownerWorkerId"`
+	OwnerUserId    *string `json:"ownerUserId"`
+	Warned24At     *string `json:"warned24At"`
+	Warned6At      *string `json:"warned6At"`
+}
+
+// GetLabel returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.Label, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetLabel() string {
+	return v.Label
+}
+
+// GetHost returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.Host, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetHost() string { return v.Host }
+
+// GetFamily returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.Family, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetFamily() string {
+	return v.Family
+}
+
+// GetLoginExpiresAt returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.LoginExpiresAt, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetLoginExpiresAt() *string {
+	return v.LoginExpiresAt
+}
+
+// GetOwnerWorkerId returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.OwnerWorkerId, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetOwnerWorkerId() *string {
+	return v.OwnerWorkerId
+}
+
+// GetOwnerUserId returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.OwnerUserId, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetOwnerUserId() *string {
+	return v.OwnerUserId
+}
+
+// GetWarned24At returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.Warned24At, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetWarned24At() *string {
+	return v.Warned24At
+}
+
+// GetWarned6At returns AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin.Warned6At, and is useful for accessing the field via an interface.
+func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetWarned6At() *string {
+	return v.Warned6At
+}
+
+// AccountLoginsResponse is returned by AccountLogins on success.
+type AccountLoginsResponse struct {
+	// #6688 (V94, Proposed) — the App's stored account logins, paged by cursor (first: default 20, 0 counts only, over 200 served as 200; after: the previous page's nextCursor). Whoever manages the App, as for removeAccountLogin: a participant who may not manage it gets HOST_ASSIGNMENT_NOT_PERMITTED, a stranger APP_NOT_FOUND, an App key is refused. A manager of a full App reads it to name a login to remove.
+	AccountLogins *AccountLoginsAccountLoginsAccountLoginPage `json:"accountLogins"`
+}
+
+// GetAccountLogins returns AccountLoginsResponse.AccountLogins, and is useful for accessing the field via an interface.
+func (v *AccountLoginsResponse) GetAccountLogins() *AccountLoginsAccountLoginsAccountLoginPage {
+	return v.AccountLogins
+}
+
 // AccountUsageAccountsAccountUsageAccounts includes the requested fields of the GraphQL type AccountUsageAccounts.
 // The GraphQL type's documentation follows.
 //
@@ -100267,6 +100359,76 @@ func (v *ReleaseWorkerResponse) GetReleaseWorker() *ReleaseWorkerReleaseWorkerRe
 	return v.ReleaseWorker
 }
 
+type RemoveAccountLoginInput struct {
+	AppRef string `json:"appRef"`
+	Family string `json:"family"`
+	Host   string `json:"host"`
+	Label  string `json:"label"`
+}
+
+// GetAppRef returns RemoveAccountLoginInput.AppRef, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginInput) GetAppRef() string { return v.AppRef }
+
+// GetFamily returns RemoveAccountLoginInput.Family, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginInput) GetFamily() string { return v.Family }
+
+// GetHost returns RemoveAccountLoginInput.Host, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginInput) GetHost() string { return v.Host }
+
+// GetLabel returns RemoveAccountLoginInput.Label, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginInput) GetLabel() string { return v.Label }
+
+// RemoveAccountLoginRemoveAccountLogin includes the requested fields of the GraphQL type AccountLogin.
+// The GraphQL type's documentation follows.
+//
+// #6309 — one login of a model account of a team App: its expiry, owner and which warnings were posted.
+type RemoveAccountLoginRemoveAccountLogin struct {
+	Label  string `json:"label"`
+	Host   string `json:"host"`
+	Family string `json:"family"`
+	// Null until the first report.
+	LoginExpiresAt *string `json:"loginExpiresAt"`
+	OwnerWorkerId  *string `json:"ownerWorkerId"`
+	OwnerUserId    *string `json:"ownerUserId"`
+	Warned24At     *string `json:"warned24At"`
+	Warned6At      *string `json:"warned6At"`
+}
+
+// GetLabel returns RemoveAccountLoginRemoveAccountLogin.Label, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetLabel() string { return v.Label }
+
+// GetHost returns RemoveAccountLoginRemoveAccountLogin.Host, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetHost() string { return v.Host }
+
+// GetFamily returns RemoveAccountLoginRemoveAccountLogin.Family, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetFamily() string { return v.Family }
+
+// GetLoginExpiresAt returns RemoveAccountLoginRemoveAccountLogin.LoginExpiresAt, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetLoginExpiresAt() *string { return v.LoginExpiresAt }
+
+// GetOwnerWorkerId returns RemoveAccountLoginRemoveAccountLogin.OwnerWorkerId, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetOwnerWorkerId() *string { return v.OwnerWorkerId }
+
+// GetOwnerUserId returns RemoveAccountLoginRemoveAccountLogin.OwnerUserId, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetOwnerUserId() *string { return v.OwnerUserId }
+
+// GetWarned24At returns RemoveAccountLoginRemoveAccountLogin.Warned24At, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetWarned24At() *string { return v.Warned24At }
+
+// GetWarned6At returns RemoveAccountLoginRemoveAccountLogin.Warned6At, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginRemoveAccountLogin) GetWarned6At() *string { return v.Warned6At }
+
+// RemoveAccountLoginResponse is returned by RemoveAccountLogin on success.
+type RemoveAccountLoginResponse struct {
+	// #6688 (V93, Proposed) — remove one stored login of the App, by its label, host and family; returns the row removed. Whoever manages the App, as for setAccountOwner (a participant who may not manage it gets HOST_ASSIGNMENT_NOT_PERMITTED, a stranger APP_NOT_FOUND, an App key is refused). ACCOUNT_LOGIN_NOT_FOUND when none is stored. Nothing is removed automatically; an App holds at most 200 logins (ACCOUNT_LOGIN_LIMIT_REACHED on a create past that), and this is the way out.
+	RemoveAccountLogin *RemoveAccountLoginRemoveAccountLogin `json:"removeAccountLogin"`
+}
+
+// GetRemoveAccountLogin returns RemoveAccountLoginResponse.RemoveAccountLogin, and is useful for accessing the field via an interface.
+func (v *RemoveAccountLoginResponse) GetRemoveAccountLogin() *RemoveAccountLoginRemoveAccountLogin {
+	return v.RemoveAccountLogin
+}
+
 // RemoveAgentImportResponse is returned by RemoveAgentImport on success.
 type RemoveAgentImportResponse struct {
 	// Delete a dependency edge between two Agents. Idempotent (no-op when
@@ -153519,6 +153681,22 @@ type __AcceptInvitationInput struct {
 // GetSlug returns __AcceptInvitationInput.Slug, and is useful for accessing the field via an interface.
 func (v *__AcceptInvitationInput) GetSlug() string { return v.Slug }
 
+// __AccountLoginsInput is used internally by genqlient
+type __AccountLoginsInput struct {
+	AppRef string  `json:"appRef"`
+	First  *int    `json:"first,omitempty"`
+	After  *string `json:"after,omitempty"`
+}
+
+// GetAppRef returns __AccountLoginsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AccountLoginsInput) GetAppRef() string { return v.AppRef }
+
+// GetFirst returns __AccountLoginsInput.First, and is useful for accessing the field via an interface.
+func (v *__AccountLoginsInput) GetFirst() *int { return v.First }
+
+// GetAfter returns __AccountLoginsInput.After, and is useful for accessing the field via an interface.
+func (v *__AccountLoginsInput) GetAfter() *string { return v.After }
+
 // __AccountUsageAccountsInput is used internally by genqlient
 type __AccountUsageAccountsInput struct {
 	AppRef string `json:"appRef"`
@@ -163787,6 +163965,14 @@ func (v *__ReleaseWorkerInput) GetExpectedHolderUserId() *string { return v.Expe
 // GetExpectUnheld returns __ReleaseWorkerInput.ExpectUnheld, and is useful for accessing the field via an interface.
 func (v *__ReleaseWorkerInput) GetExpectUnheld() *bool { return v.ExpectUnheld }
 
+// __RemoveAccountLoginInput is used internally by genqlient
+type __RemoveAccountLoginInput struct {
+	Input *RemoveAccountLoginInput `json:"input,omitempty"`
+}
+
+// GetInput returns __RemoveAccountLoginInput.Input, and is useful for accessing the field via an interface.
+func (v *__RemoveAccountLoginInput) GetInput() *RemoveAccountLoginInput { return v.Input }
+
 // __RemoveAgentImportInput is used internally by genqlient
 type __RemoveAgentImportInput struct {
 	ParentAgentRef   string `json:"parentAgentRef"`
@@ -170308,6 +170494,59 @@ func AcceptInvitation(
 	}
 
 	data_ = &AcceptInvitationResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AccountLogins.
+const AccountLogins_Operation = `
+query AccountLogins ($appRef: String!, $first: Int, $after: String) {
+	accountLogins(appRef: $appRef, first: $first, after: $after) {
+		total
+		hasMore
+		nextCursor
+		items {
+			label
+			host
+			family
+			loginExpiresAt
+			ownerWorkerId
+			ownerUserId
+			warned24At
+			warned6At
+		}
+	}
+}
+`
+
+// cli#3982: the App's stored account logins (hadron-server#6688, V94), one page
+// by cursor. `first` is omitted when the caller gave no page size, so the
+// server's default of 20 applies.
+func AccountLogins(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	first *int,
+	after *string,
+) (data_ *AccountLoginsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AccountLogins",
+		Query:  AccountLogins_Operation,
+		Variables: &__AccountLoginsInput{
+			AppRef: appRef,
+			First:  first,
+			After:  after,
+		},
+	}
+
+	data_ = &AccountLoginsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -208758,6 +208997,49 @@ func ReleaseWorker(
 	}
 
 	data_ = &ReleaseWorkerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RemoveAccountLogin.
+const RemoveAccountLogin_Operation = `
+mutation RemoveAccountLogin ($input: RemoveAccountLoginInput!) {
+	removeAccountLogin(input: $input) {
+		label
+		host
+		family
+		loginExpiresAt
+		ownerWorkerId
+		ownerUserId
+		warned24At
+		warned6At
+	}
+}
+`
+
+// cli#3982: remove one stored login (hadron-server#6688). Returns the login
+// that was removed.
+func RemoveAccountLogin(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *RemoveAccountLoginInput,
+) (data_ *RemoveAccountLoginResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RemoveAccountLogin",
+		Query:  RemoveAccountLogin_Operation,
+		Variables: &__RemoveAccountLoginInput{
+			Input: input,
+		},
+	}
+
+	data_ = &RemoveAccountLoginResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

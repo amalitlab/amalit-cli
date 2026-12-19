@@ -686,10 +686,13 @@ section between the markers.
 | `team ticker settings` |  |  | n | #1054 | 41487676ed09 |  | unread |  |
 | `team ticker settings get` |  |  | y | #1054 | 3ad5d4dba4d7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
 | `team ticker settings set` |  |  | y | #1054 | aa056f945581 |  | unread |  |
-| `team usage` |  |  | y | #1054 | 3db53e570842 |  | unread |  |
+| `team usage` |  |  | y | #1054 | d1ad3d7d8346 |  | unread |  |
 | `team usage accounts` |  |  | y | #1054 | 7a3a1fa5c0e3 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team usage collect` |  |  | y | #1054 | 4949aed443c2 |  | unread |  |
 | `team usage install` |  |  | y | #1054 | 7bf5d0e56bdc | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
+| `team usage login` |  |  | y | #1054 | 49ea4b43fedf |  | unread |  |
+| `team usage login list` | ls |  | y | #1054 | c8714292d9e0 |  | unread |  |
+| `team usage login rm` |  |  | y | #1054 | 6c106c2500b7 |  | unread |  |
 | `team usage owner` |  |  | y | #1054 | 45444542043d |  | unread |  |
 | `team usage owner clear` |  |  | y | #1054 | 2ae1d5aece7f |  | unread |  |
 | `team usage owner set` |  |  | y | #1054 | 489339115af5 |  | unread |  |

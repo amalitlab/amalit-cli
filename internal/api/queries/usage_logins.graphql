@@ -1,0 +1,41 @@
+# cli#3982: the App's stored account logins (hadron-server#6688, V94), one page
+# by cursor. `first` is omitted when the caller gave no page size, so the
+# server's default of 20 applies.
+query AccountLogins(
+  $appRef: String!
+  # @genqlient(omitempty: true)
+  $first: Int
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  accountLogins(appRef: $appRef, first: $first, after: $after) {
+    total
+    hasMore
+    nextCursor
+    items {
+      label
+      host
+      family
+      loginExpiresAt
+      ownerWorkerId
+      ownerUserId
+      warned24At
+      warned6At
+    }
+  }
+}
+
+# cli#3982: remove one stored login (hadron-server#6688). Returns the login
+# that was removed.
+mutation RemoveAccountLogin($input: RemoveAccountLoginInput!) {
+  removeAccountLogin(input: $input) {
+    label
+    host
+    family
+    loginExpiresAt
+    ownerWorkerId
+    ownerUserId
+    warned24At
+    warned6At
+  }
+}
