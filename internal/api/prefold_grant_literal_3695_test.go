@@ -2,7 +2,6 @@ package api
 
 import (
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/vektah/gqlparser/v2"
@@ -39,7 +38,7 @@ func TestPreFoldGrantDocumentsFailStaticallyWithoutTheName3695(t *testing.T) {
 			// The snapshot's AppGrantName with the value removed: the schema the
 			// enum change produces.
 			dropped := dropEnumValue3695(t, string(sdl), "AppGrantName", tc.name)
-			errs := validateSDL3695(t, dropped, tc.doc)
+			errs := validateSchema3695(t, dropped, tc.doc)
 			if len(errs) == 0 {
 				t.Fatal("still validates once AppGrantName has dropped the name: the refusal would come at execution, concealed")
 			}
@@ -55,10 +54,20 @@ func TestPreFoldGrantDocumentsFailStaticallyWithoutTheName3695(t *testing.T) {
 
 func validateSDL3695(t *testing.T, sdl, operation string) gqlerror.List {
 	t.Helper()
+	return validateSchema3695(t, loadSchema3695(t, sdl), operation)
+}
+
+func loadSchema3695(t *testing.T, sdl string) *ast.Schema {
+	t.Helper()
 	schema, perr := gqlparser.LoadSchema(&ast.Source{Name: "schema.graphql", Input: sdl})
 	if perr != nil {
 		t.Fatalf("schema does not load: %v", perr)
 	}
+	return schema
+}
+
+func validateSchema3695(t *testing.T, schema *ast.Schema, operation string) gqlerror.List {
+	t.Helper()
 	doc, qerr := parser.ParseQuery(&ast.Source{Name: "op", Input: operation})
 	if qerr != nil {
 		t.Fatalf("operation does not parse: %v", qerr)
@@ -66,30 +75,48 @@ func validateSDL3695(t *testing.T, sdl, operation string) gqlerror.List {
 	return validator.Validate(schema, doc)
 }
 
-// dropEnumValue3695 rebuilds one enum block of the SDL without one value (the
-// values' doc strings are dropped with the block: they are not schema).
-func dropEnumValue3695(t *testing.T, sdl, enum, value string) string {
+// dropEnumValue3695 loads the SDL and removes one value from one enum in the
+// parsed schema (cli#4116 item 1): it edits the definition, never the text, so
+// a description line or a directive can't be taken for a value.
+func dropEnumValue3695(t *testing.T, sdl, enum, value string) *ast.Schema {
 	t.Helper()
-	start := strings.Index(sdl, "enum "+enum+" {")
-	if start < 0 {
+	schema := loadSchema3695(t, sdl)
+	def := schema.Types[enum]
+	if def == nil || def.Kind != ast.Enum {
 		t.Fatalf("no enum %s in the snapshot", enum)
 	}
-	end := start + strings.Index(sdl[start:], "\n}") + 2
-	var kept []string
-	found := false
-	for _, line := range strings.Split(sdl[start:end], "\n") {
-		v := strings.TrimSpace(line)
-		if v == "" || strings.ContainsAny(v, " {}\"") {
-			continue
+	kept := make(ast.EnumValueList, 0, len(def.EnumValues))
+	for _, v := range def.EnumValues {
+		if v.Name != value {
+			kept = append(kept, v)
 		}
-		if v == value {
-			found = true
-			continue
-		}
-		kept = append(kept, "  "+v)
 	}
-	if !found || len(kept) == 0 {
-		t.Fatalf("enum %s has no value %s (kept %v)", enum, value, kept)
+	if len(kept) != len(def.EnumValues)-1 || len(kept) == 0 {
+		t.Fatalf("enum %s has no value %s", enum, value)
 	}
-	return sdl[:start] + "enum " + enum + " {\n" + strings.Join(kept, "\n") + "\n}" + sdl[end:]
+	edited := *def
+	edited.EnumValues = kept
+	schema.Types[enum] = &edited
+	return schema
+}
+
+// cli#4116 item 2: the pre-fold tolerance reads a static refusal by its code and
+// the quoted value, not by one server's wording. gqlparser (this test's
+// validator) and graphql-js (hadron-server's) phrase it differently; both are
+// the refusal of that value, and neither is the refusal of the other value.
+func TestPreFoldToleranceReadsEitherServersWording4116(t *testing.T) {
+	for _, tc := range []struct{ name, message string }{
+		{"gqlparser", `Value "WORKERS_STAFF" does not exist in "AppGrantName!" enum.`},
+		{"graphql-js", `Value "WORKERS_STAFF" does not exist in "AppGrantName" enum.`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			errs := gqlerror.List{{Message: tc.message, Extensions: map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}}}
+			if !IsGraphQLValidationOnlyFor(errs, "WORKERS_STAFF") {
+				t.Fatalf("not read as the refusal of WORKERS_STAFF: %q", tc.message)
+			}
+			if IsGraphQLValidationOnlyFor(errs, "APP_MEMBERS") {
+				t.Fatalf("read as the refusal of APP_MEMBERS: %q", tc.message)
+			}
+		})
+	}
 }
