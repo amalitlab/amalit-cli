@@ -11,18 +11,24 @@ func ListNotAdvancing(offset int) error {
 
 // PageNodes drains a findNodes-shaped listing, calling visit once per node
 // until visit returns false or the list is exhausted. fetch receives
-// (limit, offset).
+// (limit, offset) and returns the page's rows and its hasMore (nil where the
+// server does not say).
 //
-// It stops only on an EMPTY page: the server may serve fewer rows than asked
-// for (a clamp, a concurrent delete) and findNodes.total is nullable, so a short
-// page proves nothing (cli#967, cor:api:120:04). It advances by the rows actually
-// received, visits each node id once, and FAILS when a non-empty page brings
-// nothing new (a server ignoring the offset) rather than looping or reporting a
-// partial list as complete. A fetch error on any page is returned.
-func PageNodes(pageSize int, fetch func(limit, offset int) ([]*ListNode, error), visit func(*ListNode) bool) error {
+// It stops on hasMore=false (cor:api:090:04): the server says no rows remain, so
+// no further call is made (cli#4107). Where hasMore is nil (a vector or hybrid
+// search, minScore, an older server) it stops only on an EMPTY page: the server
+// may serve fewer rows than asked for (a clamp, a concurrent delete) and
+// findNodes.total is nullable, so a short page proves nothing (cli#967,
+// cor:api:120:04), and nil never means "no more". hasMore=true with no rows is
+// an error: the server says more exist but sent none, so the page cannot
+// advance. It advances by the rows actually received, visits each node id once,
+// and FAILS when a non-empty page brings nothing new (a server ignoring the
+// offset) rather than looping or reporting a partial list as complete. A fetch
+// error on any page is returned.
+func PageNodes(pageSize int, fetch func(limit, offset int) ([]*ListNode, *bool, error), visit func(*ListNode) bool) error {
 	seen := map[string]bool{}
 	for offset := 0; ; {
-		page, err := fetch(pageSize, offset)
+		page, hasMore, err := fetch(pageSize, offset)
 		if err != nil {
 			return err
 		}
@@ -45,10 +51,16 @@ func PageNodes(pageSize int, fetch func(limit, offset int) ([]*ListNode, error),
 			}
 		}
 		if len(page) == 0 {
+			if hasMore != nil && *hasMore {
+				return exitcode.Newf(exitcode.Unavailable, "the server returned an empty page at offset %d with hasMore=true: the list cannot be certified complete", offset)
+			}
 			return nil
 		}
 		if fresh == 0 {
 			return ListNotAdvancing(offset)
+		}
+		if hasMore != nil && !*hasMore {
+			return nil
 		}
 		offset += len(page)
 	}

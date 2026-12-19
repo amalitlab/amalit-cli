@@ -226,22 +226,22 @@ func collectLabelItems(scope map[string]*api.ListNode, full map[string]*gen.Node
 // envelope: data:null is unavailable, not an empty corpus.
 func scanLabelSpecs(ctx context.Context, client graphql.Client, memory, prefix *string) ([]*api.ListNode, error) {
 	nodes, err := collectSpecNodes(memory, prefix, func(filter *gen.NodeFilter) ([]*api.ListNode, error) {
-		return paginateNodes(func(limit, offset int) ([]*api.ListNode, error) {
-			r, e := gen.FindNodes(ctx, client, nil, nil, filter, sortLoc(), nil, &limit, &offset, false, false)
+		return paginateNodes(func(limit, offset int) ([]*api.ListNode, *bool, error) {
+			r, e := api.FindNodesRaw(ctx, client, nil, nil, filter, sortLoc(), nil, &limit, &offset, false, false)
 			if e != nil {
-				return nil, e
+				return nil, nil, e
 			}
 			if r == nil || r.FindNodes == nil {
-				return nil, exitcode.Newf(exitcode.Unavailable, "server returned no listing; label report incomplete")
+				return nil, nil, exitcode.Newf(exitcode.Unavailable, "server returned no listing; label report incomplete")
 			}
 			out := []*api.ListNode{}
 			for _, h := range r.FindNodes.Hits {
 				if h == nil || h.Node == nil {
-					return nil, exitcode.Newf(exitcode.Unavailable, "server returned an unavailable listing hit; label report incomplete")
+					return nil, nil, exitcode.Newf(exitcode.Unavailable, "server returned an unavailable listing hit; label report incomplete")
 				}
 				out = append(out, api.ListNodeFromProjection(h.Node))
 			}
-			return out, nil
+			return out, r.FindNodes.HasMore, nil
 		})
 	})
 	return nodes, api.MapError(err)
