@@ -135,6 +135,14 @@ found", exit 4, exactly like a missing one (no existence oracle).
 
 On a server without finish-with-child, the choice is unknown (null in JSON).
 
+The "waiting:" line shows the waiting mark (` + "`task set-waiting`" + `) beside the status,
+never as it: the task stays STARTED. It prints the reason and the end time as
+the server answers (the server answers none once the end has passed), or "none".
+--json carries waitingReason and waitingUntil, both null when there is no mark.
+On a server without the mark the line reads "unknown (older server)" and both
+keys are left out of --json; the other fields are still shown. ` + "`task list`" + `
+does not show the mark.
+
 The "end conditions:" line lists the task's end conditions (PR_FROZEN,
 SEATS_STARTED), "none" when it has none; --json carries endConditions as an
 array, [] when empty. On a server without the field it reads "unknown (older
@@ -158,12 +166,23 @@ original values.`,
 				return err
 			}
 			resp, err := gen.AgentTaskGet(cmd.Context(), client, taskId, clonesLimit, clonesOffset)
-			knownFinishWithChild, knownEndConditions := true, true
-			if api.IsFrameworkValidationOnlyFor(err, "finishWithChild", "endConditions") {
+			knownFinishWithChild, knownEndConditions, knownWaiting := true, true, true
+			if api.IsFrameworkValidationOnlyFor(err, "waitingReason", "waitingUntil") {
+				// cli#4030: a server that lacks only the waiting mark keeps the
+				// finish-with-child choice and the end conditions.
+				knownWaiting = false
+				nw, nwErr := gen.AgentTaskGetNoWaiting(cmd.Context(), client, taskId, clonesLimit, clonesOffset)
+				if nwErr != nil {
+					return mapTaskError(nwErr)
+				}
+				if resp, err = convertTaskGet(nw.AgentTask); err != nil {
+					return err
+				}
+			} else if api.IsFrameworkValidationOnlyFor(err, "finishWithChild", "endConditions", "waitingReason", "waitingUntil") {
 				// A ladder of older documents: a server with finishWithChild but not
 				// endConditions keeps the choice (cli#3612); one with neither falls to
 				// the legacy document and both read as unknown.
-				knownEndConditions = false
+				knownEndConditions, knownWaiting = false, false
 				mid, midErr := gen.AgentTaskGetNoEndConditions(cmd.Context(), client, taskId, clonesLimit, clonesOffset)
 				switch {
 				case midErr == nil:
@@ -200,6 +219,11 @@ original values.`,
 				conditions := endConditionStrings(resp.AgentTask.EndConditions)
 				detail.EndConditions = &conditions
 			}
+			if knownWaiting {
+				// Printed as the server answers: it returns null for both once the
+				// mark has ended, so the CLI reads no clock (cli#4030).
+				detail.taskWaitingMark = &taskWaitingMark{WaitingReason: resp.AgentTask.WaitingReason, WaitingUntil: resp.AgentTask.WaitingUntil}
+			}
 			if src := resp.AgentTask.ClonedFrom; src != nil {
 				detail.ClonedFrom = &taskDependencyDTO{ID: src.Id, Handle: src.Handle, Title: src.Title, Status: string(src.Status)}
 			}
@@ -226,6 +250,9 @@ original values.`,
 				if _, err := fmt.Fprintf(w, "  end conditions: %s\n", renderEndConditions(detail.EndConditions)); err != nil {
 					return err
 				}
+				if _, err := fmt.Fprintf(w, "  waiting: %s\n", renderWaitingMark(detail.taskWaitingMark)); err != nil {
+					return err
+				}
 				return renderCloneLinks(w, detail)
 			})
 		},
@@ -239,10 +266,38 @@ original values.`,
 // (cli#1565). Other task commands keep taskDTO, so their shape does not move.
 type taskDetailDTO struct {
 	taskDTO
-	FinishWithChild *bool                  `json:"finishWithChild"`
-	EndConditions   *[]string              `json:"endConditions"`
-	ClonedFrom      *taskDependencyDTO     `json:"clonedFrom"`
-	Clones          *taskDependencyPageDTO `json:"clones"`
+	FinishWithChild *bool     `json:"finishWithChild"`
+	EndConditions   *[]string `json:"endConditions"`
+	// The mark (cli#4030): nil on a server without it, and then both keys are
+	// absent; otherwise both are present, null when the task carries no mark.
+	*taskWaitingMark
+	ClonedFrom *taskDependencyDTO     `json:"clonedFrom"`
+	Clones     *taskDependencyPageDTO `json:"clones"`
+}
+
+// taskWaitingMark is the waiting mark under the server's field names.
+type taskWaitingMark struct {
+	WaitingReason *string `json:"waitingReason"`
+	WaitingUntil  *string `json:"waitingUntil"`
+}
+
+// renderWaitingMark words the mark for `task get`. A nil mark is a server
+// that cannot say, which is not the same as no mark.
+func renderWaitingMark(m *taskWaitingMark) string {
+	switch {
+	case m == nil:
+		return "unknown (older server)"
+	case m.WaitingReason == nil && m.WaitingUntil == nil:
+		return "none"
+	}
+	why, until := "(no reason given)", "(no end given)"
+	if m.WaitingReason != nil {
+		why = output.SafeLine(*m.WaitingReason, 2048)
+	}
+	if m.WaitingUntil != nil {
+		until = output.SafeCell(*m.WaitingUntil)
+	}
+	return why + " until " + until
 }
 
 // renderCloneLinks prints the clone links after the task detail. "replaces"

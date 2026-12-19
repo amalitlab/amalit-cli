@@ -10613,6 +10613,10 @@ type AgentTaskGetAgentTask struct {
 	// nothing else), and the platform's finishWithChild finish leaves it started for its owner. Cancel and hand-back are
 	// not affected. Set by whoever may edit the task, never by its assignee alone. Empty states none.
 	EndConditions []TaskEndCondition `json:"endConditions"`
+	// #6207 (hrn:node:hadronmemory.com:specs:cor:agt:050:15, exception A task waiting on a gate): why the started task waits on a gate it does not own (a merge gate, a freeze). While set, the no-progress alarm skips the task and its assignee is not marked stalled for it. Null when the task carries no mark or the mark's end has passed. Set and cleared with setAgentTaskWaiting / clearAgentTaskWaiting.
+	WaitingReason *string `json:"waitingReason"`
+	// #6207: when the waiting mark ends on its own (at most the App's waitingMaxMinutes after it was set); the no-progress window then counts from that end. Null when waitingReason is.
+	WaitingUntil *string `json:"waitingUntil"`
 	// #2646 (hrn:node:hadronmemory.com:specs:cor:agt:050:02): the task this one was cloned from, or null when it was not
 	// made by a clone or the source is not readable to you. Read it as "replaces" when the source's status is FINISHED or
 	// CANCELLED, and "cloned from" otherwise.
@@ -10626,6 +10630,12 @@ func (v *AgentTaskGetAgentTask) GetFinishWithChild() bool { return v.FinishWithC
 
 // GetEndConditions returns AgentTaskGetAgentTask.EndConditions, and is useful for accessing the field via an interface.
 func (v *AgentTaskGetAgentTask) GetEndConditions() []TaskEndCondition { return v.EndConditions }
+
+// GetWaitingReason returns AgentTaskGetAgentTask.WaitingReason, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetAgentTask) GetWaitingReason() *string { return v.WaitingReason }
+
+// GetWaitingUntil returns AgentTaskGetAgentTask.WaitingUntil, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetAgentTask) GetWaitingUntil() *string { return v.WaitingUntil }
 
 // GetClonedFrom returns AgentTaskGetAgentTask.ClonedFrom, and is useful for accessing the field via an interface.
 func (v *AgentTaskGetAgentTask) GetClonedFrom() *AgentTaskGetAgentTaskClonedFromAgentTask {
@@ -10811,6 +10821,10 @@ type __premarshalAgentTaskGetAgentTask struct {
 
 	EndConditions []TaskEndCondition `json:"endConditions"`
 
+	WaitingReason *string `json:"waitingReason"`
+
+	WaitingUntil *string `json:"waitingUntil"`
+
 	ClonedFrom *AgentTaskGetAgentTaskClonedFromAgentTask `json:"clonedFrom"`
 
 	Clones *AgentTaskGetAgentTaskClonesAgentTaskDependencyPage `json:"clones"`
@@ -10905,6 +10919,8 @@ func (v *AgentTaskGetAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetAge
 
 	retval.FinishWithChild = v.FinishWithChild
 	retval.EndConditions = v.EndConditions
+	retval.WaitingReason = v.WaitingReason
+	retval.WaitingUntil = v.WaitingUntil
 	retval.ClonedFrom = v.ClonedFrom
 	retval.Clones = v.Clones
 	retval.Priority = v.AgentTaskFields.Priority
@@ -12243,6 +12259,578 @@ type AgentTaskGetNoEndConditionsResponse struct {
 
 // GetAgentTask returns AgentTaskGetNoEndConditionsResponse.AgentTask, and is useful for accessing the field via an interface.
 func (v *AgentTaskGetNoEndConditionsResponse) GetAgentTask() *AgentTaskGetNoEndConditionsAgentTask {
+	return v.AgentTask
+}
+
+// AgentTaskGetNoWaitingAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskGetNoWaitingAgentTask struct {
+	AgentTaskFields `json:"-"`
+	// #5910 (hrn:node:hadronmemory.com:specs:cor:agt:050:08, an exception to who finishes a task): when true, the platform
+	// finishes this task, if it is started, in the same transaction as the finish of its last direct child, once every
+	// direct child is finished (a cancelled, pending, started or backlog child blocks it). It takes that child's outcome,
+	// summary and evidence, with the note "Finished by its children" first in its summary (the child's summary is copied
+	// whole, so the result may exceed the summary input limit by the note), and its task.finished event has no actor. Per
+	// level: its own parent is finished in turn only if that parent is marked too. A parent finished this way asks no
+	// session end. Not finished, and left started for its owner to finish by hand (who is woken as today), when the
+	// copied outcome is outside the team's outcome set or the task is a review seat with no verdict at its head. A
+	// cancelled child blocks it for good; clearing the flag returns the task to a finish by hand. False unless set.
+	FinishWithChild bool `json:"finishWithChild"`
+	// #4856 (Holger's ruling (a), 2026-11-30; refines hrn:node:hadronmemory.com:specs:cor:agt:050:08 and
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:02): the end conditions the task's owner states for it, in the order of
+	// TaskEndCondition. While one does not hold, finishing the task is refused TASK_END_CONDITION_UNMET (judged after the
+	// assignee, ended and started checks, before any write; extensions.conditions lists the unmet stated conditions and
+	// nothing else), and the platform's finishWithChild finish leaves it started for its owner. Cancel and hand-back are
+	// not affected. Set by whoever may edit the task, never by its assignee alone. Empty states none.
+	EndConditions []TaskEndCondition `json:"endConditions"`
+	// #2646 (hrn:node:hadronmemory.com:specs:cor:agt:050:02): the task this one was cloned from, or null when it was not
+	// made by a clone or the source is not readable to you. Read it as "replaces" when the source's status is FINISHED or
+	// CANCELLED, and "cloned from" otherwise.
+	ClonedFrom *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask `json:"clonedFrom"`
+	// #2646: the clones made from this task, in its own App, paged (hrn:node:hadronmemory.com:specs:cor:agt:050:02); a clone you cannot read is left out.
+	Clones *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage `json:"clones"`
+}
+
+// GetFinishWithChild returns AgentTaskGetNoWaitingAgentTask.FinishWithChild, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetFinishWithChild() bool { return v.FinishWithChild }
+
+// GetEndConditions returns AgentTaskGetNoWaitingAgentTask.EndConditions, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetEndConditions() []TaskEndCondition {
+	return v.EndConditions
+}
+
+// GetClonedFrom returns AgentTaskGetNoWaitingAgentTask.ClonedFrom, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetClonedFrom() *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask {
+	return v.ClonedFrom
+}
+
+// GetClones returns AgentTaskGetNoWaitingAgentTask.Clones, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetClones() *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage {
+	return v.Clones
+}
+
+// GetPriority returns AgentTaskGetNoWaitingAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetPriority() int { return v.AgentTaskFields.Priority }
+
+// GetBlocked returns AgentTaskGetNoWaitingAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetBlocked() bool { return v.AgentTaskFields.Blocked }
+
+// GetBlockedBy returns AgentTaskGetNoWaitingAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskGetNoWaitingAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskGetNoWaitingAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetId() string { return v.AgentTaskFields.Id }
+
+// GetHandle returns AgentTaskGetNoWaitingAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetHandle() string { return v.AgentTaskFields.Handle }
+
+// GetTaskNumber returns AgentTaskGetNoWaitingAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetTaskNumber() string { return v.AgentTaskFields.TaskNumber }
+
+// GetAppId returns AgentTaskGetNoWaitingAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAppId() string { return v.AgentTaskFields.AppId }
+
+// GetTitle returns AgentTaskGetNoWaitingAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetTitle() string { return v.AgentTaskFields.Title }
+
+// GetDescription returns AgentTaskGetNoWaitingAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskGetNoWaitingAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetStatus() AgentTaskStatus { return v.AgentTaskFields.Status }
+
+// GetQueued returns AgentTaskGetNoWaitingAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetQueued() bool { return v.AgentTaskFields.Queued }
+
+// GetWaitingOnChildren returns AgentTaskGetNoWaitingAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskGetNoWaitingAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskGetNoWaitingAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskGetNoWaitingAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskGetNoWaitingAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskGetNoWaitingAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetIsProject() bool { return v.AgentTaskFields.IsProject }
+
+// GetParentTaskId returns AgentTaskGetNoWaitingAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskGetNoWaitingAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetTags() []string { return v.AgentTaskFields.Tags }
+
+// GetSource returns AgentTaskGetNoWaitingAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetSource() *string { return v.AgentTaskFields.Source }
+
+// GetExternalId returns AgentTaskGetNoWaitingAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetExternalId() *string { return v.AgentTaskFields.ExternalId }
+
+// GetReferences returns AgentTaskGetNoWaitingAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskGetNoWaitingAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskGetNoWaitingAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskGetNoWaitingAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetStartBy() *string { return v.AgentTaskFields.StartBy }
+
+// GetFinishBy returns AgentTaskGetNoWaitingAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetFinishBy() *string { return v.AgentTaskFields.FinishBy }
+
+// GetCreatedAt returns AgentTaskGetNoWaitingAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCreatedAt() string { return v.AgentTaskFields.CreatedAt }
+
+// GetUpdatedAt returns AgentTaskGetNoWaitingAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetUpdatedAt() *string { return v.AgentTaskFields.UpdatedAt }
+
+// GetStartedAt returns AgentTaskGetNoWaitingAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetStartedAt() *string { return v.AgentTaskFields.StartedAt }
+
+// GetFinishedAt returns AgentTaskGetNoWaitingAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetFinishedAt() *string { return v.AgentTaskFields.FinishedAt }
+
+// GetCancelledAt returns AgentTaskGetNoWaitingAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskGetNoWaitingAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskGetNoWaitingAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskGetNoWaitingAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskGetNoWaitingAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskGetNoWaitingAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskGetNoWaitingAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskGetNoWaitingAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskGetNoWaitingAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskGetNoWaitingAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskGetNoWaitingAgentTask struct {
+	FinishWithChild bool `json:"finishWithChild"`
+
+	EndConditions []TaskEndCondition `json:"endConditions"`
+
+	ClonedFrom *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask `json:"clonedFrom"`
+
+	Clones *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage `json:"clones"`
+
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskGetNoWaitingAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskGetNoWaitingAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetNoWaitingAgentTask, error) {
+	var retval __premarshalAgentTaskGetNoWaitingAgentTask
+
+	retval.FinishWithChild = v.FinishWithChild
+	retval.EndConditions = v.EndConditions
+	retval.ClonedFrom = v.ClonedFrom
+	retval.Clones = v.Clones
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask struct {
+	AgentTaskDependencyFields `json:"-"`
+}
+
+// GetId returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetId() string {
+	return v.AgentTaskDependencyFields.Id
+}
+
+// GetHandle returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetHandle() string {
+	return v.AgentTaskDependencyFields.Handle
+}
+
+// GetTitle returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetTitle() string {
+	return v.AgentTaskDependencyFields.Title
+}
+
+// GetStatus returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskDependencyFields.Status
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskDependencyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskGetNoWaitingAgentTaskClonedFromAgentTask struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Title string `json:"title"`
+
+	Status AgentTaskStatus `json:"status"`
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetNoWaitingAgentTaskClonedFromAgentTask, error) {
+	var retval __premarshalAgentTaskGetNoWaitingAgentTaskClonedFromAgentTask
+
+	retval.Id = v.AgentTaskDependencyFields.Id
+	retval.Handle = v.AgentTaskDependencyFields.Handle
+	retval.Title = v.AgentTaskDependencyFields.Title
+	retval.Status = v.AgentTaskDependencyFields.Status
+	return &retval, nil
+}
+
+// AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage includes the requested fields of the GraphQL type AgentTaskDependencyPage.
+type AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage struct {
+	Total   int                                                                          `json:"total"`
+	HasMore bool                                                                         `json:"hasMore"`
+	Items   []*AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask `json:"items"`
+}
+
+// GetTotal returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage) GetItems() []*AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask {
+	return v.Items
+}
+
+// AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask struct {
+	AgentTaskDependencyFields `json:"-"`
+}
+
+// GetId returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetId() string {
+	return v.AgentTaskDependencyFields.Id
+}
+
+// GetHandle returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetHandle() string {
+	return v.AgentTaskDependencyFields.Handle
+}
+
+// GetTitle returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetTitle() string {
+	return v.AgentTaskDependencyFields.Title
+}
+
+// GetStatus returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskDependencyFields.Status
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskDependencyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Title string `json:"title"`
+
+	Status AgentTaskStatus `json:"status"`
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask, error) {
+	var retval __premarshalAgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask
+
+	retval.Id = v.AgentTaskDependencyFields.Id
+	retval.Handle = v.AgentTaskDependencyFields.Handle
+	retval.Title = v.AgentTaskDependencyFields.Title
+	retval.Status = v.AgentTaskDependencyFields.Status
+	return &retval, nil
+}
+
+// AgentTaskGetNoWaitingResponse is returned by AgentTaskGetNoWaiting on success.
+type AgentTaskGetNoWaitingResponse struct {
+	// #1705 — one agent task, or null when it does not exist or the caller may
+	// not read it (no existence oracle). Readers: the App's participants, workers
+	// acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTask *AgentTaskGetNoWaitingAgentTask `json:"agentTask"`
+}
+
+// GetAgentTask returns AgentTaskGetNoWaitingResponse.AgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingResponse) GetAgentTask() *AgentTaskGetNoWaitingAgentTask {
 	return v.AgentTask
 }
 
@@ -49566,6 +50154,324 @@ func (v *CreateAgentWithOpenTaskLimitResponse) GetCreateAgent() *CreateAgentWith
 	return v.CreateAgent
 }
 
+// CreateAgentWithWaitingTaskWeightCreateAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type CreateAgentWithWaitingTaskWeightCreateAgent struct {
+	AgentFields `json:"-"`
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
+	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
+	ContextCap *int `json:"contextCap"`
+	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
+	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
+	// other. A higher value lets the matcher assign while the worker holds fewer open tasks than this. It bounds the
+	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
+	// to 100. Set by whoever manages the Agent, like usesTasks.
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+	// #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
+	// started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
+	// has room while the sum of its open tasks' weights is below the limit. A decimal from 0.1 to 1 with at most two
+	// places, default 1 (the count rule as it was). Set by whoever manages the Agent, like openTaskLimit.
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+}
+
+// GetLifecycle returns CreateAgentWithWaitingTaskWeightCreateAgent.Lifecycle, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetLifecycle() AgentLifecycle {
+	return v.Lifecycle
+}
+
+// GetContextCap returns CreateAgentWithWaitingTaskWeightCreateAgent.ContextCap, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetContextCap() *int { return v.ContextCap }
+
+// GetOpenTaskLimit returns CreateAgentWithWaitingTaskWeightCreateAgent.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns CreateAgentWithWaitingTaskWeightCreateAgent.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetMayEditAnyTask() bool {
+	return v.MayEditAnyTask
+}
+
+// GetWaitingTaskWeight returns CreateAgentWithWaitingTaskWeightCreateAgent.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetWaitingTaskWeight() float64 {
+	return v.WaitingTaskWeight
+}
+
+// GetId returns CreateAgentWithWaitingTaskWeightCreateAgent.Id, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetId() string { return v.AgentFields.Id }
+
+// GetUrn returns CreateAgentWithWaitingTaskWeightCreateAgent.Urn, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetUrn() string { return v.AgentFields.Urn }
+
+// GetName returns CreateAgentWithWaitingTaskWeightCreateAgent.Name, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetName() string { return v.AgentFields.Name }
+
+// GetDescription returns CreateAgentWithWaitingTaskWeightCreateAgent.Description, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetDescription() *string {
+	return v.AgentFields.Description
+}
+
+// GetType returns CreateAgentWithWaitingTaskWeightCreateAgent.Type, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetType() AgentType { return v.AgentFields.Type }
+
+// GetVisibility returns CreateAgentWithWaitingTaskWeightCreateAgent.Visibility, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetVisibility() AgentVisibility {
+	return v.AgentFields.Visibility
+}
+
+// GetOrganizationId returns CreateAgentWithWaitingTaskWeightCreateAgent.OrganizationId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetOrganizationId() *string {
+	return v.AgentFields.OrganizationId
+}
+
+// GetSurfaces returns CreateAgentWithWaitingTaskWeightCreateAgent.Surfaces, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetSurfaces() []string {
+	return v.AgentFields.Surfaces
+}
+
+// GetSystemMemoryId returns CreateAgentWithWaitingTaskWeightCreateAgent.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetSystemMemoryId() *string {
+	return v.AgentFields.SystemMemoryId
+}
+
+// GetTasksIndexRef returns CreateAgentWithWaitingTaskWeightCreateAgent.TasksIndexRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetTasksIndexRef() *string {
+	return v.AgentFields.TasksIndexRef
+}
+
+// GetProcessesIndexRef returns CreateAgentWithWaitingTaskWeightCreateAgent.ProcessesIndexRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetProcessesIndexRef() *string {
+	return v.AgentFields.ProcessesIndexRef
+}
+
+// GetExtendsAgentId returns CreateAgentWithWaitingTaskWeightCreateAgent.ExtendsAgentId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetExtendsAgentId() *string {
+	return v.AgentFields.ExtendsAgentId
+}
+
+// GetBootPromptRef returns CreateAgentWithWaitingTaskWeightCreateAgent.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetBootPromptRef() *string {
+	return v.AgentFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns CreateAgentWithWaitingTaskWeightCreateAgent.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetBootPromptTargetDeleted() *bool {
+	return v.AgentFields.BootPromptTargetDeleted
+}
+
+// GetAiProvider returns CreateAgentWithWaitingTaskWeightCreateAgent.AiProvider, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetAiProvider() *string {
+	return v.AgentFields.AiProvider
+}
+
+// GetAiModel returns CreateAgentWithWaitingTaskWeightCreateAgent.AiModel, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetAiModel() *string {
+	return v.AgentFields.AiModel
+}
+
+// GetHasAiApiKey returns CreateAgentWithWaitingTaskWeightCreateAgent.HasAiApiKey, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetHasAiApiKey() bool {
+	return v.AgentFields.HasAiApiKey
+}
+
+// GetPersonaRole returns CreateAgentWithWaitingTaskWeightCreateAgent.PersonaRole, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetPersonaRole() *string {
+	return v.AgentFields.PersonaRole
+}
+
+// GetUsesTasks returns CreateAgentWithWaitingTaskWeightCreateAgent.UsesTasks, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetUsesTasks() bool {
+	return v.AgentFields.UsesTasks
+}
+
+// GetResetContextAfterTask returns CreateAgentWithWaitingTaskWeightCreateAgent.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetResetContextAfterTask() bool {
+	return v.AgentFields.ResetContextAfterTask
+}
+
+// GetListedOnMarketplace returns CreateAgentWithWaitingTaskWeightCreateAgent.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetListedOnMarketplace() bool {
+	return v.AgentFields.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns CreateAgentWithWaitingTaskWeightCreateAgent.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetRegisterDefaults() *AgentFieldsRegisterDefaults {
+	return v.AgentFields.RegisterDefaults
+}
+
+// GetInstallationPolicy returns CreateAgentWithWaitingTaskWeightCreateAgent.InstallationPolicy, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetInstallationPolicy() *AgentFieldsInstallationPolicy {
+	return v.AgentFields.InstallationPolicy
+}
+
+// GetCreatedAt returns CreateAgentWithWaitingTaskWeightCreateAgent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) GetCreatedAt() string {
+	return v.AgentFields.CreatedAt
+}
+
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CreateAgentWithWaitingTaskWeightCreateAgent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CreateAgentWithWaitingTaskWeightCreateAgent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCreateAgentWithWaitingTaskWeightCreateAgent struct {
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+
+	ContextCap *int `json:"contextCap"`
+
+	OpenTaskLimit int `json:"openTaskLimit"`
+
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Description *string `json:"description"`
+
+	Type AgentType `json:"type"`
+
+	Visibility AgentVisibility `json:"visibility"`
+
+	OrganizationId *string `json:"organizationId"`
+
+	Surfaces []string `json:"surfaces"`
+
+	SystemMemoryId *string `json:"systemMemoryId"`
+
+	TasksIndexRef *string `json:"tasksIndexRef"`
+
+	ProcessesIndexRef *string `json:"processesIndexRef"`
+
+	ExtendsAgentId *string `json:"extendsAgentId"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	AiProvider *string `json:"aiProvider"`
+
+	AiModel *string `json:"aiModel"`
+
+	HasAiApiKey bool `json:"hasAiApiKey"`
+
+	PersonaRole *string `json:"personaRole"`
+
+	UsesTasks bool `json:"usesTasks"`
+
+	ResetContextAfterTask bool `json:"resetContextAfterTask"`
+
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+
+	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
+
+	CreatedAt string `json:"createdAt"`
+}
+
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CreateAgentWithWaitingTaskWeightCreateAgent) __premarshalJSON() (*__premarshalCreateAgentWithWaitingTaskWeightCreateAgent, error) {
+	var retval __premarshalCreateAgentWithWaitingTaskWeightCreateAgent
+
+	retval.Lifecycle = v.Lifecycle
+	retval.ContextCap = v.ContextCap
+	retval.OpenTaskLimit = v.OpenTaskLimit
+	retval.MayEditAnyTask = v.MayEditAnyTask
+	retval.WaitingTaskWeight = v.WaitingTaskWeight
+	retval.Id = v.AgentFields.Id
+	retval.Urn = v.AgentFields.Urn
+	retval.Name = v.AgentFields.Name
+	retval.Description = v.AgentFields.Description
+	retval.Type = v.AgentFields.Type
+	retval.Visibility = v.AgentFields.Visibility
+	retval.OrganizationId = v.AgentFields.OrganizationId
+	retval.Surfaces = v.AgentFields.Surfaces
+	retval.SystemMemoryId = v.AgentFields.SystemMemoryId
+	retval.TasksIndexRef = v.AgentFields.TasksIndexRef
+	retval.ProcessesIndexRef = v.AgentFields.ProcessesIndexRef
+	retval.ExtendsAgentId = v.AgentFields.ExtendsAgentId
+	retval.BootPromptRef = v.AgentFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.AgentFields.BootPromptTargetDeleted
+	retval.AiProvider = v.AgentFields.AiProvider
+	retval.AiModel = v.AgentFields.AiModel
+	retval.HasAiApiKey = v.AgentFields.HasAiApiKey
+	retval.PersonaRole = v.AgentFields.PersonaRole
+	retval.UsesTasks = v.AgentFields.UsesTasks
+	retval.ResetContextAfterTask = v.AgentFields.ResetContextAfterTask
+	retval.ListedOnMarketplace = v.AgentFields.ListedOnMarketplace
+	retval.RegisterDefaults = v.AgentFields.RegisterDefaults
+	retval.InstallationPolicy = v.AgentFields.InstallationPolicy
+	retval.CreatedAt = v.AgentFields.CreatedAt
+	return &retval, nil
+}
+
+// CreateAgentWithWaitingTaskWeightResponse is returned by CreateAgentWithWaitingTaskWeight on success.
+type CreateAgentWithWaitingTaskWeightResponse struct {
+	// Create an agent. Provide orgRef to create an ORG-owned agent (requires org
+	// ADMIN); OMIT orgRef to create a USER-OWNED agent owned by the caller — its
+	// URN is rooted on the caller's bare handle (hrn:agent:<handle>:<slug>, grammar
+	// v2 — no @ sigil) and its system memory is user-owned too. Exactly one owner
+	// (org XOR user).
+	//
+	// personaRole is the persona dressing (hrn:node:hadronmemory.com:specs:cor:agt:020:01), the reusable role.
+	// A new Agent has no boot prompt: write its boot:source, compile it and
+	// approve the compiled revision (hrn:node:hadronmemory.com:specs:cor:agt:040:10,
+	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
+	// Worker, cast with castWorker; names never live on agents.
+	//
+	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// systemMemoryRef means none (a system memory is provisioned).
+	CreateAgent *CreateAgentWithWaitingTaskWeightCreateAgent `json:"createAgent"`
+}
+
+// GetCreateAgent returns CreateAgentWithWaitingTaskWeightResponse.CreateAgent, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWaitingTaskWeightResponse) GetCreateAgent() *CreateAgentWithWaitingTaskWeightCreateAgent {
+	return v.CreateAgent
+}
+
 // CreateAiServiceConfigCreateAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
 // The GraphQL type's documentation follows.
 //
@@ -63860,6 +64766,44 @@ type GetAgentResponse struct {
 
 // GetAgent returns GetAgentResponse.Agent, and is useful for accessing the field via an interface.
 func (v *GetAgentResponse) GetAgent() *GetAgentAgent { return v.Agent }
+
+// GetAgentWaitingTaskWeightAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type GetAgentWaitingTaskWeightAgent struct {
+	Id string `json:"id"`
+	// #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
+	// started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
+	// has room while the sum of its open tasks' weights is below the limit. A decimal from 0.1 to 1 with at most two
+	// places, default 1 (the count rule as it was). Set by whoever manages the Agent, like openTaskLimit.
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+}
+
+// GetId returns GetAgentWaitingTaskWeightAgent.Id, and is useful for accessing the field via an interface.
+func (v *GetAgentWaitingTaskWeightAgent) GetId() string { return v.Id }
+
+// GetWaitingTaskWeight returns GetAgentWaitingTaskWeightAgent.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *GetAgentWaitingTaskWeightAgent) GetWaitingTaskWeight() float64 { return v.WaitingTaskWeight }
+
+// GetAgentWaitingTaskWeightResponse is returned by GetAgentWaitingTaskWeight on success.
+type GetAgentWaitingTaskWeightResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *GetAgentWaitingTaskWeightAgent `json:"agent"`
+}
+
+// GetAgent returns GetAgentWaitingTaskWeightResponse.Agent, and is useful for accessing the field via an interface.
+func (v *GetAgentWaitingTaskWeightResponse) GetAgent() *GetAgentWaitingTaskWeightAgent {
+	return v.Agent
+}
 
 // GetAppChatbotAiConfigApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
@@ -136164,6 +137108,108 @@ func (v *TeamWorkItemsTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) __premars
 	return &retval, nil
 }
 
+// TeamWorkerLoadResponse is returned by TeamWorkerLoad on success.
+type TeamWorkerLoadResponse struct {
+	// #6113 (slice 1 of #6106) — one worker's open-task load as the matcher reads it: the load (the sum of its open tasks'
+	// weights), its effective limit (the Agent its open session is bound under, else its own), and each open task's weight
+	// with the reason ("waiting: 2 open children", from hrn:node:hadronmemory.com:specs:cor:agt:050:04), never a child's
+	// title. The load is the one loadWorkerWorkStates gives the matcher, the roster and the lead cadence. Readers: the App's
+	// task audience (hrn:node:hadronmemory.com:specs:cor:agt:050:21, the App's own key as
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:23 allows); anyone else is refused APP_NOT_FOUND, as for an App that does
+	// not exist. A worker outside the App, or retired, is WORKER_NOT_FOUND. Read-only: it never assigns or refuses anything.
+	TeamWorkerLoad *TeamWorkerLoadTeamWorkerLoad `json:"teamWorkerLoad"`
+}
+
+// GetTeamWorkerLoad returns TeamWorkerLoadResponse.TeamWorkerLoad, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadResponse) GetTeamWorkerLoad() *TeamWorkerLoadTeamWorkerLoad {
+	return v.TeamWorkerLoad
+}
+
+// TeamWorkerLoadTeamWorkerLoad includes the requested fields of the GraphQL type TeamWorkerLoad.
+// The GraphQL type's documentation follows.
+//
+// #6113 — one worker's open-task load (see Query.teamWorkerLoad).
+type TeamWorkerLoadTeamWorkerLoad struct {
+	AppId    string `json:"appId"`
+	WorkerId string `json:"workerId"`
+	AsOf     string `json:"asOf"`
+	// The sum of the weights of its open tasks: 1 for each, the Agent's waitingTaskWeight for a waiting one.
+	Load float64 `json:"load"`
+	// How many open tasks it holds, whatever their weight (the session-ending solo rule counts these).
+	OpenTaskCount int `json:"openTaskCount"`
+	// Its effective open-task limit.
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// Its effective waiting-task weight.
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+	// It holds a task that ends its session when it finishes: then it has no room, whatever the load.
+	HoldsSessionEndingTask bool `json:"holdsSessionEndingTask"`
+	// Would the matcher give it another task by the room test: no session-ending task held, and load below the limit.
+	HasRoom bool                                                   `json:"hasRoom"`
+	Tasks   []*TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask `json:"tasks"`
+}
+
+// GetAppId returns TeamWorkerLoadTeamWorkerLoad.AppId, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetAppId() string { return v.AppId }
+
+// GetWorkerId returns TeamWorkerLoadTeamWorkerLoad.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetWorkerId() string { return v.WorkerId }
+
+// GetAsOf returns TeamWorkerLoadTeamWorkerLoad.AsOf, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetAsOf() string { return v.AsOf }
+
+// GetLoad returns TeamWorkerLoadTeamWorkerLoad.Load, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetLoad() float64 { return v.Load }
+
+// GetOpenTaskCount returns TeamWorkerLoadTeamWorkerLoad.OpenTaskCount, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetOpenTaskCount() int { return v.OpenTaskCount }
+
+// GetOpenTaskLimit returns TeamWorkerLoadTeamWorkerLoad.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetWaitingTaskWeight returns TeamWorkerLoadTeamWorkerLoad.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetWaitingTaskWeight() float64 { return v.WaitingTaskWeight }
+
+// GetHoldsSessionEndingTask returns TeamWorkerLoadTeamWorkerLoad.HoldsSessionEndingTask, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetHoldsSessionEndingTask() bool {
+	return v.HoldsSessionEndingTask
+}
+
+// GetHasRoom returns TeamWorkerLoadTeamWorkerLoad.HasRoom, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetHasRoom() bool { return v.HasRoom }
+
+// GetTasks returns TeamWorkerLoadTeamWorkerLoad.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetTasks() []*TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask {
+	return v.Tasks
+}
+
+// TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask includes the requested fields of the GraphQL type TeamWorkerLoadTask.
+// The GraphQL type's documentation follows.
+//
+// #6113 — one open task of a worker, with the weight it counts and why.
+type TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask struct {
+	TaskId string  `json:"taskId"`
+	Handle *string `json:"handle"`
+	Status string  `json:"status"`
+	Weight float64 `json:"weight"`
+	// The hrn:node:hadronmemory.com:specs:cor:agt:050:04 fact the weight used, e.g. waiting: 2 open children. Never a child's title.
+	Reason string `json:"reason"`
+}
+
+// GetTaskId returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.TaskId, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetTaskId() string { return v.TaskId }
+
+// GetHandle returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Handle, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetHandle() *string { return v.Handle }
+
+// GetStatus returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Status, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetStatus() string { return v.Status }
+
+// GetWeight returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Weight, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetWeight() float64 { return v.Weight }
+
+// GetReason returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Reason, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetReason() string { return v.Reason }
+
 // TelegramConnectionResponse is returned by TelegramConnection on success.
 type TelegramConnectionResponse struct {
 	// Fetch one Telegram connection by id (#597). Returns null when the row does
@@ -141271,6 +142317,328 @@ func (v *UpdateAgentWithOpenTaskLimitUpdateAgent) __premarshalJSON() (*__premars
 	retval.Lifecycle = v.Lifecycle
 	retval.ContextCap = v.ContextCap
 	retval.OpenTaskLimit = v.OpenTaskLimit
+	retval.Id = v.AgentFields.Id
+	retval.Urn = v.AgentFields.Urn
+	retval.Name = v.AgentFields.Name
+	retval.Description = v.AgentFields.Description
+	retval.Type = v.AgentFields.Type
+	retval.Visibility = v.AgentFields.Visibility
+	retval.OrganizationId = v.AgentFields.OrganizationId
+	retval.Surfaces = v.AgentFields.Surfaces
+	retval.SystemMemoryId = v.AgentFields.SystemMemoryId
+	retval.TasksIndexRef = v.AgentFields.TasksIndexRef
+	retval.ProcessesIndexRef = v.AgentFields.ProcessesIndexRef
+	retval.ExtendsAgentId = v.AgentFields.ExtendsAgentId
+	retval.BootPromptRef = v.AgentFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.AgentFields.BootPromptTargetDeleted
+	retval.AiProvider = v.AgentFields.AiProvider
+	retval.AiModel = v.AgentFields.AiModel
+	retval.HasAiApiKey = v.AgentFields.HasAiApiKey
+	retval.PersonaRole = v.AgentFields.PersonaRole
+	retval.UsesTasks = v.AgentFields.UsesTasks
+	retval.ResetContextAfterTask = v.AgentFields.ResetContextAfterTask
+	retval.ListedOnMarketplace = v.AgentFields.ListedOnMarketplace
+	retval.RegisterDefaults = v.AgentFields.RegisterDefaults
+	retval.InstallationPolicy = v.AgentFields.InstallationPolicy
+	retval.CreatedAt = v.AgentFields.CreatedAt
+	return &retval, nil
+}
+
+// UpdateAgentWithWaitingTaskWeightResponse is returned by UpdateAgentWithWaitingTaskWeight on success.
+type UpdateAgentWithWaitingTaskWeightResponse struct {
+	// Update an Agent.
+	//
+	// urn renames the slug (org-owned agents only). personaRole is normalized
+	// (explicit null or blank clears, omitted preserves). Worker castings
+	// referencing this agent are unaffected —
+	// the named identity lives on the Worker.
+	//
+	// Accepts the entity's ID or URN.
+	UpdateAgent *UpdateAgentWithWaitingTaskWeightUpdateAgent `json:"updateAgent"`
+}
+
+// GetUpdateAgent returns UpdateAgentWithWaitingTaskWeightResponse.UpdateAgent, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightResponse) GetUpdateAgent() *UpdateAgentWithWaitingTaskWeightUpdateAgent {
+	return v.UpdateAgent
+}
+
+// UpdateAgentWithWaitingTaskWeightUpdateAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type UpdateAgentWithWaitingTaskWeightUpdateAgent struct {
+	AgentFields `json:"-"`
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
+	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
+	ContextCap *int `json:"contextCap"`
+	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
+	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
+	// other. A higher value lets the matcher assign while the worker holds fewer open tasks than this. It bounds the
+	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
+	// to 100. Set by whoever manages the Agent, like usesTasks.
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+	// #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
+	// started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
+	// has room while the sum of its open tasks' weights is below the limit. A decimal from 0.1 to 1 with at most two
+	// places, default 1 (the count rule as it was). Set by whoever manages the Agent, like openTaskLimit.
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+	// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01): the home a chat takes when startChat names neither memoryRef nor scope. Null (the default) keeps the behaviour from before this field existed. Set by whoever manages the Agent (hrn:node:hadronmemory.com:specs:cor:dmo:050:13), like usesTasks.
+	DefaultChatHome *ChatHome `json:"defaultChatHome"`
+}
+
+// GetLifecycle returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Lifecycle, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetLifecycle() AgentLifecycle {
+	return v.Lifecycle
+}
+
+// GetContextCap returns UpdateAgentWithWaitingTaskWeightUpdateAgent.ContextCap, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetContextCap() *int { return v.ContextCap }
+
+// GetOpenTaskLimit returns UpdateAgentWithWaitingTaskWeightUpdateAgent.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns UpdateAgentWithWaitingTaskWeightUpdateAgent.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetMayEditAnyTask() bool {
+	return v.MayEditAnyTask
+}
+
+// GetWaitingTaskWeight returns UpdateAgentWithWaitingTaskWeightUpdateAgent.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetWaitingTaskWeight() float64 {
+	return v.WaitingTaskWeight
+}
+
+// GetDefaultChatHome returns UpdateAgentWithWaitingTaskWeightUpdateAgent.DefaultChatHome, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetDefaultChatHome() *ChatHome {
+	return v.DefaultChatHome
+}
+
+// GetId returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Id, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetId() string { return v.AgentFields.Id }
+
+// GetUrn returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Urn, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetUrn() string { return v.AgentFields.Urn }
+
+// GetName returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Name, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetName() string { return v.AgentFields.Name }
+
+// GetDescription returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Description, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetDescription() *string {
+	return v.AgentFields.Description
+}
+
+// GetType returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Type, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetType() AgentType { return v.AgentFields.Type }
+
+// GetVisibility returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Visibility, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetVisibility() AgentVisibility {
+	return v.AgentFields.Visibility
+}
+
+// GetOrganizationId returns UpdateAgentWithWaitingTaskWeightUpdateAgent.OrganizationId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetOrganizationId() *string {
+	return v.AgentFields.OrganizationId
+}
+
+// GetSurfaces returns UpdateAgentWithWaitingTaskWeightUpdateAgent.Surfaces, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetSurfaces() []string {
+	return v.AgentFields.Surfaces
+}
+
+// GetSystemMemoryId returns UpdateAgentWithWaitingTaskWeightUpdateAgent.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetSystemMemoryId() *string {
+	return v.AgentFields.SystemMemoryId
+}
+
+// GetTasksIndexRef returns UpdateAgentWithWaitingTaskWeightUpdateAgent.TasksIndexRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetTasksIndexRef() *string {
+	return v.AgentFields.TasksIndexRef
+}
+
+// GetProcessesIndexRef returns UpdateAgentWithWaitingTaskWeightUpdateAgent.ProcessesIndexRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetProcessesIndexRef() *string {
+	return v.AgentFields.ProcessesIndexRef
+}
+
+// GetExtendsAgentId returns UpdateAgentWithWaitingTaskWeightUpdateAgent.ExtendsAgentId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetExtendsAgentId() *string {
+	return v.AgentFields.ExtendsAgentId
+}
+
+// GetBootPromptRef returns UpdateAgentWithWaitingTaskWeightUpdateAgent.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetBootPromptRef() *string {
+	return v.AgentFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns UpdateAgentWithWaitingTaskWeightUpdateAgent.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetBootPromptTargetDeleted() *bool {
+	return v.AgentFields.BootPromptTargetDeleted
+}
+
+// GetAiProvider returns UpdateAgentWithWaitingTaskWeightUpdateAgent.AiProvider, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetAiProvider() *string {
+	return v.AgentFields.AiProvider
+}
+
+// GetAiModel returns UpdateAgentWithWaitingTaskWeightUpdateAgent.AiModel, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetAiModel() *string {
+	return v.AgentFields.AiModel
+}
+
+// GetHasAiApiKey returns UpdateAgentWithWaitingTaskWeightUpdateAgent.HasAiApiKey, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetHasAiApiKey() bool {
+	return v.AgentFields.HasAiApiKey
+}
+
+// GetPersonaRole returns UpdateAgentWithWaitingTaskWeightUpdateAgent.PersonaRole, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetPersonaRole() *string {
+	return v.AgentFields.PersonaRole
+}
+
+// GetUsesTasks returns UpdateAgentWithWaitingTaskWeightUpdateAgent.UsesTasks, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetUsesTasks() bool {
+	return v.AgentFields.UsesTasks
+}
+
+// GetResetContextAfterTask returns UpdateAgentWithWaitingTaskWeightUpdateAgent.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetResetContextAfterTask() bool {
+	return v.AgentFields.ResetContextAfterTask
+}
+
+// GetListedOnMarketplace returns UpdateAgentWithWaitingTaskWeightUpdateAgent.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetListedOnMarketplace() bool {
+	return v.AgentFields.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns UpdateAgentWithWaitingTaskWeightUpdateAgent.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetRegisterDefaults() *AgentFieldsRegisterDefaults {
+	return v.AgentFields.RegisterDefaults
+}
+
+// GetInstallationPolicy returns UpdateAgentWithWaitingTaskWeightUpdateAgent.InstallationPolicy, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetInstallationPolicy() *AgentFieldsInstallationPolicy {
+	return v.AgentFields.InstallationPolicy
+}
+
+// GetCreatedAt returns UpdateAgentWithWaitingTaskWeightUpdateAgent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) GetCreatedAt() string {
+	return v.AgentFields.CreatedAt
+}
+
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*UpdateAgentWithWaitingTaskWeightUpdateAgent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.UpdateAgentWithWaitingTaskWeightUpdateAgent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalUpdateAgentWithWaitingTaskWeightUpdateAgent struct {
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+
+	ContextCap *int `json:"contextCap"`
+
+	OpenTaskLimit int `json:"openTaskLimit"`
+
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+
+	DefaultChatHome *ChatHome `json:"defaultChatHome"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Description *string `json:"description"`
+
+	Type AgentType `json:"type"`
+
+	Visibility AgentVisibility `json:"visibility"`
+
+	OrganizationId *string `json:"organizationId"`
+
+	Surfaces []string `json:"surfaces"`
+
+	SystemMemoryId *string `json:"systemMemoryId"`
+
+	TasksIndexRef *string `json:"tasksIndexRef"`
+
+	ProcessesIndexRef *string `json:"processesIndexRef"`
+
+	ExtendsAgentId *string `json:"extendsAgentId"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	AiProvider *string `json:"aiProvider"`
+
+	AiModel *string `json:"aiModel"`
+
+	HasAiApiKey bool `json:"hasAiApiKey"`
+
+	PersonaRole *string `json:"personaRole"`
+
+	UsesTasks bool `json:"usesTasks"`
+
+	ResetContextAfterTask bool `json:"resetContextAfterTask"`
+
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+
+	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
+
+	CreatedAt string `json:"createdAt"`
+}
+
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) __premarshalJSON() (*__premarshalUpdateAgentWithWaitingTaskWeightUpdateAgent, error) {
+	var retval __premarshalUpdateAgentWithWaitingTaskWeightUpdateAgent
+
+	retval.Lifecycle = v.Lifecycle
+	retval.ContextCap = v.ContextCap
+	retval.OpenTaskLimit = v.OpenTaskLimit
+	retval.MayEditAnyTask = v.MayEditAnyTask
+	retval.WaitingTaskWeight = v.WaitingTaskWeight
+	retval.DefaultChatHome = v.DefaultChatHome
 	retval.Id = v.AgentFields.Id
 	retval.Urn = v.AgentFields.Urn
 	retval.Name = v.AgentFields.Name
@@ -154293,6 +155661,22 @@ func (v *__AgentTaskGetNoEndConditionsInput) GetClonesLimit() int { return v.Clo
 // GetClonesOffset returns __AgentTaskGetNoEndConditionsInput.ClonesOffset, and is useful for accessing the field via an interface.
 func (v *__AgentTaskGetNoEndConditionsInput) GetClonesOffset() int { return v.ClonesOffset }
 
+// __AgentTaskGetNoWaitingInput is used internally by genqlient
+type __AgentTaskGetNoWaitingInput struct {
+	Id           string `json:"id"`
+	ClonesLimit  int    `json:"clonesLimit"`
+	ClonesOffset int    `json:"clonesOffset"`
+}
+
+// GetId returns __AgentTaskGetNoWaitingInput.Id, and is useful for accessing the field via an interface.
+func (v *__AgentTaskGetNoWaitingInput) GetId() string { return v.Id }
+
+// GetClonesLimit returns __AgentTaskGetNoWaitingInput.ClonesLimit, and is useful for accessing the field via an interface.
+func (v *__AgentTaskGetNoWaitingInput) GetClonesLimit() int { return v.ClonesLimit }
+
+// GetClonesOffset returns __AgentTaskGetNoWaitingInput.ClonesOffset, and is useful for accessing the field via an interface.
+func (v *__AgentTaskGetNoWaitingInput) GetClonesOffset() int { return v.ClonesOffset }
+
 // __AgentTaskHandBackInput is used internally by genqlient
 type __AgentTaskHandBackInput struct {
 	TaskRef string                  `json:"taskRef"`
@@ -158161,6 +159545,88 @@ func (v *__CreateAgentWithOpenTaskLimitInput) GetContextCap() *gqltypes.ContextC
 // GetOpenTaskLimit returns __CreateAgentWithOpenTaskLimitInput.OpenTaskLimit, and is useful for accessing the field via an interface.
 func (v *__CreateAgentWithOpenTaskLimitInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
 
+// __CreateAgentWithWaitingTaskWeightInput is used internally by genqlient
+type __CreateAgentWithWaitingTaskWeightInput struct {
+	Name                  string                    `json:"name"`
+	Slug                  *string                   `json:"slug,omitempty"`
+	Lifecycle             *AgentLifecycle           `json:"lifecycle,omitempty"`
+	OrgRef                *string                   `json:"orgRef,omitempty"`
+	Description           *string                   `json:"description,omitempty"`
+	AgentType             *AgentType                `json:"agentType,omitempty"`
+	Visibility            *AgentVisibility          `json:"visibility,omitempty"`
+	SystemMemoryRef       *string                   `json:"systemMemoryRef,omitempty"`
+	Surfaces              []string                  `json:"surfaces,omitempty"`
+	PersonaRole           *string                   `json:"personaRole,omitempty"`
+	MemberRoles           []string                  `json:"memberRoles,omitempty"`
+	UsesTasks             *bool                     `json:"usesTasks,omitempty"`
+	ResetContextAfterTask *bool                     `json:"resetContextAfterTask,omitempty"`
+	ContextCap            *gqltypes.ContextCapInput `json:"contextCap,omitempty"`
+	OpenTaskLimit         *int                      `json:"openTaskLimit,omitempty"`
+	MayEditAnyTask        *bool                     `json:"mayEditAnyTask,omitempty"`
+	WaitingTaskWeight     *float64                  `json:"waitingTaskWeight,omitempty"`
+}
+
+// GetName returns __CreateAgentWithWaitingTaskWeightInput.Name, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetName() string { return v.Name }
+
+// GetSlug returns __CreateAgentWithWaitingTaskWeightInput.Slug, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetSlug() *string { return v.Slug }
+
+// GetLifecycle returns __CreateAgentWithWaitingTaskWeightInput.Lifecycle, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetLifecycle() *AgentLifecycle { return v.Lifecycle }
+
+// GetOrgRef returns __CreateAgentWithWaitingTaskWeightInput.OrgRef, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetOrgRef() *string { return v.OrgRef }
+
+// GetDescription returns __CreateAgentWithWaitingTaskWeightInput.Description, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetDescription() *string { return v.Description }
+
+// GetAgentType returns __CreateAgentWithWaitingTaskWeightInput.AgentType, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetAgentType() *AgentType { return v.AgentType }
+
+// GetVisibility returns __CreateAgentWithWaitingTaskWeightInput.Visibility, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetVisibility() *AgentVisibility {
+	return v.Visibility
+}
+
+// GetSystemMemoryRef returns __CreateAgentWithWaitingTaskWeightInput.SystemMemoryRef, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetSystemMemoryRef() *string {
+	return v.SystemMemoryRef
+}
+
+// GetSurfaces returns __CreateAgentWithWaitingTaskWeightInput.Surfaces, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetSurfaces() []string { return v.Surfaces }
+
+// GetPersonaRole returns __CreateAgentWithWaitingTaskWeightInput.PersonaRole, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetPersonaRole() *string { return v.PersonaRole }
+
+// GetMemberRoles returns __CreateAgentWithWaitingTaskWeightInput.MemberRoles, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetMemberRoles() []string { return v.MemberRoles }
+
+// GetUsesTasks returns __CreateAgentWithWaitingTaskWeightInput.UsesTasks, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetUsesTasks() *bool { return v.UsesTasks }
+
+// GetResetContextAfterTask returns __CreateAgentWithWaitingTaskWeightInput.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetResetContextAfterTask() *bool {
+	return v.ResetContextAfterTask
+}
+
+// GetContextCap returns __CreateAgentWithWaitingTaskWeightInput.ContextCap, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetContextCap() *gqltypes.ContextCapInput {
+	return v.ContextCap
+}
+
+// GetOpenTaskLimit returns __CreateAgentWithWaitingTaskWeightInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns __CreateAgentWithWaitingTaskWeightInput.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetMayEditAnyTask() *bool { return v.MayEditAnyTask }
+
+// GetWaitingTaskWeight returns __CreateAgentWithWaitingTaskWeightInput.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWaitingTaskWeightInput) GetWaitingTaskWeight() *float64 {
+	return v.WaitingTaskWeight
+}
+
 // __CreateAiServiceConfigInput is used internally by genqlient
 type __CreateAiServiceConfigInput struct {
 	Name      string            `json:"name"`
@@ -160922,6 +162388,14 @@ type __GetAgentOpenTaskLimitInput struct {
 
 // GetRef returns __GetAgentOpenTaskLimitInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetAgentOpenTaskLimitInput) GetRef() string { return v.Ref }
+
+// __GetAgentWaitingTaskWeightInput is used internally by genqlient
+type __GetAgentWaitingTaskWeightInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetAgentWaitingTaskWeightInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetAgentWaitingTaskWeightInput) GetRef() string { return v.Ref }
 
 // __GetAppChatbotAiConfigInput is used internally by genqlient
 type __GetAppChatbotAiConfigInput struct {
@@ -167545,6 +169019,18 @@ func (v *__TeamWorkItemsLegacyInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __TeamWorkItemsLegacyInput.Offset, and is useful for accessing the field via an interface.
 func (v *__TeamWorkItemsLegacyInput) GetOffset() *int { return v.Offset }
 
+// __TeamWorkerLoadInput is used internally by genqlient
+type __TeamWorkerLoadInput struct {
+	AppRef    string `json:"appRef"`
+	WorkerRef string `json:"workerRef"`
+}
+
+// GetAppRef returns __TeamWorkerLoadInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkerLoadInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamWorkerLoadInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkerLoadInput) GetWorkerRef() string { return v.WorkerRef }
+
 // __TelegramConnectionInput is used internally by genqlient
 type __TelegramConnectionInput struct {
 	Ref string `json:"ref"`
@@ -168192,6 +169678,106 @@ func (v *__UpdateAgentWithOpenTaskLimitInput) GetContextCap() *gqltypes.ContextC
 
 // GetOpenTaskLimit returns __UpdateAgentWithOpenTaskLimitInput.OpenTaskLimit, and is useful for accessing the field via an interface.
 func (v *__UpdateAgentWithOpenTaskLimitInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// __UpdateAgentWithWaitingTaskWeightInput is used internally by genqlient
+type __UpdateAgentWithWaitingTaskWeightInput struct {
+	Ref                   string                          `json:"ref"`
+	Lifecycle             *AgentLifecycle                 `json:"lifecycle,omitempty"`
+	Name                  *string                         `json:"name,omitempty"`
+	Description           *string                         `json:"description,omitempty"`
+	AgentType             *AgentType                      `json:"agentType,omitempty"`
+	Visibility            *AgentVisibility                `json:"visibility,omitempty"`
+	SystemMemoryRef       *string                         `json:"systemMemoryRef,omitempty"`
+	Surfaces              []string                        `json:"surfaces,omitempty"`
+	Urn                   *string                         `json:"urn,omitempty"`
+	PersonaRole           *string                         `json:"personaRole,omitempty"`
+	UsesTasks             *bool                           `json:"usesTasks,omitempty"`
+	ResetContextAfterTask *bool                           `json:"resetContextAfterTask,omitempty"`
+	MemberRoles           []string                        `json:"memberRoles,omitempty"`
+	ListedOnMarketplace   *bool                           `json:"listedOnMarketplace,omitempty"`
+	RegisterDefaults      *gqltypes.RegisterDefaultsInput `json:"registerDefaults,omitempty"`
+	ContextCap            *gqltypes.ContextCapInput       `json:"contextCap,omitempty"`
+	OpenTaskLimit         *int                            `json:"openTaskLimit,omitempty"`
+	MayEditAnyTask        *bool                           `json:"mayEditAnyTask,omitempty"`
+	WaitingTaskWeight     *float64                        `json:"waitingTaskWeight,omitempty"`
+	DefaultChatHome       *gqltypes.ChatHomeInput         `json:"defaultChatHome,omitempty"`
+}
+
+// GetRef returns __UpdateAgentWithWaitingTaskWeightInput.Ref, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetRef() string { return v.Ref }
+
+// GetLifecycle returns __UpdateAgentWithWaitingTaskWeightInput.Lifecycle, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetLifecycle() *AgentLifecycle { return v.Lifecycle }
+
+// GetName returns __UpdateAgentWithWaitingTaskWeightInput.Name, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetName() *string { return v.Name }
+
+// GetDescription returns __UpdateAgentWithWaitingTaskWeightInput.Description, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetDescription() *string { return v.Description }
+
+// GetAgentType returns __UpdateAgentWithWaitingTaskWeightInput.AgentType, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetAgentType() *AgentType { return v.AgentType }
+
+// GetVisibility returns __UpdateAgentWithWaitingTaskWeightInput.Visibility, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetVisibility() *AgentVisibility {
+	return v.Visibility
+}
+
+// GetSystemMemoryRef returns __UpdateAgentWithWaitingTaskWeightInput.SystemMemoryRef, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetSystemMemoryRef() *string {
+	return v.SystemMemoryRef
+}
+
+// GetSurfaces returns __UpdateAgentWithWaitingTaskWeightInput.Surfaces, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetSurfaces() []string { return v.Surfaces }
+
+// GetUrn returns __UpdateAgentWithWaitingTaskWeightInput.Urn, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetUrn() *string { return v.Urn }
+
+// GetPersonaRole returns __UpdateAgentWithWaitingTaskWeightInput.PersonaRole, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetPersonaRole() *string { return v.PersonaRole }
+
+// GetUsesTasks returns __UpdateAgentWithWaitingTaskWeightInput.UsesTasks, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetUsesTasks() *bool { return v.UsesTasks }
+
+// GetResetContextAfterTask returns __UpdateAgentWithWaitingTaskWeightInput.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetResetContextAfterTask() *bool {
+	return v.ResetContextAfterTask
+}
+
+// GetMemberRoles returns __UpdateAgentWithWaitingTaskWeightInput.MemberRoles, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetMemberRoles() []string { return v.MemberRoles }
+
+// GetListedOnMarketplace returns __UpdateAgentWithWaitingTaskWeightInput.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetListedOnMarketplace() *bool {
+	return v.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns __UpdateAgentWithWaitingTaskWeightInput.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetRegisterDefaults() *gqltypes.RegisterDefaultsInput {
+	return v.RegisterDefaults
+}
+
+// GetContextCap returns __UpdateAgentWithWaitingTaskWeightInput.ContextCap, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetContextCap() *gqltypes.ContextCapInput {
+	return v.ContextCap
+}
+
+// GetOpenTaskLimit returns __UpdateAgentWithWaitingTaskWeightInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns __UpdateAgentWithWaitingTaskWeightInput.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetMayEditAnyTask() *bool { return v.MayEditAnyTask }
+
+// GetWaitingTaskWeight returns __UpdateAgentWithWaitingTaskWeightInput.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetWaitingTaskWeight() *float64 {
+	return v.WaitingTaskWeight
+}
+
+// GetDefaultChatHome returns __UpdateAgentWithWaitingTaskWeightInput.DefaultChatHome, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWaitingTaskWeightInput) GetDefaultChatHome() *gqltypes.ChatHomeInput {
+	return v.DefaultChatHome
+}
 
 // __UpdateAiServiceConfigInput is used internally by genqlient
 type __UpdateAiServiceConfigInput struct {
@@ -173984,6 +175570,8 @@ query AgentTaskGet ($id: ID!, $clonesLimit: Int!, $clonesOffset: Int!) {
 		... AgentTaskFields
 		finishWithChild
 		endConditions
+		waitingReason
+		waitingUntil
 		clonedFrom {
 			... AgentTaskDependencyFields
 		}
@@ -174111,6 +175699,8 @@ fragment AgentTaskPartyFields on AgentTaskParty {
 
 // cli#3612: endConditions (hadron-server#5971) rides here beside finishWithChild,
 // not in the shared fragment, so only `get` needs a server that has it.
+// cli#4030: waitingReason/waitingUntil (hadron-server#6207, cor:agt:050:15) ride here too;
+// AgentTaskGetNoWaiting below keeps the rest on a server that lacks only those two.
 func AgentTaskGet(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -174450,6 +176040,167 @@ func AgentTaskGetNoEndConditions(
 	}
 
 	data_ = &AgentTaskGetNoEndConditionsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTaskGetNoWaiting.
+const AgentTaskGetNoWaiting_Operation = `
+query AgentTaskGetNoWaiting ($id: ID!, $clonesLimit: Int!, $clonesOffset: Int!) {
+	agentTask(ref: $id) {
+		... AgentTaskFields
+		finishWithChild
+		endConditions
+		clonedFrom {
+			... AgentTaskDependencyFields
+		}
+		clones(limit: $clonesLimit, offset: $clonesOffset) {
+			total
+			hasMore
+			items {
+				... AgentTaskDependencyFields
+			}
+		}
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+func AgentTaskGetNoWaiting(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+	clonesLimit int,
+	clonesOffset int,
+) (data_ *AgentTaskGetNoWaitingResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskGetNoWaiting",
+		Query:  AgentTaskGetNoWaiting_Operation,
+		Variables: &__AgentTaskGetNoWaitingInput{
+			Id:           id,
+			ClonesLimit:  clonesLimit,
+			ClonesOffset: clonesOffset,
+		},
+	}
+
+	data_ = &AgentTaskGetNoWaitingResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -188217,6 +189968,107 @@ func CreateAgentWithOpenTaskLimit(
 	return data_, err_
 }
 
+// The mutation executed by CreateAgentWithWaitingTaskWeight.
+const CreateAgentWithWaitingTaskWeight_Operation = `
+mutation CreateAgentWithWaitingTaskWeight ($name: String!, $slug: String, $lifecycle: AgentLifecycle, $orgRef: ID, $description: String, $agentType: AgentType, $visibility: AgentVisibility, $systemMemoryRef: ID, $surfaces: [String!], $personaRole: String, $memberRoles: [String!], $usesTasks: Boolean, $resetContextAfterTask: Boolean, $contextCap: Int, $openTaskLimit: Int, $mayEditAnyTask: Boolean, $waitingTaskWeight: Float) {
+	createAgent(contextCap: $contextCap, openTaskLimit: $openTaskLimit, mayEditAnyTask: $mayEditAnyTask, waitingTaskWeight: $waitingTaskWeight, name: $name, slug: $slug, lifecycle: $lifecycle, orgRef: $orgRef, description: $description, type: $agentType, visibility: $visibility, systemMemoryRef: $systemMemoryRef, surfaces: $surfaces, personaRole: $personaRole, memberRoles: $memberRoles, usesTasks: $usesTasks, resetContextAfterTask: $resetContextAfterTask) {
+		... AgentFields
+		lifecycle
+		contextCap
+		openTaskLimit
+		mayEditAnyTask
+		waitingTaskWeight
+	}
+}
+fragment AgentFields on Agent {
+	id
+	urn
+	name
+	description
+	type
+	visibility
+	organizationId
+	surfaces
+	systemMemoryId
+	tasksIndexRef
+	processesIndexRef
+	extendsAgentId
+	bootPromptRef
+	bootPromptTargetDeleted
+	aiProvider
+	aiModel
+	hasAiApiKey
+	personaRole
+	usesTasks
+	resetContextAfterTask
+	listedOnMarketplace
+	registerDefaults {
+		mentionOnly
+	}
+	installationPolicy {
+		memberRoles
+	}
+	createdAt
+}
+`
+
+func CreateAgentWithWaitingTaskWeight(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	name string,
+	slug *string,
+	lifecycle *AgentLifecycle,
+	orgRef *string,
+	description *string,
+	agentType *AgentType,
+	visibility *AgentVisibility,
+	systemMemoryRef *string,
+	surfaces []string,
+	personaRole *string,
+	memberRoles []string,
+	usesTasks *bool,
+	resetContextAfterTask *bool,
+	contextCap *gqltypes.ContextCapInput,
+	openTaskLimit *int,
+	mayEditAnyTask *bool,
+	waitingTaskWeight *float64,
+) (data_ *CreateAgentWithWaitingTaskWeightResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CreateAgentWithWaitingTaskWeight",
+		Query:  CreateAgentWithWaitingTaskWeight_Operation,
+		Variables: &__CreateAgentWithWaitingTaskWeightInput{
+			Name:                  name,
+			Slug:                  slug,
+			Lifecycle:             lifecycle,
+			OrgRef:                orgRef,
+			Description:           description,
+			AgentType:             agentType,
+			Visibility:            visibility,
+			SystemMemoryRef:       systemMemoryRef,
+			Surfaces:              surfaces,
+			PersonaRole:           personaRole,
+			MemberRoles:           memberRoles,
+			UsesTasks:             usesTasks,
+			ResetContextAfterTask: resetContextAfterTask,
+			ContextCap:            contextCap,
+			OpenTaskLimit:         openTaskLimit,
+			MayEditAnyTask:        mayEditAnyTask,
+			WaitingTaskWeight:     waitingTaskWeight,
+		},
+	}
+
+	data_ = &CreateAgentWithWaitingTaskWeightResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by CreateAiServiceConfig.
 const CreateAiServiceConfig_Operation = `
 mutation CreateAiServiceConfig ($name: String!, $provider: String!, $model: String!, $ownerId: ID!, $ownerType: AiConfigOwnerType!, $apiKey: String, $enabled: Boolean, $params: JSON) {
@@ -195637,6 +197489,43 @@ func GetAgentOpenTaskLimit(
 	}
 
 	data_ = &GetAgentOpenTaskLimitResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetAgentWaitingTaskWeight.
+const GetAgentWaitingTaskWeight_Operation = `
+query GetAgentWaitingTaskWeight ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		waitingTaskWeight
+	}
+}
+`
+
+// agent get's read of the weight: its own document, like GetAgentOpenTaskLimit, so a
+// server without the field rejects only this one and get still answers.
+func GetAgentWaitingTaskWeight(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetAgentWaitingTaskWeightResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetAgentWaitingTaskWeight",
+		Query:  GetAgentWaitingTaskWeight_Operation,
+		Variables: &__GetAgentWaitingTaskWeightInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetAgentWaitingTaskWeightResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -222499,6 +224388,59 @@ func TeamWorkItemsLegacy(
 	return data_, err_
 }
 
+// The query executed by TeamWorkerLoad.
+const TeamWorkerLoad_Operation = `
+query TeamWorkerLoad ($appRef: ID!, $workerRef: ID!) {
+	teamWorkerLoad(appRef: $appRef, workerRef: $workerRef) {
+		appId
+		workerId
+		asOf
+		load
+		openTaskCount
+		openTaskLimit
+		waitingTaskWeight
+		holdsSessionEndingTask
+		hasRoom
+		tasks {
+			taskId
+			handle
+			status
+			weight
+			reason
+		}
+	}
+}
+`
+
+// #3894 (hadron-server#6500, #6113): one worker's open-task load, as the matcher reads it.
+// Its own document, so a server without teamWorkerLoad rejects only this command.
+func TeamWorkerLoad(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+) (data_ *TeamWorkerLoadResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamWorkerLoad",
+		Query:  TeamWorkerLoad_Operation,
+		Variables: &__TeamWorkerLoadInput{
+			AppRef:    appRef,
+			WorkerRef: workerRef,
+		},
+	}
+
+	data_ = &TeamWorkerLoadResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by TelegramConnection.
 const TelegramConnection_Operation = `
 query TelegramConnection ($ref: ID!) {
@@ -224099,6 +226041,114 @@ func UpdateAgentWithOpenTaskLimit(
 	}
 
 	data_ = &UpdateAgentWithOpenTaskLimitResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by UpdateAgentWithWaitingTaskWeight.
+const UpdateAgentWithWaitingTaskWeight_Operation = `
+mutation UpdateAgentWithWaitingTaskWeight ($ref: ID!, $lifecycle: AgentLifecycle, $name: String, $description: String, $agentType: AgentType, $visibility: AgentVisibility, $systemMemoryRef: ID, $surfaces: [String!], $urn: String, $personaRole: String, $usesTasks: Boolean, $resetContextAfterTask: Boolean, $memberRoles: [String!], $listedOnMarketplace: Boolean, $registerDefaults: RegisterDefaultsInput, $contextCap: Int, $openTaskLimit: Int, $mayEditAnyTask: Boolean, $waitingTaskWeight: Float, $defaultChatHome: ChatHome) {
+	updateAgent(contextCap: $contextCap, openTaskLimit: $openTaskLimit, mayEditAnyTask: $mayEditAnyTask, waitingTaskWeight: $waitingTaskWeight, defaultChatHome: $defaultChatHome, ref: $ref, lifecycle: $lifecycle, name: $name, description: $description, type: $agentType, visibility: $visibility, systemMemoryRef: $systemMemoryRef, surfaces: $surfaces, urn: $urn, personaRole: $personaRole, usesTasks: $usesTasks, resetContextAfterTask: $resetContextAfterTask, memberRoles: $memberRoles, listedOnMarketplace: $listedOnMarketplace, registerDefaults: $registerDefaults) {
+		... AgentFields
+		lifecycle
+		contextCap
+		openTaskLimit
+		mayEditAnyTask
+		waitingTaskWeight
+		defaultChatHome
+	}
+}
+fragment AgentFields on Agent {
+	id
+	urn
+	name
+	description
+	type
+	visibility
+	organizationId
+	surfaces
+	systemMemoryId
+	tasksIndexRef
+	processesIndexRef
+	extendsAgentId
+	bootPromptRef
+	bootPromptTargetDeleted
+	aiProvider
+	aiModel
+	hasAiApiKey
+	personaRole
+	usesTasks
+	resetContextAfterTask
+	listedOnMarketplace
+	registerDefaults {
+		mentionOnly
+	}
+	installationPolicy {
+		memberRoles
+	}
+	createdAt
+}
+`
+
+func UpdateAgentWithWaitingTaskWeight(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	lifecycle *AgentLifecycle,
+	name *string,
+	description *string,
+	agentType *AgentType,
+	visibility *AgentVisibility,
+	systemMemoryRef *string,
+	surfaces []string,
+	urn *string,
+	personaRole *string,
+	usesTasks *bool,
+	resetContextAfterTask *bool,
+	memberRoles []string,
+	listedOnMarketplace *bool,
+	registerDefaults *gqltypes.RegisterDefaultsInput,
+	contextCap *gqltypes.ContextCapInput,
+	openTaskLimit *int,
+	mayEditAnyTask *bool,
+	waitingTaskWeight *float64,
+	defaultChatHome *gqltypes.ChatHomeInput,
+) (data_ *UpdateAgentWithWaitingTaskWeightResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UpdateAgentWithWaitingTaskWeight",
+		Query:  UpdateAgentWithWaitingTaskWeight_Operation,
+		Variables: &__UpdateAgentWithWaitingTaskWeightInput{
+			Ref:                   ref,
+			Lifecycle:             lifecycle,
+			Name:                  name,
+			Description:           description,
+			AgentType:             agentType,
+			Visibility:            visibility,
+			SystemMemoryRef:       systemMemoryRef,
+			Surfaces:              surfaces,
+			Urn:                   urn,
+			PersonaRole:           personaRole,
+			UsesTasks:             usesTasks,
+			ResetContextAfterTask: resetContextAfterTask,
+			MemberRoles:           memberRoles,
+			ListedOnMarketplace:   listedOnMarketplace,
+			RegisterDefaults:      registerDefaults,
+			ContextCap:            contextCap,
+			OpenTaskLimit:         openTaskLimit,
+			MayEditAnyTask:        mayEditAnyTask,
+			WaitingTaskWeight:     waitingTaskWeight,
+			DefaultChatHome:       defaultChatHome,
+		},
+	}
+
+	data_ = &UpdateAgentWithWaitingTaskWeightResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

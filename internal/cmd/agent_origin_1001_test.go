@@ -57,6 +57,11 @@ func TestAgentOrigin1001(t *testing.T) {
 						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","openTaskLimit":1}}}`))
 						return
 					}
+					if req.OperationName == "GetAgentWaitingTaskWeight" {
+						w.Header().Set("Content-Type", "application/json")
+						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","waitingTaskWeight":1}}}`))
+						return
+					}
 					if req.OperationName == "GetAgentMayEditAnyTask" {
 						w.Header().Set("Content-Type", "application/json")
 						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","mayEditAnyTask":false}}}`))

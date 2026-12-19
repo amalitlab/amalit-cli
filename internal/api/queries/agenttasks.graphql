@@ -251,7 +251,21 @@ mutation AgentTaskReady($taskId: ID!) {
 
 # cli#3612: endConditions (hadron-server#5971) rides here beside finishWithChild,
 # not in the shared fragment, so only `get` needs a server that has it.
+# cli#4030: waitingReason/waitingUntil (hadron-server#6207, cor:agt:050:15) ride here too;
+# AgentTaskGetNoWaiting below keeps the rest on a server that lacks only those two.
 query AgentTaskGet($id: ID!, $clonesLimit: Int!, $clonesOffset: Int!) {
+  agentTask(ref: $id) {
+    ...AgentTaskFields
+    finishWithChild
+    endConditions
+    waitingReason
+    waitingUntil
+    clonedFrom { ...AgentTaskDependencyFields }
+    clones(limit: $clonesLimit, offset: $clonesOffset) { total hasMore items { ...AgentTaskDependencyFields } }
+  }
+}
+
+query AgentTaskGetNoWaiting($id: ID!, $clonesLimit: Int!, $clonesOffset: Int!) {
   agentTask(ref: $id) {
     ...AgentTaskFields
     finishWithChild

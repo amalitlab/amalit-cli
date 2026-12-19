@@ -306,7 +306,7 @@ section between the markers.
 | `agent boot-prompt` |  |  | y | #1053 | 3a8227996036 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent clone` |  |  | n | #1053 | 53337c3a4880 |  | unread |  |
 | `agent compile` |  |  | y | #1053 | 9a086d37c252 |  | unread |  |
-| `agent create` |  |  | y | #1053 | 6daef292798b |  | unread |  |
+| `agent create` |  |  | y | #1053 | 281b16d71146 |  | unread |  |
 | `agent get` |  |  | y | #1053 | fdd7b290c3e9 |  | unread |  |
 | `agent import` |  |  | n | #1053 | ce691bda5d1c |  | unread |  |
 | `agent import publish` |  |  | y | #1053 | 93383b6831c5 |  | unread |  |
@@ -356,7 +356,7 @@ section between the markers.
 | `agent ticker-templates delete` |  |  | y | #1053 | 0938870a8a8a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates list` | ls |  | y | #1053 | 0c82ff91a8d6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates update` |  |  | y | #1053 | ed86ff11c6f1 |  | unread |  |
-| `agent update` |  |  | y | #1053 | a30c3daa0a22 |  | unread |  |
+| `agent update` |  |  | y | #1053 | b91c85da821e |  | unread |  |
 | `ai-config` | ai-configs |  | n | #1053 | 16ae7f1b35ba | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
 | `ai-config create` |  |  | y | #1053 | 8fef28f24308 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | 62c8a7e71acd | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
@@ -666,7 +666,7 @@ section between the markers.
 | `team task finding-dispositions` |  |  | y | #1054 | 8e91a82d7e31 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task findings` |  |  | y | #1054 | b02f00a436b2 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7007106334) |
 | `team task finish` |  |  | y | #1054 | 6668e5311b6e |  | unread |  |
-| `team task get` |  |  | y | #1054 | 9a8d4015e434 |  | unread |  |
+| `team task get` |  |  | y | #1054 | 2029a39600c1 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 2163e36a00e2 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task link-defect` |  |  | y | #1054 | 7d518e13ecb3 |  | unread |  |
 | `team task list` | ls |  | y | #1054 | da6948c024a1 |  | unread |  |
@@ -678,7 +678,7 @@ section between the markers.
 | `team task release` |  |  | y | #1054 | 0e864f911a32 |  | unread |  |
 | `team task remove-blocker` |  |  | y | #1054 | 73bba181ce9a | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task set-priority` |  |  | y | #1054 | 7a3e870f0e8d | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task set-waiting` |  |  | y | #1054 | fbbc35578879 |  | unread |  |
+| `team task set-waiting` |  |  | y | #1054 | 0554b0f9b061 |  | unread |  |
 | `team task start` |  |  | y | #1054 | b26b3aad3771 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task tree` |  |  | y | #1054 | 296302a78a51 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task update` |  |  | y | #1054 | 23623f581e0b |  | unread |  |
@@ -707,7 +707,7 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | 1ca78180bc95 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 8199079aa340 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | 97c6b0ce7ac0 |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | b457f7b496f7 |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 68a870872248 |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | c61351175ff3 |  | unread |  |
 | `team worker cast` |  |  | y | #1054 | 208b08e93304 |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 834af5c654bf |  | unread |  |
@@ -717,6 +717,7 @@ section between the markers.
 | `team worker held` |  |  | y | #1054 | cd2ade92ecb8 |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | 91b665ba0db5 |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | dc812313efc9 |  | unread |  |
+| `team worker load` |  |  | y | #1054 | 55c32748ad6d |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | e8ff3171755d |  | unread |  |
 | `team worker release` |  |  | y | #1054 | 565404b8fcba |  | unread |  |
 | `team worker rename` |  |  | y | #1054 | bb9c28acc9b6 |  | unread |  |

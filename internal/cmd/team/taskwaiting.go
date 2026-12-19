@@ -49,8 +49,8 @@ the end time and who may: the assignee, or whoever may assign the task
 (TASK_NOT_OWNER, exit 8, for anyone else). A task not yet started is refused
 (exit 5).
 
---json is the task with waitingReason, waitingUntil and warnings. Other task
-commands do not show the mark. Needs a server that has the waiting mark; an
+--json is the task with waitingReason, waitingUntil and warnings. ` + "`task get`" + `
+shows the mark too; ` + "`task list`" + ` does not. Needs a server that has the waiting mark; an
 older one refuses it (exit 2).`,
 		Example: `  amalit team task set-waiting AT0.7 --reason "merge freeze"
   amalit team task set-waiting AT0.7 --reason "merge freeze" --until 2026-12-17T09:00:00Z`,
