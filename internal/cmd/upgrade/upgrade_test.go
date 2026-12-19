@@ -91,7 +91,7 @@ func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
 		want, not    []string
 	}{
 		{"homebrew", MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"),
-			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "If brew tap lists hadron-memory/hadron-cli", "brew tap amalitlab/hadron-cli && brew trust --cask amalitlab/hadron-cli/hadron && brew uninstall --cask hadron", "brew untap hadron-memory/hadron-cli", "brew install --cask amalitlab/hadron-cli/hadron", "leave that step out"},
+			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "If brew tap lists hadron-memory/hadron-cli", "First: brew uninstall --cask hadron && brew untap hadron-memory/hadron-cli && brew tap amalitlab/hadron-cli .", "except on Homebrew older than 5.1.15", "Then: brew install --cask amalitlab/hadron-cli/hadron"},
 			[]string{gocmd, curl, "brew trust --cask hadron-memory"}},
 		{"go install", MethodGoInstall, goEnv, []string{gocmd, "cannot tell whether it is current"}, []string{brew, curl}},
 		{"release archive", MethodReleaseArchive, fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "0.67.0"),
@@ -582,5 +582,28 @@ func TestReleaseLocationsNameTheAmalitlabRepo(t *testing.T) {
 		if got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
+	}
+}
+
+// Moving a pre-rename tap: the old cask is uninstalled and the old tap removed
+// before any brew tap, because brew tap auto-updates every installed tap and
+// uninstall evaluates the installed tap's current cask file.
+func TestOldTapIsRemovedBeforeAnyTap(t *testing.T) {
+	opt := steps(MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"), nil, "")
+	var move string
+	for _, n := range opt.Notes {
+		if strings.Contains(n, "brew untap hadron-memory/hadron-cli") {
+			move = n
+		}
+	}
+	if move == "" {
+		t.Fatalf("no move note in %q", opt.Notes)
+	}
+	un, untap, tap := strings.Index(move, "brew uninstall --cask hadron"), strings.Index(move, "brew untap hadron-memory/hadron-cli"), strings.Index(move, "brew tap amalitlab/hadron-cli")
+	if un < 0 || untap < 0 || tap < 0 || un >= untap || untap >= tap {
+		t.Errorf("want uninstall, untap, then tap; got %q", move)
+	}
+	if strings.Contains(move, "&& brew trust") {
+		t.Errorf("brew trust must not be chained (old Homebrew has none): %q", move)
 	}
 }

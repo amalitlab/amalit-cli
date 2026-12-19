@@ -384,7 +384,7 @@ func steps(method string, env Env, latest *string, exe string) optionDTO {
 		opt.Commands = append(opt.Commands, "brew upgrade --cask hadron")
 		opt.Notes = append(opt.Notes,
 			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask,
-			"If brew tap lists "+brewTapOld+" (added before the org was renamed to amalitlab), move to the new tap once instead of upgrading: brew tap "+brewTap+" && brew trust --cask "+brewTapCask+" && brew uninstall --cask hadron && brew untap "+brewTapOld+" && brew install --cask "+brewTapCask+" (Homebrew older than 5.1.15 has no brew trust: leave that step out)")
+			"If brew tap lists "+brewTapOld+" (added before the org was renamed to amalitlab), move to the new tap once instead of upgrading. First: brew uninstall --cask hadron && brew untap "+brewTapOld+" && brew tap "+brewTap+" . Then, except on Homebrew older than 5.1.15, which has no brew trust: brew trust --cask "+brewTapCask+" . Then: brew install --cask "+brewTapCask)
 	case MethodGoInstall:
 		opt.Commands = append(opt.Commands, "go install "+goModule+"@latest")
 		opt.Notes = append(opt.Notes,
