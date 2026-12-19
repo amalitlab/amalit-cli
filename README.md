@@ -40,21 +40,22 @@ brew install --cask hadron
 
 The GitHub org was renamed from `hadron-memory` to `amalitlab` on 2026-12-19,
 and the tap moved with it. If `brew tap` lists `hadron-memory/hadron-cli`, move
-to the new tap once:
+to the new tap once, with the commands below. On Homebrew older than 5.1.15,
+which has no `brew trust`, leave out the `brew trust` line.
 
 ```sh
 brew uninstall --cask hadron
 brew untap hadron-memory/hadron-cli
 brew tap amalitlab/hadron-cli
-brew trust --cask amalitlab/hadron-cli/hadron    # leave out on Homebrew older than 5.1.15
+brew trust --cask amalitlab/hadron-cli/hadron
 brew install --cask amalitlab/hadron-cli/hadron
 ```
 
-Run them one at a time, in this order. If one fails, nothing but the `hadron`
-binary is lost: fix the cause and go on from that command. The old tap is
-removed before `brew tap` because `brew tap` first updates every tap you have,
-and `brew uninstall` reads the cask from the tap it was installed from: with
-the old tap gone first, neither reads from the old location again.
+Run them one at a time, in this order. If one fails, fix the cause and go on
+from that command. The uninstall comes first because it reads the cask from
+the old tap, so that tap must still be there. The old tap is then removed
+before `brew tap`, because `brew tap` first updates every tap you have, and
+the old one would be read again.
 
 Your configuration and sign-in are kept: they live in your home directory, not
 in the cask.
@@ -81,7 +82,7 @@ checksums in it. Download `checksums.txt` and `checksums.txt.sigstore.json`
 cosign verify-blob \
   --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/(amalitlab/hadron-cli/\.github/workflows/release\.yml@refs/tags/v|hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v(0\.|1\.[0-5]\.))' \
+  --certificate-identity-regexp '^https://github.com/(amalitlab/hadron-cli/\.github/workflows/release\.yml@refs/tags/v|hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v(0\.|1\.[0-4]\.|1\.5\.0$))' \
   checksums.txt
 
 # 2. Only once that prints "Verified OK", check your archive against it.
@@ -108,11 +109,6 @@ Suggested commands: suggested commands are POSIX shell syntax; on Windows run th
 ```sh
 go install github.com/amalitlab/hadron-cli/cmd/hadron@latest
 ```
-
-The module path moved with the org rename. Releases before the rename declare
-`github.com/hadron-memory/hadron-cli`, so the `amalitlab` path resolves only
-from the first release cut after it; until then, `go install` fails with
-"module declares its path as …".
 
 (`go install` builds without the version stamp — `hadron version` reports `dev`.)
 
