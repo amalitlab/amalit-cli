@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 // hadron-cli#2201 C10: when a short-lived worker's worker.end finds no agent,

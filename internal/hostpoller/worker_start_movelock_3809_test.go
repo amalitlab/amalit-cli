@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 // moveTarget makes the start's worktree a real tree with a .git directory, so

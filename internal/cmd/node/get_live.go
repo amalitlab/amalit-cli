@@ -7,9 +7,9 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#4091: a single-node `node get` reads the revision and its stamps in the

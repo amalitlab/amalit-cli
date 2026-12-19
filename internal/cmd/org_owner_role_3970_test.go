@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3970: the four org doors that cor:dmo:040:03 / :04 govern report the

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // #2441: the local empty --run-id refusal must not advertise a 1-200 bound the

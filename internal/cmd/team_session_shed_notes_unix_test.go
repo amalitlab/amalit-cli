@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // A FIFO and a device are refused (not hung on, not read), with the usage

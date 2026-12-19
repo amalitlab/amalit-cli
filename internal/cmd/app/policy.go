@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // maxPolicyFileBytes bounds --policy-file: an App policy is a short allow-list.

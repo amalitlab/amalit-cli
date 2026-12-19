@@ -30,7 +30,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api"
 )
 
 const (

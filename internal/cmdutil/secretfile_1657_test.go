@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // ReadSecretFile (#1657) shares readPassphraseFile's rule and wording: refuse a

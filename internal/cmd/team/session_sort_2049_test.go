@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // sortFixture2049 covers every branch of the comparator with one expected order:

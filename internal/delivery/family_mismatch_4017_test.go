@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // cli#4017: a terminal whose known family differs from the config's tui was

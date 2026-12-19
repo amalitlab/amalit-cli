@@ -7,9 +7,9 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	urn "github.com/hadron-memory/urn-lib-go"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // InstallRef accepts only the provider's id-or-fully-qualified-URN forms.

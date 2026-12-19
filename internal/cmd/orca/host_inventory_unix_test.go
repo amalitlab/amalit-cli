@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 func TestHostPlan1635ActualGitAndBindingReads(t *testing.T) {

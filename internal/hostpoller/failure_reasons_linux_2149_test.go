@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 func TestSetupFailureBeforeOrcaRuns2149(t *testing.T) {

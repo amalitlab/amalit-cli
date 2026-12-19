@@ -5,7 +5,7 @@ import (
 	"encoding/base64"
 	"regexp"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // OperationKeyHeader supplies a memory data key for one App operation

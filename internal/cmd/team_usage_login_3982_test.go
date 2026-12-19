@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // hadron-cli#3982 over hadron-server#6688: the account-login cap's refusal in

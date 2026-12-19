@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/spec"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/cmd/spec"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 const specMem = "micromentor.org::platform-specs"

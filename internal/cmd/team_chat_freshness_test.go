@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
 )
 
 // Existing read fixtures model a consistent independent baseline. Dedicated

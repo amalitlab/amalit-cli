@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // Row is the entire public report. No screen, draft, argv or process path is

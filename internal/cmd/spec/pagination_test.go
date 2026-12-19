@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api"
 )
 
 // fakeServer holds n loc-shaped nodes and serves offset/limit windows the way

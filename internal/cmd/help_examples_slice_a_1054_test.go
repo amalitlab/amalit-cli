@@ -3,7 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,9 +19,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#1054 slice A (team host, team router, team ticker): every example in the

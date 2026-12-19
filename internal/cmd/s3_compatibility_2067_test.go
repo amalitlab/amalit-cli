@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 func TestS3LegacyOperationCompatibility2067(t *testing.T) {

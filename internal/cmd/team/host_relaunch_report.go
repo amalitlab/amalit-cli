@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 // ReportRelaunch reports the action taken about a proven-dark observation.

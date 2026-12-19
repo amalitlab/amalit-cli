@@ -6,9 +6,9 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // cleanupRelaunchTerminals runs only after a successful C5 launch, under its

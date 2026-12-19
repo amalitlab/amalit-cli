@@ -17,13 +17,13 @@ import (
 	urnlib "github.com/hadron-memory/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/nodedoc"
-	"github.com/hadron-memory/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/nodedoc"
+	"github.com/amalitlab/hadron-cli/internal/skilldoc"
 )
 
 // Short aliases for genqlient's nested generated names.

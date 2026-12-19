@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // ---- cli#1094, cli#3267: `agent tasks list --phrase` (hadron-server#2421, #5284) ----------

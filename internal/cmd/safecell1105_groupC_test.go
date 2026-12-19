@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
+	"github.com/amalitlab/hadron-cli/internal/config"
 )
 
 // cli#1105 group C: connection, billing, asset and the app agent roster

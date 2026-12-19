@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 const stallWindow = 10 * time.Minute

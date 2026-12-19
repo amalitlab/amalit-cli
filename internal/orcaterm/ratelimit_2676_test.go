@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // cli#2676: a usage-limit screen is its own locked state with the reset time

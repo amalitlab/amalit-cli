@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // --- wake fakes and helpers (cli#906 row 1) --------------------------------

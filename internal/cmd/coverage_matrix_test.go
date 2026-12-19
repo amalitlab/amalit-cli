@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/coveragematrix"
+	"github.com/amalitlab/hadron-cli/internal/coveragematrix"
 )
 
 // danglingMatrixEntries names every `command` and `flag` line of the coverage

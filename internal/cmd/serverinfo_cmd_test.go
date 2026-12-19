@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const serverInfoJSON = `{"data":{"serverInfo":{"version":"0.10.0","baseUrl":"https://srv.example"}}}`

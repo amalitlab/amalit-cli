@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
-	"github.com/hadron-memory/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/testplatform"
 )
 
 // cli#3822: a delivery line that `team push` erases and that does not reach the

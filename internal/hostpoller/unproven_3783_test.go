@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 // missing3783 is a readiness error that names its missing proof, as the

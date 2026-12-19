@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // cli#1398: the help of `orca`, `orca terminal` and `orca terminal status`

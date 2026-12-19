@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
 )
 
 // TestAgenticUsageDocumentsEveryCommand keeps the embedded agentic-usage.md — the

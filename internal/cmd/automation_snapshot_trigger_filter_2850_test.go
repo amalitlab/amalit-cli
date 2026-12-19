@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#2850: the review P3s on cli#2775. The server's rule is that triggerId

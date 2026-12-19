@@ -12,11 +12,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	authpkg "github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	authpkg "github.com/amalitlab/hadron-cli/internal/auth"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // A supplied credential does not let the client infer the server's answer.

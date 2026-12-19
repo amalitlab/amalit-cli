@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // hadron-cli#3335: `app attachable-memories` reads Query.attachableMemories and

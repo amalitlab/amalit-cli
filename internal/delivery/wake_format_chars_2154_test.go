@@ -3,7 +3,7 @@ package delivery
 import (
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // hadron-cli#2154: the typed wake line folded controls and whitespace but passed

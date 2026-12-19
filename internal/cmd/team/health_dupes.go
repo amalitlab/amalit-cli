@@ -23,14 +23,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/orca"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/healthfix"
-	"github.com/hadron-memory/hadron-cli/internal/hostkey"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/cmd/orca"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/healthfix"
+	"github.com/amalitlab/hadron-cli/internal/hostkey"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // dupeFix, dupeAlert and dupeSkip are the receipt rows the fix phase adds.

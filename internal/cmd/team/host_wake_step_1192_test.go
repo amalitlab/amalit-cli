@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // #1192: one poller step end to end, with a non-empty due wake. The wake

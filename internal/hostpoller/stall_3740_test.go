@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 type fakeStallSource struct {

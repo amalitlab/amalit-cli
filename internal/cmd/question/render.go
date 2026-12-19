@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // Human renderings. Every server-supplied string goes through SafeCell /

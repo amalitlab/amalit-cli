@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#1999: polish follow-ups to #1996. Selected behavior (gate, Xavier): the

@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/output"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 var clock = time.Date(2026, 10, 29, 16, 31, 40, 0, time.UTC)

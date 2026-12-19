@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
 )
 
 // TokenSource says where the active token came from.

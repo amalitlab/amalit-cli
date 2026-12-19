@@ -27,8 +27,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/output"
-	"github.com/hadron-memory/hadron-cli/pkg/intakecontract"
+	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/pkg/intakecontract"
 )
 
 // ContractVersion is the one contract version this CLI speaks. An adapter that

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
 )
 
 // TestRunLsSortDurationIsSent_3099 pins that --sort duration is accepted and

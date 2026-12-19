@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3613 (cor:agt:080:20, hadron-server#5899/#5987): a worker ending its OWN

@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
+	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
 )
 
 // AcceptInvitationResponse is returned by AcceptInvitation on success.

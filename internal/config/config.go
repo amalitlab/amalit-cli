@@ -11,7 +11,7 @@ import (
 	toml "github.com/pelletier/go-toml/v2"
 	"github.com/spf13/viper"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // DefaultServer is the hosted Hadron platform's API server (the

@@ -14,8 +14,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/coveragematrix"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/coveragematrix"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#1071: `automation ls|approval|approve|decline`. The guards that matter are

@@ -37,7 +37,7 @@ mutation CreateAgentWithOpenTaskLimit(
   # cap (create); a number sets; an explicit null clears. The variable is bound to
   # gqltypes.ContextCapInput, whose MarshalJSON emits the null; omitempty drops only
   # the nil pointer. Never default it.
-  # @genqlient(omitempty: true, bind: "*github.com/hadron-memory/hadron-cli/internal/api/gqltypes.ContextCapInput")
+  # @genqlient(omitempty: true, bind: "*github.com/amalitlab/hadron-cli/internal/api/gqltypes.ContextCapInput")
   $contextCap: Int
   # #3564 (hadron-server#5769): omitted preserves (update) or means 1 (create); a
   # number is sent as given, 0 included (the server refuses what is outside 1..100).
@@ -114,7 +114,7 @@ mutation UpdateAgentWithOpenTaskLimit(
   # cap (create); a number sets; an explicit null clears. The variable is bound to
   # gqltypes.ContextCapInput, whose MarshalJSON emits the null; omitempty drops only
   # the nil pointer. Never default it.
-  # @genqlient(omitempty: true, bind: "*github.com/hadron-memory/hadron-cli/internal/api/gqltypes.ContextCapInput")
+  # @genqlient(omitempty: true, bind: "*github.com/amalitlab/hadron-cli/internal/api/gqltypes.ContextCapInput")
   $contextCap: Int
   # #3564 (hadron-server#5769): omitted preserves (update) or means 1 (create); a
   # number is sent as given, 0 included (the server refuses what is outside 1..100).

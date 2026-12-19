@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
 )
 
 // hadron-cli#3341 item 7: the exit helper of cli#3299 is given the CLI's rendered recovery prompt as a file, so a

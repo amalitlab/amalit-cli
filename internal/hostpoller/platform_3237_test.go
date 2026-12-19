@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
 )
 
 // hadron-cli#3237 (C3 of hadron-server#5209) at the poller: a host that runs from the platform builds its

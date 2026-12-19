@@ -23,7 +23,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/auth"
+	"github.com/amalitlab/hadron-cli/internal/cmd/auth"
 )
 
 // passkeyServer serves /capabilities with capsStatus/capsBody and answers

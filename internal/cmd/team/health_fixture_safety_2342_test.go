@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
 )
 
 // Item 1: the inserted list must not re-point the armed recheck variant. On

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
 )
 
 // cli#3179: the started-projects line follows cor:agt:150 R4 and Ruling B

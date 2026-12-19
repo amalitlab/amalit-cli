@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 const app1338 = `{"id":"a1","urn":"hrn:app:acme.com:team","name":"Team","appType":"TEAM","description":null}`

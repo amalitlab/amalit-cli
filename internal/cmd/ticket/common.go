@@ -5,7 +5,7 @@
 package ticket
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // supportedMintActions is what `ticket mint` can grant. The server itself

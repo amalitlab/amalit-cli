@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
-	tp "github.com/hadron-memory/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/output"
+	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
 )
 
 // cli#1390: `hadron orca terminal context reset`, the one command in the

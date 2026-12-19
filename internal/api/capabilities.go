@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/hadron-cli/internal/urlsec"
 )
 
 // capabilitiesNow is the clock the cache ages by (injectable for tests).

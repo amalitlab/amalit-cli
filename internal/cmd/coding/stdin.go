@@ -1,6 +1,6 @@
 package coding
 
-import "github.com/hadron-memory/hadron-cli/internal/cmdutil"
+import "github.com/amalitlab/hadron-cli/internal/cmdutil"
 
 // refuseContentStdin refuses `--content -` from an interactive terminal for
 // the check-authoring commands (#648). A check or preflight body is a

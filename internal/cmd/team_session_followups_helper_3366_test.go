@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/hadron-cli/internal/cmd/team"
 )
 
 // hadron-cli#3366 E3 and E7: a failed prompt-file write names its cause on stderr, and the exit helper is then given

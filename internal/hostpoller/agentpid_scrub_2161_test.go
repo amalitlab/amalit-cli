@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 // Rook's §10 P2 on #2167: a poller that itself runs inside an Orca agent's

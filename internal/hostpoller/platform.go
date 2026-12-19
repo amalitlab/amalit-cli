@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/hadron-cli/internal/hostfacts"
 )
 
 // A host that runs from the platform (hadron-cli#3237, C3 of hadron-server#5209: `host run` with no --config).

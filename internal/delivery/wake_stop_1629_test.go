@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // hadron-cli#1629 (consumer half of hadron-server#2169, cor:agt:090:04):

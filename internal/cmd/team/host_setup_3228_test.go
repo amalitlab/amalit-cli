@@ -1,7 +1,7 @@
 package team
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 	"strings"
 	"testing"
 )

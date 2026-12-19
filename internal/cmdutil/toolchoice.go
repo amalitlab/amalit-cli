@@ -1,8 +1,8 @@
 package cmdutil
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // ToolChoiceName is the server's tool-choice decision as it came back. The CLI

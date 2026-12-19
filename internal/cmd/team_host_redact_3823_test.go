@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
 )
 
 const secretUser3823 = "TOKEN3823secret"

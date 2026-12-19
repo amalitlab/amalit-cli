@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const transferPreview = `{"data":{"transferMemoryOwnership":{"memoryId":"m1","oldUrn":"hrn:mem:alice:notes","newUrn":"hrn:mem:acme.com:notes","fromOwner":"alice-id","toOwner":"org-id","currentClass":"personal","targetClass":"knowledge","dependents":[{"kind":"nodes","count":3,"handling":"CARRY"}],"blockers":[],"canApply":true,"applied":false}}}`

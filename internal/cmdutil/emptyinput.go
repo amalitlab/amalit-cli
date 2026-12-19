@@ -1,7 +1,7 @@
 package cmdutil
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // RefuseEmptyFileInput is the one guard for a text flag that read a file (or

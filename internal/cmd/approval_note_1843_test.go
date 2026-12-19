@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 const approvalNotePrefix1843 = "note: approving as you (the signed-in person)"

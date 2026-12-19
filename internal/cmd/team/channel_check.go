@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 )
 
 // Explicit DTO for the server's team-channel checking result. A nil result

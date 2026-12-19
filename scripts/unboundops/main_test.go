@@ -8,7 +8,7 @@ import (
 
 	gql "github.com/vektah/gqlparser/v2/ast"
 
-	"github.com/hadron-memory/hadron-cli/internal/coveragematrix"
+	"github.com/amalitlab/hadron-cli/internal/coveragematrix"
 )
 
 const schemaFixture = `

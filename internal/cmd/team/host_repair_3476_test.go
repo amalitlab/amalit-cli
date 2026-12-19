@@ -3,7 +3,7 @@ package team
 import (
 	"context"
 	"encoding/json"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
 	"strings"
 	"testing"
 )

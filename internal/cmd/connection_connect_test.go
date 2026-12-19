@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/connection"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/cmd/connection"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const (

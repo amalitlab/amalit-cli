@@ -18,8 +18,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/auth"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/cmd/auth"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // The fixture's host is NOT the --server host (a 127.0.0.1 httptest server):

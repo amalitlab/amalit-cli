@@ -3,9 +3,9 @@ package orca
 import (
 	"context"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	tp "github.com/hadron-memory/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
 )
 
 // ReadWorkerInput reads the prompt box of the one terminal the worker (an id) has on this host, exactly as

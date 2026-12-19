@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 func TestMultiWorkerCensusRetryKeepsAttemptAuthority2159(t *testing.T) {

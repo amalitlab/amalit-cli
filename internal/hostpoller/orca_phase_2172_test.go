@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
 )
 
 // cli#2172 (C5, from #2168/#2149): the phase a launch failure is observed in

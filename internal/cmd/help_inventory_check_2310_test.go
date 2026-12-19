@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/helpinventory"
+	"github.com/amalitlab/hadron-cli/internal/helpinventory"
 	"os"
 	"os/exec"
 	"path/filepath"

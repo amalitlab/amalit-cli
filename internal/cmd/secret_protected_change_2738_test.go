@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#2738 (hadron-server#3999 S4, cor:sec:070:02): a change of a protected

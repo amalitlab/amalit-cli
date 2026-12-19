@@ -11,8 +11,8 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // SecretOption tunes ReadSecretInput for a caller with its own constraints.

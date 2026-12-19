@@ -11,12 +11,12 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
-	tp "github.com/hadron-memory/hadron-cli/internal/terminalprobe"
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/output"
+	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 	"github.com/spf13/cobra"
 )
 

@@ -3,7 +3,7 @@ package team
 import (
 	"context"
 	"errors"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 	"io"
 	"strings"
 	"testing"

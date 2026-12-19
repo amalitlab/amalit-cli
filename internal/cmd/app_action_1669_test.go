@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 func runAction1669(t *testing.T, response string, args ...string) (string, int, json.RawMessage, error) {

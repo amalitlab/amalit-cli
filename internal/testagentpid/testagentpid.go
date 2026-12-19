@@ -13,7 +13,7 @@ package testagentpid
 import (
 	"os"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 // SandboxedEnv marks a test process whose HADRON_AGENT_PID is no longer the

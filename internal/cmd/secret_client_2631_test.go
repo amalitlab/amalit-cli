@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#2631 slice 1: `secret client issue` and `secret client ls`. Fake HTTP only.

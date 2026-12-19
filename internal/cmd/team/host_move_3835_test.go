@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 func TestHostMoveRefusesWhileAnotherHostHoldsTheWorker3835(t *testing.T) {

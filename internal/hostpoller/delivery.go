@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 // BatchSource reads this host's due batches with the host key.

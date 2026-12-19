@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/hadron-cli/internal/testagentpid"
 )
 
 // cli#3299: the pid path wins. An agent that exported its own pid is ended by the signal as before, and the

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
+	"github.com/amalitlab/hadron-cli/internal/config"
 )
 
 // hadron-cli#3299: on the exit-now branch of `team session reset-context` (the checkpoint and the relaunch stamp

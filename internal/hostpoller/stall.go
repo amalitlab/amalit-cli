@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/hadron-cli/internal/delivery"
 )
 
 // StallSource reads, with the host key, what a stall check needs from the

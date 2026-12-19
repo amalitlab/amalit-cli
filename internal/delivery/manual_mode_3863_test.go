@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 func manualScreen3863(t *testing.T, name string) *orcaterm.Screen {

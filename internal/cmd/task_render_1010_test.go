@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 const renderNodeRef1010 = "hrn:node:acme.com:kb:tasks:brief"

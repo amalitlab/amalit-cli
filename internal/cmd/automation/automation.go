@@ -10,7 +10,7 @@ package automation
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/hadron-cli/internal/cmdutil"
 )
 
 // NewCmdAutomation builds the `automation` command group.

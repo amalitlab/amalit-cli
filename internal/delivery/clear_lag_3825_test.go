@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // cli#3825: Orca accepting the backspaces is not the composer having applied

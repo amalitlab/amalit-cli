@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // cli#3769: two more notice shapes Claude Code draws under the composer box

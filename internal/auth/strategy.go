@@ -7,7 +7,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/hadron-cli/internal/output"
 )
 
 // Token is the credential a login flow produces. Hadron v1 issues

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // hadron-cli#3903: what the health sweep makes of the tab a really stopped

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // A refusal whose cleanup also failed keeps both the server code (for the

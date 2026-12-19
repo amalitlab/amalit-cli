@@ -29,7 +29,7 @@ import (
 
 	urnlib "github.com/hadron-memory/urn-lib-go"
 
-	"github.com/hadron-memory/hadron-cli/internal/nodedoc"
+	"github.com/amalitlab/hadron-cli/internal/nodedoc"
 )
 
 // Host limits for a Claude Code skill, per the skill spec (verified against the

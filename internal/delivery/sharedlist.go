@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // SharedList is a Terminals whose List is shared by every delivery within a

@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
 )
 
 // codexCapture3881 is a live Codex 0.174.0 screen (internal/orcaterm/testdata).

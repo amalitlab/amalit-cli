@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // cli#3013 (follow-up to #3006; cor:dmo:050:12, cor:api:240:02): `hadron coding pr withdraw --instruction

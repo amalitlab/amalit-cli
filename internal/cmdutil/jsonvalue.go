@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/hadron-cli/internal/exitcode"
 )
 
 // MaxJSONValueFileBytes bounds what `@file` reads for a properties-style JSON

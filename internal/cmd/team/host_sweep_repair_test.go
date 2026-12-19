@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/hadron-cli/internal/hostpoller"
 )
 
 func TestRecoverySweepUsesHostKeyAndRemovesSession2056(t *testing.T) {

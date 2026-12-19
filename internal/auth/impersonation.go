@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/hadron-cli/internal/auth/store"
 )
 
 // ImpersonationHostKey derives the store key an active impersonation token is

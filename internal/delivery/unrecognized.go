@@ -17,8 +17,8 @@ import (
 
 	"github.com/gofrs/flock"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
 )
 
 // UnrecognizedFile is the record's name under <state>/delivery.
