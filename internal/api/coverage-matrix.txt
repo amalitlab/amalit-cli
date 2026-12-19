@@ -28,7 +28,7 @@
 # says gap, the CLI does not cover the platform.
 
 [Query] 267: 233 command, 10 gap, 24 excluded
-accountLogins  gap #3982
+accountLogins  command team usage login ls
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
 action  command team grant action
@@ -523,7 +523,7 @@ rejectAgentTask  gap #3670
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
 releaseWorker  command team worker release
-removeAccountLogin  gap #3982
+removeAccountLogin  command team usage login rm
 removeAgentFromApp  excluded deprecated: @deprecated: Use uninstallAgentFromApp (spec 023-app-shape US1).
 removeAgentImport  command agent import rm
 removeAgentTaskBlocker  command team task add-blocker
