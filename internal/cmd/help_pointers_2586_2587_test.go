@@ -15,11 +15,11 @@ func TestGrantAndPolicyHelpPointToTheirSources2586(t *testing.T) {
 		page string
 		want []string
 	}{
-		{"grant", []string{"hadron team grant actions", "hadron team grant list", "hadron auth grants"}},
-		{"grant create", []string{"hadron team grant actions"}},
-		{"grant list", []string{"hadron team grant list", "hadron auth grants"}},
-		{"team grant", []string{"hadron grant list", "hadron auth grants"}},
-		{"team grant list", []string{"hadron grant list", "hadron auth grants"}},
+		{"grant", []string{"amalit team grant actions", "amalit team grant list", "amalit auth grants"}},
+		{"grant create", []string{"amalit team grant actions"}},
+		{"grant list", []string{"amalit team grant list", "amalit auth grants"}},
+		{"team grant", []string{"amalit grant list", "amalit auth grants"}},
+		{"team grant list", []string{"amalit grant list", "amalit auth grants"}},
 		{"policy", []string{docs}},
 		{"policy explain", []string{docs}},
 		{"policy set", []string{docs}},

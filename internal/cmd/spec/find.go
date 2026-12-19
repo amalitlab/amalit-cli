@@ -36,13 +36,13 @@ keyword search is FTS-ranked and stemmed, not substring. Regex characters
 count: "msg:010" matches as written, but to find a literal "." or "(" escape
 it ("v1\.2").
 
-Without -m, the search covers the memory chosen by ` + "`hadron spec use`" + ` (noted
+Without -m, the search covers the memory chosen by ` + "`amalit spec use`" + ` (noted
 on stderr) and, when none is chosen, every memory you can read, except public
 memories you have no tie to; naming such a memory with -m still searches it.
 
 Results are filtered to spec nodes.`,
-		Example: `  hadron spec find "win back users who never engaged" -m hrn:mem:micromentor.org:platform-specs
-  hadron spec find "msg:010" -m hrn:mem:micromentor.org:platform-specs --match-exactly`,
+		Example: `  amalit spec find "win back users who never engaged" -m hrn:mem:micromentor.org:platform-specs
+  amalit spec find "msg:010" -m hrn:mem:micromentor.org:platform-specs --match-exactly`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			query := args[0]
@@ -54,7 +54,7 @@ Results are filtered to spec nodes.`,
 				return err
 			}
 
-			// Honor the spec default (hadron spec use / active memory) even when
+			// Honor the spec default (amalit spec use / active memory) even when
 			// -m is omitted, so a bare `find` searches the configured corpus
 			// instead of every accessible memory. Nothing configured ⇒ unscoped.
 			var memURN string

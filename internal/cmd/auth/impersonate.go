@@ -25,7 +25,7 @@ type impersonateResult struct {
 	ExpiresAt string `json:"expiresAt,omitempty"`
 }
 
-// newCmdImpersonate implements `hadron auth impersonate` — start or stop a
+// newCmdImpersonate implements `amalit auth impersonate` — start or stop a
 // read-only admin impersonation session (support/diagnostics). The returned
 // short-TTL token is filed under a host-derived impersonation key and
 // preferred by Factory.Token(), so every subsequent command runs read-only as
@@ -41,8 +41,8 @@ func newCmdImpersonate(f *cmdutil.Factory) *cobra.Command {
 organization you administer (ADMIN/OWNER), for support and diagnostics: you
 see Hadron as they do, within that one org.
 
-  Start:  hadron auth impersonate <user> --org <org> [--reason <text>]
-  Stop:   hadron auth impersonate --stop        (no user, no --org)
+  Start:  amalit auth impersonate <user> --org <org> [--reason <text>]
+  Stop:   amalit auth impersonate --stop        (no user, no --org)
 
 <user> is a user id, handle, @handle or email; it must match exactly one user.
 --org (required to start) is the org's id or URN, and the user must be a member.
@@ -55,12 +55,12 @@ While it runs, every command on this server uses the impersonation session
 instead of your own login: reads show the target's view, and any write is
 refused. The session ends after an hour by default (the server can set 1 minute
 to 24 hours; the start message prints the expiry) or when you run --stop,
-and your own login is then used again; it is never changed. hadron auth whoami
+and your own login is then used again; it is never changed. amalit auth whoami
 shows "IMPERSONATED (read-only)" while one is active. Unset HADRON_TOKEN first: it would
 override the session, so starting one while it is set is refused.`,
-		Example: `  hadron auth impersonate alice@acme.com --org hrn:org:acme.com --reason "ticket 4521"
-  hadron auth whoami
-  hadron auth impersonate --stop`,
+		Example: `  amalit auth impersonate alice@acme.com --org hrn:org:acme.com --reason "ticket 4521"
+  amalit auth whoami
+  amalit auth impersonate --stop`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if stop {
 				return cobra.NoArgs(cmd, args)
@@ -104,7 +104,7 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	}
 	if authpkg.ResolveImpersonationToken(f.TokenStore(), server) != "" {
 		return exitcode.Newf(exitcode.Usage,
-			"already impersonating — run `hadron auth impersonate --stop` first")
+			"already impersonating — run `amalit auth impersonate --stop` first")
 	}
 
 	client, err := f.GraphQLClient()
@@ -167,7 +167,7 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	dto.Org = orgLabel
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 		_, err := fmt.Fprintf(w,
-			"Impersonating %s in %s (read-only). Expires %s.\nRun `hadron auth impersonate --stop` to end.\n",
+			"Impersonating %s in %s (read-only). Expires %s.\nRun `amalit auth impersonate --stop` to end.\n",
 			targetLabel, orgLabel, dto.ExpiresAt)
 		return err
 	})

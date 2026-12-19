@@ -13,7 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#231 (registry writes): `hadron ha create|update|rm`. The access token is
+// cli#231 (registry writes): `amalit ha create|update|rm`. The access token is
 // write-only: it is read from stdin or a file, never argv, and must not appear
 // in any output, success or failure. Each command sends exactly one write.
 
@@ -23,7 +23,7 @@ const (
 	haUpdated231 = `{"data":{"updateHomeAssistantInstance":` + haInstanceJSON + `}}`
 )
 
-// runHAWrite drives `hadron ha <args>` with stdin set to in.
+// runHAWrite drives `amalit ha <args>` with stdin set to in.
 func runHAWrite(t *testing.T, srv *httptest.Server, in string, args ...string) keyRun {
 	t.Helper()
 	f, out := testFactory(t)
@@ -233,7 +233,7 @@ func TestHaWriteLostResponseIsOutcomeUnknownAndNotRetried(t *testing.T) {
 			if exitCodeFor(r.err) != exitcode.Unavailable {
 				t.Fatalf("want Unavailable, got %v", r.err)
 			}
-			if !strings.Contains(r.err.Error(), "outcome unknown") || !strings.Contains(r.err.Error(), "hadron ha ") {
+			if !strings.Contains(r.err.Error(), "outcome unknown") || !strings.Contains(r.err.Error(), "amalit ha ") {
 				t.Errorf("must say the outcome is unknown and how to check: %v", r.err)
 			}
 			if posts.Load() != 1 {

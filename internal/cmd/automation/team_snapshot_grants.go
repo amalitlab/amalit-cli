@@ -85,9 +85,9 @@ is retried: if an answer is lost, list grants to check before trying again.
 The returned grant metadata is printed; this does not run the automation. The
 App is the <app-ref> argument: the global --app and the active App do not apply.
 
---trigger-id is the ID column of "hadron schedule list" (with --trigger-kind
-SCHEDULE) or "hadron webhook list" (with --trigger-kind WEBHOOK), run for the
-same App.`, Example: `  hadron automation team-snapshot-grant set acme.com:ops --trigger-kind SCHEDULE --trigger-id <schedule-id> --yes --json`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+--trigger-id is the ID column of "amalit schedule list" (with --trigger-kind
+SCHEDULE) or "amalit webhook list" (with --trigger-kind WEBHOOK), run for the
+same App.`, Example: `  amalit automation team-snapshot-grant set acme.com:ops --trigger-kind SCHEDULE --trigger-id <schedule-id> --yes --json`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		app, err := snapshotAppRef(args[0])
 		if err != nil {
 			return err
@@ -122,7 +122,7 @@ same App.`, Example: `  hadron automation team-snapshot-grant set acme.com:ops -
 		return writeSnapshotGrant(f, d)
 	}}
 	cmd.Flags().StringVar(&kind, "trigger-kind", "", "SCHEDULE or WEBHOOK (required); manual runs have no automation")
-	cmd.Flags().StringVar(&id, "trigger-id", "", "the schedule or webhook ID (required); it is the ID column of hadron schedule list or hadron webhook list")
+	cmd.Flags().StringVar(&id, "trigger-id", "", "the schedule or webhook ID (required); it is the ID column of amalit schedule list or amalit webhook list")
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip confirmation (required non-interactively)")
 	_ = cmd.MarkFlagRequired("trigger-kind")
 	_ = cmd.MarkFlagRequired("trigger-id")
@@ -175,9 +175,9 @@ atomic snapshot: concurrent changes can affect the list. A later-page refusal
 fails the command without printing a partial result.
 JSON is {items,total,hasMore}; empty items is [], and total is the server's
 count, not a count inferred by the CLI. Human output shows grant, App, trigger
-and revocation metadata. No credentials or task content are read.`, Example: `  hadron automation team-snapshot-grant list acme.com:ops --json
-  hadron automation team-snapshot-grant list acme.com:ops --include-revoked --limit 20 --offset 20
-  hadron automation team-snapshot-grant list acme.com:ops --trigger-kind SCHEDULE --trigger-id <schedule-id>`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+and revocation metadata. No credentials or task content are read.`, Example: `  amalit automation team-snapshot-grant list acme.com:ops --json
+  amalit automation team-snapshot-grant list acme.com:ops --include-revoked --limit 20 --offset 20
+  amalit automation team-snapshot-grant list acme.com:ops --trigger-kind SCHEDULE --trigger-id <schedule-id>`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		claim, err := parseActInstruction(cmd, f, instructionRaw)
 		if err != nil {
 			return err
@@ -310,11 +310,11 @@ with explicit revokedAt/revokedBy.
 
 With --instruction (a held worker), the grant is still found by paging the
 target App's history, because the by-id read has no worker arm: --app or the
-active App selected by hadron app use names that App. Confirmation then happens
+active App selected by amalit app use names that App. Confirmation then happens
 BEFORE any request: it names the grant ID and target App, and warns that the
 lookup records one event per page. After consent the entire App history is read,
 then the matching live row is revoked without a second prompt. No matching row
-means no revoke.`, Example: `  hadron automation team-snapshot-grant revoke <grant-id> --yes --json`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+means no revoke.`, Example: `  amalit automation team-snapshot-grant revoke <grant-id> --yes --json`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		claim, err := parseActInstruction(cmd, f, instructionRaw)
 		if err != nil {
 			return err

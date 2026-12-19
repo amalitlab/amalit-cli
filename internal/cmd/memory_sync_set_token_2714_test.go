@@ -37,7 +37,7 @@ func runSetToken2714(t *testing.T, response, token string, asJSON bool) (stdout,
 // after it, and the --json envelope keeps the exit code and the clean server
 // code while its message is empty. A server code that carries the token is
 // dropped on the same tier: no serverCode key, exit code and empty message
-// unchanged. The renderer's own fixed words (the "hadron: " prefix) are a
+// unchanged. The renderer's own fixed words (the "amalit: " prefix) are a
 // stated limit, not the drop path's output (Jerry's design note 4).
 func TestSetToken2714NoEchoTierRendersBare(t *testing.T) {
 	const token = "ed"
@@ -47,7 +47,7 @@ func TestSetToken2714NoEchoTierRendersBare(t *testing.T) {
 	// Human: the message the drop path chose is empty, so stderr is the bare
 	// prefix and nothing else — no token, no fixed refusal, no echo.
 	_, stderr, code := runSetToken2714(t, refused, token, false)
-	if stderr != "hadron: \n" {
+	if stderr != "amalit: \n" {
 		t.Errorf("human stderr = %q, want the bare prefix with an empty message", stderr)
 	}
 	if code != exitcode.Forbidden {
@@ -108,7 +108,7 @@ func TestSetToken2714NoEchoTierRendersBare(t *testing.T) {
 func TestSetToken2714SecondTierRendersOnStderr(t *testing.T) {
 	refused := `{"errors":[{"message":"that value was refused","extensions":{"code":"FORBIDDEN"}}],"data":null}`
 	_, stderr, code := runSetToken2714(t, refused, "refused", false)
-	if stderr != "hadron: input declined\n" {
+	if stderr != "amalit: input declined\n" {
 		t.Errorf("human stderr = %q, want the second fixed refusal after the prefix", stderr)
 	}
 	if strings.Contains(stderr, "refused") {

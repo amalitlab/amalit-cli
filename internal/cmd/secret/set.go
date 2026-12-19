@@ -32,7 +32,7 @@ new version and the old ones are kept. Nothing is checked here: a value over
 the size limit or a secret you may not change come back as the server's refusal.
 On a protected App secret the new value is staged, not stored: the command prints
 the request id and the ceremony URL for the person who must sign, and exits 5
-(see hadron secret change get).
+(see amalit secret change get).
 
 The value comes from a file or stdin, never an argument:
   --value-file -       read stdin (a no-echo prompt on a terminal)
@@ -41,13 +41,13 @@ Trailing newlines are trimmed; an empty value is refused (exit 2).
 
 For a webfetch-auth secret give the value's shape with --type (bearer; basic
 with --username; header with --header-name). To change metadata only, use
-hadron secret update. hadron secret update --value-file is the same operation,
+amalit secret update. amalit secret update --value-file is the same operation,
 kept for existing scripts.
 
-Name it by the id from hadron secret list, or by URN where the server resolves
+Name it by the id from amalit secret list, or by URN where the server resolves
 one. --json gives the secret fields, including currentVersion and protected.`,
-		Example: `  printf '%s' "$NEW_TOKEN" | hadron secret set 01a18cf643247d0fa261f320ec74d878 --value-file -
-  hadron secret set hrn:secret:acme.com:poll-auth --type bearer --value-file @token.txt`,
+		Example: `  printf '%s' "$NEW_TOKEN" | amalit secret set 01a18cf643247d0fa261f320ec74d878 --value-file -
+  amalit secret set hrn:secret:acme.com:poll-auth --type bearer --value-file @token.txt`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed

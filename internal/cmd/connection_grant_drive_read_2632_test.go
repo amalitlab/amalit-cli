@@ -56,7 +56,7 @@ func TestConnectionGrantCreateRefusalListsDriveRead2632(t *testing.T) {
 func TestConnectionGrantCreateHelpDriveReadAndFlow2632(t *testing.T) {
 	help := flatHelp1053S3(t, "connection", "grant", "create")
 	for _, want := range []string{
-		"hadron connection flow <flow-id>",
+		"amalit connection flow <flow-id>",
 		"drive.read",
 		"read files in the connected Drive",
 		"list, search, get, export and download",

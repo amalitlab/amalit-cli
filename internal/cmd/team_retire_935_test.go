@@ -23,9 +23,9 @@ import (
 // terminal, no state directory — and never echoes a --since/--proof value.
 
 const (
-	retiredAttentionMsg  = `hadron team attention is retired (hadron-server#2027). It has no replacement unread or token view. Read your own chat with "hadron team chat read".`
+	retiredAttentionMsg  = `amalit team attention is retired (hadron-server#2027). It has no replacement unread or token view. Read your own chat with "amalit team chat read".`
 	retiredSwitchoverMsg = retiredAttentionMsg + ` No backlog was marked read.`
-	retiredRouterMsg     = `hadron team router is retired (hadron-server#2027): the attention API it polled is being removed. Wakes come from tickers (hadron-server#2138). Nothing was polled or typed.`
+	retiredRouterMsg     = `amalit team router is retired (hadron-server#2027): the attention API it polled is being removed. Wakes come from tickers (hadron-server#2138). Nothing was polled or typed.`
 
 	sinceSentinel = "SINCE-SENTINEL-935"
 	proofSentinel = "PROOF-SENTINEL-935"
@@ -238,7 +238,7 @@ func TestRetiredStubsHelp(t *testing.T) {
 
 // The one-line Short is what a parent's command list shows, so every retired
 // command's row there says it is retired too; an old habit browsing
-// "hadron team --help" sees it before running anything.
+// "amalit team --help" sees it before running anything.
 func TestRetiredStubsListedAsRetired(t *testing.T) {
 	for _, tc := range []struct {
 		parent []string

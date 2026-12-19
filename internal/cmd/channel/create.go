@@ -37,7 +37,7 @@ The Channel can be readable while its host memory metadata is not. In that
 case the memory cell says "not readable"; --json keeps memoryUrn and memoryName
 present as null, and memoryId remains the Channel's own scalar. This is a
 successful Channel result, with no extra memory lookup.`,
-		Example: `  hadron channel create standup -m hrn:mem:acme.com:team-shared --loc chats:standup`,
+		Example: `  amalit channel create standup -m hrn:mem:acme.com:team-shared --loc chats:standup`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Local validation precedes the client, which needs credentials:

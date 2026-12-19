@@ -76,20 +76,20 @@ command exits 2 and points to --with-token or HADRON_TOKEN. Needs server
 so no code is shown.
 
 The browser step must finish within 15 minutes, a limit the CLI sets for
-itself. If it does not, nothing is stored; rerun ` + "`hadron auth login`" + `.
+itself. If it does not, nothing is stored; rerun ` + "`amalit auth login`" + `.
 First-time passkey setup: where the server has you add a first passkey
 (with its second link), that can take longer than 15 minutes; if it
 does, the CLI stops and stores nothing: finish adding the passkey in the
 browser, then rerun
-` + "`hadron auth login`" + `.
+` + "`amalit auth login`" + `.
 
 The browser flow requests the "account" OAuth scope, because the CLI uses
 the server's data API and a key limited to "mcp" is refused there. If the
 server refuses "account" or grants a narrower scope, login fails with exit 1
 rather than storing a key the CLI cannot use; sign in with --with-token instead.
 
-For CI and scripting, mint a personal token once (hadron auth token create),
-then either pipe it to ` + "`hadron auth login --with-token`" + ` (stored like a
+For CI and scripting, mint a personal token once (amalit auth token create),
+then either pipe it to ` + "`amalit auth login --with-token`" + ` (stored like a
 browser login) or set the HADRON_TOKEN environment variable, which is used
 first and never stored. Read it from a file or a secret store rather than
 typing it on the command line.
@@ -98,7 +98,7 @@ After a successful login, an interactive terminal offers to install enabled
 skills for detected Claude Code and Codex hosts (default no). Detection uses
 ~/.claude, ~/.agents or ~/.codex directories, or claude/codex on PATH.
 --install-skills installs without asking; --no-install-skills skips the offer.
-Set skills.installPrompt to false with hadron config set to silence it;
+Set skills.installPrompt to false with amalit config set to silence it;
 --install-skills overrides that setting. Non-interactive input and --json
 print a command on stderr instead of prompting, unless --install-skills is
 explicit. With that flag, --json includes the export report under skills.
@@ -113,13 +113,13 @@ null when it could not be read; login still succeeds, with a note on stderr).
 That line is read with the token just stored, not HADRON_TOKEN. The browser
 flow reuses the Hadron session already open in your browser, so if it names
 the wrong account, sign out of Hadron there (or use a private window) and run
-login again. hadron auth whoami shows the account any time; auth status checks
+login again. amalit auth whoami shows the account any time; auth status checks
 only whether the credential authenticates.`,
-		Example: `  hadron auth login
-  hadron auth login --provider google
-  hadron auth login --no-browser
-  hadron --server https://hadron.example.com auth login
-  hadron auth login --with-token < ~/.config/hadron/ci-token`,
+		Example: `  amalit auth login
+  amalit auth login --provider google
+  amalit auth login --no-browser
+  amalit --server https://hadron.example.com auth login
+  amalit auth login --with-token < ~/.config/hadron/ci-token`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			server, err := f.Server()
@@ -162,7 +162,7 @@ only whether the credential authenticates.`,
 			// it couldn't be removed — the new token is already stored, but a
 			// stale one may remain in the other store.
 			if err := store.ClearExcept(st, host); err != nil {
-				fmt.Fprintf(f.IOStreams.ErrOut, "warning: a prior credential in the other store could not be cleared (%v); run `hadron auth logout` if a stale token may linger\n", err)
+				fmt.Fprintf(f.IOStreams.ErrOut, "warning: a prior credential in the other store could not be cleared (%v); run `amalit auth logout` if a stale token may linger\n", err)
 			}
 
 			dto := loginResult{Server: urlsec.Redact(server), TokenStorage: st.Name()}
@@ -171,7 +171,7 @@ only whether the credential authenticates.`,
 			// impersonation token instead and name the wrong principal.
 			var accountLine string
 			if acct, line, err := readLoginAccount(cmd.Context(), f, server, token); err != nil {
-				fmt.Fprintf(f.IOStreams.ErrOut, "note: signed in, but the account could not be read (%s); run `hadron auth whoami`\n", err)
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: signed in, but the account could not be read (%s); run `amalit auth whoami`\n", err)
 			} else {
 				dto.Account, accountLine = acct, line
 			}
@@ -331,7 +331,7 @@ func userLine(name, handle, id, email string) string {
 // otherwise be written unencrypted without any signal (#122).
 func warnIfPlaintext(io *output.IOStreams, st store.Store) {
 	if st.Name() == (store.File{}).Name() {
-		fmt.Fprintln(io.ErrOut, "warning: no usable OS keychain — storing the token unencrypted on disk (auth.json). If your keychain is just locked, unlock it and re-run `hadron auth login` to use the secure store.")
+		fmt.Fprintln(io.ErrOut, "warning: no usable OS keychain — storing the token unencrypted on disk (auth.json). If your keychain is just locked, unlock it and re-run `amalit auth login` to use the secure store.")
 	}
 }
 

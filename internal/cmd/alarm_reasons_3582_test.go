@@ -13,7 +13,7 @@ import (
 const tickerWithAlarms3582 = `{"id":"cticker000000000000000000","urn":null,"name":"daily","slug":"daily","app":{"id":"app1"},"cadenceSeconds":600,"anchorAt":"2026-10-19T00:00:00Z","quietHours":null,"channels":[],"relevance":"ALL","reasons":["EVERY_TICK"],"alarmReasons":["alarm:stall.no-progress","alarm:alarm.lead-cadence"],"enabled":true,"owner":null,"nextTickAt":null,"lastTickAt":null,"createdAt":"2026-10-19T00:00:00Z","updatedAt":null}`
 const tickerNoAlarms3582 = `{"id":"cticker000000000000000000","urn":null,"name":"daily","slug":"daily","app":{"id":"app1"},"cadenceSeconds":600,"anchorAt":"2026-10-19T00:00:00Z","quietHours":null,"channels":[],"relevance":"ALL","reasons":["EVERY_TICK"],"alarmReasons":[],"enabled":true,"owner":null,"nextTickAt":null,"lastTickAt":null,"createdAt":"2026-10-19T00:00:00Z","updatedAt":null}`
 
-// runTicker3582 runs `hadron ticker <args>` against a capturing fake; it returns the
+// runTicker3582 runs `amalit ticker <args>` against a capturing fake; it returns the
 // raw captured request of `op`, stdout, stderr and the error.
 func runTicker3582(t *testing.T, responses map[string]string, op string, args ...string) (map[string]any, string, string, error) {
 	t.Helper()

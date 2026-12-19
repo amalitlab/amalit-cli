@@ -542,14 +542,14 @@ func TestTeamSessionResumeClaimUnboundRefuses(t *testing.T) {
 func TestTeamSessionStartResumeCachesTheSessionsProvenance(t *testing.T) {
 	dir := teamGitDir(t)
 	t.Setenv("HADRON_LAUNCH_GRANT", "")
-	resumed := strings.Replace(startedSessionJSON, `"repo":null`, `"repo":"hadron-memory/hadron-cli"`, 1)
+	resumed := strings.Replace(startedSessionJSON, `"repo":null`, `"repo":"amalitlab/hadron-cli"`, 1)
 	resumed = strings.Replace(resumed, `"llmModel":null`, `"llmModel":"claude-opus-5-5"`, 1)
 	stubs := map[string]string{
 		"GetWorker":         `{"data":{"worker":` + irisWorkerJSON + `}}`,
 		"ResumeTeamSession": `{"data":{"resumeSession":{"outcome":"RESUMED","session":` + resumed + `,"candidates":[]}}}`,
 		"UpdateTeamSession": `{"data":{"updateSession":` + resumed + `}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	}
 	gql, captured := captureGraphQL(t, stubs)
@@ -567,7 +567,7 @@ func TestTeamSessionStartResumeCachesTheSessionsProvenance(t *testing.T) {
 	}
 	var b map[string]any
 	_ = json.Unmarshal(data, &b)
-	if b["tool"] != "claude-code" || b["model"] != "claude-opus-5-5" || b["repo"] != "hadron-memory/hadron-cli" {
+	if b["tool"] != "claude-code" || b["model"] != "claude-opus-5-5" || b["repo"] != "amalitlab/hadron-cli" {
 		t.Errorf("the cache must carry the resumed session's provenance: %s", data)
 	}
 

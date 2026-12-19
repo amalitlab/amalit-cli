@@ -50,7 +50,7 @@ server already has. The same external id always gives the same user: a user's
 identity is the App plus that external id, so running this twice never makes a
 second user.
 
-Run this with an App key, for example in HADRON_TOKEN; mint one with "hadron
+Run this with an App key, for example in HADRON_TOKEN; mint one with "amalit
 app key create". The user belongs to the App that key belongs to; the global
 --app is not used. It is for App key callers only: with a personal token the
 server refuses, and the refusal is printed as it comes (a typed error and a
@@ -66,8 +66,8 @@ sent when left out. There
 is no --email: the server accepts only empty values for it, and an address is
 established through verified sign-in. Starting or ending a session for the user
 is not part of this command.`,
-		Example: `  hadron app user create --external-id crm-4411
-  hadron app user create --external-id crm-4411 --handle ada --name "Ada L." --json`,
+		Example: `  amalit app user create --external-id crm-4411
+  amalit app user create --external-id crm-4411 --handle ada --name "Ada L." --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(externalID) == "" {

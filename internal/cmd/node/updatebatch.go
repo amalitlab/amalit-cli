@@ -82,9 +82,9 @@ The server takes at most 50 nodes per request and refuses a longer list, as it
 does the same reference given twice. A server without batch updates is reported
 and nothing is written. If a request fails partway, some nodes may already have
 been changed: running it again is safe, and they then read UNCHANGED.`,
-		Example: `  hadron node update-batch findings:a findings:b -m hrn:mem:acme.com:kb --tag review --reason "triage"
-  hadron node update-batch hrn:node:acme.com:kb:findings:a hrn:node:acme.com:kb:findings:b --type info --reason "retype" --dry-run
-  hadron node update-batch findings:a -m hrn:mem:acme.com:kb --clear-seq --reason "unorder" --json`,
+		Example: `  amalit node update-batch findings:a findings:b -m hrn:mem:acme.com:kb --tag review --reason "triage"
+  amalit node update-batch hrn:node:acme.com:kb:findings:a hrn:node:acme.com:kb:findings:b --type info --reason "retype" --dry-run
+  amalit node update-batch findings:a -m hrn:mem:acme.com:kb --clear-seq --reason "unorder" --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return exitcode.Newf(exitcode.Usage, "specify at least one node ref")

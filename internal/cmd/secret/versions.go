@@ -54,8 +54,8 @@ does not exist and one you may not see both exit 4.
 --json gives id, name, currentVersion, protected, total, hasMore and versions
 (versionNo, sizeBytes, writtenAt, supersededAt, writtenByUserId,
 writtenByWorkerId); an empty list is [].`,
-		Example: `  hadron secret versions 01a18cf643247d0fa261f320ec74d878
-  hadron secret versions 01a18cf643247d0fa261f320ec74d878 --all --json`,
+		Example: `  amalit secret versions 01a18cf643247d0fa261f320ec74d878
+  amalit secret versions 01a18cf643247d0fa261f320ec74d878 --all --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if all && (cmd.Flags().Changed("limit") || cmd.Flags().Changed("offset")) {

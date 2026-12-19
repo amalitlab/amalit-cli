@@ -44,7 +44,7 @@ is printed. "drive export" only reads a Drive file to local stdout and never
 calls this creation operation.
 
 ` + connectionHelp,
-		Example: "  hadron drive create-doc hrn:node:example.com:kb:notes --connection <connection-id> --yes --json\n  hadron drive create-doc <node-id> --connection <connection-id> --folder <folder-id> --title 'Meeting notes'",
+		Example: "  amalit drive create-doc hrn:node:example.com:kb:notes --connection <connection-id> --yes --json\n  amalit drive create-doc <node-id> --connection <connection-id> --folder <folder-id> --title 'Meeting notes'",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if err := o.validate(); err != nil {

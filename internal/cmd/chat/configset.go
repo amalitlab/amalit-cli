@@ -55,8 +55,8 @@ a value is blank. There is no flag that sets handle, identity or role: they do
 not decide who posts, and this command cannot set them. It never posts and
 never talks to the server. Nothing is written at bind time or by any other
 command.`,
-		Example: `  hadron chat config set --node hrn:node:acme.com:tc:chats:api:messages
-  hadron chat config set -m hrn:mem:acme.com:tc --messages-loc chats:api:messages --json`,
+		Example: `  amalit chat config set --node hrn:node:acme.com:tc:chats:api:messages
+  amalit chat config set -m hrn:mem:acme.com:tc --messages-loc chats:api:messages --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sets, err := configSetUpdates(cmd, node, memory, messagesLoc)

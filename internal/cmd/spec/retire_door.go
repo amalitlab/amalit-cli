@@ -181,7 +181,7 @@ func reportRetireFailure(cmd *cobra.Command, client graphql.Client, in *gen.Reti
 		}
 	}
 	return retireReport{retireOutcomeUnknown, cur, wrap(code, fmt.Sprintf(
-		"the retirement request got no usable answer (%s), so its outcome is unknown; it was not resent. %s. Check `hadron spec get <citation> -m <memory>` first",
+		"the retirement request got no usable answer (%s), so its outcome is unknown; it was not resent. %s. Check `amalit spec get <citation> -m <memory>` first",
 		cause, cur.Statement))}
 }
 

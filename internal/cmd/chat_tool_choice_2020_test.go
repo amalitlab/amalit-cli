@@ -136,7 +136,7 @@ func TestChatToolChoiceHelpPointsNowhereWrong2020(t *testing.T) {
 		t.Fatal(err)
 	}
 	if strings.Contains(out, "chat config") {
-		t.Errorf("the help points to `hadron chat config`, which does not show AI-config details:\n%s", out)
+		t.Errorf("the help points to `amalit chat config`, which does not show AI-config details:\n%s", out)
 	}
 	if !strings.Contains(out, "Proposed") {
 		t.Error("the help must say the decision is Proposed")

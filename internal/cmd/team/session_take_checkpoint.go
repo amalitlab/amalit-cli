@@ -128,9 +128,9 @@ its answer was lost. Any other refusal exits 1 with its code.
 A take is spent on the server even when its answer is lost. After an exit 7 a
 retry may say none: the checkpoint is then the node the reset's own receipt
 named (` + "`shed --json`" + ` "node"), which you may read once, as above.`,
-		Example: `  hadron team session take-checkpoint
-  hadron team session take-checkpoint --json | jq -r '.checkpoint // empty'
-  hadron team session take-checkpoint --discard`,
+		Example: `  amalit team session take-checkpoint
+  amalit team session take-checkpoint --json | jq -r '.checkpoint // empty'
+  amalit team session take-checkpoint --discard`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runSessionTakeCheckpoint(cmd, f, discard)
@@ -147,7 +147,7 @@ func runSessionTakeCheckpoint(cmd *cobra.Command, f *cmdutil.Factory, discard bo
 		return err
 	}
 	if b == nil || b.SessionID == "" {
-		return exitcode.Newf(exitcode.Usage, "`session take-checkpoint` takes the bound session's checkpoint, and this worktree has no worker session binding — `hadron team session start` recovers it")
+		return exitcode.Newf(exitcode.Usage, "`session take-checkpoint` takes the bound session's checkpoint, and this worktree has no worker session binding — `amalit team session start` recovers it")
 	}
 	if err := checkBindingServer(f, b); err != nil {
 		return err

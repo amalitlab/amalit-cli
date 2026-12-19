@@ -1,5 +1,5 @@
 // Package terminalprobe holds the read-probe output contracts of
-// `hadron orca terminal input|last-turn|context|model-family` (cli#1390):
+// `amalit orca terminal input|last-turn|context|model-family` (cli#1390):
 // terminal-input@1, terminal-last-turn@1, terminal-context@1 and
 // terminal-model-family@1.
 //

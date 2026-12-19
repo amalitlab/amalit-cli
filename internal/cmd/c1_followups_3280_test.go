@@ -64,7 +64,7 @@ func TestSecretChangeAppLimitIsExit53280(t *testing.T) {
 			t.Errorf("the App-limit sentence must say %q:\n%s", want, seen)
 		}
 	}
-	if strings.Contains(seen, "withdraw one (hadron secret change withdraw") {
+	if strings.Contains(seen, "withdraw one (amalit secret change withdraw") {
 		t.Errorf("the App-limit advice must not tell the caller to withdraw a request they may not see:\n%s", seen)
 	}
 }

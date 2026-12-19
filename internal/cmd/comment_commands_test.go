@@ -179,7 +179,7 @@ func TestCommentTypedRefusalsNeverRetry(t *testing.T) {
 			if exitCodeFor(err) != want || calls != 1 || out.Len() != 0 {
 				t.Fatalf("err=%v calls=%d out=%s", err, calls, out.String())
 			}
-			if code == "ROLE_GOVERNED" && !strings.Contains(err.Error(), "hadron comment") {
+			if code == "ROLE_GOVERNED" && !strings.Contains(err.Error(), "amalit comment") {
 				t.Fatal(err)
 			}
 		})

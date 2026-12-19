@@ -474,7 +474,7 @@ func TestRestoreCommentRefusalPointsAtTheCommentCommand(t *testing.T) {
 		return `{"errors":[{"message":"comment","extensions":{"code":"ROLE_GOVERNED","kind":"comment"}}],"data":null}`
 	})
 	_, errOut, code, _ := recRun(t, srv, "node", "restore", recNodeURN)
-	if code != exitcode.Usage || !strings.Contains(errOut, "hadron comment") {
+	if code != exitcode.Usage || !strings.Contains(errOut, "amalit comment") {
 		t.Errorf("code %d, stderr %q", code, errOut)
 	}
 }

@@ -42,7 +42,7 @@ type Key struct {
 const noKey = "no host key: the host config names no key_file"
 
 // recoveryHint is the way out every refusal of the store names.
-const recoveryHint = "join this machine with `hadron team host join --app <app>`, or set key_file in the host config (an App key with host:operate, mode 0600)"
+const recoveryHint = "join this machine with `amalit team host join --app <app>`, or set key_file in the host config (an App key with host:operate, mode 0600)"
 
 // Resolve returns cfg's key and where to send it. An explicit key_file wins, and one that cannot be read is
 // refused: it never falls back to the store.
@@ -274,7 +274,7 @@ func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn str
 			return cannotSay, nil
 		default:
 			// Fixed text: a server message is not echoed beside a key.
-			return cannotSay, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, shown(e.Server), output.SafeCell(e.HostID))
+			return cannotSay, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`amalit app get <app>` prints it)", noKey, shown(e.Server), output.SafeCell(e.HostID))
 		}
 	}
 	// As `host run` with no --config checks a stored key: it answers for its entry's App.

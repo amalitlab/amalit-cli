@@ -75,8 +75,8 @@ AGENT_HAS_NO_SYSTEM_MEMORY (exit 5): there are no revisions to list.
 --json is {"revisions": [{"revisionLoc", "label", "published", "createdAt"}],
 "slotLimit", "highestSlotUsed", "slotsRemaining"}; "revisions" is [] for an
 Agent with none. Needs ADMIN on the Agent; the server decides.`,
-		Example: `  hadron agent revision list hrn:agent:acme.com:bot
-  hadron agent revision list hrn:agent:acme.com:bot --json`,
+		Example: `  amalit agent revision list hrn:agent:acme.com:bot
+  amalit agent revision list hrn:agent:acme.com:bot --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])
@@ -171,8 +171,8 @@ sent without it. One request is sent and never retried: if its answer is lost,
 the message names the command that shows whether the revision still exists.
 
 Prints "✓ deleted revision <loc>"; --json is {"revisionLoc", "status": "deleted"}.`,
-		Example: `  hadron agent revision rm hrn:agent:acme.com:bot revisions:rev-3
-  hadron agent revision rm hrn:agent:acme.com:bot revisions:rev-3 --yes --json`,
+		Example: `  amalit agent revision rm hrn:agent:acme.com:bot revisions:rev-3
+  amalit agent revision rm hrn:agent:acme.com:bot revisions:rev-3 --yes --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])
@@ -192,7 +192,7 @@ Prints "✓ deleted revision <loc>"; --json is {"revisionLoc", "status": "delete
 			}
 			// What an operator may paste to learn the outcome: prose first, the
 			// command alone on the last line.
-			const check = "Check whether it still exists with:\n  hadron agent revision list <agent>"
+			const check = "Check whether it still exists with:\n  amalit agent revision list <agent>"
 			resp, err := gen.DeleteAgentRevision(cmd.Context(), client, ref, loc)
 			if err != nil {
 				mapped := api.MapErrorKeepingCode(err)

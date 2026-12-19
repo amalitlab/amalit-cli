@@ -1,4 +1,4 @@
-// Package edge implements `hadron edge ...` — directed, labeled
+// Package edge implements `amalit edge ...` — directed, labeled
 // connections between two nodes.
 package edge
 
@@ -72,8 +72,8 @@ shows in its EDGE-ID column.
 An edge can also carry settings that only automation reads (flows and
 runnable tasks): runnable, priority, condition and data. An ordinary link
 needs none of them; edge create --help explains each.`,
-		Example: `  hadron edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
-  hadron edge list start-here -m hrn:mem:acme.com:kb`,
+		Example: `  amalit edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
+  amalit edge list start-here -m hrn:mem:acme.com:kb`,
 	}
 	cmd.AddCommand(newCmdLs(f))
 	cmd.AddCommand(newCmdGet(f))

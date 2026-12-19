@@ -25,7 +25,7 @@ import (
 const terminalRecordName = "terminal.json"
 
 // plainCacheName is the plain directory's binding-cache home; the same name
-// `hadron team session start` uses (internal/cmd/team/state.go).
+// `amalit team session start` uses (internal/cmd/team/state.go).
 const plainCacheName = ".hadron-team"
 
 // maxTerminalRecord bounds the read: the file is worker-writable.

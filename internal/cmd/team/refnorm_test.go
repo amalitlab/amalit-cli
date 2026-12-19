@@ -15,27 +15,27 @@ func TestNormalizeArtifactRef(t *testing.T) {
 		wantNumber  int
 		wantErr     bool
 	}{
-		{name: "pr bare number with repo", kind: "pr", raw: "371", defaultRepo: "hadron-memory/hadron-cli", want: "hadron-memory/hadron-cli#371", wantNumber: 371},
+		{name: "pr bare number with repo", kind: "pr", raw: "371", defaultRepo: "amalitlab/hadron-cli", want: "amalitlab/hadron-cli#371", wantNumber: 371},
 		{name: "pr bare number without repo", kind: "pr", raw: "371", wantErr: true},
-		{name: "pr short form", kind: "pr", raw: "hadron-memory/hadron-cli#371", want: "hadron-memory/hadron-cli#371", wantNumber: 371},
-		{name: "pr short form ignores defaultRepo", kind: "pr", raw: "acme/widgets#7", defaultRepo: "hadron-memory/hadron-cli", want: "acme/widgets#7", wantNumber: 7},
-		{name: "pr url", kind: "pr", raw: "https://github.com/hadron-memory/hadron-cli/pull/371", want: "hadron-memory/hadron-cli#371", wantNumber: 371},
-		{name: "pr url with tail", kind: "pr", raw: "https://github.com/hadron-memory/hadron-cli/pull/371/files", want: "hadron-memory/hadron-cli#371", wantNumber: 371},
-		{name: "pr url schemeless", kind: "pr", raw: "github.com/hadron-memory/hadron-cli/pull/371", want: "hadron-memory/hadron-cli#371", wantNumber: 371},
+		{name: "pr short form", kind: "pr", raw: "amalitlab/hadron-cli#371", want: "amalitlab/hadron-cli#371", wantNumber: 371},
+		{name: "pr short form ignores defaultRepo", kind: "pr", raw: "acme/widgets#7", defaultRepo: "amalitlab/hadron-cli", want: "acme/widgets#7", wantNumber: 7},
+		{name: "pr url", kind: "pr", raw: "https://github.com/amalitlab/hadron-cli/pull/371", want: "amalitlab/hadron-cli#371", wantNumber: 371},
+		{name: "pr url with tail", kind: "pr", raw: "https://github.com/amalitlab/hadron-cli/pull/371/files", want: "amalitlab/hadron-cli#371", wantNumber: 371},
+		{name: "pr url schemeless", kind: "pr", raw: "github.com/amalitlab/hadron-cli/pull/371", want: "amalitlab/hadron-cli#371", wantNumber: 371},
 		// GitHub repo paths are case-insensitive — every spelling must fold
 		// onto ONE equality key.
 		{name: "pr short form case-folded", kind: "pr", raw: "Acme/Widgets#7", want: "acme/widgets#7", wantNumber: 7},
 		{name: "pr url case-folded", kind: "pr", raw: "https://github.com/Acme/Widgets/pull/7", want: "acme/widgets#7", wantNumber: 7},
 		{name: "pr bare number default repo case-folded", kind: "pr", raw: "7", defaultRepo: "Acme/Widgets", want: "acme/widgets#7", wantNumber: 7},
 		{name: "commit short form repo case-folded", kind: "commit", raw: "Acme/Widgets@DEADBEEF00", want: "acme/widgets@deadbeef00"},
-		{name: "issue url", kind: "issue", raw: "https://github.com/hadron-memory/hadron-cli/issues/362", want: "hadron-memory/hadron-cli#362", wantNumber: 362},
+		{name: "issue url", kind: "issue", raw: "https://github.com/amalitlab/hadron-cli/issues/362", want: "amalitlab/hadron-cli#362", wantNumber: 362},
 		{name: "issue short form", kind: "issue", raw: "acme/widgets#12", want: "acme/widgets#12", wantNumber: 12},
 		{name: "pr zero rejected", kind: "pr", raw: "0", defaultRepo: "a/b", wantErr: true},
 		{name: "pr negative rejected", kind: "pr", raw: "a/b#-3", wantErr: true},
 		{name: "pr garbage rejected", kind: "pr", raw: "not-a-ref", wantErr: true},
 		{name: "pr commit url rejected", kind: "pr", raw: "https://github.com/a/b/commit/abcdef1", wantErr: true},
 		{name: "pr malformed repo rejected", kind: "pr", raw: "just-a-repo#5", wantErr: true},
-		{name: "commit bare sha with repo", kind: "commit", raw: "93200b2", defaultRepo: "hadron-memory/hadron-cli", want: "hadron-memory/hadron-cli@93200b2"},
+		{name: "commit bare sha with repo", kind: "commit", raw: "93200b2", defaultRepo: "amalitlab/hadron-cli", want: "amalitlab/hadron-cli@93200b2"},
 		{name: "commit bare sha without repo", kind: "commit", raw: "93200b2", wantErr: true},
 		{name: "commit short form", kind: "commit", raw: "acme/widgets@deadbeef00", want: "acme/widgets@deadbeef00"},
 		{name: "commit uppercase sha lowered", kind: "commit", raw: "acme/widgets@DEADBEEF00", want: "acme/widgets@deadbeef00"},
@@ -47,7 +47,7 @@ func TestNormalizeArtifactRef(t *testing.T) {
 		// repo part folds. A bare value is ALWAYS a branch name, never
 		// owner/repo — feature/foo is a common branch shape.
 		{name: "branch case: repo folds, branch verbatim", kind: "branch", raw: "Acme/Widgets:Feature-X", want: "acme/widgets:Feature-X"},
-		{name: "branch bare with repo", kind: "branch", raw: "team-chat", defaultRepo: "hadron-memory/hadron-cli", want: "hadron-memory/hadron-cli:team-chat"},
+		{name: "branch bare with repo", kind: "branch", raw: "team-chat", defaultRepo: "amalitlab/hadron-cli", want: "amalitlab/hadron-cli:team-chat"},
 		{name: "branch bare slashed with repo", kind: "branch", raw: "feature/foo", defaultRepo: "a/b", want: "a/b:feature/foo"},
 		{name: "branch bare without repo", kind: "branch", raw: "main", wantErr: true},
 		{name: "branch url", kind: "branch", raw: "https://github.com/acme/widgets/tree/feature/foo", want: "acme/widgets:feature/foo"},
@@ -85,14 +85,14 @@ func TestNormalizeArtifactRef(t *testing.T) {
 
 func TestRepoFromRemote(t *testing.T) {
 	cases := map[string]string{
-		"git@github.com:Acme/Widgets.git":                 "acme/widgets",
-		"git@github.com:hadron-memory/hadron-cli.git":     "hadron-memory/hadron-cli",
-		"git@github.com:hadron-memory/hadron-cli":         "hadron-memory/hadron-cli",
-		"ssh://git@github.com/hadron-memory/hadron-cli":   "hadron-memory/hadron-cli",
-		"https://github.com/hadron-memory/hadron-cli.git": "hadron-memory/hadron-cli",
-		"https://github.com/hadron-memory/hadron-cli/":    "hadron-memory/hadron-cli",
-		"https://gitlab.com/acme/widgets.git":             "",
-		"not a remote":                                    "",
+		"git@github.com:Acme/Widgets.git":             "acme/widgets",
+		"git@github.com:amalitlab/hadron-cli.git":     "amalitlab/hadron-cli",
+		"git@github.com:amalitlab/hadron-cli":         "amalitlab/hadron-cli",
+		"ssh://git@github.com/amalitlab/hadron-cli":   "amalitlab/hadron-cli",
+		"https://github.com/amalitlab/hadron-cli.git": "amalitlab/hadron-cli",
+		"https://github.com/amalitlab/hadron-cli/":    "amalitlab/hadron-cli",
+		"https://gitlab.com/acme/widgets.git":         "",
+		"not a remote":                                "",
 	}
 	for remote, want := range cases {
 		if got := repoFromRemote(remote); got != want {

@@ -1,4 +1,4 @@
-// Package cmd assembles the hadron command tree and owns the single
+// Package cmd assembles the amalit command tree and owns the single
 // error → exit-code → rendering path.
 package cmd
 
@@ -94,32 +94,32 @@ func NewRootCmd(f *cmdutil.Factory) *cobra.Command {
 	}
 	var unlock cmdutil.UnlockFlags
 	root := &cobra.Command{
-		Use:   "hadron <command> <subcommand>",
+		Use:   "amalit <command> <subcommand>",
 		Short: "The Hadron platform CLI",
 		Long: `Read and write your Hadron memory from the command line. A memory is a
 collection of notes (nodes) joined by links (edges); an App bundles memories,
 agents and settings for a team or product.
 
 Getting started:
-  hadron auth login          sign in (opens your browser)
-  hadron auth status         check that you are signed in (needs the network)
-  hadron server-info         check the server answers (works signed out)
-  hadron memory list         see the memories you can read
-  hadron search "<words>"    find notes across them
+  amalit auth login          sign in (opens your browser)
+  amalit auth status         check that you are signed in (needs the network)
+  amalit server-info         check the server answers (works signed out)
+  amalit memory list         see the memories you can read
+  amalit search "<words>"    find notes across them
 
 Which server, App and memory a command uses: by default the hosted server
 (https://srv.hadronmemory.com) and no App. A setting saved with
-'hadron config set' (or 'app set-active', 'memory set-active', 'org use',
+'amalit config set' (or 'app set-active', 'memory set-active', 'org use',
 'scope use') applies to every later command until you change it, including
-the saved org and search scope; 'hadron config list' shows them. The
+the saved org and search scope; 'amalit config list' shows them. The
 --server and --app flags override the saved setting for one command; the
 HADRON_SERVER environment variable overrides the saved server too.
 
 --json prints machine-readable JSON instead of text on commands that have a
-JSON form (most do); 'hadron agentic-usage' documents every shape. -v and
---version print the same line as 'hadron version'.
+JSON form (most do); 'amalit agentic-usage' documents every shape. -v and
+--version print the same line as 'amalit version'.
 
-If this directory was bound to a named worker with 'hadron team session
+If this directory was bound to a named worker with 'amalit team session
 start' (an automated teammate on a shared team), your node and edge writes
 are also recorded against that worker once the binding is verified. If you
 never ran that command, this does not apply to you.`,
@@ -154,14 +154,14 @@ never ran that command, this does not apply to you.`,
 		},
 		// #393: `--version` and `-v` are what a human reaches for first —
 		// setting Version registers both (cobra takes the free `v` shorthand),
-		// and the template reproduces `hadron version`'s human line so the two
-		// spellings agree. `hadron version` stays the fuller surface (--json,
+		// and the template reproduces `amalit version`'s human line so the two
+		// spellings agree. `amalit version` stays the fuller surface (--json,
 		// Go/OS/arch); this is the quick spelling. Output routes through the
 		// factory streams (SetOut/SetErr below) so it is not written straight
 		// to os.Stdout.
 		Version: build.Version,
 	}
-	root.SetVersionTemplate("hadron {{.Version}} (" + build.Commit + ", " + build.Date + ")\n")
+	root.SetVersionTemplate("amalit {{.Version}} (" + build.Commit + ", " + build.Date + ")\n")
 	root.SetOut(f.IOStreams.Out)
 	root.SetErr(f.IOStreams.ErrOut)
 
@@ -253,18 +253,18 @@ func describeGeneratedCommands(root *cobra.Command) {
 		switch c.Name() {
 		case "help":
 			c.Short = "Show help for any command"
-			c.Long = `Show the help page for a command. 'hadron help <command>' and
-'hadron <command> --help' print the same page; every command takes --help.
+			c.Long = `Show the help page for a command. 'amalit help <command>' and
+'amalit <command> --help' print the same page; every command takes --help.
 
 For the full reference an AI assistant uses (every command, the --json shapes
-and exit codes), see 'hadron agentic-usage'.`
-			c.Example = `  hadron help node create
-  hadron node create --help`
+and exit codes), see 'amalit agentic-usage'.`
+			c.Example = `  amalit help node create
+  amalit node create --help`
 		case "completion":
 			c.Short = "Print a tab-completion script for your shell"
-			c.Long = `Print a script that lets your shell complete hadron commands and flags
+			c.Long = `Print a script that lets your shell complete amalit commands and flags
 when you press Tab. It only prints the script; nothing changes until you load
-it. Run 'hadron completion <shell> --help' for how to install it in bash, zsh,
+it. Run 'amalit completion <shell> --help' for how to install it in bash, zsh,
 fish or powershell. 'echo $SHELL' tells you which shell you use.`
 			describeBashCompletion(c)
 			describeZshCompletion(c)
@@ -280,33 +280,33 @@ func describeBashCompletion(completion *cobra.Command) {
 		if c.Name() != "bash" {
 			continue
 		}
-		c.Long = `Print the bash completion script for hadron.
+		c.Long = `Print the bash completion script for amalit.
 
 The script needs the 'bash-completion' package. If it is not installed, get it
 from your operating system's package manager.
 
 To load completions in your current shell session:
 
-	source <(hadron completion bash)
+	source <(amalit completion bash)
 
 To load them in every new session, do one of the following once.
 
 Linux, for your user only (no root needed; bash-completion 2.11 or later):
 
 	mkdir -p ~/.local/share/bash-completion/completions
-	hadron completion bash > ~/.local/share/bash-completion/completions/hadron
+	amalit completion bash > ~/.local/share/bash-completion/completions/hadron
 
 Linux, for every user. Only root can write to /etc/bash_completion.d/, so a
 plain '>' redirect there is refused; write the file through sudo:
 
-	hadron completion bash | sudo tee /etc/bash_completion.d/hadron > /dev/null
+	amalit completion bash | sudo tee /etc/bash_completion.d/hadron > /dev/null
 
 macOS:
 
-	hadron completion bash > $(brew --prefix)/etc/bash_completion.d/hadron
+	amalit completion bash > $(brew --prefix)/etc/bash_completion.d/hadron
 
 With an older version of bash-completion, the per-user path is not searched:
-use the root-owned /etc line above, or add 'source <(hadron completion bash)'
+use the root-owned /etc line above, or add 'source <(amalit completion bash)'
 to your ~/.bashrc.
 
 Then start a new shell.`
@@ -321,7 +321,7 @@ func describeZshCompletion(completion *cobra.Command) {
 		if c.Name() != "zsh" {
 			continue
 		}
-		c.Long = `Print the zsh completion script for hadron.
+		c.Long = `Print the zsh completion script for amalit.
 
 If shell completion is not already enabled in your environment, enable it once:
 
@@ -329,7 +329,7 @@ If shell completion is not already enabled in your environment, enable it once:
 
 To load completions in your current shell session:
 
-	source <(hadron completion zsh)
+	source <(amalit completion zsh)
 
 To load them in every new session, do one of the following once.
 
@@ -337,18 +337,18 @@ Linux, for your user only (no root needed). Put the script in a directory of
 your own and add that directory to fpath in ~/.zshrc, before the compinit line:
 
 	mkdir -p ~/.zfunc
-	hadron completion zsh > ~/.zfunc/_hadron
+	amalit completion zsh > ~/.zfunc/_hadron
 	fpath=(~/.zfunc $fpath)
 
 Linux, for every user. The first fpath directory is often a system
 directory that usually needs root, so a plain '>' redirect there can be refused;
 write the file through sudo:
 
-	hadron completion zsh | sudo tee "${fpath[1]}/_hadron" > /dev/null
+	amalit completion zsh | sudo tee "${fpath[1]}/_hadron" > /dev/null
 
 macOS:
 
-	hadron completion zsh > $(brew --prefix)/share/zsh/site-functions/_hadron
+	amalit completion zsh > $(brew --prefix)/share/zsh/site-functions/_hadron
 
 Then start a new shell.`
 	}
@@ -389,7 +389,7 @@ func writeDeliveryFooter(f *cmdutil.Factory) {
 	if n == 1 {
 		noun = "message"
 	}
-	_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "%d %s waiting; pull with hadron team chat inbox\n", n, noun)
+	_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "%d %s waiting; pull with amalit team chat inbox\n", n, noun)
 }
 
 // renderFailure is the post-Execute half of the failure path, extracted so a
@@ -761,7 +761,7 @@ func renderError(f *cmdutil.Factory, err error) int {
 					message += fmt.Sprintf(" (%s: %s)", key, output.SafeLine(fmt.Sprint(value), 256))
 				}
 			}
-			fmt.Fprintf(f.IOStreams.ErrOut, "hadron: %s\n", output.SafeError(message))
+			fmt.Fprintf(f.IOStreams.ErrOut, "amalit: %s\n", output.SafeError(message))
 			// cli#1264: a clone refusal's blockers, one per line, after the answer.
 			writeBlockerLines(f.IOStreams.ErrOut, api.CloneAgentBlockerLines(err))
 		}
@@ -784,10 +784,10 @@ func writeBlockerLines(w io.Writer, lines []string) {
 // came from the token store (cli#875). It is deliberately generic: a 401 is not
 // proof that a sign-in was cancelled (#1897 R66), so it never says why. The CLI
 // does not retry and does not delete the stored token; re-login replaces it.
-const storedCredentialHint = "your stored credential was refused; run `hadron auth login`"
+const storedCredentialHint = "your stored credential was refused; run `amalit auth login`"
 
 // withStoredCredentialHint adds storedCredentialHint when the failure is
-// AuthRequired, the message does not already name `hadron auth login` as its
+// AuthRequired, the message does not already name `amalit auth login` as its
 // remedy, and every credential this invocation actually SENT was the stored
 // user login (cli#1624). It reads the send-time record, never a second token
 // lookup: HADRON_TOKEN, an impersonation token (even one purged since), a host
@@ -796,7 +796,7 @@ const storedCredentialHint = "your stored credential was refused; run `hadron au
 // is unknown.
 func withStoredCredentialHint(f *cmdutil.Factory, code int, err error) error {
 	if code != exitcode.AuthRequired || errors.Is(err, exitcode.ErrSilent) ||
-		strings.Contains(err.Error(), "hadron auth login") {
+		strings.Contains(err.Error(), "amalit auth login") {
 		return err
 	}
 	if !f.Credentials().Only(api.CredentialStoredUser) {

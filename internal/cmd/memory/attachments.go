@@ -78,8 +78,8 @@ list: a handle can stop working.
 the total alone) and --offset the first row. With --json: {memory, withheld,
 total, limit, offset, items}; limit is the page size after that cap, a withheld
 list has total and items null, and an App you may not see is "app": null.`,
-		Example: `  hadron memory attachments hrn:mem:acme.com:handbook
-  hadron memory attachments hrn:mem:acme.com:handbook --limit 50 --offset 50 --json`,
+		Example: `  amalit memory attachments hrn:mem:acme.com:handbook
+  amalit memory attachments hrn:mem:acme.com:handbook --limit 50 --offset 50 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 || int64(limit) > math.MaxInt32 || offset < 0 || int64(offset) > math.MaxInt32 {

@@ -19,7 +19,7 @@ import (
 // byte for byte, because the two commands' messages must stay what they were
 // before the helpers moved.
 func TestConnectionStatusSuggestionIsByteIdenticalPerCommand(t *testing.T) {
-	const lead = "The listing is paged, so follow its --offset hint before concluding it is gone. Check whether it still exists by listing connections with:\n  hadron "
+	const lead = "The listing is paged, so follow its --offset hint before concluding it is gone. Check whether it still exists by listing connections with:\n  amalit "
 	for _, cmd := range []string{"slack", "telegram"} {
 		if got, want := ConnectionStatusSuggestion(cmd), lead+cmd+" status"; got != want {
 			t.Errorf("%s: got %q, want %q", cmd, got, want)

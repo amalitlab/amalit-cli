@@ -28,11 +28,11 @@ const (
 // adds no text that tells them apart and never repeats the code.
 const (
 	codeRefusedReason = "the code was not accepted (it may be wrong, expired or already used)"
-	codeRefusal       = codeRefusedReason + "; run `hadron auth login` again to get a new one"
+	codeRefusal       = codeRefusedReason + "; run `amalit auth login` again to get a new one"
 )
 
 // noCodeInputHint is the remedy when a pasted code cannot be read at all.
-const noCodeInputHint = "sign in with a token instead: echo $TOKEN | hadron auth login --with-token, or set HADRON_TOKEN"
+const noCodeInputHint = "sign in with a token instead: echo $TOKEN | amalit auth login --with-token, or set HADRON_TOKEN"
 
 // CodeReader reads the code a person pastes, returning when it arrives or
 // ctx ends. It must not echo what it reads, and it MUST return promptly when
@@ -106,7 +106,7 @@ func waitForCode(ctx context.Context, read CodeReader, bound time.Duration) (str
 	}
 	code = cleanCode(code)
 	if code == "" {
-		return "", exitcode.Newf(exitcode.Usage, "no code was entered; run `hadron auth login` again")
+		return "", exitcode.Newf(exitcode.Usage, "no code was entered; run `amalit auth login` again")
 	}
 	return code, nil
 }

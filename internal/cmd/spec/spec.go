@@ -1,4 +1,4 @@
-// Package spec implements `hadron spec ...` — an opinionated layer over
+// Package spec implements `amalit spec ...` — an opinionated layer over
 // the generic node/edge commands for maintaining product-spec nodes that
 // follow the loc-as-citation convention: a spec's loc IS its citation
 // number, <module>:<feature>:<rule>:<flow> (e.g. msg:010:02:03), and each
@@ -28,7 +28,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// NewCmdSpec returns the `hadron spec` command group.
+// NewCmdSpec returns the `amalit spec` command group.
 func NewCmdSpec(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "spec <command>",
@@ -49,8 +49,8 @@ extract" work in that numbering; nothing else requires it.
 
 "spec reserve" holds a citation as a placeholder, "spec renumber" moves a spec
 and rewrites references to it, and "spec backlinks" and "spec unresolved" read
-the references. Approve a spec with "hadron node approve <node-urn> --revision
-<n>", which approves only the revision you reviewed; "hadron memory
+the references. Approve a spec with "amalit node approve <node-urn> --revision
+<n>", which approves only the revision you reviewed; "amalit memory
 approve-all" approves every unapproved node's current content at once, with no
 revision check. "spec describe" counts approval states.
 
@@ -157,7 +157,7 @@ type specDetailDTO struct {
 
 // specBodyDTO is the --json shape for `spec get --body-only`: just the
 // citation and the raw markdown body, for a clean
-// `… | hadron node update --content -` round-trip.
+// `… | amalit node update --content -` round-trip.
 type specBodyDTO struct {
 	Citation string `json:"citation"`
 	Content  string `json:"content"`
@@ -614,8 +614,8 @@ func resolveSpecMemoryID(cmd *cobra.Command, client graphql.Client, ref string) 
 
 // specMemoryDefault resolves the memory ref for a spec command from, in order:
 // the -m/--memory flag, the spec-specific default (HADRON_SPEC_MEMORY env or the
-// spec_memory config key, set via `hadron spec use`), then the global active
-// memory (`hadron memory set-active`). It returns the ref and a human note
+// spec_memory config key, set via `amalit spec use`), then the global active
+// memory (`amalit memory set-active`). It returns the ref and a human note
 // naming the source when a default was used (empty note for the flag or when
 // nothing is configured). The spec corpus is usually a fixed memory distinct
 // from the global active memory, hence its own default tier.
@@ -628,10 +628,10 @@ func specMemoryDefault(f *cmdutil.Factory, flagVal string) (ref, note string, er
 		return "", "", cerr
 	}
 	if m := cfg.SpecMemory(); m != "" {
-		return m, "note: using spec memory " + m + " (hadron spec use / HADRON_SPEC_MEMORY)", nil
+		return m, "note: using spec memory " + m + " (amalit spec use / HADRON_SPEC_MEMORY)", nil
 	}
 	if m := cfg.Memory(); m != "" {
-		return m, "note: using active memory " + m + " (hadron memory set-active)", nil
+		return m, "note: using active memory " + m + " (amalit memory set-active)", nil
 	}
 	return "", "", nil
 }
@@ -646,7 +646,7 @@ func effectiveSpecMemory(f *cmdutil.Factory, flagVal string) (string, error) {
 	}
 	if ref == "" {
 		return "", exitcode.Newf(exitcode.Usage,
-			"a memory is required: pass -m/--memory, or set a spec default with `hadron spec use hrn:mem:<root>:<slug>`")
+			"a memory is required: pass -m/--memory, or set a spec default with `amalit spec use hrn:mem:<root>:<slug>`")
 	}
 	if note != "" {
 		fmt.Fprintln(f.IOStreams.ErrOut, note)
@@ -657,7 +657,7 @@ func effectiveSpecMemory(f *cmdutil.Factory, flagVal string) (string, error) {
 // effectiveSpecMemoryOptional is effectiveSpecMemory for list/search commands
 // (list, find) where memory is an optional scope: it returns "" (no error) when
 // nothing is configured, so the command runs unscoped. A configured default is
-// still honored (and noted), so `hadron spec use` scopes a bare `list`/`find`.
+// still honored (and noted), so `amalit spec use` scopes a bare `list`/`find`.
 func effectiveSpecMemoryOptional(f *cmdutil.Factory, flagVal string) (string, error) {
 	ref, note, err := specMemoryDefault(f, flagVal)
 	if err != nil {
@@ -1100,9 +1100,9 @@ func isGovernedSpec(role *string) bool {
 // names the deliberate path instead of promising a command that fails.
 func governanceRemedy(ref string, role *string) string {
 	if kind := api.OtherGovernedKind(role); kind != "" {
-		return "it already has " + kind + ", so `hadron node update " + ref + " --role spec` is refused (a node cannot be two governed kinds); changing that role is a deliberate change, so review it first"
+		return "it already has " + kind + ", so `amalit node update " + ref + " --role spec` is refused (a node cannot be two governed kinds); changing that role is a deliberate change, so review it first"
 	}
-	return "use hadron node update " + ref + " --role spec"
+	return "use amalit node update " + ref + " --role spec"
 }
 
 func isTagOnlySpec(tags []string, role *string) bool {

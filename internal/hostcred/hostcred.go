@@ -4,8 +4,8 @@
 //
 // The store holds a credential and the identity it was issued for, never a
 // setting (the epic's test 3; ruling RC1 B, Holger 2026-11-26): each entry is
-// the server's base URL, the App's id, the host's id and the key. `hadron team
-// host join` writes an entry from the server's own answer and `hadron team host
+// the server's base URL, the App's id, the host's id and the key. `amalit team
+// host join` writes an entry from the server's own answer and `amalit team host
 // leave` removes it; no command lets a user set a field, and the ids grant
 // nothing: the key alone authorizes, and the host checks the ids against the
 // server.
@@ -18,7 +18,7 @@
 //     are skipped, as the host key file's check is.
 //   - Every read-modify-write runs under its own lock file,
 //     <config dir>/host-credentials.lock, so a write never interleaves with
-//     another and a join's network call never holds up `hadron auth`.
+//     another and a join's network call never holds up `amalit auth`.
 //   - No error this package returns contains a key or any of the file's
 //     content: a malformed file is named by its path and a fixed reason.
 //
@@ -172,7 +172,7 @@ func Lock() (*Store, error) {
 		return nil, &Error{Path: lockPath, Reason: "cannot take the store's lock"}
 	}
 	if !ok {
-		return nil, &Error{Path: lockPath, Reason: fmt.Sprintf("another hadron process has held the store's lock for over %s (a `team host join` or `leave` waiting on its server); let it finish, then run again", lockWait)}
+		return nil, &Error{Path: lockPath, Reason: fmt.Sprintf("another amalit process has held the store's lock for over %s (a `team host join` or `leave` waiting on its server); let it finish, then run again", lockWait)}
 	}
 	entries, err := read(path)
 	if err != nil {

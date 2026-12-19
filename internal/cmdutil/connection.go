@@ -44,7 +44,7 @@ func HasControlOrFormatCharacter(s string) bool {
 // a message is always its last line. command is the group's name ("slack",
 // "telegram").
 func ConnectionStatusSuggestion(command string) string {
-	return fmt.Sprintf("The listing is paged, so follow its --offset hint before concluding it is gone. Check whether it still exists by listing connections with:\n  hadron %s status", command)
+	return fmt.Sprintf("The listing is paged, so follow its --offset hint before concluding it is gone. Check whether it still exists by listing connections with:\n  amalit %s status", command)
 }
 
 // ReadConnectionToken reads one token from its file flag. "-" is stdin and is

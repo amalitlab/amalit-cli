@@ -11,7 +11,7 @@ import (
 	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
-// cli#1390: `hadron orca terminal context reset`, the one command in the
+// cli#1390: `amalit orca terminal context reset`, the one command in the
 // group that types into a terminal.
 
 func (r *rig) reset(t *testing.T, json bool, args ...string) (int, string) {

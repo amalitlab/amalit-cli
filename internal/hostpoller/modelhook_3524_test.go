@@ -73,7 +73,7 @@ func stopCommands(t *testing.T, path string) []string {
 	return out
 }
 
-const wantHookCommand = "hadron team session sync-model --hook"
+const wantHookCommand = "amalit team session sync-model --hook"
 
 func claudeHookFile(dir string) string { return filepath.Join(dir, ".claude", "settings.local.json") }
 
@@ -142,8 +142,8 @@ func TestStartMergesTheHookIntoExistingClaudeSettings3524(t *testing.T) {
 }
 
 func TestStartWritesTheHookOnceOnly3524(t *testing.T) {
-	const existing = `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"hadron team session sync-model --hook"}]}],` +
-		`"PreToolUse":[{"hooks":[{"type":"command","command":"hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0"}]}]}}`
+	const existing = `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"amalit team session sync-model --hook"}]}],` +
+		`"PreToolUse":[{"hooks":[{"type":"command","command":"amalit team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0"}]}]}}`
 	_, _, dir := hookStart(t, claudeProf, claudeAcct, nil, func(dir string) {
 		writeFile3524(t, claudeHookFile(dir), existing)
 	})

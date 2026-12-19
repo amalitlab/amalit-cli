@@ -93,7 +93,7 @@ func TestEmailManageErrors198(t *testing.T) {
 					low := strings.ToLower(err.Error())
 					// What the SERVER said passes through verbatim (the unknown-tool
 					// fixture itself says "reconnect"); the CLI adds no wording of its own.
-					for _, bad := range []string{"not found", "already disconnected", "hadron connection connect"} {
+					for _, bad := range []string{"not found", "already disconnected", "amalit connection connect"} {
 						if strings.Contains(low, bad) {
 							t.Errorf("the error carries CLI-invented wording %q: %v", bad, err)
 						}

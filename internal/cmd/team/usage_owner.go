@@ -38,7 +38,7 @@ const usageNoExpiryLine = "No expiry has been reported for this login, so check 
 
 // usageOwnerHelp is what both commands say about the account they name.
 const usageOwnerHelp = `<label>, --host and --family name one account login. Read them from
-"hadron team usage show --json": its table prints the label only. "hadron team
+"amalit team usage show --json": its table prints the label only. "amalit team
 usage accounts" prints all three. Both list recorded usage snapshots, not the
 logins the server stores.
 
@@ -62,7 +62,7 @@ func newUsageOwner(f *cmdutil.Factory) *cobra.Command {
 who takes part in it. The platform warns the owner in the team chat 24 hours and
 6 hours before the login lapses. A login with no owner is warned to the people
 who manage the App.`,
-		Example: "  hadron team usage owner set claude-main --host orca1 --family claude --worker Ana\n  hadron team usage owner clear claude-main --host orca1 --family claude",
+		Example: "  amalit team usage owner set claude-main --host orca1 --family claude --worker Ana\n  amalit team usage owner clear claude-main --host orca1 --family claude",
 	}
 	group.AddCommand(newUsageOwnerSet(f), newUsageOwnerClear(f))
 	return group
@@ -77,10 +77,10 @@ func newUsageOwnerSet(f *cmdutil.Factory) *cobra.Command {
 (setAccountOwner), replacing any owner it has. Give exactly one of --worker (a
 worker of the App: id, URN or name) and --user (a participant of the App: user
 id or URN). With neither the command is refused before any request; to remove
-the owner, use "hadron team usage owner clear".
+the owner, use "amalit team usage owner clear".
 
 ` + usageOwnerHelp,
-		Example: "  hadron team usage owner set claude-main --host orca1 --family claude --worker Ana\n  hadron team usage owner set codex-1 --host orca1 --family codex --user hrn:user:ana --json",
+		Example: "  amalit team usage owner set claude-main --host orca1 --family claude --worker Ana\n  amalit team usage owner set codex-1 --host orca1 --family codex --user hrn:user:ana --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			input, err := usageOwnerInput(args[0], host, family)
@@ -102,7 +102,7 @@ the owner, use "hadron team usage owner clear".
 				}
 				input.OwnerUserRef = &user
 			default:
-				return exitcode.Newf(exitcode.Usage, "name the owner with --worker or --user; to remove the owner, run `hadron team usage owner clear`")
+				return exitcode.Newf(exitcode.Usage, "name the owner with --worker or --user; to remove the owner, run `amalit team usage owner clear`")
 			}
 			return runUsageOwner(cmd, f, input)
 		},
@@ -123,7 +123,7 @@ owner). Its warnings then go to the people who manage the App. The login itself
 and its expiry stay. Clearing a login the server does not have creates it.
 
 ` + usageOwnerHelp,
-		Example: "  hadron team usage owner clear claude-main --host orca1 --family claude",
+		Example: "  amalit team usage owner clear claude-main --host orca1 --family claude",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			input, err := usageOwnerInput(args[0], host, family)

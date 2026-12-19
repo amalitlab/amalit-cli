@@ -1,4 +1,4 @@
-// Package access implements `hadron access` — inspecting who can do what.
+// Package access implements `amalit access` — inspecting who can do what.
 // Its one subcommand today, `check <user> <resource>`, is the client side of
 // hadron-server's authoritative effectiveAccess resolver (#323): it answers
 // "what access does this user have to this resource?" without re-deriving the
@@ -20,9 +20,9 @@ func NewCmdAccess(f *cmdutil.Factory) *cobra.Command {
 		Use:   "access <command>",
 		Short: "Inspect access permissions",
 		Long: `See what a user can do with a resource and why. The one command,
-hadron access check, asks the server for the user's effective access (read,
+amalit access check, asks the server for the user's effective access (read,
 write, manage, delete) and lists the grants that confer it.`,
-		Example: `  hadron access check alice@acme.com hrn:mem:acme.com:kb`,
+		Example: `  amalit access check alice@acme.com hrn:mem:acme.com:kb`,
 	}
 	cmd.AddCommand(newCmdCheck(f))
 	return cmd

@@ -30,24 +30,24 @@ recurring cron timetable or once at a set time. Give exactly one of
 omitted means the App's attached memories. The server snapshots it per run.
 
 --as-self runs on behalf of you (reaches your personal memories; authenticated
-user only — a caller using an App key (hadron app key create) gets
+user only — a caller using an App key (amalit app key create) gets
 UNAUTHENTICATED). --arg sets static template args merged into each run
 (repeatable). Args reach the model only through {{name}} placeholders in the
 flow node's text (the entry node is the common case); on a model step, a
 placeholder that gets no value renders empty, with no error. --ai-config
-selects a named AI config (see "hadron ai-config").
+selects a named AI config (see "amalit ai-config").
 
 --policy narrows what this schedule's runs may do: an allow-list such as
 {"allow":["run.execute","comm.outbound"]}, where each entry names an action
 (for example comm.outbound lets a run send messages). Left out, the schedule
 adds no restriction of its own; the org, user and App policy layers still
-apply. {"allow":[]} allows nothing. See "hadron policy" for the layers and
-"hadron policy explain" for which one denies an action.
+apply. {"allow":[]} allows nothing. See "amalit policy" for the layers and
+"amalit policy explain" for which one denies an action.
 
 --budget-tokens / --budget-actions cap each run this schedule spawns (positive whole numbers;
 omitted = the platform default). A value above the platform default is refused
 by the server. Needs a server version that supports budgets.`,
-		Example: `  hadron schedule create --app acme.com:ops --name nightly-digest \
+		Example: `  amalit schedule create --app acme.com:ops --name nightly-digest \
     --cron '0 6 * * *' --tz America/New_York \
     --entry hrn:node:acme.com:ops:tasks:nightly-digest --as-self`,
 		Args: cobra.NoArgs,
@@ -139,8 +139,8 @@ by the server. Needs a server version that supports budgets.`,
 	cmd.Flags().StringVar(&entry, "entry", "", "fully-qualified entry node URN (required)")
 	cmd.Flags().BoolVar(&asSelf, "as-self", false, "run on behalf of you (authenticated user only)")
 	cmd.Flags().StringArrayVar(&args, "arg", nil, "static template arg key=value (repeatable; JSON or string)")
-	cmd.Flags().StringVar(&policy, "policy", "", `actions this schedule's runs may do, as JSON, e.g. '{"allow":["comm.outbound"]}' (default: no extra restriction; see "hadron policy")`)
-	cmd.Flags().StringVar(&aiConfig, "ai-config", "", "named AI config for the runs (see \"hadron ai-config\")")
+	cmd.Flags().StringVar(&policy, "policy", "", `actions this schedule's runs may do, as JSON, e.g. '{"allow":["comm.outbound"]}' (default: no extra restriction; see "amalit policy")`)
+	cmd.Flags().StringVar(&aiConfig, "ai-config", "", "named AI config for the runs (see \"amalit ai-config\")")
 	cmd.Flags().StringVar(&agent, "agent", "", "specific installed Agent (ID or URN)")
 	cmd.Flags().BoolVar(&disabled, "disabled", false, "create the schedule disabled")
 	budget.Add(cmd, false)

@@ -3,9 +3,9 @@
 //
 // Under the Worker model (#428, cor:agt:020:01) this is the INSTALL roster:
 // the agents available to cast. The App's STAFF — its named workers — is
-// `hadron team worker list`, which reads the Workers query. `hadron app agent
+// `amalit team worker list`, which reads the Workers query. `amalit app agent
 // list` is this read's command surface; the former second surface,
-// `hadron team roster`, retired with the persona model (#407/#428).
+// `amalit team roster`, retired with the persona model (#407/#428).
 //
 // The DTO is an explicit struct, never a genqlient type, so regeneration
 // cannot move it (it is the one DTO shared across command packages, and

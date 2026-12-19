@@ -69,7 +69,7 @@ func TestEveryLsAliasHasAListSpelling(t *testing.T) {
 }
 
 // The tree-walk tests above can't see documentation, which is how the
-// shipped Claude Code plugin kept teaching `hadron edge ls` after the
+// shipped Claude Code plugin kept teaching `amalit edge ls` after the
 // command surface went canonical (review on #297). Agents generate
 // commands from these files, so a stale `ls` here quietly defeats the
 // standardization even though the alias keeps the example runnable.

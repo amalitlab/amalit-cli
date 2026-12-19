@@ -53,9 +53,9 @@ run; nothing is pinned to a count.
 Exit code 5 when any error-level line is reported (so it can gate CI), 0 when
 only Pending entries remain. The grammar is
 hrn:node:hadronmemory.com:hadron-dev-team-shared:designs:decision-ledger-grammar.`,
-		Example: `  hadron spec ledger -m hrn:mem:hadronmemory.com:specs --registry ~/src/hadron-concept/design-discussions/_registry/decisions.md
-  hadron spec ledger -m hrn:mem:hadronmemory.com:specs --json
-  cd hadron-concept && hadron spec ledger -m hrn:mem:hadronmemory.com:specs`,
+		Example: `  amalit spec ledger -m hrn:mem:hadronmemory.com:specs --registry ~/src/hadron-concept/design-discussions/_registry/decisions.md
+  amalit spec ledger -m hrn:mem:hadronmemory.com:specs --json
+  cd hadron-concept && amalit spec ledger -m hrn:mem:hadronmemory.com:specs`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			raw, err := os.ReadFile(registryPath)

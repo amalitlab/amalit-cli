@@ -1,5 +1,5 @@
 // Package api wraps the Hadron GraphQL endpoint: a genqlient client
-// for typed operations, a raw escape hatch for `hadron api`, and the
+// for typed operations, a raw escape hatch for `amalit api`, and the
 // mapping from transport/GraphQL errors to exit codes.
 package api
 
@@ -457,7 +457,7 @@ func selectionHasSessionRef(selections ast.SelectionSet) bool {
 // Every practical gateway 5xx was reported as a refusal: exit 1, no
 // idempotency caveat, on the failure class #394 exists to separate.
 //
-// Asking the body directly also makes this path agree with `hadron api`'s
+// Asking the body directly also makes this path agree with `amalit api`'s
 // (`transportStatus`), which has always classified an HTML 502 correctly. That
 // divergence is what hid the bug: the same question was answered two ways, and
 // only the answer nobody tested was wrong.

@@ -9,7 +9,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// #272: the `hadron object` group — the object store CLI surface (server #745).
+// #272: the `amalit object` group — the object store CLI surface (server #745).
 // An object is a flat record { id, type, ...fields }.
 
 func TestObjectCreate(t *testing.T) {

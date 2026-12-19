@@ -41,8 +41,8 @@ not support) is refused before any answer, so it is not a status either: the
 check fails with exit 1 and prints the fixed recovery for that scope refusal
 (sign in again, or use a portal API key), never the server's own wording and
 never the REFUSED line.
-Use hadron auth whoami for the signed-in user's profile.`,
-		Example: "  hadron auth status\n  hadron auth status --json",
+Use amalit auth whoami for the signed-in user's profile.`,
+		Example: "  amalit auth status\n  amalit auth status --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// This operation is public: absence of a local credential must not turn

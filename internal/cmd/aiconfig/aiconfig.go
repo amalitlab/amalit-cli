@@ -1,4 +1,4 @@
-// Package aiconfig implements `hadron ai-config ...` — the AI service
+// Package aiconfig implements `amalit ai-config ...` — the AI service
 // config management surface: masked reads, CRUD, endpoints and saved probes.
 package aiconfig
 

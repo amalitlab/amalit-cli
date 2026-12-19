@@ -18,7 +18,7 @@ import (
 )
 
 // specReplaceFieldDTO / specReplaceNodeDTO / specReplaceResultDTO are the stable
-// --json shape — the citation-keyed analogue of `hadron replace text`'s output.
+// --json shape — the citation-keyed analogue of `amalit replace text`'s output.
 type specReplaceFieldDTO struct {
 	Field   string `json:"field"`
 	Matches int    `json:"matches"`
@@ -70,7 +70,7 @@ func newCmdReplace(f *cmdutil.Factory) *cobra.Command {
 		Use:   "replace <pattern> <replacement> [-m <memory>]",
 		Short: "Bulk find/replace across spec bodies + abstracts",
 		Long: `Search-and-replace a token across every spec's body and abstract in one
-call — the spec-scoped, citation-aware analogue of ` + "`hadron replace text`" + `.
+call — the spec-scoped, citation-aware analogue of ` + "`amalit replace text`" + `.
 
 The server's spec-only bulk door may rewrite governed specs.
 A real run first computes the same preview as --dry-run, shows it (or, with
@@ -78,7 +78,7 @@ A real run first computes the same preview as --dry-run, shows it (or, with
 in between, the server refuses with no writes and you run it again. --yes
 approves that one run; it does not carry a plan from an earlier --dry-run.
 An older server may not offer that door for this selection. The generic bulk
-door is used then, and it does NOT search governed specs; find their text with ` + "`hadron spec grep`" + ` and edit with ` + "`hadron spec edit`" + `.
+door is used then, and it does NOT search governed specs; find their text with ` + "`amalit spec grep`" + ` and edit with ` + "`amalit spec edit`" + `.
 The report distinguishes searched and skipped specs so zero matches cannot
 be mistaken for a search of the whole scope.
 
@@ -101,13 +101,13 @@ example, leave an abstract out of sync with its content. A failed re-lint does
 not undo the replacement: the report says re-lint incomplete; after an applied replacement, JSON carries
 relintStatus (complete|incomplete) and relintError when incomplete.`,
 		Example: `  # Preview a corpus-wide rename
-  hadron spec replace h-read-node hadron_get_node -m hrn:mem:hadronmemory.com:specs --dry-run
+  amalit spec replace h-read-node hadron_get_node -m hrn:mem:hadronmemory.com:specs --dry-run
 
   # Apply it (whole-token only), across one module
-  hadron spec replace h-read-node hadron_get_node -m hrn:mem:hadronmemory.com:specs --prefix cor:api --yes
+  amalit spec replace h-read-node hadron_get_node -m hrn:mem:hadronmemory.com:specs --prefix cor:api --yes
 
   # Regex with a backref
-  hadron spec replace 'h-chat-(\w+)' 'hadron_chatbot_$1' -m hrn:mem:hadronmemory.com:specs --regex --yes`,
+  amalit spec replace 'h-chat-(\w+)' 'hadron_chatbot_$1' -m hrn:mem:hadronmemory.com:specs --regex --yes`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix, err := validateSpecPrefix(prefix, cmd.Flags().Changed("prefix"))
@@ -294,7 +294,7 @@ relintStatus (complete|incomplete) and relintError when incomplete.`,
 			return writeSpecReplaceReport(f, dto)
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "restrict to a citation prefix (that node + its descendants)")
 	cmd.Flags().StringVar(&field, "field", "", "restrict to one field: content or abstract (default: both)")
 	cmd.Flags().BoolVar(&useRegex, "regex", false, "treat <pattern> as a regular expression and <replacement> as a pattern ($1/$&)")
@@ -463,7 +463,7 @@ func relintChanged(cmd *cobra.Command, client graphql.Client, changed []specRepl
 		return resp.NodeBatch, nil
 	})
 	if err != nil {
-		message := "re-lint read failed; replacement succeeded, verify the rewritten specs with hadron spec lint"
+		message := "re-lint read failed; replacement succeeded, verify the rewritten specs with amalit spec lint"
 		if api.IsNodeBatchEdgeCapRefusal(err) {
 			message = err.Error()
 		}
@@ -587,7 +587,7 @@ func renderUnsearchedNote(w io.Writer, dto specReplaceResultDTO) {
 	}
 	if dto.SpecsGoverned > 0 {
 		fmt.Fprintf(w, "note: %d of %d spec(s) in scope are governed and were NOT searched — bulk replace skips governed nodes (cor:acl:130:02). "+
-			"Find the text in them with `hadron spec grep`, and change it with `hadron spec edit`.\n",
+			"Find the text in them with `amalit spec grep`, and change it with `amalit spec edit`.\n",
 			dto.SpecsGoverned, dto.SpecsInScope)
 	}
 	if other := dto.SpecsInScope - dto.SpecsGoverned - dto.SpecsScanned; other > 0 {

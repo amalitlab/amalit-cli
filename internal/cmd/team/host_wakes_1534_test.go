@@ -34,7 +34,7 @@ func firstWake(t *testing.T, body string) delivery.Wake {
 
 func TestWakesMapTickTextVerbatim(t *testing.T) {
 	// Leading/trailing space and inner spacing are the server's: no trim.
-	const line = "  [hadron tick] Base tick: read the team chat.  "
+	const line = "  [amalit tick] Base tick: read the team chat.  "
 	w := firstWake(t, oneTickWake(`"tickText":"`+line+`",`, ""))
 	if w.TickText != line {
 		t.Fatalf("TickText = %q, want it verbatim %q", w.TickText, line)
@@ -90,7 +90,7 @@ func TestWakesNullOrOmittedTickTextAndActionFallBack(t *testing.T) {
 // The adapter hands a control-character line through untouched; the existing
 // renderer drops it WHOLE and types the composed notice (cor:agt:080:26).
 func TestWakesControlCharacterLineIsDroppedWholeNotRepaired(t *testing.T) {
-	w := firstWake(t, oneTickWake(`"tickText":"[hadron tick] a\u001b[31mred\nb",`, ""))
+	w := firstWake(t, oneTickWake(`"tickText":"[amalit tick] a\u001b[31mred\nb",`, ""))
 	if !strings.ContainsRune(w.TickText, '\x1b') || !strings.Contains(w.TickText, "\n") {
 		t.Fatalf("adapter must not repair: %q", w.TickText)
 	}

@@ -12,7 +12,7 @@ import (
 func TestConnectionGrantCreateHelpFindsID2575(t *testing.T) {
 	help := flatHelp1053S3(t, "connection", "grant", "create")
 	for _, want := range []string{
-		"hadron connection connect",
+		"amalit connection connect",
 		"prints the connection ID",
 		"an org admin can look it up",
 		"mail.read lets the App read mail",
@@ -28,7 +28,7 @@ func TestConnectionGrantCreateHelpFindsID2575(t *testing.T) {
 	for _, banned := range []string{
 		"2027-01-01",
 		"ID or ref of the connection",
-		"Find it with 'hadron email connections --org <org>' (org admin; the ID column); you must be",
+		"Find it with 'amalit email connections --org <org>' (org admin; the ID column); you must be",
 	} {
 		if strings.Contains(help, banned) {
 			t.Errorf("connection grant create help still carries %q", banned)

@@ -17,7 +17,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// TaskUseClaim is the claim `hadron task use` recorded for this worktree's worker
+// TaskUseClaim is the claim `amalit task use` recorded for this worktree's worker
 // session, or nil (cli#3749). A write sends it on the terms on which it carries
 // the session (AuthoredWriteContext): the binding's server and App. Otherwise the
 // write is the person's, who stated no claim. The revision is the recorded one,
@@ -67,7 +67,7 @@ func checkpointClaim(ctx context.Context, f *cmdutil.Factory, flags *pflag.FlagS
 // taskUseLine is how whoami and recover show the default to a context that did
 // not set it.
 func taskUseLine(u taskUse) string {
-	return fmt.Sprintf("task used: %s, revision %d (node writes here say they followed it; `hadron task use --clear` removes it)", output.SafeLine(u.Task, 512), u.Revision)
+	return fmt.Sprintf("task used: %s, revision %d (node writes here say they followed it; `amalit task use --clear` removes it)", output.SafeLine(u.Task, 512), u.Revision)
 }
 
 // taskUseDTO is the --json shape of set, show and clear.
@@ -90,7 +90,7 @@ func taskUseOf(b *binding) taskUseDTO {
 	return d
 }
 
-// NewCmdTaskUse is `hadron task use`. It is here because the default is a field
+// NewCmdTaskUse is `amalit task use`. It is here because the default is a field
 // of the session binding, which this package owns; the root adds it to `task`.
 func NewCmdTaskUse(f *cmdutil.Factory) *cobra.Command {
 	var revision int
@@ -104,7 +104,7 @@ it, each command that takes those flags sends this task and revision when you
 give it none of them.
 
 <task> is the task's node URN or id, and --revision the revision you read
-(` + "`hadron node get <task>`" + ` shows it). Both are sent as you gave them: the
+(` + "`amalit node get <task>`" + ` shows it). Both are sent as you gave them: the
 revision is never looked up or refreshed, so after reading a newer revision of
 the task, run this again. The task is not looked up here either: one the server
 does not accept is refused at the next write.
@@ -119,15 +119,15 @@ The setting needs a worktree bound to a worker session, and belongs to that
 session: it ends when the session is ended here or another one is started or
 resumed here, so the next worker does not inherit it. A write sent to another
 server or App goes out as you, not as the worker, and does not carry it. It stays through a context
-reset, and ` + "`hadron team session whoami` and `recover`" + ` show it. No request is made.`,
+reset, and ` + "`amalit team session whoami` and `recover`" + ` show it. No request is made.`,
 		Example: `  # I am following revision 7 of this task
-  hadron task use hrn:node:acme.com:kb:tasks:write-a-finding --revision 7
+  amalit task use hrn:node:acme.com:kb:tasks:write-a-finding --revision 7
 
   # which task do my writes name now?
-  hadron task use
+  amalit task use
 
   # done with it
-  hadron task use --clear`,
+  amalit task use --clear`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, revSet := cmd.Context(), cmd.Flags().Changed("revision")
@@ -152,7 +152,7 @@ reset, and ` + "`hadron team session whoami` and `recover`" + ` show it. No requ
 			case !cmdutil.IsEntityID(task) && !cmdutil.IsQualifiedNodeRef(task):
 				return exitcode.Newf(exitcode.Usage, "name the task by its node URN or id; nothing was changed")
 			case !revSet:
-				return exitcode.Newf(exitcode.Usage, "--revision is required: the revision of the task you read (`hadron node get <task>` shows it); nothing was changed")
+				return exitcode.Newf(exitcode.Usage, "--revision is required: the revision of the task you read (`amalit node get <task>` shows it); nothing was changed")
 			case revision < 1 || int64(revision) > math.MaxInt32:
 				return exitcode.Newf(exitcode.Usage, "--revision must be between 1 and %d; nothing was changed", math.MaxInt32)
 			}

@@ -304,7 +304,7 @@ func TestLogin508PromptAndSilence(t *testing.T) {
 			if got := strings.Count(text, "Install now?"); got != btoi508(c.prompt) {
 				t.Errorf("prompt count %d: %s", got, text)
 			}
-			if c.hint && (!strings.Contains(e.errOut.String(), "hadron auth login --install-skills") || !strings.Contains(e.errOut.String(), "--server "+cmdutil.ShellQuote(e.f.ServerFlag))) {
+			if c.hint && (!strings.Contains(e.errOut.String(), "amalit auth login --install-skills") || !strings.Contains(e.errOut.String(), "--server "+cmdutil.ShellQuote(e.f.ServerFlag))) {
 				t.Errorf("missing noninteractive command hint: %s", text)
 			}
 			if c.jsonMode && !json.Valid([]byte(e.out.String())) {
@@ -477,7 +477,7 @@ func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 	}
 	note := e.errOut.String()
 	if !strings.Contains(note, "note: signed in, but skill installation could not finish; run ") ||
-		!strings.Contains(note, "hadron auth login --install-skills --server "+cmdutil.ShellQuote(e.f.ServerFlag)) || !strings.Contains(note, "to retry") {
+		!strings.Contains(note, "amalit auth login --install-skills --server "+cmdutil.ShellQuote(e.f.ServerFlag)) || !strings.Contains(note, "to retry") {
 		t.Errorf("missing retry note with the exact reinstall command:\n%s", note)
 	}
 	if tok, err := (store.Keyring{}).Get(authflow.Host(e.f.ServerFlag)); err != nil || tok != newTok {

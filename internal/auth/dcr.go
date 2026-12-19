@@ -17,7 +17,7 @@ import (
 // the exact 127.0.0.1:<port> redirect URI of this run.
 func registerClient(ctx context.Context, httpClient *http.Client, registrationEndpoint, redirectURI string) (string, error) {
 	payload, err := json.Marshal(map[string]any{
-		"client_name":                "hadron-cli",
+		"client_name":                "amalit-cli",
 		"redirect_uris":              []string{redirectURI},
 		"grant_types":                []string{"authorization_code"},
 		"response_types":             []string{"code"},

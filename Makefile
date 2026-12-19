@@ -1,4 +1,4 @@
-BIN        := bin/hadron
+BIN        := bin/amalit
 VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT     ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE       ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -163,7 +163,7 @@ schema-check:
 
 # Refresh the registered-tool manifest (internal/cmd/spec/mcp-tools.txt) from the
 # hadron-server checkout — the union of the MCP + runner tool registries that
-# `hadron spec check-tools` embeds. Regenerate whenever server tools are added,
+# `amalit spec check-tools` embeds. Regenerate whenever server tools are added,
 # removed, or renamed. The hand-maintained internal/cmd/spec/mcp-tools-ignore.txt
 # (known non-tool hadron_* identifiers) is separate and NOT touched here.
 # Same redirect hazard as `schema`, and found by looking rather than by being
@@ -204,12 +204,12 @@ tools-manifest-check:
 	echo "✓ tool manifest in sync with $(HADRON_SERVER_DIR)"
 
 # The help audit's command-tree inventory (#1050): one row per command page,
-# read by walking `hadron <path> --help` on the freshly built binary. The
+# read by walking `amalit <path> --help` on the freshly built binary. The
 # generator keeps the human columns (evaluator, result, finding) by path, so a
 # refresh resets a row only when its help hash changes; legacy rows are seeded
 # without discarding assessments. Written through write-if-produced.sh like
 # the other generated artifacts (#555): a failing walk leaves the file alone.
-help-inventory: export WRITE_IF_PRODUCED_CMD := HADRON_BIN=bin/hadron HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh
+help-inventory: export WRITE_IF_PRODUCED_CMD := HADRON_BIN=bin/amalit HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh
 help-inventory: build
 	@bash scripts/write-if-produced.sh docs/help-inventory.md
 
@@ -222,7 +222,7 @@ help-inventory: build
 help-inventory-check: build
 	@set -e; \
 	tmp=$$(mktemp); trap 'rm -f $$tmp' EXIT; \
-	HADRON_BIN=bin/hadron HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh > $$tmp; \
+	HADRON_BIN=bin/amalit HELP_INVENTORY_EXISTING=docs/help-inventory.md bash scripts/gen-help-inventory.sh > $$tmp; \
 	[ -s $$tmp ] || { echo "✗ help-inventory: the generator produced nothing"; exit 1; }; \
 	if ! diff -u docs/help-inventory.md $$tmp; then \
 	  echo "✗ help-inventory drift: the command tree changed — run 'make help-inventory' and commit."; \

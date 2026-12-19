@@ -62,13 +62,13 @@ attributed. The strict owner wins over a platform admin. The server refuses
 anyone else (exit 8) and an OAuth credential limited to the MCP surface
 (exit 3). An outcome outside 0..1 and an unknown session are refused with
 exit 2. --json keeps the server's code in the error's serverCode.`,
-		Example: `  hadron team session outcome 01234567-89ab-4cde-8f01-23456789abcd 0.8
-  hadron team session outcome 01234567-89ab-4cde-8f01-23456789abcd 1 --ref TICKET-42 --meta '{"survey":"csat","score":5}' --json`,
+		Example: `  amalit team session outcome 01234567-89ab-4cde-8f01-23456789abcd 0.8
+  amalit team session outcome 01234567-89ab-4cde-8f01-23456789abcd 1 --ref TICKET-42 --meta '{"survey":"csat","score":5}' --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])
 			if id == "" {
-				return exitcode.Newf(exitcode.Usage, "pass a session id (see `hadron team session list`)")
+				return exitcode.Newf(exitcode.Usage, "pass a session id (see `amalit team session list`)")
 			}
 			outcome, err := strconv.ParseFloat(strings.TrimSpace(args[1]), 64)
 			if err != nil || math.IsNaN(outcome) || math.IsInf(outcome, 0) {
@@ -95,7 +95,7 @@ exit 2. --json keeps the server's code in the error's serverCode.`,
 				return api.MapErrorKeepingCode(err)
 			}
 			if resp == nil || resp.RecordSessionOutcome == nil {
-				return exitcode.Newf(exitcode.Error, "the server did not return the session (the id given is not shown); run `hadron team session list` to see whether the outcome was recorded")
+				return exitcode.Newf(exitcode.Error, "the server did not return the session (the id given is not shown); run `amalit team session list` to see whether the outcome was recorded")
 			}
 			s := resp.RecordSessionOutcome
 			dto := sessionOutcomeDTO{SessionID: s.Id, Outcome: s.Outcome, OutcomeRef: s.OutcomeRef}
@@ -113,7 +113,7 @@ exit 2. --json keeps the server's code in the error's serverCode.`,
 	cmd.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
 		if _, tok, ok := strings.Cut(err.Error(), " in "); ok {
 			if _, perr := strconv.ParseFloat(tok, 64); perr == nil {
-				return exitcode.Newf(exitcode.Usage, "a negative number (not shown) reads as a flag: pass a negative outcome after `--` (hadron team session outcome <session-id> -- <outcome>)")
+				return exitcode.Newf(exitcode.Usage, "a negative number (not shown) reads as a flag: pass a negative outcome after `--` (amalit team session outcome <session-id> -- <outcome>)")
 			}
 		}
 		// Every other flag error goes to the parent's handler (the root's), which never shows the

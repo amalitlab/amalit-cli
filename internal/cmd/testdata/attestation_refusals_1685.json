@@ -11,7 +11,7 @@
       "load": {
         "graphql": "node(ref: \"hrn:node:acme.com:authoring:tasks:write\")",
         "mcp": "hadron_get_node(urn: \"hrn:node:acme.com:authoring:tasks:write\")",
-        "cli": "hadron node get hrn:node:acme.com:authoring:tasks:write"
+        "cli": "amalit node get hrn:node:acme.com:authoring:tasks:write"
       }
     },
     {
@@ -23,7 +23,7 @@
       "load": {
         "graphql": "node(ref: \"hrn:node:acme.com:authoring:tasks:write\")",
         "mcp": "hadron_get_node(urn: \"hrn:node:acme.com:authoring:tasks:write\")",
-        "cli": "hadron node get hrn:node:acme.com:authoring:tasks:write"
+        "cli": "amalit node get hrn:node:acme.com:authoring:tasks:write"
       }
     },
     {
@@ -35,7 +35,7 @@
       "load": {
         "graphql": "node(ref: \"hrn:node:acme.com:authoring:tasks:write\")",
         "mcp": "hadron_get_node(urn: \"hrn:node:acme.com:authoring:tasks:write\")",
-        "cli": "hadron node get hrn:node:acme.com:authoring:tasks:write"
+        "cli": "amalit node get hrn:node:acme.com:authoring:tasks:write"
       }
     },
     {
@@ -67,7 +67,7 @@
       "load": {
         "graphql": "node(ref: \"hrn:node:acme.com:authoring:tasks:write\")",
         "mcp": "hadron_get_node(urn: \"hrn:node:acme.com:authoring:tasks:write\")",
-        "cli": "hadron node get hrn:node:acme.com:authoring:tasks:write"
+        "cli": "amalit node get hrn:node:acme.com:authoring:tasks:write"
       }
     }
   ],

@@ -51,13 +51,13 @@ you are not a member the list is empty.
 --visibility ORGANIZATION|GROUP narrows the list to that visibility.
 --visibility PUBLIC lists instead every public memory: the marketplace,
 including memories of organizations you do not belong to.`,
-		Example: `  hadron memory ls
-  hadron memory ls --owned-by-me
-  hadron memory ls --owned-by-me --json
-  hadron memory ls --shared-with-me
-  hadron memory ls --shared-with-me --json
-  hadron memory ls --org acme.com
-  hadron memory ls --visibility PUBLIC`,
+		Example: `  amalit memory ls
+  amalit memory ls --owned-by-me
+  amalit memory ls --owned-by-me --json
+  amalit memory ls --shared-with-me
+  amalit memory ls --shared-with-me --json
+  amalit memory ls --org acme.com
+  amalit memory ls --visibility PUBLIC`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Gated on Changed (cli#1340): --org= is an empty value, refused,

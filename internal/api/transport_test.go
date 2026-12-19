@@ -83,7 +83,7 @@ func TestTransportErrorNamesTheIdempotencyRisk(t *testing.T) {
 	}
 }
 
-// A 5xx whose body IS a GraphQL envelope is the API's opinion, so `hadron api`
+// A 5xx whose body IS a GraphQL envelope is the API's opinion, so `amalit api`
 // must not relabel it as a lost request.
 func TestTransportStatusRespectsAGraphQLEnvelope(t *testing.T) {
 	if _, ok := transportStatus(500, []byte(`{"errors":[{"message":"boom"}]}`)); ok {

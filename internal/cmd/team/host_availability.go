@@ -47,10 +47,10 @@ mark; another setter's mark, including a stall, is refused with
 AVAILABILITY_NOT_PERMITTED (exit 8). No automatic failure classification.
 The server decides ownership and whether --until is in the future.
 
---config names a full host.yaml (the shape ` + "`hadron team host run --help`" + `
+--config names a full host.yaml (the shape ` + "`amalit team host run --help`" + `
 documents; validation requires the whole file); this command uses only its
 server, app and key.`,
-		Example: "  hadron team host availability Iris --config host.yaml --reason OUT_OF_TOKENS\n  hadron team host availability Iris --config host.yaml --clear",
+		Example: "  amalit team host availability Iris --config host.yaml --reason OUT_OF_TOKENS\n  amalit team host availability Iris --config host.yaml --clear",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(args[0]) == "" {

@@ -55,7 +55,7 @@ func TestSetTokenHumanPathUnchangedByTheEnvelopeFix2777(t *testing.T) {
 	if strings.Contains(stderr, reformedToken2777) {
 		t.Fatalf("stderr carries the token: %q", stderr)
 	}
-	if stderr != "hadron: bad value a\"b here\n" {
+	if stderr != "amalit: bad value a\"b here\n" {
 		t.Errorf("human stderr = %q, want the server's message unchanged", stderr)
 	}
 	if code != exitcode.Forbidden {

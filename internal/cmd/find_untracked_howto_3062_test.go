@@ -50,7 +50,7 @@ func TestFindUntrackedHelpNamesTheHowToPage3062(t *testing.T) {
 	if strings.Contains(help, "docs/plans/1961-intake-adapter-runner.md") {
 		t.Errorf("the help must point users at the how-to page, not the reviewers' plan doc")
 	}
-	for _, keep := range []string{"Ask whoever runs your intake", "hadron agentic-usage"} {
+	for _, keep := range []string{"Ask whoever runs your intake", "amalit agentic-usage"} {
 		if !strings.Contains(help, keep) {
 			t.Errorf("the help must keep %q", keep)
 		}

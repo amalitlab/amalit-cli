@@ -264,7 +264,7 @@ func TestCredentialProvenance1624LiveImpersonationGetsNoStoredHint(t *testing.T)
 }
 
 // #941 §10 P3-2 mutant 4: the dedupe. A stored login refused for its OAuth
-// scope already carries a remedy naming `hadron auth login`; a second, generic
+// scope already carries a remedy naming `amalit auth login`; a second, generic
 // remedy is not appended.
 func TestCredentialProvenance1624ExistingRemedyIsNotDuplicated(t *testing.T) {
 	for _, asJSON := range []bool{false, true} {
@@ -289,7 +289,7 @@ func TestCredentialProvenance1624ExistingRemedyIsNotDuplicated(t *testing.T) {
 				t.Fatalf("exit = %d, want AuthRequired", code)
 			}
 			all := outputs1624(out, errText)
-			if !strings.Contains(all, "hadron auth logout && hadron auth login") {
+			if !strings.Contains(all, "amalit auth logout && amalit auth login") {
 				t.Fatalf("the scope remedy is missing:\n%s", all)
 			}
 			if strings.Contains(all, storedHint1624) {
@@ -299,7 +299,7 @@ func TestCredentialProvenance1624ExistingRemedyIsNotDuplicated(t *testing.T) {
 	}
 }
 
-// `hadron api` sends its token through RawGraphQL, not the typed client; it
+// `amalit api` sends its token through RawGraphQL, not the typed client; it
 // records what it sent the same way, so a refused stored login keeps its one
 // remedy there too.
 func TestCredentialProvenance1624RawAPIStoredRefusalKeepsOneHint(t *testing.T) {

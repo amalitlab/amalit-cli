@@ -91,7 +91,7 @@ func newCmdRecovery(f *cmdutil.Factory) *cobra.Command {
 		Use:   "recovery <command>",
 		Short: "Read deleted nodes and the edges around them (writers only)",
 		Long: `Read what was soft-deleted from a memory so it can be restored with
-'hadron node restore'. This is a separate surface on purpose: 'node get|ls'
+'amalit node restore'. This is a separate surface on purpose: 'node get|ls'
 stay live-only and never return a deleted node.
 
 Only a memory's writers can use it. For anyone else a deleted node and a node
@@ -100,8 +100,8 @@ that never existed are indistinguishable, so a miss here does not say which.
   recovery list    the deleted nodes of a memory, with their ids
   recovery get     one deleted node (--content adds its content)
   recovery graph   the links among live and restorable nodes`,
-		Example: `  hadron node recovery list -m hrn:mem:acme.com:kb
-  hadron node restore hrn:node:acme.com:kb:findings:flaky-ci`,
+		Example: `  amalit node recovery list -m hrn:mem:acme.com:kb
+  amalit node restore hrn:node:acme.com:kb:findings:flaky-ci`,
 	}
 	cmd.AddCommand(newCmdRecoveryLs(f))
 	cmd.AddCommand(newCmdRecoveryGet(f))
@@ -201,8 +201,8 @@ exist, stderr says so and names the next --offset (stdout and --json are
 unchanged). --all reads every page and fails as a whole if any page fails, so a
 partial list is never printed. Pages are read separately, so a node restored
 or deleted while --all runs can move between pages.`,
-		Example: `  hadron node recovery ls -m hrn:mem:acme.com:kb
-  hadron node recovery ls -m hrn:mem:acme.com:kb --all --json`,
+		Example: `  amalit node recovery ls -m hrn:mem:acme.com:kb
+  amalit node recovery ls -m hrn:mem:acme.com:kb --all --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			memRef, err := requireRecoveryMemory(memory)
@@ -271,7 +271,7 @@ deleted node you can restore. A link that touches a deleted node is one a
 restore would reconnect; links between two live nodes are included too, so
 the result is the whole graph as it would be after restoring. Paging works as
 for node recovery list.`,
-		Example: `  hadron node recovery graph -m hrn:mem:acme.com:kb --json`,
+		Example: `  amalit node recovery graph -m hrn:mem:acme.com:kb --json`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			memRef, err := requireRecoveryMemory(memory)
@@ -362,8 +362,8 @@ encrypted memory that is locked) is an error, never an empty body.
 
 A miss prints one fixed sentence whatever the cause: the node may be live or
 absent, or this account may not recover it.`,
-		Example: `  hadron node recovery get hrn:node:acme.com:kb:findings:flaky-ci
-  hadron node recovery get findings:flaky-ci -m hrn:mem:acme.com:kb --content`,
+		Example: `  amalit node recovery get hrn:node:acme.com:kb:findings:flaky-ci
+  amalit node recovery get findings:flaky-ci -m hrn:mem:acme.com:kb --content`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := cmdutil.BatchNodeRef(memory, args[0])

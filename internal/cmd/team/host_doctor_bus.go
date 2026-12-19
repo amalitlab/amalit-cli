@@ -27,7 +27,7 @@ type hostPollerProcess struct {
 	NoConfig bool
 }
 
-// runningHostPollers scans proc for this user's `hadron … team host run`. An
+// runningHostPollers scans proc for this user's `amalit … team host run`. An
 // error means no scan happened, which says nothing about whether a poller runs
 // (cli#3804). One entry that cannot be read is skipped.
 func runningHostPollers(proc string) ([]hostPollerProcess, error) {
@@ -59,7 +59,8 @@ func runningHostPollers(proc string) ([]hostPollerProcess, error) {
 
 func isHostPollerCmdline(cmdline string) bool {
 	argv := strings.Split(strings.TrimRight(cmdline, "\x00"), "\x00")
-	if !strings.HasPrefix(filepath.Base(argv[0]), "hadron") {
+	// A poller started before the rename still runs as amalit until its host restarts it on amalit (#4130).
+	if base := filepath.Base(argv[0]); !strings.HasPrefix(base, "amalit") && !strings.HasPrefix(base, "hadron") {
 		return false
 	}
 	for i := 1; i+2 < len(argv); i++ {

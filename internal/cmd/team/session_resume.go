@@ -36,8 +36,8 @@ func noBindingRefusal(what string, asMe bool) error {
 	}
 	return exitcode.Newf(exitcode.NotFound,
 		"no worker session is bound here, so %s would be attributed to you, the person, and is refused (cor:agt:020:03). "+
-			"Recover your worker with `hadron team session start` (no worker named: it redeems your resume claim, or your one live worker session), "+
-			"bind one with `hadron team session start --as <worker>`%s", what, alt)
+			"Recover your worker with `amalit team session start` (no worker named: it redeems your resume claim, or your one live worker session), "+
+			"bind one with `amalit team session start --as <worker>`%s", what, alt)
 }
 
 type resumeFlags struct {
@@ -117,7 +117,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 				// bind the wrong one here. Refuse before any request.
 				return exitcode.Newf(exitcode.Usage,
 					"this worktree is bound to worker %s (%s), but this agent was launched for worker %s (%s), so nothing was sent: "+
-						"name the worker you mean with `hadron team session start --as <worker>`, or start from a worktree that worker owns",
+						"name the worker you mean with `amalit team session start --as <worker>`, or start from a worktree that worker owns",
 					output.SafeLine(firstNonEmpty(existing.WorkerName, id), 128), output.SafeLine(id, 128),
 					output.SafeLine(launched, 128), hostpoller.LaunchedWorkerEnvVar)
 			}
@@ -135,7 +135,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		if c, cerr := f.GraphQLClient(); cerr == nil {
 			if r, lerr := gen.GetBoundSessionLiveness(ctx, c, existing.SessionID); lerr == nil && r != nil && r.Session != nil && r.Session.IsLive {
 				return exitcode.Newf(exitcode.Conflict,
-					"this worktree is still bound to worker %s (session %s, live), so there is nothing to resume: the binding already carries the worker, and `hadron team session whoami` shows it. A resume claim is for a context with no binding; an unused one lapses on its own",
+					"this worktree is still bound to worker %s (session %s, live), so there is nothing to resume: the binding already carries the worker, and `amalit team session whoami` shows it. A resume claim is for a context with no binding; an unused one lapses on its own",
 					existing.WorkerName, existing.SessionID)
 			}
 		}
@@ -184,14 +184,14 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		if expectedWorker != nil && rejectsExpectedWorker(err) {
 			return exitcode.New(exitcode.Usage, &causedRefusal{msg: "this server does not know the expected-worker field expectedWorkerRef (it needs server 0.48.0 or later, hadron-server#5163), so it cannot check that the claim waiting is " + whose + ", " +
 				"and the resume was not retried without that check. No claim was consumed and nothing was written. " +
-				"Name the worker you mean with `hadron team session start --as <worker>`, or upgrade the server", err: err})
+				"Name the worker you mean with `amalit team session start --as <worker>`, or upgrade the server", err: err})
 		}
 		if expectedWorker != nil && api.IsConcealedVariableInput(err) {
 			// The real server hides which input it refused (#2087), so the field
 			// cannot be named: say what is known, and why nothing was retried.
 			return exitcode.New(exitcode.Usage, &causedRefusal{msg: "the server refused this resume's input as invalid, naming no field. " + versionSkewClause() +
 				" The resume sends " + sent + ", which needs server 0.48.0 or later, so an older server is the likely cause; the resume was not retried without that check. " +
-				"No claim was consumed and nothing was written. Name the worker you mean with `hadron team session start --as <worker>`, or upgrade `hadron` or the server so they agree", err: err})
+				"No claim was consumed and nothing was written. Name the worker you mean with `amalit team session start --as <worker>`, or upgrade `amalit` or the server so they agree", err: err})
 		}
 		return api.MapError(err)
 	}
@@ -212,7 +212,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	// recovered. The server's fast path finds it again: it is the caller's one
 	// live session now.
 	retry := func(cause error) error {
-		return fmt.Errorf("%w — worker session %s is bound on the server and stays open; run `hadron team session start` again to pick it up", cause, s.Id)
+		return fmt.Errorf("%w — worker session %s is bound on the server and stays open; run `amalit team session start` again to pick it up", cause, s.Id)
 	}
 	w, err := launchedWorker(ctx, client, s)
 	if err != nil {
@@ -307,7 +307,7 @@ func renderResumeChoice(f *cmdutil.Factory, cands []*gen.ResumeTeamSessionResume
 					from += ", expires " + *c.ExpiresAt
 				}
 			}
-			if _, err := fmt.Fprintf(w, "  %s%s (%s)\n    hadron team session start --session %s\n", c.WorkerName, about, from, c.SessionID); err != nil {
+			if _, err := fmt.Fprintf(w, "  %s%s (%s)\n    amalit team session start --session %s\n", c.WorkerName, about, from, c.SessionID); err != nil {
 				return err
 			}
 		}
@@ -335,7 +335,7 @@ func newCmdSessionResumeClaim(f *cmdutil.Factory) *cobra.Command {
 		Short: "Write a resume claim before a context reset that keeps the session (a shed)",
 		Long: `Write a RESUME CLAIM for this worktree's worker session, before a deliberate
 context reset that keeps the session open: a shed. The fresh context then
-recovers the worker by running ` + "`hadron team session start`" + ` with no worker
+recovers the worker by running ` + "`amalit team session start`" + ` with no worker
 named, within 60 seconds of this write.
 
 The claim is for a context that has NO binding: another directory, a fresh
@@ -357,8 +357,8 @@ when the binding is gone). Someone else's session answers as an absent one;
 an ended session refuses SESSION_ENDED, and a session with no worker refuses
 SESSION_NOT_WORKER_BOUND.`,
 		Example: `  # write the claim, reset, then in the new context (no binding) resume
-  hadron team session resume-claim
-  hadron team session start --tool claude-code`,
+  amalit team session resume-claim
+  amalit team session start --tool claude-code`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -400,7 +400,7 @@ SESSION_NOT_WORKER_BOUND.`,
 					who = *dto.WorkerName
 				}
 				_, err := fmt.Fprintf(w, "✓ resume claim written for %s (session %s), expires %s\n"+
-					"  within 60 seconds, run `hadron team session start` with no worker named in the fresh context to resume it\n",
+					"  within 60 seconds, run `amalit team session start` with no worker named in the fresh context to resume it\n",
 					who, dto.SessionID, dto.ExpiresAt)
 				return err
 			})
@@ -450,7 +450,7 @@ func resumeMismatchRefusal(existing *binding, m api.ResumeMismatch, raw error) e
 		lead = fmt.Sprintf("this worktree was last bound to worker %s, but the session you picked with --session is %s's %s, so nothing was resumed", expected, found, what)
 	}
 	msg := fmt.Sprintf("%s: %s's %s is untouched (no claim consumed, no session started, ended or changed) and no binding was written. "+
-		"Run `hadron team session start` in %s's own worktree, or name this worktree's worker with `hadron team session start --as <worker>`",
+		"Run `amalit team session start` in %s's own worktree, or name this worktree's worker with `amalit team session start --as <worker>`",
 		lead, found, what, found)
 	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
 }
@@ -515,7 +515,7 @@ func launchedMismatchRefusal(launched string, m api.ResumeMismatch, raw error) e
 		verb = "the session you picked with --session is " + found + "'s " + what
 	}
 	msg := fmt.Sprintf("this agent was launched for worker %s (%s), but %s, so nothing was resumed: %s's %s is untouched (no claim consumed, no session started, ended or changed) and no binding was written. "+
-		"Run `hadron team session start` in %s's own worktree, or name the worker you mean with `hadron team session start --as <worker>`",
+		"Run `amalit team session start` in %s's own worktree, or name the worker you mean with `amalit team session start --as <worker>`",
 		expected, hostpoller.LaunchedWorkerEnvVar, verb, found, what, found)
 	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
 }
@@ -523,7 +523,7 @@ func launchedMismatchRefusal(launched string, m api.ResumeMismatch, raw error) e
 // versionSkewClause is the sentence a concealed-coercion refusal opens its
 // diagnosis with: it names this CLI's version and does not pick a side.
 func versionSkewClause() string {
-	return "This is hadron " + build.Version + ", and the server may be older or newer than this CLI expects."
+	return "This is amalit " + build.Version + ", and the server may be older or newer than this CLI expects."
 }
 
 func firstNonEmpty(vals ...string) string {

@@ -12,7 +12,7 @@ func TestGeneratedHelpSurvivesExecute(t *testing.T) {
 	}{
 		{[]string{"help", "--help"}, "For the full reference an AI assistant uses"},
 		{[]string{"completion", "--help"}, "It only prints the script"},
-		{[]string{"completion", "bash"}, "__start_hadron"},
+		{[]string{"completion", "bash"}, "__start_amalit"},
 		{[]string{"__complete", "vers"}, "version"},
 	} {
 		t.Run(strings.Join(tc.args, "_"), func(t *testing.T) {

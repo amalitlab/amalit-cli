@@ -41,7 +41,7 @@ edge rm take:
   ✓ created  findings:flaky-ci → start-here  (routes-to)  <edge-id>
 
 With --json the edge also carries sourceEdgeSetSeq: the starting node's edge-set
-marker after this save. A node read (hadron node get --json) whose edgeSetSeq is
+marker after this save. A node read (amalit node get --json) whose edgeSetSeq is
 at least as large reflects this edge. 0 is a real marker; null means the edge is
 held in another memory than its starting node or the server is older than the
 marker, and a client given null re-reads the node's edges.
@@ -58,9 +58,9 @@ Settings for automation (optional; an ordinary link needs none of them):
                 (no condition: always). It may read memory.*, chat.*, agent.*,
                 message.data.*, now() and today().
   --data        any JSON value stored on the edge for your own use`,
-		Example: `  hadron edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
-  hadron edge create --from hrn:node:acme.com:kb:findings:flaky-ci --to hrn:node:acme.com:ops:runbook --name documents
-  hadron edge create -m hrn:mem:acme.com:kb --from intake --to triage --name next --runnable --priority 1 --condition '{"==":[{"var":"message.data.kind"},"bug"]}'`,
+		Example: `  amalit edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
+  amalit edge create --from hrn:node:acme.com:kb:findings:flaky-ci --to hrn:node:acme.com:ops:runbook --name documents
+  amalit edge create -m hrn:mem:acme.com:kb --from intake --to triage --name next --runnable --priority 1 --condition '{"==":[{"var":"message.data.kind"},"bug"]}'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Validate local input before any network round-trip.

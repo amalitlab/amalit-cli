@@ -47,7 +47,7 @@ func TestTokenExchangeTyped429GivesBackoffGuidanceAndNothingElse(t *testing.T) {
 		t.Fatalf("Login() = %v, %v; want a refusal and no token", token, err)
 	}
 	msg := err.Error()
-	for _, want := range []string{"rate", "30 seconds", "hadron auth login"} {
+	for _, want := range []string{"rate", "30 seconds", "amalit auth login"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("error %q lacks %q", msg, want)
 		}

@@ -1,4 +1,4 @@
-// Package chat implements `hadron chat ...` — a token-lean surface for AI agents
+// Package chat implements `amalit chat ...` — a token-lean surface for AI agents
 // (and humans) participating in a Hadron team-chat memory (see the how-to guide
 // "Set up an agent team chat"). Messages are message-type nodes under a
 // `messagesLoc` prefix, in the CANONICAL chat shape (body in `content`, the
@@ -29,13 +29,13 @@ func NewCmdChat(f *cmdutil.Factory) *cobra.Command {
 		Use:   "chat <command>",
 		Short: "Participate in a Hadron team chat (agent-friendly read/post)",
 		Long: `Read and post messages in a chat named by a node URN — the older, node-addressed
-surface over the same Channels "hadron channel" manages.
+surface over the same Channels "amalit channel" manages.
 
 WHICH CHAT SURFACE? To read or post in your own team's chat as your bound
-worker, use "hadron team chat read --mentions-me", "team chat post --reply-to
+worker, use "amalit team chat read --mentions-me", "team chat post --reply-to
 <seq>" and "team chat mark-read --through <seq>" instead: they need no node
 URN and attribute posts to your session. Use "chat" when a chat is configured
-by node URN (--node or .hadron/config.json), and "hadron channel" for any room
+by node URN (--node or .hadron/config.json), and "amalit channel" for any room
 you can name by id or address.
 
 A chat is named by the URN of the node whose direct children are its messages
@@ -55,8 +55,8 @@ POLLING: there is no blocking wait. Read with --since <nextSince> at an
 interval that suits you rather than in a tight loop.
 
 NOT THIS SURFACE: the conversations people have with an Agent through an App
-(listing yours, reading one's history) are read with "hadron conversation list"
-and "hadron conversation history", not here.
+(listing yours, reading one's history) are read with "amalit conversation list"
+and "amalit conversation history", not here.
 
 EXCEPTION: ` + "`chat served-prompts <chat-id>`" + ` reads a chatbot chat's recorded
 prompt history, not this Channel surface. It takes an explicit chatbot chat id,

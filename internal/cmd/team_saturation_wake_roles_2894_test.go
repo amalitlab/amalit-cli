@@ -9,7 +9,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#2894 (companion to hadron-server#4777): `hadron team saturation-wake-roles
+// cli#2894 (companion to hadron-server#4777): `amalit team saturation-wake-roles
 // get|set`, the App's saturation-alarm wake-roles list. `get` is any participant's
 // read; `set <role>... | --clear` replaces the whole list and is for whoever manages
 // the App; `set --instruction` follows `stall-schedule set` (the instructed manager

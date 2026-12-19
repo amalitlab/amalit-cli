@@ -76,7 +76,7 @@ func TestTeamHostUpServerSetupCreatesAMissingWorktreeFromTheOneRepo2085(t *testi
 	fx := newHostUpFixture1389(t)
 	fx.serverState("APPLY", serverWorker1389("wkr-jonas", "Jonas", "RUNNING", "LONG_LIVED", ""))
 	fx.setup2085("SERVER", assignment2085("hadron-cli/jonas", "claude"))
-	fx.repos = map[string][]string{"wkr-jonas": {"hadron-memory/hadron-cli"}}
+	fx.repos = map[string][]string{"wkr-jonas": {"amalitlab/hadron-cli"}}
 	dto, raw, err := fx.run("--apply")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, raw)
@@ -86,7 +86,7 @@ func TestTeamHostUpServerSetupCreatesAMissingWorktreeFromTheOneRepo2085(t *testi
 		t.Fatalf("issued = %v", fx.issued)
 	}
 	args := fx.issued[0]["args"].(map[string]any)
-	if args["repo"] != "hadron-memory/hadron-cli" || args["baseBranch"] != "main" || args["branchName"] != "jonas/jonas" || args["label"] != "jonas" {
+	if args["repo"] != "amalitlab/hadron-cli" || args["baseBranch"] != "main" || args["branchName"] != "jonas/jonas" || args["label"] != "jonas" {
 		t.Fatalf("worktree.create args = %v", args)
 	}
 	if len(fx.reposReads) != 1 || fx.reposReads[0] != "wkr-jonas" {
@@ -108,10 +108,10 @@ func TestTeamHostUpServerSetupNeverGuessesARepo2085(t *testing.T) {
 		want  string
 	}{
 		"none":       {nil, "", "Jonas worktree.create NO_WORKTREE_SOURCE"},
-		"several":    {[]string{"hadron-memory/hadron-cli", "hadron-memory/hadron-server"}, "", "Jonas worktree.create NO_WORKTREE_SOURCE"},
+		"several":    {[]string{"amalitlab/hadron-cli", "amalitlab/hadron-server"}, "", "Jonas worktree.create NO_WORKTREE_SOURCE"},
 		"unreadable": {nil, "FORBIDDEN", "Jonas worktree.create NO_WORKTREE_SOURCE"},
 		"malformed":  {[]string{"../etc"}, "", "Jonas worktree.create NO_WORKTREE_SOURCE"},
-		"mismatch":   {[]string{"hadron-memory/other"}, "", "Jonas worktree.create SETUP_INVALID"},
+		"mismatch":   {[]string{"amalitlab/other"}, "", "Jonas worktree.create SETUP_INVALID"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			fx := newHostUpFixture1389(t)
@@ -145,7 +145,7 @@ func TestTeamHostUpReadsReposOnlyForAMissingWorktreeUnderServer2085(t *testing.T
 	fx.present("jonas", 0)
 	fx.serverState("APPLY", serverWorker1389("wkr-jonas", "Jonas", "RUNNING", "LONG_LIVED", ""))
 	fx.setup2085("SERVER", assignment2085("hadron-cli/jonas", "claude"))
-	fx.repos = map[string][]string{"wkr-jonas": {"hadron-memory/hadron-cli"}}
+	fx.repos = map[string][]string{"wkr-jonas": {"amalitlab/hadron-cli"}}
 	if _, raw, err := fx.run("--apply"); err != nil {
 		t.Fatalf("%v\n%s", err, raw)
 	}
@@ -155,7 +155,7 @@ func TestTeamHostUpReadsReposOnlyForAMissingWorktreeUnderServer2085(t *testing.T
 	fx = newHostUpFixture1389(t)
 	fx.serverState("APPLY", serverWorker1389("wkr-jonas", "Jonas", "RUNNING", "LONG_LIVED", "", "hadron-cli/jonas"))
 	fx.setup2085("HOST")
-	fx.repos = map[string][]string{"wkr-jonas": {"hadron-memory/hadron-cli"}}
+	fx.repos = map[string][]string{"wkr-jonas": {"amalitlab/hadron-cli"}}
 	dto, raw, err := fx.run("--apply")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, raw)
@@ -336,7 +336,7 @@ func TestTeamHostUpAssignedFamilyAndBranchAreTokens2085(t *testing.T) {
 	fx = newHostUpFixture1389(t)
 	fx.serverState("APPLY", serverWorker1389("wkr-jonas", "Jo nas", "RUNNING", "LONG_LIVED", ""))
 	fx.setup2085("SERVER", `{"id":"a1","hostId":"orca1","workerId":"wkr-jonas","worker":{"name":"Jo nas"},"workdir":"hadron-cli/jonas","family":"claude","model":null,"createdAt":"2026-11-15T10:00:00Z","updatedAt":"2026-11-15T10:00:00Z"}`)
-	fx.repos = map[string][]string{"wkr-jonas": {"hadron-memory/hadron-cli"}}
+	fx.repos = map[string][]string{"wkr-jonas": {"amalitlab/hadron-cli"}}
 	dto, raw, err = fx.run("--apply")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, raw)

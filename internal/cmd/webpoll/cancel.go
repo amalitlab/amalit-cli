@@ -30,7 +30,7 @@ watch is not resumed: a new run has to start another one.
 Stopping a watch that was already stopped succeeds and says so. A job id from
 another organization, or none at all, is refused the same way (NOT_FOUND). The
 server makes every authorization decision; the CLI checks nothing ahead of it.`,
-		Example: `  hadron web-poll cancel job_123 --org acme.com --yes`,
+		Example: `  amalit web-poll cancel job_123 --org acme.com --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			jobID := args[0]

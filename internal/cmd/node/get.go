@@ -27,13 +27,13 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Long: `Show a node: its name, content, data and edges. Name it by its URN, or by its
 loc (its path inside a memory, such as findings:flaky-ci) together with -m:
 
-  hadron node get findings:flaky-ci -m hrn:mem:acme.com:kb
+  amalit node get findings:flaky-ci -m hrn:mem:acme.com:kb
 
 A register entry also has an event code URN,
 hrn:eventcode:<root>:<agent-slug>:<code>, which names the same node and is
 accepted anywhere a node URN is (it needs no -m):
 
-  hadron node get hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children
+  amalit node get hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children
 
 A node URN is hrn:node:<root>:<memory>:<loc>. The hrn:node: prefix is required
 because a loc has colons of its own. The legacy <org>::<memory>::<loc> form is
@@ -43,8 +43,8 @@ same loc can exist in several memories. -m takes a memory ID or URN.
 To edit a node's content, read it with --body-only, edit the file, and write
 it back with node update --content-file:
 
-  hadron node get findings:flaky-ci -m hrn:mem:acme.com:kb --body-only > body.md
-  hadron node update findings:flaky-ci -m hrn:mem:acme.com:kb --content-file body.md
+  amalit node get findings:flaky-ci -m hrn:mem:acme.com:kb --body-only > body.md
+  amalit node update findings:flaky-ci -m hrn:mem:acme.com:kb --content-file body.md
 
 --body-only prints the content exactly as stored and nothing else, so the
 round trip changes only what you edited. Do not save an ordinary read back
@@ -101,16 +101,16 @@ null (text: unavailable) when that read fails or the server is older, never a
 guessed zero.
 
 A node in an encrypted memory prints its stored ciphertext (enc:v1:...) unless
-you add --unlock <memory-ref> (a global flag; see hadron memory encrypt), which
+you add --unlock <memory-ref> (a global flag; see amalit memory encrypt), which
 asks for that memory's passphrase for this one invocation.
 
 ` + installReadDetails() + ``,
-		Example: `  hadron node get hrn:node:hadronmemory.com:dev:start-here
-  hadron node get start-here -m hrn:mem:hadronmemory.com:dev --json
-  hadron node get start-here preflight instructions -m hrn:mem:hadronmemory.com:dev --json
-  hadron node get --prefix findings: -m hrn:mem:hadronmemory.com:dev --json
-  hadron node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --raw --json
-  hadron node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --body-only > body.md`,
+		Example: `  amalit node get hrn:node:hadronmemory.com:dev:start-here
+  amalit node get start-here -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get start-here preflight instructions -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get --prefix findings: -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --raw --json
+  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --body-only > body.md`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if bodyOnly && wantsLintWarnings(cmd) {
 				return exitcode.Newf(exitcode.Usage, "--lint-warnings cannot be combined with --body-only")

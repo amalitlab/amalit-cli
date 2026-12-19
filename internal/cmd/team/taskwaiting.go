@@ -52,8 +52,8 @@ the end time and who may: the assignee, or whoever may assign the task
 --json is the task with waitingReason, waitingUntil and warnings. Other task
 commands do not show the mark. Needs a server that has the waiting mark; an
 older one refuses it (exit 2).`,
-		Example: `  hadron team task set-waiting AT0.7 --reason "merge freeze"
-  hadron team task set-waiting AT0.7 --reason "merge freeze" --until 2026-12-17T09:00:00Z`,
+		Example: `  amalit team task set-waiting AT0.7 --reason "merge freeze"
+  amalit team task set-waiting AT0.7 --reason "merge freeze" --until 2026-12-17T09:00:00Z`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var untilIn *string
@@ -93,7 +93,7 @@ callers as set-waiting: the assignee, or whoever may assign the task.
 --json is the task with waitingReason and waitingUntil (both null) and
 warnings. Needs a server that has the waiting mark; an older one refuses it
 (exit 2).`,
-		Example: "  hadron team task clear-waiting AT0.7",
+		Example: "  amalit team task clear-waiting AT0.7",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runTaskWaiting(cmd, f, args, "clearAgentTaskWaiting",

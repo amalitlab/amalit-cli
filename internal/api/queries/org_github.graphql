@@ -1,4 +1,4 @@
-# hadron-cli#2512 — `hadron org github`: the org's GitHub App installation and
+# hadron-cli#2512 — `amalit org github`: the org's GitHub App installation and
 # credentials (a cli#67 parity slice; gap #60 in coverage-matrix.txt).
 #
 # All three mutations take the org ref as typed (id or URN — the server

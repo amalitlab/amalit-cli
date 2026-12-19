@@ -1,4 +1,4 @@
-# `hadron team router` (cli#829) — the Orca attention router's reads. The
+# `amalit team router` (cli#829) — the Orca attention router's reads. The
 # router is retired (cli#935, hadron-server#2027) and its attention read,
 # RouterAttentionPage, is gone with it. These reads change no server state.
 # RouterRegister is still called by `team worker onboard`; RouterReadCursor

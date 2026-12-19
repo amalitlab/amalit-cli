@@ -57,7 +57,7 @@ func (s *settingsFlags) flags(cmd *cobra.Command, install bool) {
 // longer sends it. A script that still passes the flag learns why, before any
 // request, instead of getting cobra's bare "unknown flag".
 func retireAppRole(cmd *cobra.Command) {
-	cmdutil.RetireFlags(cmd, "the App's own role setting was removed (it never had a defined effect), so there is nothing to set: drop the flag. A member's role is a different setting: see \"hadron app member roles\" and \"hadron app member add --role\"",
+	cmdutil.RetireFlags(cmd, "the App's own role setting was removed (it never had a defined effect), so there is nothing to set: drop the flag. A member's role is a different setting: see \"amalit app member roles\" and \"amalit app member add --role\"",
 		cmdutil.RetiredFlag{Name: "role"})
 }
 

@@ -32,7 +32,7 @@ func TestSlice3PagesSayWhatRound1FoundMissing1053(t *testing.T) {
 		want []string
 	}{
 		// F1: what it is for, and where the run id comes from
-		{[]string{"run", "served-prompt"}, []string{`"what was this run told?"`, `"hadron run list"`}},
+		{[]string{"run", "served-prompt"}, []string{`"what was this run told?"`, `"amalit run list"`}},
 		// F2: what omitting --policy means, and what it names
 		{[]string{"schedule", "create"}, []string{"Left out, the schedule adds no restriction of its own", "comm.outbound"}},
 		{[]string{"webhook", "create"}, []string{"Left out, the webhook adds no restriction of its own", "comm.outbound"}},
@@ -40,7 +40,7 @@ func TestSlice3PagesSayWhatRound1FoundMissing1053(t *testing.T) {
 		// F3: a flag left out is unchanged, not reset to a default
 		{[]string{"schedule", "update"}, []string{"Leave a flag out to keep the schedule's current value", "--enabled=false turns it off (left out: unchanged)"}},
 		// F4: what ADOPTABLE means and what to do next
-		{[]string{"schedule", "preview"}, []string{"See what a schedule would be allowed to read and write", `"hadron schedule create" with the same arguments`}},
+		{[]string{"schedule", "preview"}, []string{"See what a schedule would be allowed to read and write", `"amalit schedule create" with the same arguments`}},
 		// F5: how to call the webhook
 		{[]string{"webhook", "create"}, []string{"CALLING IT:", "hpt query parameter", "answers 202 with its run id"}},
 		// F6: task run prints unless --app
@@ -48,10 +48,10 @@ func TestSlice3PagesSayWhatRound1FoundMissing1053(t *testing.T) {
 		// F7: what a ticker is
 		{[]string{"ticker"}, []string{"A ticker wakes the workers subscribed to it", "cadence"}},
 		// F8: the values, and the limits
-		{[]string{"ticker", "create"}, []string{"every-tick always", "at most 86400", "--relevance is all or mentions", "hadron ticker create --name check-in"}},
-		{[]string{"ticker", "update"}, []string{"either every change you pass is applied or none is", "hadron ticker update hrn:ticker:"}},
+		{[]string{"ticker", "create"}, []string{"every-tick always", "at most 86400", "--relevance is all or mentions", "amalit ticker create --name check-in"}},
+		{[]string{"ticker", "update"}, []string{"either every change you pass is applied or none is", "amalit ticker update hrn:ticker:"}},
 		// F9: whose tickers and what is shown
-		{[]string{"ticker", "list"}, []string{"tickers of the current App that you can read", "hadron ticker get"}},
+		{[]string{"ticker", "list"}, []string{"tickers of the current App that you can read", "amalit ticker get"}},
 		// F10: each page says its own thing
 		{[]string{"ticker", "subscribe"}, []string{"Subscribe a worker to a ticker", "TICKER_ON_SHORT_LIVED"}},
 		{[]string{"ticker", "unsubscribe"}, []string{"its ticks stop waking the worker", "hrn:worker:"}},
@@ -97,11 +97,11 @@ func TestSlice3DeferredP3Wording2559(t *testing.T) {
 		{[]string{"webhook"}, []string{"the secret (the URL path and the token)"}},
 		{[]string{"webhook", "create"}, []string{"the secret (the URL path and the token)"}},
 		// 2: --policy reads the same on every page that takes it.
-		{[]string{"schedule", "create"}, []string{`adds no restriction of its own`, `"hadron policy"`, `{"allow":[]} allows nothing`, `"hadron policy explain"`}},
-		{[]string{"schedule", "update"}, []string{`adds no restriction of its own`, `"hadron policy"`}},
-		{[]string{"webhook", "create"}, []string{`adds no restriction of its own`, `"hadron policy"`, `{"allow":[]} allows nothing`, `"hadron policy explain"`}},
+		{[]string{"schedule", "create"}, []string{`adds no restriction of its own`, `"amalit policy"`, `{"allow":[]} allows nothing`, `"amalit policy explain"`}},
+		{[]string{"schedule", "update"}, []string{`adds no restriction of its own`, `"amalit policy"`}},
+		{[]string{"webhook", "create"}, []string{`adds no restriction of its own`, `"amalit policy"`, `{"allow":[]} allows nothing`, `"amalit policy explain"`}},
 		// 3: the jargon phrases, replaced.
-		{[]string{"schedule", "create"}, []string{"a caller using an App key (hadron app key create) gets UNAUTHENTICATED", "Needs a server version that supports budgets"}},
+		{[]string{"schedule", "create"}, []string{"a caller using an App key (amalit app key create) gets UNAUTHENTICATED", "Needs a server version that supports budgets"}},
 		{[]string{"schedule", "update"}, []string{"Needs a server version that supports budgets"}},
 		{[]string{"webhook", "create"}, []string{"Needs a server version that supports budgets"}},
 		// cli#2559 follow-up (Jorge P3 on #2580): run trigger had the phrase left over.
@@ -109,10 +109,10 @@ func TestSlice3DeferredP3Wording2559(t *testing.T) {
 		// 4: the legacy URN clause, restored.
 		{[]string{"schedule", "preview"}, []string{"--entry is a fully-qualified node URN (the legacy org::memory::loc form is also accepted)"}},
 		// 5: the cadence floor, defined.
-		{[]string{"ticker", "create"}, []string{"the fastest any ticker in the App may tick", "120 seconds", `"hadron team ticker settings get"`}},
-		{[]string{"ticker", "update"}, []string{"the fastest any ticker in the App may tick", "120 seconds", `"hadron team ticker settings get"`}},
+		{[]string{"ticker", "create"}, []string{"the fastest any ticker in the App may tick", "120 seconds", `"amalit team ticker settings get"`}},
+		{[]string{"ticker", "update"}, []string{"the fastest any ticker in the App may tick", "120 seconds", `"amalit team ticker settings get"`}},
 		// 6: task run names the read-only path without API names.
-		{[]string{"task", "run"}, []string{"To only read the prompt, use 'hadron task render'.", "the arguments a task node declares"}},
+		{[]string{"task", "run"}, []string{"To only read the prompt, use 'amalit task render'.", "the arguments a task node declares"}},
 	} {
 		help := flatHelp1053S3(t, tc.page...)
 		for _, w := range tc.want {
@@ -202,16 +202,16 @@ func TestSlice3HelpPointersAndExamplesResolve1053(t *testing.T) {
 	if err != nil || len(rest) != 0 {
 		t.Fatalf("ticker fixture: %v, %v", rest, err)
 	}
-	ticker.Example += "\n$ hadron ticker create --name parser-fixture --cadence-seconds 120 # ignore --intentionally-absent"
+	ticker.Example += "\n$ amalit ticker create --name parser-fixture --cadence-seconds 120 # ignore --intentionally-absent"
 	pages := [][]string{
 		{"run", "served-prompt"}, {"schedule", "create"}, {"schedule", "update"}, {"schedule", "preview"},
 		{"webhook", "create"}, {"task"}, {"task", "run"}, {"ticker"}, {"ticker", "create"}, {"ticker", "update"},
 		{"ticker", "list"}, {"ticker", "get"}, {"ticker", "subscribe"}, {"ticker", "unsubscribe"},
 		{"chat", "served-prompts"}, {"team", "session", "served-prompts"},
 	}
-	// N2: no leading-dash words, so a quoted reference carrying flags ("hadron
+	// N2: no leading-dash words, so a quoted reference carrying flags ("amalit
 	// task run --app ..." style) is not half-consumed by Find.
-	quoted := regexp.MustCompile(`"hadron ((?:[a-z][a-z-]*)(?: [a-z][a-z-]*)*)[" ]`)
+	quoted := regexp.MustCompile(`"amalit ((?:[a-z][a-z-]*)(?: [a-z][a-z-]*)*)[" ]`)
 	// Flags a page names in prose without owning them: schedule preview says
 	// --name/--scope/--policy "are not preview inputs and are not accepted
 	// here" (naming them is the point), and the ticker group page shows
@@ -230,7 +230,7 @@ func TestSlice3HelpPointersAndExamplesResolve1053(t *testing.T) {
 		help := flatHelp1053S3(t, page...)
 		for _, m := range quoted.FindAllStringSubmatch(help, -1) {
 			if !resolves(strings.Fields(m[1])) {
-				t.Errorf("%v help points at %q, which is not a command", page, "hadron "+m[1])
+				t.Errorf("%v help points at %q, which is not a command", page, "amalit "+m[1])
 			}
 		}
 		cmd, _, err := root.Find(page)
@@ -312,7 +312,7 @@ func slice3ExampleArgs1053(block string) ([][]string, error) {
 		line := strings.TrimSuffix(raw, "\r")
 		if command.Len() == 0 {
 			line = strings.TrimPrefix(strings.TrimLeft(line, " \t"), "$ ")
-			if !strings.HasPrefix(line, "hadron ") {
+			if !strings.HasPrefix(line, "amalit ") {
 				continue
 			}
 		}
@@ -345,17 +345,17 @@ func TestSlice3ExampleParsing2559(t *testing.T) {
 		want        [][]string
 		wantErr     bool
 	}{
-		{"prompt and continuation", "$ hadron ticker create \\\n  --name check-in \\\n  --cadence-seconds 120 # ignore --not-a-flag", [][]string{{"ticker", "create", "--name", "check-in", "--cadence-seconds", "120"}}, false},
-		{"quoted comment character", "hadron ticker create --name '# --not-a-flag' --cadence-seconds 120 # comment --bogus", [][]string{{"ticker", "create", "--name", "# --not-a-flag", "--cadence-seconds", "120"}}, false},
-		{"spaced hash in single quotes", "hadron ticker create --name 'a #b'", [][]string{{"ticker", "create", "--name", "a #b"}}, false},
-		{"spaced hash in double quotes", `hadron ticker create --name "a #b"`, [][]string{{"ticker", "create", "--name", "a #b"}}, false},
-		{"hash within word", "hadron ticker create --name check#in", [][]string{{"ticker", "create", "--name", "check#in"}}, false},
-		{"escaped hash", "hadron ticker create --name \\#tag # ignore --bogus", [][]string{{"ticker", "create", "--name", "#tag"}}, false},
-		{"quoted continuation", "hadron ticker create --name \"joined\\\n#value\"", [][]string{{"ticker", "create", "--name", "joined#value"}}, false},
-		{"literal trailing backslash", "hadron ticker create --name path\\\\", [][]string{{"ticker", "create", "--name", "path\\"}}, false},
-		{"comment and prompt", "# hadron absent --bogus\n$ hadron ticker list", [][]string{{"ticker", "list"}}, false},
-		{"unfinished continuation", "hadron ticker create \\", nil, true},
-		{"unfinished quote", "hadron ticker create --name 'unfinished", nil, true},
+		{"prompt and continuation", "$ amalit ticker create \\\n  --name check-in \\\n  --cadence-seconds 120 # ignore --not-a-flag", [][]string{{"ticker", "create", "--name", "check-in", "--cadence-seconds", "120"}}, false},
+		{"quoted comment character", "amalit ticker create --name '# --not-a-flag' --cadence-seconds 120 # comment --bogus", [][]string{{"ticker", "create", "--name", "# --not-a-flag", "--cadence-seconds", "120"}}, false},
+		{"spaced hash in single quotes", "amalit ticker create --name 'a #b'", [][]string{{"ticker", "create", "--name", "a #b"}}, false},
+		{"spaced hash in double quotes", `amalit ticker create --name "a #b"`, [][]string{{"ticker", "create", "--name", "a #b"}}, false},
+		{"hash within word", "amalit ticker create --name check#in", [][]string{{"ticker", "create", "--name", "check#in"}}, false},
+		{"escaped hash", "amalit ticker create --name \\#tag # ignore --bogus", [][]string{{"ticker", "create", "--name", "#tag"}}, false},
+		{"quoted continuation", "amalit ticker create --name \"joined\\\n#value\"", [][]string{{"ticker", "create", "--name", "joined#value"}}, false},
+		{"literal trailing backslash", "amalit ticker create --name path\\\\", [][]string{{"ticker", "create", "--name", "path\\"}}, false},
+		{"comment and prompt", "# amalit absent --bogus\n$ amalit ticker list", [][]string{{"ticker", "list"}}, false},
+		{"unfinished continuation", "amalit ticker create \\", nil, true},
+		{"unfinished quote", "amalit ticker create --name 'unfinished", nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := slice3ExampleArgs1053(tc.block)

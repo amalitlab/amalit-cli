@@ -25,11 +25,11 @@ import (
 // Own prefixes of a typed wake line. With Prefix they are what a deliverer
 // recognizes as its own leftover in a composer.
 const (
-	TickPrefix = "[hadron tick]"
-	TaskPrefix = "[hadron task]"
+	TickPrefix = "[amalit tick]"
+	TaskPrefix = "[amalit task]"
 	// StopPrefix opens a stop notice's line (hadron-cli#1629,
 	// cor:agt:090:04).
-	StopPrefix = "[hadron stop]"
+	StopPrefix = "[amalit stop]"
 )
 
 // StopDropped is the event reason logged, once per notice, when a halt's

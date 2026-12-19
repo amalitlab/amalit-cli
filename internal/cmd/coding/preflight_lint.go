@@ -61,8 +61,8 @@ that is what a moved target looks like. A route that is DELIBERATELY cross-memor
 is marked with ` + "`preflight route --cross-memory`" + ` (the edge's data carries
 {"crossMemory": true}); lint skips only that one warning for it, and every other
 rule still applies to a marked route.`,
-		Example: `  hadron coding preflight lint -m hrn:mem:micromentor.org:mmdata
-  hadron coding preflight lint -m hrn:mem:hadronmemory.com:dev --json --strict`,
+		Example: `  amalit coding preflight lint -m hrn:mem:micromentor.org:mmdata
+  amalit coding preflight lint -m hrn:mem:hadronmemory.com:dev --json --strict`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			mem, err := codingScope(cmd, f, memory)
@@ -271,7 +271,7 @@ func lintLeafModel(in preflightInput, unavailable map[string]bool) []findingDTO 
 	}
 	for _, r := range in.Routes {
 		out = append(out, findingDTO{r.endpointName(), "legacy-outgoing-route", sevWarning,
-			"the router still owns an outgoing route here — the leaf model has the leaf own the edge; run `hadron coding preflight route <this node> --route-model leaf --route <to-action>`, then remove the router's edge (`hadron edge rm`)"})
+			"the router still owns an outgoing route here — the leaf model has the leaf own the edge; run `amalit coding preflight route <this node> --route-model leaf --route <to-action>`, then remove the router's edge (`amalit edge rm`)"})
 	}
 	for _, loc := range bodyWikilinks(in.RouterBody) {
 		if linked[loc] {

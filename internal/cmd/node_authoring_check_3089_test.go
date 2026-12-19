@@ -10,7 +10,7 @@ import (
 // (cor:dmo:060:17): a read-only preview of one proposed write's authoring
 // attestation check. One request, nothing written.
 
-const authoringCheckRefused3089 = `{"data":{"nodeAuthoringCheck":{"state":"REFUSED","code":"AUTHORING_ATTESTATION_STALE","message":"the claim names an old revision","role":"spec","recovery":{"taskAccess":"READABLE","task":"hrn:node:acme.com:kb:tasks:author-spec","taskId":"t1","taskRevision":7,"load":{"cli":"hadron node get hrn:node:acme.com:kb:tasks:author-spec","graphql":"query { node }","mcp":null}}}}}`
+const authoringCheckRefused3089 = `{"data":{"nodeAuthoringCheck":{"state":"REFUSED","code":"AUTHORING_ATTESTATION_STALE","message":"the claim names an old revision","role":"spec","recovery":{"taskAccess":"READABLE","task":"hrn:node:acme.com:kb:tasks:author-spec","taskId":"t1","taskRevision":7,"load":{"cli":"amalit node get hrn:node:acme.com:kb:tasks:author-spec","graphql":"query { node }","mcp":null}}}}}`
 
 func runAuthoringCheck3089(t *testing.T, response string, args ...string) (map[string]json.RawMessage, string, error) {
 	t.Helper()

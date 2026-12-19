@@ -1,4 +1,4 @@
-// Package auth implements `hadron auth login` flows against the
+// Package auth implements `amalit auth login` flows against the
 // Hadron OAuth endpoints (spec 025: authorization-code + PKCE,
 // public client via dynamic client registration).
 package auth
@@ -27,7 +27,7 @@ type LoginOptions struct {
 	IO            *output.IOStreams
 	HTTPClient    *http.Client
 	OpenBrowser   func(url string) error
-	// CodeEntry asks for code-entry mode up front (hadron auth login
+	// CodeEntry asks for code-entry mode up front (amalit auth login
 	// --no-browser): the CLI prints the authorize address, asks the server to
 	// show the code on a page, and waits for it to be pasted. No loopback
 	// listener is started. Without it the CLI still enters this mode by itself

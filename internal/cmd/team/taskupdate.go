@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task update` (hadron-cli#1137, server#2645, cor:agt:050:09
+// `amalit team task update` (hadron-cli#1137, server#2645, cor:agt:050:09
 // Editing). A thin caller over updateAgentTask: the server decides who may edit,
 // which states refuse (TASK_ENDED), and every value's range. This file only
 // shapes the strict patch the server reads: a named field is applied, a named
@@ -122,13 +122,13 @@ a stall alarm. Success prints the task; --json returns it. The finish-with-child
 
 ` + taskInstructionHelpShort(taskInstructionFloor),
 		Example: `  # fix a title and clear the description
-  hadron team task update AT1.2 --title "Fix the login redirect" --clear-description
+  amalit team task update AT1.2 --title "Fix the login redirect" --clear-description
 
   # replace the tags and the requirements with exactly these
-  hadron team task update AT1.2 --tag auth --tag urgent --require-role qa-engineer --family-not-in codex
+  amalit team task update AT1.2 --tag auth --tag urgent --require-role qa-engineer --family-not-in codex
 
   # push the not-started deadline out, and ask the session to end with the task
-  hadron team task update AT1.2 --start-by 2027-01-15T09:00:00Z --close-session`,
+  amalit team task update AT1.2 --start-by 2027-01-15T09:00:00Z --close-session`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, err := taskClaim(cmd, rawInstruction)

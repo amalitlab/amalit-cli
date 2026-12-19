@@ -115,7 +115,7 @@ ignored: it acts only on its own ` + grant + ` grant, which nobody holds by
 default; a worker session with no instruction needs the same grant. The MCP
 tools take no instruction. Needs server ` + ServerFloorInstructionActs + ` or later; an older server's
 refusal is passed through and never retried without the flag; a FORBIDDEN
-refusal is exit 8. More: "hadron agentic-usage", "Instructed staffing and
+refusal is exit 8. More: "amalit agentic-usage", "Instructed staffing and
 member acts".`
 }
 
@@ -148,4 +148,4 @@ reference, never that an instruction really happened. A change made with an
 instruction records one event naming only ids; a call that changes nothing
 records none. A server refusal is never retried as you or without the claim.
 The MCP tools take no instruction. Needs server ` + ServerFloorInstructionManagerWrites + ` or later. More:
-"hadron agentic-usage", "App-manager writes with an instruction".`
+"amalit agentic-usage", "App-manager writes with an instruction".`

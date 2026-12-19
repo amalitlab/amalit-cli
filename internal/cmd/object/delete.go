@@ -23,11 +23,11 @@ func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
 pass --yes in scripts.
 
 By default the record is hidden from every read but kept: bring it back with
-hadron node restore <id or URN>. --hard removes it permanently, and it cannot
+amalit node restore <id or URN>. --hard removes it permanently, and it cannot
 be restored.`,
-		Example: `  hadron object delete 01a189a8175c7145b6c3680628ef0101 --yes
-  hadron node restore 01a189a8175c7145b6c3680628ef0101
-  hadron object rm hrn:node:acme.com:market:competitor:letta --hard --yes`,
+		Example: `  amalit object delete 01a189a8175c7145b6c3680628ef0101 --yes
+  amalit node restore 01a189a8175c7145b6c3680628ef0101
+  amalit object rm hrn:node:acme.com:market:competitor:letta --hard --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

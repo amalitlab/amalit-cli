@@ -482,7 +482,7 @@ func TestAgenticUsage2033StopLineIsTruthful(t *testing.T) {
 	}
 	var line string
 	for _, l := range strings.Split(out.String(), "\n") {
-		if strings.HasPrefix(l, "hadron team stop list") {
+		if strings.HasPrefix(l, "amalit team stop list") {
 			line = l
 		}
 	}

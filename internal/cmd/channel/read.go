@@ -104,13 +104,13 @@ page; a message that exists but has no replies is a valid empty page ("no
 messages", exit 0). Waiting for new messages: there is no blocking wait; poll
 with --since at a sensible interval.
 
-For your own team chat use "hadron team chat read --mentions-me".`,
-		Example: `  hadron channel read hrn:node:acme.com:team-shared:chats:team --limit 20
-  hadron channel read <id> --since 41 --limit 1   # message 42 (check the printed seq)
-  hadron channel read <id> --since 631
-  hadron channel read <id> --before 999999999 --limit 20   # the newest 20
-  hadron channel read <id> --before 100   # the page before seq 100
-  hadron channel read <id> --thread 42    # the direct replies to message 42`,
+For your own team chat use "amalit team chat read --mentions-me".`,
+		Example: `  amalit channel read hrn:node:acme.com:team-shared:chats:team --limit 20
+  amalit channel read <id> --since 41 --limit 1   # message 42 (check the printed seq)
+  amalit channel read <id> --since 631
+  amalit channel read <id> --before 999999999 --limit 20   # the newest 20
+  amalit channel read <id> --before 100   # the page before seq 100
+  amalit channel read <id> --thread 42    # the direct replies to message 42`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := tagFlags.Validate(cmd); err != nil {

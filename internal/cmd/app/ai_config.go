@@ -31,8 +31,8 @@ func newCmdAIConfig(f *cmdutil.Factory) *cobra.Command {
 		Use:   "ai-config <command>",
 		Short: "Manage an App's own AI provider configuration",
 		Long: `Manage the AI provider configuration stored on one App. This is not the
-top-level "hadron ai-config" group, which edits AI service configuration rows by id,
-and not "hadron app chatbot-ai-config", which selects the config the App's chats use.`,
+top-level "amalit ai-config" group, which edits AI service configuration rows by id,
+and not "amalit app chatbot-ai-config", which selects the config the App's chats use.`,
 	}
 	cmd.AddCommand(newCmdAIConfigClear(f))
 	return cmd
@@ -46,9 +46,9 @@ func newCmdAIConfigClear(f *cmdutil.Factory) *cobra.Command {
 		Long: `Clear the AI provider configuration stored on an App, in one server call. It
 cannot be undone. For a user-owned App the server removes every named
 configuration, disabled ones included; for an organization's App it removes only
-the one named "default" (remove the others with "hadron ai-config rm <id>"). If
+the one named "default" (remove the others with "amalit ai-config rm <id>"). If
 the App's chatbot AI config selection named a removed config, it becomes unset.
-This is not "hadron app chatbot-ai-config clear", which removes only that
+This is not "amalit app chatbot-ai-config clear", which removes only that
 selection and no config.
 
 The App's owning user, an ADMIN of the owning organization and a platform admin
@@ -59,7 +59,7 @@ Pass an App ID or hrn:app:<root>:<slug>; it is sent as typed. No App, key or
 config is read. Prints "✓ cleared the AI configuration of <app-ref>"; --json is
 {app, cleared}. It succeeds when there was nothing to clear, so re-running after
 a lost answer is safe. Without a terminal you must pass --yes.`,
-		Example: `  hadron app ai-config clear hrn:app:acme.com:support --yes`,
+		Example: `  amalit app ai-config clear hrn:app:acme.com:support --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := args[0]

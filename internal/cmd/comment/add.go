@@ -173,6 +173,6 @@ thread <id>", then the comment as comment get shows it. --json prints
 {outcome, threadId, composedQuote, comment}; threadId is the new comment's id
 when started and your existing thread's id when replied.`
 
-const addExample = `  hadron comment add onboarding -m hrn:mem:acme.com:kb --body "Step 3 is out of date"
-  hadron comment add hrn:node:acme.com:kb:onboarding --body-file notes.md --json
-  echo "Still wrong in revision 4." | hadron comment add hrn:node:acme.com:kb:onboarding --body -`
+const addExample = `  amalit comment add onboarding -m hrn:mem:acme.com:kb --body "Step 3 is out of date"
+  amalit comment add hrn:node:acme.com:kb:onboarding --body-file notes.md --json
+  echo "Still wrong in revision 4." | amalit comment add hrn:node:acme.com:kb:onboarding --body -`

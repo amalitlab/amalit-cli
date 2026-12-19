@@ -142,7 +142,7 @@ func TestLoginAccountReadFails(t *testing.T) {
 		if got, err := e.st.Get(e.host); err != nil || got != newTok {
 			t.Errorf("token not kept: %v", err)
 		}
-		if !strings.Contains(e.errOut.String(), "hadron auth whoami") {
+		if !strings.Contains(e.errOut.String(), "amalit auth whoami") {
 			t.Errorf("stderr lacks whoami pointer: %q", e.errOut.String())
 		}
 		if jsonMode && !json.Valid([]byte(e.out.String())) {

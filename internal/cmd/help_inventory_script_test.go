@@ -15,14 +15,14 @@ import (
 // A stand-in binary that prints canned cobra-shaped help, so the generator's
 // parsing, grouping and carry-over run without the real tree.
 const fakeHadron = `#!/usr/bin/env bash
-if [ "$1" = "--version" ]; then echo "hadron v9.9.9-1-gabc1234 (abc1234, 2026-01-01T00:00:00Z)"; exit 0; fi
+if [ "$1" = "--version" ]; then echo "amalit v9.9.9-1-gabc1234 (abc1234, 2026-01-01T00:00:00Z)"; exit 0; fi
 args="$*"
 case "$args" in
   "--help") printf 'Root.\n\nAvailable Commands:\n  alpha   Alpha group\n  beta    Beta group\n  completion  Gen\n  help    Help\n  ghost   No child owns this\n\nFlags:\n  -h, --help\n' ;;
   "alpha --help") printf 'Alpha.\n\nAliases:\n  alpha, alphas\n\nAvailable Commands:\n  one   First\n  two   Second\n\nFlags:\n  -h, --help\n' ;;
-  "alpha one --help") printf 'One.\n\nAliases:\n  one, uno, ein\n\nExamples:\n  hadron alpha one\n\nFlags:\n  -h, --help\n' ;;
-  "alpha two --help") printf 'Two.\n\nUsage:\n  hadron alpha two\n' ;;
-  "beta --help") printf 'Beta.\n\nUsage:\n  hadron beta\n' ;;
+  "alpha one --help") printf 'One.\n\nAliases:\n  one, uno, ein\n\nExamples:\n  amalit alpha one\n\nFlags:\n  -h, --help\n' ;;
+  "alpha two --help") printf 'Two.\n\nUsage:\n  amalit alpha two\n' ;;
+  "beta --help") printf 'Beta.\n\nUsage:\n  amalit beta\n' ;;
   "ghost --help") printf 'Ghost.\n' ;;
   "completion --help") printf 'Completion.\n\nAvailable Commands:\n  bash   Bash\n' ;;
   "help --help") printf 'Help.\n' ;;
@@ -281,7 +281,7 @@ func TestHelpInventoryGeneratorHelpFailure(t *testing.T) {
 
 func TestHelpInventoryHasNoVersionDependency(t *testing.T) {
 	base := inventoryOK1126(t, inventoryStandIn1126(t, fakeHadron), "")
-	for _, version := range []string{"if [ \"$1\" = \"--version\" ]; then echo 'hadron dev'; exit 0; fi", "if [ \"$1\" = \"--version\" ]; then echo 'version must not be read' >&2; exit 97; fi"} {
+	for _, version := range []string{"if [ \"$1\" = \"--version\" ]; then echo 'amalit dev'; exit 0; fi", "if [ \"$1\" = \"--version\" ]; then echo 'version must not be read' >&2; exit 97; fi"} {
 		marker := filepath.Join(t.TempDir(), "version-called")
 		version = strings.Replace(version, "then ", "then printf called >> "+shellQuote1126(marker)+"; ", 1)
 		body, err := replaceInventoryVersionBranch(fakeHadron, version)

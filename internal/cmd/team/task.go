@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task` — the Task Management epic's write surface
+// `amalit team task` — the Task Management epic's write surface
 // (hadron-cli#830, T4; server #1705). Every verb is a thin caller over one
 // server mutation; the actor is whoever the server sees: a bound worktree
 // writes as its worker (the X-Hadron-Session header the authored-write
@@ -47,11 +47,11 @@ prints the view its page describes.
 A typical flow, from the person or worker handing out the work to the
 assignee working in its bound worktree (the handles here and on every page are
 illustrative: use the one create, list or mine prints):
-  hadron team task create "Fix login" --app acme.com:eng-team --assignee worker:Iris --source https://github.com/acme/app/issues/7
-  hadron team task mine                        # as Iris: the PENDING and STARTED tasks
-  hadron team task start AT0.7                 # AT0.7 is a task handle, explained below
-  hadron team task progress AT0.7              # while working; carries no text
-  hadron team task finish AT0.7 --outcome succeeded --evidence https://github.com/acme/app/pull/9
+  amalit team task create "Fix login" --app acme.com:eng-team --assignee worker:Iris --source https://github.com/acme/app/issues/7
+  amalit team task mine                        # as Iris: the PENDING and STARTED tasks
+  amalit team task start AT0.7                 # AT0.7 is a task handle, explained below
+  amalit team task progress AT0.7              # while working; carries no text
+  amalit team task finish AT0.7 --outcome succeeded --evidence https://github.com/acme/app/pull/9
 
 Statuses: BACKLOG (parked), PENDING (queued with no assignee, or assigned and
 not yet started), STARTED, then FINISHED or CANCELLED, which are end states.
@@ -104,10 +104,10 @@ acknowledges one.
 
 Findings: a review or QA seat records what it found when it finishes, and the
 owner records what became of each one.
-  hadron team task finish <seat-task> --outcome approved --findings-file findings.json
-  hadron team task findings <seat-task>                 # read them (immutable once finished)
-  hadron team task dispose-finding <seat-task> F1 --disposition fixed --ref <kind>=<target>
-  hadron team task finding-dispositions <seat-task>     # list the latest disposition of each
+  amalit team task finish <seat-task> --outcome approved --findings-file findings.json
+  amalit team task findings <seat-task>                 # read them (immutable once finished)
+  amalit team task dispose-finding <seat-task> F1 --disposition fixed --ref <kind>=<target>
+  amalit team task finding-dispositions <seat-task>     # list the latest disposition of each
 
 For AI workers: --instruction <kind>:<ref> is on every single-task write but
 set-waiting and clear-waiting (a batch create takes none). The holder is the
@@ -121,7 +121,7 @@ server released on or after 2026-11-24; an older server fails each of them with
 exit 2 (schema skew), even when you pass no model-group flag (--model-group,
 --model-group-not). ` + "`task dependencies`" + ` runs its own query, which reads
 only each task's id, handle, title and status, so an older server answers it. Ask the
-server's operator when it was released (` + "`hadron server-info`" + ` shows only that it
+server's operator when it was released (` + "`amalit server-info`" + ` shows only that it
 answers). Each page below says what its command takes.`,
 	}
 	cmd.AddCommand(newCmdTeamTaskCreate(f))
@@ -440,24 +440,24 @@ Success prints the task's handle, id and status, "queued" when it has no
 assignee, the App and the close-session choice; --json returns the task with a
 warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 		Example: `  # assign to a named worker, with a deadline to start
-  hadron team task create "Fix login redirect" --app acme.com:eng-team --assignee worker:Iris \
+  amalit team task create "Fix login redirect" --app acme.com:eng-team --assignee worker:Iris \
     --priority 2 --start-by 2027-01-15T09:00:00Z --source https://github.com/acme/app/issues/7
 
   # queue it for any QA engineer not running as codex
-  hadron team task create "Retest the export fix" --app acme.com:eng-team \
+  amalit team task create "Retest the export fix" --app acme.com:eng-team \
     --require-role qa-engineer --family-not-in codex --description "Run the export suite on staging"
 
   # park an idea in the backlog
-  hadron team task create "Tidy the release notes" --app acme.com:eng-team --status backlog
+  amalit team task create "Tidy the release notes" --app acme.com:eng-team --status backlog
 
   # a project, then (as its assignee) a child under it
-  hadron team task create "Q4 billing" --app acme.com:eng-team --project --assignee worker:Iris
-  hadron team task create "Draft the invoice schema" --parent AT1 --assignee worker:Uma
+  amalit team task create "Q4 billing" --app acme.com:eng-team --project --assignee worker:Iris
+  amalit team task create "Draft the invoice schema" --parent AT1 --assignee worker:Uma
 
   # two tasks in one call, the second blocked by the first (positions are 1-based)
   # tasks.json: [{"task": {"title": "Build the export"}},
   #              {"task": {"title": "Retest the export"}, "blockedByPositions": [1]}]
-  hadron team task create --app acme.com:eng-team --batch-file tasks.json`,
+  amalit team task create --app acme.com:eng-team --batch-file tasks.json`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("batch-file") {
 				if len(args) != 0 {
@@ -764,7 +764,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 					recorded := true
 					scheduleDTO.Recorded = &recorded
 				} else {
-					retry := "hadron coding pr schedule " + shellQuote(task.ID)
+					retry := "amalit coding pr schedule " + shellQuote(task.ID)
 					if f.ServerFlag != "" {
 						retry += " --server " + shellQuote(f.ServerFlag)
 					}
@@ -899,8 +899,8 @@ func newCmdTeamTaskAssign(f *cmdutil.Factory, verb string, short string, reassig
 		Short: short,
 		Long:  assignLong(verb) + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 		Example: map[bool]string{
-			false: "  hadron team task assign AT0.7 --assignee worker:Iris\n  hadron team task assign AT0.7 --assignee worker:Iris --close-session",
-			true:  "  hadron team task reassign AT0.7 --assignee worker:Uma",
+			false: "  amalit team task assign AT0.7 --assignee worker:Iris\n  amalit team task assign AT0.7 --assignee worker:Iris --close-session",
+			true:  "  amalit team task reassign AT0.7 --assignee worker:Uma",
 		}[reassign],
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -1138,7 +1138,7 @@ has no assignee to start it: someone with assigner authority runs
 Once started, record `+"`task progress`"+` while you work and `+"`task finish`"+`
 when done. Success prints the task, STARTED and the assignee; --json returns
 the task with a warnings list, and a server warning also prints on stderr.`,
-		"  hadron team task mine\n  hadron team task start AT0.7",
+		"  amalit team task mine\n  amalit team task start AT0.7",
 		func(ctx context.Context, client graphql.Client, taskId string) (taskDTO, error) {
 			resp, err := gen.AgentTaskStart(ctx, client, taskId)
 			if err != nil {
@@ -1167,7 +1167,7 @@ Refusals: a task that is not STARTED exits 5 ("Start the task before
 recording progress"): run `+"`task start`"+` first. Someone else's task exits 8.
 Success prints the task and STARTED; --json returns the task with a warnings
 list, and a server warning also prints on stderr.`,
-		"  hadron team task progress AT0.7",
+		"  amalit team task progress AT0.7",
 		func(ctx context.Context, client graphql.Client, taskId string) (taskDTO, error) {
 			resp, err := gen.AgentTaskProgress(ctx, client, taskId)
 			if err != nil {
@@ -1201,7 +1201,7 @@ as finishing does (see `+"`task create --help`"+`). An already-ended task is
 refused (exit 5). Success prints the task and CANCELLED. A warning prints on
 stderr after the receipt and does not change the exit code; --json returns the
 task with a warnings list ([] when none).`,
-		"  hadron team task cancel AT0.7",
+		"  amalit team task cancel AT0.7",
 		func(ctx context.Context, client graphql.Client, taskId string, claim *gen.ActInstructionInput) (taskDTO, error) {
 			if claim != nil {
 				resp, err := gen.AgentTaskCancelInstructed(ctx, client, taskId, claim)
@@ -1234,7 +1234,7 @@ assign it — to move it back to PENDING. Success prints the task and BACKLOG;
 prints on stderr.
 
 Who may: `+taskAssignerDoc+`.`,
-		"  hadron team task park AT0.7",
+		"  amalit team task park AT0.7",
 		func(ctx context.Context, client graphql.Client, taskId string, claim *gen.ActInstructionInput) (taskDTO, error) {
 			if claim != nil {
 				resp, err := gen.AgentTaskParkInstructed(ctx, client, taskId, claim)
@@ -1263,7 +1263,7 @@ the task, PENDING, and "queued" while no one has it; --json returns the task
 with a warnings list, and a server warning also prints on stderr.
 
 Who may: `+taskAssignerDoc+`.`,
-		"  hadron team task ready AT0.7",
+		"  amalit team task ready AT0.7",
 		func(ctx context.Context, client graphql.Client, taskId string, claim *gen.ActInstructionInput) (taskDTO, error) {
 			if claim != nil {
 				resp, err := gen.AgentTaskReadyInstructed(ctx, client, taskId, claim)
@@ -1349,10 +1349,10 @@ Omitting the flag keeps the request and output as they were.
 Success prints the task, the outcome and the summary; --json returns the task
 with its result and a warnings list. The stored refs show under "worked from"
 and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
-		Example: `  hadron team task finish AT0.7 --outcome succeeded --summary "Login redirect fixed" --evidence https://github.com/acme/app/pull/9
-  hadron team task finish AT0.8 --outcome failed --summary "Cannot reproduce on staging"
-  hadron team task finish AT0.7 --outcome changes-requested --findings-file findings.json
-  hadron team task finish AT0.9 --outcome succeeded --worked-from hrn:node:acme.com:eng-system:tasks:build-it --worked-from hrn:node:acme.com:eng-system:tasks:review-it`,
+		Example: `  amalit team task finish AT0.7 --outcome succeeded --summary "Login redirect fixed" --evidence https://github.com/acme/app/pull/9
+  amalit team task finish AT0.8 --outcome failed --summary "Cannot reproduce on staging"
+  amalit team task finish AT0.7 --outcome changes-requested --findings-file findings.json
+  amalit team task finish AT0.9 --outcome succeeded --worked-from hrn:node:acme.com:eng-system:tasks:build-it --worked-from hrn:node:acme.com:eng-system:tasks:review-it`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -1491,8 +1491,8 @@ worker session exits 2.
 Success prints the task and the "Handed back:" line; --json returns the task
 with its handBack {code, text, handedBackAt} and a warnings list. ` + "`task get`" + `
 shows the same line later; handBack is null for a task never handed back.`,
-		Example: `  hadron team task hand-back AT0.7 --code missing-input --text "no fixture to reproduce with"
-  hadron team task hand-back AT0.8 --code duplicate`,
+		Example: `  amalit team task hand-back AT0.7 --code missing-input --text "no fixture to reproduce with"
+  amalit team task hand-back AT0.8 --code duplicate`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := taskRefArg(f, args)

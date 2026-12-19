@@ -13,7 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
-// Fixtures for `hadron skill status`. The seam is one query (SkillPlan), so a
+// Fixtures for `amalit skill status`. The seam is one query (SkillPlan), so a
 // status test is: put real files on a real disk, let the command walk them,
 // and assert BOTH halves — the file facts it sent up, and the report it made
 // of the classes that came back.

@@ -220,7 +220,7 @@ A run that fails is safe to run again. A target run that failed after removing
 the source assignment is run again on the same machine, which kept the report
 it accepted. To give the move up instead, use ` + "`team host unassign <worker> --host <to>`" + `
 and only then ` + "`team worker leave-alone <worker> --off`" + `. A receipt from an
-older hadron, whose source run removed the source assignment itself, is
+older amalit, whose source run removed the source assignment itself, is
 refused, naming the steps to go on. A target run that launched the
 agent but saw no binding in time still prints its --json record
 ("launched": true) before it exits 5.
@@ -265,7 +265,7 @@ Orca, or detached from its terminal, is never stopped: end it yourself and run
 the step again.
 The session must be open. A session no longer live is given a resume claim
 just before the launch; it lasts 60 seconds, so if the agent binds later than
-that, write another (` + "`hadron team session resume-claim --session <id>`" + `).
+that, write another (` + "`amalit team session resume-claim --session <id>`" + `).
 
 --repo is needed unless the target host's latest registration lists --workdir,
 which needs the host to have the worker. Without it such a run is refused before
@@ -282,20 +282,20 @@ is not the host named; 5 the platform or a host is not in a state the move can
 act on (agent busy or still running, session ended); 6 the prompt was declined, or a --from run was interrupted;
 1 a step failed.`,
 		Example: `  # on orca1, the host the worker leaves
-  hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
+  amalit team host move Jonas --from orca1 --to m1 --config host.yaml \
     --repo amalitlab/hadron-cli --receipt-out jonas-move.json
   # copy jonas-move.json to m1, then on m1
-  hadron team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json
+  amalit team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json
   # back again: m1 takes its workers from the platform, so no --config there
-  hadron team host move Jonas --from m1 --to orca1 --repo amalitlab/hadron-cli \
+  amalit team host move Jonas --from m1 --to orca1 --repo amalitlab/hadron-cli \
     --receipt-out jonas-back.json
   # while that runs, on orca1
-  hadron team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json
+  amalit team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json
   # to a host that takes its workers from the platform: no --config on it
-  hadron team host move Jonas --from orca1 --to m1 --config host.yaml \
+  amalit team host move Jonas --from orca1 --to m1 --config host.yaml \
     --repo amalitlab/hadron-cli --receipt-out jonas-move.json
   # copy jonas-move.json to m1, then on m1
-  hadron team host move Jonas --from orca1 --to m1 --receipt jonas-move.json`,
+  amalit team host move Jonas --from orca1 --to m1 --receipt jonas-move.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runHostMove(cmd, f, strings.TrimSpace(args[0]), o)
@@ -306,7 +306,7 @@ act on (agent busy or still running, session ended); 6 the prompt was declined, 
 	fl.StringVar(&o.to, "to", "", "id of the host the worker moves to (required)")
 	fl.StringVar(&o.config, "config", "", "this machine's host.yaml; leave it out on a host that runs without one")
 	fl.StringVar(&o.workdir, "workdir", "", "worktree name on the target (default: the one it already has there, else the name on the source)")
-	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, where an older hadron's source run removed its assignment")
+	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, where an older amalit's source run removed its assignment")
 	fl.StringVar(&o.repo, "repo", "", "repo to create the target worktree from (source run)")
 	fl.StringVar(&o.baseBranch, "base-branch", "main", "branch the target worktree starts from (source run)")
 	fl.StringVar(&o.branch, "branch", "", "branch of the target worktree (source run; default <worker name>/<name>)")
@@ -454,7 +454,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 			if joined {
 				now = "While this command keeps running"
 			}
-			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. %s, on host %s:\n  hadron team host move %s --from %s --to %s%s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses; leave --config out on a host that runs without one)\n",
+			_, err := fmt.Fprintf(w, "✓ the source agent is stopped. %s, on host %s:\n  amalit team host move %s --from %s --to %s%s --config host.yaml --receipt '%s'\n(host.yaml: the config that host's team host run uses; leave --config out on a host that runs without one)\n",
 				now, o.to, row.Id, o.from, o.to, m.scopeFlags(), data)
 			return err
 		}); err != nil {
@@ -668,7 +668,7 @@ func (m *hostMover) sourceTree() (string, error) {
 	token := m.sourceToken()
 	if token == "" {
 		if m.hostClient != nil {
-			return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host, so there is nothing to move off it; if an earlier run removed it and stopped nothing, first confirm the source agent is stopped, and only then clear the leave-alone mark with `hadron team worker leave-alone %s --off%s`; if you cannot tell whether it still runs, leave the mark in place", m.row.Id, m.scopeFlags())
+			return "", exitcode.Newf(exitcode.NotFound, "the worker has no assignment on the source host, so there is nothing to move off it; if an earlier run removed it and stopped nothing, first confirm the source agent is stopped, and only then clear the leave-alone mark with `amalit team worker leave-alone %s --off%s`; if you cannot tell whether it still runs, leave the mark in place", m.row.Id, m.scopeFlags())
 		}
 		return "", m.sourceUnassigned(exitcode.NotFound)
 	}
@@ -776,7 +776,7 @@ func (m *hostMover) targetRemoved(ctx context.Context, own *moveAssignment) erro
 	if err == nil && source != nil {
 		return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped: run this again, which assigns it with the source's settings", hostmove.ErrTargetRemoved)
 	}
-	return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped and the worker stays marked leave-alone, as an agent may still run on the source: assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)",
+	return exitcode.Newf(exitcode.Conflict, "%w, so nothing was stopped and the worker stays marked leave-alone, as an agent may still run on the source: assign it to host %s again with `amalit team host assign %s --host %s --workdir %s --family %s%s` (add its model, effort and account profile)",
 		hostmove.ErrNoAssignmentLeft, m.o.to, m.row.Id, m.o.to, cmdutil.ShellQuote(output.SafeCell(own.workdir)), cmdutil.ShellQuote(output.SafeCell(own.family)), m.scopeFlags())
 }
 
@@ -907,7 +907,7 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		// Under a server-held setup a host registers only the workers it is
 		// assigned, from its next check-in on (hadron-server#4222).
 		if !listed && there != nil {
-			return exitcode.Newf(exitcode.Conflict, "the worker is placed on the target host, but the host has not registered it since, so nothing was changed: run this again after the target's next check-in (it checks in every %d s; `hadron team host list` shows the worker there once it has). A target that runs from a host.yaml must also list the worker there", h.PollIntervalSeconds)
+			return exitcode.Newf(exitcode.Conflict, "the worker is placed on the target host, but the host has not registered it since, so nothing was changed: run this again after the target's next check-in (it checks in every %d s; `amalit team host list` shows the worker there once it has). A target that runs from a host.yaml must also list the worker there", h.PollIntervalSeconds)
 		}
 		// Neither assigned nor registered there: the run assigns it, under the
 		// hold, and waits for the target to take it up (Placed).
@@ -921,7 +921,7 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		}
 		return nil
 	}
-	return exitcode.Newf(exitcode.NotFound, "the target host is not registered with the App (see `hadron team host list`)")
+	return exitcode.Newf(exitcode.NotFound, "the target host is not registered with the App (see `amalit team host list`)")
 }
 
 // missingTree refuses a run without --repo whose target worktree is missing, or
@@ -932,7 +932,7 @@ func (m *hostMover) missingTree() error {
 	if m.awaitTarget {
 		return exitcode.Newf(exitcode.Usage, "the target host %s does not have the worker yet, so it is not known whether the worktree %s is there; nothing was changed. Run this again with --repo <owner/name> (and --branch if the default is wrong): the worktree is created if it is missing, and used as it is if it is there", m.o.to, tree)
 	}
-	return exitcode.Newf(exitcode.Usage, "the target host %s does not register the worktree %s: it is missing there, could not be checked there, or is not listed for the worker (`hadron team host status` on that host tells which, if it runs from a host.yaml); nothing was changed. Run this again with --repo <owner/name> (and --branch if the default is wrong) to have it created, or put it there yourself and run this again after that host's next check-in", m.o.to, tree)
+	return exitcode.Newf(exitcode.Usage, "the target host %s does not register the worktree %s: it is missing there, could not be checked there, or is not listed for the worker (`amalit team host status` on that host tells which, if it runs from a host.yaml); nothing was changed. Run this again with --repo <owner/name> (and --branch if the default is wrong) to have it created, or put it there yourself and run this again after that host's next check-in", m.o.to, tree)
 }
 
 // sourceReports waits for a new report from the source host: without one the
@@ -947,7 +947,7 @@ func (m *hostMover) sourceReports(ctx context.Context) error {
 	return err
 }
 
-// sourceUnassigned refuses a source that does not have the worker. An older hadron's
+// sourceUnassigned refuses a source that does not have the worker. An older amalit's
 // source run removed the source's assignment before it stopped the agent, and a
 // host without the assignment reports the worker no more (hadron-cli#3903).
 func (m *hostMover) sourceUnassigned(code int) error {
@@ -955,7 +955,7 @@ func (m *hostMover) sourceUnassigned(code int) error {
 	if m.o.fromWorkdir != "" {
 		tree = m.o.fromWorkdir
 	}
-	return exitcode.Newf(code, "the worker has no assignment on the source host, which can then not report whether its agent still runs; nothing was changed. If the worker already runs on host %s there is nothing to do. If a source run of an older hadron stopped half way, leave the leave-alone mark in place, assign the worker to the source again with `hadron team host assign %s --host %s --workdir %s --family '<the-family-it-had-there>'%s` (with its model, effort and account profile), and run this again after that host's next check-in",
+	return exitcode.Newf(code, "the worker has no assignment on the source host, which can then not report whether its agent still runs; nothing was changed. If the worker already runs on host %s there is nothing to do. If a source run of an older amalit stopped half way, leave the leave-alone mark in place, assign the worker to the source again with `amalit team host assign %s --host %s --workdir %s --family '<the-family-it-had-there>'%s` (with its model, effort and account profile), and run this again after that host's next check-in",
 		m.o.to, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(tree)), m.scopeFlags())
 }
 
@@ -1073,7 +1073,7 @@ func (m *hostMover) awaitOperation(ctx context.Context, id string) error {
 			case gen.HostOperationStatusSucceeded:
 				return nil
 			case gen.HostOperationStatusFailed:
-				return exitcode.Newf(exitcode.Error, "the target host could not create the worktree (operation %s); see `hadron team host ops --worker %s`", id, m.row.Id)
+				return exitcode.Newf(exitcode.Error, "the target host could not create the worktree (operation %s); see `amalit team host ops --worker %s`", id, m.row.Id)
 			}
 		}
 		select {
@@ -1280,7 +1280,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 	d := hostmove.TargetDeps{
 		OldReceiptAdvice: func() string {
 			scope := m.scopeFlags()
-			return fmt.Sprintf(". Make sure no agent of this worker runs on either host, take it off this one with `hadron team host unassign %s --host %s%s`, assign it to the source again with `hadron team host assign %s --host %s --workdir '<its-worktree-there>' --family '<its-family>'%s` (with its model, effort and account profile), and run the source step again with this version", m.row.Id, m.o.to, scope, m.row.Id, m.o.from, scope)
+			return fmt.Sprintf(". Make sure no agent of this worker runs on either host, take it off this one with `amalit team host unassign %s --host %s%s`, assign it to the source again with `amalit team host assign %s --host %s --workdir '<its-worktree-there>' --family '<its-family>'%s` (with its model, effort and account profile), and run the source step again with this version", m.row.Id, m.o.to, scope, m.row.Id, m.o.from, scope)
 		},
 		Here: func(context.Context) error {
 			if m.platformTo {
@@ -1379,7 +1379,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 				}
 				select {
 				case <-ctx.Done():
-					return exitcode.Newf(exitcode.Conflict, "the agent was launched but has not resumed session %s within %s: read its terminal. If the session is no longer live, write a claim (`hadron team session resume-claim --session %s`) and have it run `hadron team session start`", sessionID, m.o.bindTimeout, sessionID)
+					return exitcode.Newf(exitcode.Conflict, "the agent was launched but has not resumed session %s within %s: read its terminal. If the session is no longer live, write a claim (`amalit team session resume-claim --session %s`) and have it run `amalit team session start`", sessionID, m.o.bindTimeout, sessionID)
 				case <-time.After(hostMovePoll):
 				}
 			}

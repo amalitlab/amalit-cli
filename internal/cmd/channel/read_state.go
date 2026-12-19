@@ -43,8 +43,8 @@ attendee has been recorded as seeing. --attendee must be a Worker or an Agent;
 a human user is refused (exit 4, "No match for attendeeRef"). --owner-app names
 the App the attendee is looked up in, when the name alone is ambiguous. Check
 the current cursor first with "channel read-state". For your own team chat use
-"hadron team chat mark-read --through <seq>".`,
-		Example: `  hadron channel mark-read <address> --attendee Jonas --seq 631`,
+"amalit team chat mark-read --through <seq>".`,
+		Example: `  amalit channel mark-read <address> --attendee Jonas --seq 631`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if attendee == "" {
@@ -112,7 +112,7 @@ state" and exits 0. An attendee that matches nothing you can read, or is not
 registered on this Channel, exits 4 (not found) instead — the same answer for
 each, so a typo never reads as "has seen nothing". Record progress with
 "channel mark-read".`,
-		Example: `  hadron channel read-state <address> --attendee Jonas`,
+		Example: `  amalit channel read-state <address> --attendee Jonas`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if attendee == "" {

@@ -66,10 +66,10 @@ func unwiredFindings(nodes []specNode, memURN string, exists func(loc string) (f
 					label = n.Loc
 				}
 			}
-			fix := fmt.Sprintf("hadron spec link %s %s -m %s --label %s",
+			fix := fmt.Sprintf("amalit spec link %s %s -m %s --label %s",
 				cmdutil.ShellQuote(n.Loc), cmdutil.ShellQuote(w.target), cmdutil.ShellQuote(memURN), cmdutil.ShellQuote(label))
 			if !spec {
-				fix = fmt.Sprintf("hadron edge create -m %s --from %s --to %s --name %s",
+				fix = fmt.Sprintf("amalit edge create -m %s --from %s --to %s --name %s",
 					cmdutil.ShellQuote(memURN), cmdutil.ShellQuote(n.Loc), cmdutil.ShellQuote(w.target), cmdutil.ShellQuote(label))
 			}
 			fs = append(fs, lintFindingDTO{

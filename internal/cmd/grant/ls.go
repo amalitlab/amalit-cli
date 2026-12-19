@@ -26,15 +26,15 @@ func newCmdLs(f *cmdutil.Factory) *cobra.Command {
 
 --user is ignored without --org. Every page is fetched. Revoked grants are not
 listed.
-For a worker's grants use hadron team grant list; for grants held by you
-personally across Apps, hadron auth grants.
+For a worker's grants use amalit team grant list; for grants held by you
+personally across Apps, amalit auth grants.
 The table shows ID (what grant revoke takes), GRANTEE, ORG, ACTIONS, EXPIRY
 ("perpetual" when none) and CREATED. --json gives an array of id,
 principalType, principalId, principalHandle, organizationId, organizationUrn,
 actions, expiresAt and createdAt; an empty list is [].`,
-		Example: `  hadron grant list
-  hadron grant list --org acme.com
-  hadron grant list --org acme.com --user jane --json`,
+		Example: `  amalit grant list
+  amalit grant list --org acme.com
+  amalit grant list --org acme.com --user jane --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

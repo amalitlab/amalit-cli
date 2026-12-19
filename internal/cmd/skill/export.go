@@ -189,8 +189,8 @@ user-level skills directories:
 
 EXPORT ONE TASK. Name it with --node; preview first, then write:
 
-  hadron skill export --node <task-urn> --dry-run
-  hadron skill export --node <task-urn>
+  amalit skill export --node <task-urn> --dry-run
+  amalit skill export --node <task-urn>
 
 Each application is reported separately. A task is installed for an
 application only if the task is ENABLED for it: selecting a task with --node
@@ -200,22 +200,22 @@ nothing for that application changes.
 
 ENABLING A TASK FOR AN APPLICATION. A task is enabled for an application by
 its properties.exports.<host> entry (claudeSkill or codexSkill) carrying
-name, description and "enable": true (see "hadron skill --help"). You need
+name, description and "enable": true (see "amalit skill --help"). You need
 write access to the task's memory. To add one:
 
-  hadron node get <task-urn> --json     # copy its "properties" object
+  amalit node get <task-urn> --json     # copy its "properties" object
   # edit it: add exports.codexSkill = {"name": "...", "description": "...",
   #          "enable": true}, keeping every other key, and save as props.json
-  hadron node update <task-urn> --properties-file props.json
-  hadron skill lint --node <task-urn>   # check the declaration
-  hadron skill export --node <task-urn>
+  amalit node update <task-urn> --properties-file props.json
+  amalit skill lint --node <task-urn>   # check the declaration
+  amalit skill export --node <task-urn>
 
 --properties-file REPLACES the whole properties object, so start from the
 current one. Restart Claude or Codex only after the report shows a skill was
 written, moved or removed; an unchanged report needs no restart.
 
-This is the only hadron skill command that writes into your skills
-directories ("hadron skill plugin" builds bundles elsewhere, under --out).
+This is the only amalit skill command that writes into your skills
+directories ("amalit skill plugin" builds bundles elsewhere, under --out).
 The server decides what each file should be and what to do with it; this
 command does the I/O and
 reports what actually happened. A missing directory is created. Nothing is
@@ -265,11 +265,11 @@ up changes.
 Exit codes: 0 when every item was written, moved, removed or skipped. 5 after
 the full report when any item was refused or failed. A run that cannot start
 (not signed in, server unreachable) exits with that error's code.`,
-		Example: `  hadron skill export --node hrn:node:example.com:core:tasks:demo --dry-run
-  hadron skill export --node hrn:node:example.com:core:tasks:demo
-  hadron skill export --dry-run
-  hadron skill export
-  hadron skill export --force --prune --json`,
+		Example: `  amalit skill export --node hrn:node:example.com:core:tasks:demo --dry-run
+  amalit skill export --node hrn:node:example.com:core:tasks:demo
+  amalit skill export --dry-run
+  amalit skill export
+  amalit skill export --force --prune --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			selected, err := exportNodeRefs(nodes)
@@ -995,7 +995,7 @@ func checkOwned(p string) *exportReasonDTO {
 	}
 	return &exportReasonDTO{
 		Code: reasonForeignFile,
-		Message: fmt.Sprintf("%s was not written by hadron (no provenance header), so it was left alone; rename or remove it to export this skill here",
+		Message: fmt.Sprintf("%s was not written by amalit (no provenance header), so it was left alone; rename or remove it to export this skill here",
 			p),
 		Origin: originClient,
 	}
@@ -1279,8 +1279,8 @@ func renderExport(w io.Writer, dto exportDTO) error {
 			}
 		}
 		if notEnabled != "" {
-			if _, err := fmt.Fprintf(w, "  Next: enable the task for that application (see \"hadron skill export --help\",\n"+
-				"  ENABLING A TASK FOR AN APPLICATION), then run: hadron skill export --node %s\n", notEnabled); err != nil {
+			if _, err := fmt.Fprintf(w, "  Next: enable the task for that application (see \"amalit skill export --help\",\n"+
+				"  ENABLING A TASK FOR AN APPLICATION), then run: amalit skill export --node %s\n", notEnabled); err != nil {
 				return err
 			}
 		}

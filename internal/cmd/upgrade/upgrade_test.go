@@ -23,7 +23,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// cli#3434: `hadron upgrade` prints how to upgrade this installation. Every
+// cli#3434: `amalit upgrade` prints how to upgrade this installation. Every
 // test fakes the release lookup and the executable path: none needs the
 // network or touches an install.
 
@@ -58,10 +58,10 @@ func run(t *testing.T, env Env, asJSON bool) string {
 	cmd.SetArgs([]string{})
 	cmd.SetContext(context.Background())
 	if err := cmd.Execute(); err != nil {
-		t.Fatalf("hadron upgrade failed: %v", err)
+		t.Fatalf("amalit upgrade failed: %v", err)
 	}
 	if errOut.Len() != 0 {
-		t.Errorf("hadron upgrade wrote to stderr: %q", errOut.String())
+		t.Errorf("amalit upgrade wrote to stderr: %q", errOut.String())
 	}
 	return out.String()
 }
@@ -78,24 +78,24 @@ func runJSON(t *testing.T, env Env) map[string]any {
 
 // Acceptance 1: each detection outcome prints its own steps, and only those.
 func TestEachInstallMethodPrintsItsOwnSteps3434(t *testing.T) {
-	brew := "brew upgrade --cask hadron"
+	brew := "brew upgrade --cask amalit"
 	gocmd := "go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest"
 	curl := `curl -fsSLO "$B/$F"`
 	// A go install from the module proxy records the module's checksum; it
 	// is told by that, wherever GOBIN is.
-	goEnv := fakeEnv("dev", "/opt/tools/hadron", "0.67.0")
+	goEnv := fakeEnv("dev", "/opt/tools/amalit", "0.67.0")
 	goEnv.GoModuleSum = "h1:P2urT/nEdqJhssli54tmzEdKxXlKyLxKwNSiA8ypUFE="
 	cases := []struct {
 		name, method string
 		env          Env
 		want, not    []string
 	}{
-		{"homebrew", MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"),
-			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/hadron-cli/hadron", "If brew tap lists hadron-memory/hadron-cli", "leave out brew trust on Homebrew older than 5.1.15", "go on from that command", "\n  brew uninstall --cask hadron\n  brew untap hadron-memory/hadron-cli\n  brew tap amalitlab/hadron-cli\n  brew trust --cask amalitlab/hadron-cli/hadron\n  brew install --cask amalitlab/hadron-cli/hadron"},
-			[]string{gocmd, curl, "brew trust --cask hadron-memory"}},
+		{"homebrew", MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/amalit/0.66.0/amalit", "0.67.0"),
+			[]string{brew, "run this once, then upgrade again: brew trust --cask amalitlab/amalit-cli/amalit"},
+			[]string{gocmd, curl, "hadron"}},
 		{"go install", MethodGoInstall, goEnv, []string{gocmd, "cannot tell whether it is current"}, []string{brew, curl}},
-		{"release archive", MethodReleaseArchive, fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "0.67.0"),
-			[]string{curl, "  V=0.67.0", "F=hadron_${V}_linux_amd64.tar.gz", "sha256sum -c -", "install -m 755 hadron '/home/u/.local/bin/hadron'", "cosign"}, []string{brew, gocmd}},
+		{"release archive", MethodReleaseArchive, fakeEnv("0.66.0", "/home/u/.local/bin/amalit", "0.67.0"),
+			[]string{curl, "  V=0.67.0", "F=amalit_${V}_linux_amd64.tar.gz", "sha256sum -c -", "install -m 755 amalit '/home/u/.local/bin/amalit'", "cosign"}, []string{brew, gocmd}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -128,18 +128,18 @@ func TestCannotTellListsEveryOptionAndPicksNone3434(t *testing.T) {
 	noPath := fakeEnv("0.66.0", "", "0.67.0")
 	noPath.Executable = func() (string, error) { return "", errors.New("no /proc") }
 	for name, env := range map[string]Env{
-		"source build": fakeEnv("dev", "/home/u/src/hadron-cli/bin/hadron", "0.67.0"),
+		"source build": fakeEnv("dev", "/home/u/src/amalit-cli/bin/amalit", "0.67.0"),
 		// cli#3644 local F1: a make build at a tag stamps a plain version but
 		// not the release channel, and a go build into GOBIN is dev with no
 		// module checksum. Neither is a release archive or a go install.
-		"make build at a tag": func() Env { e := fakeEnv("v0.67.0", "/home/u/.local/bin/hadron", "0.68.0"); e.Channel = ""; return e }(),
-		"go build into GOBIN": fakeEnv("dev", "/home/u/go/bin/hadron", "0.67.0"),
-		"make build":          fakeEnv("v0.67.0-220-ge4661a51a", "/home/u/src/hadron-cli/bin/hadron", "0.67.0"),
+		"make build at a tag": func() Env { e := fakeEnv("v0.67.0", "/home/u/.local/bin/amalit", "0.68.0"); e.Channel = ""; return e }(),
+		"go build into GOBIN": fakeEnv("dev", "/home/u/go/bin/amalit", "0.67.0"),
+		"make build":          fakeEnv("v0.67.0-220-ge4661a51a", "/home/u/src/amalit-cli/bin/amalit", "0.67.0"),
 		"no executable":       noPath,
 	} {
 		t.Run(name, func(t *testing.T) {
 			out := run(t, env, false)
-			for _, w := range []string{"cannot be told", "brew upgrade --cask hadron", "go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest", `curl -fsSLO "$B/$F"`} {
+			for _, w := range []string{"cannot be told", "brew upgrade --cask amalit", "go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest", `curl -fsSLO "$B/$F"`} {
 				if !strings.Contains(out, w) {
 					t.Errorf("missing %q:\n%s", w, out)
 				}
@@ -161,14 +161,14 @@ func TestCannotTellListsEveryOptionAndPicksNone3434(t *testing.T) {
 	}
 	// Without a path the archive commands ask for one instead of guessing.
 	out := run(t, noPath, false)
-	if !strings.Contains(out, `"${HADRON_PATH:?set HADRON_PATH to the hadron binary to replace}"`) {
+	if !strings.Contains(out, `"${AMALIT_PATH:?set AMALIT_PATH to the amalit binary to replace}"`) {
 		t.Errorf("the archive commands must ask for the path:\n%s", out)
 	}
 }
 
 // Acceptance 2: a dev build is never reported as current.
 func TestDevBuildIsNeverCurrent3434(t *testing.T) {
-	env := fakeEnv("dev", "/home/u/go/bin/hadron", "0.67.0")
+	env := fakeEnv("dev", "/home/u/go/bin/amalit", "0.67.0")
 	doc := runJSON(t, env)
 	if doc["upToDate"] != nil {
 		t.Fatalf("upToDate = %v for a dev build, want null", doc["upToDate"])
@@ -181,7 +181,7 @@ func TestDevBuildIsNeverCurrent3434(t *testing.T) {
 
 func TestCurrentReleaseSaysSoAndPrintsNoSteps3434(t *testing.T) {
 	for _, v := range []string{"0.67.0", "0.68.1"} {
-		env := fakeEnv(v, "/home/u/.local/bin/hadron", "0.67.0")
+		env := fakeEnv(v, "/home/u/.local/bin/amalit", "0.67.0")
 		out := run(t, env, false)
 		if !strings.Contains(out, "nothing to upgrade") || strings.Contains(out, "curl") {
 			t.Errorf("%s vs 0.67.0 must read as current with no steps:\n%s", v, out)
@@ -196,7 +196,7 @@ func TestCurrentReleaseSaysSoAndPrintsNoSteps3434(t *testing.T) {
 			}
 		}
 	}
-	doc := runJSON(t, fakeEnv("0.9.0", "/home/u/.local/bin/hadron", "0.10.0"))
+	doc := runJSON(t, fakeEnv("0.9.0", "/home/u/.local/bin/amalit", "0.10.0"))
 	if doc["upToDate"] != false {
 		t.Errorf("0.9.0 vs 0.10.0 compares numerically: upToDate = %v, want false", doc["upToDate"])
 	}
@@ -205,7 +205,7 @@ func TestCurrentReleaseSaysSoAndPrintsNoSteps3434(t *testing.T) {
 // Acceptance 3: a failed lookup still prints the steps and the releases page,
 // says the latest version is unknown, and the command succeeds.
 func TestFailedLookupStillPrintsTheSteps3434(t *testing.T) {
-	env := fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "")
+	env := fakeEnv("0.66.0", "/home/u/.local/bin/amalit", "")
 	out := run(t, env, false)
 	for _, w := range []string{"Latest:    unknown (could not reach GitHub)", "https://github.com/amalitlab/amalit-cli/releases", `curl -fsSLO "$B/$F"`,
 		`V="${V:?set V to the release version from https://github.com/amalitlab/amalit-cli/releases, for example 1.2.3}"`} {
@@ -223,7 +223,7 @@ func TestFailedLookupStillPrintsTheSteps3434(t *testing.T) {
 // a failed lookup, and never reaches a printed command.
 func TestNonPlainLatestIsAFailedLookup3434(t *testing.T) {
 	for _, bad := range []string{"0.67.0-rc.1", "0.67", "v0.67.0; touch pwned", "0.67.0$(touch pwned)", "0.67.0\n", "01.2.3", " 0.67.0"} {
-		env := fakeEnv("0.66.0", "/home/u/.local/bin/hadron", bad)
+		env := fakeEnv("0.66.0", "/home/u/.local/bin/amalit", bad)
 		out := run(t, env, false)
 		if strings.Contains(out, "pwned") || strings.Contains(out, "rc.1") || strings.Contains(out, "V=0.67") || strings.Contains(out, "V=01") {
 			t.Errorf("%q reached the output:\n%s", bad, out)
@@ -237,7 +237,7 @@ func TestNonPlainLatestIsAFailedLookup3434(t *testing.T) {
 
 // Acceptance 4: the --json shape.
 func TestJSONShape3434(t *testing.T) {
-	doc := runJSON(t, fakeEnv("0.66.0", "/home/u/.local/bin/hadron", "0.67.0"))
+	doc := runJSON(t, fakeEnv("0.66.0", "/home/u/.local/bin/amalit", "0.67.0"))
 	keys := make([]string, 0, len(doc))
 	for k := range doc {
 		keys = append(keys, k)
@@ -248,7 +248,7 @@ func TestJSONShape3434(t *testing.T) {
 		t.Fatalf("keys = %s\nwant   %s", got, want)
 	}
 	if doc["currentVersion"] != "0.66.0" || doc["latestVersion"] != "0.67.0" || doc["os"] != "linux" || doc["arch"] != "amd64" ||
-		doc["method"] != MethodReleaseArchive || doc["executable"] != "/home/u/.local/bin/hadron" || doc["shell"] != "posix" ||
+		doc["method"] != MethodReleaseArchive || doc["executable"] != "/home/u/.local/bin/amalit" || doc["shell"] != "posix" ||
 		doc["latestUrl"] != "https://github.com/amalitlab/amalit-cli/releases/tag/v0.67.0" {
 		t.Fatalf("values: %v", doc)
 	}
@@ -264,30 +264,30 @@ func TestJSONShape3434(t *testing.T) {
 
 // Acceptance 8: the executable's path is quoted (a space and a quote).
 func TestExecutablePathIsQuoted3434(t *testing.T) {
-	out := run(t, fakeEnv("0.66.0", "/home/u/my bin/it's/hadron", "0.67.0"), false)
-	if want := `install -m 755 hadron '/home/u/my bin/it'\''s/hadron'`; !strings.Contains(out, want) {
+	out := run(t, fakeEnv("0.66.0", "/home/u/my bin/it's/amalit", "0.67.0"), false)
+	if want := `install -m 755 amalit '/home/u/my bin/it'\''s/amalit'`; !strings.Contains(out, want) {
 		t.Fatalf("missing %q:\n%s", want, out)
 	}
 	// A path with a control character is never printed into a command.
-	out = run(t, fakeEnv("0.66.0", "/home/u/bin/\x1b[31mhadron", "0.67.0"), false)
-	if strings.ContainsRune(out, '\x1b') || !strings.Contains(out, "HADRON_PATH") {
+	out = run(t, fakeEnv("0.66.0", "/home/u/bin/\x1b[31mamalit", "0.67.0"), false)
+	if strings.ContainsRune(out, '\x1b') || !strings.Contains(out, "AMALIT_PATH") {
 		t.Fatalf("a control character reached the output:\n%q", out)
 	}
 }
 
 func TestWindowsAndDarwinArchiveSteps3434(t *testing.T) {
-	win := fakeEnv("0.66.0", `C:\Users\u\bin\hadron.exe`, "0.67.0")
+	win := fakeEnv("0.66.0", `C:\Users\u\bin\amalit.exe`, "0.67.0")
 	win.GOOS = "windows"
 	out := run(t, win, false)
-	for _, w := range []string{"F=hadron_${V}_windows_amd64.zip", `unzip -o "$F" hadron.exe`, "cp hadron.exe 'C:/Users/u/bin/hadron.exe'", "Run these from Git Bash, which takes the C:/ path as printed", "wslpath -u", "/mnt/c", "Get-FileHash"} {
+	for _, w := range []string{"F=amalit_${V}_windows_amd64.zip", `unzip -o "$F" amalit.exe`, "cp amalit.exe 'C:/Users/u/bin/amalit.exe'", "Run these from Git Bash, which takes the C:/ path as printed", "wslpath -u", "/mnt/c", "Get-FileHash"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("windows: missing %q:\n%s", w, out)
 		}
 	}
-	mac := fakeEnv("0.66.0", "/usr/local/bin/hadron", "0.67.0")
+	mac := fakeEnv("0.66.0", "/usr/local/bin/amalit", "0.67.0")
 	mac.GOOS, mac.GOARCH = "darwin", "arm64"
 	out = run(t, mac, false)
-	for _, w := range []string{"F=hadron_${V}_darwin_arm64.tar.gz", "shasum -a 256 -c -"} {
+	for _, w := range []string{"F=amalit_${V}_darwin_arm64.tar.gz", "shasum -a 256 -c -"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("darwin: missing %q:\n%s", w, out)
 		}
@@ -355,7 +355,7 @@ func TestArchiveCommandsStopOnABadChecksum3434(t *testing.T) {
 		}
 	}
 	const version = "1.2.3"
-	archive := "hadron_" + version + "_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz"
+	archive := "amalit_" + version + "_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz"
 
 	for _, good := range []bool{true, false} {
 		t.Run(map[bool]string{true: "checksum matches", false: "checksum mismatch"}[good], func(t *testing.T) {
@@ -368,11 +368,11 @@ func TestArchiveCommandsStopOnABadChecksum3434(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			target := filepath.Join(dest, "hadron")
+			target := filepath.Join(dest, "amalit")
 			if err := os.WriteFile(target, []byte("OLD"), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			tgz := tarGz(t, "hadron", "NEW")
+			tgz := tarGz(t, "amalit", "NEW")
 			if err := os.WriteFile(filepath.Join(fixtures, archive), tgz, 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -436,7 +436,7 @@ func tarGz(t *testing.T, name, content string) []byte {
 }
 
 // cli#3660, executed: with no executable path the printed commands ask for
-// HADRON_PATH, and they `cd` into a temp directory before installing, so a
+// AMALIT_PATH, and they `cd` into a temp directory before installing, so a
 // relative value must be resolved against the caller's directory first (it
 // used to land in the temp directory, replacing nothing). An absolute value
 // is unchanged.
@@ -454,17 +454,17 @@ func TestRelativeHadronPathResolvesAgainstTheCallersDir3660(t *testing.T) {
 		}
 	}
 	const version = "1.2.3"
-	archive := "hadron_" + version + "_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz"
+	archive := "amalit_" + version + "_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz"
 
 	for _, tc := range []struct {
 		name string
-		path func(work string) string // the HADRON_PATH value
+		path func(work string) string // the AMALIT_PATH value
 	}{
-		{"dot-relative", func(string) string { return "./bin/hadron" }},
-		{"bare-relative", func(string) string { return "bin/hadron" }},
+		{"dot-relative", func(string) string { return "./bin/amalit" }},
+		{"bare-relative", func(string) string { return "bin/amalit" }},
 		// A POSIX filename may start with a letter and a colon: not a drive path.
-		{"colon-relative", func(string) string { return "x:hadron" }},
-		{"absolute", func(work string) string { return filepath.Join(work, "bin", "hadron") }},
+		{"colon-relative", func(string) string { return "x:amalit" }},
+		{"absolute", func(work string) string { return filepath.Join(work, "bin", "amalit") }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
@@ -476,14 +476,14 @@ func TestRelativeHadronPathResolvesAgainstTheCallersDir3660(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			target := filepath.Join(work, "bin", "hadron")
+			target := filepath.Join(work, "bin", "amalit")
 			if tc.name == "colon-relative" {
-				target = filepath.Join(work, "x:hadron")
+				target = filepath.Join(work, "x:amalit")
 			}
 			if err := os.WriteFile(target, []byte("OLD"), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			tgz := tarGz(t, "hadron", "NEW")
+			tgz := tarGz(t, "amalit", "NEW")
 			digest := sha256.Sum256(tgz)
 			sums := hex.EncodeToString(digest[:]) + "  " + archive + "\n"
 			if err := os.WriteFile(filepath.Join(fixtures, archive), tgz, 0o644); err != nil {
@@ -503,14 +503,14 @@ func TestRelativeHadronPathResolvesAgainstTheCallersDir3660(t *testing.T) {
 			cmd := exec.Command("sh", "-c", script)
 			cmd.Dir = work
 			cmd.Env = append(os.Environ(), "PATH="+fakebin+string(os.PathListSeparator)+os.Getenv("PATH"),
-				"FIXTURES="+fixtures, "HADRON_PATH="+tc.path(work))
+				"FIXTURES="+fixtures, "AMALIT_PATH="+tc.path(work))
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
 			if err := cmd.Run(); err != nil {
 				t.Fatalf("script failed: %v\nstderr:\n%s\nscript:\n%s", err, stderr.String(), script)
 			}
 			if got, err := os.ReadFile(target); err != nil || string(got) != "NEW" {
-				t.Fatalf("HADRON_PATH=%s must replace the caller's binary: got %q (err %v)\nstderr:\n%s", tc.path(work), got, err, stderr.String())
+				t.Fatalf("AMALIT_PATH=%s must replace the caller's binary: got %q (err %v)\nstderr:\n%s", tc.path(work), got, err, stderr.String())
 			}
 		})
 	}
@@ -545,24 +545,24 @@ func TestDrivePathExceptionIsWindowsOnly3660(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ in, want string }{
-		{`C:/tools/hadron.exe`, `C:/tools/hadron.exe`},
-		{`C:\tools\hadron.exe`, `C:\tools\hadron.exe`},
-		{`\\host\share\hadron.exe`, `\\host\share\hadron.exe`},
-		{`x:hadron.exe`, wd + `/x:hadron.exe`},
-		{`bin/hadron.exe`, wd + `/bin/hadron.exe`},
+		{`C:/tools/amalit.exe`, `C:/tools/amalit.exe`},
+		{`C:\tools\amalit.exe`, `C:\tools\amalit.exe`},
+		{`\\host\share\amalit.exe`, `\\host\share\amalit.exe`},
+		{`x:amalit.exe`, wd + `/x:amalit.exe`},
+		{`bin/amalit.exe`, wd + `/bin/amalit.exe`},
 	} {
 		cmd := exec.Command("sh", "-c", strings.Join(lines, "\n")+`; printf %s "$P"`)
 		cmd.Dir = wd
-		cmd.Env = append(os.Environ(), "HADRON_PATH="+tc.in)
+		cmd.Env = append(os.Environ(), "AMALIT_PATH="+tc.in)
 		out, err := cmd.Output()
 		if err != nil || string(out) != tc.want {
-			t.Errorf("HADRON_PATH=%q resolved to %q (err %v), want %q", tc.in, out, err, tc.want)
+			t.Errorf("AMALIT_PATH=%q resolved to %q (err %v), want %q", tc.in, out, err, tc.want)
 		}
 	}
 }
 
 // The release lookup, the printed links and the go install module all name
-// the amalitlab repository (org renamed from hadron-memory, 2026-12-19): the
+// the amalitlab repository (org renamed from hadron-memory, 2026-12-19; repo from hadron-cli, #4130): the
 // lookup tests swap ReleaseAPIURL for a fake, so pin the real values here.
 func TestReleaseLocationsNameTheAmalitlabRepo(t *testing.T) {
 	for name, got := range map[string]string{
@@ -573,11 +573,11 @@ func TestReleaseLocationsNameTheAmalitlabRepo(t *testing.T) {
 		"brewTapCask":   brewTapCask,
 	} {
 		want := map[string]string{
-			"ReleaseAPIURL": "https://api.github.com/repos/amalitlab/hadron-cli/releases/latest",
+			"ReleaseAPIURL": "https://api.github.com/repos/amalitlab/amalit-cli/releases/latest",
 			"releasesURL":   "https://github.com/amalitlab/amalit-cli/releases",
 			"goModule":      "github.com/amalitlab/amalit-cli/v2/cmd/amalit",
 			"modulePath":    "github.com/amalitlab/amalit-cli/v2",
-			"brewTapCask":   "amalitlab/hadron-cli/hadron",
+			"brewTapCask":   "amalitlab/amalit-cli/amalit",
 		}[name]
 		if got != want {
 			t.Errorf("%s = %q, want %q", name, got, want)
@@ -585,37 +585,17 @@ func TestReleaseLocationsNameTheAmalitlabRepo(t *testing.T) {
 	}
 }
 
-// Moving a pre-rename tap: the old cask is uninstalled and the old tap removed
-// before any brew tap, because brew tap auto-updates every installed tap and
-// uninstall evaluates the installed tap's current cask file.
-func TestOldTapIsRemovedBeforeAnyTap(t *testing.T) {
-	opt := steps(MethodHomebrew, fakeEnv("0.66.0", "/opt/homebrew/Caskroom/hadron/0.66.0/hadron", "0.67.0"), nil, "")
-	var move string
-	for _, n := range opt.Notes {
-		if strings.Contains(n, "brew untap hadron-memory/hadron-cli") {
-			move = n
+// The rename to amalit is a hard cut (#4130): the amalit cask has one tap, so
+// the Homebrew steps carry no move from an older tap and name no amalit cask.
+func TestHomebrewStepsNameOnlyTheAmalitCask4130(t *testing.T) {
+	opt := steps(MethodHomebrew, fakeEnv("2.0.0", "/opt/homebrew/Caskroom/amalit/2.0.0/amalit", "2.0.1"), nil, "")
+	all := strings.Join(append(append([]string{}, opt.Commands...), opt.Notes...), "\n")
+	for _, bad := range []string{"hadron", "untap", "uninstall"} {
+		if strings.Contains(all, bad) {
+			t.Errorf("homebrew steps name %q: %q", bad, all)
 		}
 	}
-	if move == "" {
-		t.Fatalf("no move note in %q", opt.Notes)
-	}
-	// Each command stands alone on its own line, so a pasted line carries no
-	// sentence punctuation into brew's arguments, and they come in this order.
-	want := []string{
-		"brew uninstall --cask hadron",
-		"brew untap hadron-memory/hadron-cli",
-		"brew tap amalitlab/hadron-cli",
-		"brew trust --cask amalitlab/hadron-cli/hadron",
-		"brew install --cask amalitlab/hadron-cli/hadron",
-	}
-	var got []string
-	for _, line := range strings.Split(move, "\n")[1:] {
-		got = append(got, strings.TrimSpace(line))
-	}
-	if strings.Join(got, "|") != strings.Join(want, "|") {
-		t.Errorf("move commands = %q, want exactly %q, one per line", got, want)
-	}
-	if strings.Contains(move, "&&") {
-		t.Errorf("the move commands must not be chained (old Homebrew has no brew trust): %q", move)
+	if len(opt.Notes) != 1 || !strings.HasSuffix(opt.Notes[0], "brew trust --cask amalitlab/amalit-cli/amalit") {
+		t.Errorf("notes = %q, want the one brew trust note for amalitlab/amalit-cli/amalit", opt.Notes)
 	}
 }

@@ -87,7 +87,7 @@ func reportLoginExpiries(ctx context.Context, client graphql.Client, errOut io.W
 			d.Status, d.Host, d.Family = "failed", host, a.Family
 			if d.Reason == loginLimitReached {
 				// The server's cap, named with its number (V92); the other accounts go on.
-				_, _ = fmt.Fprintf(errOut, "%s: login expiry not reported (%s: the App is at its cap of %d account logins; remove one with `hadron team usage login rm`)\n", output.SafeCell(a.Label), d.Reason, accountLoginCap)
+				_, _ = fmt.Fprintf(errOut, "%s: login expiry not reported (%s: the App is at its cap of %d account logins; remove one with `amalit team usage login rm`)\n", output.SafeCell(a.Label), d.Reason, accountLoginCap)
 			} else if d.Reason != loginNotPermitted {
 				_, _ = fmt.Fprintf(errOut, "%s: login expiry not reported (%s)\n", output.SafeCell(a.Label), d.Reason)
 			} else if refused == "" {

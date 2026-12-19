@@ -55,9 +55,9 @@ exit 1, mean different things. PENDING is temporary: the scan has not finished;
 try again shortly. BLOCKED is permanent: the file failed the scan and its
 contents were deleted (asset list --include-deleted still lists it). A deleted
 or unknown asset exits 4.`,
-		Example: `  hadron asset get 01a189a840f4717c98af75cf4d7aed09
-  hadron asset get hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 -o ./report.pdf
-  hadron asset get 01a189a840f4717c98af75cf4d7aed09 -o - | file -`,
+		Example: `  amalit asset get 01a189a840f4717c98af75cf4d7aed09
+  amalit asset get hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 -o ./report.pdf
+  amalit asset get 01a189a840f4717c98af75cf4d7aed09 -o - | file -`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := parseAssetRef(args[0])

@@ -310,7 +310,7 @@ func TestHostJoin3239StoresTheKeyAndNeverPrintsIt(t *testing.T) {
 			if got := jsonKeys3239(t, r.out); strings.Join(got, ",") != strings.Join(want, ",") {
 				t.Errorf("--json keys %v, want %v", got, want)
 			}
-		} else if !strings.Contains(r.out, "box1") || !strings.Contains(r.out, "hadron team host show box1") {
+		} else if !strings.Contains(r.out, "box1") || !strings.Contains(r.out, "amalit team host show box1") {
 			t.Errorf("human output lacks the host id or the next commands:\n%s", r.out)
 		}
 	}

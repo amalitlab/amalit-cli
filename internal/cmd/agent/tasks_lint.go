@@ -57,7 +57,7 @@ func newCmdAgentTasksLint(f *cmdutil.Factory) *cobra.Command {
 		Long: `Check the tasks the Agent's workers see as one set and report what needs
 attention: two tasks under one trigger, near-duplicate abstracts, links that do
 not resolve, runnable tasks no index lists, index entries that are not tasks,
-export name collisions and template structure. The set is the one "hadron agent
+export name collisions and template structure. The set is the one "amalit agent
 tasks list" shows, read with your access: a task you cannot read is never named.
 
 The server runs the checks. The CLI prints its findings as given, in its order:
@@ -81,7 +81,7 @@ message (exit 2). An answer that carries no lint report is exit 1 with nothing
 printed: it is never read as a clean run.
 
 Leading and trailing whitespace around <agentRef> is dropped before it is sent, as
-"hadron agent tasks list" does; an empty or blank reference is refused with
+"amalit agent tasks list" does; an empty or blank reference is refused with
 exit 2 and nothing is sent.
 
 --deep (the model-assisted run) is not available yet: the server offers only
@@ -89,8 +89,8 @@ the default run. The flag is refused in every form, --deep=false included, with
 exit 2 and nothing sent; it never falls back to the default run.
 
 Needs a server at 0.71.0 or later; an older server refuses the call (exit 2).`,
-		Example: `  hadron agent tasks lint hrn:agent:acme.com:support-bot
-  hadron agent tasks lint hrn:agent:acme.com:support-bot --json`,
+		Example: `  amalit agent tasks lint hrn:agent:acme.com:support-bot
+  amalit agent tasks lint hrn:agent:acme.com:support-bot --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Any use of --deep is refused, --deep=false included: the guard is on the flag being given, not its

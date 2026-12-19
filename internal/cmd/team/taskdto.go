@@ -312,7 +312,7 @@ func writtenTaskRef(handle, id string) string {
 // writeAnswerUncertain wraps a refused answer of a command that already wrote,
 // naming every task the answer carried so the caller can verify each.
 func writeAnswerUncertain(err error, tasks ...string) error {
-	return exitcode.Newf(exitcode.FromError(err), "%s; the write may already have taken effect (task %s): check it with `hadron team task get <task>` before retrying, and do not resend automatically", err.Error(), strings.Join(tasks, ", "))
+	return exitcode.Newf(exitcode.FromError(err), "%s; the write may already have taken effect (task %s): check it with `amalit team task get <task>` before retrying, and do not resend automatically", err.Error(), strings.Join(tasks, ", "))
 }
 
 // taskDTOFrom projects a task's shared fields. It refuses a malformed dependency

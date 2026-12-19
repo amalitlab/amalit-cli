@@ -1,6 +1,6 @@
 package orcaterm
 
-// The terminal half of `hadron orca terminal status` (cli#1187): one screen
+// The terminal half of `amalit orca terminal status` (cli#1187): one screen
 // and one Orca terminal row in, a status out. This is the ONE classifier;
 // the screen rules it stands on (ReadComposer, IdleProof, ScreenAgentFamily)
 // are the ones delivery and guardedpush already run, so there is no second

@@ -2,7 +2,7 @@ package cmd
 
 // hadron-cli#2919: the unknown-outcome guidance of `question ask`. The reworded
 // read-back (list the log, look for the title you sent, page it) was pinned only
-// by containment of "hadron question list --log LOG", so reverting it kept every
+// by containment of "amalit question list --log LOG", so reverting it kept every
 // test green; and the ask help did not say exit 7 is not retry-safe.
 
 import (
@@ -26,7 +26,7 @@ var askReadBack2919 = question.AskReadBack("<log>")
 func TestQuestionAskReadBackSentenceContent2995(t *testing.T) {
 	got := question.AskReadBack("LOG")
 	for _, want := range []string{
-		"`hadron question list --log LOG --json`",
+		"`amalit question list --log LOG --json`",
 		"look for the title you sent",
 		// the text table has no asker or time column; --json does (askedBy, askedAt)
 		"matching askedBy and askedAt when titles repeat",

@@ -337,17 +337,17 @@ func TestResetWorktreeRefusesAnythingButAnHTTPSOrSSHRemoteInProduction(t *testin
 	localRemotesForTests = false
 	defer func() { localRemotesForTests = true }()
 	for url, ok := range map[string]bool{
-		"https://github.com/hadron-memory/hadron-cli.git": true,
-		"ssh://git@github.com/hadron-memory/x.git":        true,
-		"git@github.com:hadron-memory/hadron-cli.git":     true,
-		"http://github.com/x.git":                         false,
-		"git://github.com/x.git":                          false,
-		"file:///srv/repo.git":                            false,
-		"/srv/repo.git":                                   false,
-		"ext::sh -c touch /tmp/x":                         false,
-		"ftp://example.com/x.git":                         false,
-		"../relative.git":                                 false,
-		"":                                                false,
+		"https://github.com/amalitlab/hadron-cli.git": true,
+		"ssh://git@github.com/amalitlab/x.git":        true,
+		"git@github.com:amalitlab/hadron-cli.git":     true,
+		"http://github.com/x.git":                     false,
+		"git://github.com/x.git":                      false,
+		"file:///srv/repo.git":                        false,
+		"/srv/repo.git":                               false,
+		"ext::sh -c touch /tmp/x":                     false,
+		"ftp://example.com/x.git":                     false,
+		"../relative.git":                             false,
+		"":                                            false,
 	} {
 		if got := resetURLOK(url); got != ok {
 			t.Errorf("resetURLOK(%q) = %v, want %v", url, got, ok)

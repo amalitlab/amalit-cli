@@ -14,7 +14,7 @@ import (
 // prose on both sides. Unambiguous.
 const flatRouter = `# Preflight
 
-Tech memory for the ` + "`hadron`" + ` CLI. Read this node, then follow the link that matches your task.
+Tech memory for the ` + "`amalit`" + ` CLI. Read this node, then follow the link that matches your task.
 
 - **"How is the code organized?"** → [[architecture]] — layering and the command anatomy.
 - **"What may I change without breaking users?"** → [[conventions:output-contract]] — the published contract.

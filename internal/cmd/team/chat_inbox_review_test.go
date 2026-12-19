@@ -57,7 +57,7 @@ func TestInboxReviewEmptyHumanAndModeSpecificRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 		} else {
-			if !strings.Contains(stderr.String(), "hadron team chat inbox again") {
+			if !strings.Contains(stderr.String(), "amalit team chat inbox again") {
 				t.Fatal("human recovery impossible")
 			}
 			if strings.Contains(out.String(), "PRIVATE-PROOF") {

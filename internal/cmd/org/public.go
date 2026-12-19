@@ -61,9 +61,9 @@ zero. When --offset was given, the notice adds "(offset O)" with the offset sent
 nothing. --json retains publicMemories and
 publicAgents arrays and adds publicMemoriesTotal/publicMemoriesHasMore and
 publicAgentsTotal/publicAgentsHasMore.`,
-		Example: `  hadron org public acme.com
-  hadron org public hrn:org:acme.com --json
-  hadron org public acme.com --limit 20 --offset 20`,
+		Example: `  amalit org public acme.com
+  amalit org public hrn:org:acme.com --json
+  amalit org public acme.com --limit 20 --offset 20`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

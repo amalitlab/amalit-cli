@@ -287,7 +287,7 @@ func readTeamEventsPage(ctx context.Context, client graphql.Client, appRef strin
 // other event, or a payload that is not an object, renders as before.
 // A headless run is never a party (#854 over server #1834): its event's
 // actor is null and actorRunId names it, as "run <id>" — the bare id the
-// server hands out, which is what `hadron run get` takes.
+// server hands out, which is what `amalit run get` takes.
 func eventActorCell(e teamEventDTO) string {
 	if e.Actor == nil && e.ActorRunID != nil && *e.ActorRunID != "" {
 		return "run " + *e.ActorRunID
@@ -389,13 +389,13 @@ back), or a cadence alarm
 before the rename say alarm.coordinator-cadence, and both are handled alike).
 An alarm wakes its nearest owner first, and the owners above only while it stays
 unacknowledged. The one exception is a team.dark alarm, which has no chain of
-owners (see "hadron team alarm ack").
+owners (see "amalit team alarm ack").
 
-To see alarms, use "hadron team alarms" (the alarms in effect now, one row per
-alarm) or "hadron team events --alarms" (the raw event stream). Both show each
-alarm's event id; "hadron team alarm ack <eventId>" acknowledges it.`,
-		Example: `  hadron team alarms --team
-  hadron team alarm ack 01a1f0c2d3e4f5a6b7c8d9e0f1a2b3c4`,
+To see alarms, use "amalit team alarms" (the alarms in effect now, one row per
+alarm) or "amalit team events --alarms" (the raw event stream). Both show each
+alarm's event id; "amalit team alarm ack <eventId>" acknowledges it.`,
+		Example: `  amalit team alarms --team
+  amalit team alarm ack 01a1f0c2d3e4f5a6b7c8d9e0f1a2b3c4`,
 	}
 	cmd.AddCommand(newCmdTeamAlarmAck(f))
 	return cmd
@@ -407,8 +407,8 @@ func newCmdTeamAlarmAck(f *cmdutil.Factory) *cobra.Command {
 		Use:   "ack <eventId>",
 		Short: "Acknowledge an alarm so it stops waking higher owners",
 		Long: `Acknowledge an alarm so it stops waking higher owners. <eventId> is the
-alarm's event id: the ALARM column of "hadron team alarms", or the ID column of
-"hadron team events --alarms". Any owner in the alarm's chain may. On success it
+alarm's event id: the ALARM column of "amalit team alarms", or the ID column of
+"amalit team events --alarms". Any owner in the alarm's chain may. On success it
 prints "✓ acknowledged alarm <id> (<type> on task <task>), at <time>" (a
 task-less alarm names its worker or coordinator instead of the task; --json: the
 event). The first acknowledgement stands: a second is refused with
@@ -435,8 +435,8 @@ text mode prints server warnings on stderr on either path, while a plain
 --json stays a bare event with no warnings key.
 
 ` + taskInstructionHelpShort(taskInstructionFloor),
-		Example: `  hadron team alarms --team
-  hadron team alarm ack 01a1f0c2d3e4f5a6b7c8d9e0f1a2b3c4`,
+		Example: `  amalit team alarms --team
+  amalit team alarm ack 01a1f0c2d3e4f5a6b7c8d9e0f1a2b3c4`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			eventId := strings.TrimSpace(args[0])

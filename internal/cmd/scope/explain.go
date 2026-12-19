@@ -75,8 +75,8 @@ ignores --app.
 
 A name that two installed Agents both own is reported as ambiguous by the
 server; answer it by passing the scope's id instead.`,
-		Example: `  hadron scope explain research --app hrn:app:acme.com:dev-team
-  hadron scope explain research --app hrn:app:acme.com:dev-team --loc findings:retrieval`,
+		Example: `  amalit scope explain research --app hrn:app:acme.com:dev-team
+  amalit scope explain research --app hrn:app:acme.com:dev-team --loc findings:retrieval`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -102,7 +102,7 @@ server; answer it by passing the scope's id instead.`,
 				// flag behind it, leaving the reader nothing to type.
 				if appRef == "" {
 					return exitcode.Newf(exitcode.Usage,
-						"a scope name resolves in an App's context — pass --app <ref>, run `hadron app set-active <ref>`, or give the scope's id instead")
+						"a scope name resolves in an App's context — pass --app <ref>, run `amalit app set-active <ref>`, or give the scope's id instead")
 				}
 				name, appPtr = &args[0], &appRef
 			}

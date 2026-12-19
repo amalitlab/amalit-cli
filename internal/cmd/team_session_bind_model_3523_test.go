@@ -31,8 +31,8 @@ func bindModelStart(t *testing.T, applied string, args ...string) (map[string]an
 }
 
 const (
-	noteAlias3523      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it\n"
-	noteNotApplied3523 = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it\n"
+	noteAlias3523      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it\n"
+	noteNotApplied3523 = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it\n"
 )
 
 // Claude Code's own alias table (2.1.333: sonnet, opus, haiku, fable, best,

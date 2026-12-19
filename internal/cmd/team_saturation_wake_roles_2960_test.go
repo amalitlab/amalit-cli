@@ -237,7 +237,7 @@ func TestSaturationWakeRolesHelpWordingIsTheFITs2960(t *testing.T) {
 	}
 	// The entry is one line of the contract: slice the raw text at its newline, not a fixed window.
 	raw := string(readContract(t))
-	i := strings.Index(raw, "hadron team saturation-wake-roles get | set")
+	i := strings.Index(raw, "amalit team saturation-wake-roles get | set")
 	if i < 0 {
 		t.Fatal("agentic-usage has no saturation-wake-roles entry")
 	}

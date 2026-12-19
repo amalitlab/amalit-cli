@@ -42,7 +42,7 @@ func newCmdAttachableMemories(f *cmdutil.Factory) *cobra.Command {
 		Use:   "attachable-memories [<app-ref>] [--query TEXT] [--limit N] [--offset N] [--all]",
 		Short: "List the memories you could attach to an App",
 		Long: fmt.Sprintf(`List the memories that may be attached to an App: the candidates for
-"hadron memory attach <memory> --app <app>", one page at a time. This only lists; it creates no
+"amalit memory attach <memory> --app <app>", one page at a time. This only lists; it creates no
 attachment.
 
 "Attachable" is not "readable by the App": an attachment gives the App no read of
@@ -61,15 +61,15 @@ cannot be combined with --offset or --limit. Without --all, when more rows exist
 says how to fetch the next page. --json prints {items, total}.
 
 Give the App as the argument (ID or URN); leave it out to use --app or the App set
-with "hadron app set-active". It lists for the same callers "memory attach" admits: a member of
+with "amalit app set-active". It lists for the same callers "memory attach" admits: a member of
 the App, or the owner of a user-owned App with no membership row. An older server
 refuses that owner with FORBIDDEN (exit 8). An unknown App, a deleted one and one
 you are neither a member of nor (for a user-owned App) the owner of are refused
 alike by the server (FORBIDDEN, exit 8); an uninstalled App answers APP_UNINSTALLED. The server's own text is shown.`, attachableMaxLimit, attachableDefaultLimit),
-		Example: `  hadron app attachable-memories hrn:app:acme.com:eng-team
-  hadron app attachable-memories hrn:app:acme.com:eng-team --query notes --json
-  hadron app attachable-memories hrn:app:acme.com:eng-team --limit 0
-  hadron app attachable-memories hrn:app:acme.com:eng-team --all`,
+		Example: `  amalit app attachable-memories hrn:app:acme.com:eng-team
+  amalit app attachable-memories hrn:app:acme.com:eng-team --query notes --json
+  amalit app attachable-memories hrn:app:acme.com:eng-team --limit 0
+  amalit app attachable-memories hrn:app:acme.com:eng-team --all`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 || limit > attachableMaxLimit {
@@ -96,7 +96,7 @@ alike by the server (FORBIDDEN, exit 8); an uninstalled App answers APP_UNINSTAL
 			}
 			if appRef == "" {
 				return exitcode.Newf(exitcode.Usage,
-					"no App — pass one as the argument, use --app <ref>, or set a default with `hadron app set-active`")
+					"no App — pass one as the argument, use --app <ref>, or set a default with `amalit app set-active`")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {

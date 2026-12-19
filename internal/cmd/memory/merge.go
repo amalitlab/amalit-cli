@@ -57,9 +57,9 @@ it got. Run the same merge again to finish it.
 The merge changes both memories, so it asks for confirmation on a terminal;
 --yes skips the question and is required when input is not a terminal
 (otherwise exit 2).`,
-		Example: `  hadron memory merge acme.com:old-kb --into acme.com:kb --yes
-  hadron memory merge acme.com:old-kb --into acme.com:kb --field CONTENT --field TAGS --yes
-  hadron memory merge acme.com:old-kb --into acme.com:kb --delete-source --yes`,
+		Example: `  amalit memory merge acme.com:old-kb --into acme.com:kb --yes
+  amalit memory merge acme.com:old-kb --into acme.com:kb --field CONTENT --field TAGS --yes
+  amalit memory merge acme.com:old-kb --into acme.com:kb --delete-source --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Usage errors before credentials or the network.

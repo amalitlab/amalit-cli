@@ -40,9 +40,9 @@ time of the call; an empty page means no rows on that page.
 
 --json prints {items, hasMore, nextCursor}: the watches under items, and
 nextCursor null when there is no further page.`,
-		Example: `  hadron web-poll list --org acme.com
-  hadron web-poll list --org acme.com --limit 50 --json
-  hadron web-poll list --org acme.com --after <next cursor from the previous page>`,
+		Example: `  amalit web-poll list --org acme.com
+  amalit web-poll list --org acme.com --limit 50 --json
+  amalit web-poll list --org acme.com --after <next cursor from the previous page>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			first, err := cmdutil.PageLimit(cmd, limit)

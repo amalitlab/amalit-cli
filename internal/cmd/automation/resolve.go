@@ -72,7 +72,7 @@ func resolveSelection(ctx context.Context, client graphql.Client, app string, ar
 	}
 	switch len(matches) {
 	case 0:
-		return nil, exitcode.Newf(exitcode.NotFound, "no automation with that name in the App, or it is not visible to you (the name given is not shown); run `hadron automation list`")
+		return nil, exitcode.Newf(exitcode.NotFound, "no automation with that name in the App, or it is not visible to you (the name given is not shown); run `amalit automation list`")
 	case 1:
 		r := matches[0]
 		return &selection{

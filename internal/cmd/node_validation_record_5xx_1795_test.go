@@ -77,7 +77,7 @@ func TestValidationRecord5xxEnvelopeIsAnUnknownOutcome1795(t *testing.T) {
 					t.Fatalf("exit=%d want 7: %v", exitCodeFor(err), err)
 				}
 				msg := err.Error()
-				for _, want := range []string{fmt.Sprintf("HTTP %d", status), "unknown outcome", "may or may not have been recorded", "hadron node get", "same --run-id", "when the node and task revisions and your identity are unchanged", "refuses it as a conflict", "does not retry"} {
+				for _, want := range []string{fmt.Sprintf("HTTP %d", status), "unknown outcome", "may or may not have been recorded", "amalit node get", "same --run-id", "when the node and task revisions and your identity are unchanged", "refuses it as a conflict", "does not retry"} {
 					if !strings.Contains(msg, want) {
 						t.Errorf("guidance lacks %q: %s", want, msg)
 					}

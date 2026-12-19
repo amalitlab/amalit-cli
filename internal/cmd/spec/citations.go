@@ -75,7 +75,7 @@ byte-for-byte. Measured over hrn:mem:hadronmemory.com:specs it separates
 almost nothing (Cohen's d = 0.01 at the rule tier against embedding
 similarity), so it is off by default: it is a property of the SPEC rather than
 of the pointer, and two thirds of a live corpus trips it. For the corpus-wide
-view use ` + "`hadron memory validate <memory> --check stale-abstract`" + `.
+view use ` + "`amalit memory validate <memory> --check stale-abstract`" + `.
 
 Matching is anchored on the prescribed ` + "`Spec:`" + ` prefix, and takes every
 citation on that line — real pointers often list several. Only numbered
@@ -86,9 +86,9 @@ written some other way at the cost of false positives in prose.
 
 Errors exit 5 (like ` + "`spec lint`" + `), so this can gate CI; --strict promotes
 warnings too.`,
-		Example: `  hadron spec citations -m hrn:mem:hadronmemory.com:specs --src src/
-  hadron spec citations -m hrn:mem:micromentor.org:platform-specs --src . --exclude '*_test.go' --json
-  hadron spec citations --src src/ --loose --strict`,
+		Example: `  amalit spec citations -m hrn:mem:hadronmemory.com:specs --src src/
+  amalit spec citations -m hrn:mem:micromentor.org:platform-specs --src . --exclude '*_test.go' --json
+  amalit spec citations --src src/ --loose --strict`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scan, err := scanCitations(scanOptions{Roots: srcs, Loose: loose, Exclude: excludes})
@@ -171,7 +171,7 @@ warnings too.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringArrayVar(&srcs, "src", nil, "file or directory to scan (repeatable; default \".\")")
 	cmd.Flags().StringArrayVar(&excludes, "exclude", nil, "skip paths matching this glob (repeatable)")
 	cmd.Flags().BoolVar(&loose, "loose", false, "match citation-shaped tokens anywhere, not just after a Spec: anchor")
@@ -351,7 +351,7 @@ func supersededByLoc(n specNode) (string, bool) {
 // It is kept because "the spec you cite has been edited" is still worth an
 // opt-in warning next to a code pointer. It is a property of the SPEC, not of
 // the citation, so the corpus-wide view belongs to
-// `hadron memory validate <memory> --check stale-abstract`.
+// `amalit memory validate <memory> --check stale-abstract`.
 //
 // NOT delegated to that server audit, deliberately: validateMemory caps its
 // findings (default 200, max 1000), so on a memory with more findings the stale

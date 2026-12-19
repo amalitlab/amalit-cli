@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// `hadron agentic-usage` is the contract agents read INSTEAD of `--help`, and
+// `amalit agentic-usage` is the contract agents read INSTEAD of `--help`, and
 // nothing made its condensed synopsis block agree with the binary. It drifted
 // exactly as you would expect: hadron-cli#496 removed `--team-agent` from
 // `worker cast`, the prose section a few hundred lines down said so, and the
@@ -18,7 +18,7 @@ import (
 // it to pass, which is worse than having no quick reference at all. So every
 // flag the synopsis names is checked against the command it names it for.
 //
-// Scoped to the `hadron team …` lines: the mechanism generalises, but that is
+// Scoped to the `amalit team …` lines: the mechanism generalises, but that is
 // where the churn is, and a check that flags prose is a check someone deletes.
 func TestAgenticUsageSynopsisNamesOnlyRealFlags(t *testing.T) {
 	f, _ := testFactory(t)
@@ -37,7 +37,7 @@ func TestAgenticUsageSynopsisNamesOnlyRealFlags(t *testing.T) {
 
 	checked := 0
 	for _, line := range strings.Split(string(readContract(t)), "\n") {
-		if !strings.HasPrefix(line, "hadron team ") {
+		if !strings.HasPrefix(line, "amalit team ") {
 			continue
 		}
 		line = proseRe.ReplaceAllString(line, "")
@@ -46,7 +46,7 @@ func TestAgenticUsageSynopsisNamesOnlyRealFlags(t *testing.T) {
 		})
 		words := strings.Fields(line)[1:] // drop "hadron"
 
-		// `hadron team worker cast <spec> | list <spec> | …`: the words before
+		// `amalit team worker cast <spec> | list <spec> | …`: the words before
 		// the first spec token are the path, and its LAST word is the first
 		// subcommand — segments after `|` supply their own.
 		lead := 0
@@ -77,7 +77,7 @@ func TestAgenticUsageSynopsisNamesOnlyRealFlags(t *testing.T) {
 			for _, tok := range flagRe.FindAllString(seg, -1) {
 				name := strings.TrimPrefix(tok, "--")
 				if cmd.Flags().Lookup(name) == nil && root.PersistentFlags().Lookup(name) == nil {
-					t.Errorf("`hadron %s` synopsis names --%s, which the command does not have:\n  %s",
+					t.Errorf("`amalit %s` synopsis names --%s, which the command does not have:\n  %s",
 						strings.Join(path, " "), name, strings.TrimSpace(seg))
 				}
 			}
@@ -98,7 +98,7 @@ func TestAgenticUsageSynopsisNamesOnlyRealFlags(t *testing.T) {
 func TestAgenticUsageShowsCastNameAsRequired(t *testing.T) {
 	var line string
 	for _, l := range strings.Split(string(readContract(t)), "\n") {
-		if strings.HasPrefix(l, "hadron team worker cast ") {
+		if strings.HasPrefix(l, "amalit team worker cast ") {
 			line = l
 			break
 		}

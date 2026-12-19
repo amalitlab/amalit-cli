@@ -82,10 +82,10 @@ Tasks are found only for a signed-in user, and only the ones that user may see:
 an App key, or a run with no user, gets no task hits, the same empty answer as
 a handle that does not exist. Every find asks for the handle field, so a server
 that predates task search rejects the request: update the server.`,
-		Example: `  hadron find 'nightly digest' --entity-type agent,app
-  hadron find AT0.8313 --entity-type agentTask --json
-  hadron find hrn:mem:acme.com:kb --field urn --json
-  hadron find 'routing' --scope work --app acme.com:ops --limit 10`,
+		Example: `  amalit find 'nightly digest' --entity-type agent,app
+  amalit find AT0.8313 --entity-type agentTask --json
+  amalit find hrn:mem:acme.com:kb --field urn --json
+  amalit find 'routing' --scope work --app acme.com:ops --limit 10`,
 		Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(args[0]) == "" {
 				return exitcode.Newf(exitcode.Usage, "query is empty")

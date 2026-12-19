@@ -92,7 +92,7 @@ func newOrcaCreate3237(t *testing.T) (*platformFixture3237, *orcaTrees3237) {
 func (fx *platformFixture3237) create(args map[string]any) report {
 	fx.t.Helper()
 	op := Operation{ID: "c1", Type: OpWorktreeCreate, WorkerID: "id-w-iris", Args: map[string]any{
-		"repo": "hadron-memory/hadron-cli", "baseBranch": "main", "branchName": "iris/x", "label": "x"}}
+		"repo": "amalitlab/hadron-cli", "baseBranch": "main", "branchName": "iris/x", "label": "x"}}
 	for k, v := range args {
 		if v == nil {
 			delete(op.Args, k)

@@ -178,8 +178,8 @@ func TestHostMoveFailedSourceRunKeepsTheMarkUntilRerun3826(t *testing.T) {
 	for _, say := range []string{
 		"run this again",
 		"marked leave-alone",
-		"`hadron team host unassign wkr1 --host m1 --app app1 --server " + srv.URL + "`",
-		"`hadron team worker leave-alone wkr1 --off --app app1 --server " + srv.URL + "`",
+		"`amalit team host unassign wkr1 --host m1 --app app1 --server " + srv.URL + "`",
+		"`amalit team worker leave-alone wkr1 --off --app app1 --server " + srv.URL + "`",
 	} {
 		if !strings.Contains(err.Error(), say) {
 			t.Errorf("the error does not say %q: %v", say, err)

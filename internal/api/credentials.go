@@ -81,7 +81,7 @@ type rawCredential struct {
 	kind   CredentialKind
 }
 
-// WithRawCredentialSent asks RawGraphQL (`hadron api`) to record kind in l when
+// WithRawCredentialSent asks RawGraphQL (`amalit api`) to record kind in l when
 // it sends its token, the same record the typed client keeps.
 func WithRawCredentialSent(ctx context.Context, l *CredentialLedger, kind CredentialKind) context.Context {
 	return context.WithValue(ctx, rawCredentialCtx{}, rawCredential{ledger: l, kind: kind})

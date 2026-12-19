@@ -95,10 +95,10 @@ keeps working under ` + "`session shed`" + `, ` + "`worker release`" + ` is the 
 frees a held name, and ` + "`session end`" + ` is how a session's own worktree ends
 itself deliberately, with a handoff.`,
 		Example: `  # the dedicated worker restarts a dark agent by name (App from context)
-  hadron team session restart Kit --reason "chat pings unanswered 40m; transcript tail shows no prompt since 06:02; orca terminal idle"
+  amalit team session restart Kit --reason "chat pings unanswered 40m; transcript tail shows no prompt since 06:02; orca terminal idle"
 
   # agent parses the result: the operation id is what the host collects
-  hadron team session restart hrn:worker:acme.com:eng:kit --reason "unanswered 40m, no prompt, idle terminal" --json`,
+  amalit team session restart hrn:worker:acme.com:eng:kit --reason "unanswered 40m, no prompt, idle terminal" --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

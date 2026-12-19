@@ -19,7 +19,7 @@ func TestAuthHowTo1759NamesHadronTokenAfterItsRefusal(t *testing.T) {
 	doc := strings.Join(strings.Fields(string(b)), " ")
 	for _, want := range []string{
 		"If `HADRON_TOKEN` is set, it is the credential that was sent, so check that variable's value",
-		"`hadron auth login` stores a login that `HADRON_TOKEN` still overrides",
+		"`amalit auth login` stores a login that `HADRON_TOKEN` still overrides",
 	} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("docs/how-to/authentication.md is missing %q", want)

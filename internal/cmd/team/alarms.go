@@ -116,9 +116,9 @@ marker names the last event read (or that none was) and, on a page-limit stop,
 the cursor to resume from (lastEventId/resumeCursor). A cursor the walk has
 already used, repeated immediately or cycling, stops as a stall and offers no
 cursor — it is known not to make progress.`,
-		Example: `  hadron team alarms --team
-  hadron team alarms --team=worker:Eden --status STARTED
-  hadron team alarms --team --all --type stall.no-progress,stall.owner-unreactive --json`,
+		Example: `  amalit team alarms --team
+  amalit team alarms --team=worker:Eden --status STARTED
+  amalit team alarms --team --all --type stall.no-progress,stall.owner-unreactive --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

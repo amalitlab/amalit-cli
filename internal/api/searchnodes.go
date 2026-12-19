@@ -59,7 +59,7 @@ type SearchRanking struct {
 	MinScore    *float64
 }
 
-// SearchNodes runs a ranked findNodes query (the `hadron search` backend),
+// SearchNodes runs a ranked findNodes query (the `amalit search` backend),
 // keeping per-hit score + vector metadata that FindNodes drops. sortProperty
 // orders by a properties/data JSON path and overrides the mode ranking window
 // when set (#719); nil pointers are omitted from the wire. scope names the

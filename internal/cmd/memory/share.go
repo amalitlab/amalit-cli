@@ -26,9 +26,9 @@ with memory list --shared-with-me. A share can have an end time (--ends-at on
 create and set-role), after which the person has no access.
 
 ` + accessHelp,
-		Example: `  hadron memory share create hrn:mem:jane:notes --grantee @sam --role reader
-  hadron memory share list hrn:mem:jane:notes
-  hadron memory share rm hrn:mem:jane:notes --grantee @sam --yes`,
+		Example: `  amalit memory share create hrn:mem:jane:notes --grantee @sam --role reader
+  amalit memory share list hrn:mem:jane:notes
+  amalit memory share rm hrn:mem:jane:notes --grantee @sam --yes`,
 	}
 	cmd.AddCommand(newCmdShareLs(f))
 	cmd.AddCommand(newCmdShareCreate(f))
@@ -51,8 +51,8 @@ the memories other people have shared with you, use memory list
 --shared-with-me. Only the memory's owner can list its shares; anyone else gets
 exit 8, not an empty list. It needs a server released on or after
 2026-12-16.`,
-		Example: `  hadron memory share list hrn:mem:jane:notes
-  hadron memory share list hrn:mem:jane:notes --json`,
+		Example: `  amalit memory share list hrn:mem:jane:notes
+  amalit memory share list hrn:mem:jane:notes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -155,10 +155,10 @@ person just like --user on memory member; the flag is named for the person the
 share is granted to.
 
 ` + endTimeHelp,
-		Example: `  hadron memory share create hrn:mem:jane:notes --grantee usr_789 --role reader
-  hadron memory share create hrn:mem:jane:notes --grantee jane@acme.com --role writer
-  hadron memory share create hrn:mem:jane:notes --grantee @jane --role reader
-  hadron memory share create hrn:mem:jane:notes --grantee @jane --role reader --ends-at 2027-01-31T17:00:00Z`,
+		Example: `  amalit memory share create hrn:mem:jane:notes --grantee usr_789 --role reader
+  amalit memory share create hrn:mem:jane:notes --grantee jane@acme.com --role writer
+  amalit memory share create hrn:mem:jane:notes --grantee @jane --role reader
+  amalit memory share create hrn:mem:jane:notes --grantee @jane --role reader --ends-at 2027-01-31T17:00:00Z`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseShareRole(role)
@@ -210,9 +210,9 @@ func newCmdShareSetRole(f *cmdutil.Factory) *cobra.Command {
 always required, so to change only the end time pass the role the share has.
 
 ` + endTimeHelp,
-		Example: `  hadron memory share set-role hrn:mem:jane:notes --grantee usr_789 --role writer
-  hadron memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --ends-at 2027-01-31T17:00:00Z
-  hadron memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --clear-ends-at`,
+		Example: `  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role writer
+  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --ends-at 2027-01-31T17:00:00Z
+  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --clear-ends-at`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseShareRole(role)
@@ -266,8 +266,8 @@ func newCmdShareRm(f *cmdutil.Factory) *cobra.Command {
 With --grantee, the memory's owner removes that user's share. Without it, you
 remove YOUR OWN share of a memory someone shared with you (leave) — that path
 needs no ownership, only that the share is yours.`,
-		Example: `  hadron memory share rm hrn:mem:jane:notes --grantee usr_789 --yes
-  hadron memory share rm hrn:mem:sam:notes --yes   # leave a memory shared with you`,
+		Example: `  amalit memory share rm hrn:mem:jane:notes --grantee usr_789 --yes
+  amalit memory share rm hrn:mem:sam:notes --yes   # leave a memory shared with you`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

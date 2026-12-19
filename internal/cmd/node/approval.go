@@ -105,8 +105,8 @@ and App it refuses (exit 2) and sends no approval. The grant does not cover
 signing: where an organisation has switched on signing of compiled boot
 prompts (its own setting, not the passkey switch), a person still signs each
 compiled prompt.`,
-		Example: `  hadron node approve hrn:node:hadronmemory.com:dev:instructions --revision 14
-  hadron node approve instructions -m hrn:mem:hadronmemory.com:dev --json`,
+		Example: `  amalit node approve hrn:node:hadronmemory.com:dev:instructions --revision 14
+  amalit node approve instructions -m hrn:mem:hadronmemory.com:dev --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("revision") && revision < 1 {

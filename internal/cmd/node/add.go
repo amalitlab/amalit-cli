@@ -47,7 +47,7 @@ func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
 (its path inside the memory, such as findings:flaky-ci) with --loc, a --name,
 and the content:
 
-  hadron node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci \
+  amalit node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci \
     --name "Flaky CI" --content-file finding.md
 
 On success it prints "✓ created <loc> <name>"; --json prints the new node,
@@ -55,7 +55,7 @@ including its id. It fails if a node already exists at that loc: use node
 update to change one. You need write access to the memory.
 
 Content: --content takes it inline, --content-file reads a file. Either one
-takes "-" to read piped input (cat finding.md | hadron node create ...
+takes "-" to read piped input (cat finding.md | amalit node create ...
 --content -). "-" is refused when input is a terminal rather than a pipe,
 because a terminal can cut long input short and the node would be stored
 truncated. An empty --content-file is refused too (a failed command upstream
@@ -63,7 +63,7 @@ leaves exactly that), unless you pass --allow-empty.
 
 Three different words for "what kind of node":
   --type          the platform's kind of node; leave it out for an ordinary
-                  note (comments are made with hadron comment create)
+                  note (comments are made with amalit comment create)
   --object-type   the collection a record belongs to (for example competitor),
                   used with --properties; see the object commands
   --role          what the node is for in a governed workflow: "spec", "spec.*",
@@ -75,7 +75,7 @@ Three different words for "what kind of node":
 object. On a memory with a schema, the server checks --object-type and
 --properties against it and refuses a record that does not fit.
 
---runnable makes the node a task that hadron task run can run.
+--runnable makes the node a task that amalit task run can run.
 
 --edge links the new node to another one in the same write, so the node never
 exists without its links. Repeat it for several. The short form is
@@ -88,11 +88,11 @@ instead of a minted one.
 Details:
 
 ` + installDetails("The first create there makes the memory together with the node; a refused\ncreate leaves nothing behind.") + ``,
-		Example: `  hadron node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --content "CI fails on every third run."
-  cat finding.md | hadron node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --content -
-  hadron node create -m hrn:mem:acme.com:research --loc competitors:acme --name Acme \
+		Example: `  amalit node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --content "CI fails on every third run."
+  cat finding.md | amalit node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --content -
+  amalit node create -m hrn:mem:acme.com:research --loc competitors:acme --name Acme \
     --object-type competitor --properties '{"tier":"enterprise","seats":50}'
-  hadron node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --edge routes-to=start-here`,
+  amalit node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --edge routes-to=start-here`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target, err := installTarget(cmd, install, []string{loc})
@@ -194,7 +194,7 @@ Details:
 				// true thing.
 				if kinds := api.GovernedKindConflict(&role, runnable && cmd.Flags().Changed("runnable")); kinds != nil {
 					return exitcode.Newf(exitcode.Usage,
-						"a node cannot be two governed kinds at once — this would be %s, and each door is exempt from its OWN kind only, so every one of them refuses it. Drop one, or write it with `hadron api` if the server's register has changed",
+						"a node cannot be two governed kinds at once — this would be %s, and each door is exempt from its OWN kind only, so every one of them refuses it. Drop one, or write it with `amalit api` if the server's register has changed",
 						strings.Join(kinds, " AND "))
 				}
 				// Blank roles mean no role; omission also works on older servers.
@@ -245,7 +245,7 @@ Details:
 	cmd.Flags().StringVarP(&content, "content", "c", "", `node content ("-" reads stdin)`)
 	cmd.Flags().StringVar(&contentFile, "content-file", "", `read node content from a file ("-" reads piped stdin)`)
 	cmd.Flags().BoolVar(&allowEmpty, "allow-empty", false, "accept a zero-byte --content-file (or empty piped stdin) as a deliberately empty body; without it that is refused, since a failed upstream command leaves exactly that file")
-	cmd.Flags().StringVar(&nodeType, "type", "", "node type (defaults to the server default; comments use hadron comment create)")
+	cmd.Flags().StringVar(&nodeType, "type", "", "node type (defaults to the server default; comments use amalit comment create)")
 	cmd.Flags().StringVar(&objectType, "object-type", "", "collection this record belongs to (e.g. competitor); not --type")
 	cmd.Flags().StringVar(&description, "description", "", "one-line description")
 	cmd.Flags().StringVar(&abstract, "abstract", "", "paragraph-length summary")
@@ -256,7 +256,7 @@ Details:
 	// See node update's --role: NOT --type, and NOT a membership role.
 	cmd.Flags().StringVar(&role, "role", "",
 		`what this node is for in a governed workflow ("spec", "spec.*", "review", "review.*"); blank means no role. Not --type, and not a membership role`)
-	cmd.Flags().BoolVar(&runnable, "runnable", false, "mark the node runnable by 'hadron task run'")
+	cmd.Flags().BoolVar(&runnable, "runnable", false, "mark the node runnable by 'amalit task run'")
 	cmd.Flags().StringArrayVar(&tags, "tag", nil, "tag (repeatable)")
 	cmd.Flags().StringArrayVar(&edges, "edge", nil, edgeFlagUsage)
 	cmd.Flags().IntVar(&seq, "seq", 0, "position among sibling nodes, lower first (0 is a real position; omit for the default); "+seqRefusalHelp)

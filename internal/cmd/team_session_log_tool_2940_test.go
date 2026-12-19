@@ -34,7 +34,7 @@ import (
 const bindingNoToolFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
 	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"",
-	"repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // bindingTeamMemoryNoToolFixture records NO App (appId empty) but a team
 // memory: pre-App-recording, yet `session log` resolves the worklog App from
@@ -42,14 +42,14 @@ const bindingNoToolFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName
 // the toolless-without-flag refusal must cover it too (PR #2966 blind F2).
 const bindingTeamMemoryNoToolFixture = `{"sessionId":"s-old","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","startedAt":"2026-08-01T10:00:00Z",
-	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"","repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"","repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // bindingDegradedNoToolFixture records neither an App nor a team memory (the
 // pre-#399 degraded path: --pr writes only the Session denormalization, no
 // worklog row) AND no tool.
 const bindingDegradedNoToolFixture = `{"sessionId":"s-old","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","startedAt":"2026-08-01T10:00:00Z",
-	"tool":"","repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+	"tool":"","repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // logStubs2940 is the operation set a successful `session log --pr` against an
 // App-recording binding issues (record, session touch, chat-note reads). The
@@ -64,7 +64,7 @@ func logStubs2940() map[string]string {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 		"TeamMemoryApp":      `{"data":{"memory":{"id":"mem1","appId":"capp100000000000000000000"}}}`,
 		"TeamDefaultChannel": `{"data":{"app":{"id":"capp100000000000000000000","defaultChannel":{"id":"ch1"}}}}`,
@@ -178,7 +178,7 @@ func TestSessionLogToolFillsToollessBindingAndPersists(t *testing.T) {
 	if err != nil {
 		t.Fatalf("log with --tool on a toolless binding: %v", err)
 	}
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#371"); got != "Claude-Code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#371"); got != "Claude-Code" {
 		t.Errorf("the CLI sends the trimmed flag value (the server normalizes), got %q", got)
 	}
 	if got := boundTool2940(t, path); got != "claude-code" {
@@ -195,7 +195,7 @@ func TestSessionLogToolFillsToollessBindingAndPersists(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second log after the fill: %v", err)
 	}
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#372"); got != "claude-code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#372"); got != "claude-code" {
 		t.Errorf("a later milestone must reuse the server-stored spelling, got %q", got)
 	}
 }
@@ -229,13 +229,13 @@ func TestSessionLogToolRefusedWhenBindingAlreadyHasOne(t *testing.T) {
 	if _, _, err := runLog2940(t, gql.URL, "--pr", "371", "--tool", "claude-code"); err != nil {
 		t.Fatalf("the same --tool must be accepted: %v", err)
 	}
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#371"); got != "claude-code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#371"); got != "claude-code" {
 		t.Errorf("the milestone must record the binding's tool, got %q", got)
 	}
 	if _, _, err := runLog2940(t, gql.URL, "--pr", "372", "--tool", "  Claude-Code  "); err != nil {
 		t.Fatalf("a case/space variant of the recorded token must be accepted as the same tool: %v", err)
 	}
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#372"); got != "claude-code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#372"); got != "claude-code" {
 		t.Errorf("the restatement must record the binding's stored spelling, got %q", got)
 	}
 	if got := boundTool2940(t, path); got != "claude-code" {
@@ -251,7 +251,7 @@ func TestSessionLogToollessWithoutFlagRefusesClientSide(t *testing.T) {
 	gql, captured := captureGraphQL(t, logStubs2940())
 
 	// The report's own argv (issue #2940), verbatim.
-	_, _, err := runLog2940(t, gql.URL, "--pr", "hadron-memory/hadron-cli#2932", "--action", "pushed")
+	_, _, err := runLog2940(t, gql.URL, "--pr", "amalitlab/hadron-cli#2932", "--action", "pushed")
 	if err == nil {
 		t.Fatal("a toolless binding without --tool must be refused client-side")
 	}
@@ -297,7 +297,7 @@ func TestSessionLogToollessTeamMemoryBindingRefusesClientSide(t *testing.T) {
 	if _, _, err := runLog2940(t, gql.URL, "--pr", "372", "--tool", "Claude-Code"); err != nil {
 		t.Fatalf("--tool must repair a toolless team-memory binding: %v", err)
 	}
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#372"); got != "Claude-Code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#372"); got != "Claude-Code" {
 		t.Errorf("the row must record the trimmed flag, got %q", got)
 	}
 	if got := boundTool2940(t, path); got != "claude-code" {
@@ -337,7 +337,7 @@ func TestSessionLogToolTreatsWhitespaceToolAsNone(t *testing.T) {
 	if _, _, err := runLog2940(t, gql.URL, "--pr", "371", "--tool", " Claude-Code "); err != nil {
 		t.Fatalf("a whitespace tool is empty for this purpose: %v", err)
 	}
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#371"); got != "Claude-Code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#371"); got != "Claude-Code" {
 		t.Errorf("the CLI sends the trimmed flag value (the server normalizes), got %q", got)
 	}
 	if got := boundTool2940(t, path); got != "claude-code" {
@@ -490,7 +490,7 @@ func TestSessionLogToolConcurrentSameTokenFillStaysSilent(t *testing.T) {
 		t.Fatal("the mid-flight rewrite never ran: RecordTeamWork was not sent")
 	}
 	assertNoFillNote2940(t, out, errOut, "a restatement is not a divergence")
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#371"); got != "Claude-Code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#371"); got != "Claude-Code" {
 		t.Errorf("the CLI sends the trimmed flag value (the server normalizes), got %q", got)
 	}
 	if got := boundTool2940(t, path); got != "claude-code" {
@@ -523,7 +523,7 @@ func TestSessionLogToolConcurrentSameTokenFillStaysSilent(t *testing.T) {
 		t.Errorf("missing success line: %q", out)
 	}
 	assertNoFillNote2940(t, out, errOut, "a restatement in another spelling is not a divergence")
-	if got := recordedTool2940(t, captured, "hadron-memory/hadron-cli#371"); got != "claude-code" {
+	if got := recordedTool2940(t, captured, "amalitlab/hadron-cli#371"); got != "claude-code" {
 		t.Errorf("the CLI sends the trimmed flag value, got %q", got)
 	}
 	if got := boundTool2940(t, path); got != "Claude-Code" {
@@ -540,7 +540,7 @@ func TestSessionLogToolLegacyServerFillUsesLegacySpelling(t *testing.T) {
 	stubs := logStubs2940()
 	stubs["RecordTeamWork"] = `{"errors":[{"message":"Unknown argument \"model\" on field 'Mutation.recordTeamWork'.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	stubs["RecordTeamWorkLegacy"] = `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-		"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+		"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 		"at":"2026-08-13T10:00:00Z","detail":null}}}`
 	gql, captured := captureGraphQL(t, stubs)
 

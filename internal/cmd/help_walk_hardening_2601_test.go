@@ -96,8 +96,8 @@ func TestHelpPagesNameCommandsThatExist2601(t *testing.T) {
 		page []string
 		want []string
 	}{
-		{[]string{"automation", "preview"}, []string{"hadron automation approval", "hadron automation approve", "hadron schedule list", "hadron webhook list"}},
-		{[]string{"automation", "re-adopt"}, []string{"hadron automation approval", "hadron automation approve", "hadron schedule list", "hadron webhook list"}},
+		{[]string{"automation", "preview"}, []string{"amalit automation approval", "amalit automation approve", "amalit schedule list", "amalit webhook list"}},
+		{[]string{"automation", "re-adopt"}, []string{"amalit automation approval", "amalit automation approve", "amalit schedule list", "amalit webhook list"}},
 	} {
 		long, _ := pageText2579(t, tc.page...)
 		for _, w := range tc.want {
@@ -118,7 +118,7 @@ func TestTeamSnapshotGrantTriggerIDFlagPointsAtTheListings2601(t *testing.T) {
 			t.Fatal(err)
 		}
 		usage := c.Flags().Lookup("trigger-id").Usage
-		for _, want := range []string{"hadron schedule list", "hadron webhook list"} {
+		for _, want := range []string{"amalit schedule list", "amalit webhook list"} {
 			if !strings.Contains(usage, want) {
 				t.Errorf("%v --trigger-id flag line must name %q: %q", path, want, usage)
 			}

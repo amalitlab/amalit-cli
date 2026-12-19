@@ -61,7 +61,7 @@ func TestASendForgetsTheScreenDirectly2186(t *testing.T) {
 // clear is not proven (the leftover is still shown), so the line is held and
 // the Send path's forget is not what removed the memo.
 func TestAClearForgetsTheScreenDirectly2186(t *testing.T) {
-	d, f, rs := roster(t, 1, claudeTyped("[hadron chat #1] Ada: older text"), "100")
+	d, f, rs := roster(t, 1, claudeTyped("[amalit chat #1] Ada: older text"), "100")
 	d.Caps = Capabilities{Clear: map[string]bool{"claude": true}, EnterOnly: map[string]bool{}}
 	h := &harness{t: t, now: time.Date(2026, 10, 18, 7, 0, 0, 0, time.UTC), d: d}
 	d.Now = func() time.Time { return h.now }

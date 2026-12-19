@@ -377,7 +377,7 @@ func TestCastChoicePreviewWordingAndExamples(t *testing.T) {
 	root2.SetArgs([]string{"team", "worker", "cast", "--help"})
 	_ = root2.Execute()
 	for _, line := range strings.Split(helpOut.String(), "\n") {
-		if strings.Contains(line, "hadron team worker cast --app") && !strings.Contains(line, "--reports-to") && !strings.Contains(line, "--no-team") {
+		if strings.Contains(line, "amalit team worker cast --app") && !strings.Contains(line, "--reports-to") && !strings.Contains(line, "--no-team") {
 			t.Errorf("every cast example must carry a choice: %q", line)
 		}
 	}

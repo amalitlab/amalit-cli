@@ -18,7 +18,7 @@ func TestHostMoveJoinedSourceWithNoAssignmentSaysHowToGoOn3845(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 	msg := err.Error()
-	for _, want := range []string{"the worker has no assignment on the source host", "confirm the source agent is stopped", "only then clear the leave-alone mark", "leave the mark in place", "`hadron team worker leave-alone wkr1 --off --app app1"} {
+	for _, want := range []string{"the worker has no assignment on the source host", "confirm the source agent is stopped", "only then clear the leave-alone mark", "leave the mark in place", "`amalit team worker leave-alone wkr1 --off --app app1"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("missing %q in: %s", want, msg)
 		}
@@ -35,7 +35,7 @@ func TestHostMoveConfigSourceWithNoAssignmentKeepsItsAdvice3845(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 	// An unquoted <...> pasted into a shell is a redirection.
-	for _, want := range []string{"the worker has no assignment on the source host", "leave the leave-alone mark in place", "`hadron team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<the-family-it-had-there>' --app app1"} {
+	for _, want := range []string{"the worker has no assignment on the source host", "leave the leave-alone mark in place", "`amalit team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<the-family-it-had-there>' --app app1"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing %q in: %v", want, err)
 		}
@@ -61,7 +61,7 @@ func TestHostMoveKeepsTheMarkWhenTheSourceReadFailsAfterTheTargetWasRemoved3845(
 	if w := strings.Join(p.writes(), " "); strings.Contains(w, "TeamHostUnassign") || strings.Contains(w, "SetWorkerLeaveAlone(false)") {
 		t.Errorf("wrote %s", w)
 	}
-	for _, want := range []string{"stays marked leave-alone", "`hadron team host assign wkr1 --host m1 --workdir repo/iris --family codex --app app1"} {
+	for _, want := range []string{"stays marked leave-alone", "`amalit team host assign wkr1 --host m1 --workdir repo/iris --family codex --app app1"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing %q in: %s", want, err)
 		}

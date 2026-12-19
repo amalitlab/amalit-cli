@@ -32,7 +32,7 @@ type appKeyCreatedDTO struct {
 	Out        string  `json:"out"`
 }
 
-const revokeRoute = "hadron app key revoke <key-id>"
+const revokeRoute = "amalit app key revoke <key-id>"
 
 func newCmdKeyCreate(f *cmdutil.Factory) *cobra.Command {
 	var out, label string
@@ -67,15 +67,15 @@ rewrite its own access list.
 
 createAppKey is never retried. If its answer is lost (timeout, gateway error),
 a key may exist whose value nobody has: the message names the label; run
-hadron app key list <app-ref> and revoke any unexpected key with it.
+amalit app key list <app-ref> and revoke any unexpected key with it.
 
 A new key holds no scope. Grant what it may do next:
-  hadron app key scope grant <key-id> <scope> [--host-id <host>]
+  amalit app key scope grant <key-id> <scope> [--host-id <host>]
 
 Only a person who manages the App can mint, as themselves: the server refuses an
 App key, an impersonated session and a bound worker's session (exit 8).`,
-		Example: `  hadron app key create acme.com:ops --out /etc/hadron/host.key --label "orca1 host poller"
-  hadron app key scope grant <key-id> host:operate --host-id orca1`,
+		Example: `  amalit app key create acme.com:ops --out /etc/hadron/host.key --label "orca1 host poller"
+  amalit app key scope grant <key-id> host:operate --host-id orca1`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -128,7 +128,7 @@ App key, an impersonated session and a bound worker's session (exit 8).`,
 				return withCleanup(createFailure(err, label, cleanup == nil), cleanup)
 			}
 			if resp == nil || resp.CreateAppKey == nil || resp.CreateAppKey.Key == nil || resp.CreateAppKey.RawKey == "" {
-				return withCleanup(exitcode.Newf(exitcode.Error, "the server returned no key; run `hadron app key list <app-ref>` and revoke any unexpected key with %s", labelOrDefault(label)), pending.Abort())
+				return withCleanup(exitcode.Newf(exitcode.Error, "the server returned no key; run `amalit app key list <app-ref>` and revoke any unexpected key with %s", labelOrDefault(label)), pending.Abort())
 			}
 			created := resp.CreateAppKey
 			if err := pending.Commit([]byte(created.RawKey + "\n")); err != nil {
@@ -180,7 +180,7 @@ func createFailure(err error, label string, fileRemoved bool) error {
 		if fileRemoved {
 			kept = " and no file was kept"
 		}
-		return exitcode.Newf(code, "createAppKey was sent and its answer was lost, so a key with %s may exist whose value nobody has. It was not retried%s. Run `hadron app key list <app-ref>` and revoke any unexpected key with that label (%s). Cause: %s",
+		return exitcode.Newf(code, "createAppKey was sent and its answer was lost, so a key with %s may exist whose value nobody has. It was not retried%s. Run `amalit app key list <app-ref>` and revoke any unexpected key with that label (%s). Cause: %s",
 			labelOrDefault(label), kept, revokeRoute, failureClass(code))
 	}
 	return exitcode.Newf(code, "createAppKey refused: %s; no key was minted", failureClass(code))

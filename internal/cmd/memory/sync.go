@@ -42,7 +42,7 @@ last sync. Encrypted memories cannot be synced.
 
 A memory needs a source repository first. Set one with:
 
-  hadron memory set <memory> --git-source https://github.com/<owner>/<repo>
+  amalit memory set <memory> --git-source https://github.com/<owner>/<repo>
 
 (--git-source "" clears it.) The organization also needs the Hadron GitHub
 App installed on that repository. A memory without a source, or whose
@@ -50,7 +50,7 @@ organization has no installation, is never synced: a memory the CLI reads
 as having no source exits 2 with no sync request sent, and when the server
 is the one refusing — a source it cannot see, or no installation — the
 refusal is SYNC_NOT_ATTEMPTED (reason NO_SOURCE or NO_INSTALLATION, exit
-1). hadron memory get <memory> --json shows the recorded source, the sync
+1). amalit memory get <memory> --json shows the recorded source, the sync
 status and the last sync time.
 
 The pull asks for confirmation; --yes skips it and is required without a
@@ -75,7 +75,7 @@ pulling again. --json:
 syncReportStatus,syncReport}. Sync error text is masked for URL credentials and
 well-known token formats (gh[pousr]_, github_pat_, glpat-); a token of another shape
 is not recognised.`,
-		Example: "  hadron memory sync pull acme.com:kb --yes\n  hadron memory sync pull hrn:mem:acme.com:kb --yes --json",
+		Example: "  amalit memory sync pull acme.com:kb --yes\n  amalit memory sync pull hrn:mem:acme.com:kb --yes --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateMemoryRef(args[0]); err != nil {
@@ -106,7 +106,7 @@ is not recognised.`,
 				return syncPullError(err, ref, true)
 			}
 			if resp == nil || resp.SyncMemory == nil || resp.SyncMemory.SyncStatus == "" {
-				return exitcode.Newf(exitcode.Unavailable, "no usable answer; the sync may have happened; check `hadron memory get <memory>` (the ref given is not shown)")
+				return exitcode.Newf(exitcode.Unavailable, "no usable answer; the sync may have happened; check `amalit memory get <memory>` (the ref given is not shown)")
 			}
 			m := resp.SyncMemory
 			// A successful GraphQL response can contain an untouched historical
@@ -190,7 +190,7 @@ reads it back.
 Give the token with --token-file (a path, @path, or - for stdin), never as an
 argument; without the flag, set-token reads piped stdin or prompts with input
 hidden. Setting a token only stores it: it starts no pull and no push. Run
-"hadron memory sync pull" separately.
+"amalit memory sync pull" separately.
 
 --expires-at (an RFC 3339 time such as 2027-01-02T03:04:05Z) is passed to the
 server along with the token; leave it out for none. An encrypted memory is
@@ -198,7 +198,7 @@ never synced, so the server may refuse to store a token for one; its answer is
 shown. Setting a token needs write access to the memory, which the server
 checks. The token is never printed: not in the output, --json or an error.
 --json: {memory,operation:"set-token",tokenSet:true,expiresAt}.`,
-		Example: "  printf %s \"$TOKEN\" | hadron memory sync set-token acme.com:kb\n  hadron memory sync set-token acme.com:kb --token-file ./kb.token --expires-at 2027-01-02T03:04:05Z",
+		Example: "  printf %s \"$TOKEN\" | amalit memory sync set-token acme.com:kb\n  amalit memory sync set-token acme.com:kb --token-file ./kb.token --expires-at 2027-01-02T03:04:05Z",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateMemoryRef(args[0]); err != nil {
@@ -538,9 +538,9 @@ func syncPullError(err error, ref string, attempted bool) error {
 		}
 		message += "; no sync mutation was sent"
 	} else if code == exitcode.Unavailable {
-		message = "no answer; the sync may have happened; check `hadron memory get " + ref + "` before retrying"
+		message = "no answer; the sync may have happened; check `amalit memory get " + ref + "` before retrying"
 	} else if api.ServerCodeOf(err) == "" || api.HasErrorCode(err, "INTERNAL_SERVER_ERROR") {
-		message += "; check `hadron memory get " + ref + "` for what was recorded"
+		message += "; check `amalit memory get " + ref + "` for what was recorded"
 	}
 	message = maskSyncText(message)
 	safe := output.SafeLine(message, 2000)
@@ -571,7 +571,7 @@ func newCmdSyncPush(f *cmdutil.Factory) *cobra.Command {
 write branch of its configured source repository and pushes it. The remote
 changes. The write branch defaults to main, which is often the branch a pull
 reads, so a push can change what the next pull reads: check the memory's
-read and write branches first (hadron memory get <memory>).
+read and write branches first (amalit memory get <memory>).
 
 The push asks for confirmation; --yes skips it and is required without a
 terminal (otherwise exit 2, before any request). Needs manage access to the
@@ -591,7 +591,7 @@ may also have happened then. Check the repository before pushing again. Server e
 credentials and well-known token formats (gh[pousr]_, github_pat_, glpat-); a token
 of another shape is not recognised. Success prints "pushed memory <ref>". --json:
 {memory,operation:"push",pushed:true}.`,
-		Example: "  hadron memory sync push acme.com:kb --yes\n  hadron memory sync push hrn:mem:acme.com:kb --yes --json",
+		Example: "  amalit memory sync push acme.com:kb --yes\n  amalit memory sync push hrn:mem:acme.com:kb --yes --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateMemoryRef(args[0]); err != nil {

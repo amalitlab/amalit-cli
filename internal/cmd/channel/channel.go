@@ -1,4 +1,4 @@
-// Package channel implements `hadron channel` — the chat rooms of spec 049
+// Package channel implements `amalit channel` — the chat rooms of spec 049
 // Phase 4 (hadron-cli#593).
 //
 // The addressing rule is the point of this package, and it is a rule about what
@@ -19,7 +19,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// NewCmdChannel builds the `hadron channel` command group.
+// NewCmdChannel builds the `amalit channel` command group.
 func NewCmdChannel(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "channel <command>",
@@ -36,11 +36,11 @@ server can safely advertise; their id always works.
 
 WHICH CHAT SURFACE?
   - Your team's own chat (the room your worker and teammates talk in):
-    "hadron team chat read|post|mark-read" — it needs no address and posts as
+    "amalit team chat read|post|mark-read" — it needs no address and posts as
     your bound worker. Start there for catching up on messages that mention you.
   - Any other room, named by id or address: this group. "channel list" finds
     the rooms you can read.
-  - "hadron chat" is the older node-addressed chat; it reads and posts through
+  - "amalit chat" is the older node-addressed chat; it reads and posts through
     the same Channels but is configured by node URN.
 
 CATCHING UP: "channel read <room> --since <seq>" returns what came after seq and

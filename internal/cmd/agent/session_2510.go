@@ -55,7 +55,7 @@ func newCmdAgentSession(f *cmdutil.Factory) *cobra.Command {
 		Short: "Start or end an App's session with an Agent",
 		Long: `Start and end the sessions an App opens with an Agent installed in it, for the
 App's end users. These are not worker sessions: to bind or end a team worker's
-session, use "hadron team session".
+session, use "amalit team session".
 
 Both verbs need an App key as the credential (for example in HADRON_TOKEN),
 and act only on that key's own App, its Agents and its sessions; --app does
@@ -92,8 +92,8 @@ refuses an Agent owned by a user rather than an organization.
 Prints "✓ started session <id> for agent <agent-id> (<state>)"; --json is the
 session: {"id", "agentId", "appId", "memoryId", "userId", "type", "state",
 "isLive", "startedAt", "expiresAt"}.`,
-		Example: `  HADRON_TOKEN=$APP_KEY hadron agent session start 01a0091679447ebb87ffec2301cd12c1 --external-user u-42
-  HADRON_TOKEN=$APP_KEY hadron agent session start hrn:agent:acme.com:support-bot --timeout-seconds 900 --json`,
+		Example: `  HADRON_TOKEN=$APP_KEY amalit agent session start 01a0091679447ebb87ffec2301cd12c1 --external-user u-42
+  HADRON_TOKEN=$APP_KEY amalit agent session start hrn:agent:acme.com:support-bot --timeout-seconds 900 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := args[0]
@@ -153,12 +153,12 @@ func newCmdAgentSessionEnd(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "end <session-id>",
 		Short: "End an App session with an Agent",
-		Long: `End a session the calling App opened with "hadron agent session start". Needs
+		Long: `End a session the calling App opened with "amalit agent session start". Needs
 the same App key. Ending a session that has already ended succeeds and changes
 nothing; a session of another App answers as not found.
 
 Prints "✓ ended session <id>"; --json is {"sessionId", "ended": true}.`,
-		Example: `  HADRON_TOKEN=$APP_KEY hadron agent session end 01a1f5fb56f2727a9052df532c43bee4`,
+		Example: `  HADRON_TOKEN=$APP_KEY amalit agent session end 01a1f5fb56f2727a9052df532c43bee4`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := nonBlank(args[0], "session id"); err != nil {

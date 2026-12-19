@@ -187,7 +187,7 @@ func TestAServerWithoutTheFieldGetsNoPlainClear3832(t *testing.T) {
 		t.Fatal("no error")
 	}
 	msg := err.Error()
-	if !strings.Contains(msg, "too old") || !strings.Contains(msg, "hadron team worker leave-alone wkr1 --off") {
+	if !strings.Contains(msg, "too old") || !strings.Contains(msg, "amalit team worker leave-alone wkr1 --off") {
 		t.Errorf("the error must say the server is too old and name the manual command: %q", msg)
 	}
 	if !w.platform.held || strings.Contains(w.platform.log(), "SetWorkerLeaveAlone(false)") {
@@ -207,7 +207,7 @@ func TestAMarkWithNoTimeIsNotCleared3832(t *testing.T) {
 	w.procs.setAgents(0)
 	w.procs.bindAs = func() { w.target.bind(t) }
 	_, err := w.run("--config", w.target.config, "--receipt", backReceipt(), "--yes")
-	if err == nil || !strings.Contains(err.Error(), "hadron team worker leave-alone wkr1 --off") {
+	if err == nil || !strings.Contains(err.Error(), "amalit team worker leave-alone wkr1 --off") {
 		t.Fatalf("want a refusal naming the manual command, got %v", err)
 	}
 	if !w.platform.held || len(clears3832(w.platform)) != 0 {

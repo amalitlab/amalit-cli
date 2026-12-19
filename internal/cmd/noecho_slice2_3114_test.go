@@ -151,7 +151,7 @@ func TestSlice2MissingBodyLineRemedyWorks3114(t *testing.T) {
 		}
 		msg := tc.err.Error()
 		// cli#3216 item 3: the whole remedy form, not just its command name.
-		if !strings.Contains(msg, "`hadron coding preflight route <loc> -m <memory> --route <label>`") {
+		if !strings.Contains(msg, "`amalit coding preflight route <loc> -m <memory> --route <label>`") {
 			t.Errorf("%s: names the whole remedy form: %v", name, tc.err)
 		}
 		named := map[string]bool{}

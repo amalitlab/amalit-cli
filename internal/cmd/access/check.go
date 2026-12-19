@@ -78,9 +78,9 @@ AGENT_SUBSCRIPTION or AICONFIG_OWNER. With no grants
 it prints "No access — <user> has no grants on this resource." --json gives
 user, resource {urn, kind}, canRead, canWrite, canManage, canDelete, role and
 grants [{source, role, via}] (an empty list is []).`,
-		Example: `  hadron access check alice@acme.com hrn:mem:acme.com:kb
-  hadron access check @alice hrn:node:acme.com:kb:start-here
-  hadron access check alice@acme.com hrn:app:acme.com:support --json`,
+		Example: `  amalit access check alice@acme.com hrn:mem:acme.com:kb
+  amalit access check @alice hrn:node:acme.com:kb:start-here
+  amalit access check alice@acme.com hrn:app:acme.com:support --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

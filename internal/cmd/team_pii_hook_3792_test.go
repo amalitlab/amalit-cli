@@ -593,7 +593,7 @@ func TestInstallPIIHookRefusals3792(t *testing.T) {
 }
 
 // Exit 2 from a pre-tool hook denies the call in both harnesses, and an older
-// hadron on PATH answers an unknown command with 2. The installed line must
+// amalit on PATH answers an unknown command with 2. The installed line must
 // turn every failure into 0.
 func TestInstalledPIIHookLineNeverDeniesTheCall3792(t *testing.T) {
 	sh, err := exec.LookPath("sh")
@@ -633,12 +633,12 @@ func TestInstalledPIIHookLineNeverDeniesTheCall3792(t *testing.T) {
 			t.Errorf("%s: %v: %q", what, err, out)
 		}
 	}
-	run("no hadron on PATH")
-	// An older hadron names the unknown command and exits 2.
+	run("no amalit on PATH")
+	// An older amalit names the unknown command and exits 2.
 	if err := os.WriteFile(filepath.Join(bin, "hadron"), []byte("#!"+sh+"\necho out\necho unknown command >&2\nexit 2\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	run("an older hadron")
+	run("an older amalit")
 }
 
 // A session that belongs to another worktree than the terminal is refused by

@@ -28,8 +28,8 @@ and it is what "which memory wins for this address" follows.
 The name rules (1-64 characters of [a-z0-9_-], unique per owner, and never
 "global" or "app" — those are reserved) are enforced by the server, so a
 rejected name is reported in the server's own words.`,
-		Example: `  hadron scope create research --owner-org acme.com -m hrn:mem:acme.com:papers -m hrn:mem:acme.com:notes
-  hadron scope create team-lens --owner-app hrn:app:acme.com:dev-team -m hrn:mem:acme.com:dev --description "what the dev team reads"`,
+		Example: `  amalit scope create research --owner-org acme.com -m hrn:mem:acme.com:papers -m hrn:mem:acme.com:notes
+  amalit scope create team-lens --owner-app hrn:app:acme.com:dev-team -m hrn:mem:acme.com:dev --description "what the dev team reads"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Local flag validation runs BEFORE the client, which needs

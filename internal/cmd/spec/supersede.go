@@ -102,10 +102,10 @@ After such a refusal, or a request that got no usable answer (its outcome is
 unknown, and it is not resent), the command reads the spec once and reports what it
 currently shows, which is not proof of what this request did.
 
-An unknown outcome exits 7 (no answer) or 1: check ` + "`hadron spec get`" + ` on the old
+An unknown outcome exits 7 (no answer) or 1: check ` + "`amalit spec get`" + ` on the old
 spec first. If it is not retired, rerun with --by, never a second --title run.
 Success prints the retired citation, the successor and the edge; --json adds the
-request's outcome and the re-read (see ` + "`hadron agentic-usage`" + `).
+request's outcome and the re-read (see ` + "`amalit agentic-usage`" + `).
 
 Create mode creates the successor first, then asks. The two are not one
 transaction: if the retirement is refused or unanswered, the new successor stays,
@@ -122,8 +122,8 @@ is no fallback to separate writes, and create mode on such a server leaves the
 successor it created.
 
 The replacement starts unapproved: its body is the scaffold (or a copy of the
-old body with --copy-body). Edit it (` + "`hadron spec edit`" + `) and approve it
-(` + "`hadron node approve`" + `) afterwards. Use supersede to change what a rule means.
+old body with --copy-body). Edit it (` + "`amalit spec edit`" + `) and approve it
+(` + "`amalit node approve`" + `) afterwards. Use supersede to change what a rule means.
 
 Name the replacement's loc with --to <loc> (any valid loc; it must be free).
 Without --to, a legacy rule or flow citation gets the next free number in the
@@ -133,9 +133,9 @@ spec outside the legacy numbering needs --to. The replacement keeps a dotted spe
 role such as spec.rule; a legacy tag-only spec gets the base spec role. If the
 corpus has a register node, update its ledger afterward (the tool prints a
 reminder only then; it never edits the register).`,
-		Example: `  hadron spec supersede msg:010:02 -m hrn:mem:micromentor.org:platform-specs --title "W2 v2" --yes
-  hadron spec supersede onboarding:mentor:screens -m hrn:mem:micromentor.org:specs --by onboarding:mentor:screens-v2 --reason "ruling 0099" --yes
-  hadron spec supersede msg:010:02 -m hrn:mem:micromentor.org:platform-specs --title "W2 v2" --copy-body --dry-run`,
+		Example: `  amalit spec supersede msg:010:02 -m hrn:mem:micromentor.org:platform-specs --title "W2 v2" --yes
+  amalit spec supersede onboarding:mentor:screens -m hrn:mem:micromentor.org:specs --by onboarding:mentor:screens-v2 --reason "ruling 0099" --yes
+  amalit spec supersede msg:010:02 -m hrn:mem:micromentor.org:platform-specs --title "W2 v2" --copy-body --dry-run`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("by") {
@@ -253,7 +253,7 @@ reminder only then; it never edits the register).`,
 				}
 				remind()
 				if werr := output.Write(f.IOStreams, f.JSON, result, render); werr != nil {
-					return exitcode.Newf(exitcode.Error, "the spec (the citation given is not shown) was superseded (the server answered at revision %d), but its result could not be written to the output: %v; check `hadron spec get <citation> -m <memory>`",
+					return exitcode.Newf(exitcode.Error, "the spec (the citation given is not shown) was superseded (the server answered at revision %d), but its result could not be written to the output: %v; check `amalit spec get <citation> -m <memory>`",
 						retired.Node.Revision, werr)
 				}
 				return nil
@@ -404,7 +404,7 @@ reminder only then; it never edits the register).`,
 				// so name the exact check, and what to do if it exists.
 				if exitcode.FromError(mapped) == exitcode.Unavailable {
 					return exitcode.Newf(exitcode.Unavailable,
-						"creating %s got no answer (%v), so it may have been created; no retirement was requested. Before rerunning, check `hadron spec get <replacement> -m <memory>` (a fresh node can take a minute to resolve). If it exists, do NOT rerun as-is (that would allocate another replacement): retire to it with `hadron spec supersede <citation> --by <replacement> -m <memory>`. Only if it still does not exist after a minute, rerun",
+						"creating %s got no answer (%v), so it may have been created; no retirement was requested. Before rerunning, check `amalit spec get <replacement> -m <memory>` (a fresh node can take a minute to resolve). If it exists, do NOT rerun as-is (that would allocate another replacement): retire to it with `amalit spec supersede <citation> --by <replacement> -m <memory>`. Only if it still does not exist after a minute, rerun",
 						replacementName(toLoc != "", newSeq), mapped)
 				}
 				return mapped
@@ -416,7 +416,7 @@ reminder only then; it never edits the register).`,
 			return retire(up.Id, remind)
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&title, "title", "", "human title for a new replacement spec (required unless --by is used)")
 	cmd.Flags().StringVar(&feature, "feature", "", "relocate the replacement under this existing feature (3 digits)")
 	cmd.Flags().StringVar(&ruleAfter, "rule-after", "", "allocate the replacement rule strictly after this number")

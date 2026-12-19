@@ -197,7 +197,7 @@ func (o *writeOptions) notify() *bool {
 
 func create(f *cmdutil.Factory) *cobra.Command {
 	o := &writeOptions{}
-	c := &cobra.Command{Use: "create", Short: "Create an event (owner only)", Long: "Create an event on a connected calendar. --title, --from and --to are required.\n\n" + connectionHelp + "\n\n" + writeHelp, Example: "  hadron calendar event create --connection <connection-id> --title Standup \\\n    --from 2026-10-30T09:00:00-07:00 --to 2026-10-30T09:15:00-07:00 --attendee a@example.com\n  hadron calendar event create --connection <connection-id> --title Offsite --all-day --from 2026-11-03 --to 2026-11-04", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	c := &cobra.Command{Use: "create", Short: "Create an event (owner only)", Long: "Create an event on a connected calendar. --title, --from and --to are required.\n\n" + connectionHelp + "\n\n" + writeHelp, Example: "  amalit calendar event create --connection <connection-id> --title Standup \\\n    --from 2026-10-30T09:00:00-07:00 --to 2026-10-30T09:15:00-07:00 --attendee a@example.com\n  amalit calendar event create --connection <connection-id> --title Offsite --all-day --from 2026-11-03 --to 2026-11-04", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -247,7 +247,7 @@ func create(f *cmdutil.Factory) *cobra.Command {
 
 func update(f *cmdutil.Factory) *cobra.Command {
 	o := &writeOptions{}
-	c := &cobra.Command{Use: "update <eventId>", Short: "Change an event (owner only)", Long: "Change an event: only the flags you pass change; everything else stays as it is.\nA non-empty --attendee list replaces the WHOLE attendee set (repeat the people\nyou keep); --clear-attendees removes every attendee. Name at least one change.\n\n" + connectionHelp + "\n\n" + writeHelp, Example: "  hadron calendar event update <event-id> --connection <connection-id> --title \"Standup (moved)\" \\\n    --from 2026-10-30T10:00:00-07:00 --to 2026-10-30T10:15:00-07:00 --no-notify\n  hadron calendar event update <event-id> --connection <connection-id> --all-day --from 2026-11-03 --to 2026-11-05", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
+	c := &cobra.Command{Use: "update <eventId>", Short: "Change an event (owner only)", Long: "Change an event: only the flags you pass change; everything else stays as it is.\nA non-empty --attendee list replaces the WHOLE attendee set (repeat the people\nyou keep); --clear-attendees removes every attendee. Name at least one change.\n\n" + connectionHelp + "\n\n" + writeHelp, Example: "  amalit calendar event update <event-id> --connection <connection-id> --title \"Standup (moved)\" \\\n    --from 2026-10-30T10:00:00-07:00 --to 2026-10-30T10:15:00-07:00 --no-notify\n  amalit calendar event update <event-id> --connection <connection-id> --all-day --from 2026-11-03 --to 2026-11-05", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -311,7 +311,7 @@ type deletedDTO struct {
 
 func del(f *cmdutil.Factory) *cobra.Command {
 	o := &writeOptions{}
-	c := &cobra.Command{Use: "delete <eventId>", Aliases: []string{"rm"}, Short: "Delete (cancel) an event (owner only)", Long: "Delete an event for good. Attendees are told it is cancelled unless you pass --no-notify.\nAsks first on a terminal; without one, --yes is required. <eventId> is the ID\nshown by \"calendar events\".\n\n" + connectionHelp + "\n\n" + deleteHelp, Example: "  hadron calendar event delete <event-id> --connection <connection-id> --yes", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
+	c := &cobra.Command{Use: "delete <eventId>", Aliases: []string{"rm"}, Short: "Delete (cancel) an event (owner only)", Long: "Delete an event for good. Attendees are told it is cancelled unless you pass --no-notify.\nAsks first on a terminal; without one, --yes is required. <eventId> is the ID\nshown by \"calendar events\".\n\n" + connectionHelp + "\n\n" + deleteHelp, Example: "  amalit calendar event delete <event-id> --connection <connection-id> --yes", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -353,7 +353,7 @@ func del(f *cmdutil.Factory) *cobra.Command {
 
 func respond(f *cmdutil.Factory) *cobra.Command {
 	o := &writeOptions{}
-	c := &cobra.Command{Use: "respond <eventId>", Short: "Answer an invitation (owner only)", Long: "Set the connected account's own answer to an invitation: accepted, declined or\ntentative.\n\n" + connectionHelp + "\n\n" + respondHelp, Example: "  hadron calendar event respond <event-id> --connection <connection-id> --response accepted", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
+	c := &cobra.Command{Use: "respond <eventId>", Short: "Answer an invitation (owner only)", Long: "Set the connected account's own answer to an invitation: accepted, declined or\ntentative.\n\n" + connectionHelp + "\n\n" + respondHelp, Example: "  amalit calendar event respond <event-id> --connection <connection-id> --response accepted", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}

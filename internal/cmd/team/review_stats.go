@@ -86,7 +86,7 @@ func newCmdTeamReviewStats(f *cmdutil.Factory) *cobra.Command {
 		Use:     "review-stats --month YYYY-MM",
 		Short:   "Show an App's review-quality measures for one month",
 		Long:    reviewStatsHelp,
-		Example: "  hadron team review-stats --month 2026-10\n  hadron team review-stats --month 2026-10 --app acme.com:eng --json",
+		Example: "  amalit team review-stats --month 2026-10\n  amalit team review-stats --month 2026-10 --app acme.com:eng --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if !reviewStatsMonth.MatchString(month) {

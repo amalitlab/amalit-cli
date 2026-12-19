@@ -106,7 +106,7 @@ func TestSecretExecDeliversTheValueToTheChildOnly2664(t *testing.T) {
 	}
 }
 
-// The child's own status is hadron's exit code once it has started; a signal
+// The child's own status is amalit's exit code once it has started; a signal
 // gives 128+n; nothing of the value leaks on the way.
 func TestSecretExecExitsWithTheChildsStatus2664(t *testing.T) {
 	skipWindows2664(t)
@@ -117,7 +117,7 @@ func TestSecretExecExitsWithTheChildsStatus2664(t *testing.T) {
 		"zero":                     {`exit 0`, 0},
 		"seven":                    {`exit 7`, 7},
 		"signalled":                {`kill -TERM $$`, 143},
-		"looks like a hadron code": {`exit 2`, 2},
+		"looks like a amalit code": {`exit 2`, 2},
 	} {
 		t.Run(name, func(t *testing.T) {
 			srv, calls := attnServer(t, map[string]string{"RevealSecret": sentinelReveal2664})

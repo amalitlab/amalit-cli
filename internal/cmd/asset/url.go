@@ -43,7 +43,7 @@ is null and reason says why):
 
   public link: off
       The file's public link is off, which is the default. Turn it on with
-      hadron asset public-link <asset> --on --yes (needs admin access to the
+      amalit asset public-link <asset> --on --yes (needs admin access to the
       memory).
   its virus scan has not finished yet
       Wait, then run the command again.
@@ -59,8 +59,8 @@ is null and reason says why):
 
 Do not build the link from the id yourself: when there is no link, there is
 nothing safe to share.`,
-		Example: `  hadron asset url hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09
-  hadron asset url 01a189a840f4717c98af75cf4d7aed09 -m hrn:mem:acme.com:kb`,
+		Example: `  amalit asset url hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09
+  amalit asset url 01a189a840f4717c98af75cf4d7aed09 -m hrn:mem:acme.com:kb`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := parseAssetRef(args[0])

@@ -66,12 +66,12 @@ func newCmdMember(f *cmdutil.Factory) *cobra.Command {
 it offers. Each member has one role, chosen from the roles the App offers.
 
 These commands act on the App set with the root --app flag, else the active App
-("hadron app set-active"); there is no App argument. --user takes a user's ID,
+("amalit app set-active"); there is no App argument. --user takes a user's ID,
 email, handle or hrn:user: URN, and is passed to the server unchanged, never
 looked up here.
 
 The roles an App offers are the roles its installed Agents offer, put together.
-"hadron app member roles" prints them, and "hadron agent update <ref>
+"amalit app member roles" prints them, and "amalit agent update <ref>
 --member-roles …" changes an Agent's. Only the server checks a role: "add
 --role" is never checked locally, and an invalid role is refused with the
 server's own message. The server also decides who may change members: an App
@@ -120,7 +120,7 @@ func memberWriteError(err error, partial bool) error {
 // memberListHint is the copy-pasteable check for the App a write was aimed at.
 // memberListHint is the check after an unknown outcome. It never repeats the App
 // ref the operator typed (#2898 policy).
-const memberListHint = "`hadron app member list --app <app-ref>`"
+const memberListHint = "`amalit app member list --app <app-ref>`"
 
 func memberUserDTO(id string, handle, urn *string) appMemberUserDTO {
 	return appMemberUserDTO{ID: id, Handle: handle, URN: urn}
@@ -137,8 +137,8 @@ Two different answers, not one: an empty list means no members visible to you
 (not that the App has none); null (--json "members") means the server withheld the
 list from you, as it does for an outside member of an organization's App; text
 prints "members: withheld".`,
-		Example: `  hadron app member list
-  hadron app member list --app hrn:app:acme.com:eng-team --json`,
+		Example: `  amalit app member list
+  amalit app member list --app hrn:app:acme.com:eng-team --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, source, err := memberTargetApp(cmd, f)
@@ -204,15 +204,15 @@ func newCmdMemberRoles(f *cmdutil.Factory) *cobra.Command {
 		Short: "List the member roles an App offers",
 		Long: `List the member roles the App (--app, else the active App) offers: the roles
 its installed Agents offer, put together, the primary Agent's first. These are
-the values "hadron app member add --role" accepts. To change what an Agent
-offers, use "hadron agent update <ref> --member-roles …".
+the values "amalit app member add --role" accepts. To change what an Agent
+offers, use "amalit agent update <ref> --member-roles …".
 
 Prints one role per line, or "no member roles offered" when there are none;
 --json is an array of role strings. A plain member is not shown the list: the
 server answers null, so text prints "withheld" and --json prints null. An App
 that does not exist or that you may not see exits 4.`,
-		Example: `  hadron app member roles
-  hadron app member roles --app hrn:app:acme.com:eng-team --json`,
+		Example: `  amalit app member roles
+  amalit app member roles --app hrn:app:acme.com:eng-team --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, _, err := memberTargetApp(cmd, f)
@@ -264,7 +264,7 @@ func newCmdMemberAdd(f *cmdutil.Factory) *cobra.Command {
 		Use:   "add --user <ref> --role <role> [--instruction <kind>:<ref>]",
 		Short: "Add a user to an App, or change their role",
 		Long: `Add a user to the App (--app, else the active App) with the given role, or
-change the role of a user who is already a member. Run "hadron app member roles"
+change the role of a user who is already a member. Run "amalit app member roles"
 first to see the roles the App offers; --role is required, and no default is
 assumed.
 
@@ -277,9 +277,9 @@ did not pass --app); --json is the membership (app, userRef, user, role,
 createdAt, status "member").
 
 If the answer is lost or unclear, the outcome is reported as unknown (not
-retried): check with "hadron app member list".`,
-		Example: `  hadron app member add --user ada@acme.com --role member --yes
-  hadron app member add --app hrn:app:acme.com:eng-team --user hrn:user:ada --role owner`,
+retried): check with "amalit app member list".`,
+		Example: `  amalit app member add --user ada@acme.com --role member --yes
+  amalit app member add --app hrn:app:acme.com:eng-team --user hrn:user:ada --role owner`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := memberInstruction(cmd, f)
@@ -356,7 +356,7 @@ user exists.
 
 It asks for confirmation on a terminal; a script passes --yes, and without it a
 non-interactive run is refused before anything is sent.`,
-		Example: `  hadron app member remove --user ada@acme.com --yes`,
+		Example: `  amalit app member remove --user ada@acme.com --yes`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := memberInstruction(cmd, f)

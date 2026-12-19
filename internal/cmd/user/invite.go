@@ -34,17 +34,17 @@ func newCmdInvite(f *cmdutil.Factory) *cobra.Command {
 The server enforces authorization; this command makes no local role decision.
 
 No email is sent. Deliver the slug privately: it is an acceptance token, and
-whoever holds it can accept while signed in with hadron org invite accept.
+whoever holds it can accept while signed in with amalit org invite accept.
 --email, --github-username and --name record who it was intended for, not who
 may accept it. All three are optional. To invite into an organization instead,
-use hadron org invite create.
+use amalit org invite create.
 
 Use --expires-in-days 1-10 (server default 10 days) and
 --max-activations 2-1000 (server default 2 activations). Unset flags are
 omitted; the server applies its defaults and enforces these ranges. Values
 such as 0 or a single activation are refused with BAD_USER_INPUT (exit 2).
 Text prints the slug and acceptance command; --json
-returns invitation metadata, including slug. Treat that output as private.`, Example: "  hadron user invite --email alice@example.com --expires-in-days 7\n  hadron user invite --github-username alice --max-activations 2 --json", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+returns invitation metadata, including slug. Treat that output as private.`, Example: "  amalit user invite --email alice@example.com --expires-in-days 7\n  amalit user invite --github-username alice --max-activations 2 --json", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		if expires < 0 || max < 0 {
 			return exitcode.Newf(exitcode.Usage, "expiry days and max activations must be non-negative")
 		}
@@ -79,7 +79,7 @@ returns invitation metadata, including slug. Treat that output as private.`, Exa
 		v := resp.InviteUser.InvitationFields
 		dto := platformInvitationDTO{v.Id, v.Slug, v.Email, v.Name, v.GithubUsername, string(v.MemberRole), v.OrganizationId, v.MaxActivations, v.ActivationCount, v.ExpiresAt, v.AcceptedAt, v.CreatedAt}
 		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-			_, e := fmt.Fprintf(w, "invitation %s\n  accept with: hadron org invite accept %s\n  deliver this slug privately; no email was sent\n", output.SafeCell(dto.Slug), output.SafeCell(dto.Slug))
+			_, e := fmt.Fprintf(w, "invitation %s\n  accept with: amalit org invite accept %s\n  deliver this slug privately; no email was sent\n", output.SafeCell(dto.Slug), output.SafeCell(dto.Slug))
 			return e
 		})
 	}}

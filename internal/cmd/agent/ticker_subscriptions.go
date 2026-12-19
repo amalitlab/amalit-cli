@@ -82,8 +82,8 @@ func newTickerSubscriptionList(f *cmdutil.Factory) *cobra.Command {
 server's order. Prints a table with id and name; --json prints an array of
 {id,name} ([] when empty).
 Requires read access to the Agent. No worker session is sent.
-See "hadron agent ticker-subscriptions --help" for what a name does.`,
-		Example: `  hadron agent ticker-subscriptions list hrn:agent:acme.com:iris --json`,
+See "amalit agent ticker-subscriptions --help" for what a name does.`,
+		Example: `  amalit agent ticker-subscriptions list hrn:agent:acme.com:iris --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := nonBlankArgs([]string{"<agent-ref>"}, args); err != nil {
@@ -129,8 +129,8 @@ Prints one line, or {agentRef,name,changed,announcementFailed} with --json
 (agentRef and name as typed). announcementFailed means the change is stored but
 a team-chat notice failed: a warning on stderr, exit 0.
 Requires managing the Agent, outside a bound worktree.
-See "hadron agent ticker-subscriptions --help" for shared rules.`,
-		Example: `  hadron agent ticker-subscriptions add hrn:agent:acme.com:iris check-in`,
+See "amalit agent ticker-subscriptions --help" for shared rules.`,
+		Example: `  amalit agent ticker-subscriptions add hrn:agent:acme.com:iris check-in`,
 		Args:    cobra.ExactArgs(2),
 	}
 	if remove {
@@ -146,8 +146,8 @@ Prompts on a TTY; non-interactive callers need --yes. Prints one line, or
 typed). announcementFailed means the change is stored but a team-chat notice
 failed: a warning on stderr, exit 0.
 Requires managing the Agent, outside a bound worktree.
-See "hadron agent ticker-subscriptions --help" for shared rules.`
-		cmd.Example = `  hadron agent ticker-subscriptions remove hrn:agent:acme.com:iris check-in --yes`
+See "amalit agent ticker-subscriptions --help" for shared rules.`
+		cmd.Example = `  amalit agent ticker-subscriptions remove hrn:agent:acme.com:iris check-in --yes`
 		cmd.Flags().BoolVar(&yes, "yes", false, "Confirm the removal without prompting")
 	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {

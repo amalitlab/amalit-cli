@@ -32,7 +32,7 @@ no customisation exists yet, the target is missing, or it is not shown to
 you. It is not proof that nothing exists. To create a customisation, use
 node add --install <app>/<agent> --loc <loc> --name <name>; only an App
 manager may write, while the App is live and the Agent installed.`,
-		Example: "  hadron app agent customize hrn:app:acme.com:eng-team hrn:agent:acme.com:iris --json",
+		Example: "  amalit app agent customize hrn:app:acme.com:eng-team hrn:agent:acme.com:iris --json",
 		Args:    cobra.ExactArgs(2), RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, err := cmdutil.InstallRef(args[0], "app")
 			if err != nil {

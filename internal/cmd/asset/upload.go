@@ -69,9 +69,9 @@ copies.
 
 --agent-request <id> marks the upload as one an agent asked for (upload
 intent AGENT_REQUEST) and sends the id of that request with it.`,
-		Example: `  hadron asset upload ./report.pdf -m hrn:mem:acme.com:kb
-  hadron asset upload ./notes.md -m hrn:mem:acme.com:kb --description "meeting notes"
-  hadron asset upload ./data -m hrn:mem:acme.com:kb --mime application/json --name data.json`,
+		Example: `  amalit asset upload ./report.pdf -m hrn:mem:acme.com:kb
+  amalit asset upload ./notes.md -m hrn:mem:acme.com:kb --description "meeting notes"
+  amalit asset upload ./data -m hrn:mem:acme.com:kb --mime application/json --name data.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if memory == "" {

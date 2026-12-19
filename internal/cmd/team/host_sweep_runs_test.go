@@ -146,7 +146,7 @@ func TestSweepInstallUsesOneMinuteUnitsWithoutCredential2056(t *testing.T) {
 	io, _, _ := output.Test()
 	f := &cmdutil.Factory{IOStreams: io}
 	c := newCmdTeamHostSweep(f)
-	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/hadron"})
+	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/amalit"})
 	if err := c.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -386,7 +386,7 @@ func TestSweepInstallRefusesAnotherIntervalWithoutWrites2153(t *testing.T) {
 	streams, _, _ := output.Test()
 	c := newCmdTeamHostSweep(&cmdutil.Factory{IOStreams: streams})
 	c.SilenceErrors, c.SilenceUsage = true, true
-	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/hadron", "--interval", "5m"})
+	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/amalit", "--interval", "5m"})
 	err := c.Execute()
 	if err == nil || exitcode.FromError(err) != exitcode.Usage || !strings.Contains(err.Error(), "sweep interval is fixed at 1m") {
 		t.Fatalf("err = %v, want a usage refusal naming the fixed interval", err)

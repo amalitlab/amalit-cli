@@ -137,8 +137,8 @@ func TestBanRegexesCatchTheShapesThePolicyBans2525(t *testing.T) {
 		{"32-char git abbreviation as a revision", "needs server 27671b4a1c2d3e4f5a6b7c8d9e0f1a2b or later", "hash"},
 		{"hyphen-adjacent revision", "needs hadron-server 27671b4b-ab12cd34 or later", "hash"},
 		{"revision before a dash", "built from 27671b4b-dirty", "hash"},
-		{"a 32-char entity id in an example is fine", "hadron asset get 01a189a840f4717c98af75cf4d7aed09", ""},
-		{"a uuid segment in an example is fine", "hadron connection flow 7f3c1a90-0000-4000-8000-000000000000", ""},
+		{"a 32-char entity id in an example is fine", "amalit asset get 01a189a840f4717c98af75cf4d7aed09", ""},
+		{"a uuid segment in an example is fine", "amalit connection flow 7f3c1a90-0000-4000-8000-000000000000", ""},
 		{"a truncated id in an example is fine", "--session 01a0a78c…", ""},
 		// Jonas's #2812 P2 (F1) and P3 (F13): the CLI's own owner/repo#N argument syntax is not an
 		// issue citation; a bare or server-qualified issue number still is. "release" and a --server
@@ -146,10 +146,10 @@ func TestBanRegexesCatchTheShapesThePolicyBans2525(t *testing.T) {
 		{"owner/repo#N is the CLI's syntax", "--pr acme/widgets#7", ""},
 		{"owner/repo#N with digits", "--pr acme/widgets#371 --json", ""},
 		{"a hadron-server issue number is still banned", "see hadron-server#3189", "issue"},
-		{"an org-qualified issue number in prose is still banned", "see hadron-memory/hadron-server#3189", "issue"},
+		{"an org-qualified issue number in prose is still banned", "see amalitlab/hadron-server#3189", "issue"},
 		{"a cli issue number is still banned", "(cli#2631)", "issue"},
-		{"an example id on a release page", "hadron team task release 01a189a840f4717c98af75cf4d7aed09", ""},
-		{"an example id beside a --server flag", "hadron secret get 01a189a840f4717c98af75cf4d7aed09 --server https://x", ""},
+		{"an example id on a release page", "amalit team task release 01a189a840f4717c98af75cf4d7aed09", ""},
+		{"an example id beside a --server flag", "amalit secret get 01a189a840f4717c98af75cf4d7aed09 --server https://x", ""},
 		{"longer than a hash is fine", "token 27671b4a1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -292,7 +292,7 @@ func formatBaseline2525(b baseline2525) string {
 		"# which never adds. A renamed command's entry moves with\n" +
 		"#   go test ./internal/cmd -run TestHelpCarriesNoNewCitationsNumbersOrHashes2525 -rename-citation-exception 'old page=>new page'\n" +
 		"# (never by hand). Line: <page>  # <kind> <reference> x<count> | ...\n" +
-		"# The scrub is tracked in https://github.com/hadron-memory/hadron-cli/issues/2811, by group.\n")
+		"# The scrub is tracked in https://github.com/amalitlab/hadron-cli/issues/2811, by group.\n")
 	pages := make([]string, 0, len(b))
 	for p := range b {
 		pages = append(pages, p)
@@ -358,7 +358,7 @@ func loadBaseline2525(t *testing.T) baseline2525 {
 }
 
 // helpPagesInScope2525 renders every help page the guards cover, keyed by page name: the ROOT
-// page ("hadron --help") and, for every command directly under the root INCLUDING the generated
+// page ("amalit --help") and, for every command directly under the root INCLUDING the generated
 // help and completion commands, that command's page and every visible page below it.
 var (
 	pagesOnce2525  sync.Once
@@ -387,9 +387,9 @@ func renderHelpPages2525(t *testing.T) map[string]string {
 	root.SetOut(out)
 	root.SetErr(out)
 	if err := root.Execute(); err != nil {
-		t.Fatalf("hadron --help: %v", err)
+		t.Fatalf("amalit --help: %v", err)
 	}
-	pages["hadron"] = out.String()
+	pages["amalit"] = out.String()
 	// Enumerate on the SAME root that was just executed: cobra adds its generated help and
 	// completion commands while executing, so this is where they exist.
 	var tops []string
@@ -420,7 +420,7 @@ func TestHelpWalkCoversTheWholeVisibleCommandTree2525(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]bool{"hadron": true}
+	want := map[string]bool{"amalit": true}
 	var walk func(prefix []string, c *cobra.Command)
 	walk = func(prefix []string, c *cobra.Command) {
 		for _, sub := range c.Commands() {
@@ -643,13 +643,13 @@ func TestCitationsAreCountedWhole2525(t *testing.T) {
 // (help, completion), not only the user commands' pages.
 func TestHelpPagesInScopeIncludeTheRootAndGeneratedPages2525(t *testing.T) {
 	pages := helpPagesInScope2525(t)
-	for _, want := range []string{"hadron", "help", "completion", "app", "team", "secret client revoke"} {
+	for _, want := range []string{"amalit", "help", "completion", "app", "team", "secret client revoke"} {
 		if _, ok := pages[want]; !ok {
 			t.Errorf("page %q is not in the walked set", want)
 		}
 	}
-	if !strings.Contains(pages["hadron"], "Available Commands") {
-		t.Errorf("the root page must be the rendered root help: %.80q", pages["hadron"])
+	if !strings.Contains(pages["amalit"], "Available Commands") {
+		t.Errorf("the root page must be the rendered root help: %.80q", pages["amalit"])
 	}
 }
 
@@ -675,11 +675,11 @@ func TestBaselineParserRejectsDuplicatesAndMalformedLines2525(t *testing.T) {
 
 // Jonas's #2812 P3 (F12): withoutGlobalFlags2508 drops the Global Flags block and nothing else.
 func TestWithoutGlobalFlagsDropsOnlyThatBlock2525(t *testing.T) {
-	page := "Usage:\n  hadron x\n\nFlags:\n  -h, --help   help\n\nGlobal Flags:\n      --json   output JSON\n"
-	if got, want := withoutGlobalFlags2508(page), "Usage:\n  hadron x\n\nFlags:\n  -h, --help   help\n\n"; got != want {
+	page := "Usage:\n  amalit x\n\nFlags:\n  -h, --help   help\n\nGlobal Flags:\n      --json   output JSON\n"
+	if got, want := withoutGlobalFlags2508(page), "Usage:\n  amalit x\n\nFlags:\n  -h, --help   help\n\n"; got != want {
 		t.Errorf("got %q want %q", got, want)
 	}
-	noBlock := "Usage:\n  hadron x\n\nFlags:\n  -h, --help   help\n"
+	noBlock := "Usage:\n  amalit x\n\nFlags:\n  -h, --help   help\n"
 	if got := withoutGlobalFlags2508(noBlock); got != noBlock {
 		t.Errorf("a page without the block must be unchanged: %q", got)
 	}

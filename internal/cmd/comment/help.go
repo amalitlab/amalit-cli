@@ -29,11 +29,11 @@ only these commands can write them: node update and node rm refuse (exit 2).
 
 ` + counterHelp
 
-const groupExample = `  hadron comment create onboarding -m hrn:mem:acme.com:kb --body "Should this mention make lint?"
-  hadron comment add onboarding -m hrn:mem:acme.com:kb --body "Step 3 is out of date"
-  hadron comment list onboarding -m hrn:mem:acme.com:kb
-  hadron comment reply hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --body "Yes, added."
-  hadron comment resolve hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --expected-revision 1`
+const groupExample = `  amalit comment create onboarding -m hrn:mem:acme.com:kb --body "Should this mention make lint?"
+  amalit comment add onboarding -m hrn:mem:acme.com:kb --body "Step 3 is out of date"
+  amalit comment list onboarding -m hrn:mem:acme.com:kb
+  amalit comment reply hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --body "Yes, added."
+  amalit comment resolve hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --expected-revision 1`
 
 var verbLong = map[string]string{
 	"create": `Start a comment thread on a node: feedback that sits beside the note without
@@ -46,7 +46,7 @@ is about (plain text, at most 2,000 characters); it is shown above the text.
 
 The comment is attached to the node's current revision, or with
 --anchor-revision N to an earlier one (1 up to the current revision, which
-is the "revision:" line of hadron node get <node>).
+is the "revision:" line of amalit node get <node>).
 
 You can have one open thread per node. If you already have one, the command
 exits 5 and names it (threadId): reply to it, or resolve or delete it first.
@@ -159,22 +159,22 @@ how many there are. A thread with more replies than fit says so on a
 }
 
 var verbExample = map[string]string{
-	"create": `  hadron comment create onboarding -m hrn:mem:acme.com:kb --body "Should this mention make lint?"
-  hadron comment create hrn:node:acme.com:kb:onboarding --body "Out of date" --quote "Run make test before every push."
-  hadron comment create onboarding -m hrn:mem:acme.com:kb --body-file review.md --anchor-revision 1`,
-	"reply": `  hadron comment reply hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --body "Yes, lint too."
-  echo "Fixed in revision 3." | hadron comment reply 01a18996fd187b77859b2190c6c51cc6 --body -`,
-	"edit": `  hadron comment get hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6
-  hadron comment edit hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --body "Should this mention make lint too?" --expected-revision 1
-  hadron comment edit hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --quote "" --expected-revision 2`,
-	"delete": `  hadron comment delete hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --expected-revision 3
-  hadron comment delete 01a18996fd187b77859b2190c6c51cc6 --expected-revision 3 --yes --json
-  hadron comment delete hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --thread --reason "spam" --yes`,
-	"resolve": `  hadron comment resolve hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --expected-revision 3
+	"create": `  amalit comment create onboarding -m hrn:mem:acme.com:kb --body "Should this mention make lint?"
+  amalit comment create hrn:node:acme.com:kb:onboarding --body "Out of date" --quote "Run make test before every push."
+  amalit comment create onboarding -m hrn:mem:acme.com:kb --body-file review.md --anchor-revision 1`,
+	"reply": `  amalit comment reply hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --body "Yes, lint too."
+  echo "Fixed in revision 3." | amalit comment reply 01a18996fd187b77859b2190c6c51cc6 --body -`,
+	"edit": `  amalit comment get hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6
+  amalit comment edit hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --body "Should this mention make lint too?" --expected-revision 1
+  amalit comment edit hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --quote "" --expected-revision 2`,
+	"delete": `  amalit comment delete hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --expected-revision 3
+  amalit comment delete 01a18996fd187b77859b2190c6c51cc6 --expected-revision 3 --yes --json
+  amalit comment delete hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --thread --reason "spam" --yes`,
+	"resolve": `  amalit comment resolve hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --expected-revision 3
   # resolving does not change the write counter, so reopening takes the same value
-  hadron comment resolve hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --reopen --expected-revision 3`,
-	"get": `  hadron comment get hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6
-  hadron comment get 01a18996fd187b77859b2190c6c51cc6 --json`,
-	"list": `  hadron comment list onboarding -m hrn:mem:acme.com:kb
-  hadron comment list hrn:node:acme.com:kb:onboarding --state OPEN --json`,
+  amalit comment resolve hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6 --reopen --expected-revision 3`,
+	"get": `  amalit comment get hrn:node:acme.com:kb:comments:01a18996fd187b77859b2190c6c51cc6
+  amalit comment get 01a18996fd187b77859b2190c6c51cc6 --json`,
+	"list": `  amalit comment list onboarding -m hrn:mem:acme.com:kb
+  amalit comment list hrn:node:acme.com:kb:onboarding --state OPEN --json`,
 }

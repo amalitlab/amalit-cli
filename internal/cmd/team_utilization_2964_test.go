@@ -33,7 +33,7 @@ func utilHelpLong2964(t *testing.T) string {
 func utilContractEntry2964(t *testing.T) string {
 	t.Helper()
 	for _, l := range strings.Split(string(readContract(t)), "\n") {
-		if strings.HasPrefix(l, "hadron team utilization (--all") {
+		if strings.HasPrefix(l, "amalit team utilization (--all") {
 			return flat(l)
 		}
 	}

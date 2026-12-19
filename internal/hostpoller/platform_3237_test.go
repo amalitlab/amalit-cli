@@ -235,7 +235,7 @@ func TestEveryAccountRefusalIsCodedAndLaunchesNothing3237(t *testing.T) {
 			hostfacts.CodeAccountNotOnHost, []string{"does not exist"}},
 		"refused file": {iris3237(), func(fx *platformFixture3237) {
 			fx.acctErr = &hostfacts.AccountsError{Path: fx.accts.Path, Msg: "the accounts file is a symlink"}
-		}, hostfacts.CodeAccountNotOnHost, []string{"cannot be used", "hadron team host doctor"}},
+		}, hostfacts.CodeAccountNotOnHost, []string{"cannot be used", "amalit team host doctor"}},
 		"family mismatch": {iris3237(), func(fx *platformFixture3237) { fx.account("work", hostfacts.Entry{Family: "codex"}) },
 			hostfacts.CodeAccountNotOnHost, []string{"for family codex, not claude"}},
 		"glm entry for a claude launch": {iris3237(), func(fx *platformFixture3237) { fx.account("work", hostfacts.Entry{Family: "glm"}) },

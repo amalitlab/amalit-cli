@@ -37,7 +37,7 @@ Scope is snapshotted onto each new run; existing runs do not change.
 --clear-budget-actions clear one back to the platform default (a value and its
 clear flag together is a usage error). A value above the platform default is
 refused by the server. Needs a server version that supports budgets.`,
-		Example: `  hadron schedule update sch_123 --cron '0 7 * * *' --enabled=false`,
+		Example: `  amalit schedule update sch_123 --cron '0 7 * * *' --enabled=false`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, cmdArgs []string) error {
 			if cmd.Flags().Changed("cron") && cmd.Flags().Changed("run-at") {
@@ -152,7 +152,7 @@ refused by the server. Needs a server version that supports budgets.`,
 	cmd.Flags().StringVar(&tz, "tz", "", "new IANA timezone")
 	cmd.Flags().StringVar(&entry, "entry", "", "new fully-qualified entry node URN")
 	cmd.Flags().StringVar(&aiConfig, "ai-config", "", "new named AI config")
-	cmd.Flags().StringVar(&policy, "policy", "", `new allow-list of actions the runs may do, as JSON (--policy "" clears it, so the schedule adds no restriction of its own; see "hadron policy")`)
+	cmd.Flags().StringVar(&policy, "policy", "", `new allow-list of actions the runs may do, as JSON (--policy "" clears it, so the schedule adds no restriction of its own; see "amalit policy")`)
 	cmd.Flags().StringArrayVar(&args, "arg", nil, "replace static template args (repeatable key=value)")
 	cmd.Flags().Bool("enabled", false, "turn the schedule on; --enabled=false turns it off (left out: unchanged)")
 	cmd.Flags().Bool("as-self", false, "run on behalf of you; --as-self=false stops that (left out: unchanged)")

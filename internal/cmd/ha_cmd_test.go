@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// cli#231 (read-only registry cut): `hadron ha list|get|ops`.
+// cli#231 (read-only registry cut): `amalit ha list|get|ops`.
 
 const haInstanceJSON = `{"id":"ha1","organizationId":"o1","slug":"home","name":"Home",
 	"url":"https://ha.example.com","enabled":true,"opAllowlist":["get_state"],

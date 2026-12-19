@@ -90,10 +90,10 @@ func safeText(s string) bool {
 }
 
 // Marker correlates fresh screen evidence with this one attempt, not its send receipt.
-func Marker(attempt string) string { return "[hadron push attempt:" + attempt + "]" }
+func Marker(attempt string) string { return "[amalit push attempt:" + attempt + "]" }
 
 func payload(q Request, draft string) string {
-	header := fmt.Sprintf("[hadron message from %q", q.Sender)
+	header := fmt.Sprintf("[amalit message from %q", q.Sender)
 	if q.Seq > 0 {
 		header += fmt.Sprintf(", #%d", q.Seq)
 	}

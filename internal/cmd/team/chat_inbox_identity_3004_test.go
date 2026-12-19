@@ -269,7 +269,7 @@ func TestInboxIdentityClientSetupFailureIsNotAServerFault3004(t *testing.T) {
 	}
 	msg := run.err.Error()
 	// The auth remedy is part of the contract: a missing credential says how to fix it.
-	if !strings.Contains(msg, "not authenticated; run hadron auth login or set HADRON_TOKEN") {
+	if !strings.Contains(msg, "not authenticated; run amalit auth login or set HADRON_TOKEN") {
 		t.Fatalf("a missing credential must carry its remedy: %q", msg)
 	}
 	if !strings.Contains(msg, "could not confirm the App for this worktree") || !strings.Contains(msg, "could not set up its server call") {
@@ -342,7 +342,7 @@ func TestInboxIdentityUnreadableAppContextPrintsOnlyStageAndClass3004(t *testing
 	msg := run.err.Error()
 	// Exact, so a local fault can never pick up server wording (QA P3) and a
 	// stray word cannot hide behind a substring match.
-	const want = "could not read the App context: a local configuration problem (`hadron config get app` shows what is set)"
+	const want = "could not read the App context: a local configuration problem (`amalit config get app` shows what is set)"
 	if msg != want {
 		t.Fatalf("the message must be exactly %q, got %q", want, msg)
 	}

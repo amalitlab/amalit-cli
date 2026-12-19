@@ -234,7 +234,7 @@ func TestHostMoveHoldsNoCredentialForAnotherHostOrApp3828(t *testing.T) {
 // the mark keeps the next assignment from launching a second one, so it stays
 // and the message says how to go on under it.
 func TestHostMoveKeepsTheMarkWhenNoAssignmentIsLeft3828(t *testing.T) {
-	restore := "`hadron team host assign wkr1 --host m1 --workdir repo/iris --family codex --app app1"
+	restore := "`amalit team host assign wkr1 --host m1 --workdir repo/iris --family codex --app app1"
 	check := func(t *testing.T, p *movePlatform, err error) {
 		t.Helper()
 		if exitcode.FromError(err) != exitcode.Conflict || !p.held {

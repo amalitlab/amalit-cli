@@ -16,13 +16,13 @@ const largeInventoryHelp = `#!/usr/bin/env bash
 set -eu
 pad() { printf '%262144s\n' '' | tr ' ' x; }
 case "$*" in
- --version) echo 'hadron v1.0.0 (abc1234, fixture)' ;;
+ --version) echo 'amalit v1.0.0 (abc1234, fixture)' ;;
  --help) printf 'Root\n\nAvailable Commands:\n  alpha Group\n  beta Negative\n\nFlags:\n' ;;
  'alpha --help')
    if [ "${FIXTURE_ALIASES:-}" = y ]; then
      printf 'Aliases:\n  alpha, alphas\n\nAvailable Commands:\n  leaf Leaf\n\n'
    fi
-   printf 'Examples:\n  hadron alpha\n\n'; pad ;;
+   printf 'Examples:\n  amalit alpha\n\n'; pad ;;
  'alpha leaf --help') printf 'Leaf\n' ;;
  'beta --help')
    if [ "${FIXTURE_FAIL:-}" = y ]; then echo 'fixture help failure' >&2; exit 23; fi

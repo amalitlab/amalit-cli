@@ -129,7 +129,7 @@ mutation AcknowledgeWakes($proofs: [String!]!) {
   }
 }
 
-# hadron-cli#1187: `hadron orca terminal status` reads the unanswered ticks of
+# hadron-cli#1187: `amalit orca terminal status` reads the unanswered ticks of
 # the named workers. Each TICK reason's tickDueAt (hadron-server#2790,
 # hadron-cli#1216) is THAT ticker's oldest unacknowledged tick, which the dark
 # rule compares with the fastest subscribed ticker's interval: never anchorAt

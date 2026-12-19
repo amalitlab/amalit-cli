@@ -1,4 +1,4 @@
-// Package team implements `hadron team ...` — the team-coordination
+// Package team implements `amalit team ...` — the team-coordination
 // surface (#369, re-keyed to the Worker model in #428 / hadron-server#974).
 // An Agent carries role metadata and a compiled boot-prompt pointer; the named identity
 // ("Iris") is a WORKER, the casting of an installed Agent into an App
@@ -29,7 +29,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// NewCmdTeam builds the `hadron team` command group.
+// NewCmdTeam builds the `amalit team` command group.
 func NewCmdTeam(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "team <command>",
@@ -50,29 +50,29 @@ the original values. Use --json when a complete long value is needed.
 GETTING STARTED — standing up a team, in order
 
 Two of the steps are not in this group, so the sequence is not discoverable
-from ` + "`hadron team --help`" + ` alone.
+from ` + "`amalit team --help`" + ` alone.
 
-  1. hadron agent create --org <org> --name backend-engineer \
+  1. amalit agent create --org <org> --name backend-engineer \
        --persona-role backend-engineer
        Create the role Agent, then write boot:source (role boot-prompt) in
-       its system memory. Compile with hadron agent compile and approve
-       with hadron node approve before serving it.
+       its system memory. Compile with amalit agent compile and approve
+       with amalit node approve before serving it.
 
        Adding a role to a team App you ALREADY have? Pass
        --install-into <app> here and skip step 2 — a new agent is in no
        App's cast pool, so without an install step 4 cannot reach it.
 
-  2. hadron app install --org <org> --agent <agent> --name "<Team>"
+  2. amalit app install --org <org> --agent <agent> --name "<Team>"
        The team APP. ` + "`app agent add`" + ` installs further role agents into
        it; the AppAgent join is the cast pool (` + "`app agent list`" + `).
 
-  3. hadron team role create <role> [--description <d>]
+  3. amalit team role create <role> [--description <d>]
        (optional) A role definition — a label and a description. It used to
        carry a name register the cast allocated from; that is gone, so this
        step no longer affects step 4 and is purely documentation of what the
        role is for.
 
-  4. hadron team worker cast --app <app> --role <role> --name <Name>
+  4. amalit team worker cast --app <app> --role <role> --name <Name>
        The named identity. The server resolves the agent (--role picks the
        single installed agent with that persona role; --agent names one
        directly), takes the name, binds the template, and provisions the
@@ -80,18 +80,18 @@ from ` + "`hadron team --help`" + ` alone.
        worker is PERMANENT in the App, so it is chosen rather than derived —
        preview it first with worker cast --dry-run.
 
-  5. hadron team session start --as <worker>
+  5. amalit team session start --as <worker>
        Binds this worktree. The session is App-bound through the worker,
        and the binding records the worker's App as the worklog home — so
        ` + "`session log`" + ` records milestones with no flags at all.
 
-  6. hadron team init                                 (optional)
+  6. amalit team init                                 (optional)
        Asks the server to converge the collection schemas it owns — the
        App resolves its own team memory. NOT a precondition for
        anything — useful to repair a memory declared by an older CLI.
 
-Check any of it with ` + "`hadron team worker list --app <app>`" + ` (the staff)
-and ` + "`hadron app agent list <app>`" + ` (the installed cast pool).`,
+Check any of it with ` + "`amalit team worker list --app <app>`" + ` (the staff)
+and ` + "`amalit app agent list <app>`" + ` (the installed cast pool).`,
 	}
 	cmd.AddCommand(newCmdTeamPush(f))
 	cmd.AddCommand(newCmdInit(f))
@@ -489,7 +489,7 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 		}
 		if id == "" {
 			return "", nil, exitcode.Newf(exitcode.NotFound,
-				"no worker in this App has that name or ref (the one given is not shown) — `hadron team worker list` shows the staff")
+				"no worker in this App has that name or ref (the one given is not shown) — `amalit team worker list` shows the staff")
 		}
 		return id, row, nil
 	}
@@ -578,7 +578,7 @@ func describeApp(ctx context.Context, f *cmdutil.Factory, ref string) string {
 // before it writes (PR #493 review).
 //
 // A raw `scope.Ref == b.AppID` is not that question. `--app <urn>` and the
-// documented `hadron app set-active <app-urn>` both put a URN in scope.Ref
+// documented `amalit app set-active <app-urn>` both put a URN in scope.Ref
 // while the binding stores the server id, so the strings differ for the same
 // App. Answering "different team" there is not a safe conservative default: it
 // pins the watermark forever, and `session log` then claims on every run that

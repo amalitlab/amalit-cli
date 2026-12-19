@@ -36,7 +36,7 @@ func TestRetiredPromptFlagsRefuseBeforeAnyRequest(t *testing.T) {
 				// route — source node, then the matching compile command, then
 				// node approval — never bare "unknown flag".
 				msg := err.Error()
-				for _, want := range []string{"--" + strings.TrimPrefix(flag, "--"), "was retired", wantCompile(prefix), "hadron node approve", "boot-prompt"} {
+				for _, want := range []string{"--" + strings.TrimPrefix(flag, "--"), "was retired", wantCompile(prefix), "amalit node approve", "boot-prompt"} {
 					if !strings.Contains(msg, want) {
 						t.Fatalf("migration hint missing %q: %s", want, msg)
 					}
@@ -56,11 +56,11 @@ func TestRetiredPromptFlagsRefuseBeforeAnyRequest(t *testing.T) {
 func wantCompile(prefix []string) string {
 	switch prefix[0] {
 	case "team":
-		return "hadron team worker compile"
+		return "amalit team worker compile"
 	case "app":
-		return "hadron app agent compile"
+		return "amalit app agent compile"
 	default:
-		return "hadron agent compile"
+		return "amalit agent compile"
 	}
 }
 

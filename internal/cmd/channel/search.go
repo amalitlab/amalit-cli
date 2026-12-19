@@ -38,10 +38,10 @@ TEAM_CHAT_SEARCH_ENCRYPTED exit 5 (an encrypted chat is refused, never shown as
 empty). A Channel you may not read, or that does not exist, is exit 4.
 
 Searching changes no read position and marks nothing read. For your own team
-chat use "hadron team chat search".`,
-		Example: `  hadron channel search hrn:node:acme.com:team-shared:chats:team "release freeze"
-  hadron channel search <id> deploy --limit 50 --json
-  hadron channel search <id> deploy --cursor <cursor from the last page>`,
+chat use "amalit team chat search".`,
+		Example: `  amalit channel search hrn:node:acme.com:team-shared:chats:team "release freeze"
+  amalit channel search <id> deploy --limit 50 --json
+  amalit channel search <id> deploy --cursor <cursor from the last page>`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -62,7 +62,7 @@ chat use "hadron team chat search".`,
 			}
 			page := chatsearch.FromGen(resp.ChannelMessageSearch.ChatSearchPageFields)
 			return chatsearch.Render(f, page, func(seq int) string {
-				return fmt.Sprintf("hadron channel read%s %s --since %d --limit 1", chatsearch.ContextFlags(f, false), cmdutil.ShellQuote(args[0]), seq-1)
+				return fmt.Sprintf("amalit channel read%s %s --since %d --limit 1", chatsearch.ContextFlags(f, false), cmdutil.ShellQuote(args[0]), seq-1)
 			})
 		},
 	}

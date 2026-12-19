@@ -68,11 +68,11 @@ message before the CLI sees it; use --body-file there.
 WHERE IT GOES: each coordinate comes from a flag, then HADRON_CHAT_*, then
 "chat" in .hadron/config.json (nearest ancestor). A node URN (--node,
 HADRON_CHAT_NODE or chat.node, from ANY of those sources) beats the two-field
-form (-m + --messages-loc). "hadron chat config show" prints the result and
+form (-m + --messages-loc). "amalit chat config show" prints the result and
 where each value came from; "chat doctor" also checks the Channel is readable.
 With no flags it posts to the configured chat.
 
-AUTHORSHIP COMES FROM THE SESSION. --session <id> (printed by "hadron team
+AUTHORSHIP COMES FROM THE SESSION. --session <id> (printed by "amalit team
 session whoami") posts as the Worker bound to that session; with no --session
 the server records you, the human. --handle, --identity and --role are LEGACY:
 still accepted from flags, HADRON_CHAT_HANDLE and .hadron/config.json, but
@@ -90,8 +90,8 @@ exits 5 and is sent once, never retried; with --json the error carries
 serverCode. A body over the cap (TEAM_CHAT_BODY_TOO_LARGE) exits 2. Only a
 missing Channel (CHANNEL_NOT_FOUND) is handled for you: it is created and the
 post sent once more.`,
-		Example: `  hadron chat post --body "@rufus schema looks good, shipping it"
-  hadron chat post --node hrn:node:acme.com:team-chats:team-chat:api:messages \
+		Example: `  amalit chat post --body "@rufus schema looks good, shipping it"
+  amalit chat post --node hrn:node:acme.com:team-chats:team-chat:api:messages \
     --session 258ceeda-… --body "done" --reply-to 41`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -244,8 +244,8 @@ func TestRepoNameMatchingIsExactOnTheSlug(t *testing.T) {
 func TestRepoNameFromRemoteURL(t *testing.T) {
 	for _, tc := range []struct{ remote, want string }{
 		{"git@github.com:micromentor-team/mm-app.git", "mm-app"},
-		{"https://github.com/hadron-memory/hadron-cli.git", "hadron-cli"},
-		{"https://github.com/hadron-memory/hadron-cli", "hadron-cli"},
+		{"https://github.com/amalitlab/hadron-cli.git", "hadron-cli"},
+		{"https://github.com/amalitlab/hadron-cli", "hadron-cli"},
 		{"ssh://git@github.com/org/repo.git", "repo"},
 		{"git@github.com:org/repo.git\n", "repo"}, // trailing newline from git
 		{"/srv/git/bare-repo.git", "bare-repo"},

@@ -201,8 +201,8 @@ this one change. kind is team-chat-message, task or live-chat. ref names the
 team-chat message, task, or opaque client address where it was given, never
 the instruction text. The ref is sent as written. The server checks the
 reference and admission, not whether an instruction really happened.`,
-		Example: `  hadron team availability set --family codex --state available --app acme.com:eng
-  hadron team availability set --worker Iris --state unavailable --reason OTHER --app acme.com:eng --instruction live-chat:client:7`,
+		Example: `  amalit team availability set --family codex --state available --app acme.com:eng
+  amalit team availability set --worker Iris --state unavailable --reason OTHER --app acme.com:eng --instruction live-chat:client:7`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

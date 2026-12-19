@@ -764,7 +764,7 @@ func httpErrWithCode(status int, code string) error {
 }
 
 // #563: a non-200 that carries a typed envelope is classified by the code, not
-// the status — matching `hadron api`'s raw path. Without an envelope the status
+// the status — matching `amalit api`'s raw path. Without an envelope the status
 // still decides.
 func TestMapErrorPrefersEnvelopeCodeOverHTTPStatus(t *testing.T) {
 	cases := []struct {

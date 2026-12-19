@@ -41,8 +41,8 @@ a mistyped rate. Platform admin only: the billing role is refused. It really
 changes money records: use it deliberately.
 
 --wrong is the rate row the usage was priced from, --corrected the row whose
-prices it should have had. Both are row ids: the ID column of "hadron billing
-prices". If the right row does not exist yet, add it with "hadron billing prices
+prices it should have had. Both are row ids: the ID column of "amalit billing
+prices". If the right row does not exist yet, add it with "amalit billing prices
 set". The server requires two different rows for the same provider, model and
 tier.
 
@@ -50,7 +50,7 @@ Each unit gets a correction record beside its original cost, which is never
 changed. A unit that was charged also gets a ledger adjustment of any
 difference on the account that paid, unless that account was deleted. Usage
 recorded before price rows were recorded on units cannot be corrected.
-"hadron billing spend", "hadron usage events" and "hadron run" show the
+"amalit billing spend", "amalit usage events" and "amalit run" show the
 corrections.
 
 --reason says why. It is kept for good, so it must not hold personal data: use
@@ -78,9 +78,9 @@ stops, with exit 1, if a call corrects nothing while units remain.
 
 It asks once before the first call (or pass --yes; without a terminal --yes is
 required).`,
-		Example: `  hadron billing prices --provider anthropic
-  hadron billing correct-costs --wrong <price-row-id> --corrected <price-row-id> --reason "mistyped input rate"
-  hadron billing correct-costs --wrong <price-row-id> --corrected <price-row-id> --reason "ticket c-7" --batch 200 --yes --json`,
+		Example: `  amalit billing prices --provider anthropic
+  amalit billing correct-costs --wrong <price-row-id> --corrected <price-row-id> --reason "mistyped input rate"
+  amalit billing correct-costs --wrong <price-row-id> --corrected <price-row-id> --reason "ticket c-7" --batch 200 --yes --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			for _, r := range []struct{ name, val string }{{"wrong", wrong}, {"corrected", corrected}, {"reason", reason}} {

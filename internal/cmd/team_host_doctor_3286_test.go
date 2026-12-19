@@ -160,7 +160,7 @@ func TestDoctorAWorkerRowSaysWhenItsWorkdirWasNotChecked3286(t *testing.T) {
 	}
 }
 
-// Item 8 (N5): a family this hadron does not know gets advice that can be followed: the accounts file cannot
+// Item 8 (N5): a family this amalit does not know gets advice that can be followed: the accounts file cannot
 // name a program for a family the loader refuses.
 func TestDoctorAnUnknownFamilyIsNotToldToUseTheAccountsFile3286(t *testing.T) {
 	newDoctorHost3236(t, true, "claude")
@@ -169,7 +169,7 @@ func TestDoctorAnUnknownFamilyIsNotToldToUseTheAccountsFile3286(t *testing.T) {
 		t.Fatalf("exit %d, want 5\n%s", code, out)
 	}
 	if !strings.Contains(out, "does not know the family llama") || strings.Contains(out, "name its `program`") {
-		t.Errorf("say this hadron does not know the family; do not point at the accounts file:\n%s", out)
+		t.Errorf("say this amalit does not know the family; do not point at the accounts file:\n%s", out)
 	}
 }
 
@@ -190,7 +190,7 @@ func TestDoctorANullReservedKeyIsAnsweredNeedsANewerHadron3286(t *testing.T) {
 	h := newDoctorHost3236(t, true, "claude")
 	h.accounts(t, "accounts:\n  work:\n    family: claude\n    version:\n", 0o600)
 	out, code, _ := doctor3236(t, nil)
-	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer hadron") {
+	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer amalit") {
 		t.Errorf("exit %d: a null `version:` is the reserved key, not a type error:\n%s", code, out)
 	}
 }
@@ -231,12 +231,12 @@ func TestDoctorExit10DominatesAFailedReadAndTheDocsSayIt3286(t *testing.T) {
 		t.Fatal(err)
 	}
 	usage := read("agentic", "agentic-usage.md")
-	i := strings.Index(usage, "hadron team host doctor [--host")
+	i := strings.Index(usage, "amalit team host doctor [--host")
 	if i < 0 {
 		t.Fatal("agentic-usage has no doctor entry")
 	}
 	entry := usage[i:]
-	if j := strings.Index(entry, " hadron team host sweep"); j > 0 {
+	if j := strings.Index(entry, " amalit team host sweep"); j > 0 {
 		entry = entry[:j]
 	}
 	for name, text := range map[string]string{

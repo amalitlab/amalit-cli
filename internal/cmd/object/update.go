@@ -27,14 +27,14 @@ the updated record.
 
 To clear a field, set it to null ('{"stage":null}'): the key stays, with the
 value null. To remove a key, replace the whole record with
-hadron node update <ref> --properties '<every field you keep>'.
+amalit node update <ref> --properties '<every field you keep>'.
 
 Name the record by its id or node URN. --reason is saved with the change in the
-record's revision history (hadron node revision list <ref>). If the memory
+record's revision history (amalit node revision list <ref>). If the memory
 declares a schema for the collection, the result must satisfy it (exit 2
 otherwise).`,
-		Example: `  hadron object update 01a189a8175c7145b6c3680628ef0101 --fields '{"stage":"series-b","fundingUsd":40000000}'
-  hadron object update hrn:node:acme.com:market:competitor:letta --fields '{"stage":null}' --reason "stage unknown"`,
+		Example: `  amalit object update 01a189a8175c7145b6c3680628ef0101 --fields '{"stage":"series-b","fundingUsd":40000000}'
+  amalit object update hrn:node:acme.com:market:competitor:letta --fields '{"stage":null}' --reason "stage unknown"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed

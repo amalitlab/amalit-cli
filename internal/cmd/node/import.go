@@ -134,7 +134,7 @@ node's Markdown content on the server. Name the target with -m and --loc, or
 (required for a PDF read from a pipe). Only a PDF with a text layer works: a
 scanned, image-only PDF is refused. The new node's type is webpage (info for a
 PDF). --task <ref> then runs a task on the new node and prints the run id
-(follow it with hadron run get <id>); --task-args passes arguments, --app
+(follow it with amalit run get <id>); --task-args passes arguments, --app
 names the App to run under (default: your active App), and --agent names the
 installed Agent the run is served as (needed when that App has several).
 
@@ -146,14 +146,14 @@ listed. It only creates: an existing loc is an error unless --on-conflict
 skip. --under <loc> puts the tree under a prefix; --include / --exclude
 (globs), --hidden and --max-file-size choose files; --dry-run shows the plan
 and writes nothing.`,
-		Example: `  hadron node import flaky.md                        # restore a node-export file
-  hadron node export hrn:node:acme.com:kb:x | hadron node import -m hrn:mem:acme.com:kb2 -
-  hadron node import paper.pdf -m hrn:mem:acme.com:kb --loc papers:attention
-  hadron node import --url https://example.com/post -m hrn:mem:acme.com:kb --loc clips:post
-  hadron node import notes.md --as-content -m hrn:mem:acme.com:kb --loc notes:today
-  hadron node import --url https://ex.com/p -m hrn:mem:acme.com:kb --loc clips:p --task hrn:node:acme.com:kb:tasks:distill --app acme.com:ops
-  hadron node import -r ./docs -m hrn:mem:acme.com:kb --dry-run        # preview the tree it would create
-  hadron node import -r ./docs -m hrn:mem:acme.com:kb --under manuals --exclude '**/*.tmp'`,
+		Example: `  amalit node import flaky.md                        # restore a node-export file
+  amalit node export hrn:node:acme.com:kb:x | amalit node import -m hrn:mem:acme.com:kb2 -
+  amalit node import paper.pdf -m hrn:mem:acme.com:kb --loc papers:attention
+  amalit node import --url https://example.com/post -m hrn:mem:acme.com:kb --loc clips:post
+  amalit node import notes.md --as-content -m hrn:mem:acme.com:kb --loc notes:today
+  amalit node import --url https://ex.com/p -m hrn:mem:acme.com:kb --loc clips:p --task hrn:node:acme.com:kb:tasks:distill --app acme.com:ops
+  amalit node import -r ./docs -m hrn:mem:acme.com:kb --dry-run        # preview the tree it would create
+  amalit node import -r ./docs -m hrn:mem:acme.com:kb --under manuals --exclude '**/*.tmp'`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var srcPath string
@@ -184,7 +184,7 @@ and writes nothing.`,
 			// --content -` does. --url never reads stdin, so it is exempt.
 			if srcPath == "-" && url == "" {
 				if err := cmdutil.RefuseDocumentStdinFromTerminal(
-					f.IOStreams.IsInputTerminal(), `"hadron node import -"`, "hadron node import"); err != nil {
+					f.IOStreams.IsInputTerminal(), `"amalit node import -"`, "amalit node import"); err != nil {
 					return err
 				}
 			}
@@ -424,7 +424,7 @@ func runImportRestore(cmd *cobra.Command, f *cmdutil.Factory, path, memory, loc,
 		// Count only what was unwired — not a ratio against len(doc.Edges), which
 		// is misleading when wireEdges idempotently skipped already-present edges.
 		return exitcode.Newf(exitcode.Error,
-			"imported %s:%s but %d edge(s) could not be wired (see unwiredEdges above); fix the target(s) and re-run with --with-edges, or wire them with `hadron edge add`",
+			"imported %s:%s but %d edge(s) could not be wired (see unwiredEdges above); fix the target(s) and re-run with --with-edges, or wire them with `amalit edge add`",
 			summary.Memory, summary.Loc, len(unwired))
 	}
 	return nil
@@ -617,7 +617,7 @@ func runImportContent(cmd *cobra.Command, f *cmdutil.Factory, o contentImportOpt
 		fmt.Fprintf(w, "✓ imported %s:%s (%s)\n", dto.Memory, dto.Loc, dto.NodeType)
 		// A --task import mints a run against the stored node (jobId is its id).
 		if dto.JobID != "" {
-			fmt.Fprintf(w, "  task run started: %s\n  follow it with: hadron run get %s\n", dto.JobID, dto.JobID)
+			fmt.Fprintf(w, "  task run started: %s\n  follow it with: amalit run get %s\n", dto.JobID, dto.JobID)
 		}
 		return nil
 	})

@@ -743,7 +743,7 @@ func TestSpecNewRecoveryPreservesFillText398(t *testing.T) {
 			}
 			var edit string
 			for _, c := range dto.Recovery {
-				if strings.HasPrefix(c, "hadron spec edit") {
+				if strings.HasPrefix(c, "amalit spec edit") {
 					edit = c
 				}
 			}
@@ -855,7 +855,7 @@ func TestSpecNewRecoveryShellSplitsEveryCommand398(t *testing.T) {
 				t.Fatal(jerr, out)
 			}
 			for _, c := range dto.Recovery {
-				script := "hadron() { printf '%s\\n' \"$@\"; }\n" + c
+				script := "amalit() { printf '%s\\n' \"$@\"; }\n" + c
 				got, rerr := exec.Command("bash", "-c", script).Output()
 				if rerr != nil {
 					t.Fatalf("bash rejected %q: %v", c, rerr)

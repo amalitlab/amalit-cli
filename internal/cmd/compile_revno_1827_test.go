@@ -68,7 +68,7 @@ func TestBatchCompileRevNoBelowOneIsUnknownWithNoApproveCommand1827(t *testing.T
 			if batchNames(d.Compiled) != "Bob" || batchNames(d.Unknown) != "Ann" {
 				t.Fatalf("buckets wrong: %s", out)
 			}
-			if strings.Contains(out, "hadron node approve "+cptr("w-ann")) || strings.Contains(out, fmt.Sprintf(`"revision":%d`, rev)) {
+			if strings.Contains(out, "amalit node approve "+cptr("w-ann")) || strings.Contains(out, fmt.Sprintf(`"revision":%d`, rev)) {
 				t.Fatalf("the malformed row leaked a revision or approve command: %s", out)
 			}
 			if !strings.Contains(fmt.Sprint(d.Unknown[0]["reason"]), fmt.Sprintf("invalid revision number %d", rev)) {

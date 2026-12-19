@@ -458,7 +458,7 @@ func TestRenderedReadCarriesTheSession1529(t *testing.T) {
 	t.Run("a binding from another server refuses before any rendered read", func(t *testing.T) {
 		writeBinding1525(t, `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 			"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
-			"server":"https://elsewhere.example","repo":"hadron-memory/hadron-cli","prNumbers":[]}`)
+			"server":"https://elsewhere.example","repo":"amalitlab/hadron-cli","prNumbers":[]}`)
 		srv, headers := sessionAwareRendered1525(t, recorded, nil)
 		out, err := runAgainst1525(t, srv, "team", "session", "whoami", "--trailer")
 		if exitCodeFor(err) != exitcode.Usage || out != "" {
@@ -471,7 +471,7 @@ func TestRenderedReadCarriesTheSession1529(t *testing.T) {
 
 	ownBinding := `{"sessionId":"s-new","workerId":"` + profileHexID + `","workerName":"Iris","workerRole":"backend-engineer",
 		"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
-		"repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+		"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 	workerResponses := map[string]string{
 		"GetWorker":        `{"data":{"worker":` + signingWorkerJSON1525 + `}}`,
 		"GetWorkerProfile": profileNames,

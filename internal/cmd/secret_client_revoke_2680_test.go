@@ -221,7 +221,7 @@ func TestSecretClientRevokeLostAnswerIsNotResent2680(t *testing.T) {
 	// person list, exactly as the instructed fixtures pin their `--as-worker`
 	// form (2754). A mutant that hard-codes the instructed hint on the person
 	// branch must go red here, not only survive the focused 2754 set.
-	if !strings.Contains(msg, "`hadron secret client list --all`") || strings.Contains(msg, "--as-worker") {
+	if !strings.Contains(msg, "`amalit secret client list --all`") || strings.Contains(msg, "--as-worker") {
 		t.Errorf("a person's lost answer recommends the person recovery, never the worker flag: %v", err)
 	}
 }

@@ -43,7 +43,7 @@ finished or cancelled included, still holds it.
 
 Success prints the task and the item released; --json returns the task with a
 `+"`releasedExternalId`"+` field and a warnings list ([] when none).`,
-		"  hadron team task release AT0.7",
+		"  amalit team task release AT0.7",
 		func(ctx context.Context, client graphql.Client, taskId string, claim *gen.ActInstructionInput) (taskDTO, error) {
 			// Read the item first: the release clears it. A failed read is not
 			// a refusal; the mutation below answers with the server's own.

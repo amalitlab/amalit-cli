@@ -943,7 +943,7 @@ func TestHealth2027InstallEntryApplies(t *testing.T) {
 	orcaOnPath(t)
 	_, run, home := healthHarness(t, "systemctl")
 	cfg := hostConfig(t, "")
-	if _, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/hadron"); err != nil {
+	if _, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/amalit"); err != nil {
 		t.Fatal(err)
 	}
 	unit, err := os.ReadFile(filepath.Join(home, ".config/systemd/user/hadron-team-health.service"))

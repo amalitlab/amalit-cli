@@ -138,7 +138,7 @@ type scopeDTO struct {
 	DroppedCount int      `json:"droppedCount"`
 }
 
-// NewCmdSearch wires `hadron search` — the ranked node-retrieval front door.
+// NewCmdSearch wires `amalit search` — the ranked node-retrieval front door.
 func NewCmdSearch(f *cmdutil.Factory) *cobra.Command {
 	var (
 		memories   []string
@@ -169,21 +169,21 @@ func NewCmdSearch(f *cmdutil.Factory) *cobra.Command {
 		Long: `Find notes (nodes) about a topic in the memories you can read, best match
 first:
 
-  hadron search "how do users report a bad actor"
+  amalit search "how do users report a bad actor"
 
 Without -m or --scope it searches every memory you can read, except public
 memories you have no tie to; naming such a memory with -m still searches it.
-If you have saved a default scope (hadron scope use <scope>), it searches that
+If you have saved a default scope (amalit scope use <scope>), it searches that
 scope instead, and the first line of the result says so ("scope: ... [your
 default scope ...]"). --scope on the command line wins over the default, and
-hadron scope use "" clears it. -m/--memory (an id or hrn:mem: URN,
+amalit scope use "" clears it. -m/--memory (an id or hrn:mem: URN,
 repeatable) narrows the search to those memories, inside the scope if one
 applies.
 
 The result is a table of SCORE, LOC (where the note sits in its memory) and
 NAME. A higher score is a better match; scores only compare hits within one
 search, not across searches or modes. Read a hit with
-hadron node get <loc> -m <memory>, or add --long to see each hit's
+amalit node get <loc> -m <memory>, or add --long to see each hit's
 description and abstract here (--json always carries them). No rows means
 no hits in what was searched (with --offset, none past that point).
 
@@ -199,7 +199,7 @@ Filtering on a note's fields (--where, --sort-property): besides its text, a
 note can hold two sets of fields, both JSON. "properties" are the fields of a
 structured record (for example a competitor's funding stage); "data" is a
 free-form envelope a tool or import attached (for example authorName). To see
-which a note has, run hadron node get <loc> -m <memory> --json. --where is a
+which a note has, run amalit node get <loc> -m <memory> --json. --where is a
 JSON condition: a path plus one test (eq, ne, in, lt, lte, gt, gte, between,
 exists, contains), combined with and/or/not. It reads "properties" unless the
 condition says "field":"data". Aimed at the wrong one it usually finds
@@ -223,23 +223,23 @@ range.
 feedback, not verified facts about the notes they are on.
 
 --scope searches a saved scope instead: a scope name or id, "app" (the
-memories of the App in use: --app, else the one set with hadron app
+memories of the App in use: --app, else the one set with amalit app
 set-active), or "global" (your organization's view). A scope name also needs
 that App.
 
 An encrypted memory's hits print ciphertext unless you add --unlock
-<memory-ref> (a global flag; see hadron memory encrypt), which asks for its
+<memory-ref> (a global flag; see amalit memory encrypt), which asks for its
 passphrase for this one invocation. Words inside its content are not found.
 When the server reports memories left out of a data filter or sort, text mode
 names them on stderr; --json includes their identifiers in encryptedLeftOut.`,
-		Example: `  hadron search "how do users report a bad actor" -m hrn:mem:micromentor.org:mmdata
-  hadron search "needs clarification" --comments-only --mode keyword --json
-  hadron search "rate limiting" -m hrn:mem:acme.com:kb -m hrn:mem:acme.com:ops --mode keyword --json
-  hadron search "(auth OR login) AND token" --mode keyword --prefix findings:
-  hadron search 'reportUser|contentConcern' --mode regex --limit 30
-  hadron search "pricing" --object-type insight --where '{"path":["source"],"eq":"substack"}'
-  hadron search "standup" --where '{"field":"data","path":["authorName"],"exists":true}' --with-data
-  hadron search "roadmap" --sort-property '{"path":["rank"],"as":"number","direction":"desc"}'`,
+		Example: `  amalit search "how do users report a bad actor" -m hrn:mem:micromentor.org:mmdata
+  amalit search "needs clarification" --comments-only --mode keyword --json
+  amalit search "rate limiting" -m hrn:mem:acme.com:kb -m hrn:mem:acme.com:ops --mode keyword --json
+  amalit search "(auth OR login) AND token" --mode keyword --prefix findings:
+  amalit search 'reportUser|contentConcern' --mode regex --limit 30
+  amalit search "pricing" --object-type insight --where '{"path":["source"],"eq":"substack"}'
+  amalit search "standup" --where '{"field":"data","path":["authorName"],"exists":true}' --with-data
+  amalit search "roadmap" --sort-property '{"path":["rank"],"as":"number","direction":"desc"}'`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			query := args[0]
@@ -350,7 +350,7 @@ names them on stderr; --json includes their identifiers in encryptedLeftOut.`,
 				// The active organization is sent ONLY for `global`, which is
 				// the one scope defined in terms of it. Sending it on every
 				// search would silently narrow an unscoped one to that org —
-				// a change to what a flagless `hadron search` returns, which
+				// a change to what a flagless `amalit search` returns, which
 				// is not this slice's to make.
 				if scope == scopeGlobal {
 					cfg, err := f.Config()
@@ -508,7 +508,7 @@ names them on stderr; --json includes their identifiers in encryptedLeftOut.`,
 	// --scope names a stored lens and is resolved server-side. Two different
 	// ideas, so the -m help no longer says "scope" (#578).
 	cmd.Flags().StringArrayVarP(&memories, "memory", "m", nil, "restrict to a memory (ID or URN; repeatable; narrows within --scope)")
-	cmd.Flags().StringVar(&scope, "scope", "", `search a saved scope: a scope name or id (a name needs the App in use), "app" (that App's memories) or "global" (your organization's view, set with hadron org use)`)
+	cmd.Flags().StringVar(&scope, "scope", "", `search a saved scope: a scope name or id (a name needs the App in use), "app" (that App's memories) or "global" (your organization's view, set with amalit org use)`)
 	cmd.Flags().StringVar(&mode, "mode", "hybrid", "ranking mode: hybrid|keyword|vector|regex")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "filter by node loc prefix")
 	cmd.Flags().StringVar(&nodeType, "type", "", "filter by node type")
@@ -660,7 +660,7 @@ func scopeLine(s *scopeDTO) string {
 	if s.SelectedBy == "config" {
 		// Said plainly and with the remedy: this search was narrowed by a
 		// setting, not by anything on this command line.
-		line += " [your default scope — override with --scope, clear with `hadron scope use \"\"`]"
+		line += " [your default scope — override with --scope, clear with `amalit scope use \"\"`]"
 	}
 	if s.DroppedCount > 0 {
 		// Count only, never names: the server withholds them deliberately so a
@@ -676,7 +676,7 @@ func scopeLine(s *scopeDTO) string {
 // The server does refuse these itself — but in the vocabulary of other
 // surfaces: `pass appRef (GraphQL) or select an App (MCP)`. A CLI reader can
 // type neither, so the remedy they are handed does not exist for them. Same
-// defect as the `appRef` message `hadron scope get` used to leak (#594), and
+// defect as the `appRef` message `amalit scope get` used to leak (#594), and
 // the same reason CanonicalAppRef exists (#540).
 //
 // This is CONTEXT ARITY, not resolution: which scope wins, and whether it
@@ -700,8 +700,8 @@ func requireAppContextForScope(f *cmdutil.Factory, scope string) (string, error)
 	}
 	if scope == scopeApp {
 		return "", exitcode.Newf(exitcode.Usage,
-			"--scope app means the active App's attached memories, and no App is selected — pass --app <ref> or run `hadron app set-active <ref>`")
+			"--scope app means the active App's attached memories, and no App is selected — pass --app <ref> or run `amalit app set-active <ref>`")
 	}
 	return "", exitcode.Newf(exitcode.Usage,
-		"--scope is a scope name (the value given is not shown), which resolves in an App's context — pass --app <ref>, run `hadron app set-active <ref>`, or give the scope's id instead")
+		"--scope is a scope name (the value given is not shown), which resolves in an App's context — pass --app <ref>, run `amalit app set-active <ref>`, or give the scope's id instead")
 }

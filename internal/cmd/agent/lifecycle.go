@@ -49,7 +49,7 @@ func newCmdAgentAIConfig(f *cmdutil.Factory) *cobra.Command {
 		Use:   "ai-config",
 		Short: "Manage an Agent's own AI provider configuration",
 		Long: `Manage the AI provider configuration stored on one Agent. This is not the
-top-level "hadron ai-config" group, which edits AI service configuration rows by id.`,
+top-level "amalit ai-config" group, which edits AI service configuration rows by id.`,
 	}
 	cmd.AddCommand(newCmdAgentAIConfigClear(f))
 	return cmd
@@ -72,7 +72,7 @@ server decides, and a refusal is reported as it came.
 It never reads or prints a key. Prints "✓ cleared AI configuration of <name>
 (<urn>)"; --json is the Agent in the CLI's usual Agent JSON. Without a terminal you
 must pass --yes.`,
-		Example: `  hadron agent ai-config clear hrn:agent:acme.com:bot --yes`,
+		Example: `  amalit agent ai-config clear hrn:agent:acme.com:bot --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef, err := refArg("agent", args[0])
@@ -155,8 +155,8 @@ Apps you manage, so an empty report does not mean nothing was written; a server
 that predates it gets the older call and the output says "no report from this
 server". A failed call is never retried or repeated with the older one. --json
 adds grantRequestsStatus and grantRequests.`,
-		Example: `  hadron agent import publish hrn:agent:acme.com:suite hrn:agent:acme.com:helper --position 1
-  hadron agent import publish hrn:agent:acme.com:suite hrn:agent:acme.com:helper --position 2 --required=false`,
+		Example: `  amalit agent import publish hrn:agent:acme.com:suite hrn:agent:acme.com:helper --position 1
+  amalit agent import publish hrn:agent:acme.com:suite hrn:agent:acme.com:helper --position 2 --required=false`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			parent, err := refArg("parent agent", args[0])
@@ -255,7 +255,7 @@ server decides. Without a terminal you must pass --yes.
 
 Prints "✓ removed import ..." when the server reports it removed one; --json is
 {"removed": <the server's boolean>}.`,
-		Example: `  hadron agent import rm hrn:agent:acme.com:suite hrn:agent:acme.com:helper --yes`,
+		Example: `  amalit agent import rm hrn:agent:acme.com:suite hrn:agent:acme.com:helper --yes`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			parent, err := refArg("parent agent", args[0])
@@ -312,7 +312,7 @@ or SYSTEM_MEMORY_NOT_FOUND as they came.
 Prints "✓ ran system-memory repair for <name> (<urn>)"; --json is the Agent in the
 CLI's usual Agent JSON. It asks no confirmation because it changes nothing that is
 already consistent.`,
-		Example: `  hadron agent repair-system-memory hrn:agent:acme.com:bot`,
+		Example: `  amalit agent repair-system-memory hrn:agent:acme.com:bot`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef, err := refArg("agent", args[0])

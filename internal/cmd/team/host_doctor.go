@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// `hadron team host doctor` (hadron-cli#3236, host-file C2 of hadron-server#5209): what this machine has, what
+// `amalit team host doctor` (hadron-cli#3236, host-file C2 of hadron-server#5209): what this machine has, what
 // its accounts file names, and with --host whether it can run every worker assigned to it. Every fact is detected
 // now (internal/hostfacts); nothing is read from a host file, and nothing about an account leaves the machine.
 
@@ -403,7 +403,7 @@ func evalWorker(env hostDoctorEnv, a hostAssignmentDTO, profile string, acc host
 		default:
 			w.Problems = append(w.Problems, doctorProblem{Code: hostfacts.CodeWorkdirNotOnHost,
 				Message: fmt.Sprintf("%s is not a worktree Orca knows on this host", a.Workdir),
-				Fix:     "create it with `hadron team worker onboard`, or add it to Orca (`orca worktree create`)"})
+				Fix:     "create it with `amalit team worker onboard`, or add it to Orca (`orca worktree create`)"})
 		}
 	}
 
@@ -428,7 +428,7 @@ func evalWorker(env hostDoctorEnv, a hostAssignmentDTO, profile string, acc host
 			w.AccountStatus = "missing"
 			w.Problems = append(w.Problems, doctorProblem{Code: hostfacts.CodeAccountNotOnHost,
 				Message: fmt.Sprintf("account %q is named but there is no accounts file at %s", account, apath),
-				Fix:     fmt.Sprintf("create the accounts file with an entry named %q (see `hadron team host doctor --help`)", account)})
+				Fix:     fmt.Sprintf("create the accounts file with an entry named %q (see `amalit team host doctor --help`)", account)})
 		default:
 			e, ok := acc.Entries[account]
 			switch {
@@ -641,7 +641,7 @@ It reports:
   Orca                where its command is, its version, and the repositories and worktrees it lists.
   agent programs      the program each family runs, found on PATH: claude runs claude, codex runs codex,
                       glm runs claude-glm, kimi runs claude-kimi.
-  state directory     where hadron keeps this host's own state: $XDG_STATE_HOME/hadron, else ~/.local/state/hadron.
+  state directory     where amalit keeps this host's own state: $XDG_STATE_HOME/hadron, else ~/.local/state/hadron.
                       It must be on disk; on tmpfs (memory that is emptied at reboot) it is reported missing.
   accounts file       optional, below.
   user bus            Linux, when Orca answers: whether ` + "`systemctl --user`" + ` can connect, asked with the bus variables of each running
@@ -662,7 +662,7 @@ names extra accounts a worker can run under:
       configDir: /abs/path      # optional
 
 It takes accounts only: a workers, worktrees, repos or host-settings key is refused. The ` + "`version`" + ` key is reserved
-for a newer hadron. Without ` + "`tool`" + `, claude, glm and kimi use Claude Code and codex uses Codex; another family must name
+for a newer amalit. Without ` + "`tool`" + `, claude, glm and kimi use Claude Code and codex uses Codex; another family must name
 a tool. The tool selects the fixed launcher and account directory variable. With no account named, claude,
 glm and kimi use ~/.claude and codex uses Orca's active managed Codex account. Only names ever leave this machine.
 
@@ -685,7 +685,7 @@ saying why ("no --host", "host-sourced setup" or "read failed"). If the assignme
 printed and the command exits with that read's own code (3, 7 or 8); the report's ok is then false. Exit 10 wins over
 a failed assignments read: when Orca is also missing or did not answer, the exit is 10 and the read's error is still
 printed on stderr.`,
-		Example: "  hadron team host doctor\n  hadron team host doctor --host orca1 --app acme.com:eng-team\n  hadron team host doctor --json",
+		Example: "  amalit team host doctor\n  amalit team host doctor --host orca1 --app acme.com:eng-team\n  amalit team host doctor --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			withHost := cmd.Flags().Changed("host")

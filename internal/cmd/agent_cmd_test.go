@@ -406,7 +406,7 @@ func TestAgentRmWithYes(t *testing.T) {
 // newlines — the characters a shell argument mangles. --system-prompt-file
 // carries it verbatim, which is the whole point:
 // a prompt documenting CLI usage is full of backticks BY NATURE, and inline
-// they are command substitution the shell runs before hadron sees them.
+// they are command substitution the shell runs before amalit sees them.
 
 // --system-prompt - reads the template from stdin, so it can be piped or
 // heredoc'd rather than quoted.

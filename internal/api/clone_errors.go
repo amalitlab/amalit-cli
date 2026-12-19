@@ -23,7 +23,7 @@ func (e *cloneAgentError) Unwrap() error { return e.error }
 // Exit 7, like a lost response; never a success and never retried.
 func CloneOutcomeUnknownError(what string) error {
 	return exitcode.New(exitcode.Unavailable, &cloneAgentError{fmt.Errorf(
-		"clone outcome unknown: %s. The clone may have been created; check the target organization's Agents (`hadron agent list --org <org>`) before cloning again. This command does not retry", what)})
+		"clone outcome unknown: %s. The clone may have been created; check the target organization's Agents (`amalit agent list --org <org>`) before cloning again. This command does not retry", what)})
 }
 
 // firstCloneError is THE error the clone's category and its typed details both

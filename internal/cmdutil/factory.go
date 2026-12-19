@@ -81,7 +81,7 @@ type Factory struct {
 	// binding did not change while a confirmation prompt waited.
 	BindingSnapshot func(ctx context.Context) (string, error)
 
-	// TaskUseClaim is installed by the root (cli#3749): the claim `hadron task use`
+	// TaskUseClaim is installed by the root (cli#3749): the claim `amalit task use`
 	// recorded for this worktree's worker session, nil when there is none.
 	TaskUseClaim func(ctx context.Context) *gqltypes.AuthoredWithInput
 
@@ -163,13 +163,13 @@ func (f *Factory) App() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// `hadron app set-active` refuses a malformed value at write time, so
+	// `amalit app set-active` refuses a malformed value at write time, so
 	// this catches only a hand-edited config — but it catches it with the
 	// remedy, where the server's refusal would name a GraphQL field the user
 	// never saw (#540).
 	app, err := CanonicalAppRef("the configured App context", cfg.App())
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Usage, "%v (`hadron config get app` shows the configured value; `hadron app set-active <ref>` replaces it)", err)
+		return "", exitcode.Newf(exitcode.Usage, "%v (`amalit config get app` shows the configured value; `amalit app set-active <ref>` replaces it)", err)
 	}
 	return app, nil
 }
@@ -189,7 +189,7 @@ func (f *Factory) NoteAppIsContextOnly(scope string) {
 		return
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut,
-		"note: --app sets the App context and does NOT scope this listing — these are %s, not the App's roster. Use `hadron app agent list %s` for the installed agents, or `hadron team worker list --app %s` for the staff.\n",
+		"note: --app sets the App context and does NOT scope this listing — these are %s, not the App's roster. Use `amalit app agent list %s` for the installed agents, or `amalit team worker list --app %s` for the staff.\n",
 		scope, f.AppFlag, f.AppFlag)
 }
 
@@ -286,7 +286,7 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 		return nil, err
 	}
 	if source == auth.SourceNone {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `hadron auth login` or set %s", urlsec.Redact(server), store.EnvToken)
+		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s", urlsec.Redact(server), store.EnvToken)
 	}
 	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
 		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))

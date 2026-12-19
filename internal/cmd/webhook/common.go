@@ -1,4 +1,4 @@
-// Package webhook implements `hadron webhook ...` — inbound webhook triggers
+// Package webhook implements `amalit webhook ...` — inbound webhook triggers
 // for headless runs (spec-040, D-2026-05-02). A POST to the webhook's URL fires
 // an entry node under an App's identity. The URL path and platform token are
 // shown ONCE at create/rotate and are never queryable again.

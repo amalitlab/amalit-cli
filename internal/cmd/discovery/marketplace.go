@@ -30,17 +30,17 @@ Listing is opt-in and separate from access: unlisted but public resources can
 still be opened by link, but do not appear here. The server
 applies every eligibility rule. No App/org/worktree filter is inherited.
 
-To list or unlist your own, use "hadron agent update --listed-on-marketplace",
-"hadron org update --marketplace" or "hadron memory set --listed-on-marketplace"
+To list or unlist your own, use "amalit agent update --listed-on-marketplace",
+"amalit org update --marketplace" or "amalit memory set --listed-on-marketplace"
 (add =false to unlist). Listing is advertisement, not access: unlisting a
 resource does not make it private.
 
 These reads work signed out; stored credentials, when available, are attached.
 Each page contains only id, name, urn and nullable description, never members,
-private resource details or credentials. No follow-up resource reads are made.`, Example: `  hadron marketplace agents --limit 10
-  hadron marketplace memories --json
+private resource details or credentials. No follow-up resource reads are made.`, Example: `  amalit marketplace agents --limit 10
+  amalit marketplace memories --json
   # count only: no rows, just the total
-  hadron marketplace orgs --limit 0`}
+  amalit marketplace orgs --limit 0`}
 	for _, kind := range []string{"agents", "memories", "orgs"} {
 		cmd.AddCommand(newCatalogue(f, kind))
 	}

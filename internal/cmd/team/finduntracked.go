@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task find-untracked` (hadron-cli#1961, cor:agt:120:04): lists
+// `amalit team task find-untracked` (hadron-cli#1961, cor:agt:120:04): lists
 // the outside items the team's intake adapter reports that no task of the App
 // holds, and with --track claims some. The adapter is a local executable that
 // knows the tracker; Hadron never calls the tracker. The server-side task
@@ -34,7 +34,7 @@ The source is the team's intake adapter: a small executable your team owns that
 talks to the tracker, so Hadron never does. Ask whoever runs your intake for its
 path. To write one, see docs/how-to/write-an-intake-adapter.md in the CLI
 repository (the calls it must answer, and a sample to try), and "App
-properties, task externalId and find-untracked" in ` + "`hadron agentic-usage`" + `
+properties, task externalId and find-untracked" in ` + "`amalit agentic-usage`" + `
 for the machine contract. Name it with --adapter <executable>,
 or set $HADRON_INTAKE_ADAPTER (it counts only when no --adapter is given).
 Without an adapter the command cannot run. The server's task integrations are
@@ -92,8 +92,8 @@ the run exits 1, and the output's reconcile object names the refusal. An
 adapter whose describe does not list a call is simply not told. The summary is a
 note on stderr, and the reconcile object in --json.`,
 		Example: `  # with your team's intake adapter: list one worker's items, then claim three
-  hadron team task find-untracked --adapter ~/bin/hadron-task-adapter-github --for Marco
-  hadron team task find-untracked --adapter ~/bin/hadron-task-adapter-github --track --limit 3`,
+  amalit team task find-untracked --adapter ~/bin/hadron-task-adapter-github --for Marco
+  amalit team task find-untracked --adapter ~/bin/hadron-task-adapter-github --track --limit 3`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			u := adapterFlagUse{track: track, forWorker: forWorker, assignee: assignee, owner: owner, limit: limit}

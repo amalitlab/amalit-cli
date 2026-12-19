@@ -1,4 +1,4 @@
-// Package orca is the `hadron orca` group: integrations that read the Orca
+// Package orca is the `amalit orca` group: integrations that read the Orca
 // terminal app (cli#1187). Everything under it needs the Orca CLI/app on THIS
 // host and says so; the output contracts it emits (terminal-status@1) carry
 // nothing Orca-specific, so another terminal environment could ship its own
@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// NewCmdOrca builds `hadron orca`.
+// NewCmdOrca builds `amalit orca`.
 func NewCmdOrca(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "orca",
@@ -18,21 +18,21 @@ func NewCmdOrca(f *cmdutil.Factory) *cobra.Command {
 		Long: `Orca integration commands. Orca is the terminal app this team runs its workers
 in. These commands read its terminals, so they work only on the host that runs
 Orca and need the Orca CLI (` + "`orca`" + `) on PATH; off that host they exit 10. One
-command types into a terminal: ` + "`hadron orca terminal context reset`" + ` types the
+command types into a terminal: ` + "`amalit orca terminal context reset`" + ` types the
 agent's own clear command, and only at an idle, empty prompt. The others read.
 
 To check that Orca is reachable from this host, run
-  hadron orca terminal status no-such-worker
+  amalit orca terminal status no-such-worker
 Exit 10 means Orca is not reachable; exit 4 means Orca answered. A usage
 error (exit 2 or 3) says nothing about Orca.
 
 To check every active worker's terminal at once, run
-  hadron orca terminal status --all
+  amalit orca terminal status --all
 It reads every active worker's terminal, so use the single-name check above
 when you only need to know whether Orca answers.
 
-Start with ` + "`hadron orca terminal status --help`" + ` for terminal observations.
-For a read-only roster inspection, use ` + "`hadron orca host plan --help`" + `.
+Start with ` + "`amalit orca terminal status --help`" + ` for terminal observations.
+For a read-only roster inspection, use ` + "`amalit orca host plan --help`" + `.
 The planner reads no screens or wakes and never executes its proposed actions.`,
 	}
 	cmd.AddCommand(newCmdTerminal(f), newCmdHost(f))

@@ -11,7 +11,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// runConfigCmd executes one `hadron config ...` invocation against a fresh command
+// runConfigCmd executes one `amalit config ...` invocation against a fresh command
 // tree and returns stdout. config never talks to the server, so the factory
 // needs only isolated streams and an isolated config dir.
 func runConfigCmd(t *testing.T, jsonMode bool, args ...string) string {

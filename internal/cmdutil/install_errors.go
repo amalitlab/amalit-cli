@@ -81,6 +81,6 @@ func unwrapMessage(err error) error {
 func (f *Factory) NoteAgentNotInstalled(agentRef string) {
 	fmt.Fprintf(f.IOStreams.ErrOut,
 		"note: not yet installed in any App, so it cannot be cast as a worker. "+
-			"Install it with `hadron app agent add <app> %s`, or pass --install-into <app> at create time.\n",
+			"Install it with `amalit app agent add <app> %s`, or pass --install-into <app> at create time.\n",
 		agentRef)
 }

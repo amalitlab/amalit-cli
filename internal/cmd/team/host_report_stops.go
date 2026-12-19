@@ -99,8 +99,8 @@ A run with nothing pending prints "nothing to report".
 Exit codes: 0 every pending notice reported, or waiting; 2 usage; 7 no live
 binding of --reporter-worker in this worktree, or some report failed (they
 stay pending); 1 any other error.`,
-		Example: `  hadron team host report-stops --config host.yaml --reporter-worker Hugo
-  hadron team host report-stops --config host.yaml --dry-run --stale-after 10m`,
+		Example: `  amalit team host report-stops --config host.yaml --reporter-worker Hugo
+  amalit team host report-stops --config host.yaml --dry-run --stale-after 10m`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(configPath) == "" {

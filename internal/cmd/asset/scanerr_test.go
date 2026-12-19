@@ -43,7 +43,7 @@ func codedErr(code, msg string) error {
 // The server's own message for the refusal prd returned on an EICAR upload,
 // 2026-08-08.
 //
-// The captured line in scanerr.go's header — `hadron: input:3:
+// The captured line in scanerr.go's header — `amalit: input:3:
 // completeAssetUpload upload rejected: …` — is what the CLI PRINTED, and the
 // distinction cost this fixture its value: the printed form was pasted in here
 // as though it were the wire `message`, so the location and path arrived twice

@@ -26,7 +26,7 @@ Channel at the same address adopts it and starts clean, so the old transcript
 does not come back. An App's default Channel is unlinked from the App.
 
 Requires write access to the host memory.`,
-		Example: `  hadron channel rm hrn:node:acme.com:team-shared:chats:standup --yes`,
+		Example: `  amalit channel rm hrn:node:acme.com:team-shared:chats:standup --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

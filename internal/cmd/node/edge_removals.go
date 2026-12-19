@@ -52,8 +52,8 @@ cannot read the memory the target lived in.
 --limit sets the page size (default 20, no upper bound), and
 --limit 0 returns an empty page. There is no offset or total, so a full
 default page says on stderr that more may exist; an explicit --limit does not.`,
-		Example: `  hadron node edge-removals hrn:node:hadronmemory.com:dev:start-here
-  hadron node edge-removals start-here -m hrn:mem:hadronmemory.com:dev --limit 5 --json`,
+		Example: `  amalit node edge-removals hrn:node:hadronmemory.com:dev:start-here
+  amalit node edge-removals start-here -m hrn:mem:hadronmemory.com:dev --limit 5 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 {

@@ -55,7 +55,7 @@ refused once the server iterates derived slugs: the memory is created under a
 suffixed slug (project-kb-2, say), so read the URN the output shows.
 The output shows the new URN, class and visibility:
 
-  hadron memory set --org acme.com --name "Project KB"
+  amalit memory set --org acme.com --name "Project KB"
 
 To work in it, pass that URN with -m (node create -m hrn:mem:acme.com:project-kb
 ...). memory set-active saves it as the default for spec and coding commands.
@@ -65,7 +65,7 @@ a change renames the memory, so its URN and the URN of every node in it change,
 except that a personal or private memory in an App keeps its slug (the server
 refuses the call and nothing in it is applied).
 
-  hadron memory set acme.com:project-kb --description "Long-form description"
+  amalit memory set acme.com:project-kb --description "Long-form description"
 
 Which class? --class decides who can read and write the memory. It is set when
 the memory is created (memory transfer can change it later):
@@ -93,7 +93,7 @@ Settings:
                        10) or happen to match. See
                        hadron-docs docs/explanation/memory-config.md#revision-cap.
   --schema, --schema-file  the collections and typed fields of the memory's
-                       records (see hadron object). "" or "null" clears it; a
+                       records (see amalit object). "" or "null" clears it; a
                        malformed schema is refused.
   --listed-on-marketplace[=false]  list or de-list an existing memory in the
                        marketplace catalogue. Listing advertises the memory; it
@@ -136,14 +136,14 @@ Apps:
   themselves (not with an App key, a run, impersonation or a worker session).
   It takes only --name, --short, --description and --tag. The server's refusals
   (FORBIDDEN, AGENT_NOT_INSTALLED, BAD_USER_INPUT) are shown with the exit code mapped from their code.`,
-		Example: `  hadron memory set --org acme.com --name "Project KB"
-  hadron memory set --org acme.com --name "Hadron PDF Tool" --slug hadrontool-pdf
-  hadron memory set --org acme.com --name "Notes" --class personal
-  hadron memory set --owner-me --name "Jens" --class personal
-  hadron memory set --app hrn:app:acme.com:coach --agent hrn:agent:acme.com:agent --class app --name "Runbook"
-  hadron memory set --app hrn:app:acme.com:coach --class app --name "Shared runbook"
-  hadron memory set acme.com:project-kb --description "Long-form description"
-  hadron memory set acme.com:research --schema-file schema.json`,
+		Example: `  amalit memory set --org acme.com --name "Project KB"
+  amalit memory set --org acme.com --name "Hadron PDF Tool" --slug hadrontool-pdf
+  amalit memory set --org acme.com --name "Notes" --class personal
+  amalit memory set --owner-me --name "Jens" --class personal
+  amalit memory set --app hrn:app:acme.com:coach --agent hrn:agent:acme.com:agent --class app --name "Runbook"
+  amalit memory set --app hrn:app:acme.com:coach --class app --name "Shared runbook"
+  amalit memory set acme.com:project-kb --description "Long-form description"
+  amalit memory set acme.com:research --schema-file schema.json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// --app alone creates a free-standing app memory (createAppMemory,
@@ -469,7 +469,7 @@ Apps:
 			if postCreateErr != nil {
 				// cli#3418: the report keeps its wording and exit class, and carries the refusal's code.
 				return api.WithServerCode(exitcode.Newf(exitcode.Error,
-					"memory created as %s, but applying schema failed: %v — retry against the created memory (hadron memory set %s ...)",
+					"memory created as %s, but applying schema failed: %v — retry against the created memory (amalit memory set %s ...)",
 					m.URN, postCreateErr, m.URN), postCreateRaw)
 			}
 			return nil
@@ -494,7 +494,7 @@ Apps:
 	cmd.Flags().StringVar(&agent, "agent", "", "installed Agent ID or URN (App-scoped create only; requires --app; omit it for --app --class app)")
 	cmd.Flags().StringArrayVar(&tags, "tag", nil, "tag (repeatable; replaces tags on update)")
 	cmd.Flags().IntVar(&maxRevCount, "max-rev-count", 0, "how many earlier versions each node keeps (min 1; default 10); the platform cap also limits it and a node keeps the lower of the two; memory get shows only the memory's own number as set, not the platform cap or the limit a node keeps, which can differ or happen to match")
-	cmd.Flags().StringVar(&schema, "schema", "", `the memory's record schema as JSON (see hadron object); "" or "null" clears it`)
+	cmd.Flags().StringVar(&schema, "schema", "", `the memory's record schema as JSON (see amalit object); "" or "null" clears it`)
 	cmd.Flags().StringVar(&schemaFile, "schema-file", "", "read the property schema JSON from a file")
 	settings.register(cmd)
 	cmd.Flags().BoolVar(&listed, "listed-on-marketplace", false, "list the memory in the marketplace catalogue, or =false to de-list it (update only; advertisement, not access; omitted keeps the current value)")

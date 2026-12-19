@@ -69,7 +69,7 @@ func TestTeamRoleNoApp1722(t *testing.T) {
 					if requests.Load() != 0 {
 						t.Fatalf("missing App made %d requests", requests.Load())
 					}
-					message := strings.TrimSpace(strings.TrimPrefix(errOut(), "hadron: "))
+					message := strings.TrimSpace(strings.TrimPrefix(errOut(), "amalit: "))
 					if asJSON {
 						var envelope struct {
 							Error struct {

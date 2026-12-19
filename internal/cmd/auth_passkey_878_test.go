@@ -1,6 +1,6 @@
 package cmd
 
-// cli#878 part 1 — `hadron auth passkey list` against Query.myPasskeys
+// cli#878 part 1 — `amalit auth passkey list` against Query.myPasskeys
 // (hadron-server#1631 PR3). The gate is the point: a server without the
 // `passkey-registration` capability (switch off, older server, failed
 // discovery) answers exit 2 with ZERO GraphQL requests, credential or not.
@@ -494,7 +494,7 @@ func TestPasskeyHelpIsTruthfulAboutRemoval(t *testing.T) {
 	}
 	// cli#878 revoke-page cut: the revoke paragraph names the command that
 	// prints the page's address, still without naming a URL itself.
-	if !strings.Contains(strings.Join(strings.Fields(help), " "), "hadron auth passkey revoke-page prints its address") {
+	if !strings.Contains(strings.Join(strings.Fields(help), " "), "amalit auth passkey revoke-page prints its address") {
 		t.Fatalf("list help does not name revoke-page:\n%s", help)
 	}
 	// cli#1950 items 1-2: STATE leads with its meaning, and the cooling-off

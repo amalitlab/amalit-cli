@@ -139,7 +139,7 @@ func WriteGrantReportOutcome(w io.Writer, o GrantReportOutcome) error {
 		_, err := fmt.Fprintln(w, "grant requests: no report from this server (it predates the grant-request report), so what happened to them is unknown")
 		return err
 	case GrantReportMissing:
-		_, err := fmt.Fprintln(w, `grant requests: the server sent no report (a contract break, not an empty report) and it cannot be fetched again; check the pending grants of each App concerned with "hadron team grant app-list <app-ref>"`)
+		_, err := fmt.Fprintln(w, `grant requests: the server sent no report (a contract break, not an empty report) and it cannot be fetched again; check the pending grants of each App concerned with "amalit team grant app-list <app-ref>"`)
 		return err
 	}
 	r := o.Report

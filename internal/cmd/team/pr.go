@@ -61,7 +61,7 @@ func validPRSlot(slot string) bool {
 	return true
 }
 
-// NewCmdPR builds the `pr` group. It is wired under `hadron coding` (cli#3105); the implementation
+// NewCmdPR builds the `pr` group. It is wired under `amalit coding` (cli#3105); the implementation
 // stays in package team, which owns the task-reference helpers it shares.
 func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 	parent := &cobra.Command{Use: "pr <command>", Short: "Record PR review facts and read readiness at an explicit head", Long: prGroupLong, Example: prGroupExample}
@@ -396,7 +396,7 @@ bare handle through the worker session they send. Otherwise a bare handle
 may need its App named when several are visible (TASK_HANDLE_QUALIFY).
 
 Each write appends an event to the build task (review.scheduled, pr.frozen,
-review.seat.assigned, review.verdict, pr.ready): read them with hadron team
+review.seat.assigned, review.verdict, pr.ready): read them with amalit team
 events --task <build-task> --type <event>. A bound worker session writes as that
 worker, otherwise you write as the signed-in person; an App key may read
 readiness but not write.
@@ -420,17 +420,17 @@ head,counts}],undisposedFindings}; "pr ready" adds undisposedFindings to its
 receipt. NOT READY is a successful read (exit 0). A refusal such as
 PR_NOT_READY (which names the slots that do not count) or a stale head exits 5,
 with serverCode in JSON; exit 7 means the outcome is unknown, so read the
-task's events (hadron team events) before repeating a write. Evidence links
+task's events (amalit team events) before repeating a write. Evidence links
 are recorded as text and never fetched: put no secrets in them. A server
 without this protocol refuses the commands.`
 
-const prGroupExample = `  # At task creation: hadron team task create "Build" --schedule local,blind,qa
-  hadron coding pr schedule AT0.7850 --slot local --slot blind --slot qa
-  hadron coding pr freeze AT0.7850 0123456789abcdef0123456789abcdef01234567
-  hadron coding pr seat AT0.7850.1 --slot local --head 0123456789abcdef0123456789abcdef01234567
-  hadron coding pr verdict AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --verdict APPROVE
-  hadron coding pr readiness AT0.7850 --head 0123456789abcdef0123456789abcdef01234567
-  hadron coding pr ready AT0.7850 --head 0123456789abcdef0123456789abcdef01234567`
+const prGroupExample = `  # At task creation: amalit team task create "Build" --schedule local,blind,qa
+  amalit coding pr schedule AT0.7850 --slot local --slot blind --slot qa
+  amalit coding pr freeze AT0.7850 0123456789abcdef0123456789abcdef01234567
+  amalit coding pr seat AT0.7850.1 --slot local --head 0123456789abcdef0123456789abcdef01234567
+  amalit coding pr verdict AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --verdict APPROVE
+  amalit coding pr readiness AT0.7850 --head 0123456789abcdef0123456789abcdef01234567
+  amalit coding pr ready AT0.7850 --head 0123456789abcdef0123456789abcdef01234567`
 
 // prReviewRules is shared by "pr seat" and "pr verdict" (cli#2785): the order, what a
 // negative verdict does, and the remedy when a seat cannot bind or record. Only a
@@ -456,7 +456,7 @@ const prUndisposedHelp = `
 
 On a READY head it also counts the seat findings with no disposition: the
 findings of the build task's finished direct children that nobody gave a code
-with "hadron team task dispose-finding". If there are any, one "notice:" line
+with "amalit team task dispose-finding". If there are any, one "notice:" line
 gives the count and the task handles; with none, nothing is added. It is a
 notice, not a gate: READY and the exit code do not change. If the count cannot
 be read, the line says so instead of giving a number. --json carries
@@ -464,13 +464,13 @@ undisposedFindings:{count,tasks:[{id,handle,count}],unavailable}: null when
 the head is not READY, and count null with a reason in unavailable when the
 count could not be read.`
 
-const prSeeGroup = "\nThe flow and the exit codes are on \"hadron coding pr --help\"."
+const prSeeGroup = "\nThe flow and the exit codes are on \"amalit coding pr --help\"."
 
 var prLeafLong = map[string]string{
 	"schedule": `Say which reviews a PR needs: one --slot per required review, such as local,
 blind or qa. Run it on the PR's build task, normally first (it can be changed
 later with the same command). Only the task's owner chain may run it: the
-assignee alone may not (the group page "hadron coding pr --help" defines the
+assignee alone may not (the group page "amalit coding pr --help" defines the
 owner chain).
 
 Each call REPLACES the whole list: repeat every slot you still want. The slot
@@ -480,15 +480,15 @@ negative verdict at the frozen head (REVIEW_SEAT_NOT_SUPERSEDABLE), unless that
 negative was withdrawn (pr withdraw). Prints the build task and the register
 line.
 
-To see which slots are scheduled before a head is frozen, run hadron team task
-get <build-task> (its properties list review.schedule), or hadron team events
+To see which slots are scheduled before a head is frozen, run amalit team task
+get <build-task> (its properties list review.schedule), or amalit team events
 --task <build-task> --type review.scheduled for each change.` + prSeeGroup,
 
 	"freeze": `Record the exact commit under review: the PR's current head, the full 40-hex
 SHA (git rev-parse HEAD, or the PR page). Reviews and readiness refer to this
 head, so after a push freeze the new one. Only the build task's assignee may.
 
-The build task must carry a pull_request reference (hadron team task update
+The build task must carry a pull_request reference (amalit team task update
 <task> --ref pull-request=<PR URL>; --ref replaces the whole list); without it
 the server refuses with PR_REFERENCE_MISSING. A head that already has a negative
 seat verdict cannot be frozen again, unless that verdict was withdrawn (pr
@@ -504,7 +504,7 @@ is named for that review. Only the seat task's owner chain may: its owner (the
 build task's assignee, who created it), a worker the owner reports to, or
 whoever manages the App. The seat's own assignee alone may not (TASK_NOT_OWNER).
 
-The seat task must already exist, as a direct child of the build task (hadron
+The seat task must already exist, as a direct child of the build task (amalit
 team task create "..." --parent <build-task> --assignee worker:<name>). The
 slot must be one given to "pr schedule" (REVIEW_SLOT_UNKNOWN otherwise) and
 --head the frozen head (the full SHA). A seat task is bound once
@@ -520,7 +520,7 @@ finding with a new head. Prints the seat task and the register line.` + prReview
 task. Only the seat's assignee may, the task must be STARTED, the seat must
 have been bound with "pr seat" (REVIEW_SEAT_UNASSIGNED otherwise) and --head
 must be the head it was bound to (REVIEW_HEAD_MISMATCH). Record it, then finish
-the seat task (hadron team task finish <seat-task> --outcome <one word, such
+the seat task (amalit team task finish <seat-task> --outcome <one word, such
 as approved>, adding --findings-file <path> to attach findings): a seat counts
 toward readiness only once finished.
 
@@ -544,7 +544,7 @@ finding was answered or the verdict was recorded in error and you cannot
 re-rate it: a seat that is still STARTED is re-rated by its own reviewer with
 pr verdict instead (TASK_INVALID_TRANSITION otherwise). Only the reviewer who
 recorded the verdict may, or a worker whose role the App's review-withdraw role
-list names (see 'hadron team role-lists get'), or whoever manages the App; when
+list names (see 'amalit team role-lists get'), or whoever manages the App; when
 the App lists none, only the reviewer who recorded the verdict or whoever manages
 the App.
 
@@ -582,8 +582,8 @@ successful read (exit 0): fix the slots that do not count (seat a reviewer, wait
 for the verdict, finish the seat task), then run it again. When every slot
 counts, the build task's assignee runs "pr ready".
 
-To see which slots are scheduled before a head is frozen, run hadron team task
-get <build-task> (its properties list review.schedule), or hadron team events
+To see which slots are scheduled before a head is frozen, run amalit team task
+get <build-task> (its properties list review.schedule), or amalit team events
 --task <build-task> --type review.scheduled for each change.` + prUndisposedHelp + prSeeGroup,
 
 	"ready": `Record the ready call: the build task's assignee says every scheduled review
@@ -597,21 +597,21 @@ the register line.` + prUndisposedHelp + prSeeGroup,
 }
 
 var prLeafExample = map[string]string{
-	"schedule":  "  hadron coding pr schedule AT0.7850 --slot local --slot blind --slot qa",
-	"freeze":    "  hadron coding pr freeze AT0.7850 0123456789abcdef0123456789abcdef01234567\n  hadron coding pr freeze AT0.7850 --head 0123456789abcdef0123456789abcdef01234567",
-	"seat":      "  hadron coding pr seat AT0.7850.1 --slot local --head 0123456789abcdef0123456789abcdef01234567\n  hadron coding pr seat AT0.7850.4 --slot local --head <new-head> --supersedes AT0.7850.1",
-	"verdict":   "  hadron coding pr verdict AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --verdict APPROVE --receipt https://github.com/acme/app/pull/9#issuecomment-1",
-	"withdraw":  "  hadron coding pr withdraw AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --receipt https://github.com/acme/app/pull/9#issuecomment-2",
-	"readiness": "  hadron coding pr readiness AT0.7850 --head 0123456789abcdef0123456789abcdef01234567 --json",
-	"ready":     "  hadron coding pr ready AT0.7850 --head 0123456789abcdef0123456789abcdef01234567",
+	"schedule":  "  amalit coding pr schedule AT0.7850 --slot local --slot blind --slot qa",
+	"freeze":    "  amalit coding pr freeze AT0.7850 0123456789abcdef0123456789abcdef01234567\n  amalit coding pr freeze AT0.7850 --head 0123456789abcdef0123456789abcdef01234567",
+	"seat":      "  amalit coding pr seat AT0.7850.1 --slot local --head 0123456789abcdef0123456789abcdef01234567\n  amalit coding pr seat AT0.7850.4 --slot local --head <new-head> --supersedes AT0.7850.1",
+	"verdict":   "  amalit coding pr verdict AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --verdict APPROVE --receipt https://github.com/acme/app/pull/9#issuecomment-1",
+	"withdraw":  "  amalit coding pr withdraw AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --receipt https://github.com/acme/app/pull/9#issuecomment-2",
+	"readiness": "  amalit coding pr readiness AT0.7850 --head 0123456789abcdef0123456789abcdef01234567 --json",
+	"ready":     "  amalit coding pr ready AT0.7850 --head 0123456789abcdef0123456789abcdef01234567",
 }
 
-// prAliasNote is the one line the deprecated `hadron team pr` path writes to stderr before running.
+// prAliasNote is the one line the deprecated `amalit team pr` path writes to stderr before running.
 func prAliasNote(verb string) string {
-	return fmt.Sprintf("note: \"hadron team pr %s\" is deprecated; use \"hadron coding pr %s\" (same flags and output).\n", verb, verb)
+	return fmt.Sprintf("note: \"amalit team pr %s\" is deprecated; use \"amalit coding pr %s\" (same flags and output).\n", verb, verb)
 }
 
-// newCmdTeamPRAlias is the hidden `hadron team pr` (cli#3105): a fresh copy of the pr tree, so no
+// newCmdTeamPRAlias is the hidden `amalit team pr` (cli#3105): a fresh copy of the pr tree, so no
 // flag variable is shared with the canonical one, hidden from `team --help` and completion. Each
 // leaf writes the deprecation note to stderr in PreRunE, and only there: cobra's Deprecated field
 // prints on the command's OUT stream (stdout here), and a PersistentPreRunE would shadow the root's
@@ -619,8 +619,8 @@ func prAliasNote(verb string) string {
 func newCmdTeamPRAlias(f *cmdutil.Factory) *cobra.Command {
 	alias := NewCmdPR(f)
 	alias.Hidden = true
-	alias.Short = "Deprecated alias of \"hadron coding pr\""
-	alias.Long = "Deprecated alias of \"hadron coding pr\": the same subcommands, flags, output and exit codes. Each\nsubcommand prints one deprecation line on stderr. Use \"hadron coding pr --help\"."
+	alias.Short = "Deprecated alias of \"amalit coding pr\""
+	alias.Long = "Deprecated alias of \"amalit coding pr\": the same subcommands, flags, output and exit codes. Each\nsubcommand prints one deprecation line on stderr. Use \"amalit coding pr --help\"."
 	alias.Example = ""
 	for _, leaf := range alias.Commands() {
 		verb := leaf.Name()

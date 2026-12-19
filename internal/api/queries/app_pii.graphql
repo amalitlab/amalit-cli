@@ -1,4 +1,4 @@
-# cli#3979: `hadron app pii` (hadron-server#6321). The list read is
+# cli#3979: `amalit app pii` (hadron-server#6321). The list read is
 # AppPiiAccessList in pii_access.graphql (cli#3792); these are the rest.
 
 mutation SetAppPiiAccessList($appRef: ID!, $entries: [PiiAccessListEntryInput!]!) {

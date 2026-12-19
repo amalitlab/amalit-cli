@@ -40,7 +40,7 @@ func TestRoleHelpNoLongerTeachesTheRegister(t *testing.T) {
 		"--transfer-register-to <successor>",
 		"--name-range F-J",
 		"--allow-out-of-range overrides",
-		"hadron node rm hrn:node:", // the pre-#441 hand-run sequence
+		"amalit node rm hrn:node:", // the pre-#441 hand-run sequence
 		"DO THIS FIRST",
 	} {
 		if strings.Contains(help, gone) {

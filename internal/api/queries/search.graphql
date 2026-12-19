@@ -1,4 +1,4 @@
-# Ranked node search backing `hadron search` (#135). Same unified findNodes
+# Ranked node search backing `amalit search` (#135). Same unified findNodes
 # field as nodes.graphql's FindNodes, but a search-shaped selection: per-hit
 # score, abstract/description, and the vector abstract-staleness flag — so a
 # result list is assessable at a glance without one `node get` per hit. Kept

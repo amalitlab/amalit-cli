@@ -397,7 +397,7 @@ func TestAgenticSecretClientEntryIsOneLine2720(t *testing.T) {
 				t.Errorf("the secret client entry (line %d) is split or lost %q; the next line starts %.60q", i+1, want, lines[i+1])
 			}
 		}
-		if next := lines[i+1]; !strings.HasPrefix(next, "hadron ") && !strings.HasPrefix(next, "# ") {
+		if next := lines[i+1]; !strings.HasPrefix(next, "amalit ") && !strings.HasPrefix(next, "# ") {
 			t.Errorf("the line after the entry continues it (a hard break): %.80q", next)
 		}
 		return

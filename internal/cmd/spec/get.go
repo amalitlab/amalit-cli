@@ -35,13 +35,13 @@ spec under the prefix is fetched (the listing is paged to exhaustion); pass
 the STORED markdown body of a single spec and nothing else, byte for byte — its
 {{…}} placeholders and {{=…=}} delimiter lines intact, no header, no newline
 added when piped. It is the read to edit from: save it to a file, edit, and
-` + "`hadron spec edit <citation> --content-file <file>`" + `. The text-mode read
+` + "`amalit spec edit <citation> --content-file <file>`" + `. The text-mode read
 without it prints a header and a rendered body; neither belongs in a write. --json emits
 one object for a single citation, an array for --prefix.`,
-		Example: `  hadron spec get msg:010:02 -m hrn:mem:micromentor.org:platform-specs
-  hadron spec get msg:010:02 -m hrn:mem:micromentor.org:platform-specs --body-only
-  hadron spec get --prefix msg:010 -m hrn:mem:micromentor.org:platform-specs
-  hadron spec get --prefix msg -m hrn:mem:micromentor.org:platform-specs --abstract-only --json`,
+		Example: `  amalit spec get msg:010:02 -m hrn:mem:micromentor.org:platform-specs
+  amalit spec get msg:010:02 -m hrn:mem:micromentor.org:platform-specs --body-only
+  amalit spec get --prefix msg:010 -m hrn:mem:micromentor.org:platform-specs
+  amalit spec get --prefix msg -m hrn:mem:micromentor.org:platform-specs --abstract-only --json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix, err := validateSpecPrefix(prefix, cmd.Flags().Changed("prefix"))
@@ -195,7 +195,7 @@ one object for a single citation, an array for --prefix.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "dump every spec under this citation prefix (e.g. msg:010)")
 	cmd.Flags().BoolVar(&abstractOnly, "abstract-only", false, "print metadata + abstract, omit the body")
 	cmd.Flags().BoolVar(&bodyOnly, "body-only", false, "print only the stored body of a single spec, byte for byte — the read to edit from (alias: --content-only)")

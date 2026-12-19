@@ -9,7 +9,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3441: follow-ups from the #3440 review of `hadron agent tasks lint` (cli#3263). Each pin here fails when the
+// cli#3441: follow-ups from the #3440 review of `amalit agent tasks lint` (cli#3263). Each pin here fails when the
 // path it names is changed: the sanitised text layout, the blank-ref refusal and the --deep refusal's --json envelope.
 // The help pins check facts (the server floor, each exit code, the trim, --deep=false) as short fragments, not whole
 // sentences; a fact stated in several sentences (exit 2) is pinned by its own clause. The refusal tests pin a stable
@@ -210,13 +210,13 @@ func TestAgentTasksLint3441AgenticUsageStatesFloorAndExit1(t *testing.T) {
 	}
 	var entry string
 	for _, line := range strings.Split(out.String(), "\n") {
-		if strings.HasPrefix(line, "hadron agent tasks lint ") {
+		if strings.HasPrefix(line, "amalit agent tasks lint ") {
 			entry = line
 			break
 		}
 	}
 	if entry == "" {
-		t.Fatal("agentic-usage has no `hadron agent tasks lint` entry")
+		t.Fatal("agentic-usage has no `amalit agent tasks lint` entry")
 	}
 	for _, want := range []string{"0.71.0 or later", "exit 1", "--deep=false", "whitespace"} {
 		if !strings.Contains(entry, want) {

@@ -42,8 +42,8 @@ func bindModel(errOut io.Writer, model string, settingsNotApplied bool) string {
 }
 
 const (
-	noteModelNotApplied = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it"
-	noteModelAlias      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it"
+	noteModelNotApplied = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it"
+	noteModelAlias      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it"
 )
 
 // bindTranscript is the transcript a bind records: --transcript as given, and

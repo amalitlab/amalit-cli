@@ -160,8 +160,8 @@ server decides admission. Only set accepts this flag; get stays a read.
 Needs server ` + saturationWakeRolesFloor + ` or later.
 
 ` + instructionHelpFor(saturationWakeRolesFloor),
-		Example: `  hadron team saturation-wake-roles set backend-engineer qa-engineer
-  hadron team saturation-wake-roles set --clear`,
+		Example: `  amalit team saturation-wake-roles set backend-engineer qa-engineer
+  amalit team saturation-wake-roles set --clear`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

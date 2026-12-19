@@ -203,7 +203,7 @@ func text1736(out string, err error) string {
 func assertNoHistoryClaims1736(t *testing.T, text string) {
 	t.Helper()
 	low := strings.ToLower(text)
-	for _, banned := range []string{"committed", "landed", "finish retiring", "hadron spec link", "spec edit", "already rescinded (nothing"} {
+	for _, banned := range []string{"committed", "landed", "finish retiring", "amalit spec link", "spec edit", "already rescinded (nothing"} {
 		if strings.Contains(low, banned) {
 			t.Errorf("output must not say %q:\n%s", banned, text)
 		}
@@ -654,7 +654,7 @@ func TestSpec1736AuthoredWithAndGovernedRefusal(t *testing.T) {
 			}
 		}
 	}
-	refusal := `{"data":null,"errors":[{"message":"attestation","path":["retireSpec"],"extensions":{"code":"AUTHORING_ATTESTATION_MISSING","taskAccess":"READABLE","task":"hrn:node:a.com:b:t","taskId":"task1","taskRevision":4,"load":{"cli":"hadron node get t"}}}]}`
+	refusal := `{"data":null,"errors":[{"message":"attestation","path":["retireSpec"],"extensions":{"code":"AUTHORING_ATTESTATION_MISSING","taskAccess":"READABLE","task":"hrn:node:a.com:b:t","taskId":"task1","taskRevision":4,"load":{"cli":"amalit node get t"}}}]}`
 	for name, args := range allVerbs1736() {
 		s := &door1736{reply: refusal}
 		out, err := run1736(t, s, args)

@@ -18,9 +18,9 @@ import (
 // GraphQL + OAuth host; hadronmemory.com itself is the portal).
 const DefaultServer = "https://srv.hadronmemory.com"
 
-// Keys lists the settings hadron config get/set accepts.
+// Keys lists the settings amalit config get/set accepts.
 //
-// It is also the ALLOW-LIST for `hadron config set`, which is a generic
+// It is also the ALLOW-LIST for `amalit config set`, which is a generic
 // key-value writer; it validates the skills.installPrompt boolean, but does not
 // resolve references. Several keys have a
 // dedicated setter that does — `org use` checks membership, `scope use` checks
@@ -35,11 +35,11 @@ const DefaultServer = "https://srv.hadronmemory.com"
 var Keys = map[string]string{
 	"skills.installPrompt": "offer skill installation after login (true by default; false silences the offer)",
 	"server":               "Hadron server base URL",
-	"app":                  "default App sent with requests — an App id or hrn:app:<root>:<slug> (set via hadron app set-active)",
-	"memory":               "default memory URN or ID (set via hadron memory set-active)",
-	"spec_memory":          "default memory for spec commands (set via hadron spec use); overrides the global memory for `hadron spec`",
-	"org":                  "active organization — an organization root, URN or id (set via hadron org use, which verifies membership; `config set` does not); what `--scope global` resolves against",
-	"scope":                "default search scope — a scope name, id, `app` or `global` (set via hadron scope use, which verifies it resolves; `config set` does not); applied when `hadron search` is run without --scope",
+	"app":                  "default App sent with requests — an App id or hrn:app:<root>:<slug> (set via amalit app set-active)",
+	"memory":               "default memory URN or ID (set via amalit memory set-active)",
+	"spec_memory":          "default memory for spec commands (set via amalit spec use); overrides the global memory for `amalit spec`",
+	"org":                  "active organization — an organization root, URN or id (set via amalit org use, which verifies membership; `config set` does not); what `--scope global` resolves against",
+	"scope":                "default search scope — a scope name, id, `app` or `global` (set via amalit scope use, which verifies it resolves; `config set` does not); applied when `amalit search` is run without --scope",
 }
 
 type Config struct {
@@ -87,7 +87,7 @@ func (c *Config) Memory() string { return c.v.GetString("memory") }
 // Scope returns the default search scope, or "" for none.
 //
 // A search that applies this instead of the caller's flag MUST say so: it
-// changes what a flagless `hadron search` returns, and a narrowing the reader
+// changes what a flagless `amalit search` returns, and a narrowing the reader
 // did not ask for and cannot see is indistinguishable from missing data.
 func (c *Config) Scope() string { return c.v.GetString("scope") }
 
@@ -99,7 +99,7 @@ func (c *Config) Scope() string { return c.v.GetString("scope") }
 // the server accepts.
 func (c *Config) Org() string { return c.v.GetString("org") }
 
-// SpecMemory returns the default memory for `hadron spec` commands, with the
+// SpecMemory returns the default memory for `amalit spec` commands, with the
 // HADRON_SPEC_MEMORY environment variable taking precedence over the
 // spec_memory config key. Empty means no spec-specific default (callers then
 // fall back to the global Memory()). The spec corpus is usually a fixed memory

@@ -77,7 +77,7 @@ func TestNodeRevisionListURNResolvesAndLimit(t *testing.T) {
 	}
 }
 
-// A negative --limit is a usage error (matching `hadron search`), rejected
+// A negative --limit is a usage error (matching `amalit search`), rejected
 // before any server call.
 func TestNodeRevisionListRejectsNegativeLimit(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{

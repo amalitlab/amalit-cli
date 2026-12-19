@@ -39,7 +39,7 @@ func loginFailure(err error) error {
 }
 
 // loginComesBack is said by `rm` in its help and in its output (V93).
-const loginComesBack = `A removed login comes back if a host still reports it: the next "hadron team
+const loginComesBack = `A removed login comes back if a host still reports it: the next "amalit team
 usage collect" that reads that account stores it again, with no owner and no
 warning posted yet. To stop that, take the account out of that host's usage
 config first, then remove the login.`
@@ -52,7 +52,7 @@ func newUsageLogin(f *cmdutil.Factory) *cobra.Command {
 family), up to a cap the server sets. A full App refuses a new login with
 ACCOUNT_LOGIN_LIMIT_REACHED; list the stored ones, then remove one that no host
 needs.`,
-		Example: "  hadron team usage login list\n  hadron team usage login rm claude-old --host orca1 --family claude --yes",
+		Example: "  amalit team usage login list\n  amalit team usage login rm claude-old --host orca1 --family claude --yes",
 	}
 	group.AddCommand(newUsageLoginLs(f), newUsageLoginRm(f))
 	return group
@@ -81,7 +81,7 @@ refused. The team App is --app, the App context, or the worktree binding.
 --json prints {total, logins: [{label, host, family, loginExpiresAt,
 ownerWorkerId, ownerUserId, warned24At, warned6At}]}; logins is [] when there
 are none, and a value that is not set is null.`,
-		Example: "  hadron team usage login list\n  hadron team usage login list --json",
+		Example: "  amalit team usage login list\n  amalit team usage login list --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("limit") && (limit < 1 || limit > loginPageMax) {
@@ -172,7 +172,7 @@ func newUsageLoginRm(f *cmdutil.Factory) *cobra.Command {
 		Short: "Remove one account login the App stores",
 		Long: `Remove the one account login named by label, host and family
 (removeAccountLogin), which frees one of the App's places. Read the three
-names from "hadron team usage login list". Its owner and warning state go with
+names from "amalit team usage login list". Its owner and warning state go with
 it; the usage snapshots are separate records and stay.
 
 ` + loginComesBack + `
@@ -185,7 +185,7 @@ Without a terminal, --yes is required.
 
 --json prints the removed login: {label, host, family, loginExpiresAt,
 ownerWorkerId, ownerUserId, warned24At, warned6At}.`,
-		Example: "  hadron team usage login rm claude-old --host orca1 --family claude --yes",
+		Example: "  amalit team usage login rm claude-old --host orca1 --family claude --yes",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in, err := usageOwnerInput(args[0], host, family)

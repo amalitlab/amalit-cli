@@ -75,8 +75,8 @@ skipped"); a live spec is always checked.
 Exits 5 when any unregistered token is found (like ` + "`spec lint`" + `), so it can
 gate CI; ` + "`--json`" + ` emits the findings. A clean corpus prints a one-line OK and
 exits 0.`,
-		Example: `  hadron spec check-tools -m hrn:mem:hadronmemory.com:specs
-  hadron spec check-tools -m hrn:mem:hadronmemory.com:specs --prefix cor:api --json`,
+		Example: `  amalit spec check-tools -m hrn:mem:hadronmemory.com:specs
+  amalit spec check-tools -m hrn:mem:hadronmemory.com:specs --prefix cor:api --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix, err := validateSpecPrefix(prefix, cmd.Flags().Changed("prefix"))
@@ -207,7 +207,7 @@ exits 0.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "restrict to a citation prefix (that node + its descendants)")
 	return cmd
 }

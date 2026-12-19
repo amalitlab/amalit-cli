@@ -26,7 +26,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		Use:   "update <edge-id>",
 		Short: "Change an edge's name, description or automation settings",
 		Long: `Change one edge, named by its edge id (the EDGE-ID column of
-hadron edge list <node>, or node get --json). Only the fields you pass change;
+amalit edge list <node>, or node get --json). Only the fields you pass change;
 everything else stays as it was. The two nodes it links cannot be changed:
 to point a link elsewhere, edge rm it and edge create a new one.
 
@@ -42,13 +42,13 @@ URN). --loc changes the loc. The automation settings (--runnable,
 On success it prints the link and its id, like edge create.
 
 With --json the edge also carries sourceEdgeSetSeq: the starting node's edge-set
-marker after this save. A node read (hadron node get --json) whose edgeSetSeq is
+marker after this save. A node read (amalit node get --json) whose edgeSetSeq is
 at least as large reflects this edge. 0 is a real marker; null means the edge is
 held in another memory than its starting node or the server is older than the
 marker, and a client given null re-reads the node's edges.`,
-		Example: `  hadron edge update 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --name complements
-  hadron edge update 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --priority 10
-  hadron edge update 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --runnable=false --condition null`,
+		Example: `  amalit edge update 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --name complements
+  amalit edge update 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --priority 10
+  amalit edge update 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --runnable=false --condition null`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed

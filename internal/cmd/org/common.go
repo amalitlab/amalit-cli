@@ -1,4 +1,4 @@
-// Package org implements `hadron org ...` — organization and membership
+// Package org implements `amalit org ...` — organization and membership
 // management.
 package org
 

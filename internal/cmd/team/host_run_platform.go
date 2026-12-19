@@ -78,7 +78,7 @@ var platformDepsFor = func() platformDeps {
 }
 
 const (
-	platformJoinFirst = "this machine holds no host credential: make it a host first with `hadron team host join`, or run with --config <host.yaml>"
+	platformJoinFirst = "this machine holds no host credential: make it a host first with `amalit team host join`, or run with --config <host.yaml>"
 	platformNeedsV1   = "this server cannot serve a host with no --config (`team host run` reads the host's platform row, which needs hadron-server 0.47.0 or later, hadron-server#5259); upgrade the server, or run with --config <host.yaml>"
 )
 
@@ -151,7 +151,7 @@ func runPlatformHosts(cmd *cobra.Command, f *cmdutil.Factory, once bool) error {
 		s := &hostSlot{entry: e, facts: facts.Clone(), emit: hostEmitter(emit, e.HostID)}
 		if first, dup := started[e.HostID]; dup {
 			// A host's state lives under <state>/hosts/<hostId>, so two pollers of one id would share it.
-			s.err = exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s) has the same host id as host %s (App %s) on %s, and this machine keeps a host's state by its id, so only one of them can be a host here; leave the other with `hadron team host leave`", e.HostID, e.AppID, auth.Host(e.Server), first.HostID, first.AppID, auth.Host(first.Server))
+			s.err = exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s) has the same host id as host %s (App %s) on %s, and this machine keeps a host's state by its id, so only one of them can be a host here; leave the other with `amalit team host leave`", e.HostID, e.AppID, auth.Host(e.Server), first.HostID, first.AppID, auth.Host(first.Server))
 		} else {
 			s.host, s.poller, s.err = start(ctx, s)
 			s.host.entry = e
@@ -225,7 +225,7 @@ func narrowEntries(f *cmdutil.Factory, entries []hostcred.Entry) ([]hostcred.Ent
 	app := strings.TrimSpace(f.AppFlag)
 	if strings.Contains(app, ":") {
 		// The store keeps an App's id only, so a URN or <root>:<slug> cannot be matched here.
-		return nil, exitcode.Newf(exitcode.Usage, "--app takes the App id that `hadron team host show` prints here, not %q (the store keeps App ids only)", app)
+		return nil, exitcode.Newf(exitcode.Usage, "--app takes the App id that `amalit team host show` prints here, not %q (the store keeps App ids only)", app)
 	}
 	server := strings.TrimSpace(f.ServerFlag)
 	out := []hostcred.Entry{}
@@ -246,7 +246,7 @@ func narrowEntries(f *cmdutil.Factory, entries []hostcred.Entry) ([]hostcred.Ent
 			ids = append(ids, e.AppID+" on "+e.Server)
 		}
 		sort.Strings(ids)
-		return nil, exitcode.Newf(exitcode.AuthRequired, "no stored host credential matches --app/--server (this machine holds hosts of: %s); give --app an App id from that list, or join that App with `hadron team host join`", strings.Join(ids, "; "))
+		return nil, exitcode.Newf(exitcode.AuthRequired, "no stored host credential matches --app/--server (this machine holds hosts of: %s); give --app an App id from that list, or join that App with `amalit team host join`", strings.Join(ids, "; "))
 	}
 	return out, nil
 }
@@ -316,11 +316,11 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 		return h, nil, err
 	}
 	if resp.MyApp == nil || resp.MyApp.Id != e.AppID {
-		return h, nil, exitcode.Newf(exitcode.AuthRequired, "%s: the stored key does not answer for this App; join again with `hadron team host join --replace` (as whoever manages the App)", h.who())
+		return h, nil, exitcode.Newf(exitcode.AuthRequired, "%s: the stored key does not answer for this App; join again with `amalit team host join --replace` (as whoever manages the App)", h.who())
 	}
 	if resp.HostSetup.Source != gen.HostSetupSourceServer {
 		// Ruling Q1 (a): App state, not a flag, so exit 5; nothing is registered or launched.
-		return h, nil, exitcode.Newf(exitcode.Conflict, "%s: the App's host setup source is %s, so the platform places no workers on a host and there is nothing to run from; a manager switches it with `hadron team host setup --source SERVER`, or run with --config <host.yaml>", h.who(), resp.HostSetup.Source)
+		return h, nil, exitcode.Newf(exitcode.Conflict, "%s: the App's host setup source is %s, so the platform places no workers on a host and there is nothing to run from; a manager switches it with `amalit team host setup --source SERVER`, or run with --config <host.yaml>", h.who(), resp.HostSetup.Source)
 	}
 	dir, err := config.EnsureHostStateDir(e.HostID)
 	if err != nil {
@@ -429,7 +429,7 @@ func judgeHostClaim(raw []byte, dir, path string, e hostcred.Entry, stored []hos
 	}
 	for _, o := range stored {
 		if identityOf(o) == got {
-			return exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s): this machine's state directory for host id %s belongs to the host of App %s on %s, and a host's state is kept by its id, so only one of them can be a host here; leave the other with `hadron team host leave`", e.HostID, e.AppID, urlsec.Redact(want.Server), e.HostID, got.AppID, urlsec.Redact(got.Server))
+			return exitcode.Newf(exitcode.Conflict, "host %s (App %s on %s): this machine's state directory for host id %s belongs to the host of App %s on %s, and a host's state is kept by its id, so only one of them can be a host here; leave the other with `amalit team host leave`", e.HostID, e.AppID, urlsec.Redact(want.Server), e.HostID, got.AppID, urlsec.Redact(got.Server))
 		}
 	}
 	// The claim's host is no longer stored here (left with an older CLI, or its credential removed by hand):
@@ -478,7 +478,7 @@ func releaseHostState(e hostcred.Entry) (released bool, err error) {
 		return false, err
 	}
 	if !ok {
-		return false, fmt.Errorf("a `hadron team host run` of this host is still running, so %s is kept; stop it, then remove that directory", dir)
+		return false, fmt.Errorf("a `amalit team host run` of this host is still running, so %s is kept; stop it, then remove that directory", dir)
 	}
 	// Released before the removal: Windows does not delete a locked file.
 	_ = lk.Unlock()
@@ -581,7 +581,7 @@ func lockHostRun(e hostcred.Entry) (*flock.Flock, error) {
 		return nil, exitcode.Newf(exitcode.Error, "host %s (App %s): locking %s: %v", e.HostID, e.AppID, lk.Path(), err)
 	}
 	if !ok {
-		return nil, exitcode.Newf(exitcode.Conflict, "host %s (App %s): another `hadron team host run` on this machine is already running this host (it holds %s); stop that one first", e.HostID, e.AppID, lk.Path())
+		return nil, exitcode.Newf(exitcode.Conflict, "host %s (App %s): another `amalit team host run` on this machine is already running this host (it holds %s); stop that one first", e.HostID, e.AppID, lk.Path())
 	}
 	return lk, nil
 }
@@ -614,7 +614,7 @@ func readPlatform(ctx context.Context, h platformHost) (*gen.HostRunPlatformResp
 func failureClassPlatform(code int) string {
 	switch code {
 	case exitcode.AuthRequired, exitcode.Forbidden, exitcode.NotFound:
-		return failureClassHost(code) + "; if the host was removed or its key revoked, join again with `hadron team host join --replace`"
+		return failureClassHost(code) + "; if the host was removed or its key revoked, join again with `amalit team host join --replace`"
 	}
 	return failureClassHost(code)
 }
@@ -632,7 +632,7 @@ type lastFacts struct {
 
 // accountsUnavailableDetail is the whole accounts-unavailable event: fixed, so it never carries the file's
 // path, content, account names or the loader's raw error (cli#3534); `team host doctor` shows the cause.
-const accountsUnavailableDetail = "The accounts file is unavailable or refused; run hadron team host doctor on this host to see and fix the local cause. Delivery without a known running tool remains held."
+const accountsUnavailableDetail = "The accounts file is unavailable or refused; run amalit team host doctor on this host to see and fix the local cause. Delivery without a known running tool remains held."
 
 // platformConfig builds one poll's Config from the platform's answer and this machine's facts. Orca not
 // answering is not fatal: the worktrees Orca last answered are kept (none at a start with Orca silent, so the

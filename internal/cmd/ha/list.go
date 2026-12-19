@@ -36,9 +36,9 @@ Each row has the instance ID to use with "ha get" and "ha ops".
 You get ONE page of --limit rows (1 to %d, default %d); when more exist,
 stderr says which --offset to use for the next page. --json prints a plain
 array.`, maxLimit, defaultLimit),
-		Example: `  hadron ha list --org hrn:org:acme.com
-  hadron ha list --org hrn:org:acme.com --json
-  hadron ha list --limit 50 --offset 50`,
+		Example: `  amalit ha list --org hrn:org:acme.com
+  amalit ha list --org hrn:org:acme.com --json
+  amalit ha list --limit 50 --offset 50`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 1 || limit > maxLimit {

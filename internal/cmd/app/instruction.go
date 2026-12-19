@@ -25,7 +25,7 @@ Without the flag the call acts as you. With it, the call goes out through the
 worker session of the bound working directory; a missing, incomplete or
 foreign-server binding refuses locally (exit 2) and never falls back to you;
 nothing is retried or downgraded. Needs server ` + instruction.ServerFloorInstructionActs + ` or later. Minting,
-rotating and granting stay person-only and have no flag. More: "hadron
+rotating and granting stay person-only and have no flag. More: "amalit
 agentic-usage", "Instructed credential acts".`
 
 // What an instructed call records, said per act: a LIST paragraph on a revoke page

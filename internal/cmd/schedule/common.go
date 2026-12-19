@@ -1,7 +1,7 @@
-// Package schedule implements `hadron schedule ...` — recurring headless-run
+// Package schedule implements `amalit schedule ...` — recurring headless-run
 // or one-shot triggers (spec-040, cor:agt:010, D-2026-07-04-E). A schedule fires an entry
 // node under an App's identity on a cron expression; the runs it spawns are
-// visible through `hadron run`.
+// visible through `amalit run`.
 package schedule
 
 import (

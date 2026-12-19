@@ -1,4 +1,4 @@
-// Package webpoll implements `hadron web-poll ...`: the org admin view of the
+// Package webpoll implements `amalit web-poll ...`: the org admin view of the
 // page-monitor watches (hadron-server #1562, cli#1920): list them and stop one.
 //
 // The platform makes every authorization decision (cor:web:030:00): the org

@@ -60,7 +60,7 @@ Each node becomes <out>/<loc>.md (colons in the loc become path segments):
 YAML frontmatter (name, id, type, description, abstract, tags, edges, …)
 followed by the node content as the markdown body. The layout matches the
 server's git export, so an export is a faithful, reviewable mirror of the
-memory. hadron node import <file> brings one exported file back as a node (a
+memory. amalit node import <file> brings one exported file back as a node (a
 folder import, node import -r, would keep the header as text).
 
 Nodes are pulled in bulk (up to 200 per request). data-type nodes are
@@ -74,9 +74,9 @@ scatters hundreds of files among your own, and the overwrite is silent. Pass
 --out <dir>, or --out . to say you meant the current directory.
 
 ` + copyHelp,
-		Example: `  hadron memory export acme.com:project-kb --out ./kb
-  hadron memory export acme.com:project-kb -o ./kb --json
-  hadron memory export acme.com:project-kb --out .      # explicit: the current directory`,
+		Example: `  amalit memory export acme.com:project-kb --out ./kb
+  amalit memory export acme.com:project-kb -o ./kb --json
+  amalit memory export acme.com:project-kb --out .      # explicit: the current directory`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if format != "markdown" && format != "md" {

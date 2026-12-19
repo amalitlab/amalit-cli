@@ -304,12 +304,12 @@ func newCmdTeamHostRun(f *cmdutil.Factory) *cobra.Command {
 		Short: "Run this host's poller: register, collect, carry out, report",
 		Long: `WITH NO --config (hadron-server 0.47.0 or later): the host takes its workers
 from the platform. Make the machine a host once with
-` + "`hadron team host join`" + `, which stores the host's key; then
-` + "`hadron team host run`" + ` runs one poller for each host this machine
+` + "`amalit team host join`" + `, which stores the host's key; then
+` + "`amalit team host run`" + ` runs one poller for each host this machine
 joined (narrow with --app <App id> and --server <url>). Each poll reads the
 host's settings (label, poll interval, delivery) and the workers the App
 placed on it, using only the host's key, and finds each worker's workdir
-among Orca's worktrees (` + "`hadron team host doctor`" + ` shows what this
+among Orca's worktrees (` + "`amalit team host doctor`" + ` shows what this
 machine has). An account a worker names is looked up in the accounts file
 when the worker starts. worktree.create goes through ` + "`orca worktree create`" + `.
 No account program or account directory is sent, and workers register
@@ -332,7 +332,7 @@ is retried with backoff, except under --once.
 
 WITH --config: the host file, as below (until the file is retired).
 
-ON A JOINED MACHINE leave key_file out: the key ` + "`hadron team host join`" + `
+ON A JOINED MACHINE leave key_file out: the key ` + "`amalit team host join`" + `
 stored is used, with no re-keying. Exactly one stored credential must match
 the file's server (server, else --server or the configured one; scheme,
 host, port, path and query all count), its app
@@ -347,9 +347,9 @@ lock, so a second ` + "`host run`" + ` of that host is exit 5.
 QUICKSTART — with a key of your own, the smallest working setup is four steps:
 
 1. Mint the host's key (writes a 0600 file; that file is key_file below):
-   hadron app key create <app-ref> --out /etc/hadron/host.key
+   amalit app key create <app-ref> --out /etc/hadron/host.key
 2. Let that key act as this host (once, as the App's manager):
-   hadron app key scope grant <key-id> host:operate --host-id <host-id>
+   amalit app key scope grant <key-id> host:operate --host-id <host-id>
 3. Write host.yaml (minimal; the full shape is at the bottom of this page):
 
    app: hrn:app:<root>:<slug>
@@ -366,9 +366,9 @@ QUICKSTART — with a key of your own, the smallest working setup is four steps:
    orca_launch:
      orca_bin: /usr/bin/orca
 
-4. Try one poll: hadron team host run --config host.yaml --once — then drop
+4. Try one poll: amalit team host run --config host.yaml --once — then drop
    --once to keep the host running. Each step prints its own errors; the
-   key grant is checked by ` + "`hadron team host status --config host.yaml`" + `.
+   key grant is checked by ` + "`amalit team host status --config host.yaml`" + `.
 
 Events print one per line, for example
   09:12:01 collected worktree.create 01H…
@@ -425,7 +425,7 @@ reports every outcome. One poller per host or container.
                    proof
                    MODEL REPORT. Before each launch (a relaunch too) the
                    poller adds a Stop hook running
-                   ` + "`hadron team session sync-model --hook`" + ` to
+                   ` + "`amalit team session sync-model --hook`" + ` to
                    the worktree's .claude/settings.local.json (Claude
                    family) or to hooks.json in the account's (else the
                    worker's) codex_home. It only adds to the file: one it
@@ -693,7 +693,7 @@ A held delivery is not reported to the
 server: it raises no server alarm, and team host
 status shows it as UNREPORTED.
 
-When a delivery is held, or deferred as busy, on a screen that "hadron orca
+When a delivery is held, or deferred as busy, on a screen that "amalit orca
 terminal status" reads as unrecognized, the row it could not match (at most 80
 characters of screen text) is kept in delivery/unrecognized.json beside the
 state file: one entry per worker, the last such episode, still there after the
@@ -712,8 +712,8 @@ oldest message first, so it BLOCKS all later chat delivery to that worker.
 
 --once runs a single poll and waits for what it collected. Events print one
 per line; --json prints each as a JSON object.`,
-		Example: `  hadron team host run --config host.yaml --once
-  hadron team host run --config /etc/hadron/host.yaml`,
+		Example: `  amalit team host run --config host.yaml --once
+  amalit team host run --config /etc/hadron/host.yaml`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("config") {
@@ -1189,8 +1189,8 @@ func newCmdTeamHostStatus(f *cmdutil.Factory) *cobra.Command {
 	var configPath string
 	cmd := &cobra.Command{
 		Use: "status --config <host.yaml>",
-		Example: `  hadron team host status --config /etc/hadron/host.yaml
-  hadron team host status --config host.yaml --json`,
+		Example: `  amalit team host status --config /etc/hadron/host.yaml
+  amalit team host status --config host.yaml --json`,
 		Short: "Check a host configuration and show its registration",
 		Long: `Check a host poller's configuration and key, and show what it would
 register (each worker's family, launch and end argv, and worktrees, created

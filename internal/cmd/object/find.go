@@ -61,8 +61,8 @@ when a page shows 0.
 When the server reports a degraded result, text adds a note on stderr after
 this count; --json instead includes non-empty degraded and encryptedLeftOut
 fields. Older servers without these fields return the prior output.`,
-		Example: `  hadron object find -m hrn:mem:acme.com:market --type competitor --match '{"stage":"series-a"}'
-  hadron object find -m hrn:mem:acme.com:market --type competitor \
+		Example: `  amalit object find -m hrn:mem:acme.com:market --type competitor --match '{"stage":"series-a"}'
+  amalit object find -m hrn:mem:acme.com:market --type competitor \
     --where '{"path":["fundingUsd"],"as":"number","gt":10000000}' \
     --sort '{"fundingUsd":"desc"}' --json`,
 		Args: cobra.NoArgs,

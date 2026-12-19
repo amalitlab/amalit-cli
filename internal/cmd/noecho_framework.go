@@ -15,7 +15,7 @@ import (
 
 // cli#3029 (#2898 policy): the framework's own refusals quote what the operator typed. pflag says
 // `unknown flag: --<typed>` and `invalid argument "<typed>" for "--limit" flag: strconv…: parsing
-// "<typed>"`, cobra says `unknown command "<typed>" for "hadron"`, and a pasted secret lands in any of
+// "<typed>"`, cobra says `unknown command "<typed>" for "amalit"`, and a pasted secret lands in any of
 // them. These are rewritten to name what is wrong without the value; exit 2 is kept.
 
 // flagErrorWithoutValue is the root's FlagErrorFunc (inherited by every command). pflag reports its
@@ -77,7 +77,7 @@ func withoutEchoedCommand(err error) error {
 
 // isLeafCommandPath reports whether path names a command below the root that has no subcommands. A path
 // that does not resolve is false, so its refusal keeps cobra's wording. A command with subcommands is
-// false too: there the stray word may be a mistyped subcommand (`hadron team register lst`).
+// false too: there the stray word may be a mistyped subcommand (`amalit team register lst`).
 //
 // The tree is built here, as jsonRequested builds it: this runs once, on the way out of a refused call.
 func isLeafCommandPath(path string) bool {

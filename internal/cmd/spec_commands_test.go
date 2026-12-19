@@ -2319,7 +2319,7 @@ func TestSpecSupersedeLostCreateNamesTheReconciliation(t *testing.T) {
 	if code := exitCodeFor(err); code != exitcode.Unavailable {
 		t.Fatalf("a lost create must exit %d (Unavailable), got %d: %v", exitcode.Unavailable, code, err)
 	}
-	for _, want := range []string{"may have been created", "the replacement numbered 03", "hadron spec get <replacement>", "do NOT rerun as-is", "hadron spec supersede <citation> --by <replacement>", "no retirement was requested", "still does not exist after a minute"} {
+	for _, want := range []string{"may have been created", "the replacement numbered 03", "amalit spec get <replacement>", "do NOT rerun as-is", "amalit spec supersede <citation> --by <replacement>", "no retirement was requested", "still does not exist after a minute"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("message must contain %q; got %v", want, err)
 		}
@@ -2923,7 +2923,7 @@ func TestSpecLinkNonSpecEndpoint(t *testing.T) {
 	if got := exitCodeFor(err); got != exitcode.Usage {
 		t.Fatalf("a non-spec endpoint should be Usage, got %d", got)
 	}
-	if !strings.Contains(err.Error(), "hadron edge add") {
+	if !strings.Contains(err.Error(), "amalit edge add") {
 		t.Fatalf("spec link non-spec error should suggest edge add, got %q", err)
 	}
 }
@@ -3892,7 +3892,7 @@ func TestSpecEditReaffirmNotRefreshedWhenTheServerLeavesItStale(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"spec", "edit", "msg:010:02", "-m", specMem,
 		"--abstract-still-accurate", "--server", gql.URL})
-	if err := root.Execute(); err == nil || !strings.Contains(err.Error(), "hadron spec lint <citation> -m <memory>") {
+	if err := root.Execute(); err == nil || !strings.Contains(err.Error(), "amalit spec lint <citation> -m <memory>") {
 		t.Errorf("stale-fingerprint recovery must name the edited memory, got %v", err)
 	}
 }
@@ -3904,7 +3904,7 @@ func TestSpecEditReaffirmUnverifiableWithoutAStoredHash(t *testing.T) {
 		t.Errorf("want unverifiable, exit 0; got %s exit %d", raw, code)
 	}
 	_, text, _, _ := runReaffirm(t, editMocksStoring(""))
-	if strings.Contains(text, "verification refreshed") || !strings.Contains(text, "hadron spec lint msg:010:02 -m hrn:mem:micromentor.org:platform-specs") {
+	if strings.Contains(text, "verification refreshed") || !strings.Contains(text, "amalit spec lint msg:010:02 -m hrn:mem:micromentor.org:platform-specs") {
 		t.Errorf("an unverifiable result must name the edited memory without claiming a refresh:\n%s", text)
 	}
 }
@@ -3958,7 +3958,7 @@ func TestSpecEditNullUpdateNodeIsNotASuccess(t *testing.T) {
 		if got := exitCodeFor(err); got != exitcode.Error {
 			t.Errorf("%v: a null updateSpecNode must exit 1, got %d", extra, got)
 		}
-		if err == nil || !strings.Contains(err.Error(), "hadron spec get <citation> -m <memory>") {
+		if err == nil || !strings.Contains(err.Error(), "amalit spec get <citation> -m <memory>") {
 			t.Errorf("%v: recovery must name the edited memory, got %v", extra, err)
 		}
 		if strings.Contains(out.String(), "updated") {

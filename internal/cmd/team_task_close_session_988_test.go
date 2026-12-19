@@ -80,14 +80,14 @@ func TestC988AgenticUsageDocumentsCloseSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(string(data), "\n") {
-		if strings.HasPrefix(line, "hadron team task create ") {
+		if strings.HasPrefix(line, "amalit team task create ") {
 			if !strings.Contains(strings.SplitN(line, " | assign", 2)[0], "[--close-session|--no-close-session]") {
 				t.Error("agentic-usage create synopsis lacks [--close-session|--no-close-session]")
 			}
 			return
 		}
 	}
-	t.Error("agentic-usage has no `hadron team task create` synopsis line")
+	t.Error("agentic-usage has no `amalit team task create` synopsis line")
 }
 
 // The no-ask default is a creation default: assign/reassign with neither flag

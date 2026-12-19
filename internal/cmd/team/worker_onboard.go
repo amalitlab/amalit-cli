@@ -123,7 +123,7 @@ Orca must be reachable before any operation is queued, including on dry-run.
 --repo is the registered queue token, not a local path. The printed human
 remainder asks you to check the worker's pickup and mention delivery, and
 says routing is unverified.`,
-		Example: "  hadron team host list --app acme.com:eng-team      # host id, live, launchable workers\n  hadron team worker onboard --app acme.com:eng-team --name Iris --host orca1 --repo amalitlab/hadron-cli --branch iris/work --label iris --family codex --worktrees-root /home/orca/orca/workspaces --config /home/orca/onboard-config.json\n  # inspect the dry-run, then repeat with --apply --as-person",
+		Example: "  amalit team host list --app acme.com:eng-team      # host id, live, launchable workers\n  amalit team worker onboard --app acme.com:eng-team --name Iris --host orca1 --repo amalitlab/hadron-cli --branch iris/work --label iris --family codex --worktrees-root /home/orca/orca/workspaces --config /home/orca/onboard-config.json\n  # inspect the dry-run, then repeat with --apply --as-person",
 		Args:    cobra.NoArgs,
 		RunE:    func(cmd *cobra.Command, _ []string) error { return runWorkerOnboard(cmd, f, o) },
 	}

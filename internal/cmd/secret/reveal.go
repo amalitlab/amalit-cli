@@ -57,7 +57,7 @@ const uniformNotFoundCode = "SECRET_READ_CLIENT_NOT_FOUND"
 
 const notRevealedHere = "a read client is revealed by the worker it names, in that worker's session; a person reveals on the server's passkey page"
 
-const lostAnswerNote = "the read may have been spent: check `hadron secret client list` before trying again"
+const lostAnswerNote = "the read may have been spent: check `amalit secret client list` before trying again"
 
 // valueText turns the server's value (JSON text) into what a consumer gets: a
 // JSON string becomes its content, any other JSON is passed as its compact text
@@ -265,7 +265,7 @@ func newCmdExec(f *cmdutil.Factory) *cobra.Command {
 		Use:   "exec --client <client-id> --env <NAME> -- <command> [args...]",
 		Short: "Run a command with a read client's secret in its environment",
 		Long: `Reveal a secret through a read client and run a command with the value in one
-environment variable. The value is never an argument and hadron prints nothing of
+environment variable. The value is never an argument and amalit prints nothing of
 its own: the child gets your environment plus NAME=<value>, and its stdin, stdout
 and stderr pass through. SIGINT and SIGTERM are forwarded to the child.
 
@@ -279,25 +279,25 @@ Every check runs before the call, because a successful reveal spends one read: a
 bad --env name (letters, digits and underscores, not starting with a digit), a
 missing command after --, a blank client id, the command not being found, and
 --json (refused: the child owns stdout). The reveal is sent once per process and
-never retried; if its answer is lost the read may be spent, so check 'hadron
+never retried; if its answer is lost the read may be spent, so check 'amalit
 secret client list' before trying again. A JSON string value is passed as its
 content; any other JSON value as its compact text. A value containing a NUL byte
 cannot be placed in an environment variable: the read is spent and nothing is run.
 
-Exit codes. Once the child has started, hadron exits with the CHILD's own status
+Exit codes. Once the child has started, amalit exits with the CHILD's own status
 (128 plus the signal number if a signal killed it), like env, nice and sudo.
-Every hadron refusal happens before the child starts and keeps hadron's codes: 2
+Every amalit refusal happens before the child starts and keeps amalit's codes: 2
 usage, 4 not found, 5 the client is not live now (spent, expired, revoked, not yet
 started, pending, its issuer gone) or its secret was deleted, 8 not permitted. A
 child that exits with one of those numbers looks the same, so a script must tell
 the two apart by whether the child ran (it prints its own output), never by the
 number. If the child cannot start after the read was spent, exit 1 says so.`,
-		Example: `  hadron secret exec --client <client-id> --env API_TOKEN -- ./deploy.sh
-  hadron secret exec --client <client-id> --env TOKEN -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://example.test'`,
+		Example: `  amalit secret exec --client <client-id> --env API_TOKEN -- ./deploy.sh
+  amalit secret exec --client <client-id> --env TOKEN -- sh -c 'curl -H "Authorization: Bearer $TOKEN" https://example.test'`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if f.JSON {
-				return exitcode.Newf(exitcode.Usage, "exec cannot be combined with --json: the command owns stdout, and hadron prints no receipt that could carry the value; nothing was sent")
+				return exitcode.Newf(exitcode.Usage, "exec cannot be combined with --json: the command owns stdout, and amalit prints no receipt that could carry the value; nothing was sent")
 			}
 			clientID, err := requireClient(client)
 			if err != nil {
@@ -308,7 +308,7 @@ number. If the child cannot start after the read was spent, exit 1 says so.`,
 			}
 			dash := cmd.ArgsLenAtDash()
 			if dash < 0 || len(args) == dash {
-				return exitcode.Newf(exitcode.Usage, "name the command to run after --: hadron secret exec --client <id> --env <NAME> -- <command>; nothing was sent")
+				return exitcode.Newf(exitcode.Usage, "name the command to run after --: amalit secret exec --client <id> --env <NAME> -- <command>; nothing was sent")
 			}
 			if dash > 0 {
 				return exitcode.Newf(exitcode.Usage, "unexpected argument before -- (the argument given is not shown): the command to run goes after --; nothing was sent")
@@ -415,7 +415,7 @@ func newCmdReveal(f *cmdutil.Factory) *cobra.Command {
 		Long: `Reveal a secret through a read client and print the value alone on stdout with one
 trailing newline, but only when stdout is a terminal: on a pipe or a file it
 exits 2 before any call (so no read is spent) unless you pass --allow-non-terminal.
-To hand the value to a program, prefer 'hadron secret exec'.
+To hand the value to a program, prefer 'amalit secret exec'.
 
 --out <file> writes the value, exactly and without a newline, to a NEW file at
 mode 0600 opened before the call, and prints nothing. An existing path is exit 2
@@ -429,16 +429,16 @@ it is, so a terminal sees it raw.
 This is a worker session's act, like exec: the read client must name the worker
 whose session is bound here. Unbound it still asks, with a stderr note, and a
 person gets the server's uniform answer (a person reveals on the server's passkey
-page). When the server's answer is the uniform not-found and your own 'hadron
+page). When the server's answer is the uniform not-found and your own 'amalit
 secret client list' carries a revealUrl for this client, the refusal also prints
 that link exactly as the server sent it: text refuses a link with control or format
 characters and says to use --json, which carries it in error.revealUrl. The link is
 never built here and a client without one keeps the sentence alone, as does a server that does not have the field and a client beyond your first 2,000 (the lookup reads at most ten pages). One call, never retried: if its answer is lost the read may be spent, so
-check 'hadron secret client list' before trying again. Exit codes as for exec
+check 'amalit secret client list' before trying again. Exit codes as for exec
 before the child: 2 usage, 4 not found, 5 not live (spent, expired, revoked, not
 yet started, pending, issuer gone) or the secret deleted, 8 not permitted.`,
-		Example: `  hadron secret reveal <client-id>
-  hadron secret reveal <client-id> --out ./token`,
+		Example: `  amalit secret reveal <client-id>
+  amalit secret reveal <client-id> --out ./token`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			clientID, err := requireClient(args[0])
@@ -449,7 +449,7 @@ yet started, pending, issuer gone) or the secret deleted, 8 not permitted.`,
 				return exitcode.Newf(exitcode.Usage, "--out writes the value to a file and prints nothing; it cannot be combined with --json; nothing was sent")
 			}
 			if out == "" && !allowNonTerminal && !f.IOStreams.IsTerminal() {
-				return exitcode.Newf(exitcode.Usage, "stdout is not a terminal, so the value would land in a pipe or file; nothing was sent and no read was spent. Use --out <file>, `hadron secret exec`, or --allow-non-terminal")
+				return exitcode.Newf(exitcode.Usage, "stdout is not a terminal, so the value would land in a pipe or file; nothing was sent and no read was spent. Use --out <file>, `amalit secret exec`, or --allow-non-terminal")
 			}
 			var pending *secretfile.Pending
 			var abs string

@@ -1,4 +1,4 @@
-// Package memory implements `hadron memory ...`.
+// Package memory implements `amalit memory ...`.
 package memory
 
 import (
@@ -113,9 +113,9 @@ Encryption and Apps
   attachments   list the Apps a memory is attached to
   detach        remove an attachment (the memory is unchanged)
   link-user     move an anonymous App memory to a registered user`,
-		Example: `  hadron memory set --org acme.com --name "Project KB"
-  hadron memory set-active hrn:mem:acme.com:project-kb
-  hadron memory list`,
+		Example: `  amalit memory set --org acme.com --name "Project KB"
+  amalit memory set-active hrn:mem:acme.com:project-kb
+  amalit memory list`,
 	}
 	cmd.AddCommand(newCmdLs(f))
 	cmd.AddCommand(newCmdLocSegments(f))

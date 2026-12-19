@@ -26,7 +26,7 @@ The server returns null for user credentials (JWT or user API key); only an
 App key identifies an App. Null is success with {"app":null}, not a lookup of
 an ambient App. Only identity
 metadata is requested, never keys, settings or AI credentials. Text names the
-App or says no App was returned; JSON is {app: metadata|null}.`, Example: `  hadron app whoami --json`, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+App or says no App was returned; JSON is {app: metadata|null}.`, Example: `  amalit app whoami --json`, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := f.GraphQLClient()
 		if err != nil {
 			return err
@@ -89,7 +89,7 @@ no role check of its own. Both commands ask for confirmation (a script passes
 		}
 		var yes bool
 		cmd := &cobra.Command{Use: name + " <agent-ref> [--yes]", Short: name + " asset upload on the Agent's backing App", Long: strings.ToUpper(name[:1]) + name[1:] + ` the file-upload tool (asset:upload) on the Agent's own backing App
-(see "hadron app asset-upload --help" for what that App is, what the tool lets
+(see "amalit app asset-upload --help" for what that App is, what the tool lets
 people do and who may change it).
 It asks for confirmation; a script passes --yes. No App context is used: the
 Agent you name selects the App.
@@ -107,7 +107,7 @@ one you cannot read look the same); exit 1 with a requestId
 of the three as that last kind of error. INTERNAL_SERVER_ERROR (exit 1) is an
 unknown outcome: it can be a concealed refusal or a real server fault, so do not
 assume nothing changed, and this command does not retry. A lost reply is the
-same: run the command again to be sure.`, Example: "  hadron app asset-upload " + name + " hrn:agent:acme.com:bot --yes --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+same: run the command again to be sure.`, Example: "  amalit app asset-upload " + name + " hrn:agent:acme.com:bot --yes --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
 			if ref == "" {
 				return exitcode.Newf(exitcode.Usage, "pass an Agent ID or fully qualified URN")

@@ -43,9 +43,9 @@ The source node is left in place unless you pass --delete-source, which
 hard-removes it after a successful merge. The merge mutates the target (and,
 with EDGES, re-points relationships), so it prompts for confirmation on a
 terminal and requires --yes non-interactively.`,
-		Example: `  hadron node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical --yes
-  hadron node merge findings:dup -m hrn:mem:acme.com:kb --into findings:canonical --field CONTENT --field EDGES --yes
-  hadron node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical --delete-source --yes`,
+		Example: `  amalit node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical --yes
+  amalit node merge findings:dup -m hrn:mem:acme.com:kb --into findings:canonical --field CONTENT --field EDGES --yes
+  amalit node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical --delete-source --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Validate flags before any network/auth so a bad combo is a usage

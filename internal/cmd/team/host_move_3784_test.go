@@ -723,7 +723,7 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 	if !slices.Contains(spec.Env, "HADRON_LAUNCHED_SERVER="+srv.URL) {
 		t.Fatalf("env = %q", spec.Env)
 	}
-	if !strings.Contains(spec.Prompt, "hadron team session start") || !strings.Contains(spec.Prompt, "do not pass --as") {
+	if !strings.Contains(spec.Prompt, "amalit team session start") || !strings.Contains(spec.Prompt, "do not pass --as") {
 		t.Fatalf("prompt = %q", spec.Prompt)
 	}
 	if !strings.Contains(out, `"launched": true`) || !strings.Contains(out, `"receipt": null`) {

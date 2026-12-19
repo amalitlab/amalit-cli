@@ -1,6 +1,6 @@
 package team
 
-// `hadron team worker compile` with no worker argument (cli#1463): compile the
+// `amalit team worker compile` with no worker argument (cli#1463): compile the
 // App's boot prompts in one run. The server decides staleness — the
 // RECOMPILE_AVAILABLE lint on each compiled node (cor:agt:040:13) — and the CLI
 // re-implements none of its include selection. Compile and approve stay
@@ -108,9 +108,9 @@ func approveCommand(ref string, rev int, asWorker bool) string {
 	if asWorker {
 		// cli#1872: a batch that compiled as the bound worker prints the approve
 		// line that goes out the same way.
-		return fmt.Sprintf("hadron node approve %s --revision %d --as-worker", ref, rev)
+		return fmt.Sprintf("amalit node approve %s --revision %d --as-worker", ref, rev)
 	}
-	return fmt.Sprintf("hadron node approve %s --revision %d", ref, rev)
+	return fmt.Sprintf("amalit node approve %s --revision %d", ref, rev)
 }
 
 // workerSend carries --as-worker for one batch: send wraps each compile

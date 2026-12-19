@@ -73,7 +73,7 @@ const rootPath = "(root)"
 
 // LivePaths returns the inventory paths of the command pages that exist in the live
 // cobra command tree built from the CLI's own root (cli#2699): the same set of pages
-// the generator walks with `hadron <path> --help`, spelled the way an inventory row
+// the generator walks with `amalit <path> --help`, spelled the way an inventory row
 // spells them. A page is a command cobra lists (cobra's own IsAvailableCommand: not
 // hidden, not deprecated, runnable or with a listed child), found by its canonical
 // name (an alias is a column of its target's row, never a path); the root is "(root)".
@@ -167,7 +167,7 @@ func evaluatorOrDash(e string) string {
 // commandOf names the command a row path stands for, as a user types it.
 func commandOf(path string) string {
 	if path == rootPath {
-		return "hadron"
+		return "amalit"
 	}
-	return "hadron " + path
+	return "amalit " + path
 }

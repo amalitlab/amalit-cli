@@ -227,7 +227,7 @@ func sourceQuiet(ctx context.Context, m Move, r Receipt, d TargetDeps) error {
 	if err != nil {
 		var none *Error
 		if errors.As(err, &none) {
-			return refuse(Conflict, "no report from the source host saying that no agent runs there arrived in time, so nothing was changed: a source run without --config reports until this run takes over, so check that it still runs, or run it again; with --config the host's health sweep reports, so check that it runs (`hadron team host sweep status`), and run this again")
+			return refuse(Conflict, "no report from the source host saying that no agent runs there arrived in time, so nothing was changed: a source run without --config reports until this run takes over, so check that it still runs, or run it again; with --config the host's health sweep reports, so check that it runs (`amalit team host sweep status`), and run this again")
 		}
 		return err
 	}
@@ -252,7 +252,7 @@ func NextReport(ctx context.Context, host string, read func(context.Context) (*R
 	}
 	for {
 		if err := wait(ctx); err != nil {
-			return Report{}, refuse(Conflict, "no report from the source host saying what runs there arrived in time: check that its health sweep runs (`hadron team host sweep status`) and that its host.yaml still lists the worker")
+			return Report{}, refuse(Conflict, "no report from the source host saying what runs there arrived in time: check that its health sweep runs (`amalit team host sweep status`) and that its host.yaml still lists the worker")
 		}
 		r, err := read(ctx)
 		if err != nil {
@@ -501,7 +501,7 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	// A version 1 receipt comes from a source run that unassigned its host, which
 	// can then report no more: waiting for it would only time out.
 	if !r.SourceAssigned {
-		return none, refuse(Conflict, "the receipt was written by an older hadron, whose source run removed the source's assignment, so the source host can no longer show that no agent runs there"+d.OldReceiptAdvice())
+		return none, refuse(Conflict, "the receipt was written by an older amalit, whose source run removed the source's assignment, so the source host can no longer show that no agent runs there"+d.OldReceiptAdvice())
 	}
 	n, err := d.Census(ctx, dir)
 	if err != nil {

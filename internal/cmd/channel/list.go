@@ -36,8 +36,8 @@ The Channel can be readable while its host memory metadata is not. In that
 case the memory cell says "not readable"; --json keeps memoryUrn and memoryName
 present as null, and memoryId remains the Channel's own scalar. This is a
 successful Channel result, with no extra memory lookup.`,
-		Example: `  hadron channel list
-  hadron channel list --memory hrn:mem:acme.com:team-shared`,
+		Example: `  amalit channel list
+  amalit channel list --memory hrn:mem:acme.com:team-shared`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Local flag handling before the client, which needs credentials.

@@ -74,10 +74,10 @@ READER-level one admits "read", a CONTRIBUTOR-level one "read-write".
 
 Without --role the server picks the default role. Prints "✓ attached <memory> on
 agent <name> (<urn>)"; --json is the Agent as the server returned it. Attaching
-does not copy or move the Memory. To change the role later use "hadron agent
-memory set-role"; to detach it, "hadron agent memory rm".`,
-		Example: `  hadron agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read
-  hadron agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write`,
+does not copy or move the Memory. To change the role later use "amalit agent
+memory set-role"; to detach it, "amalit agent memory rm".`,
+		Example: `  amalit agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read
+  amalit agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef, memoryRef, err := memoryArgs(args)
@@ -114,11 +114,11 @@ func newCmdAgentMemorySetRole(f *cmdutil.Factory) *cobra.Command {
 		Short: "Change an attached Memory's role on an Agent",
 		Long: `Change the role of a Memory that is already attached to an Agent: "read" (the
 Agent may read it) or "read-write" (it may also write). The same gates apply as
-on "hadron agent memory add": management access to the Agent and, for a Memory
+on "amalit agent memory add": management access to the Agent and, for a Memory
 from another organization, a live subscription whose level admits the role
 (READER admits "read", CONTRIBUTOR "read-write"). Prints "✓ set role of <memory>
 on agent <name> (<urn>)"; --json is the Agent as the server returned it.`,
-		Example: `  hadron agent memory set-role hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write`,
+		Example: `  amalit agent memory set-role hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef, memoryRef, err := memoryArgs(args)
@@ -153,7 +153,7 @@ func newCmdAgentMemoryRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <agent> <memory>",
 		Aliases: []string{"remove"},
 		Short:   "Detach a Memory from an Agent",
-		Example: `  hadron agent memory rm hrn:agent:acme.com:bot hrn:mem:acme.com:notes --yes`,
+		Example: `  amalit agent memory rm hrn:agent:acme.com:bot hrn:mem:acme.com:notes --yes`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef, memoryRef, err := memoryArgs(args)

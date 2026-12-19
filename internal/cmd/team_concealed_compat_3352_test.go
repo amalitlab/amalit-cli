@@ -40,7 +40,7 @@ func TestResumeConcealedCoercionIsAVersionSkewRefusal3352(t *testing.T) {
 	if err == nil || exitCodeFor(err) != exitcode.Usage {
 		t.Fatalf("err = %v (exit %d), want a usage-class version-skew refusal", err, exitCodeFor(err))
 	}
-	for _, w := range []string{"hadron ", "older or newer", "upgrade", "--as", "No claim was consumed", "not retried"} {
+	for _, w := range []string{"amalit ", "older or newer", "upgrade", "--as", "No claim was consumed", "not retried"} {
 		if !strings.Contains(err.Error(), w) {
 			t.Errorf("the refusal must say %q: %v", w, err)
 		}

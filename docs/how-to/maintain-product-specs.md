@@ -1,6 +1,6 @@
 # How to maintain product specs
 
-`hadron spec` runs a Hadron memory like a legal code: a spec's `loc` **is** its
+`amalit spec` runs a Hadron memory like a legal code: a spec's `loc` **is** its
 citation. To replace a spec you `supersede` it (see
 [Building a new corpus](#building-a-new-corpus) for numbering that is still
 taking shape), and `lint` checks a spec's structure (not its content sections, which depend on
@@ -63,7 +63,7 @@ neither (#709). To replace a spec you `supersede` it.
 ### See what a memory holds
 
 ```sh
-hadron spec describe -m hrn:mem:hadronmemory.com:specs
+amalit spec describe -m hrn:mem:hadronmemory.com:specs
 ```
 
 `describe` is a neutral inventory. It reports:
@@ -119,7 +119,7 @@ writing.
 ```sh
 M=hrn:mem:hadronmemory.com:platform-specs
 
-hadron spec new -m $M cli:cha:010:01 --new-path --title "backpressure"
+amalit spec new -m $M cli:cha:010:01 --new-path --title "backpressure"
 ```
 
 From an empty corpus that one call mints `cli`, `cli:gen`, `cli:cha`,
@@ -135,17 +135,17 @@ each ancestor is titled from its own citation segment — `cli:cha` is titled
 judge how descriptive a name is, so nothing will remind you:
 
 ```sh
-hadron node update cli:cha -m $M --name "cli:cha — chat command group"
+amalit node update cli:cha -m $M --name "cli:cha — chat command group"
 ```
 
 Building tier by tier is still there for when you want to title and populate
 each level as you go. Each level must exist before its children:
 
 ```sh
-hadron spec new -m $M --new-product --product cli --title "Hadron CLI"
-hadron spec new -m $M --product cli --new-module --module cha --title "chat command group"
-hadron spec new -m $M --product cli --module cha --new-feature --title "streaming"
-hadron spec new -m $M --product cli --module cha --feature 010 --title "backpressure"
+amalit spec new -m $M --new-product --product cli --title "Hadron CLI"
+amalit spec new -m $M --product cli --new-module --module cha --title "chat command group"
+amalit spec new -m $M --product cli --module cha --new-feature --title "streaming"
+amalit spec new -m $M --product cli --module cha --feature 010 --title "backpressure"
 ```
 
 Each of the first three calls also scaffolds its tier's contract (`cli:gen`,
@@ -169,15 +169,15 @@ number instead of repairing the first. Inspect what actually landed, then create
 only what is missing, e.g. a contract the root is still waiting for:
 
 ```sh
-hadron spec list -m $M --prefix cli:cha            # what actually exists
-hadron spec new -m $M --product cli --module cha --contract --title "chat command group"
+amalit spec list -m $M --prefix cli:cha            # what actually exists
+amalit spec new -m $M --product cli --module cha --contract --title "chat command group"
 ```
 
 A flat corpus is identical without the `--product` flag (and `--new-module`
 creates a top-level module):
 
 ```sh
-hadron spec new -m hrn:mem:micromentor.org:platform-specs --module msg --feature 010 --title "W4 — 7d check-in"
+amalit spec new -m hrn:mem:micromentor.org:platform-specs --module msg --feature 010 --title "W4 — 7d check-in"
 ```
 
 ## The legacy rule scaffold
@@ -241,16 +241,16 @@ stays visible:
 ## Navigating and validating
 
 ```sh
-hadron spec use $M                                # save the default spec memory in your user config
-hadron spec list   -m $M --prefix cli            # one product (or cli:cha for one module)
-hadron spec list   -m $M --prefix cli:cha:010    # one feature and its rules/flows
-hadron spec get  cli:cha:010:01 -m $M          # one spec + lint summary
-hadron spec find "backpressure" -m $M          # semantic search, filtered to specs
-hadron spec grep h-read-node -m $M             # body+abstract search, citation:line: text (exhaustive)
-hadron spec lint --product cli -m $M           # lint one product
-hadron spec lint --all -m $M --strict          # lint the whole corpus, warnings = errors
-hadron spec lint --all -m $M --unwired         # also list missing planned edges, with the command that adds each
-hadron spec register -m $M                      # derived number ledger (next-free at each tier)
+amalit spec use $M                                # save the default spec memory in your user config
+amalit spec list   -m $M --prefix cli            # one product (or cli:cha for one module)
+amalit spec list   -m $M --prefix cli:cha:010    # one feature and its rules/flows
+amalit spec get  cli:cha:010:01 -m $M          # one spec + lint summary
+amalit spec find "backpressure" -m $M          # semantic search, filtered to specs
+amalit spec grep h-read-node -m $M             # body+abstract search, citation:line: text (exhaustive)
+amalit spec lint --product cli -m $M           # lint one product
+amalit spec lint --all -m $M --strict          # lint the whole corpus, warnings = errors
+amalit spec lint --all -m $M --unwired         # also list missing planned edges, with the command that adds each
+amalit spec register -m $M                      # derived number ledger (next-free at each tier)
 ```
 
 `find` ranks by relevance over name/loc/description/tags; `grep` is the
@@ -268,7 +268,7 @@ memory may mix loc shapes: the legacy tier checks (parent-exists, toc-edge,
 inheritance-edge, index-incomplete) and the one-arity rule (`mixed-arity`) are
 removed. Names may be human-readable or citation-prefixed; lint accepts both.
 
-Use `hadron spec use $M` when you are repeatedly maintaining the same corpus.
+Use `amalit spec use $M` when you are repeatedly maintaining the same corpus.
 It writes `spec_memory` to your user config (for example,
 `~/.config/hadron/config.toml`), so it applies across checkouts; pass `-m` when
 one repository or one call should target a different corpus.
@@ -279,8 +279,8 @@ Specs in different memories share citations and names — `msg:010:02` exists in
 as many corpora as have a messaging module — so an *unscoped* `list`/`find`
 returns rows that look identical. Two things keep that straight:
 
-- **Scope the session.** `export HADRON_SPEC_MEMORY=$M` scopes every `hadron
-  spec` call in that shell (and any agent it launches). Prefer it over `hadron
+- **Scope the session.** `export HADRON_SPEC_MEMORY=$M` scopes every `amalit
+  spec` call in that shell (and any agent it launches). Prefer it over `amalit
   spec use` when you work on more than one corpus: `use` writes the
   machine-global user config, so two concurrent sessions would fight over it.
   Whenever a default answers, the command notes which one on stderr.
@@ -296,13 +296,13 @@ To rename a token across the whole corpus (e.g. stale tool shorthand), use
 
 ```sh
 # Preview: which specs, how many matches (nothing written)
-hadron spec replace h-read-node hadron_get_node -m $M --dry-run
+amalit spec replace h-read-node hadron_get_node -m $M --dry-run
 
 # Apply across one module (whole-token only), then it re-lints the changed specs
-hadron spec replace h-read-node hadron_get_node -m $M --prefix cor:api --yes
+amalit spec replace h-read-node hadron_get_node -m $M --prefix cor:api --yes
 
 # Regex with a backreference; --word-boundary=false for a raw substring replace
-hadron spec replace 'h-chat-(\w+)' 'hadron_chatbot_$1' -m $M --regex --yes
+amalit spec replace 'h-chat-(\w+)' 'hadron_chatbot_$1' -m $M --regex --yes
 ```
 
 It rewrites **body + abstract** by default (`--field` narrows), is gated like
@@ -330,10 +330,10 @@ re-fingerprints it against the new body.
 
 ```sh
 # a body edit where the abstract survives it
-hadron spec edit cor:agt:020 -m $M --content-file body.md --abstract-still-accurate
+amalit spec edit cor:agt:020 -m $M --content-file body.md --abstract-still-accurate
 
 # settle a marker an earlier edit left behind (nothing else changes)
-hadron spec edit cor:agt:020 -m $M --abstract-still-accurate
+amalit spec edit cor:agt:020 -m $M --abstract-still-accurate
 ```
 
 It is an assertion, not a formality — the marker is a prompt to check, and the
@@ -348,8 +348,8 @@ Use `edit` for ordinary body or abstract changes that do not change the durable
 meaning of the citation:
 
 ```sh
-hadron spec edit cli:cha:010:01 -m $M
-hadron spec edit cli:cha:010:01 -m $M --content-file /tmp/rule.md --abstract-file /tmp/abstract.md --dry-run
+amalit spec edit cli:cha:010:01 -m $M
+amalit spec edit cli:cha:010:01 -m $M --content-file /tmp/rule.md --abstract-file /tmp/abstract.md --dry-run
 ```
 
 The interactive form opens both abstract and body in `$EDITOR`; non-interactive
@@ -373,7 +373,7 @@ approval status the server reports, and `--dry-run` shows the name change as a
 diff first.
 
 ```sh
-hadron spec edit cor:dmo:110:03 -m $M --title "Writers may comment" --dry-run
+amalit spec edit cor:dmo:110:03 -m $M --title "Writers may comment" --dry-run
 ```
 
 Use `extract` when part of a fat rule deserves its own citation. Pipe or pass
@@ -381,7 +381,7 @@ the moved chunk as the new body; `--strip-source` trims it from the old body onl
 when it matches verbatim.
 
 ```sh
-hadron spec extract cli:cha:010:01 -m $M \
+amalit spec extract cli:cha:010:01 -m $M \
   --to-feature 010 --title "backpressure timeout" \
   --content-file /tmp/extracted.md --strip-source --dry-run
 ```
@@ -398,8 +398,8 @@ field-to-entity wording. Rerunning it is safe: when the same edge (same target,
 same label) already exists it reports `already linked` and writes nothing.
 
 ```sh
-hadron spec link cli:cha:010:04 cli:cha:010:01 -m $M --dry-run
-hadron spec link cli:cha:010:04 cli:cha:010:01 -m $M --label "documents retry timing"
+amalit spec link cli:cha:010:04 cli:cha:010:01 -m $M --dry-run
+amalit spec link cli:cha:010:04 cli:cha:010:01 -m $M --label "documents retry timing"
 ```
 
 ## Checking a URN you wrote into a spec
@@ -435,7 +435,7 @@ before deciding which of the two is wrong.
 
 Three traps, all of them load-bearing:
 
-- **The probe needs the MCP surface, not the CLI.** `hadron node get` renders
+- **The probe needs the MCP surface, not the CLI.** `amalit node get` renders
   its own not-found message, and GraphQL `resolveUrn` / `node(ref:)` return a
   bare `null` — neither reports the memory that was attempted. Only
   `hadron_get_node` surfaces it (hadron-server `src/mcp/server.ts`, which
@@ -458,14 +458,14 @@ retire the old one (it keeps its number, gains a `superseded` tag and a
 `superseded-by` edge):
 
 ```sh
-hadron spec supersede cli:cha:010:01 -m $M --title "backpressure v2" --yes
+amalit spec supersede cli:cha:010:01 -m $M --title "backpressure v2" --yes
 ```
 
 For a successor that already exists, including one in another module or
 product in the same memory, use `--by` instead of creating a new citation:
 
 ```sh
-hadron spec supersede app:sch:020 -m "$M" --by srv:sch:030 --yes
+amalit spec supersede app:sch:020 -m "$M" --by srv:sch:030 --yes
 ```
 
 That mode creates no node. It takes any citation in the same memory (across
@@ -495,8 +495,8 @@ table-of-contents and inheritance edges, and then the retirement is requested. T
 two are not one transaction. If the retirement is refused or gets no answer, the
 new spec **stays**: the command names it and reports what a re-read currently
 shows, and it does not delete it, retry or create another. Once the cause is
-fixed, retire to it with `hadron spec supersede <old> -m $M --by <new>`. After an
-unanswered request, check `hadron spec get <old> -m $M` first.
+fixed, retire to it with `amalit spec supersede <old> -m $M --by <new>`. After an
+unanswered request, check `amalit spec get <old> -m $M` first.
 
 A spec that is linked to a successor but not retired (left by an earlier release's
 multi-request supersede) cannot be finished by the CLI: the server refuses it, and
@@ -509,13 +509,13 @@ forward references (hadron-server#1447). `memory set --draft-corpus` is
 accepted but ignored.
 
 ```sh
-hadron memory set --org acme.com --name "Product specs"
-hadron spec reserve pas:010:04 -m $M            # a placeholder others can link to
-hadron spec describe -m $M                      # counts and placeholder citations
-hadron spec backlinks pas:010:04 -m $M          # what refers to it
-hadron spec renumber pas:010:04 pas:010:02 -m $M --dry-run
-hadron spec unresolved -m $M                    # references with no written spec
-hadron spec replace old new -m $M --dry-run     # preview a bulk rewrite
+amalit memory set --org acme.com --name "Product specs"
+amalit spec reserve pas:010:04 -m $M            # a placeholder others can link to
+amalit spec describe -m $M                      # counts and placeholder citations
+amalit spec backlinks pas:010:04 -m $M          # what refers to it
+amalit spec renumber pas:010:04 pas:010:02 -m $M --dry-run
+amalit spec unresolved -m $M                    # references with no written spec
+amalit spec replace old new -m $M --dry-run     # preview a bulk rewrite
 ```
 
 A renumber rewrites every node URN that names the moved specs, including
@@ -532,7 +532,7 @@ creates a **second population of citations, outside the graph**, and
 documents a contract that was deliberately replaced.
 
 ```sh
-hadron spec citations -m $M --src src/
+amalit spec citations -m $M --src src/
 ```
 
 ```
@@ -557,10 +557,10 @@ src/lib/probe.ts:1      cor:api:999:01  error     unresolved   does not resolve 
   measured against embedding similarity it separates the stale cohort from the
   clean one at Cohen's d = 0.01 at the rule tier, while the same metric detects a
   genuinely mismatched abstract at d = 3.29
-  ([#352](https://github.com/hadron-memory/hadron-cli/issues/352)). Off by
+  ([#352](https://github.com/amalitlab/hadron-cli/issues/352)). Off by
   default, since two thirds of a live corpus trips it and it is a property of the
   **spec** rather than of the pointer. For the corpus-wide view use
-  `hadron memory validate <memory> --check stale-abstract`.
+  `amalit memory validate <memory> --check stale-abstract`.
 
 ### Two populations — the second is the expensive one
 
@@ -578,7 +578,7 @@ examples from one client/server pair:
 
 Neither carried a citation, so no linter would have caught either. That half is
 a review-time rule — *treat any claim about another component as a citation that
-must resolve* — and belongs in a review checklist (`hadron coding review create`),
+must resolve* — and belongs in a review checklist (`amalit coding review create`),
 not in a scanner.
 
 ## Notes
@@ -586,7 +586,7 @@ not in a scanner.
 - A memory's data may still carry `spec.scheme` from the retired
   `describe --declare`. It is left in place (no sweep), shown by `describe` as
   retired, and read by nothing (#709).
-- `hadron spec import spec-kit|code` is reserved for future import workflows and
+- `amalit spec import spec-kit|code` is reserved for future import workflows and
   currently exits with a not-implemented usage error; new, edit, extract,
   link, and supersede are the supported write paths today.
 

@@ -79,7 +79,7 @@ segments, the deepest loc, and how many sit in the legacy numbering (which
 
 A spec is governed by a "spec" / "spec.*" role. Tag-only nodes stay visible
 as not governed and do not count as specs. JSON reports notGoverned and
-notGovernedNodes separately. Repair with hadron node update
+notGovernedNodes separately. Repair with amalit node update
 <node-urn> --role spec.
 
 Reserved placeholder citations are listed separately from the total spec
@@ -89,8 +89,8 @@ Nothing is classified: a spec is valid at any loc, at any depth, and no
 tier is assigned to a depth. A memory no longer has a flat or product-rooted
 "scheme"; one still stored in the memory's data by the retired --declare is
 shown as retired and ignored.`,
-		Example: `  hadron spec describe -m hrn:mem:hadronmemory.com:specs
-  hadron spec describe -m hrn:mem:micromentor.org:specs --json`,
+		Example: `  amalit spec describe -m hrn:mem:hadronmemory.com:specs
+  amalit spec describe -m hrn:mem:micromentor.org:specs --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// #709: retired, and refused BEFORE any request, so an old
@@ -181,7 +181,7 @@ shown as retired and ignored.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	// Kept only so an old invocation is refused with an explanation rather
 	// than "unknown flag" (#709). Hidden: it only refuses.
 	cmd.Flags().StringVar(&declare, "declare", "", "retired (#709): refused, writes nothing")
@@ -240,7 +240,7 @@ func renderDescribe(w io.Writer, d describeDTO) error {
 	}
 	fmt.Fprintf(w, "Spec corpus — %s\n", d.Memory)
 	if d.Specs == 0 {
-		fmt.Fprintln(w, "  no specs yet — create one with `hadron spec new <loc> --title <title>`")
+		fmt.Fprintln(w, "  no specs yet — create one with `amalit spec new <loc> --title <title>`")
 	} else {
 		fmt.Fprintf(w, "  specs:     %d  (deepest loc: %d segments)\n", d.Specs, d.MaxDepth)
 		fmt.Fprintf(w, "  roots:     %s\n", strings.Join(d.Roots, ", "))

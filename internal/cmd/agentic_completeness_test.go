@@ -12,7 +12,7 @@ import (
 
 // TestAgenticUsageDocumentsEveryCommand keeps the embedded agentic-usage.md — the
 // authoritative command contract — from drifting behind the command tree: every
-// leaf command must appear on its group's `hadron <group>` surface line, in the
+// leaf command must appear on its group's `amalit <group>` surface line, in the
 // part before the line's first `#` (cli#3302, which tightened the match; the
 // exact class of gap that let `spec use` ship undocumented). Add a command,
 // document it here, or the build fails.
@@ -25,7 +25,7 @@ import (
 func TestAgenticUsageDocumentsEveryCommand(t *testing.T) {
 	doc := agentic.Doc()
 
-	// Groups intentionally covered in prose rather than a `hadron <group>` line.
+	// Groups intentionally covered in prose rather than a `amalit <group>` line.
 	// Empty since cli#3290: every group is on a surface line. A future entry is
 	// legitimate only with a dedicated `## <group>` section — hasProseSection
 	// enforces that; the old bare-word check passed vacuously for `access`,
@@ -37,10 +37,10 @@ func TestAgenticUsageDocumentsEveryCommand(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 
-	// Index the surface lines by their group (first word after "hadron ").
+	// Index the surface lines by their group (first word after "amalit ").
 	groupLine := map[string]string{}
 	for _, ln := range strings.Split(doc, "\n") {
-		if rest, ok := strings.CutPrefix(strings.TrimSpace(ln), "hadron "); ok {
+		if rest, ok := strings.CutPrefix(strings.TrimSpace(ln), "amalit "); ok {
 			if fields := strings.Fields(rest); len(fields) > 0 {
 				groupLine[fields[0]] += " " + surfacePart(ln)
 			}
@@ -84,7 +84,7 @@ func TestAgenticUsageDocumentsEveryCommand(t *testing.T) {
 		}
 		line, ok := groupLine[lf.group]
 		if !ok {
-			t.Errorf("command group %q has no `hadron %s …` surface line in agentic-usage.md", lf.group, lf.group)
+			t.Errorf("command group %q has no `amalit %s …` surface line in agentic-usage.md", lf.group, lf.group)
 			continue
 		}
 		documented := false
@@ -95,7 +95,7 @@ func TestAgenticUsageDocumentsEveryCommand(t *testing.T) {
 			}
 		}
 		if !documented {
-			t.Errorf("`hadron %s %s` is not on the %q surface line in agentic-usage.md — add it (or update the doc)", lf.group, lf.names[0], lf.group)
+			t.Errorf("`amalit %s %s` is not on the %q surface line in agentic-usage.md — add it (or update the doc)", lf.group, lf.names[0], lf.group)
 		}
 	}
 }
@@ -124,7 +124,7 @@ func wordRE(w string) *regexp.Regexp {
 // is documented in prose instead of on a surface line, so the doc must have an
 // actual section for it: the bare group word appearing in ordinary prose is
 // NOT documentation. The looser strings.Contains check passed vacuously for
-// `access` — the word showed up in unrelated sentences while `hadron access
+// `access` — the word showed up in unrelated sentences while `amalit access
 // check` shipped with no surface line and no section at all (cli#3290).
 //
 // The heading match is case-insensitive because the doc's headings are
@@ -173,7 +173,7 @@ func TestProseGroupSectionRequiresHeading(t *testing.T) {
 	}
 	// A "# …" line inside the command-surface fence is prose about a surface
 	// line, not a section heading (the hiding place this guard closes).
-	fenced := "```\nhadron access check <user> <resource>\n# access is read-only\n```\n\n## Real headings elsewhere\n"
+	fenced := "```\namalit access check <user> <resource>\n# access is read-only\n```\n\n## Real headings elsewhere\n"
 	if hasProseSection(fenced, "access") {
 		t.Errorf("a fence-interior # comment satisfied the prose-group check — only a heading outside a code fence is a section")
 	}
@@ -344,11 +344,11 @@ func TestTeamSessionVocabularyIsQualified(t *testing.T) {
 // no embedded surface line happens to carry a comment.
 func TestSurfacePart3302(t *testing.T) {
 	for name, c := range map[string]struct{ line, want string }{
-		"no hash":                {"hadron access check <user> <resource>", "hadron access check <user> <resource>"},
-		"trailing comment":       {"hadron access check <user>   # who may check", "hadron access check <user>   "},
-		"verb only in a comment": {"hadron memory list   # share create", "hadron memory list   "},
-		"inline issue ref":       {"hadron memory list | get <id> (cli#1014: notes) | set <id>", "hadron memory list | get <id> (cli"},
-		"first hash wins":        {"hadron a b # one # two", "hadron a b "},
+		"no hash":                {"amalit access check <user> <resource>", "amalit access check <user> <resource>"},
+		"trailing comment":       {"amalit access check <user>   # who may check", "amalit access check <user>   "},
+		"verb only in a comment": {"amalit memory list   # share create", "amalit memory list   "},
+		"inline issue ref":       {"amalit memory list | get <id> (cli#1014: notes) | set <id>", "amalit memory list | get <id> (cli"},
+		"first hash wins":        {"amalit a b # one # two", "amalit a b "},
 	} {
 		if got := surfacePart(c.line); got != c.want {
 			t.Errorf("%s: surfacePart(%q) = %q, want %q", name, c.line, got, c.want)
@@ -356,10 +356,10 @@ func TestSurfacePart3302(t *testing.T) {
 	}
 	// The motivating regression, end to end: a leaf named only in the comment
 	// is not on the surface part.
-	if !wordRE("chek").MatchString(surfacePart("hadron access chek <u>")) {
+	if !wordRE("chek").MatchString(surfacePart("amalit access chek <u>")) {
 		t.Error("the typo is on the surface part, so it matches itself")
 	}
-	if wordRE("check").MatchString(surfacePart("hadron access chek <u>   # who may check")) {
+	if wordRE("check").MatchString(surfacePart("amalit access chek <u>   # who may check")) {
 		t.Error("a leaf named only in the trailing comment must not count as documented")
 	}
 }

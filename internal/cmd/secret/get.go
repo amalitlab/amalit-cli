@@ -22,7 +22,7 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Long: `Show one secret: name, kind, owner, metadata and the created/updated fields.
 The value is never returned or printed; there is no way to read it back.
 
-Name it by the id from hadron secret list, or by URN:
+Name it by the id from amalit secret list, or by URN:
 hrn:secret:<org or user handle>:<name> (an App secret by its id).
 
 You can read your own user secrets and the secrets of an org you belong to.
@@ -36,9 +36,9 @@ secrets), protected and deleteAfterUse.
 delete after use (deleteAfterUse) is the option that lets a read client's
 auto-delete mark delete a protected secret; the server reports false for org and
 user secrets. A server without the option shows "-" (null in --json). Change it
-with hadron secret update --delete-after-use.`,
-		Example: `  hadron secret get hrn:secret:alice:github-token
-  hadron secret get 01a18cf643247d0fa261f320ec74d878 --json`,
+with amalit secret update --delete-after-use.`,
+		Example: `  amalit secret get hrn:secret:alice:github-token
+  amalit secret get 01a18cf643247d0fa261f320ec74d878 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

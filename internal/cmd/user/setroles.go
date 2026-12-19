@@ -49,8 +49,8 @@ replacement is visible before you confirm it.
 
 Platform roles (owner, admin, contributor, reader, billing) are global standing
 on the Hadron platform, NOT membership in an organization or a memory. To change what
-someone can do inside one org or memory, use ` + "`hadron org member set-role`" + ` or
-` + "`hadron memory member set-role`" + ` instead.
+someone can do inside one org or memory, use ` + "`amalit org member set-role`" + ` or
+` + "`amalit memory member set-role`" + ` instead.
 
 billing is for a payment service's user: it may write credit grants and
 adjustments and nothing else. It is held alone; the server refuses it together
@@ -61,9 +61,9 @@ Requires the platform ADMIN role; every other caller is refused by the server.
 <userRef> accepts a user id, an email, a bare or @-prefixed handle, or an
 hrn:user:<handle> URN. It is resolved to an id before the update, because
 updateUserRoles takes a raw id and does no ref resolution of its own.`,
-		Example: `  hadron user set-roles @jane --role admin --yes
-  hadron user set-roles @bob --role contributor --role reader --json --yes
-  hadron user set-roles jane@acme.com --role reader --yes   # demote: drops every other role`,
+		Example: `  amalit user set-roles @jane --role admin --yes
+  amalit user set-roles @bob --role contributor --role reader --json --yes
+  amalit user set-roles jane@acme.com --role reader --yes   # demote: drops every other role`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])

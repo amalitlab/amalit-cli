@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task clone` (hadron-cli#1565, server#2646 cloneAgentTask,
+// `amalit team task clone` (hadron-cli#1565, server#2646 cloneAgentTask,
 // cor:agt:050:02 "What a clone does"): make a NEW task from an existing one, in
 // its App, linked to it. The CLI composes nothing: it sends only the overrides
 // a flag names and prints the task the server returns.
@@ -111,16 +111,16 @@ document as schema skew (exit 2). Success prints the new task's handle, id and
 status; --json returns the task with its warnings list, as
 ` + "`task create`" + ` does.`,
 		Example: `  # a plain copy
-  hadron team task clone AT0.12
+  amalit team task clone AT0.12
 
   # copy it as a backlog item for another worker, with a new title
-  hadron team task clone AT0.12 --status backlog --assignee worker:Iris --title "Retest the export fix, round 2"
+  amalit team task clone AT0.12 --status backlog --assignee worker:Iris --title "Retest the export fix, round 2"
 
   # lift a child out of its parent as a root task
-  hadron team task clone AT1.4 --no-parent
+  amalit team task clone AT1.4 --no-parent
 
   # copy it with new tags and a different owner, dropping the copied references
-  hadron team task clone AT0.12 --tag retest --tag export --owner worker:Iris --clear-refs`,
+  amalit team task clone AT0.12 --tag retest --tag export --owner worker:Iris --clear-refs`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			flags := cmd.Flags()

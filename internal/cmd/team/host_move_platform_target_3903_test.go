@@ -243,7 +243,7 @@ func TestHostMoveToAPlatformRunTarget3903(t *testing.T) {
 			if !slices.Contains(spec.Argv, "/opt/acct/claude") || !strings.Contains(strings.Join(spec.Argv, " "), "--model opus") {
 				t.Fatalf("the launch is not the assignment's profile: %q", spec.Argv)
 			}
-			if !strings.Contains(spec.Prompt, "hadron team session start") || !strings.Contains(spec.Prompt, "do not pass --as") || slices.Contains(spec.Argv, "--as") {
+			if !strings.Contains(spec.Prompt, "amalit team session start") || !strings.Contains(spec.Prompt, "do not pass --as") || slices.Contains(spec.Argv, "--as") {
 				t.Fatalf("the agent must resume the open session, never bind with --as: %+v", spec)
 			}
 			var dto map[string]any

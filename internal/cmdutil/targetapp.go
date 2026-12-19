@@ -31,7 +31,7 @@ func TargetApp(cmd *cobra.Command, f *Factory) (app, source string, err error) {
 		return "", "", err
 	}
 	if app == "" {
-		return "", "", exitcode.Newf(exitcode.Usage, "an App is required: pass --app <ref> or select one with `hadron app use`")
+		return "", "", exitcode.Newf(exitcode.Usage, "an App is required: pass --app <ref> or select one with `amalit app use`")
 	}
 	if explicit {
 		return app, "from --app", nil

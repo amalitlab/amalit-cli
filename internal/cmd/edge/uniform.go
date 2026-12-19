@@ -101,8 +101,8 @@ the CREATED BY and UPDATED BY rows only when there is a handle or URN to show.
 
 data (--json) is the edge's own data object (for example the cross-memory
 route marker {"crossMemory": true}), verbatim, or null when the edge has none.`,
-		Example: `  hadron edge get hrn:edge:acme.com:kb:findings:flaky-ci:routes-to:start-here
-  hadron edge get <edge-id> --json`,
+		Example: `  amalit edge get hrn:edge:acme.com:kb:findings:flaky-ci:routes-to:start-here
+  amalit edge get <edge-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])

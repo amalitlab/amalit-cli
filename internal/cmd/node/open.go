@@ -40,8 +40,8 @@ Missing or unreadable nodes share exit 4. A missing/null or invalid canonical
 URL exits 1: the server answered, so retrying blindly will not fix it. No
 fallback is constructed. This query selects only id, urn and portalUrl; the
 server still records a node read and may decrypt internally.`,
-		Example: `  hadron node open findings:flaky-ci -m hrn:mem:acme.com:kb
-  hadron node open hrn:node:acme.com:kb:findings:flaky-ci --print`,
+		Example: `  amalit node open findings:flaky-ci -m hrn:mem:acme.com:kb
+  amalit node open hrn:node:acme.com:kb:findings:flaky-ci --print`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("memory") && strings.TrimSpace(memory) == "" {

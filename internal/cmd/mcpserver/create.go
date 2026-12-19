@@ -33,8 +33,8 @@ restricts the exposed tools; omit for every tool the server advertises.
 
 Registration grants nothing on its own — a run must still be allowed
 'tool.mcp__<slug>__<tool>' by the policy chain.`,
-		Example: `  hadron mcp-server create --org acme.com --slug weather --name "Weather" --url https://mcp.example.com/weather
-  hadron mcp-server create --org acme.com --slug gh --name GitHub --url https://mcp.example.com/gh \
+		Example: `  amalit mcp-server create --org acme.com --slug weather --name "Weather" --url https://mcp.example.com/weather
+  amalit mcp-server create --org acme.com --slug gh --name GitHub --url https://mcp.example.com/gh \
     --header 'Authorization: Bearer sk-...' --allow search_issues --allow get_pr`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

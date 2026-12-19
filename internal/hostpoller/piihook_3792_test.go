@@ -16,8 +16,8 @@ import (
 // makes every Codex home ask again, which holds its launches. Do not change them.
 func TestPIIHookCommandTextIsPinned3792(t *testing.T) {
 	for tool, want := range map[string]string{
-		"claude": "hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0",
-		"codex":  "hadron team session record-pii-access --tool codex >/dev/null 2>&1 || exit 0",
+		"claude": "amalit team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0",
+		"codex":  "amalit team session record-pii-access --tool codex >/dev/null 2>&1 || exit 0",
 	} {
 		if h := piiHook(tool); h.command != want || h.event != "PreToolUse" || h.timeout != 10 {
 			t.Errorf("%s hook = %+v", tool, h)

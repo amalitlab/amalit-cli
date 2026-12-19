@@ -51,7 +51,7 @@ func NewCmdSlack(f *cmdutil.Factory) *cobra.Command {
 registration's details, register a workspace and remove one. status and get
 only read; connect and disconnect change the registration (the server
 allows that to an organization admin only). Tokens are never shown, and this CLI never contacts
-Slack itself. This is separate from "hadron email" and "hadron connection",
+Slack itself. This is separate from "amalit email" and "amalit connection",
 which cover email, calendar and Drive accounts.
 
 What the status means:
@@ -62,9 +62,9 @@ What the status means:
   shown here, and this CLI never requests it.
 
 To recover a connection that shows ERROR, an organization admin first removes it
-with "hadron slack disconnect <connection-id>" and then registers the workspace
-again with "hadron slack connect": the server refuses to connect a workspace that
-is still registered, whatever its status.`, Example: "  hadron slack status\n  hadron slack get <connection-id>\n  hadron slack connect --org <ref> --app <ref> --bot-token-file <file> --app-token-file <file>\n  hadron slack disconnect <connection-id> --yes"}
+with "amalit slack disconnect <connection-id>" and then registers the workspace
+again with "amalit slack connect": the server refuses to connect a workspace that
+is still registered, whatever its status.`, Example: "  amalit slack status\n  amalit slack get <connection-id>\n  amalit slack connect --org <ref> --app <ref> --bot-token-file <file> --app-token-file <file>\n  amalit slack disconnect <connection-id> --yes"}
 	c.AddCommand(newStatus(f), newGet(f), newConnect(f), newDisconnect(f))
 	return c
 }
@@ -76,7 +76,7 @@ func newStatus(f *cmdutil.Factory) *cobra.Command {
 		Long: `This is the list of Slack workspace connections you can see, one page at a time
 (read-only; sign in first, or exit 3): for each one the ID, organization,
 default app, status (ACTIVE or ERROR), workspace and bot ids. ACTIVE means
-registered, not proof the connection works; see "hadron slack --help".
+registered, not proof the connection works; see "amalit slack --help".
 Without --org the server returns every organization you are a member of; --org
 narrows to one organization (ID or hrn:org:<slug>). --app does not apply, and
 the saved organization is not used: only --org narrows.
@@ -94,7 +94,7 @@ Details:
   and updatedAt. Tokens and the connection's last error are never requested.
   Exit 2 for a bad --limit, --offset or empty --org. An unrecognized status
   from the server is refused (exit 7).`,
-		Example: "  hadron slack status\n  hadron slack status --org hrn:org:acme.com --limit 20 --offset 20 --json",
+		Example: "  amalit slack status\n  amalit slack status --org hrn:org:acme.com --limit 20 --offset 20 --json",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if limit < 0 || limit > maxLimit || offset < 0 {
 				return exitcode.Newf(exitcode.Usage, "--limit must be 0 to %d and --offset must not be negative", maxLimit)
@@ -160,9 +160,9 @@ Details:
 
 func newGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{Use: "get <connection-id>", Short: "Show one Slack workspace connection (read-only)", Args: cobra.ExactArgs(1),
-		Long: `Show one Slack workspace connection by its ID (from "hadron slack status").
+		Long: `Show one Slack workspace connection by its ID (from "amalit slack status").
 Read-only; sign in first, or exit 3. ACTIVE means registered, not proof the
-connection works; see "hadron slack --help". Exit 4 when no connection with
+connection works; see "amalit slack --help". Exit 4 when no connection with
 that ID is visible to you; the server does not say whether it exists for
 someone else.
 
@@ -172,7 +172,7 @@ Details:
   --json is one object with id, organizationId, defaultAppId, provider, status
   (ACTIVE or ERROR), teamId, teamName, botId, botUserId, createdAt and
   updatedAt. Tokens and the last error are never requested.`,
-		Example: "  hadron slack get 01a1...\n  hadron slack get 01a1... --json",
+		Example: "  amalit slack get 01a1...\n  amalit slack get 01a1... --json",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
 			if ref == "" {

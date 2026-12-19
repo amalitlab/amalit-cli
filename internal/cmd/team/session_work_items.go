@@ -47,7 +47,7 @@ One server page is returned (default 50); --limit 0 asks for a count only.
 JSON is {total, items}; total is the server's count under the worker filter.
 Use the returned row count to advance --offset. A refusal never retries
 without the worker filter.`,
-		Example: "  hadron team session work-items --worker Iris --app acme.com:eng-team --json\n  # count only\n  hadron team session work-items --worker Iris --app acme.com:eng-team --limit 0",
+		Example: "  amalit team session work-items --worker Iris --app acme.com:eng-team --json\n  # count only\n  amalit team session work-items --worker Iris --app acme.com:eng-team --limit 0",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(worker) == "" {

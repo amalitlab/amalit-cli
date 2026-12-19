@@ -211,7 +211,7 @@ func TestUnlockRefusalOnlyForContextErrorsOnKeyedRequests(t *testing.T) {
 	}
 }
 
-// The raw `hadron api` path and resolver-path errors map NOT_ENCRYPTED through
+// The raw `amalit api` path and resolver-path errors map NOT_ENCRYPTED through
 // the shared code table.
 func TestNotEncryptedIsUsage(t *testing.T) {
 	if got := codeForExtension("NOT_ENCRYPTED"); got != exitcode.Usage {
@@ -270,7 +270,7 @@ func TestUnlockRefusalSurvivesProtocolWordPassphrases(t *testing.T) {
 	}
 }
 
-// The raw `hadron api` path classifies the body after redactUnlockSecrets, so
+// The raw `amalit api` path classifies the body after redactUnlockSecrets, so
 // the same words must leave the envelope and its code recognizable there.
 func TestRedactUnlockSecretsKeepsEnvelopeStructure(t *testing.T) {
 	for code, exit := range unlockCodeExit {
@@ -438,7 +438,7 @@ func TestRedactUnlockSecretsLongestFirst(t *testing.T) {
 	}
 }
 
-// PR #1616 §10 P3 (Rook): the `hadron api` path scrubs on its own (raw.go);
+// PR #1616 §10 P3 (Rook): the `amalit api` path scrubs on its own (raw.go);
 // pin it so dropping that scrub fails here, not only in the shared helper.
 func TestRawGraphQLNeverRendersAnUnlockEcho(t *testing.T) {
 	const pass = "Zq9raw-echo"

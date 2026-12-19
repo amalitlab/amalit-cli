@@ -94,7 +94,7 @@ func only2738(status int, body string) func(string, int) (int, string) {
 	return func(string, int) (int, string) { return status, body }
 }
 
-// run2738 runs `hadron secret <args>` and renders its error the way main does,
+// run2738 runs `amalit secret <args>` and renders its error the way main does,
 // so stderr, the JSON envelope and the exit code are what a script sees.
 func run2738(t *testing.T, srvURL string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
@@ -309,7 +309,7 @@ func TestProtectSecretAnswerIsNotReportedAsAChange2738(t *testing.T) {
 		if code != exitcode.Unavailable {
 			t.Fatalf("%s reporting %v: exit %d, want 7\n%s%s", tc.flag, tc.reported, code, stdout, stderr)
 		}
-		if strings.Contains(stdout+stderr, "✓") || !strings.Contains(stderr, "not confirmed") || !strings.Contains(stderr, "protected: "+strconv.FormatBool(tc.reported)) || !strings.Contains(stderr, "hadron secret get <secret>") {
+		if strings.Contains(stdout+stderr, "✓") || !strings.Contains(stderr, "not confirmed") || !strings.Contains(stderr, "protected: "+strconv.FormatBool(tc.reported)) || !strings.Contains(stderr, "amalit secret get <secret>") {
 			t.Errorf("%s reporting %v: must say it is unconfirmed and how to check: %q %q", tc.flag, tc.reported, stdout, stderr)
 		}
 		if len(*calls) != 1 {
@@ -426,7 +426,7 @@ func TestChangeWithdraw2738(t *testing.T) {
 	for name, body := range map[string]string{"missing": `{"data":{}}`, "null": `{"data":{"withdrawSecretChangeRequest":null}}`} {
 		bad, _ := fake2738(t, only2738(200, body))
 		_, stderr, code := run2738(t, bad.URL, "change", "withdraw", req2738)
-		if code != exitcode.Unavailable || !strings.Contains(stderr, "did not confirm") || !strings.Contains(stderr, "hadron secret change get <id>") {
+		if code != exitcode.Unavailable || !strings.Contains(stderr, "did not confirm") || !strings.Contains(stderr, "amalit secret change get <id>") {
 			t.Errorf("%s result: exit %d %q", name, code, stderr)
 		}
 	}
@@ -445,7 +445,7 @@ func TestChangeWithdraw2738(t *testing.T) {
 	// the request may have been withdrawn and how to check.
 	down, dcalls := fake2738(t, only2738(503, `unavailable`))
 	_, stderr, code := run2738(t, down.URL, "change", "withdraw", req2738)
-	if code == 0 || len(*dcalls) != 1 || !strings.Contains(stderr, "withdraw outcome unknown (sent once, not retried)") || !strings.Contains(stderr, "hadron secret change get <id>") {
+	if code == 0 || len(*dcalls) != 1 || !strings.Contains(stderr, "withdraw outcome unknown (sent once, not retried)") || !strings.Contains(stderr, "amalit secret change get <id>") {
 		t.Errorf("a 5xx: exit %d, %d calls, %q", code, len(*dcalls), stderr)
 	}
 }
@@ -500,7 +500,7 @@ func TestStagedRequestWithoutAUsableURL2738(t *testing.T) {
 		if code != exitcode.Conflict {
 			t.Fatalf("%s: exit %d, want 5", name, code)
 		}
-		for _, want := range []string{"request id: " + req2738, "no person can sign this request", "hadron secret change withdraw " + req2738} {
+		for _, want := range []string{"request id: " + req2738, "no person can sign this request", "amalit secret change withdraw " + req2738} {
 			if !strings.Contains(stderr, want) {
 				t.Errorf("%s: text lacks %q: %q", name, want, stderr)
 			}
@@ -544,7 +544,7 @@ func TestStagedRequestIDIsNeutralisedAndQuoted2738(t *testing.T) {
 	const quotedID = "r1; touch pwned"
 	srv, _ := fake2738(t, only2738(200, gqlErr2738("SECRET_PROTECTED_NEEDS_PASSKEY", map[string]any{"requestId": quotedID, "ceremonyUrl": url2738})))
 	_, stderr, _ := run2738(t, srv.URL, "protect", "sec-1", "--on")
-	for _, want := range []string{"hadron secret change get 'r1; touch pwned' --wait", "hadron secret change withdraw 'r1; touch pwned'"} {
+	for _, want := range []string{"amalit secret change get 'r1; touch pwned' --wait", "amalit secret change withdraw 'r1; touch pwned'"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("hint lacks the quoted id %q:\n%s", want, stderr)
 		}

@@ -18,12 +18,12 @@ func TestMetricsStartedProjectsWording3179(t *testing.T) {
 	}
 	var twin string
 	for _, l := range strings.Split(agentic.Doc(), "\n") {
-		if strings.HasPrefix(l, "hadron team metrics ") {
+		if strings.HasPrefix(l, "amalit team metrics ") {
 			twin = l
 		}
 	}
 	if twin == "" {
-		t.Fatal("no `hadron team metrics` line in agentic-usage")
+		t.Fatal("no `amalit team metrics` line in agentic-usage")
 	}
 	for name, text := range map[string]string{"help": help, "agentic-usage": twin} {
 		flat := strings.Join(strings.Fields(text), " ")

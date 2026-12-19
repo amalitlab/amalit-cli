@@ -26,7 +26,7 @@ var passkeyHelpPhrases = []string{
 	"15 minutes",
 	// cli#875 gate (Xylon #73570): disclose that a first-passkey flow can
 	// outrun the whole-invocation cap, and how to recover.
-	"the server has you add a first passkey (with its second link), that can take longer than 15 minutes; if it does, the CLI stops and stores nothing: finish adding the passkey in the browser, then rerun `hadron auth login`.",
+	"the server has you add a first passkey (with its second link), that can take longer than 15 minutes; if it does, the CLI stops and stores nothing: finish adding the passkey in the browser, then rerun `amalit auth login`.",
 }
 
 // enrolmentPromiseVocabulary is a deliberately restricted vocabulary check,
@@ -123,7 +123,7 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 		t.Fatalf("exit = %d, want AuthRequired %d", code, exitcode.AuthRequired)
 	}
 	got := errOut()
-	if !strings.Contains(got, "your stored credential was refused; run `hadron auth login`") {
+	if !strings.Contains(got, "your stored credential was refused; run `amalit auth login`") {
 		t.Errorf("missing the stored-credential re-login hint: %q", got)
 	}
 	if strings.Contains(strings.ToLower(got), "cancel") {

@@ -188,7 +188,7 @@ func TestLinkDefectInstruction2449AgenticContract(t *testing.T) {
 	doc := string(readContract(t))
 	line := ""
 	for _, l := range strings.Split(doc, "\n") {
-		if strings.HasPrefix(l, "hadron team task link-defect ") {
+		if strings.HasPrefix(l, "amalit team task link-defect ") {
 			line = l
 			break
 		}

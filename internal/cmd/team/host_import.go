@@ -543,8 +543,8 @@ applied.leaveAloneKept is false (a kept mark was not the import's). An
 applied.unknown entry may have been written: check "team host setup --host <id>"
 first (see the runbook). Never run it against a live
 host without the runbook: the orca1 import is the host manager's step.`,
-		Example: `  hadron team host import --from ./host.yaml.copy --host orca1
-  hadron team host import --from ./host.yaml.copy --host orca1 --json`,
+		Example: `  amalit team host import --from ./host.yaml.copy --host orca1
+  amalit team host import --from ./host.yaml.copy --host orca1 --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			from, hostID = strings.TrimSpace(from), strings.TrimSpace(hostID)

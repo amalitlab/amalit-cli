@@ -214,7 +214,7 @@ func TestMemoryDetachByHandle4093(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"✓ detached", handle4093, "hadron memory attachments hrn:mem:acme.com:kb"} {
+	for _, want := range []string{"✓ detached", handle4093, "amalit memory attachments hrn:mem:acme.com:kb"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("receipt missing %q: %q", want, out)
 		}

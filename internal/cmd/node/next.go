@@ -37,7 +37,7 @@ whether a concealed parent exists.
 Content is rendered by default, as for node get. --raw reads the stored body;
 JSON rendered records the distinction. Advisory revision/stamp/comment/signature
 fields are null because this command does not fetch those separate snapshots.`,
-		Example: "  hadron node next guides -m hrn:mem:acme.com:kb\n  hadron node next hrn:node:acme.com:kb:guides --after hrn:node:acme.com:kb:guides:intro --raw --json",
+		Example: "  amalit node next guides -m hrn:mem:acme.com:kb\n  amalit node next hrn:node:acme.com:kb:guides --after hrn:node:acme.com:kb:guides:intro --raw --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("memory") && strings.TrimSpace(memory) == "" {

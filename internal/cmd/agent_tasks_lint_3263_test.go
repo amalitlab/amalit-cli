@@ -9,7 +9,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3263: `hadron agent tasks lint <agent>` is a thin wrapper over hadron-server#5170's agentTaskLint read. The CLI
+// cli#3263: `amalit agent tasks lint <agent>` is a thin wrapper over hadron-server#5170's agentTaskLint read. The CLI
 // computes nothing: every finding, severity, rule id, URN, quote and message is the server's, rendered as given. It owns
 // only the text layout and the exit code: non-zero (5) exactly when the run has an ERROR finding, in text and --json
 // alike. --deep is refused before any request (exit 2, "the server does not offer this"), never a silent default run.

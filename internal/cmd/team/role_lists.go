@@ -235,8 +235,8 @@ decides admission. Only set accepts this flag; get stays a read.
 Needs server ` + roleListsFloor + ` or later.
 
 ` + instructionHelpFor(roleListsFloor),
-		Example: `  hadron team role-lists set defect-link role-a role-b
-  hadron team role-lists set review-withdraw --clear`,
+		Example: `  amalit team role-lists set defect-link role-a role-b
+  amalit team role-lists set review-withdraw --clear`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

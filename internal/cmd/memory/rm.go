@@ -31,8 +31,8 @@ Who may delete it: the owner of a personal, private or user-owned memory; for
 an organization's memory, an organization admin. An Agent's own system memory
 is deleted only by deleting the Agent, and a memory that holds a chat Channel
 is refused until the Channel is deleted.`,
-		Example: `  hadron memory export acme.com:scratch --out ./scratch-backup
-  hadron memory rm acme.com:scratch --yes`,
+		Example: `  amalit memory export acme.com:scratch --out ./scratch-backup
+  amalit memory rm acme.com:scratch --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

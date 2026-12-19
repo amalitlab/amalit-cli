@@ -144,8 +144,8 @@ source) beats the two-field form (-m + --messages-loc).
 Reports, never fails, on an absent, malformed or unresolvable config (exit 0):
 use ` + "`chat doctor`" + ` for a pass/fail check. Only the known chat keys are
 printed — never appKey or any other key in the file. Nothing is written.`,
-		Example: `  hadron chat config show
-  hadron chat config show --json`,
+		Example: `  amalit chat config show
+  amalit chat config show --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dto, _, _ := buildShow(node, memory, messagesLoc)
@@ -261,11 +261,11 @@ REPAIRING A FAILURE
   config file malformed/unreadable (exit 2)  fix or remove the file the report names
   no coordinates resolved (exit 2)           pass --node, or set HADRON_CHAT_NODE / "chat": {"node"}
   channel "unavailable" (exit 4)             check the node URN and your access to the Channel
-  not signed in (exit 3)                     "hadron auth login", or set HADRON_TOKEN
+  not signed in (exit 3)                     "amalit auth login", or set HADRON_TOKEN
   refused, not permitted (exit 8)            you are signed in but may not read it: check
                                              --app, and your access to the Channel
-  no worker session                          "hadron team session whoami", then
-                                             "hadron team session start" (no --as)
+  no worker session                          "amalit team session whoami", then
+                                             "amalit team session start" (no --as)
   transport failure (exit 7)                 retry; check --server
 
 "unavailable" covers a missing or unreadable Channel without distinguishing
@@ -273,8 +273,8 @@ the two. A readable Channel can have an unavailable memory record; that alone
 is not a failed channel check. ` + "`lifecycle`" + ` is always "not-provided":
 a Channel carries no archived/live/superseded fact, and this command does not
 guess one from its last-message time.`,
-		Example: `  hadron chat doctor
-  hadron chat doctor --json`,
+		Example: `  amalit chat doctor
+  amalit chat doctor --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			show, c, resolveErr := buildShow(node, memory, messagesLoc)

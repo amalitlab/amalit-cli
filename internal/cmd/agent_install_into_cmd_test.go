@@ -161,7 +161,7 @@ func TestAgentCreateInstallIntoFailureKeepsTheAgentAndSaysSo(t *testing.T) {
 	for _, want := range []string{
 		"CREATED but NOT installed",
 		"do not re-run",
-		"hadron app agent add <app-ref> agt1",
+		"amalit app agent add <app-ref> agt1",
 	} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("error must contain %q, got: %s", want, msg)
@@ -298,7 +298,7 @@ func TestAgentCreateInstallIntoLostAnswerIsUnknownNotFailed(t *testing.T) {
 	if !strings.Contains(msg, "UNKNOWN") {
 		t.Errorf("the message must say the outcome is unknown, got: %s", msg)
 	}
-	if !strings.Contains(msg, "hadron app agent list") {
+	if !strings.Contains(msg, "amalit app agent list") {
 		t.Errorf("the remedy must be to LOOK first, got: %s", msg)
 	}
 	if strings.Contains(msg, "NOT installed") {

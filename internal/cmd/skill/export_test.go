@@ -643,7 +643,7 @@ func TestRenderExportNotEnabledForHost(t *testing.T) {
 		"Codex (codexSkill) → /c",
 		ref + ": not enabled for Codex, so no Codex skill was installed",
 		"ENABLING A TASK FOR AN APPLICATION",
-		"hadron skill export --node " + ref,
+		"amalit skill export --node " + ref,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)

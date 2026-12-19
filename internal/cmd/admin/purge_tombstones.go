@@ -212,8 +212,8 @@ and targets (ref, agentId, agentUrn, systemMemoryId, systemMemoryUrn,
 purgeable, blockers, removes). It prints nothing the server did not send. An inconsistent report (applied
 does not match the request, no targets, an applied report with no audit id) is
 an error, never success; after an apply, verify before retrying.`,
-		Example: `  hadron admin purge-tombstones hrn:agent:acme.com:retired
-  hadron admin purge-tombstones hrn:agent:acme.com:retired 01a2786662057790be9c520786aec4d6 --apply --json`,
+		Example: `  amalit admin purge-tombstones hrn:agent:acme.com:retired
+  amalit admin purge-tombstones hrn:agent:acme.com:retired 01a2786662057790be9c520786aec4d6 --apply --json`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return exitcode.Newf(exitcode.Usage, "name at least one Agent (id or canonical URN); there is no filter")

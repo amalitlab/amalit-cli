@@ -19,7 +19,7 @@ import (
 func TestSetTokenStoredHintNeverEchoesTheToken2761(t *testing.T) {
 	for _, token := range []string{
 		"credential was refused", // inside the hint
-		"hadron auth login",      // the remedy itself
+		"amalit auth login",      // the remedy itself
 		"refused; run",           // spans a punctuation boundary of the hint
 		"}]} — your stored",      // spans the seam between message and hint
 		"stored",                 // a single word of the hint

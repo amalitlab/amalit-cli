@@ -48,7 +48,7 @@ func loginInstallCommand(server string) string {
 	if !urlsec.IsPlain(server) {
 		server = "<the-server-URL-this-run-used>"
 	}
-	return "hadron auth login --install-skills --server " + cmdutil.ShellQuote(server)
+	return "amalit auth login --install-skills --server " + cmdutil.ShellQuote(server)
 }
 
 func installLoginSkills(cmd *cobra.Command, f *cmdutil.Factory, server, token string, install, noInstall bool) (*skill.InstallReport, error) {

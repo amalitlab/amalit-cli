@@ -45,7 +45,7 @@ inferred. Retired castings are hidden unless --include-retired. Pagination
 and the total apply after the server's App-read filter. --app does not narrow
 this cross-App query. --json returns {items:[],total:N}, retaining nullable
 server values; hasLiveSession says whether the worker has a live session and is
-not its availability. Text mode prints one row per held worker.`, Example: "  hadron team worker held --user alice --limit 20 --json", Args: cobra.NoArgs}
+not its availability. Text mode prints one row per held worker.`, Example: "  amalit team worker held --user alice --limit 20 --json", Args: cobra.NoArgs}
 	c.Flags().StringVar(&user, "user", "", "user id, handle, URN or email (required)")
 	c.Flags().BoolVar(&retired, "include-retired", false, "include retired castings")
 	c.Flags().IntVar(&limit, "limit", 20, "page size, 0 counts only")
@@ -128,7 +128,7 @@ func newCmdRegisterPicker(f *cmdutil.Factory, pick bool) *cobra.Command {
 	}
 	var worker string
 	var limit, offset int
-	c := &cobra.Command{Use: verb + " <code>", Short: "Experimental: read the server's register role " + verb, Long: pickerHelp(pick), Example: "  hadron team register " + verb + " task.finish --app acme.com:eng --json", Args: cobra.ExactArgs(1)}
+	c := &cobra.Command{Use: verb + " <code>", Short: "Experimental: read the server's register role " + verb, Long: pickerHelp(pick), Example: "  amalit team register " + verb + " task.finish --app acme.com:eng --json", Args: cobra.ExactArgs(1)}
 	if pick {
 		c.Flags().StringVar(&worker, "worker", "", "optional worker id or URN")
 	} else {
@@ -245,7 +245,7 @@ array of rows with channel id/name/loc, namedBy, canRead, canPost (null when no
 access subject applies), attendeeUrn and lastSeenSeq (the attendee's read
 position in the Channel; null until the server has one). Read-only: no routing
 or delivery is performed.
---app selects the App; otherwise configured App or binding.`, Example: "  hadron team register attendee --agent hrn:agent:acme.com:coder --app acme.com:eng --json", Args: cobra.NoArgs}
+--app selects the App; otherwise configured App or binding.`, Example: "  amalit team register attendee --agent hrn:agent:acme.com:coder --app acme.com:eng --json", Args: cobra.NoArgs}
 	c.Flags().StringVar(&agent, "agent", "", "Agent id or URN")
 	c.Flags().StringVar(&worker, "worker", "", "worker id or URN")
 	c.RunE = func(cmd *cobra.Command, _ []string) error {
@@ -308,7 +308,7 @@ func heldAppText(v heldWorkerDTO) string {
 // pickerHelp is the help for 'team register candidates' and 'team register
 // pick': each verb states what it answers; both are read-only and experimental.
 func pickerHelp(pick bool) string {
-	const common = `<code> is an event code from the event code register (see 'hadron team register';
+	const common = `<code> is an event code from the event code register (see 'amalit team register';
 for example task.finish). Experimental and read-only: it never assigns, routes
 or delivers anything, and prints the server's answer in the order returned.
 --app selects the App; otherwise the configured App or the worktree binding.`
@@ -325,7 +325,7 @@ first. "No register pick returned." means nothing matched.
 ` + common + `
 --worker is an optional worker id or URN, passed unchanged. --json prints
 {appId, code, entries:[{id, kind}]}. To see everyone tied for the role instead
-of one pick, use 'hadron team register candidates'.`
+of one pick, use 'amalit team register candidates'.`
 	}
 	return `List every worker the server considers equally near for an event code, one
 page. "Nearest" means the fewest steps from the action's task: a worker's own
@@ -337,5 +337,5 @@ shows the worker, its role, the task URN and the depth.
 ` + common + `
 --limit (default 20, 0 counts only) and --offset page through the ties. --json
 preserves the fields and nulls; an empty list is []. To see the one worker the
-server would pick, use 'hadron team register pick'.`
+server would pick, use 'amalit team register pick'.`
 }

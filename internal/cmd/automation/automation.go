@@ -1,4 +1,4 @@
-// Package automation implements `hadron automation ...`: the owner-facing
+// Package automation implements `amalit automation ...`: the owner-facing
 // approval of an App's schedules and webhooks (cli#1071, hadron-server#2441).
 //
 // Everything that decides — state, hash, the plain summary — is the server's.
@@ -26,7 +26,7 @@ team-snapshot-grant manages one schedule or webhook's read-only access to its
 App's roster and tasks; set/list take a positional App, revoke uses --app or the
 active App. Manual runs cannot hold that grant. See its own help.
 
-For the approval commands, the App is --app, else the active App (` + "`hadron app use`" + `). A trigger is named
+For the approval commands, the App is --app, else the active App (` + "`amalit app use`" + `). A trigger is named
 ` + "`schedule/<name>`" + ` or ` + "`webhook/<name>`" + `; a bare <name> works when exactly one trigger of the
 App has it. A manual run's approval is named by the run: --run <run-id>, the id
 printed by the run that was refused. Nothing is ever picked for you: no match

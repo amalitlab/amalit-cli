@@ -322,7 +322,7 @@ func TestClaimRefusals3749(t *testing.T) {
 		exit          int
 	}{
 		{"TASK_USED_REQUIRED", "--authored-with none --authored-reason", 17},
-		{"TASK_USED_NOT_IN_LIST", "hadron agent tasks list", 18},
+		{"TASK_USED_NOT_IN_LIST", "amalit agent tasks list", 18},
 		{"TASK_USED_NONE_NEEDS_REASON", "--authored-reason", 19},
 		{"AUTHORING_ATTESTATION_MISSING", "", 20},
 	} {
@@ -517,7 +517,7 @@ func TestClaimHelp3749(t *testing.T) {
 			for _, want := range []string{
 				"--authored-with", "--authored-revision", "--authored-reason",
 				"shown to every reader of the node", "plain text even in an encrypted memory",
-				"`none` counts as no claim", "AUTHORING_ATTESTATION_MISSING", "hadron agent tasks list",
+				"`none` counts as no claim", "AUTHORING_ATTESTATION_MISSING", "amalit agent tasks list",
 			} {
 				if !strings.Contains(help, want) {
 					t.Errorf("help lacks %q", want)

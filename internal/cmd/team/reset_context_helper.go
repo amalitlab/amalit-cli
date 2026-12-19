@@ -220,9 +220,9 @@ func (h exitHelper) signal() error {
 func (h exitHelper) close() {}
 
 func (exitHelper) receiptFailed() string {
-	return "hadron: team session reset-context: the receipt could not be written, so the exit helper was not run: exit your agent yourself; the host relaunches the worker."
+	return "amalit: team session reset-context: the receipt could not be written, so the exit helper was not run: exit your agent yourself; the host relaunches the worker."
 }
 
 func (exitHelper) signalFailed() string {
-	return "hadron: team session reset-context: the exit helper failed or timed out after the receipt: exit your agent yourself; the host relaunches the worker."
+	return "amalit: team session reset-context: the exit helper failed or timed out after the receipt: exit your agent yourself; the host relaunches the worker."
 }

@@ -38,7 +38,7 @@ func TestTeamGrantRegisterRoleHelpFollowUps2607(t *testing.T) {
 		{[]string{"team", "register", "pick"}, []string{"one entry per manager"}},
 		// 11: the id of a grant is a <grant-id>, the signing request's is a <request-id>.
 		{[]string{"team", "grant", "signing-request", "get"}, []string{"<grant-id>", "<request-id>"}},
-		{[]string{"team", "grant", "request-signature"}, []string{"<grant-id> is the id that 'hadron team grant request' printed"}},
+		{[]string{"team", "grant", "request-signature"}, []string{"<grant-id> is the id that 'amalit team grant request' printed"}},
 		// 12: the role-create suggestion is omitted when display sanitising would alter its argument.
 		{[]string{"team", "role", "list"}, []string{"omitted when display sanitising would change the role name"}},
 		// review (blind P2/P3 on #2703): --json holds the URL as a JSON string, so the
@@ -143,10 +143,10 @@ func TestBareTeamCommandRefs2752(t *testing.T) {
 		{"run 'team\n  grant' now", 1},
 		{"run 'team grant add --action a' now", 1},
 		{"run 'team register pick' now", 1},
-		{"run 'hadron team grant' now", 0},
-		{"run 'hadron team register' now", 0},
-		{"run 'hadron team grant add --action a' now", 0},
-		{"see ('hadron team register pick') first", 0},
+		{"run 'amalit team grant' now", 0},
+		{"run 'amalit team register' now", 0},
+		{"run 'amalit team grant add --action a' now", 0},
+		{"see ('amalit team register pick') first", 0},
 		// cli#2821 F1: one reference is reported once, however it is closed.
 		{"see ('team grant') first", 1},
 		// cli#2821 F2: a comma before the closing quote is still bare.
@@ -158,7 +158,7 @@ func TestBareTeamCommandRefs2752(t *testing.T) {
 		{"see ('team registered') first", 0},
 		// cli#2821 F4: several references are each reported once.
 		{"run 'team grant' then ('team register') and 'team grant add'", 3},
-		{"run 'team grant' and 'hadron team grant' and 'team grants'", 1},
+		{"run 'team grant' and 'amalit team grant' and 'team grants'", 1},
 	} {
 		if got := len(bareTeamCommandRefs2607(tc.prose)); got != tc.want {
 			t.Errorf("%q: bare references = %d, want %d", tc.prose, got, tc.want)

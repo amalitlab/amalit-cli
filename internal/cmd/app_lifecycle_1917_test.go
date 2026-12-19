@@ -338,7 +338,7 @@ func TestAppLifecycle1934CanonicalRefAndURNHint(t *testing.T) {
 		}
 	}
 	out, _, _, err := runLifecycleOrdered(t, allLifecycleResponses(), "app", "uninstall", lifecycleURN, "--yes")
-	if err != nil || !strings.Contains(out, "hadron app reinstall <its id>") || strings.Contains(out, "hadron app reinstall "+lifecycleURN) {
+	if err != nil || !strings.Contains(out, "amalit app reinstall <its id>") || strings.Contains(out, "amalit app reinstall "+lifecycleURN) {
 		t.Fatalf("URN reinstall hint: %q %v", out, err)
 	}
 }

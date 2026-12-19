@@ -93,8 +93,8 @@ func newCmdTaskFindingDispositions(f *cmdutil.Factory) *cobra.Command {
 		Use: "finding-dispositions <task>", Short: "Read a page of the latest finding dispositions",
 		Long: `List what became of a finished task's findings: for each finding its id, its
 disposition (fixed, accepted, deferred or rejected) and the link recorded with
-it, if any. It changes nothing. The findings themselves are listed by "hadron
-team task findings <task>"; "hadron team task dispose-finding" records or
+it, if any. It changes nothing. The findings themselves are listed by "amalit
+team task findings <task>"; "amalit team task dispose-finding" records or
 replaces a disposition.
 
 ` + findingWords + `
@@ -106,7 +106,7 @@ empty or short page does not mean the list is complete. --json is {items:
 reference is null when absent.
 
 ` + findingDispositionSharedDoc,
-		Example: "  hadron team task finding-dispositions AT1.2 --limit 20 --offset 20 --json",
+		Example: "  amalit team task finding-dispositions AT1.2 --limit 20 --offset 20 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, a []string) error {
 			if limit < 0 || limit > 200 || offset < 0 {
@@ -157,8 +157,8 @@ func newCmdTaskDisposeFinding(f *cmdutil.Factory) *cobra.Command {
 		Use: "dispose-finding <task> <finding-id>", Short: "Record or replace one finding's disposition",
 		Long: `Record what became of one finding on a finished task: fixed, accepted,
 deferred or rejected, optionally with a link (the fixing PR, a follow-up issue).
-List the findings and their ids with "hadron team task findings <task>", and the
-current dispositions with "hadron team task finding-dispositions <task>".
+List the findings and their ids with "amalit team task findings <task>", and the
+current dispositions with "amalit team task finding-dispositions <task>".
 
 ` + findingWords + `
 
@@ -178,7 +178,7 @@ server now holds; --json is {taskId, findingId, disposition, reference}
 ` + findingDispositionWrite + `
 
 ` + taskInstructionHelpShort(taskInstructionFloor),
-		Example: "  hadron team task dispose-finding AT1.2 F1 --disposition deferred --ref 'issue=https://example.com/issues/7|Follow-up' --json",
+		Example: "  amalit team task dispose-finding AT1.2 F1 --disposition deferred --ref 'issue=https://example.com/issues/7|Follow-up' --json",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(c *cobra.Command, a []string) error {
 			claim, err := taskClaim(c, rawInstruction)

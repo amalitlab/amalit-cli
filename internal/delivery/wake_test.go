@@ -87,7 +87,7 @@ func (h *harness) wantWakeRecord(key, state string) {
 	}
 }
 
-const tickLine = "[hadron tick] Check-in tk1: scheduled check-in. Read your team chat and tasks."
+const tickLine = "[amalit tick] Check-in tk1: scheduled check-in. Read your team chat and tasks."
 
 // --- the line ----------------------------------------------------------------
 
@@ -108,12 +108,12 @@ func TestWakeKeys(t *testing.T) {
 // and keeps eventId+chainIndex as its identity.
 func TestATaskLessAlarm(t *testing.T) {
 	alarm := WakeReason{Kind: WakeTask, Task: &TaskReason{EventID: "ev7", ChainIndex: 2, Event: "alarm", AlarmType: "delivery.stuck", Title: "ignored without a task"}}
-	if got := RenderWake([]WakeReason{alarm}); got != "[hadron task] alarm: delivery.stuck (no task)" {
+	if got := RenderWake([]WakeReason{alarm}); got != "[amalit task] alarm: delivery.stuck (no task)" {
 		t.Fatalf("typed alarm %q", got)
 	}
 	untyped := alarm
 	untyped.Task = &TaskReason{EventID: "ev7", ChainIndex: 2, Event: "alarm"}
-	if got := RenderWake([]WakeReason{untyped}); got != "[hadron task] alarm (no task)" {
+	if got := RenderWake([]WakeReason{untyped}); got != "[amalit task] alarm (no task)" {
 		t.Fatalf("alarm with no type %q", got)
 	}
 	if alarm.Key() != "task:ev7:2" || CheckWake(Wake{Proof: "p", WorkerID: "w", Reasons: []WakeReason{alarm}}) != nil {
@@ -124,7 +124,7 @@ func TestATaskLessAlarm(t *testing.T) {
 		t.Fatal("only an alarm may come without its task")
 	}
 	h := newHarness(t)
-	if o := h.deliverWake(h.wake(alarm)); o.Kind != Delivered || h.orca.sends[0].text != "[hadron task] alarm: delivery.stuck (no task)" {
+	if o := h.deliverWake(h.wake(alarm)); o.Kind != Delivered || h.orca.sends[0].text != "[amalit task] alarm: delivery.stuck (no task)" {
 		t.Fatalf("outcome %+v sends %+v", o, h.orca.sends)
 	}
 	h.wantWakeRecord("task:ev7:2", WakeAcked)
@@ -135,7 +135,7 @@ func TestRenderWake(t *testing.T) {
 		t.Fatalf("tick line %q", got)
 	}
 	got := RenderWake([]WakeReason{tick("tk1", tickAt), task("ev9", 0, "Fix the\nrouter")})
-	want := tickLine + "; [hadron task] assigned: Fix the router (task-ev9)"
+	want := tickLine + "; [amalit task] assigned: Fix the router (task-ev9)"
 	if got != want {
 		t.Fatalf("joined line\n got %q\nwant %q", got, want)
 	}
@@ -289,7 +289,7 @@ func TestOnlyUnrecordedReasonsAreTyped(t *testing.T) {
 	w.NamesChannels = true
 	h.deliverWake(w) // typed, held from ack
 	h.deliverWake(h.wake(tick("tk1", tickAt), task("ev1", 0, "Review #9")))
-	if len(h.orca.sends) != 2 || h.orca.sends[1].text != "[hadron task] assigned: Review #9 (task-ev1)" {
+	if len(h.orca.sends) != 2 || h.orca.sends[1].text != "[amalit task] assigned: Review #9 (task-ev1)" {
 		t.Fatalf("sends %+v", h.orca.sends)
 	}
 }
@@ -456,7 +456,7 @@ func TestOwnWakeLeftover(t *testing.T) {
 	t.Run("a wake clears a leftover batch", func(t *testing.T) {
 		h := newHarness(t)
 		h.orca.screens["term_j"] = []*orcaterm.Screen{
-			{Source: "screen", Tail: claudeIdle, Draft: "[hadron chat #4] Ada: old"},
+			{Source: "screen", Tail: claudeIdle, Draft: "[amalit chat #4] Ada: old"},
 			screen(claudeIdle),
 		}
 		o := h.deliverWake(h.wake(tick("tk1", tickAt)))

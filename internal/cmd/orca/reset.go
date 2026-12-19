@@ -1,6 +1,6 @@
 package orca
 
-// `hadron orca terminal context reset` (cli#1390, ruling R7): the one command
+// `amalit orca terminal context reset` (cli#1390, ruling R7): the one command
 // in the group that types into a terminal. It types the agent's own clear
 // command, and only into a terminal that is idle at an empty prompt, checked
 // twice: once to decide, and again, on a fresh list and screen of the same
@@ -33,7 +33,7 @@ Claude Code, /new for Codex, by the agent program whatever model it runs; a
 screen of any other agent is refused (unrecognized). Its conversation is gone
 afterwards: nothing is saved first, no checkpoint is written and the worker
 session is not touched.
-A worker resetting itself uses hadron team session reset-context instead,
+A worker resetting itself uses amalit team session reset-context instead,
 which writes a checkpoint and relaunches.
 
 It types only into a terminal that is idle at an EMPTY prompt: no turn
@@ -73,8 +73,8 @@ Without --yes and no terminal to ask on, exit 2 before anything is typed; a
 declined confirmation exits 6, and Orca not answering at the second check
 exits 10, both with nothing typed and no receipt.
 ` + probeArgs,
-		Example: `  hadron orca terminal context reset Joshua
-  hadron orca terminal context reset term_50a6 --yes --json`,
+		Example: `  amalit orca terminal context reset Joshua
+  amalit orca terminal context reset term_50a6 --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runContextReset(cmd.Context(), f, env, args[0], yes)

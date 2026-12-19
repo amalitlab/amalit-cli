@@ -91,9 +91,9 @@ as it is.
 A write that lands only in part exits 1 after printing what was written: a
 back-edge that failed or whose cross-memory marker was not confirmed, or a
 router body that was not updated. The message says which part is missing.`,
-		Example: `  hadron coding preflight route findings:flaky-otp-timer -m hrn:mem:acme.com:kb \
+		Example: `  amalit coding preflight route findings:flaky-otp-timer -m hrn:mem:acme.com:kb \
     --route "fix a flaky OTP countdown test"
-  hadron coding preflight route hrn:node:acme.com:specs:tasks:create-platform-spec \
+  amalit coding preflight route hrn:node:acme.com:specs:tasks:create-platform-spec \
     -m hrn:mem:acme.com:dev --route "add or change a spec in the law corpus" \
     --section "Maintaining the memories themselves" --dry-run`,
 		Args: cobra.ExactArgs(1),
@@ -307,7 +307,7 @@ router body that was not updated. The message says which part is missing.`,
 					}
 					dto.BackEdge = false
 					return partialRoute(f, dto, false, err,
-						"routed the node reported above, but its back-edge to the router may not have landed (a refusal, or an answer that was lost) — without it the route only works from the index; check with `hadron coding preflight list -m <memory>`, and if it is missing add it with `hadron edge create -m <memory> --from <loc> --to <router-loc> --name <label>`")
+						"routed the node reported above, but its back-edge to the router may not have landed (a refusal, or an answer that was lost) — without it the route only works from the index; check with `amalit coding preflight list -m <memory>`, and if it is missing add it with `amalit edge create -m <memory> --from <loc> --to <router-loc> --name <label>`")
 				}
 				_ = backMarked
 			}
@@ -316,7 +316,7 @@ router body that was not updated. The message says which part is missing.`,
 				written, err := appendRoutingLine(ctx, client, routerRef, section, line, link)
 				if err != nil {
 					return partialRoute(f, dto, false, err,
-						"routed the node reported above, but the router's body was not updated — the route is invisible to anyone READING it; add it with `hadron coding preflight route <loc> -m <memory> --route <label>`, adding --section, --symptom, --description, --root, --attach-to, --route-model, --no-back-edge and --cross-memory as you gave them (the route that exists is kept and only the missing line is written)")
+						"routed the node reported above, but the router's body was not updated — the route is invisible to anyone READING it; add it with `amalit coding preflight route <loc> -m <memory> --route <label>`, adding --section, --symptom, --description, --root, --attach-to, --route-model, --no-back-edge and --cross-memory as you gave them (the route that exists is kept and only the missing line is written)")
 				}
 				if !written.Skipped {
 					dto.BodyLine, dto.Section = line, written.Section
@@ -444,14 +444,14 @@ func writeRouteEdge(ctx context.Context, client graphql.Client, e routeEdge) (st
 			return "", false, mapped // the caller words the back-edge failure
 		}
 		return "", false, exitcode.Newf(exitcode.FromError(mapped),
-			"the route (the locs given are not shown) may not have been written — check with `hadron coding preflight list -m <memory>`: %v", mapped)
+			"the route (the locs given are not shown) may not have been written — check with `amalit coding preflight list -m <memory>`: %v", mapped)
 	}
 	if resp == nil || resp.CreateEdge == nil {
 		// An edge the server did not return may still have been written: an unknown
 		// outcome with or without the marker, never exit 0 with no edge (cli#2736
 		// LOCAL delta P3, cli#2844).
 		return "", false, exitcode.Newf(exitcode.Unavailable,
-			"the route (the locs given are not shown) may not have been written (the server returned no edge) — check with `hadron coding preflight list -m <memory>`; nothing was retried")
+			"the route (the locs given are not shown) may not have been written (the server returned no edge) — check with `amalit coding preflight list -m <memory>`; nothing was retried")
 	}
 	if !e.Mark || edgeCrossMemory(resp.CreateEdge.Data) {
 		return resp.CreateEdge.Id, e.Mark, nil
@@ -475,11 +475,11 @@ func updateCrossMemoryMarker(ctx context.Context, client graphql.Client, dir rou
 	if err != nil {
 		mapped := api.MapError(err)
 		return false, newMarkerNotConfirmed(exitcode.FromError(mapped),
-			"the route %s (the locs given are not shown) exists, but its cross-memory marker may not have been written — check with `hadron coding preflight list -m <memory>`; a re-run with --cross-memory only sets the marker: %v", dir.words(), mapped)
+			"the route %s (the locs given are not shown) exists, but its cross-memory marker may not have been written — check with `amalit coding preflight list -m <memory>`; a re-run with --cross-memory only sets the marker: %v", dir.words(), mapped)
 	}
 	if resp == nil || resp.UpdateEdge == nil || !edgeCrossMemory(resp.UpdateEdge.Data) {
 		return false, newMarkerNotConfirmed(exitcode.Unavailable,
-			"the route %s (the locs given are not shown) exists, but the server did not confirm its cross-memory marker, so it may not have been written — check with `hadron coding preflight list -m <memory>`; nothing was retried", dir.words())
+			"the route %s (the locs given are not shown) exists, but the server did not confirm its cross-memory marker, so it may not have been written — check with `amalit coding preflight list -m <memory>`; nothing was retried", dir.words())
 	}
 	return true, nil
 }

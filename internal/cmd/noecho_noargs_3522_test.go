@@ -39,7 +39,7 @@ func refused3522(t *testing.T, jsonMode bool, argv ...string) (message, seen str
 	}
 	seen = out.String() + stderr.String()
 	if !jsonMode {
-		return strings.TrimSuffix(strings.TrimPrefix(stderr.String(), "hadron: "), "\n"), seen
+		return strings.TrimSuffix(strings.TrimPrefix(stderr.String(), "amalit: "), "\n"), seen
 	}
 	var envelope struct {
 		Error struct {
@@ -67,8 +67,8 @@ func TestStrayPositionalOnALeafSaysUnexpectedArgument3522(t *testing.T) {
 		path string
 		argv []string
 	}{
-		{"hadron node create", []string{"node", "create", "foo", "--name", "x", "--content", "y"}},
-		{"hadron auth status", []string{"auth", "status", "foo"}},
+		{"amalit node create", []string{"node", "create", "foo", "--name", "x", "--content", "y"}},
+		{"amalit auth status", []string{"auth", "status", "foo"}},
 	} {
 		for _, jsonMode := range []bool{false, true} {
 			got, _ := refused3522(t, jsonMode, tc.argv...)
@@ -84,7 +84,7 @@ func TestStrayPositionalOnALeafIsNeverEchoed3522(t *testing.T) {
 	const secret = "hdr_user_SECRET123"
 	for _, jsonMode := range []bool{false, true} {
 		got, seen := refused3522(t, jsonMode, "node", "create", secret, "--name", "x")
-		if want := unexpectedArgument3522("hadron node create"); got != want {
+		if want := unexpectedArgument3522("amalit node create"); got != want {
 			t.Errorf("json=%v: got %q, want %q", jsonMode, got, want)
 		}
 		if strings.Contains(strings.ToLower(seen), "secret123") {
@@ -100,12 +100,12 @@ func TestMistypedCommandsStillSayUnknownCommand3522(t *testing.T) {
 		argv []string
 		want string
 	}{
-		{[]string{"node", "creat"}, `unknown command for "hadron node" (the name given is not shown); did you mean "create"?`},
-		{[]string{"zzqx"}, `unknown command for "hadron" (the name given is not shown)`},
-		{[]string{"team", "register", "lst"}, `unknown command for "hadron team register" (the name given is not shown)`},
-		{[]string{"billing", "prices", "zzqx"}, `unknown command for "hadron billing prices" (the name given is not shown)`},
-		{[]string{"team", "attention", "zzqx"}, `unknown command for "hadron team attention" (the name given is not shown)`},
-		{[]string{"team", "host", "sweep", "zzqx"}, `unknown command for "hadron team host sweep" (the name given is not shown)`},
+		{[]string{"node", "creat"}, `unknown command for "amalit node" (the name given is not shown); did you mean "create"?`},
+		{[]string{"zzqx"}, `unknown command for "amalit" (the name given is not shown)`},
+		{[]string{"team", "register", "lst"}, `unknown command for "amalit team register" (the name given is not shown)`},
+		{[]string{"billing", "prices", "zzqx"}, `unknown command for "amalit billing prices" (the name given is not shown)`},
+		{[]string{"team", "attention", "zzqx"}, `unknown command for "amalit team attention" (the name given is not shown)`},
+		{[]string{"team", "host", "sweep", "zzqx"}, `unknown command for "amalit team host sweep" (the name given is not shown)`},
 	} {
 		for _, jsonMode := range []bool{false, true} {
 			got, seen := refused3522(t, jsonMode, tc.argv...)
@@ -121,7 +121,7 @@ func TestMistypedCommandsStillSayUnknownCommand3522(t *testing.T) {
 
 // A path the walk cannot resolve keeps the wording cobra's refusal already had.
 func TestUnresolvedPathKeepsUnknownCommand3522(t *testing.T) {
-	for _, path := range []string{"hadron node nosuch", "other node create", "hadron"} {
+	for _, path := range []string{"amalit node nosuch", "other node create", "hadron"} {
 		got := withoutEchoedCommand(errors.New(`unknown command "zz" for "` + path + `"`)).Error()
 		if want := `unknown command for "` + path + `" (the name given is not shown)`; got != want {
 			t.Errorf("got %q, want %q", got, want)
@@ -131,8 +131,8 @@ func TestUnresolvedPathKeepsUnknownCommand3522(t *testing.T) {
 
 // Only cobra's "unknown command" wording is replaced: its other quoted refusal keeps its own on a leaf.
 func TestInvalidArgumentOnALeafKeepsItsWording3522(t *testing.T) {
-	got := withoutEchoedCommand(errors.New(`invalid argument "zz" for "hadron node create"`)).Error()
-	if want := `invalid argument for "hadron node create" (the name given is not shown)`; got != want {
+	got := withoutEchoedCommand(errors.New(`invalid argument "zz" for "amalit node create"`)).Error()
+	if want := `invalid argument for "amalit node create" (the name given is not shown)`; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }

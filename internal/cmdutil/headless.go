@@ -12,7 +12,7 @@ import (
 
 // ResolveAppRef resolves the App a headless-run command targets: the explicit
 // --app flag when set, otherwise the configured/global App context (the same
-// source `hadron app use` and the persistent --app write). Empty both ways is a
+// source `amalit app use` and the persistent --app write). Empty both ways is a
 // usage error — every run/schedule/webhook command names an App. The ref is
 // shape-checked and canonicalized here (CanonicalAppRef, #540); the server
 // then dispatches an ID or a URN.

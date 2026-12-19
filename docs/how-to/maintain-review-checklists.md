@@ -1,6 +1,6 @@
 # How to maintain review checklists and the preflight router
 
-`hadron coding` treats the `review:*` checklist tree and the `preflight` router
+`amalit coding` treats the `review:*` checklist tree and the `preflight` router
 as **executable infrastructure** rather than prose, because that is what they
 are:
 
@@ -18,8 +18,8 @@ this command group detects, reports, and (for the mechanical subset) repairs.
 Every subcommand takes `-m/--memory hrn:mem:<root>:<slug>`.
 
 ```
-hadron coding review    list | create | lint
-hadron coding preflight list | create | route | lint
+amalit coding review    list | create | lint
+amalit coding preflight list | create | route | lint
 ```
 
 ## What counts as a check
@@ -42,7 +42,7 @@ membership prefix follows it.
 ## See the checklist
 
 ```sh
-hadron coding review list -m hrn:mem:hadronmemory.com:hadron-cli
+amalit coding review list -m hrn:mem:hadronmemory.com:hadron-cli
 ```
 
 ```
@@ -59,7 +59,7 @@ could not be read — surfaced rather than dropped).
 `--broken` narrows to what needs attention, which is the triage view:
 
 ```sh
-hadron coding review list -m hrn:mem:micromentor.org:mmdata --broken
+amalit coding review list -m hrn:mem:micromentor.org:mmdata --broken
 ```
 
 ```
@@ -76,14 +76,14 @@ everywhere else). `lint` is the command whose exit code reflects findings.
 The router has the same pair:
 
 ```sh
-hadron coding preflight list -m hrn:mem:hadronmemory.com:dev
-hadron coding preflight list -m hrn:mem:hadronmemory.com:dev --broken   # dead routes only
+amalit coding preflight list -m hrn:mem:hadronmemory.com:dev
+amalit coding preflight list -m hrn:mem:hadronmemory.com:dev --broken   # dead routes only
 ```
 
 ## Add a check
 
 ```sh
-hadron coding review create thin-resolver-field -m hrn:mem:acme.com:kb \
+amalit coding review create thin-resolver-field -m hrn:mem:acme.com:kb \
   --trigger "adding or modifying a GraphQL resolver" \
   --description "Resolver fields stay thin — applies when adding or modifying a resolver." \
   --link conventions:graphql-codegen \
@@ -117,7 +117,7 @@ A check created this way passes `coding review lint` as written.
 leads to and wires the route in the same run.
 
 ```sh
-hadron coding preflight create findings:flaky-otp-timer -m hrn:mem:acme.com:kb \
+amalit coding preflight create findings:flaky-otp-timer -m hrn:mem:acme.com:kb \
   --route "fix a flaky OTP countdown test" \
   --description "The resend countdown must start before the network await, not after"
 ```
@@ -161,7 +161,7 @@ Notes:
 - Only `content` is sent when the body is updated. `updateNode(edges:)` would
   **replace the router's entire outgoing edge set**, deleting every other route.
 - If the route edge or the body update fails, the node still exists: the command
-  reports the exact repair (an `hadron edge create` line, or the routing line to
+  reports the exact repair (an `amalit edge create` line, or the routing line to
   paste) and exits 1, never 0.
 ### Routing at a node that already exists
 
@@ -170,7 +170,7 @@ there — usually a finding or task somebody else wrote, often in **another
 memory** — use `route`:
 
 ```sh
-hadron coding preflight route hrn:node:acme.com:specs:tasks:create-platform-spec \
+amalit coding preflight route hrn:node:acme.com:specs:tasks:create-platform-spec \
   -m hrn:mem:acme.com:dev --route "add or change a spec in the law corpus" \
   --section "Maintaining the memories themselves"
 ```
@@ -193,8 +193,8 @@ references the target is left alone.
 ## Lint
 
 ```sh
-hadron coding review lint -m hrn:mem:acme.com:kb
-hadron coding preflight lint -m hrn:mem:acme.com:kb
+amalit coding review lint -m hrn:mem:acme.com:kb
+amalit coding preflight lint -m hrn:mem:acme.com:kb
 ```
 
 | Rule | Severity | Catches |
@@ -202,7 +202,7 @@ hadron coding preflight lint -m hrn:mem:acme.com:kb
 | `parent-edge-exists` | error | check invisible to `tasks:review-changes` |
 | `label-present` | error | an empty edge label |
 | `label-is-condition` | error | `child-of`, `applies-when`, `related`, a bare `Applies when` |
-| `trigger-edge-unresolved` | warning | a trigger edge whose check did not come back — usually a check deleted without its edge; carries the `hadron edge rm <id>` to clear it |
+| `trigger-edge-unresolved` | warning | a trigger edge whose check did not come back — usually a check deleted without its edge; carries the `amalit edge rm <id>` to clear it |
 | `check-node-resolves` | warning | an endpoint the server REDACTED — genuinely indeterminate, with nothing to act on |
 | `description-present` | warning | a second blind spot, in list/search output |
 | `duplicate-trigger` | warning | a cloned check that was never re-pointed |
@@ -218,7 +218,7 @@ the hadron-server and hadron-portal memories) is marked, so the warning keeps
 meaning "this target moved":
 
 ```sh
-hadron coding preflight route hrn:node:acme.com:specs:tasks:mint -m hrn:mem:acme.com:dev \
+amalit coding preflight route hrn:node:acme.com:specs:tasks:mint -m hrn:mem:acme.com:dev \
   --route "mint a spec" --cross-memory
 ```
 
@@ -246,7 +246,7 @@ Useful knobs:
 ## Repair
 
 ```sh
-hadron coding review lint -m hrn:mem:acme.com:kb --fix --yes
+amalit coding review lint -m hrn:mem:acme.com:kb --fix --yes
 ```
 
 `--fix` handles exactly one mechanical case: **promote the check's description
@@ -260,10 +260,10 @@ is why the MCP tool surface cannot do this repair at all; the CLI can.)
 Everything else is a judgement call and is reported for a human:
 
 ```sh
-hadron edge update <edge-id> --name "Applies when <condition>"
+amalit edge update <edge-id> --name "Applies when <condition>"
 ```
 
-The edge id is in `coding review list --json` (`edgeId`) and in `hadron edge
+The edge id is in `coding review list --json` (`edgeId`) and in `amalit edge
 list <node> --direction outgoing`.
 
 ## Gate it in CI
@@ -279,6 +279,6 @@ from the repo, so a break rarely coincides with a PR; a PR gate would mostly
 no-op and would fail an unrelated PR when it didn't.
 
 ```sh
-hadron coding review lint -m "$MEMORY" --json > review.json   # exit 5 on errors
+amalit coding review lint -m "$MEMORY" --json > review.json   # exit 5 on errors
 jq 'map(select(.severity == "error"))' review.json
 ```

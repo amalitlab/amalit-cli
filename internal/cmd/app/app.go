@@ -1,4 +1,4 @@
-// Package app implements `hadron app ...`.
+// Package app implements `amalit app ...`.
 package app
 
 import (
@@ -55,8 +55,8 @@ hrn:app:<root>:<slug> (canonical), the <root>:<slug> short form, or an App id.
 The value is shape-checked before it is stored and kept in canonical form.
 Pass an empty string ("") to clear it. A single invocation can override the
 default with the global --app flag.`,
-		Example: `  hadron app set-active hrn:app:acme.com:eng-team
-  hadron app set-active acme.com:eng-team`,
+		Example: `  amalit app set-active hrn:app:acme.com:eng-team
+  amalit app set-active acme.com:eng-team`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()

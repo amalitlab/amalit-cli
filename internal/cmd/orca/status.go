@@ -22,7 +22,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// bindingFileName is the worker-session binding `hadron team session start`
+// bindingFileName is the worker-session binding `amalit team session start`
 // writes into a worktree's git directory.
 const bindingFileName = "hadron-team-session.json"
 
@@ -101,7 +101,7 @@ and needs the Orca CLI (` + "`orca`" + `) on PATH (or delivery.orca_bin with --c
 
 Checking that Orca is reachable: run it with a name no worker has, for example
 
-  hadron orca terminal status no-such-worker
+  amalit orca terminal status no-such-worker
 
 Once the arguments are accepted, Orca is listed before it looks anything else
 up. Exit 10 means Orca is not reachable; exit 4 (no such worker or terminal)
@@ -114,7 +114,7 @@ needs your usual sign-in and App.
 
 To check every active worker's terminal at once, run
 
-  hadron orca terminal status --all
+  amalit orca terminal status --all
 
 It reads every
 active worker's terminal, so use the single-name check above when you only need
@@ -228,11 +228,11 @@ and a key bound to a session is refused.
 Exit 0 whenever a status was produced; the status is in the output. Exit 10
 means Orca is not reachable (see above), distinct from a worker with no
 terminal, which is dark/no_terminal and exit 0.`,
-		Example: `  hadron orca terminal status Joshua
-  hadron orca terminal status Joshua --json
-  hadron orca terminal status term_50a6 --json
-  hadron orca terminal status --all --json
-  hadron orca terminal status --all --json --config /etc/hadron/host.yaml`,
+		Example: `  amalit orca terminal status Joshua
+  amalit orca terminal status Joshua --json
+  amalit orca terminal status term_50a6 --json
+  amalit orca terminal status --all --json
+  amalit orca terminal status --all --json --config /etc/hadron/host.yaml`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if all == (len(args) == 1) {
@@ -267,7 +267,7 @@ func runStatus(ctx context.Context, f *cmdutil.Factory, env Env, args []string, 
 	client := orcaterm.NewClient(env.Orca)
 	terms, err := client.List(ctx)
 	if err != nil {
-		return exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host: `hadron orca` reads Orca terminals and needs the Orca CLI and app here")
+		return exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host: `amalit orca` reads Orca terminals and needs the Orca CLI and app here")
 	}
 	bound := newBindings(ctx, env, terms)
 	var targets []target

@@ -42,11 +42,11 @@ TEAM_CHAT_SEARCH_ENCRYPTED exits 5, because a chat in an encrypted memory is
 refused, never shown as an empty result.
 
 Searching does not change your read position or mark anything read. The team
-is chosen as in ` + "`" + `hadron team chat --help` + "`" + `. To search another channel, use
-` + "`" + `hadron channel search` + "`" + `.`,
-		Example: `  hadron team chat search "release freeze"
-  hadron team chat search deploy --limit 50 --json
-  hadron team chat search deploy --cursor <cursor from the last page>`,
+is chosen as in ` + "`" + `amalit team chat --help` + "`" + `. To search another channel, use
+` + "`" + `amalit channel search` + "`" + `.`,
+		Example: `  amalit team chat search "release freeze"
+  amalit team chat search deploy --limit 50 --json
+  amalit team chat search deploy --cursor <cursor from the last page>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -85,7 +85,7 @@ is chosen as in ` + "`" + `hadron team chat --help` + "`" + `. To search another
 			return chatsearch.Render(f, page, func(seq int) string {
 				// A search run with --app or --server read THAT team on THAT
 				// server; the hint must too, or it opens the ambient one.
-				return fmt.Sprintf("hadron team chat read%s --since %d --limit 1", chatsearch.ContextFlags(f, true), seq-1)
+				return fmt.Sprintf("amalit team chat read%s --since %d --limit 1", chatsearch.ContextFlags(f, true), seq-1)
 			})
 		},
 	}

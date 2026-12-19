@@ -23,7 +23,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		Use:   "update <id> [flags]",
 		Short: "Change a registered Home Assistant instance (org admin)",
 		Long: `Change a registered Home Assistant instance. You must be an admin or owner of
-its organization. <id> is the ID column of "hadron ha list".
+its organization. <id> is the ID column of "amalit ha list".
 
 Only the fields you pass change; everything else keeps its stored value. The
 slug can never be changed: runs name the instance's ops ha__<slug>__<op>.
@@ -46,10 +46,10 @@ who is not an admin is refused (exit 8).
 
 Prints "✓ updated Home Assistant instance <slug> (id <id>, enabled)"; --json
 prints the instance as "ha get --json" does, without the token.`,
-		Example: `  hadron ha update <instance-id> --name "Main house"
-  printf '%s' "$NEW_HA_TOKEN" | hadron ha update <instance-id> --token-file -
-  hadron ha update <instance-id> --allow-op get_state --allow-op list_states
-  hadron ha update <instance-id> --clear-allow-ops --enabled`,
+		Example: `  amalit ha update <instance-id> --name "Main house"
+  printf '%s' "$NEW_HA_TOKEN" | amalit ha update <instance-id> --token-file -
+  amalit ha update <instance-id> --allow-op get_state --allow-op list_states
+  amalit ha update <instance-id> --clear-allow-ops --enabled`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Gate on flag presence (Changed), not the parsed value, so an
@@ -105,10 +105,10 @@ prints the instance as "ha get --json" does, without the token.`,
 			id := args[0]
 			resp, err := gen.UpdateHomeAssistantInstance(cmd.Context(), client, id, nameArg, urlArg, tokenArg, allowArg, enabledArg)
 			if err != nil {
-				return writeError(err, "hadron ha get <instance-id>", token)
+				return writeError(err, "amalit ha get <instance-id>", token)
 			}
 			if resp == nil || resp.UpdateHomeAssistantInstance == nil {
-				return exitcode.Newf(exitcode.Error, "the server returned no instance; run `hadron ha get <instance-id>` to see whether the change applied")
+				return exitcode.Newf(exitcode.Error, "the server returned no instance; run `amalit ha get <instance-id>` to see whether the change applied")
 			}
 			dto := dtoFromFields(resp.UpdateHomeAssistantInstance.HomeAssistantInstanceFields)
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {

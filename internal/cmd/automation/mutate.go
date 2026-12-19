@@ -37,9 +37,9 @@ func inApp(sel *selection, app string) string {
 // repeats the name, run or App the operator typed (#2898 policy).
 func approvalCommand(sel *selection) string {
 	if sel.Trigger.Name == "" {
-		return "hadron automation approval --run <run-id>"
+		return "amalit automation approval --run <run-id>"
 	}
-	return "hadron automation approval <name>"
+	return "amalit automation approval <name>"
 }
 
 func approvalHint(sel *selection) string {
@@ -86,17 +86,17 @@ does not verify which App owns it. The summary warns about this before approval.
 The summary is shown first (on stderr), you confirm, and the hash just shown (a
 fingerprint of exactly what you were shown) is what is sent. If the
 automation changed in the meantime the server refuses it (exit 5): nothing is
-retried, and the next step is ` + "`hadron automation approval <name>`" + ` again.
+retried, and the next step is ` + "`amalit automation approval <name>`" + ` again.
 If the entry node no longer resolves there is nothing to approve: the summary is
 shown, nothing is prompted or sent, and it exits 5 (set the trigger to the
-entry node's current URN, then read ` + "`hadron automation approval <name>`" + ` again).
+entry node's current URN, then read ` + "`amalit automation approval <name>`" + ` again).
 
 --yes skips the prompt, never the display. Without --yes a non-interactive
 caller is refused before anything is sent; "no" or end-of-input exits 6.
 Display and prompt go to stderr, so stdout carries only the result.`,
-		Example: `  hadron automation approve schedule/nightly
-  hadron automation approve nightly --yes --json
-  hadron automation approve --run <run-id> --yes`,
+		Example: `  amalit automation approve schedule/nightly
+  amalit automation approve nightly --yes --json
+  amalit automation approve --run <run-id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			app, source, err := cmdutil.TargetApp(cmd, f)
 			if err != nil {
@@ -193,8 +193,8 @@ that is not approved it records the decline. The confirmation says which.
 Decline never needs the summary, so an automation you cannot read can still be
 declined. --yes skips the prompt; without it a non-interactive caller is refused
 before anything is sent, and "no" or end-of-input exits 6.`,
-		Example: `  hadron automation decline schedule/nightly
-  hadron automation decline --run <run-id> --yes`,
+		Example: `  amalit automation decline schedule/nightly
+  amalit automation decline --run <run-id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			app, source, err := cmdutil.TargetApp(cmd, f)
 			if err != nil {

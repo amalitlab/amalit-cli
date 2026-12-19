@@ -18,7 +18,7 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Use:     "get <id>",
 		Aliases: []string{"show"},
 		Short:   "Show one registered MCP server",
-		Example: `  hadron mcp-server get mcp_123 --json`,
+		Example: `  amalit mcp-server get mcp_123 --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

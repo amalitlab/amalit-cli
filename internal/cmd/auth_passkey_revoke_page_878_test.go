@@ -1,6 +1,6 @@
 package cmd
 
-// cli#878 revoke-page handoff — `hadron auth passkey revoke-page [--open]
+// cli#878 revoke-page handoff — `amalit auth passkey revoke-page [--open]
 // [--json]` against ServerInfo.passkeyRevokeUrl (hadron-server#4063,
 // 739ecd7d6). Author contract issuecomment-6835152900, gate 6835278968. The
 // CLI prints, or on an explicit --open in a terminal opens, the URL the

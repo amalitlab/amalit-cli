@@ -14,7 +14,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// activeOrgDTO is the stable --json shape of `hadron org use`.
+// activeOrgDTO is the stable --json shape of `amalit org use`.
 //
 // ONE shape for every successful invocation, including the clear. An earlier
 // version emitted {"org":""} on clear and {"org":…,"name":…} otherwise, so a
@@ -75,9 +75,9 @@ caught here rather than on some later search; --no-verify skips that round trip
 for offline use.
 
 Pass an empty string ("") to clear it.`,
-		Example: `  hadron org use acme.com
-  hadron org set-active hrn:org:acme.com
-  hadron org use ""  # clear the active organization`,
+		Example: `  amalit org use acme.com
+  amalit org set-active hrn:org:acme.com
+  amalit org use ""  # clear the active organization`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()

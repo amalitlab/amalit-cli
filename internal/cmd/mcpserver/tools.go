@@ -29,7 +29,7 @@ func newCmdTools(f *cmdutil.Factory) *cobra.Command {
 (allowlist + name grammar applied). The runToolName (mcp__<slug>__<tool>) is
 what you declare in a node's data.tools. This makes a live tools/list call to
 the external server.`,
-		Example: `  hadron mcp-server tools mcp_123 --json`,
+		Example: `  amalit mcp-server tools mcp_123 --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

@@ -52,7 +52,7 @@ otherwise). The App comes from --app, the App context or the worktree binding.
 The command sends one request and prints what the server returned: the App id,
 the recorded answer, and when the latest report that changed it was made. --json prints
 {appId,exist,reportedAt}; reportedAt is null until a report has changed the answer.`,
-		Example: "  hadron team external-tasks report --exist --app acme.com:eng\n  hadron team external-tasks report --none",
+		Example: "  amalit team external-tasks report --exist --app acme.com:eng\n  amalit team external-tasks report --none",
 		Args:    cobra.NoArgs,
 	}
 	c.Flags().BoolVar(&exist, "exist", false, "report that external tasks exist")

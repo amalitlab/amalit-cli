@@ -170,11 +170,11 @@ func storeErr(err error) error {
 func rejoinHint(hostID string, labelGiven bool) string {
 	switch {
 	case hostID != "" && hostid.Valid(hostID):
-		return "`hadron team host join --replace --host-id " + hostID + "`"
+		return "`amalit team host join --replace --host-id " + hostID + "`"
 	case labelGiven:
-		return "`hadron team host join --replace` with the same --label (value not shown)"
+		return "`amalit team host join --replace` with the same --label (value not shown)"
 	default:
-		return "`hadron team host join --replace`"
+		return "`amalit team host join --replace`"
 	}
 }
 
@@ -199,7 +199,7 @@ replaces the stored one; to become another host, ` + "`leave`" + ` first. With
 nothing held here, --replace re-keys the host named by --host-id or --label
 wherever its keys are, so another machine operating it loses its key.
 
-WHO: whoever manages the App, signed in as themselves (` + "`hadron auth login`" + `). The
+WHO: whoever manages the App, signed in as themselves (` + "`amalit auth login`" + `). The
 request never carries a worker session, so a bound worktree is fine.
 
 The key comes back over the connection to the server, so join refuses (exit
@@ -216,8 +216,8 @@ keys). Exit codes: 2 bad flags or a plain-http
 non-local server, 3 not
 signed in, 4 App not found, 5 already a host (or the host is held by a live
 key elsewhere), 7 answer lost, 8 not permitted.`,
-		Example: `  hadron team host join --app acme.com:eng-team --label "build box"
-  hadron team host join --app acme.com:eng-team --replace`,
+		Example: `  amalit team host join --app acme.com:eng-team --label "build box"
+  amalit team host join --app acme.com:eng-team --replace`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("label") {
@@ -252,10 +252,10 @@ key elsewhere), 7 answer lost, 8 not permitted.`,
 			held, wasHeld := store.Find(server, appID)
 			if wasHeld {
 				if !replace {
-					return exitcode.Newf(exitcode.Conflict, "this machine already holds host %s for this App on %s; `hadron team host join --replace` re-keys it, `hadron team host leave` gives it up", output.SafeCell(held.HostID), urlsec.Redact(server))
+					return exitcode.Newf(exitcode.Conflict, "this machine already holds host %s for this App on %s; `amalit team host join --replace` re-keys it, `amalit team host leave` gives it up", output.SafeCell(held.HostID), urlsec.Redact(server))
 				}
 				if hostID != "" && hostID != held.HostID {
-					return exitcode.Newf(exitcode.Conflict, "this machine holds host %s for this App; --replace re-keys that host only: run `hadron team host leave` before joining as another", output.SafeCell(held.HostID))
+					return exitcode.Newf(exitcode.Conflict, "this machine holds host %s for this App; --replace re-keys that host only: run `amalit team host leave` before joining as another", output.SafeCell(held.HostID))
 				}
 				hostID = held.HostID
 			}
@@ -282,8 +282,8 @@ key elsewhere), 7 answer lost, 8 not permitted.`,
 			if err := store.Put(hostcred.Entry{Server: server, AppID: appID, HostID: host.HostId, Key: resp.JoinAgentTeamHost.RawKey}); err != nil {
 				if errors.Is(err, hostcred.ErrBadEntry) {
 					// The answer itself is one this CLI cannot store: the same join gets the same answer, so a
-					// newer hadron comes first (blind review of #3283, P2 2).
-					return exitcode.Newf(exitcode.Error, "the server answered for host %s with a host id or key this version of hadron cannot store, so the key it minted is held by nobody, and the same join would get the same answer. Install a newer hadron, then run `hadron team host join --replace --host-id <that id>`, which revokes it", output.SafeCell(host.HostId))
+					// newer amalit comes first (blind review of #3283, P2 2).
+					return exitcode.Newf(exitcode.Error, "the server answered for host %s with a host id or key this version of amalit cannot store, so the key it minted is held by nobody, and the same join would get the same answer. Install a newer amalit, then run `amalit team host join --replace --host-id <that id>`, which revokes it", output.SafeCell(host.HostId))
 				}
 				return exitcode.Newf(exitcode.Error, "the key minted for host %s could not be stored, so nobody holds it (%s); fix that, then run %s, which revokes it", output.SafeCell(host.HostId), storeErr(err).Error(), rejoinHint(host.HostId, false))
 			}
@@ -292,8 +292,8 @@ key elsewhere), 7 answer lost, 8 not permitted.`,
 			// nothing held, --replace still re-keys on the server, but nothing here was replaced.
 			d := hostJoinDTO{Server: urlsec.Redact(server), AppID: appID, HostID: host.HostId, Label: host.Label, Replaced: wasHeld,
 				Next: []string{
-					fmt.Sprintf("hadron team host show %s --app %s", host.HostId, scope.Ref),
-					fmt.Sprintf("hadron team host assign <worker> --host %s --app %s", host.HostId, scope.Ref),
+					fmt.Sprintf("amalit team host show %s --app %s", host.HostId, scope.Ref),
+					fmt.Sprintf("amalit team host assign <worker> --host %s --app %s", host.HostId, scope.Ref),
 				}}
 			return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
 				verb := "joined"
@@ -350,7 +350,7 @@ carries a worker session or the stored key. --json prints {server, appId,
 hostId, removedOnServer, removedLocally}. Exit codes: 2 no --yes off a
 terminal, 3 not signed in, 4 no host held here or on the server, 5 open
 sessions, 7 server unreachable or answer lost, 8 not permitted.`,
-		Example: "  hadron team host leave --app acme.com:eng-team --yes",
+		Example: "  amalit team host leave --app acme.com:eng-team --yes",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, client, server, appID, err := hostApp(cmd, f)
@@ -388,7 +388,7 @@ sessions, 7 server unreachable or answer lost, 8 not permitted.`,
 				}
 				code := exitcode.FromError(api.MapError(err))
 				if lostAnswer(code) {
-					return exitcode.Newf(code, "removeAgentTeamHost was sent and its answer was lost, so host %s may or may not be removed; the stored key is kept. Run `hadron team host leave` again. Cause: %s", output.SafeCell(entry.HostID), failureClassHost(code))
+					return exitcode.Newf(code, "removeAgentTeamHost was sent and its answer was lost, so host %s may or may not be removed; the stored key is kept. Run `amalit team host leave` again. Cause: %s", output.SafeCell(entry.HostID), failureClassHost(code))
 				}
 				return exitcode.Newf(code, "removeAgentTeamHost refused: %s; the stored key is kept", failureClassHost(code))
 			case resp == nil || !resp.RemoveAgentTeamHost:
@@ -397,7 +397,7 @@ sessions, 7 server unreachable or answer lost, 8 not permitted.`,
 				d.RemovedOnServer = true
 			}
 			if _, err := store.Remove(server, appID); err != nil {
-				return exitcode.Newf(exitcode.Error, "host %s is off the server but its stored key, now revoked, could not be deleted (%s); run `hadron team host leave` again", output.SafeCell(entry.HostID), storeErr(err).Error())
+				return exitcode.Newf(exitcode.Error, "host %s is off the server but its stored key, now revoked, could not be deleted (%s); run `amalit team host leave` again", output.SafeCell(entry.HostID), storeErr(err).Error())
 			}
 			d.RemovedLocally = true
 			// The host's state directory goes with it, so a later host of this id is not refused by its claim.
@@ -443,11 +443,11 @@ func probeTransport(entryServer, sessionServer string) error {
 		return fmt.Errorf("the session's server URL does not parse")
 	}
 	if !asciiEqualFold(eu.Host, su.Host) {
-		return fmt.Errorf("it was stored for %s and the session is %s, and a stored key is presented only to the server it was stored for; run `hadron --server %s team host leave` to check it there", output.SafeCell(eu.Host), output.SafeCell(su.Host), output.SafeCell(eu.Scheme+"://"+eu.Host))
+		return fmt.Errorf("it was stored for %s and the session is %s, and a stored key is presented only to the server it was stored for; run `amalit --server %s team host leave` to check it there", output.SafeCell(eu.Host), output.SafeCell(su.Host), output.SafeCell(eu.Scheme+"://"+eu.Host))
 	}
 	es, ss := strings.ToLower(eu.Scheme), strings.ToLower(su.Scheme)
 	if es != ss {
-		return fmt.Errorf("it was stored for %s:// and the session is %s://, and a stored key is presented only over the scheme it was stored on and the session uses; run `hadron --server %s team host leave` to check it there", es, ss, output.SafeCell(eu.Scheme+"://"+eu.Host))
+		return fmt.Errorf("it was stored for %s:// and the session is %s://, and a stored key is presented only over the scheme it was stored on and the session uses; run `amalit --server %s team host leave` to check it there", es, ss, output.SafeCell(eu.Scheme+"://"+eu.Host))
 	}
 	if es != "https" && !loopbackHost(eu.Hostname()) {
 		return fmt.Errorf("it was stored for %s:// to %s, and a stored key is never sent in plaintext off this machine", es, output.SafeCell(eu.Hostname()))
@@ -565,8 +565,8 @@ or off and --default-delivery clears it to the default (on). Contradicting
 flags exit 2 before any request. --json prints the host as ` + "`show`" + ` does.
 
 ` + hostSetupWriteHelp,
-		Example: `  hadron team host set orca1 --poll-interval 30
-  hadron team host set orca1 --no-delivery --label "orca1 (paused)"`,
+		Example: `  amalit team host set orca1 --poll-interval 30
+  amalit team host set orca1 --no-delivery --label "orca1 (paused)"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			hostID := strings.TrimSpace(args[0])
@@ -643,7 +643,7 @@ flags exit 2 before any request. --json prints the host as ` + "`show`" + ` does
 				}
 			}
 			if host == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no host; outcome unknown, run `hadron team host show <host>` before retrying (the host given is not shown)")
+				return exitcode.Newf(exitcode.Error, "server returned no host; outcome unknown, run `amalit team host show <host>` before retrying (the host given is not shown)")
 			}
 			return writeAgentTeamHost(f, lazyAppLabel(cmd.Context(), f, scope), agentTeamHostFrom(*host))
 		},
@@ -697,7 +697,7 @@ request carries the signed-in person's credential and no worker session.
 --json prints an array of {id, hostId, label, pollIntervalSeconds,
 deliveryEnabled, createdAt, updatedAt} ([] when there are none; a null
 setting is the default).`,
-		Example: "  hadron team host hosts --app acme.com:eng-team --json",
+		Example: "  amalit team host hosts --app acme.com:eng-team --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, client, err := hostSetupScope(cmd, f)
@@ -722,7 +722,7 @@ setting is the default).`,
 					return err
 				}
 				if len(rows) == 0 {
-					_, err := fmt.Fprintln(w, "no hosts (`hadron team host join` makes this machine one)")
+					_, err := fmt.Fprintln(w, "no hosts (`amalit team host join` makes this machine one)")
 					return err
 				}
 				t := output.NewTable(w, "HOST", "LABEL", "POLL", "DELIVERY", "UPDATED")
@@ -745,7 +745,7 @@ removed, exits 4. Whoever reads the App's tasks and events may; the request
 carries the signed-in person's credential and no worker session. --json
 prints {id, hostId, label, pollIntervalSeconds, deliveryEnabled, createdAt,
 updatedAt} (a null setting is the default).`,
-		Example: "  hadron team host show orca1 --app acme.com:eng-team",
+		Example: "  amalit team host show orca1 --app acme.com:eng-team",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			hostID := strings.TrimSpace(args[0])

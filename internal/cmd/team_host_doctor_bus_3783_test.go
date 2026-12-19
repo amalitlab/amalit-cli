@@ -17,7 +17,7 @@ import (
 // and whose environment names no user bus.
 func pollerWithoutBus3783(t *testing.T) int {
 	t.Helper()
-	c := &exec.Cmd{Path: "/bin/sh", Args: []string{"hadron", "-c", "read x", "team", "host", "run"}, Env: []string{"PATH=/bin:/usr/bin"}}
+	c := &exec.Cmd{Path: "/bin/sh", Args: []string{"amalit", "-c", "read x", "team", "host", "run"}, Env: []string{"PATH=/bin:/usr/bin"}}
 	in, err := c.StdinPipe()
 	if err != nil {
 		t.Fatal(err)

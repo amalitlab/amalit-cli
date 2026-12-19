@@ -121,7 +121,7 @@ func TestEveryPrintedRemedyClearsAFamilyMismatch4017(t *testing.T) {
 					r.Worktrees = []string{w.orca.tree}
 					return d.Deliver(context.Background(), delivery.Batch{ID: "proof", BatchKey: "k", WorkerID: "id-w-iris",
 						Ranges: []delivery.Range{{ChannelID: "ch", Incarnation: 1, FromSeq: 1, ThroughSeq: 1, Seqs: []int{1}}},
-						Text:   "[hadron chat #1] Ada: dispatch", DeliverAfter: now.Add(-time.Minute), BusyDeadline: now.Add(time.Minute), ProofExpiresAt: now.Add(10 * time.Minute)}, r)
+						Text:   "[amalit chat #1] Ada: dispatch", DeliverAfter: now.Add(-time.Minute), BusyDeadline: now.Add(time.Minute), ProofExpiresAt: now.Add(10 * time.Minute)}, r)
 				}
 				if o := deliver(); o.Reason != delivery.HoldFamilyMismatch {
 					t.Fatalf("before the remedy: %+v", o)

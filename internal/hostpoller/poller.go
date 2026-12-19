@@ -579,7 +579,7 @@ func (p *Poller) reportRefused(refused []RefusedWorker) {
 		return
 	}
 	for _, r := range refused {
-		p.log("worker-refused", "", "", "", r.Worker+": "+r.Code+" (left out of the registration; the platform's assignments decide which workers this host runs, see `hadron team host setup`)")
+		p.log("worker-refused", "", "", "", r.Worker+": "+r.Code+" (left out of the registration; the platform's assignments decide which workers this host runs, see `amalit team host setup`)")
 	}
 }
 

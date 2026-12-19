@@ -25,7 +25,7 @@ func TestAppRefRefusedClientSideBeforeAnyRoundTrip(t *testing.T) {
 	}{
 		{"team worker list", []string{"team", "worker", "list", "--app", bare}, "--app"},
 		{"team worker cast", []string{"team", "worker", "cast", "--app", bare, "--role", "qa", "--name", "Uma"}, "--app"},
-		{"team session list", []string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371", "--app", bare}, "--app"},
+		{"team session list", []string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371", "--app", bare}, "--app"},
 		{"run list", []string{"run", "list", "--app", bare}, "--app"},
 		{"run trigger", []string{"run", "trigger", "--app", bare, "--entry", "hrn:node:acme.com:ops:tasks:x"}, "--app"},
 		{"schedule list", []string{"schedule", "list", "--app", bare}, "--app"},
@@ -163,7 +163,7 @@ func TestConfiguredAppContextRefusalNamesTheSourceAndTheRemedy(t *testing.T) {
 	if strings.Contains(err.Error(), "hadron-dev-team") {
 		t.Errorf("the refusal echoes the configured value:\n%s", err)
 	}
-	for _, want := range []string{"the configured App context ", "hadron config get app", "hadron app set-active"} {
+	for _, want := range []string{"the configured App context ", "amalit config get app", "amalit app set-active"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("message lacks %q:\n%s", want, err)
 		}

@@ -23,7 +23,7 @@ func apiLong1056(t *testing.T) string {
 	return cmd.Long
 }
 
-// cli#1056 (help audit, step-1 evaluation on the issue): `hadron api --help`
+// cli#1056 (help audit, step-1 evaluation on the issue): `amalit api --help`
 // sent users to a '__schema' introspection query to learn the field names,
 // but the hosted default server refuses introspection (HTTP 400,
 // INTROSPECTION_DISABLED, exit 2), and the fallback was a repository path an

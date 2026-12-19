@@ -307,8 +307,8 @@ func TestConnectHumanOutcomeLines1717(t *testing.T) {
 		wantOut             string
 		wantCode, wantPolls int
 	}{
-		{"started", []string{pend}, []string{"--no-wait"}, "started gmail connection for org org_1 (flow flow_1, link expires 2099-01-01T00:00:00Z); follow it with: hadron connection flow flow_1\n", 0, 0},
-		{"pending", []string{pend}, []string{"--wait", "10s"}, "gmail connection flow flow_1 has not finished (link expires 2099-01-01T00:00:00Z); follow it with: hadron connection flow flow_1\n", exitcode.WaitTimeout, 4},
+		{"started", []string{pend}, []string{"--no-wait"}, "started gmail connection for org org_1 (flow flow_1, link expires 2099-01-01T00:00:00Z); follow it with: amalit connection flow flow_1\n", 0, 0},
+		{"pending", []string{pend}, []string{"--wait", "10s"}, "gmail connection flow flow_1 has not finished (link expires 2099-01-01T00:00:00Z); follow it with: amalit connection flow flow_1\n", exitcode.WaitTimeout, 4},
 		{"failed", []string{pend, flowResp("FAILED", "", "access_denied")}, nil, "✗ gmail connection failed: access_denied (flow flow_1)\n", exitcode.Error, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

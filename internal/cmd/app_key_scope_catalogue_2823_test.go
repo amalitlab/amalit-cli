@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// cli#2823: `hadron app key scope catalogue` reads Query.appKeyScopeCatalogue,
+// cli#2823: `amalit app key scope catalogue` reads Query.appKeyScopeCatalogue,
 // the server's closed list of App key scopes (cor:aut:010:03). The CLI keeps
 // no copy of that list: whatever the server sends is what prints, in order.
 
@@ -185,7 +185,7 @@ func TestAppKeyHelpKeepsNoCopyOfTheScopeList2823(t *testing.T) {
 	var visit func(path string, c *cobra.Command)
 	visit = func(path string, c *cobra.Command) {
 		if strings.Contains(c.Long, "attention:deliver") {
-			t.Errorf("%s: Long help names attention:deliver; point at `hadron app key scope catalogue` instead", path)
+			t.Errorf("%s: Long help names attention:deliver; point at `amalit app key scope catalogue` instead", path)
 		}
 		for _, sub := range c.Commands() {
 			visit(path+" "+sub.Name(), sub)

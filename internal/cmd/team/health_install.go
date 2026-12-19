@@ -3,7 +3,7 @@ package team
 // `team health install|uninstall|status` (hadron-cli#1374, slice C2b of the
 // team health sweep): put the sweep on a schedule on the Orca host without a
 // separate app. The entry is exactly
-//   <abs hadron> team health sweep --dry-run=false --config <abs host.yaml>
+//   <abs amalit> team health sweep --dry-run=false --config <abs host.yaml>
 // in a systemd user timer, a crontab line or a launchd agent — the scheduled
 // sweep applies the duplicate fixes (#2027). The host key is never read,
 // written or passed on argv: it stays in the 0600 key file (key_file or the credential store) the sweep reads.
@@ -81,7 +81,7 @@ func newScheduledInstall(f *cmdutil.Factory, job healthsched.Job) *cobra.Command
 		Use:   "install --config <host.yaml> --interval <duration> [--bin <path>]",
 		Short: "Run the team health sweep on a schedule on this host",
 		Long: `Install a user-level scheduler entry that runs
-"<hadron> team health sweep --config <host.yaml> --dry-run=false" every
+"<amalit> team health sweep --config <host.yaml> --dry-run=false" every
 --interval (the flag makes the scheduled sweep apply tab titles and the
 duplicate fixes; a manual sweep only lists them): a systemd
 user timer on Linux (a crontab line where systemd user units are not
@@ -101,7 +101,7 @@ exists per user: another --config is refused until "team health uninstall".
 Exit 2 for a bad flag, path or interval, or when no scheduler is supported
 (nothing is written); exit 1 when a scheduler call fails, naming the files
 written (uninstall removes them).`,
-		Example: "  hadron team health install --config /etc/hadron/host.yaml --interval 5m\n  hadron team health install --config ./host.yaml --interval 1h --json",
+		Example: "  amalit team health install --config /etc/hadron/host.yaml --interval 5m\n  amalit team health install --config ./host.yaml --interval 1h --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if strings.TrimSpace(interval) == "" {
@@ -128,20 +128,20 @@ written (uninstall removes them).`,
 				if errors.Is(err, os.ErrNotExist) || errors.Is(err, os.ErrPermission) {
 					return exitcode.Newf(exitcode.Usage, "--config %s cannot be read: %v", abs, errors.Unwrap(err))
 				}
-				return exitcode.Newf(exitcode.Usage, "--config %s is not a valid host configuration; its contents are not echoed (check it with `hadron team host run --config`)", abs)
+				return exitcode.Newf(exitcode.Usage, "--config %s is not a valid host configuration; its contents are not echoed (check it with `amalit team host run --config`)", abs)
 			}
 			if bin != "" && !filepath.IsAbs(bin) {
 				return exitcode.Newf(exitcode.Usage, "--bin must be an absolute path")
 			}
 			if bin == "" {
-				if p, lerr := exec.LookPath("hadron"); lerr == nil {
+				if p, lerr := exec.LookPath("amalit"); lerr == nil {
 					bin = p
 				} else if p, xerr := os.Executable(); xerr == nil {
 					bin = p
 				}
 			}
 			if bin, err = filepath.Abs(bin); err != nil || bin == "" {
-				return exitcode.Newf(exitcode.Usage, "could not find hadron: pass --bin <absolute path>")
+				return exitcode.Newf(exitcode.Usage, "could not find amalit: pass --bin <absolute path>")
 			}
 			// The entry carries the cleaned PATH, so that is what orca must resolve on.
 			path, err := healthsched.CleanPath(os.Getenv("PATH"))
@@ -178,7 +178,7 @@ written (uninstall removes them).`,
 	}
 	c.Flags().StringVar(&config, "config", "", "host configuration the sweep reads (required)")
 	c.Flags().StringVar(&interval, "interval", "", "how often to run, whole minutes at least 1m, e.g. 5m (required, no default)")
-	c.Flags().StringVar(&bin, "bin", "", "absolute path of hadron to run (default: the one on PATH)")
+	c.Flags().StringVar(&bin, "bin", "", "absolute path of amalit to run (default: the one on PATH)")
 	return c
 }
 
@@ -199,7 +199,7 @@ func newScheduledUninstall(f *cmdutil.Factory, job healthsched.Job) *cobra.Comma
 		Long: `Remove exactly what "team health install" wrote (the timer and service, the
 crontab line, or the launchd agent), including after an install that failed
 midway. Other crontab lines are left alone. Nothing installed is success.`,
-		Example: "  hadron team health uninstall",
+		Example: "  amalit team health uninstall",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			env := healthEnv(f)
@@ -255,7 +255,7 @@ func newScheduledStatus(f *cmdutil.Factory, job healthsched.Job) *cobra.Command 
 		Use:   "status",
 		Short: "Show whether the team health sweep is scheduled on this host",
 		Long: `Show whether the sweep is installed, which scheduler holds it, the interval,
-the hadron it runs, the orca it resolves, and the last run's time and exit code
+the amalit it runs, the orca it resolves, and the last run's time and exit code
 as the scheduler recorded them (systemd, launchd). Under cron the last run is
 "unknown": cron does not record it, and nothing is guessed. A partial install
 (files present, scheduler not running them) shows as installed but not active.
@@ -265,7 +265,7 @@ Details:
   --json: installed, scheduler, active, interval, binary, config, orca, files,
   lastRun {at, exitCode} (null fields when unknown, null when nothing is
   installed) and notes.`,
-		Example: "  hadron team health status\n  hadron team health status --json",
+		Example: "  amalit team health status\n  amalit team health status --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			e := healthEnv(f)

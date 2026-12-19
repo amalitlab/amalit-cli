@@ -12,15 +12,6 @@ docs/plans/*|
 # They resolve through GitHub's redirect.
 docs/help-inventory.md|
 
-# The tap move for installs that predate the rename (README "Homebrew (macOS)",
-# and `hadron upgrade`'s Homebrew note with its tests): the old tap's name is
-# what the user must find in `brew tap` and remove.
-README.md|If `brew tap` lists `hadron-memory/hadron-cli`
-README.md|brew untap hadron-memory/hadron-cli
-internal/cmd/upgrade/upgrade.go|brewTapOld  = "hadron-memory/hadron-cli"
-internal/cmd/upgrade/upgrade_test.go|hadron-memory/hadron-cli
-
-# Signature verification of releases cut before the rename (v1.5.0 and earlier),
-# which were signed by the old org's release workflow.
-README.md|hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v(0\.|1\.[0-4]\.|1\.5\.0$)
-README.md|are signed as `hadron-memory/hadron-cli`
+# Moving from hadron (README "Moving from `hadron`"): a tap added before the
+# org rename keeps the old org's name, and that is what `brew tap` lists.
+README.md|`hadron-memory/hadron-cli` if you tapped before 2026-12-19

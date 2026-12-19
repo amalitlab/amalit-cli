@@ -136,7 +136,7 @@ and the target account's windows are printed too (--to-host/--to-family when
 the target label is ambiguous).
 
 The team App is --app, the App context, or the worktree binding.`,
-		Example: "  hadron team usage project\n  hadron team usage project --account team-rupali --add-workers 1 --json\n  hadron team usage project --account team-rupali --move-worker Ruth --to-account team-holger",
+		Example: "  amalit team usage project\n  amalit team usage project --account team-rupali --add-workers 1 --json\n  amalit team usage project --account team-rupali --move-worker Ruth --to-account team-holger",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()

@@ -37,8 +37,8 @@ cost ("unknown" = no figure, not zero); REASON is the failure kind of a failed,
 timed-out or cancelled run ("unknown" if the server gave none; "run get" has
 the full reason). CORRECTED COST is the cost after cost corrections ("—" =
 none to show); COST stays the original.`,
-		Example: `  hadron run list --app acme.com:ops --status FAILED
-  hadron run list --org acme.com --json`,
+		Example: `  amalit run list --app acme.com:ops --status FAILED
+  amalit run list --org acme.com --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if app != "" && org != "" {

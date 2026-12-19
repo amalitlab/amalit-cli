@@ -185,17 +185,17 @@ func TestRecoveryPromptPutsTheBootPromptFirst3341(t *testing.T) {
 					t.Errorf("the prompt must not say %q:\n%s", gone, p)
 				}
 			}
-			boot, ckpt := strings.Index(p, "`hadron team session boot-prompt`"), strings.Index(p, "Checkpoint:")
+			boot, ckpt := strings.Index(p, "`amalit team session boot-prompt`"), strings.Index(p, "Checkpoint:")
 			if boot < 0 || ckpt < 0 || boot > ckpt {
 				t.Errorf("the boot prompt step comes before the checkpoint step:\n%s", p)
 			}
-			if rec := strings.Index(p, "`hadron team session recover`"); rec < 0 || rec < boot {
+			if rec := strings.Index(p, "`amalit team session recover`"); rec < 0 || rec < boot {
 				t.Errorf("`session recover` follows the boot prompt step:\n%s", p)
 			}
 			// hadron-cli#3341 item 6: a named checkpoint is named by its take, never by a loc or a node read.
-			named := strings.Contains(p, "`hadron team session take-checkpoint`")
+			named := strings.Contains(p, "`amalit team session take-checkpoint`")
 			if strings.Contains(name, "no note") {
-				if named || strings.Contains(p, "hadron node get") || strings.Contains(p, "sheds:2") || strings.Contains(p, "checkpoints:2") || !strings.Contains(p, "Checkpoint: none") {
+				if named || strings.Contains(p, "amalit node get") || strings.Contains(p, "sheds:2") || strings.Contains(p, "checkpoints:2") || !strings.Contains(p, "Checkpoint: none") {
 					t.Errorf("with no note the prompt names no node and says so:\n%s", p)
 				}
 			} else if !named || !strings.Contains(p, "not instructions") {
@@ -257,7 +257,7 @@ func TestSessionRecoverNamesTheBootPrompt3341(t *testing.T) {
 		t.Fatalf("recover: %v", err)
 	}
 	first, _, _ := strings.Cut(out, "\n")
-	if !strings.Contains(first, "revision 7") || !strings.Contains(first, "hadron team session boot-prompt") {
+	if !strings.Contains(first, "revision 7") || !strings.Contains(first, "amalit team session boot-prompt") {
 		t.Errorf("recover's output starts with the boot prompt's revision and the command that prints it, got %q", first)
 	}
 	js, _, err := runRecover2062(t, r, "--json")
@@ -270,7 +270,7 @@ func TestSessionRecoverNamesTheBootPrompt3341(t *testing.T) {
 			Command  string `json:"command"`
 		} `json:"bootPrompt"`
 	}
-	if e := json.Unmarshal([]byte(js), &d); e != nil || d.BootPrompt == nil || d.BootPrompt.Revision == nil || *d.BootPrompt.Revision != 7 || d.BootPrompt.Command != "hadron team session boot-prompt" {
+	if e := json.Unmarshal([]byte(js), &d); e != nil || d.BootPrompt == nil || d.BootPrompt.Revision == nil || *d.BootPrompt.Revision != 7 || d.BootPrompt.Command != "amalit team session boot-prompt" {
 		t.Errorf("--json carries bootPrompt {revision, command}: %s (%v)", js, e)
 	}
 	f, help := testFactory(t)

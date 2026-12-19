@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// cli#3557: `hadron admin purge-tombstones`, a client of hadron-server's
+// cli#3557: `amalit admin purge-tombstones`, a client of hadron-server's
 // purgeDeletedAgents (#5839). Dry run is the default; --apply is the only delete
 // path; the CLI adds no rule and prints only the server's report.
 

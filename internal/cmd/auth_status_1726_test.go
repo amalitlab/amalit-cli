@@ -410,10 +410,10 @@ func TestAuthImpersonationHelpUsesWhoamiForIdentity1726(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), "hadron auth status") ||
-		!strings.Contains(command.Long, `hadron auth whoami
+	if strings.Contains(out.String(), "amalit auth status") ||
+		!strings.Contains(command.Long, `amalit auth whoami
 shows "IMPERSONATED (read-only)"`) ||
-		!strings.Contains(command.Example, "\n  hadron auth whoami\n") {
+		!strings.Contains(command.Example, "\n  amalit auth whoami\n") {
 		t.Fatalf("impersonation pointer/example drift: %s", out)
 	}
 }

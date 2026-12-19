@@ -72,7 +72,7 @@ func TestC1306PostRefusalExitAndJSON(t *testing.T) {
 							t.Errorf("JSON stderr %q", stderr.String())
 						}
 					} else {
-						if out.Len() != 0 || stderr.String() != "hadron: "+tc.message+"\n" {
+						if out.Len() != 0 || stderr.String() != "amalit: "+tc.message+"\n" {
 							t.Errorf("streams stdout%q stderr%q", out.String(), stderr.String())
 						}
 					}

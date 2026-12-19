@@ -79,13 +79,13 @@ func (l AccountLookup) Resolve(family, name string) (AccountProfile, error) {
 		var ae *hostfacts.AccountsError
 		if errors.As(err, &ae) {
 			if ae.NeedsNewer {
-				why = "it needs a newer hadron"
+				why = "it needs a newer amalit"
 			} else if ae.Key == "tool" {
 				why = fmt.Sprintf("account %q: fix the tool key", ae.Entry)
 			}
 		}
 		return AccountProfile{}, &LaunchRefusal{Code: hostfacts.CodeAccountNotOnHost, Local: err.Error(),
-			Msg: fmt.Sprintf("family %s, account %q: this host's accounts file cannot be used (%s); run hadron team host doctor on the host, which names the problem; nothing was launched", fam, name, why)}
+			Msg: fmt.Sprintf("family %s, account %q: this host's accounts file cannot be used (%s); run amalit team host doctor on the host, which names the problem; nothing was launched", fam, name, why)}
 	}
 	e, ok := accts.Entries[name]
 	if !ok {

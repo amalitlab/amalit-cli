@@ -32,8 +32,8 @@ The Channel can be readable while its host memory metadata is not. In that
 case the memory cell says "not readable"; --json keeps memoryUrn and memoryName
 present as null, and memoryId remains the Channel's own scalar. This is a
 successful Channel result, with no extra memory lookup.`,
-		Example: `  hadron channel get hrn:node:acme.com:team-shared:chats:team
-  hadron channel get 01a0a702033c7099b23cbd358cd0c269`,
+		Example: `  amalit channel get hrn:node:acme.com:team-shared:chats:team
+  amalit channel get 01a0a702033c7099b23cbd358cd0c269`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

@@ -122,7 +122,7 @@ func TestNodeBatchPrefixAndMemoryCapRefuseInOneRequest1512(t *testing.T) {
 		if calls != 1 {
 			t.Fatalf("%s: a memory/prefix cap must refuse after exactly one request, got %d", mode, calls)
 		}
-		if !strings.Contains(err.Error(), "hadron edge list") {
+		if !strings.Contains(err.Error(), "amalit edge list") {
 			t.Fatalf("%s: refusal lost the edge-list guidance: %v", mode, err)
 		}
 		if mode == "prefix" {

@@ -1,4 +1,4 @@
-# Team-chat reads (hadron chat read). Messages are chat-message nodes under a
+# Team-chat reads (amalit chat read). Messages are chat-message nodes under a
 # `messagesLoc` prefix — canonical shape (D-2026-08-07-001/-004): the body in
 # `content`, the envelope (author/timestamp/…) in `data`. `content` AND `data`
 # are selected so one findNodes call returns everything, and so the legacy

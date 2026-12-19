@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task find-untracked` on a task intake ADAPTER (hadron-cli#1961,
+// `amalit team task find-untracked` on a task intake ADAPTER (hadron-cli#1961,
 // cor:agt:120, cor:agt:120:04; plan docs/plans/1961-intake-adapter-runner.md).
 // The adapter is a local executable that knows the team's tracker; Hadron makes
 // no tracker call. The sequence (cor:agt:120, "The claim sequence"):

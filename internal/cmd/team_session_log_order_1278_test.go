@@ -13,7 +13,7 @@ func TestSessionLogOrder1278(t *testing.T) {
 	refusal := `{"data":null,"errors":[{"message":"Team Agent cannot be inferred","extensions":{"code":"NOT_FOUND"}}]}`
 	pointerRefused := `{"data":null,"errors":[{"message":"session is ended","extensions":{"code":"BAD_USER_INPUT"}}]}`
 	recorded := `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-		"tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+		"tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 		"at":"2026-08-13T10:00:00Z","detail":null,"model":null}}}`
 
 	run := func(t *testing.T, args []string, responses map[string]string) (called map[string]bool, errOut string, err error) {

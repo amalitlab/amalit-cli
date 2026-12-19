@@ -10,7 +10,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#2990: `hadron agent tasks create` is a THIN client of hadron-server#4864 (ccfac717): the existing task
+// cli#2990: `amalit agent tasks create` is a THIN client of hadron-server#4864 (ccfac717): the existing task
 // door, extended with an optional tasks-index edge (index) and an opt-in skill export (skill). The server
 // writes the node and its index edge atomically and owns every rule; the CLI resolves the Agent's system
 // memory with an ordinary read, makes ONE write call, maps refusals through api.MapError, and adds no
@@ -275,7 +275,7 @@ func TestAgentTasksCreateHelpSaysWhenToWriteATask2990(t *testing.T) {
 	// The contract is judged on the `agent tasks create` entry alone (its one line), never the whole file: a
 	// phrase elsewhere must not satisfy the check, nor an unrelated mention fail it.
 	raw := string(readContract(t))
-	const anchor = "\nhadron agent tasks create <agentRef>"
+	const anchor = "\namalit agent tasks create <agentRef>"
 	if n := strings.Count(raw, anchor); n != 1 {
 		t.Fatalf("agentic-usage must carry exactly ONE agent tasks create entry, starting its line (found %d): a second one could satisfy or break this pin", n)
 	}
@@ -296,7 +296,7 @@ func TestAgentTasksCreateHelpSaysWhenToWriteATask2990(t *testing.T) {
 			"no content rule or lint of its own",
 			"after doing the work once, never speculatively",
 			"a rule only one team follows belongs in that team's process, not a shared role memory",
-			"hadron agent tasks create",
+			"amalit agent tasks create",
 			"any advice the server attaches to its answer",
 		} {
 			if !strings.Contains(lower, want) {

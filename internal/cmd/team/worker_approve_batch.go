@@ -1,6 +1,6 @@
 package team
 
-// `hadron team worker approve` (cli#1466): approve the App's compiled worker
+// `amalit team worker approve` (cli#1466): approve the App's compiled worker
 // boot prompts in one run. Approval only (hadron-server#2973 ruling (a)):
 // no signing request, no step-up, and no register grant is read. The server
 // decides authority per item (cor:dmo:120:02, cor:agt:040:18); the CLI checks
@@ -165,9 +165,9 @@ is sent); 1 for a row whose state the command could not decide.
 --json: app, applied, authority, limits, and the buckets toApprove, approved
 (with serve{servedRevSeq, refusal, unread}), alreadyApproved, tampered,
 skipped, failed{code, exitCode, message} and unknown{outcome, reason}.`,
-		Example: `  hadron team worker approve
-  hadron team worker approve --apply
-  hadron team worker approve --only Iris,Theo --apply --json`,
+		Example: `  amalit team worker approve
+  amalit team worker approve --apply
+  amalit team worker approve --only Iris,Theo --apply --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			opts := []string{}

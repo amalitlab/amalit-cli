@@ -97,11 +97,11 @@ yours. --include-deleted adds files deleted in the last 24 hours (asset restore
 can still bring them back) and files the virus scan blocked.
 
 Every asset is listed by default. --limit and --offset fetch one page instead.`,
-		Example: `  hadron asset list -m hrn:mem:acme.com:kb
-  hadron asset list -m hrn:mem:acme.com:kb --mine --mime image/png
-  hadron asset list -m hrn:mem:acme.com:kb --include-deleted --json
-  hadron asset list --all --mine
-  hadron asset list --all --org acme.com --scan-status BLOCKED`,
+		Example: `  amalit asset list -m hrn:mem:acme.com:kb
+  amalit asset list -m hrn:mem:acme.com:kb --mine --mime image/png
+  amalit asset list -m hrn:mem:acme.com:kb --include-deleted --json
+  amalit asset list --all --mine
+  amalit asset list --all --org acme.com --scan-status BLOCKED`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed

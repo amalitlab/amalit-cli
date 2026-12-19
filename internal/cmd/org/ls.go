@@ -28,8 +28,8 @@ The table shows ID, URN and NAME. Pass the ID or the URN (or its root, the
 part after hrn:org:) to org get, org use and the other org commands; NAME is
 only a display name. Every page is fetched, so the list is
 complete. --json gives an array of orgs (an empty list is []).`,
-		Example: `  hadron org list --mine
-  hadron org list --json`,
+		Example: `  amalit org list --mine
+  amalit org list --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

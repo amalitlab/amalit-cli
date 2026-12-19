@@ -62,9 +62,9 @@ convention ("documents <from> on the <to> entity"); refine it with
 
 Rerunning is safe: when <from> already has this edge (same target, same
 label), it reports "already linked" and writes nothing.`,
-		Example: `  hadron spec link msg:010:02 msg:010:03 -m hrn:mem:micromentor.org:platform-specs \
+		Example: `  amalit spec link msg:010:02 msg:010:03 -m hrn:mem:micromentor.org:platform-specs \
     --label "documents the Node type field"
-  hadron spec link msg:010:02 msg:010:03 -m hrn:mem:micromentor.org:platform-specs --dry-run`,
+  amalit spec link msg:010:02 msg:010:03 -m hrn:mem:micromentor.org:platform-specs --dry-run`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			from, err := validateSpecLoc(args[0])
@@ -147,7 +147,7 @@ label), it reports "already linked" and writes nothing.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&label, "label", "", "edge label (default: synthesized from the two titles)")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the planned edge without writing anything")
 	return cmd
@@ -159,7 +159,7 @@ label), it reports "already linked" and writes nothing.`,
 func requireSpec(tags []string, role *string) error {
 	if !isSpec(tags, role) {
 		return exitcode.Newf(exitcode.Usage,
-			"the node (the citation given is not shown) is not a spec (no \"spec\" tag or spec role) — use `hadron edge add` for arbitrary nodes")
+			"the node (the citation given is not shown) is not a spec (no \"spec\" tag or spec role) — use `amalit edge add` for arbitrary nodes")
 	}
 	return nil
 }

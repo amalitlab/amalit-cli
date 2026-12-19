@@ -49,9 +49,9 @@ there is no client zero-fill, sum, billing balance or invented total. --json is
 an array of {date,reads,writes}, [] when empty, preserving returned order/values.
 An explicitly empty flag is a usage error (exit 2); other validation and access
 refusals come from the server. Nothing is recorded; no provider is called.`,
-		Example: `  hadron usage activity
-  hadron usage activity --memory hrn:mem:acme.com:notes --memory hrn:mem:acme.com:work --json
-  hadron usage activity --from 2026-10-01T00:00:00Z --to 2026-10-08T00:00:00Z --bucket DAY --time-zone UTC`,
+		Example: `  amalit usage activity
+  amalit usage activity --memory hrn:mem:acme.com:notes --memory hrn:mem:acme.com:work --json
+  amalit usage activity --from 2026-10-01T00:00:00Z --to 2026-10-08T00:00:00Z --bucket DAY --time-zone UTC`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			var fromArg, toArg, zoneArg *string

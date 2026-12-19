@@ -92,12 +92,12 @@ revokes all old memberships, as shown in the preview's REMOVE rows.
 
 On apply, the preview goes to stderr and only the result to stdout; --json
 prints one result document. A blocked preview lists the reasons under
-"blockers" and exits with the matching code (see hadron agentic-usage).
+"blockers" and exits with the matching code (see amalit agentic-usage).
 
 ` + copyHelp,
-		Example: `  hadron memory transfer hrn:mem:alice:notes --org acme.com --class knowledge
-  hadron memory transfer hrn:mem:alice:notes --org acme.com --class knowledge --apply
-  hadron memory transfer hrn:mem:alice:notes --org acme.com --class knowledge --yes --json`,
+		Example: `  amalit memory transfer hrn:mem:alice:notes --org acme.com --class knowledge
+  amalit memory transfer hrn:mem:alice:notes --org acme.com --class knowledge --apply
+  amalit memory transfer hrn:mem:alice:notes --org acme.com --class knowledge --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateMemoryRef(args[0]); err != nil {

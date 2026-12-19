@@ -35,10 +35,10 @@ record's "name" or "title" field, else the type).
 
 id and type cannot be field names. If the memory declares a schema for the
 collection, a missing required field or a value of the wrong type is refused
-(exit 2), naming the field; see hadron object --help.`,
-		Example: `  hadron object create -m hrn:mem:acme.com:market --type competitor \
+(exit 2), naming the field; see amalit object --help.`,
+		Example: `  amalit object create -m hrn:mem:acme.com:market --type competitor \
     --fields '{"name":"Letta","stage":"series-a","fundingUsd":12000000}' --key letta
-  hadron object create -m hrn:mem:acme.com:market --type competitor --fields-file zep.json`,
+  amalit object create -m hrn:mem:acme.com:market --type competitor --fields-file zep.json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if objectType == "" {

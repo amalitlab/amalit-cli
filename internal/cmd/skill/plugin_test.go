@@ -281,7 +281,7 @@ func TestWritePluginArtifactRefusesWhatItDidNotWrite(t *testing.T) {
 		},
 		"dir at zip path": func(out string) { mkdir(t, filepath.Join(out, "hadron.zip")) },
 		"marked dir as zip": func(out string) {
-			write(t, filepath.Join(out, "hadron.zip", pluginMarker), `{"producer":"hadron skill plugin"}`)
+			write(t, filepath.Join(out, "hadron.zip", pluginMarker), `{"producer":"amalit skill plugin"}`)
 		},
 	}
 	for name, setup := range cases {

@@ -7,7 +7,7 @@ import (
 
 var probeNow = time.Date(2026, 10, 29, 23, 30, 0, 0, time.UTC)
 
-// cli#1390: the screen readers behind the `hadron orca terminal` probes. Each
+// cli#1390: the screen readers behind the `amalit orca terminal` probes. Each
 // answers only what the screen draws; everything else is "not shown".
 
 const probeRule = "────────────────────────────────────────────────────────────"

@@ -56,7 +56,7 @@ It prints nothing and always exits 0: it never stops or changes the tool call. W
 it could not do is in hadron-pii-access.log beside the session binding (in a worktree,
 its git directory), without the path.`,
 		Example: `  # what the installed hook runs
-  hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0`,
+  amalit team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			in := f.IOStreams.In
@@ -284,8 +284,8 @@ CODEX NEEDS ONE MORE STEP. Codex runs a hook only after you trust it. Until then
 new Codex session on that home stops at a "Hooks need review" question before its first
 prompt, and that includes every worker the poller launches there. Open codex and trust
 the hook with /hooks straight after you run this.`,
-		Example: `  hadron team session install-pii-hook
-  hadron team session install-pii-hook --tool codex --codex-home ~/.codex`,
+		Example: `  amalit team session install-pii-hook
+  amalit team session install-pii-hook --tool codex --codex-home ~/.codex`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			for name, value := range map[string]string{"tool": tool, "codex-home": codexHome} {
@@ -329,7 +329,7 @@ the hook with /hooks straight after you run this.`,
 			dto := piiHookInstallDTO{Tool: tool, File: file, NeedsTrust: tool == "codex"}
 			if dto.NeedsTrust {
 				if has, herr := hostpoller.HasPIIHook(tool, root); herr == nil && !has {
-					_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "hadron: this affects every Codex session that uses %s. Trust the hook with /hooks in codex straight away: until you do, each new session there, and every worker launched there, waits at a \"Hooks need review\" question.\n", root)
+					_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: this affects every Codex session that uses %s. Trust the hook with /hooks in codex straight away: until you do, each new session there, and every worker launched there, waits at a \"Hooks need review\" question.\n", root)
 				}
 			}
 			if dto.Changed, err = hostpoller.InstallPIIHook(ctx, tool, root); err != nil {

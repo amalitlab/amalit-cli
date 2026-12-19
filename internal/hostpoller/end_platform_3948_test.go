@@ -240,7 +240,7 @@ func TestPlatformEndTypesTheBuiltInPromptAndStopsAShortLivedWorkerOnceItsSession
 
 func TestTheBuiltInPromptAsksForTheHandoffFirstThenTheEnd3948(t *testing.T) {
 	hand := strings.Index(builtinEndPrompt, "handoff")
-	end := strings.Index(builtinEndPrompt, "hadron team session end")
+	end := strings.Index(builtinEndPrompt, "amalit team session end")
 	if hand < 0 || end < 0 || hand > end {
 		t.Fatalf("the prompt asks for the handoff, then for the session's end (cor:agt:020:10): %q", builtinEndPrompt)
 	}

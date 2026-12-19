@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// cli#3105: `hadron team pr` moves to `hadron coding pr`; `team pr` stays as a HIDDEN alias that
+// cli#3105: `amalit team pr` moves to `amalit coding pr`; `team pr` stays as a HIDDEN alias that
 // prints one deprecation line on stderr only and is otherwise byte-identical.
 
 var prVerbs3105 = []string{"schedule", "freeze", "seat", "verdict", "withdraw", "readiness", "ready"}
@@ -203,8 +203,8 @@ func TestTeamPRAliasMatchesCodingPR3105(t *testing.T) {
 					t.Errorf("coding pr printed a deprecation note: %q", n.stderr)
 				}
 				lines := strings.Split(strings.TrimSuffix(o.stderr, "\n"), "\n")
-				if !strings.Contains(lines[0], "deprecated") || !strings.Contains(lines[0], "hadron coding pr "+tc.verb) || strings.Count(o.stderr, "deprecated") != 1 {
-					t.Errorf("want exactly one deprecation line naming `hadron coding pr %s` first on stderr, got %q", tc.verb, o.stderr)
+				if !strings.Contains(lines[0], "deprecated") || !strings.Contains(lines[0], "amalit coding pr "+tc.verb) || strings.Count(o.stderr, "deprecated") != 1 {
+					t.Errorf("want exactly one deprecation line naming `amalit coding pr %s` first on stderr, got %q", tc.verb, o.stderr)
 				}
 				if rest := strings.TrimPrefix(o.stderr, lines[0]+"\n"); rest != n.stderr {
 					t.Errorf("alias stderr beyond the note differs:\nnew %q\nold %q", n.stderr, rest)

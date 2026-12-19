@@ -211,7 +211,7 @@ func (p *Poller) platformRefresh(ctx context.Context) (hold bool, err error) {
 	if errors.Is(err, ErrSetupSourceHost) {
 		if !p.sourceHostSaid {
 			p.sourceHostSaid = true
-			p.log("setup-source-host", "", "", "", "the App's host setup source is HOST, so the platform places no workers on this host; nothing is registered until a manager switches it to SERVER (hadron team host setup --source SERVER)")
+			p.log("setup-source-host", "", "", "", "the App's host setup source is HOST, so the platform places no workers on this host; nothing is registered until a manager switches it to SERVER (amalit team host setup --source SERVER)")
 		}
 		return true, nil
 	}

@@ -65,9 +65,9 @@ func MapTickerSubscribeError(err error, shape *GraphQLErrorShape, verb string) e
 	}
 	if (shape == nil || !shape.HadNullEntry()) && isTickerExclusionRefusal(err) {
 		return exitcode.Newf(exitcode.Usage,
-			"this server is too old for `hadron ticker %s`: it lacks the opt-out field the command reads "+
+			"this server is too old for `amalit ticker %s`: it lacks the opt-out field the command reads "+
 				"(SubscribeResult.exclusion). The command needs %s or later; upgrade the server, "+
-				"or use an older hadron CLI against it", verb, TickerSubscribeMinServer)
+				"or use an older amalit CLI against it", verb, TickerSubscribeMinServer)
 	}
 	return MapError(err)
 }

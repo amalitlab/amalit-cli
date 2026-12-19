@@ -116,9 +116,9 @@ unpriced has a cost for its priced units only.
 When the server has more groups than it returns, a line on stderr says so.
 A row with no value for the grouping has the key "(none)", an empty string
 with --json.`,
-		Example: `  hadron billing spend hrn:org:acme.com --from 2026-11-01 --to 2026-12-01 --group-by day
-  hadron billing spend hrn:org:acme.com --from 2026-11-01 --to 2026-12-01 --group-by key-owner --json
-  hadron billing spend --user @ann --from 2026-11-01 --to 2026-12-01 --group-by model`,
+		Example: `  amalit billing spend hrn:org:acme.com --from 2026-11-01 --to 2026-12-01 --group-by day
+  amalit billing spend hrn:org:acme.com --from 2026-11-01 --to 2026-12-01 --group-by key-owner --json
+  amalit billing spend --user @ann --from 2026-11-01 --to 2026-12-01 --group-by model`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := who.check(cmd, args); err != nil {

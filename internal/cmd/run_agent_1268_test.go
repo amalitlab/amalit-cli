@@ -98,7 +98,7 @@ func TestRunAgentRequiredNamesTheFlag(t *testing.T) {
 			if err == nil || exitCodeFor(err) != exitcode.Usage {
 				t.Fatalf("want exit %d, got %v (code %d)", exitcode.Usage, err, exitCodeFor(err))
 			}
-			if msg := err.Error(); !strings.Contains(msg, "several installed Agents") || !strings.Contains(msg, "--agent") || !strings.Contains(msg, "hadron app agent list") {
+			if msg := err.Error(); !strings.Contains(msg, "several installed Agents") || !strings.Contains(msg, "--agent") || !strings.Contains(msg, "amalit app agent list") {
 				t.Errorf("message must keep the server's sentence and name --agent, got %q", msg)
 			}
 		})

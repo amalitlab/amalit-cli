@@ -62,9 +62,9 @@ var codexIdleRecapXavier = []string{
 }
 
 var codexIdleUrlReceipt = []string{
-	"  Reviewer approved: https://github.com/hadron-memory/hadron-portal/pull/",
+	"  Reviewer approved: https://github.com/amalitlab/hadron-portal/pull/",
 	"  1118#issuecomment-6182034412",
-	"  Receipt posted: https://github.com/hadron-memory/hadron-server/pull/1932#",
+	"  Receipt posted: https://github.com/amalitlab/hadron-server/pull/1932#",
 	"  issuecomment-6180470118",
 	"    + 3 lines (^t to expand)",
 	"  Worked for 1m 28s • 7:41 AM",
@@ -86,7 +86,7 @@ var codexUnknownIndentNoMarker = []string{
 }
 
 var codexIdleNoticeRiana = []string{
-	"• Ran hadron node create --help; ls /tmp/riana*1883* /tmp/riana*1877* | head -20",
+	"• Ran amalit node create --help; ls /tmp/riana*1883* /tmp/riana*1877* | head -20",
 	"    + 109 lines (^t to expand)",
 	"  ⓘ This content can’t be shown",
 	"  We take extra care with some cybersecurity requests. If you’re doing",

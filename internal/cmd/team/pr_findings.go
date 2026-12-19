@@ -107,6 +107,6 @@ func renderPRUndisposed(w io.Writer, d *prUndisposedDTO) error {
 	if *d.Count == 1 {
 		noun = "seat finding has"
 	}
-	_, err := fmt.Fprintf(w, "notice: %d %s no disposition, on %s (hadron team task dispose-finding)\n", *d.Count, noun, strings.Join(handles, ", "))
+	_, err := fmt.Fprintf(w, "notice: %d %s no disposition, on %s (amalit team task dispose-finding)\n", *d.Count, noun, strings.Join(handles, ", "))
 	return err
 }

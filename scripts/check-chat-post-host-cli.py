@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as scratch:
                     assert "HostRegistrations" not in calls and "DeliveryBatches" not in calls
                 if mode == "after-refused":
                     assert "do not repost" in run.stderr
-                    assert "hadron team host run --config" in run.stderr
+                    assert "amalit team host run --config" in run.stderr
             print(f"PASS {mode}")
     finally:
         server.shutdown()

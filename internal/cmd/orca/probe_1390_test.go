@@ -13,7 +13,7 @@ import (
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
-// cli#1390: the read probes of `hadron orca terminal` against the fake Orca.
+// cli#1390: the read probes of `amalit orca terminal` against the fake Orca.
 
 var probeCmds = map[string]func(*rig) *cobra.Command{
 	"input":        func(r *rig) *cobra.Command { return newCmdInput(r.f, r.env) },

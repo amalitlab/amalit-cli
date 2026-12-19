@@ -17,7 +17,7 @@ import (
 )
 
 // #394: a gateway/transport failure and a GraphQL error used to print in the
-// same register (`hadron: HTTP <n>: <body>`), so "your query is wrong, fix it"
+// same register (`amalit: HTTP <n>: <body>`), so "your query is wrong, fix it"
 // and "your query never reached the server" were indistinguishable — and only
 // one of those is safe to retry blind.
 //
@@ -95,14 +95,14 @@ func classifyTransport(err error) (transportFailure, bool) {
 		}
 		return transportFailure{
 			what:      "could not reach the server",
-			retryHint: "check the network and `hadron config get server`",
+			retryHint: "check the network and `amalit config get server`",
 		}, true
 	}
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {
 		return transportFailure{
 			what:      "could not reach the server",
-			retryHint: "check the network and `hadron config get server`",
+			retryHint: "check the network and `amalit config get server`",
 		}, true
 	}
 
@@ -172,7 +172,7 @@ func TransportCause(err error) (cause string, ok bool) {
 	return f.what, ok
 }
 
-// transportStatus classifies a raw status code + body from the `hadron api`
+// transportStatus classifies a raw status code + body from the `amalit api`
 // path, which reads the response itself rather than going through genqlient.
 // A body that parses as a GraphQL envelope with errors is the API's opinion.
 func transportStatus(status int, body []byte) (transportFailure, bool) {
@@ -215,7 +215,7 @@ func transportErrorWithCause(f transportFailure, isMutation bool, cause error) e
 }
 
 // DocumentHasMutation reports whether a GraphQL document contains a mutation
-// operation, so `hadron api` can warn about idempotency only when a write was
+// operation, so `amalit api` can warn about idempotency only when a write was
 // actually at stake.
 //
 // String literals are skipped so a query selecting a field whose *value*

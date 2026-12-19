@@ -1,4 +1,4 @@
-// Package accountusage is the pure logic behind `hadron team usage` (cli#1472):
+// Package accountusage is the pure logic behind `amalit team usage` (cli#1472):
 // read each configured model account's rate-limit snapshot (and optionally a
 // ccusage JSON file the operator produced), validate everything before any
 // record exists, and shape an `account-usage` record for each account with a reader.

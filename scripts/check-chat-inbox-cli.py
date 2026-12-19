@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory() as scratch:
                 assert json.loads(run.stdout)["batches"][0]["id"] == "PRIVATE-PROOF"
             if mode.endswith("unknown"):
                 assert "unconfirmed" in run.stderr.lower()
-                assert ("--ack-file -" in run.stderr) if mode.startswith("json") else ("hadron team chat inbox again" in run.stderr)
+                assert ("--ack-file -" in run.stderr) if mode.startswith("json") else ("amalit team chat inbox again" in run.stderr)
             if mode in ("human-refused", "json-refused"):
                 assert "WAKE_PROOF_INVALID" in run.stderr and "unconfirmed" not in run.stderr.lower()
             if mode == "read-refused":

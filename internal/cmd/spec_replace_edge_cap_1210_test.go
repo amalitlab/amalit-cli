@@ -88,18 +88,18 @@ func TestSpecReplaceRelintIncomplete1210(t *testing.T) {
 					t.Fatal(out.String())
 				}
 				if capError {
-					for _, m := range []string{"exceeds the nodeBatch selected-edge cap (maximum 2000)", "hadron edge list --source", "hadron edge list --target"} {
+					for _, m := range []string{"exceeds the nodeBatch selected-edge cap (maximum 2000)", "amalit edge list --source", "amalit edge list --target"} {
 						if !strings.Contains(stderr, m) {
 							t.Fatalf("cap guidance missing from stderr: %q", stderr)
 						}
 					}
-					for _, raw := range []string{"Read edges in pages", "hadron spec lint"} {
+					for _, raw := range []string{"Read edges in pages", "amalit spec lint"} {
 						if strings.Contains(stderr, raw) {
 							t.Fatalf("raw provider prose or the ordinary message stood in for the cap guidance: %q", stderr)
 						}
 					}
 					if jsonMode {
-						if !strings.Contains(*v.RelintError, "hadron edge list --source") || !strings.Contains(*v.RelintError, "maximum 2000") || strings.Contains(*v.RelintError, "SECRET") {
+						if !strings.Contains(*v.RelintError, "amalit edge list --source") || !strings.Contains(*v.RelintError, "maximum 2000") || strings.Contains(*v.RelintError, "SECRET") {
 							t.Fatalf("relintError must carry the sanitized cap guidance: %q", *v.RelintError)
 						}
 					}
@@ -107,7 +107,7 @@ func TestSpecReplaceRelintIncomplete1210(t *testing.T) {
 					// The ordinary transport failure keeps its own fixed
 					// safe message — and must not borrow the cap guidance,
 					// so the two branches are pinned separately.
-					if !strings.Contains(stderr, "verify the rewritten specs with hadron spec lint") || strings.Contains(stderr, "hadron edge list") || strings.Contains(stderr, "selected-edge cap") {
+					if !strings.Contains(stderr, "verify the rewritten specs with amalit spec lint") || strings.Contains(stderr, "amalit edge list") || strings.Contains(stderr, "selected-edge cap") {
 						t.Fatalf("ordinary-error message changed: %q", stderr)
 					}
 				}

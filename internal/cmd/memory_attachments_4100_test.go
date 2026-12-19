@@ -67,7 +67,7 @@ func TestMemoryDetachFollowUpRefIsWhole4100(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "hadron memory attachments " + ref + "\n"; !strings.Contains(out, want) {
+	if want := "amalit memory attachments " + ref + "\n"; !strings.Contains(out, want) {
 		t.Errorf("want %q in:\n%s", want, out)
 	}
 }

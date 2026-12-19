@@ -68,10 +68,10 @@ choices and billing notes with 'ai-config endpoints <provider>'.
 provider (the server decides which providers accept it). Omit it for the
 provider default; the file key is apiStyle. Style-aware JSON includes the
 stored apiStyle and effectiveApiStyle, plus the masked config and endpoints.`,
-		Example: `  printf '%s' "$KEY" | hadron ai-config create --app acme.com:juno-app \
+		Example: `  printf '%s' "$KEY" | amalit ai-config create --app acme.com:juno-app \
     --name default --provider anthropic --model claude-opus-4-8 --api-key -
-  hadron ai-config create --file config.json
-  hadron ai-config create --org acme.com --name fast --provider openai \
+  amalit ai-config create --file config.json
+  amalit ai-config create --org acme.com --name fast --provider openai \
     --model gpt-4o-mini --param maxTokens=4096`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

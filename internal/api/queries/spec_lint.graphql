@@ -9,7 +9,7 @@
 # server e07173d7: the resolver (src/api/graphql/schema/resolvers.types.ts:1299)
 # returns null only when the parent row carries no content (`n.content ===
 # undefined`), and nodeBatch rows always carry it; and a real run of this
-# operation through `hadron spec lint` against a live server returned
+# operation through `amalit spec lint` against a live server returned
 # rule-why-missing and limit-without-reason findings without ever selecting
 # `content`. If a future server stops populating it, the failure is loud, not
 # silent: every spec comes back null and `spec lint` reports spec-lint-not-read.

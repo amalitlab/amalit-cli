@@ -64,7 +64,7 @@ func shedServer(t *testing.T, override map[string]string) (string, *shedRig) {
 		case "CheckChatCursor":
 			return `{"data":{"channelReadState":{"channelId":"ch1","channelIncarnation":1,"cursorIncarnation":1,"lastSeenSeq":41432}}}`
 		case "TeamWorkItems":
-			return `{"data":{"teamWorkItems":{"total":1,"items":[{"nodeId":"n1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"issue","ref":"hadron-memory/hadron-cli#952","action":"started","at":"2026-10-27T20:00:00Z","detail":null,"model":null}]}}}`
+			return `{"data":{"teamWorkItems":{"total":1,"items":[{"nodeId":"n1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"issue","ref":"amalitlab/hadron-cli#952","action":"started","at":"2026-10-27T20:00:00Z","detail":null,"model":null}]}}}`
 		case "GetWorkerContinuity":
 			return `{"data":{"worker":{"continuity":{"status":"CURRENT","handoff":{"urn":"hrn:node:acme.com:iris:sheds:old","loc":"sheds:old","content":null,"createdAt":"2026-10-20T00:00:00Z"},"previousSession":null}}}}`
 		case "CreateNode":
@@ -309,7 +309,7 @@ func TestSessionShedPromptCitesOnlyRegisteredCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(named, "`hadron team session take-checkpoint`") {
+	if !strings.Contains(named, "`amalit team session take-checkpoint`") {
 		t.Fatalf("the named-checkpoint prompt cites the take:\n%s", named)
 	}
 	out += named
@@ -317,11 +317,11 @@ func TestSessionShedPromptCitesOnlyRegisteredCommands(t *testing.T) {
 	root := NewRootCmd(f)
 	found := 0
 	for _, line := range strings.Split(out, "\n") {
-		i := strings.Index(line, "`hadron ")
+		i := strings.Index(line, "`amalit ")
 		if i < 0 {
 			continue
 		}
-		cited := line[i+len("`hadron "):]
+		cited := line[i+len("`amalit "):]
 		cited = cited[:strings.Index(cited, "`")]
 		var path, flags []string
 		for _, w := range strings.Fields(cited) {

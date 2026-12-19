@@ -105,7 +105,7 @@ func TestAppNodesApprovalStateOmitted3697(t *testing.T) {
 
 func TestAppNodesApprovalStateSynopsis3697(t *testing.T) {
 	for _, line := range strings.Split(string(readContract(t)), "\n") {
-		if strings.HasPrefix(line, "hadron app nodes ") {
+		if strings.HasPrefix(line, "amalit app nodes ") {
 			if !strings.Contains(line, "[--approval-state <state>]") || !strings.Contains(line, "server excludes comments") {
 				t.Fatalf("missing flag or comment exclusion: %s", line)
 			}

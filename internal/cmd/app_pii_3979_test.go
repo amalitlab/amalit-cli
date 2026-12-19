@@ -11,7 +11,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3979: `hadron app pii` (hadron-server#6321's list, reviewers and record).
+// cli#3979: `amalit app pii` (hadron-server#6321's list, reviewers and record).
 // Fake server only: these pins prove what the CLI sends and how it handles the
 // answer, not the server's guard. The governing rule is the drafted
 // pii-access-record spec (no corpus citation): managing the list, naming the

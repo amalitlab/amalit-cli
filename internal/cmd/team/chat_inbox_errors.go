@@ -16,13 +16,13 @@ type inboxPublicMessage struct {
 
 // Membership, never character shape: every printable reason/message is fixed.
 var inboxMessages = map[string]inboxPublicMessage{
-	"INBOX_UNBOUND":                 {exitcode.Usage, "inbox requires this worktree's complete worker session binding; check hadron team session whoami --check"},
+	"INBOX_UNBOUND":                 {exitcode.Usage, "inbox requires this worktree's complete worker session binding; check amalit team session whoami --check"},
 	"INBOX_SERVER_MISMATCH":         {exitcode.Conflict, "inbox server differs from the worker binding; select the binding's server with --server"},
 	"INBOX_APP_MISMATCH":            {exitcode.Conflict, "inbox App differs from the worker binding; select the bound App with --app"},
 	"INBOX_BINDING_CHANGED":         {exitcode.Conflict, "worker binding changed; acknowledgment refused; run inbox from the current binding"},
 	"SESSION_NOT_LIVE":              {exitcode.Conflict, "this worker session is no longer live; check or resume the worker session before reading again"},
 	"SESSION_NOT_FOUND":             {exitcode.NotFound, "this worker session was not found for the caller; check the worker session binding"},
-	"WAKE_PROOF_STALE":              {exitcode.Conflict, "the proof is stale; run hadron team chat inbox again (unacknowledged batches may show again)"},
+	"WAKE_PROOF_STALE":              {exitcode.Conflict, "the proof is stale; run amalit team chat inbox again (unacknowledged batches may show again)"},
 	"WAKE_PROOF_INVALID":            {exitcode.Usage, "the proof is invalid; use the unmodified ids from this session's inbox JSON output"},
 	"WAKE_PROOF_REQUESTER_MISMATCH": {exitcode.Forbidden, "these proofs belong to a different worker session; use the original live session"},
 	"APP_KEY_SESSION_BOUND":         {exitcode.Usage, "a host key cannot drive the self inbox; use the caller credential that owns this worker session"},
@@ -146,13 +146,13 @@ func inboxIdentityFailure(err error, fallback string, recheck bool) error {
 		// value (a usage error) or a config fault, and only the CLI's fixed
 		// words below are printed for either (the value and any path stay out).
 		if code == exitcode.Usage {
-			return exitcode.Newf(code, "%s the App context (--app or the configured App): it is not a valid App reference; name the App by id, hrn:app: URN or <org>:<slug> (the value is not shown; `hadron config get app` shows the configured one)", read)
+			return exitcode.Newf(code, "%s the App context (--app or the configured App): it is not a valid App reference; name the App by id, hrn:app: URN or <org>:<slug> (the value is not shown; `amalit config get app` shows the configured one)", read)
 		}
-		return exitcode.Newf(code, "%s the App context: a local configuration problem (`hadron config get app` shows what is set)", read)
+		return exitcode.Newf(code, "%s the App context: a local configuration problem (`amalit config get app` shows what is set)", read)
 	case inboxStageServer:
 		// Factory.Server() fails only when config cannot be read. Only the CLI's fixed words are printed, never the
 		// cause's text or a path; the exit class is the cause's own, as for the other stages (cli#3069).
-		return exitcode.Newf(code, "%s the server URL: a local configuration problem (`hadron config get server` shows what is set)", read)
+		return exitcode.Newf(code, "%s the server URL: a local configuration problem (`amalit config get server` shows what is set)", read)
 	case inboxStageClient:
 		// Local: nothing was sent, so never claim the server failed to answer.
 		return exitcode.Newf(code, "%s the App for this worktree: the CLI could not set up its server call (%s)", verb, inboxClientClass(code))
@@ -167,7 +167,7 @@ func inboxIdentityFailure(err error, fallback string, recheck bool) error {
 // inboxClientClass names a local client-setup failure without server wording.
 func inboxClientClass(code int) string {
 	if code == exitcode.AuthRequired {
-		return "not authenticated; run hadron auth login or set HADRON_TOKEN"
+		return "not authenticated; run amalit auth login or set HADRON_TOKEN"
 	}
 	return "check the server and credential configuration"
 }
@@ -180,9 +180,9 @@ func inboxUnconfirmed(streamsErr io.Writer, jsonMode bool, err error) error {
 	}
 	_, _ = fmt.Fprintln(streamsErr, failure.Error())
 	if jsonMode {
-		_, _ = fmt.Fprintln(streamsErr, "Inbox output completed. Pass this output's batches[].id values as {\"batchIds\":[...]} to hadron team chat inbox --ack-file - in the same live session; do not redisplay to acknowledge.")
+		_, _ = fmt.Fprintln(streamsErr, "Inbox output completed. Pass this output's batches[].id values as {\"batchIds\":[...]} to amalit team chat inbox --ack-file - in the same live session; do not redisplay to acknowledge.")
 	} else {
-		_, _ = fmt.Fprintln(streamsErr, "Acknowledgment unconfirmed; run hadron team chat inbox again (unacknowledged batches show again).")
+		_, _ = fmt.Fprintln(streamsErr, "Acknowledgment unconfirmed; run amalit team chat inbox again (unacknowledged batches show again).")
 	}
 	return exitcode.Silent(exitcode.FromError(failure))
 }

@@ -16,16 +16,16 @@ import (
 // writer, but only if it runs exactly as printed: a remedy whose bare locs
 // carry no -m is refused locally before it reaches the server.
 
-// remedyArgs pulls the `hadron edge create …` command out of an error and
+// remedyArgs pulls the `amalit edge create …` command out of an error and
 // splits it with a real POSIX shell, so "runs as printed" means what a pasted
 // command does: a label quoted for Go rather than the shell would come back
 // expanded here, not merely unquoted (#1083 review).
 func remedyArgs(t *testing.T, errText string) []string {
 	t.Helper()
-	line := printedCommand(t, errText, "hadron edge create ")
+	line := printedCommand(t, errText, "amalit edge create ")
 	args := shellWords(t, line)
-	if len(args) < 3 || args[0] != "hadron" {
-		t.Fatalf("remedy %q does not start with `hadron edge create`", line)
+	if len(args) < 3 || args[0] != "amalit" {
+		t.Fatalf("remedy %q does not start with `amalit edge create`", line)
 	}
 	return args[1:]
 }
@@ -102,7 +102,7 @@ func runRemedy(t *testing.T, errText string, fill map[string]string) (args []str
 	root := NewRootCmd(f)
 	root.SetArgs(append(append([]string{}, args...), "--server", gql.URL))
 	if err := root.Execute(); err != nil {
-		t.Fatalf("the printed remedy `hadron %s` does not run: %v", strings.Join(args, " "), err)
+		t.Fatalf("the printed remedy `amalit %s` does not run: %v", strings.Join(args, " "), err)
 	}
 	vars := captured["CreateEdge"]
 	if len(vars) != 1 {

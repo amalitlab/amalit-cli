@@ -128,7 +128,7 @@ func TestLoginWithTokenInputCue(t *testing.T) {
 					// notes that the account could not be read (exit 0, token kept).
 					wantFinal := wantCue
 					if input.wantErr == "" {
-						wantFinal += "note: signed in, but the account could not be read (the server could not be reached or returned an error); run `hadron auth whoami`\n"
+						wantFinal += "note: signed in, but the account could not be read (the server could not be reached or returned an error); run `amalit auth whoami`\n"
 					}
 					if errOut.String() != wantFinal {
 						t.Errorf("final stderr = %q, want %q", errOut.String(), wantFinal)

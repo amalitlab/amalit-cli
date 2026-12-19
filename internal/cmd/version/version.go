@@ -1,4 +1,4 @@
-// Package version implements `hadron version`.
+// Package version implements `amalit version`.
 package version
 
 import (
@@ -25,24 +25,24 @@ type versionDTO struct {
 func NewCmdVersion(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "version",
-		Short: "Show the hadron CLI version",
+		Short: "Show the amalit CLI version",
 		Long: `Print this CLI's version, the commit it was built from and the build date,
 for example:
 
-  hadron 0.29.0 (1234567, 2026-10-29)
+  amalit 0.29.0 (1234567, 2026-10-29)
 
 The numbers are those of your build, not these. A build made from source
-without the release stamp prints 'hadron dev (none, unknown)'.
+without the release stamp prints 'amalit dev (none, unknown)'.
 
-'hadron -v' and 'hadron --version' print the same line. --json adds the Go
+'amalit -v' and 'amalit --version' print the same line. --json adds the Go
 version, operating system and architecture. Needs no network or sign-in.
 
-The server's version is a different number: see 'hadron server-info'. To
-update the CLI, run 'hadron upgrade': it shows the latest release and prints
+The server's version is a different number: see 'amalit server-info'. To
+update the CLI, run 'amalit upgrade': it shows the latest release and prints
 the steps for how this copy was installed (Homebrew, go install or a
 release archive). Releases: https://github.com/amalitlab/amalit-cli/releases.`,
-		Example: `  hadron version
-  hadron version --json`,
+		Example: `  amalit version
+  amalit version --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dto := versionDTO{
@@ -54,7 +54,7 @@ release archive). Releases: https://github.com/amalitlab/amalit-cli/releases.`,
 				Arch:    runtime.GOARCH,
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "hadron %s (%s, %s)\n", dto.Version, dto.Commit, dto.Date)
+				_, err := fmt.Fprintf(w, "amalit %s (%s, %s)\n", dto.Version, dto.Commit, dto.Date)
 				return err
 			})
 		},

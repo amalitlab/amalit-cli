@@ -291,7 +291,7 @@ func TestOrgGithub2656StreamSeparation(t *testing.T) {
 			if out.String() != "" {
 				t.Fatalf("human-mode failure wrote to stdout: %s", out.String())
 			}
-			if !strings.HasPrefix(stderr.String(), "hadron: ") {
+			if !strings.HasPrefix(stderr.String(), "amalit: ") {
 				t.Fatalf("failure did not render on stderr: %q", stderr.String())
 			}
 		})

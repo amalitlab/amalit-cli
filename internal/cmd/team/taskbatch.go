@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task create --batch-file` (hadron-cli#1565, server#2653
+// `amalit team task create --batch-file` (hadron-cli#1565, server#2653
 // createAgentTasks, cor:agt:050:06): create 1-25 tasks in ONE call, all or none.
 // The file holds a JSON array of items {task, blockedByPositions}. Each item's
 // task is CreateAgentTaskInput exactly as the server takes it, so every

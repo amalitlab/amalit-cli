@@ -126,7 +126,7 @@ func TestUnknownSubcommandProbeNeverEchoesTheName3029(t *testing.T) {
 		if code := renderError(f, err); code != exitcode.Usage {
 			t.Errorf("exit = %d, want %d", code, exitcode.Usage)
 		}
-		assertNoEcho3029(t, err.Error()+out.String()+stderr.String(), `unknown command for "hadron agent"`)
+		assertNoEcho3029(t, err.Error()+out.String()+stderr.String(), `unknown command for "amalit agent"`)
 	}
 }
 
@@ -159,9 +159,9 @@ func TestWithoutEchoedCommandOnlyRewritesCobrasOwn3029(t *testing.T) {
 		t.Errorf("a coded error must pass through untouched, got %v", got)
 	}
 	for _, raw := range []string{
-		`unknown command "` + p + `" for "hadron"`,
-		`invalid argument "` + p + `" for "hadron x"`,
-		`unknown command "a\"` + p + `" for "hadron"` + "\n\nDid you mean this?\n\tagent\n",
+		`unknown command "` + p + `" for "amalit"`,
+		`invalid argument "` + p + `" for "amalit x"`,
+		`unknown command "a\"` + p + `" for "amalit"` + "\n\nDid you mean this?\n\tagent\n",
 	} {
 		before := exitCodeFor(errors.New(raw))
 		got := withoutEchoedCommand(errors.New(raw))
@@ -172,7 +172,7 @@ func TestWithoutEchoedCommandOnlyRewritesCobrasOwn3029(t *testing.T) {
 			t.Errorf("%q: rewritten without the value: %q", raw, got)
 		}
 	}
-	if !strings.Contains(withoutEchoedCommand(errors.New(`unknown command "zz" for "hadron"`+"\n\nDid you mean this?\n\tagent\n")).Error(), "agent") {
+	if !strings.Contains(withoutEchoedCommand(errors.New(`unknown command "zz" for "amalit"`+"\n\nDid you mean this?\n\tagent\n")).Error(), "agent") {
 		t.Error("cobra's suggestions are kept")
 	}
 }

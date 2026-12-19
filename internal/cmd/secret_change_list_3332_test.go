@@ -8,7 +8,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3332 (the CLI half of hadron-server#5611, cor:sec:070:02): `hadron secret change list`
+// cli#3332 (the CLI half of hadron-server#5611, cor:sec:070:02): `amalit secret change list`
 // reads the caller's own OPEN change requests, so a request id lost after staging can be found
 // and withdrawn. Fake HTTP only; the surface is Query.secretChangeRequests at hadron-server#5620
 // 05d7048de.
@@ -107,7 +107,7 @@ func TestChangeListHelpAndArguments3332(t *testing.T) {
 	}
 	help, _, _ := run2738(t, srv.URL, "change", "list", "--help")
 	help = strings.Join(strings.Fields(help), " ")
-	for _, want := range []string{"OPEN", "hadron secret change get <request-id>", "never shows a value", "own"} {
+	for _, want := range []string{"OPEN", "amalit secret change get <request-id>", "never shows a value", "own"} {
 		if !strings.Contains(help, want) {
 			t.Errorf("help lacks %q:\n%s", want, help)
 		}

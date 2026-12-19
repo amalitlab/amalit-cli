@@ -19,7 +19,7 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <id>",
 		Aliases: []string{"delete"},
 		Short:   "Delete a webhook",
-		Example: `  hadron webhook rm wh_123 --yes`,
+		Example: `  amalit webhook rm wh_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, fmt.Sprintf("webhook %s", args[0])); err != nil {

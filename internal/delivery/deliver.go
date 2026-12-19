@@ -982,7 +982,7 @@ func canonical(p string) string {
 	return filepath.Clean(p)
 }
 
-// bindingFileName is the worktree session binding `hadron team session
+// bindingFileName is the worktree session binding `amalit team session
 // start` writes into the worktree's git directory.
 const bindingFileName = "hadron-team-session.json"
 

@@ -33,8 +33,8 @@ This is what can be granted, not what you may do: changing a key's scopes stays
 with whoever manages the App. Text prints a table in the server's order; --json
 is an array of {"scope", "description", "requiresHostId"}, [] when the server
 lists none.`,
-		Example: `  hadron app key scope catalogue
-  hadron app key scope catalogue --json`,
+		Example: `  amalit app key scope catalogue
+  amalit app key scope catalogue --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

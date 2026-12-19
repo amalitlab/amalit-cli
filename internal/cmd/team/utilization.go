@@ -102,9 +102,9 @@ exits 0 whatever the numbers. It is a script exit code, not an alarm.
 
 Needs server ` + UtilizationServerFloor + ` or later (the day it merged): the query asks for
 the last match failure, which an older server rejects as an unknown field.`,
-		Example: `  hadron team utilization --all
-  hadron team utilization --family claude --tier high --role qa --json
-  hadron team utilization --all --window 168h --fail-on-saturated`,
+		Example: `  amalit team utilization --all
+  amalit team utilization --family claude --tier high --role qa --json
+  amalit team utilization --all --window 168h --fail-on-saturated`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

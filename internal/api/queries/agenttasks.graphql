@@ -1,4 +1,4 @@
-# `hadron team task|roster|events|alarm|availability` — the Task Management
+# `amalit team task|roster|events|alarm|availability` — the Task Management
 # epic's CLI slice T4 (hadron-cli#830, server #1705/#1706/#1707). Every
 # operation below is a THIN caller over a server-owned gate; the CLI composes
 # no task state and derives nothing the server doesn't hand back.

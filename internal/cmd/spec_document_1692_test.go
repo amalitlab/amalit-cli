@@ -12,7 +12,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#1692: `hadron spec document`, the thin read-only consumer of
+// cli#1692: `amalit spec document`, the thin read-only consumer of
 // hadron-server#1302's specDocument. The server renders; the CLI prints its
 // bytes and assembles, reorders and rewrites nothing.
 

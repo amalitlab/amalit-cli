@@ -26,9 +26,9 @@ func TestTeamSliceFHelpExamplesParseAndFactsHold(t *testing.T) {
 		path  []string
 		facts []string
 	}{
-		{[]string{"team", "stop"}, []string{"Pick the mildest level", `"hadron team pause"`}},
-		{[]string{"team", "stop", "set"}, []string{"hadron team host list", "STOP_SIGNAL_UNAVAILABLE (exit 5, nothing set)", "only a halt, and only on that host"}},
-		{[]string{"team", "delivery-settings"}, []string{"A dark alarm is the alert", "hadron ticker update <ticker-id> --cadence-seconds", "Deprecated, kept for compatibility"}},
+		{[]string{"team", "stop"}, []string{"Pick the mildest level", `"amalit team pause"`}},
+		{[]string{"team", "stop", "set"}, []string{"amalit team host list", "STOP_SIGNAL_UNAVAILABLE (exit 5, nothing set)", "only a halt, and only on that host"}},
+		{[]string{"team", "delivery-settings"}, []string{"A dark alarm is the alert", "amalit ticker update <ticker-id> --cadence-seconds", "Deprecated, kept for compatibility"}},
 		{[]string{"team", "delivery-settings", "set"}, []string{"Needs server 2026-11-04 or later."}},
 		{[]string{"team", "wake-settings"}, []string{"A wake is the nudge", "Which one to use:"}},
 		{[]string{"team", "wake-settings", "set"}, []string{"a time in the future", "<future RFC 3339 time>"}},
@@ -68,12 +68,12 @@ func TestTeamSliceFHelpExamplesParseAndFactsHold(t *testing.T) {
 			}
 			for _, line := range strings.Split(cmd.Example, "\n") {
 				line = strings.TrimSpace(line)
-				if !strings.HasPrefix(line, "hadron ") {
+				if !strings.HasPrefix(line, "amalit ") {
 					continue
 				}
 				line = quoted.ReplaceAllString(line, "x")
 				line = angle.ReplaceAllString(line, "x")
-				args := strings.Fields(strings.TrimPrefix(line, "hadron "))
+				args := strings.Fields(strings.TrimPrefix(line, "amalit "))
 				root3 := NewRootCmd(sliceFFactory(t))
 				c, rest, err := root3.Find(args)
 				if err != nil {

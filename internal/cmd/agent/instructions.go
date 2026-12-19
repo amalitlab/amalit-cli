@@ -95,10 +95,10 @@ not log them, and this command writes no history, log or cache of them.
 scores), nearest, fallback and register.
 
 Needs a server at 0.48.0 or later; an older server refuses the call.`,
-		Example: `  hadron agent instructions "the build is red on windows" --agent hrn:agent:acme.com:support-bot
-  hadron agent instructions "the nightly job failed"
-  hadron agent instructions --event-code build.failed --app hrn:app:acme.com:team
-  hadron agent instructions "what now" --agent hrn:agent:acme.com:support-bot --json`,
+		Example: `  amalit agent instructions "the build is red on windows" --agent hrn:agent:acme.com:support-bot
+  amalit agent instructions "the nightly job failed"
+  amalit agent instructions --event-code build.failed --app hrn:app:acme.com:team
+  amalit agent instructions "what now" --agent hrn:agent:acme.com:support-bot --json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			flags := cmd.Flags()

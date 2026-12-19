@@ -1,6 +1,6 @@
 # How to write an intake adapter
 
-`hadron team task find-untracked` lists the outside items (issues, tickets)
+`amalit team task find-untracked` lists the outside items (issues, tickets)
 that no task of your App holds yet, and with `--track` claims some of them as
 tasks. Hadron never talks to your tracker. It asks a small local program your
 team owns, the **intake adapter**, and the adapter talks to the tracker. Without
@@ -130,7 +130,7 @@ You decide what "not known to be tracked" means; it can be "every open item".
 It does not have to be exact, because **Hadron decides what is tracked**: the
 CLI checks every listed item against the App's tasks and drops the ones a task
 holds. A task holds its item even when it is finished or cancelled, until it
-is released (`hadron team task release`).
+is released (`amalit team task release`).
 
 ### `mark-tracked`
 
@@ -167,7 +167,7 @@ reconcile pass then records the id and moves on instead of retrying it. In the
 
 ### `untrack`
 
-Called after a task released its item (`hadron team task release`) and no task
+Called after a task released its item (`amalit team task release`) and no task
 of the App holds it any more, so you can remove your mark.
 
 - Request: `{"contractVersion": 1, "externalId": "https://…"}`
@@ -238,7 +238,7 @@ the CLI applies to `describe` and `list-untracked` answers, for your tests.
 
 <!-- sample: main.go -->
 ```go
-// A sample intake adapter for `hadron team task find-untracked` over a local
+// A sample intake adapter for `amalit team task find-untracked` over a local
 // items.json. A starting point, not a complete adapter: it does not answer
 // untrack or get.
 package main
@@ -368,22 +368,22 @@ use it as the dry run:
 
 ```sh
 go build -o intake-adapter main.go          # items.json sits beside it
-hadron team task find-untracked --adapter ./intake-adapter
-hadron team task find-untracked --adapter ./intake-adapter --for Marco --json
+amalit team task find-untracked --adapter ./intake-adapter
+amalit team task find-untracked --adapter ./intake-adapter --for Marco --json
 ```
 
 Then claim one item as a task of your App:
 
 ```sh
-hadron team task find-untracked --adapter ./intake-adapter --track --limit 1 --assignee user:<your-handle>
+amalit team task find-untracked --adapter ./intake-adapter --track --limit 1 --assignee user:<your-handle>
 ```
 
 `--limit` with `--track` is how many tasks the call holds (default 1). The
 claim goes to `--assignee`, else the `--for` worker, else your bound worker.
 With none of these (a plain shell with no bound worker session), `--track`
 exits 2 and claims nothing, so name the assignee as above. The
-full flag reference is `hadron team task find-untracked --help`; the machine
-contract (`--json` shapes, exit codes) is in `hadron agentic-usage`, section
+full flag reference is `amalit team task find-untracked --help`; the machine
+contract (`--json` shapes, exit codes) is in `amalit agentic-usage`, section
 "App properties, task externalId and find-untracked".
 
 ## From the sample to a real adapter

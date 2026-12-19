@@ -17,10 +17,10 @@ func TestTeamTaskHelpTellsFindingsWorkflow2613(t *testing.T) {
 	para := help[start:]
 	last := -1
 	for _, want := range []string{
-		"hadron team task finish", "--findings-file",
-		"hadron team task findings",
-		"hadron team task dispose-finding",
-		"hadron team task finding-dispositions",
+		"amalit team task finish", "--findings-file",
+		"amalit team task findings",
+		"amalit team task dispose-finding",
+		"amalit team task finding-dispositions",
 	} {
 		i := strings.Index(para, want)
 		if i < 0 {

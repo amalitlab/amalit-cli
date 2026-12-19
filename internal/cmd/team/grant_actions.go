@@ -44,7 +44,7 @@ tells you who would sign or issue a grant of the action.
 To read ANOTHER App's actions while this worktree is bound, run the command
 from a directory with no worker binding, with your own sign-in and --app: the
 bound session would answer as the bound worker, for its own App only. To ask
-for a grant of one of these actions, see 'hadron team grant request --action'.`
+for a grant of one of these actions, see 'amalit team grant request --action'.`
 
 type grantActionParamDTO struct {
 	Name            string `json:"name"`
@@ -134,7 +134,7 @@ func newCmdTeamGrantActions(f *cmdutil.Factory) *cobra.Command {
 
 --limit 0 prints only the total count; --offset selects the page start. The
 default page limit is 20. --json returns {items:[],total:N}, or {total:N} for
-count-only: the known fields, values unchanged.`, Example: "  hadron team grant actions --app hrn:app:acme.com:team\n  hadron team grant actions --app hrn:app:acme.com:team --limit 0 --json", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+count-only: the known fields, values unchanged.`, Example: "  amalit team grant actions --app hrn:app:acme.com:team\n  amalit team grant actions --app hrn:app:acme.com:team --limit 0 --json", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		if limit < 0 || limit > 200 || offset < 0 || offset > 2147483647 {
 			return exitcode.Newf(exitcode.Usage, "--limit takes 0..200 and --offset takes 0..2147483647")
 		}
@@ -210,7 +210,7 @@ func newCmdTeamGrantAction(f *cmdutil.Factory) *cobra.Command {
 
 <name> is the action's exact dotted code, for example schedule.create. An
 unknown name and every refused caller get the same not-found line and exit 4.
---json returns the action: the known fields, values unchanged.`, Example: "  hadron team grant action schedule.create --app hrn:app:acme.com:team --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+--json returns the action: the known fields, values unchanged.`, Example: "  amalit team grant action schedule.create --app hrn:app:acme.com:team --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		ref, source, err := grantActionsAppRef(f)
 		if err != nil {
 			return err

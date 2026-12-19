@@ -10,25 +10,25 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// newCmdUse sets the default memory for `hadron spec` commands (the spec_memory
+// newCmdUse sets the default memory for `amalit spec` commands (the spec_memory
 // config key), so spec subcommands can omit -m/--memory. The spec corpus is
 // usually a fixed memory distinct from the global active memory, so it gets its
-// own default that `hadron memory set-active` does not disturb.
+// own default that `amalit memory set-active` does not disturb.
 func newCmdUse(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:     "use <memory-urn-or-id>",
 		Aliases: []string{"set-active"},
 		Short:   "Set the default memory for spec commands",
-		Long: `Set the default memory (URN or ID) that ` + "`hadron spec`" + ` commands use
+		Long: `Set the default memory (URN or ID) that ` + "`amalit spec`" + ` commands use
 when -m/--memory is omitted, stored as spec_memory in
 ~/.config/hadron/config.toml. Pass an empty string ("") to clear it.
 
 Resolution order for a spec command's memory: the -m/--memory flag, then
 HADRON_SPEC_MEMORY / this spec_memory default, then the global active memory
-(hadron memory set-active). This is separate from the global default so
+(amalit memory set-active). This is separate from the global default so
 switching your working memory does not change your spec corpus.`,
-		Example: `  hadron spec use hrn:mem:hadronmemory.com:specs
-  hadron spec use ""  # clear the spec default`,
+		Example: `  amalit spec use hrn:mem:hadronmemory.com:specs
+  amalit spec use ""  # clear the spec default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()

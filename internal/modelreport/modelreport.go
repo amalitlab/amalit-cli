@@ -1,5 +1,5 @@
 // Package modelreport reads the model a native agent session is running from
-// that session's transcript file, for `hadron team session sync-model`
+// that session's transcript file, for `amalit team session sync-model`
 // (hadron-cli#995, #2252 slice B1).
 //
 // The reader is deliberately narrow. It never chooses a transcript: the only

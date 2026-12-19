@@ -96,8 +96,8 @@ The review parent must already exist: --root (default "review") names its
 loc, and this command does not create it. When it is missing, nothing is
 written and the command exits 4 ("no "review" node in <memory> — create the
 parent first, or pass --root"). Create it once with
-` + "`hadron node create --loc review --name Review -m <memory>`" + `, or point --root at the parent your
-memory already has; ` + "`hadron coding review list`" + ` shows the tree.
+` + "`amalit node create --loc review --name Review -m <memory>`" + `, or point --root at the parent your
+memory already has; ` + "`amalit coding review list`" + ` shows the tree.
 
 <check-name> is one kebab-case segment; the node's loc is <root>:<check-name>,
 where --root defaults to review. With the default root, thin-resolver-field
@@ -106,15 +106,15 @@ checks:thin-resolver-field.
 
 A check created this way passes ` + "`coding review lint`" + ` as written.
 Creating a check that already exists fails rather than overwriting it — edit an
-existing one with ` + "`hadron node update`" + ` / ` + "`hadron edge update`" + `.
+existing one with ` + "`amalit node update`" + ` / ` + "`amalit edge update`" + `.
 
 A check carries role "review", so the generic node surface will not
-rewrite it — ` + "`hadron node update`" + ` reads the node's kind and routes the
+rewrite it — ` + "`amalit node update`" + ` reads the node's kind and routes the
 edit through the review door for you.`,
-		Example: `  hadron coding review create thin-resolver-field -m hrn:mem:acme.com:kb \
+		Example: `  amalit coding review create thin-resolver-field -m hrn:mem:acme.com:kb \
     --trigger "adding or modifying a GraphQL resolver" \
     --description "Resolver fields stay thin — applies when adding or modifying a resolver."
-  hadron coding review create stable-json-dto -m hrn:mem:acme.com:kb --trigger "a command's --json output changes" \
+  amalit coding review create stable-json-dto -m hrn:mem:acme.com:kb --trigger "a command's --json output changes" \
     --description "Commands marshal explicit DTOs — applies when --json output changes." \
     --link conventions:output-contract --tag json`,
 		Args: cobra.ExactArgs(1),
@@ -259,7 +259,7 @@ edit through the review door for you.`,
 				// under-linked, and a caller branching on the exit code must
 				// not read that as complete.
 				return exitcode.Newf(exitcode.Error,
-					"created the check reported above but its edge to the parent is missing (the locs given are not shown) — the check is invisible to tasks:review-changes; wire it with `hadron edge create -m <memory> --from <loc> --to <parent-loc> --name <label>`")
+					"created the check reported above but its edge to the parent is missing (the locs given are not shown) — the check is invisible to tasks:review-changes; wire it with `amalit edge create -m <memory> --from <loc> --to <parent-loc> --name <label>`")
 			}
 			return nil
 		},

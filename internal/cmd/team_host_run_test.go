@@ -244,8 +244,8 @@ func TestTeamHostRunRefusesABadConfig(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		want = exitcode.Usage // every worker launches through Orca, which needs Linux
 	}
-	if code := exitCodeFor(err); code != want || (want == exitcode.AuthRequired && !strings.Contains(err.Error(), "hadron team host join")) {
-		t.Errorf("no --config: exit = %d (%v), want %d naming `hadron team host join`", code, err, want)
+	if code := exitCodeFor(err); code != want || (want == exitcode.AuthRequired && !strings.Contains(err.Error(), "amalit team host join")) {
+		t.Errorf("no --config: exit = %d (%v), want %d naming `amalit team host join`", code, err, want)
 	}
 	f, _ = testFactory(t)
 	root = NewRootCmd(f)

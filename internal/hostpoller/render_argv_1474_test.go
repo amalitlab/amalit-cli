@@ -167,8 +167,8 @@ func TestRenderArgvBoundsAndRedacts(t *testing.T) {
 		// <redacted> wherever it sits; the rest of the argument stays.
 		"env prefix token colon":    {[]string{"env", "UPSTREAM=ghp_" + tok36 + ":x-oauth-basic", "curl"}, `env UPSTREAM=<redacted>:x-oauth-basic curl`},
 		"unknown flag prefix token": {[]string{"curl", "--foo=ghp_" + tok36 + ":pass"}, `curl --foo=<redacted>:pass`},
-		"bare hadron user token":    {[]string{"agent", "hdr_user_" + tok36}, `agent <redacted>`},
-		"hadron app token after =":  {[]string{"agent", "X=hdr_app_" + tok36}, `agent X=<redacted>`},
+		"bare amalit user token":    {[]string{"agent", "hdr_user_" + tok36}, `agent <redacted>`},
+		"amalit app token after =":  {[]string{"agent", "X=hdr_app_" + tok36}, `agent X=<redacted>`},
 		"url-embedded prefix token": {[]string{"git", "clone", "https://host/x?k=glpat-" + tok36}, `git clone https://host/x?k=<redacted>`},
 		"slack token":               {[]string{"tool", "xoxb-1234567890-abcdef"}, `tool <redacted>`},
 		"stripe live key":           {[]string{"tool", "sk_live_" + tok36}, `tool <redacted>`},

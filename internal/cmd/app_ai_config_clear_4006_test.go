@@ -184,7 +184,7 @@ func TestAppAIConfigClearHelp4006(t *testing.T) {
 		"every named configuration",
 		`only the one named "default"`,
 		"chatbot AI config selection",
-		`not "hadron app chatbot-ai-config clear"`,
+		`not "amalit app chatbot-ai-config clear"`,
 		"--yes",
 	} {
 		if !strings.Contains(help, want) {

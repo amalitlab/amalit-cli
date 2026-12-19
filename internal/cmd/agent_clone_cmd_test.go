@@ -299,7 +299,7 @@ func TestAgentClone998LostResponseGuidanceIsCloneSpecific(t *testing.T) {
 		t.Fatal(err)
 	}
 	stderr := f.IOStreams.ErrOut.(*strings.Builder).String()
-	for _, want := range []string{"outcome unknown", "hadron agent list --org", "does not retry"} {
+	for _, want := range []string{"outcome unknown", "amalit agent list --org", "does not retry"} {
 		if !strings.Contains(stderr, want) {
 			t.Fatalf("missing %q: %s", want, stderr)
 		}

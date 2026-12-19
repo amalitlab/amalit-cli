@@ -11,7 +11,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/hostid"
 )
 
-// Dir returns the hadron config directory: $XDG_CONFIG_HOME/hadron,
+// Dir returns the amalit config directory: $XDG_CONFIG_HOME/hadron,
 // defaulting to ~/.config/hadron (gh-style, on every platform).
 func Dir() (string, error) {
 	if base := os.Getenv("XDG_CONFIG_HOME"); base != "" {
@@ -115,7 +115,7 @@ func EnsureHostStateDir(hostID string) (string, error) {
 	}
 	// A symlinked hosts is refused before MkdirAll, which would otherwise create <id> in the link's target.
 	if fi, err := os.Lstat(filepath.Dir(dir)); err == nil && fi.Mode()&os.ModeSymlink != 0 {
-		return "", fmt.Errorf("%s is a symlink; hadron keeps a host's state only in a directory of its own: remove the link", filepath.Dir(dir))
+		return "", fmt.Errorf("%s is a symlink; amalit keeps a host's state only in a directory of its own: remove the link", filepath.Dir(dir))
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
@@ -126,7 +126,7 @@ func EnsureHostStateDir(hostID string) (string, error) {
 			return "", err
 		}
 		if fi.Mode()&os.ModeSymlink != 0 {
-			return "", fmt.Errorf("%s is a symlink; hadron keeps a host's state only in a directory of its own: remove the link", d)
+			return "", fmt.Errorf("%s is a symlink; amalit keeps a host's state only in a directory of its own: remove the link", d)
 		}
 		if runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 {
 			if err := os.Chmod(d, 0o700); err != nil {

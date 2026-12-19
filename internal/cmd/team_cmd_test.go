@@ -1442,13 +1442,13 @@ func TestAppFlagOnListingsPrintsScopeNote(t *testing.T) {
 
 const activeSessionJSON = `{"id":"s-old","agentId":"agt1","workerId":"wkr1",
 	"worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
-	"repo":"hadron-memory/hadron-cli","branch":null,"prNumber":null,
+	"repo":"amalitlab/hadron-cli","branch":null,"prNumber":null,
 	"startedAt":"2026-08-11T09:00:00Z","endedAt":null,"host":"mac1","tool":"claude-code",
 	"transcriptPath":null,"llmModel":null}`
 
 const endedSessionJSON = `{"id":"s-done","agentId":"agt1","workerId":"wkr1",
 	"worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
-	"repo":"hadron-memory/hadron-cli","branch":null,"prNumber":42,
+	"repo":"amalitlab/hadron-cli","branch":null,"prNumber":42,
 	"startedAt":"2026-08-10T09:00:00Z","endedAt":"2026-08-10T18:00:00Z","host":"mac1",
 	"tool":"claude-code","transcriptPath":null,"llmModel":null}`
 
@@ -1608,7 +1608,7 @@ func TestTeamSessionStartWritesBinding(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "Iris", "--tool", "claude-code",
-		"--transcript", "/tmp/t.jsonl", "--repo", "hadron-memory/hadron-cli",
+		"--transcript", "/tmp/t.jsonl", "--repo", "amalitlab/hadron-cli",
 		"-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -1668,7 +1668,7 @@ func TestTeamSessionStartWritesBinding(t *testing.T) {
 	// The worklog inputs travel through the binding: team memory
 	// (canonicalized), tool, and the repo that qualifies bare refs.
 	if b["teamMemory"] != "hrn:mem:acme.com:eng-team" || b["tool"] != "claude-code" ||
-		b["repo"] != "hadron-memory/hadron-cli" {
+		b["repo"] != "amalitlab/hadron-cli" {
 		t.Errorf("binding worklog inputs: %s", data)
 	}
 	if !strings.Contains(out.String(), `"tookOver": false`) {
@@ -1914,14 +1914,14 @@ func TestTeamSessionStartRacedTakenSurfacesForce(t *testing.T) {
 
 const bindingFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z",
-	"repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // A pre-#399 worker binding: no appId, but a recorded team memory — the
 // worklog path falls back to resolving it.
 const bindingPre399Fixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","startedAt":"2026-08-11T10:00:00Z","appBound":true,
 	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"claude-code",
-	"repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 const teamChatMsgJSON = `{"nodeId":"n8","seq":8,"body":"@rufus schema is live","at":"2026-08-12T10:00:00Z",
 	"authorUserId":null,"authorWorkerId":"wkr1","authorName":"Iris","sessionId":"s-new",
@@ -2179,7 +2179,7 @@ func TestTeamChatReadEmitsAuthorAliasAndKind(t *testing.T) {
 const bindingWithTeamFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
 	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"claude-code",
-	"repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // whoami is the compaction-recovery read: local only, no server round-trip
 // (no fake server is running here).
@@ -2241,7 +2241,7 @@ func whoamiSession(id, workerID, userID, name string, ended bool) string {
 	}
 	return `{"id":"` + id + `","agentId":"agt1","workerId":` + jsonStrOrNull(workerID) + `,
 		"worker":` + worker + `,"userId":` + jsonStrOrNull(userID) + `,"type":"developer",
-		"repo":"hadron-memory/hadron-cli","branch":null,"prNumber":null,
+		"repo":"amalitlab/hadron-cli","branch":null,"prNumber":null,
 		"startedAt":"2026-09-19T10:00:00Z","endedAt":` + end + `,"host":"mbp","tool":"claude-code",
 		"transcriptPath":null,"llmModel":null}`
 }
@@ -2876,7 +2876,7 @@ func TestTeamSessionWhoamiBoundReportsTheWorktreeSource(t *testing.T) {
 const bindingChatSeenFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
 	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"claude-code","chatSeenSeq":90,
-	"repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // #474: `session log` fires right before a worker publishes something durable,
 // so it is where a missed decision can still change what they do. The role
@@ -3009,7 +3009,7 @@ func TestTeamChatReadWatermarkOnlyRecordsWhatItCanClaim(t *testing.T) {
 		}
 	})
 	// The same App SPELLED differently is still the same App. `--app <urn>` and
-	// `hadron app set-active <app-urn>` are the documented ways to name one, and
+	// `amalit app set-active <app-urn>` are the documented ways to name one, and
 	// a raw string compare against the binding's server id calls them a
 	// different team — pinning the watermark forever, so `session log` claims on
 	// every run that this worktree has never read the chat. A nudge that is
@@ -3282,7 +3282,7 @@ func TestTeamChatReadThenSessionLogFollowsTheServerCursor(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 
@@ -3316,7 +3316,7 @@ func TestTeamSessionLogNotesUnreadTeamChat(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 		// cli#2858: the advisory counts from the worker's SERVER read cursor (90 here), not
 		// from the binding's local hint.
@@ -3375,7 +3375,7 @@ func TestTeamSessionLogNotesUnreadTeamChat(t *testing.T) {
 				"session log includes this reminder because team chat carries decisions",
 				"cannot read your server-side team-chat read position",
 				"states no unread count",
-				"`hadron team chat read --all` reads the chat from the oldest page",
+				"`amalit team chat read --all` reads the chat from the oldest page",
 			} {
 				if !strings.Contains(note, want) {
 					t.Errorf("note lacks %q: %q", want, errOut.String())
@@ -3393,7 +3393,7 @@ func TestTeamSessionLogNotesUnreadTeamChat(t *testing.T) {
 				if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 					t.Fatalf("invalid worklog JSON: %v", err)
 				}
-				if dto["ref"] != "hadron-memory/hadron-cli#371" {
+				if dto["ref"] != "amalitlab/hadron-cli#371" {
 					t.Errorf("worklog receipt changed: %s", out.String())
 				}
 			}
@@ -3433,7 +3433,7 @@ func TestTeamSessionLogNotesUnreadTeamChat(t *testing.T) {
 		if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 			t.Fatalf("--json must stay parseable: %v (%s)", err, out.String())
 		}
-		if dto["ref"] != "hadron-memory/hadron-cli#371" {
+		if dto["ref"] != "amalitlab/hadron-cli#371" {
 			t.Errorf("the receipt must survive: %s", out.String())
 		}
 	})
@@ -3572,7 +3572,7 @@ func TestTeamSessionLogWritesWorklogAndSession(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, out := testFactory(t)
@@ -3607,7 +3607,7 @@ func TestTeamSessionLogWritesWorklogAndSession(t *testing.T) {
 	}
 	_ = json.Unmarshal(captured["RecordTeamWork"], &workVars)
 	if workVars.AppRef != "capp100000000000000000000" || workVars.SessionRef != "s-new" || workVars.Tool != "claude-code" ||
-		workVars.Kind != "pr" || workVars.Ref != "hadron-memory/hadron-cli#371" || workVars.Action != "worked-on" {
+		workVars.Kind != "pr" || workVars.Ref != "amalitlab/hadron-cli#371" || workVars.Action != "worked-on" {
 		t.Errorf("recordTeamWork vars: %+v", workVars)
 	}
 	if _, wrote := captured["CreateObject"]; wrote {
@@ -3620,7 +3620,7 @@ func TestTeamSessionLogWritesWorklogAndSession(t *testing.T) {
 		WorkerName string `json:"workerName"`
 	}
 	_ = json.Unmarshal([]byte(out.String()), &dto)
-	if dto.Recorded != "worklog" || dto.Ref != "hadron-memory/hadron-cli#371" || dto.PRNumber != 371 {
+	if dto.Recorded != "worklog" || dto.Ref != "amalitlab/hadron-cli#371" || dto.PRNumber != 371 {
 		t.Errorf("log output: %s", out.String())
 	}
 	// #559: --json carries the attributed worker too.
@@ -3655,7 +3655,7 @@ func TestTeamSessionLogNamesTheWorker(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, out := testFactory(t)
@@ -3675,7 +3675,7 @@ func TestTeamSessionLogFallsBackWhenNoWorkerName(t *testing.T) {
 	dir := teamGitDir(t)
 	nameless := `{"sessionId":"s-new","workerId":"","agentId":"agt1","appId":"capp100000000000000000000",
 		"startedAt":"2026-08-11T10:00:00Z","appBound":true,"tool":"claude-code",
-		"repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+		"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(nameless), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -3685,7 +3685,7 @@ func TestTeamSessionLogFallsBackWhenNoWorkerName(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, out := testFactory(t)
@@ -3705,7 +3705,7 @@ func TestTeamSessionLogFallsBackWhenNoWorkerName(t *testing.T) {
 func TestTeamSessionLogIssueWithoutMemoryNamesOnlyM(t *testing.T) {
 	dir := teamGitDir(t)
 	legacy := `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
-		"agentId":"agt1","startedAt":"2026-08-11T10:00:00Z","repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+		"agentId":"agt1","startedAt":"2026-08-11T10:00:00Z","repo":"amalitlab/hadron-cli","prNumbers":[]}`
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -3735,7 +3735,7 @@ func TestTeamSessionLogBranch(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"branch","ref":"hadron-memory/hadron-cli:team-chat","action":"pushed",
+			"tool":"claude-code","kind":"branch","ref":"amalitlab/hadron-cli:team-chat","action":"pushed",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, out := testFactory(t)
@@ -3758,7 +3758,7 @@ func TestTeamSessionLogBranch(t *testing.T) {
 		Action string `json:"action"`
 	}
 	_ = json.Unmarshal(captured["RecordTeamWork"], &workVars)
-	if workVars.Kind != "branch" || workVars.Ref != "hadron-memory/hadron-cli:team-chat" ||
+	if workVars.Kind != "branch" || workVars.Ref != "amalitlab/hadron-cli:team-chat" ||
 		workVars.Action != "pushed" {
 		t.Errorf("recordTeamWork vars: %+v", workVars)
 	}
@@ -3776,13 +3776,13 @@ func TestTeamSessionListProvenanceByCommit(t *testing.T) {
 		"TeamMemoryApp": `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"TeamWorkItems": `{"data":{"teamWorkItems":{"total":1,"items":[
 			{"nodeId":"w1","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"commit",
-			 "ref":"hadron-memory/hadron-cli@93200b2","action":"pushed","at":"2026-08-13T10:00:00Z",
+			 "ref":"amalitlab/hadron-cli@93200b2","action":"pushed","at":"2026-08-13T10:00:00Z",
 			 "detail":null}]}}}`,
 		"GetTeamSession": `{"data":{"session":` + endedSessionJSON + `}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--commit", "hadron-memory/hadron-cli@93200b2",
+	root.SetArgs([]string{"team", "session", "list", "--commit", "amalitlab/hadron-cli@93200b2",
 		"-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -3792,7 +3792,7 @@ func TestTeamSessionListProvenanceByCommit(t *testing.T) {
 		Kind string `json:"kind"`
 	}
 	_ = json.Unmarshal(captured["TeamWorkItems"], &vars)
-	if vars.Ref != "hadron-memory/hadron-cli@93200b2" || vars.Kind != "commit" {
+	if vars.Ref != "amalitlab/hadron-cli@93200b2" || vars.Kind != "commit" {
 		t.Errorf("worklog lookup: %+v", vars)
 	}
 	if !strings.Contains(out.String(), `"id": "s-done"`) ||
@@ -3816,7 +3816,7 @@ func TestTeamSessionLogIssueTouchesLiveness(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"issue","ref":"hadron-memory/hadron-cli#362","action":"worked-on",
+			"tool":"claude-code","kind":"issue","ref":"amalitlab/hadron-cli#362","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, _ := testFactory(t)
@@ -3840,7 +3840,7 @@ func TestTeamSessionLogIssueTouchesLiveness(t *testing.T) {
 		Ref  string `json:"ref"`
 	}
 	_ = json.Unmarshal(captured["RecordTeamWork"], &workVars)
-	if workVars.Kind != "issue" || workVars.Ref != "hadron-memory/hadron-cli#362" {
+	if workVars.Kind != "issue" || workVars.Ref != "amalitlab/hadron-cli#362" {
 		t.Errorf("recordTeamWork vars: %+v", workVars)
 	}
 }
@@ -3860,7 +3860,7 @@ func TestTeamSessionLogPre399BindingResolvesTeamMemory(t *testing.T) {
 			"transcriptPath":null,"llmModel":null}}}`,
 		"TeamMemoryApp": `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, out := testFactory(t)
@@ -3887,7 +3887,7 @@ func TestTeamSessionLogPre399BindingResolvesTeamMemory(t *testing.T) {
 func TestTeamSessionLogLegacyBindingDegrades(t *testing.T) {
 	dir := teamGitDir(t)
 	legacy := `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
-		"agentId":"agt1","startedAt":"2026-08-11T10:00:00Z","repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+		"agentId":"agt1","startedAt":"2026-08-11T10:00:00Z","repo":"amalitlab/hadron-cli","prNumbers":[]}`
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -3952,7 +3952,7 @@ func TestTeamSessionLogSucceedsWhenLocalWriteFails(t *testing.T) {
 			"startedAt":"2026-08-11T10:00:00Z","endedAt":null,"host":null,"tool":null,
 			"transcriptPath":null,"llmModel":null}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, out := testFactory(t)
@@ -4198,7 +4198,7 @@ func TestTeamSessionListProvenanceQuery(t *testing.T) {
 	fullPage := make([]string, 0, 200)
 	for i := 0; i < 200; i++ {
 		fullPage = append(fullPage, fmt.Sprintf(`{"nodeId":"w%d","sessionId":"s-done","workerId":"wkr1","workerName":"Iris",
-			"tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"opened",
+			"tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"opened",
 			"at":"2026-08-13T10:00:00Z","detail":null}`, i))
 	}
 	var workItemVars json.RawMessage
@@ -4227,7 +4227,7 @@ func TestTeamSessionListProvenanceQuery(t *testing.T) {
 				}
 				_, _ = w.Write([]byte(`{"data":{"teamWorkItems":{"total":201,"items":[
 					{"nodeId":"w200","sessionId":"s-hidden","workerId":"wkr2","workerName":"Uma","tool":"github","kind":"pr",
-					 "ref":"hadron-memory/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z",
+					 "ref":"amalitlab/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z",
 					 "detail":null}]}}}`))
 			}
 		case "GetTeamSession":
@@ -4252,7 +4252,7 @@ func TestTeamSessionListProvenanceQuery(t *testing.T) {
 
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371",
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371",
 		"-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -4266,7 +4266,7 @@ func TestTeamSessionListProvenanceQuery(t *testing.T) {
 	// #396: the dedicated read addresses the App and filters server-side.
 	// kind stays part of the lookup — PRs and issues share GitHub's number
 	// space, so ref alone would mix artifact kinds.
-	if lookup.Ref != "hadron-memory/hadron-cli#371" || lookup.Kind != "pr" || lookup.AppRef != "capp100000000000000000000" {
+	if lookup.Ref != "amalitlab/hadron-cli#371" || lookup.Kind != "pr" || lookup.AppRef != "capp100000000000000000000" {
 		t.Errorf("worklog lookup: %+v", lookup)
 	}
 	var got []struct {
@@ -4449,7 +4449,7 @@ func TestTeamInitAppPath(t *testing.T) {
 func TestTeamSessionListProvenanceAppSources(t *testing.T) {
 	worklogResp := `{"data":{"teamWorkItems":{"total":1,"items":[
 		{"nodeId":"w1","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr",
-		 "ref":"hadron-memory/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z","detail":null}]}}}`
+		 "ref":"amalitlab/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z","detail":null}]}}}`
 
 	// Unbound checkout + explicit --app: no memory resolution at all.
 	teamGitDir(t)
@@ -4459,7 +4459,7 @@ func TestTeamSessionListProvenanceAppSources(t *testing.T) {
 	}))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371",
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371",
 		"--app", "acme.com:eng-team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -5062,7 +5062,7 @@ func TestTeamSessionLogMemoryOverrideResolvesItsOwnApp(t *testing.T) {
 			"transcriptPath":null,"llmModel":null}}}`,
 		"TeamMemoryApp": `{"data":{"memory":{"id":"m2","appId":"other-app"}}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, _ := testFactory(t)
@@ -5138,7 +5138,7 @@ func TestTeamSessionLogLegacyBindingNotInAppSaysRestart(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "log", "--pr", "hadron-memory/hadron-cli#371",
+	root.SetArgs([]string{"team", "session", "log", "--pr", "amalitlab/hadron-cli#371",
 		"-m", "acme.com::eng-team", "--server", gql.URL})
 	err := root.Execute()
 	if code := exitCodeFor(err); code != exitcode.Usage {

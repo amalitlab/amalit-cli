@@ -29,7 +29,7 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Delete an edge (the link only; both nodes stay)",
 		Long: `Delete one edge: the link between two nodes. Both nodes stay as they are;
 only the link is removed. Find the edge id in the EDGE-ID column of
-hadron edge list <node>, or in the output of edge create; an edge URN
+amalit edge list <node>, or in the output of edge create; an edge URN
 (hrn:edge:...) works too.
 
 The deletion is permanent: there is no undo and no edge history to restore it
@@ -44,14 +44,14 @@ deletes nothing and exits 2. On success it prints "✓ Deleted edge <edge-id>".
 
 With --json it prints {"edge": <edge-id>, "status": "deleted", "sourceEdgeSetSeq":
 <n or null>}. sourceEdgeSetSeq is the starting node's edge-set marker after this
-delete: compare it with the edgeSetSeq of a node read (hadron node get --json),
+delete: compare it with the edgeSetSeq of a node read (amalit node get --json),
 and a read whose edgeSetSeq is at least as large already reflects the delete. 0
 is a real marker (no edge change recorded before this one). null means the edge
 was held in a different memory than its starting node (the marker does not count
 those) or the server is older than the marker: re-read the node's edges.`,
-		Example: `  hadron edge list start-here -m hrn:mem:acme.com:kb
-  hadron edge rm 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35
-  hadron edge rm 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --yes --json`,
+		Example: `  amalit edge list start-here -m hrn:mem:acme.com:kb
+  amalit edge rm 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35
+  amalit edge rm 019f0c2a5e7b7d3e9a1c4b6d8e0f2a35 --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

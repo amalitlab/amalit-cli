@@ -1,6 +1,6 @@
 package auth
 
-// cli#878 revoke-page handoff: `hadron auth passkey revoke-page`, the address
+// cli#878 revoke-page handoff: `amalit auth passkey revoke-page`, the address
 // of the server's interactive revoke page (ServerInfo.passkeyRevokeUrl,
 // hadron-server#4063; cor:aut:040:08, cor:api:020:01). The CLI prints it, or
 // on an explicit --open in a terminal hands it to the platform launcher. It
@@ -73,9 +73,9 @@ server address (exit 2): use https, loopback for local development, or
 HADRON_ALLOW_HTTP=1 for a trusted self-hosted server. If the server returns no
 address, exit 1 says so. An address that is not a valid, secure web address
 exits 1 and is never printed or opened.`,
-		Example: `  hadron auth passkey revoke-page
-  hadron auth passkey revoke-page --open
-  hadron auth passkey revoke-page --json | jq -r .passkeyRevokeUrl`,
+		Example: `  amalit auth passkey revoke-page
+  amalit auth passkey revoke-page --open
+  amalit auth passkey revoke-page --json | jq -r .passkeyRevokeUrl`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runPasskeyRevokePage(cmd.Context(), f, open, PasskeyStdoutIsTerminal(f.IOStreams))

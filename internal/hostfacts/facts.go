@@ -311,9 +311,9 @@ func (f *Facts) AgentProgram(family string) (string, *Missing) {
 	name := DefaultProgramName(fam)
 	fact := "agent program (" + fam + ")"
 	if name == "" {
-		// The accounts file cannot help: its loader refuses a family outside the four this hadron knows.
-		return "", &Missing{Fact: fact, Reason: "this hadron does not know the family " + fam + " (it knows claude, codex, glm and kimi)",
-			Fix: "upgrade hadron to a version that knows " + fam}
+		// The accounts file cannot help: its loader refuses a family outside the four this amalit knows.
+		return "", &Missing{Fact: fact, Reason: "this amalit does not know the family " + fam + " (it knows claude, codex, glm and kimi)",
+			Fix: "upgrade amalit to a version that knows " + fam}
 	}
 	if p, err := f.LookPath(name); err == nil && p != "" {
 		return p, nil

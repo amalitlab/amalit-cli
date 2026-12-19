@@ -17,7 +17,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3749 item 5: `hadron task use <task> --revision <n>` is the claim this
+// cli#3749 item 5: `amalit task use <task> --revision <n>` is the claim this
 // worktree's later writes send when they name none. It is kept in the session
 // binding, so it ends with the worker session.
 
@@ -350,7 +350,7 @@ func TestTaskUseRefusalNamesItsSource3749(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/%d", code, len(flags)), func(t *testing.T) {
 				inner := fakeGraphQL(t, map[string]string{"CreateNode": `{"errors":[{"message":"m","extensions":{"code":"` + code + `","taskAccess":"READABLE","task":"t","taskId":"t1","taskRevision":4}}]}`})
 				r := driveUse3749(t, inner, append(create3749(), flags...)...)
-				if r.code == 0 || strings.Contains(r.errOut, "hadron task use") != (flags == nil) {
+				if r.code == 0 || strings.Contains(r.errOut, "amalit task use") != (flags == nil) {
 					t.Errorf("exit %d: %s", r.code, r.errOut)
 				}
 			})
@@ -366,7 +366,7 @@ func TestTaskUseShedReason3749(t *testing.T) {
 				bindWorktree(t)
 				_, rig := shedServer(t, map[string]string{"CreateNode": `{"errors":[{"message":"m","extensions":{"code":"TASK_USED_NOT_IN_LIST"}}]}`})
 				r := driveUse3749(t, rig.server, append([]string{"team", "session", command}, flags...)...)
-				if r.code != 0 || !strings.Contains(r.errOut, "could not be written (TASK_USED_NOT_IN_LIST") || strings.Contains(r.errOut, "hadron task use") != (flags == nil) {
+				if r.code != 0 || !strings.Contains(r.errOut, "could not be written (TASK_USED_NOT_IN_LIST") || strings.Contains(r.errOut, "amalit task use") != (flags == nil) {
 					t.Errorf("exit %d: %s", r.code, r.errOut)
 				}
 			})
@@ -506,7 +506,7 @@ func TestTaskUseAuthoringCheckNamesItsSource3749(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/%d", state, len(flags)), func(t *testing.T) {
 				inner := fakeGraphQL(t, map[string]string{"NodeAuthoringCheck": `{"data":{"nodeAuthoringCheck":{"state":"` + state + `","code":null,"message":null,"role":null,"recovery":null}}}`})
 				r := driveUse3749(t, inner, append([]string{"node", "authoring-check", "hrn:node:acme.com:kb:x"}, flags...)...)
-				if want := state == "REFUSED" && flags == nil; r.code != 0 || strings.Contains(r.out, "hadron task use") != want {
+				if want := state == "REFUSED" && flags == nil; r.code != 0 || strings.Contains(r.out, "amalit task use") != want {
 					t.Errorf("exit %d: %s%s", r.code, r.out, r.errOut)
 				}
 			})

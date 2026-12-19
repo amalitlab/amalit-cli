@@ -196,7 +196,7 @@ jobs:
             SDL_EXPORT="cat $RUNNER_TEMP/server-sdl.graphql"
 
       # Same cross-repo checkout, second drift axis: the registered-tool manifest
-      # `hadron spec check-tools` embeds. Pure grep over the tool-source files (every module
+      # `amalit spec check-tools` embeds. Pure grep over the tool-source files (every module
       # under src/mcp, since registration is split across them, plus the runner tools; in the
       # per-module folders after hadron-server#6153) —
       # no server install needed. continue-on-error so both checks always run and
@@ -254,7 +254,7 @@ jobs:
             exit 0
           fi
           gh issue create --title "$title" --body "$(cat <<EOF
-          The nightly check found that the committed \`internal/cmd/spec/mcp-tools.txt\` manifest — the registered hadron_* tool names \`hadron spec check-tools\` embeds — is out of sync with hadron-server's tool registries (a tool added/removed/renamed).
+          The nightly check found that the committed \`internal/cmd/spec/mcp-tools.txt\` manifest — the registered hadron_* tool names \`amalit spec check-tools\` embeds — is out of sync with hadron-server's tool registries (a tool added/removed/renamed).
 
           Refresh locally and open a PR:
 
@@ -429,7 +429,7 @@ jobs:
 
   # The third question, and the one that had never been asked (#641): the checks
   # above keep our COPIES of the server's contract current; this one asks whether
-  # the SPECS CITE TOOLS THAT EXIST. `hadron spec check-tools` reads the manifest
+  # the SPECS CITE TOOLS THAT EXIST. `amalit spec check-tools` reads the manifest
   # embedded at build time plus the specs corpus, so unlike its neighbours it
   # needs a Hadron credential and NO server checkout — which is why it is a
   # separate job rather than another step.
@@ -535,7 +535,7 @@ jobs:
             echo "Reproduce:"
             echo
             echo '```sh'
-            echo "hadron spec check-tools -m \"$SPECS_MEMORY\" --json"
+            echo "amalit spec check-tools -m \"$SPECS_MEMORY\" --json"
             echo '```'
             echo
             echo "A citation is permanent, so a node describing a REMOVED tool may want a"

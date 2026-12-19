@@ -103,10 +103,10 @@ On the single-memory path, a rule referencing a task that was since deleted
 refuses the whole apply (exit 5; fix it with template update); bulk reports
 such failures per memory (exit 1). Skipped entries
 are part of the report, not failures: the exit code is 0.`,
-		Example: `  hadron memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run
-  hadron memory config template apply tmpl_123 hrn:mem:acme.com:kb --yes --json
-  hadron memory config template apply tmpl_123 acme.com:kb acme.com:docs --dry-run
-  hadron memory config template apply tmpl_123 --memories-file failed-memories.txt --yes --json`,
+		Example: `  amalit memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run
+  amalit memory config template apply tmpl_123 hrn:mem:acme.com:kb --yes --json
+  amalit memory config template apply tmpl_123 acme.com:kb acme.com:docs --dry-run
+  amalit memory config template apply tmpl_123 --memories-file failed-memories.txt --yes --json`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			templateRef := strings.TrimSpace(args[0])

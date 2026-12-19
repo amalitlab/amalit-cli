@@ -613,7 +613,7 @@ func TestOrgInviteShowHandlesMissingSenderAndOrganization(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("show without sender/org: %v", err)
 	}
-	if !strings.Contains(out.String(), "organization: —") || !strings.Contains(out.String(), "sent by: —") || !strings.Contains(out.String(), "accept with: hadron org invite accept inv_missing") {
+	if !strings.Contains(out.String(), "organization: —") || !strings.Contains(out.String(), "sent by: —") || !strings.Contains(out.String(), "accept with: amalit org invite accept inv_missing") {
 		t.Errorf("human invitation preview: %s", out)
 	}
 }

@@ -183,7 +183,7 @@ func newCmdTeamHealthWithReader(f *cmdutil.Factory, read healthStatusReader) *co
 	var statusTimeout time.Duration
 	var dryRun bool
 	c := &cobra.Command{Use: "sweep --config <host.yaml>", Short: "Read terminal status and store code-only reports for this host", Args: cobra.NoArgs,
-		Long: `Read terminal-status@1 JSON from "hadron orca terminal status --all --json"
+		Long: `Read terminal-status@1 JSON from "amalit orca terminal status --all --json"
 and store the status of this host's registered workers in one batch. The status
 command alone classifies terminals; this binary runs its own status command.
 Screen text is read only to classify, never kept: it reaches no report, log or
@@ -199,7 +199,7 @@ closes extra bare-shell tabs, one notification line posted to the team chat
 from the sweep's own bound session. A team pause in force, or a worker whose
 context reset has not ended, means detect and report only.
 
---config is the same host YAML as for "team host run" (see "hadron team host run
+--config is the same host YAML as for "team host run" (see "amalit team host run
 --help" for all its keys). The smallest file that loads (workers is a map keyed
 by worker name; every worker launches through Orca, so each needs a
 launcher_profile whose account is in account_profiles, and an absolute
@@ -249,7 +249,7 @@ out otherwise. The exit code is one of those above either way: a line with no
 code can be exit 1, 3, 7 or 8.
 Tab titles. After the batch is stored, the sweep sets the title of every Orca
 tab in a registered worker's worktree to the worker's bare name
-("hadron team worker terminal-title"), when it differs; a second sweep changes
+("amalit team worker terminal-title"), when it differs; a second sweep changes
 nothing. A tab is matched by its worktree's session binding, so a plain shell
 or a worktree with no registered worker is never touched. --dry-run is on by
 default: a manual run lists the renames it would make and changes nothing; the
@@ -276,11 +276,11 @@ INVALID_LAST_TURN_AT), dryRun, renames, and the fixes, alerts and skips of the d
 phase; never screen text. A report in this list is not a storage receipt.`,
 		Example: `  # look first: lists what it found and changes no terminal or process (the
   # status batch is still stored; --dry-run is the default)
-  hadron team health sweep --config ./host.yaml
+  amalit team health sweep --config ./host.yaml
 
   # carry it out: stops the unsupervised duplicate agents, closes extra
   # bare-shell tabs and renames tabs to the worker's name
-  hadron team health sweep --config ./host.yaml --dry-run=false`,
+  amalit team health sweep --config ./host.yaml --dry-run=false`,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if statusTimeout < 0 {
 				return exitcode.Newf(exitcode.Usage, "--status-timeout must not be negative; nothing written")

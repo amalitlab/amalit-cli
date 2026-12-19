@@ -12,12 +12,12 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const successHTML = `<!doctype html><meta charset="utf-8"><title>hadron</title>
+const successHTML = `<!doctype html><meta charset="utf-8"><title>amalit</title>
 <body style="font-family:system-ui;display:grid;place-items:center;height:90vh">
 <div style="text-align:center"><h1>Signed in</h1>
 <p>You can close this tab and return to the terminal.</p></div>`
 
-const errorHTML = `<!doctype html><meta charset="utf-8"><title>hadron</title>
+const errorHTML = `<!doctype html><meta charset="utf-8"><title>amalit</title>
 <body style="font-family:system-ui;display:grid;place-items:center;height:90vh">
 <div style="text-align:center"><h1>Sign-in failed</h1>
 <p>%s</p><p>Return to the terminal for details.</p></div>`
@@ -128,7 +128,7 @@ func ctxDoneError(ctx context.Context, bound time.Duration) error {
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return exitcode.Newf(exitcode.Cancelled, "the browser sign-in was cancelled; nothing was stored")
 	}
-	return exitcode.Newf(exitcode.Cancelled, "the browser sign-in did not finish within %s; nothing was stored. If you were still adding a passkey, finish that in the browser first, then rerun `hadron auth login`", formatBound(bound))
+	return exitcode.Newf(exitcode.Cancelled, "the browser sign-in did not finish within %s; nothing was stored. If you were still adding a passkey, finish that in the browser first, then rerun `amalit auth login`", formatBound(bound))
 }
 
 // formatBound renders a wait limit for a person: "15 minutes" rather than

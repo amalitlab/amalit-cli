@@ -383,7 +383,7 @@ func TestAutomationSelection(t *testing.T) {
 			t.Fatalf("want exit 4 and nothing sent: code=%d err=%v", r.code, r.err)
 		}
 		msg := r.err.Error()
-		if !strings.Contains(msg, "no automation with that name") || strings.Contains(msg, "nope") || strings.Contains(msg, autoApp) || !strings.Contains(msg, "hadron automation list") {
+		if !strings.Contains(msg, "no automation with that name") || strings.Contains(msg, "nope") || strings.Contains(msg, autoApp) || !strings.Contains(msg, "amalit automation list") {
 			t.Errorf("zero-match message: %s", msg)
 		}
 		for _, bad := range []string{"nightly", "weekly", "hook"} {
@@ -468,7 +468,7 @@ func TestAutomationApproveStaleHashIsNeverRetried(t *testing.T) {
 	if s.count("ApproveAutomation") != 1 || s.count("AutomationApproval") != 1 {
 		t.Fatalf("no second fetch and no second approve: approve=%d detail=%d", s.count("ApproveAutomation"), s.count("AutomationApproval"))
 	}
-	if !strings.Contains(r.err.Error(), "hadron automation approval") {
+	if !strings.Contains(r.err.Error(), "amalit automation approval") {
 		t.Errorf("the refusal must say to run approval again: %v", r.err)
 	}
 	if r.out != "" {
