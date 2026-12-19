@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 
 	"github.com/amalitlab/hadron-cli/internal/api"
 	"github.com/amalitlab/hadron-cli/internal/api/gen"

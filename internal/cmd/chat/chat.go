@@ -15,7 +15,7 @@ import (
 	"regexp"
 	"strings"
 
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/hadron-cli/internal/cmd/servedprompt"
