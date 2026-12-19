@@ -20,6 +20,9 @@ const (
 	codeConfirmationRequired = "PASSKEY_CONFIRMATION_REQUIRED"
 	// codeRegistrationRequired: the person has no passkey; nothing was staged.
 	codeRegistrationRequired = "PASSKEY_REGISTRATION_REQUIRED"
+	// codePasskeyCoolingOff: every live passkey of the person is still in its first-passkey window, so the door
+	// refuses at once with extensions.windowEndsAt and stages nothing (hadron-server#7225).
+	codePasskeyCoolingOff = "PASSKEY_COOLING_OFF"
 	// codeConfirmationLimit: a further open request of one person is refused; nothing was staged.
 	codeConfirmationLimit = "ACT_CONFIRMATION_LIMIT"
 )
@@ -65,6 +68,13 @@ func ConfirmableActError(err error, what, after string, fallback func(error) err
 	case api.OnlyErrorCodesAtRoot(err, codeRegistrationRequired):
 		return api.WithServerCode(exitcode.Newf(exitcode.Forbidden,
 			"%s: you have no passkey registered, so it cannot be confirmed. Register a passkey in your account settings in the portal first, then run this again. Nothing was done.", what), err)
+	case api.OnlyErrorCodesAtRoot(err, codePasskeyCoolingOff):
+		when := "when it ends"
+		if ends, _ := api.ErrorCodeExtension(err, codePasskeyCoolingOff, "windowEndsAt"); strings.TrimSpace(ends) != "" {
+			when = "after " + output.SafeCell(ends)
+		}
+		return api.WithServerCode(exitcode.Newf(exitcode.Forbidden,
+			"%s: your passkey was added recently and is still in its waiting period, so the confirmation cannot be started yet. Try again %s. Nothing was done.", what, when), err)
 	case api.OnlyErrorCodesAtRoot(err, codeConfirmationLimit):
 		return api.WithServerCode(exitcode.Newf(exitcode.Conflict,
 			"too many confirmation requests are already open for you, so %s was not staged. Complete one on its link or wait for them to expire, then run this again. Nothing was done.", what), err)
