@@ -415,8 +415,9 @@ type shedOptions struct {
 	resetContext bool
 	// claim is the role task the checkpoint write says it followed (cli#3749); claimRefusal is why --auto could not
 	// read one from its flags, a fixed line that shows no flag's value.
-	claim        *gqltypes.AuthoredWithInput
-	claimRefusal string
+	claim            *gqltypes.AuthoredWithInput
+	claimRefusal     string
+	claimFromTaskUse bool // the claim was set with `hadron task use`
 	// pin is this command's own agent, pinned ONCE at the start of `reset-context` (hadron-cli#6368): the same
 	// proof decides the terminal check and the end, so no later pin can succeed where the first did not.
 	pin ownAgent
@@ -535,6 +536,9 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 		AuthoredWith: o.claim,
 	})
 	if code := api.ClaimRefusalCode(err); code != "" { // the caller's to fix, so it is named; still no server prose
+		if o.claimFromTaskUse {
+			code += "; the task was set with `hadron task use`"
+		}
 		return failClear("the checkpoint node could not be written (" + code + ")")
 	}
 	if err != nil || created.CreateNode == nil {
@@ -876,14 +880,14 @@ func runShedCommand(cmd *cobra.Command, f *cmdutil.Factory, o *shedOptions, args
 		}
 		o.notes, o.notesRead = text, true
 	}
-	claim, err := cmdutil.ClaimFromFlags(cmd.Flags())
+	claim, fromTaskUse, err := checkpointClaim(cmd.Context(), f, cmd.Flags())
 	if err != nil {
 		if !auto {
 			return err
 		}
 		o.claimRefusal = err.Error()
 	}
-	o.claim = claim
+	o.claim, o.claimFromTaskUse = claim, fromTaskUse
 	o.now = time.Now
 	return shedEmit(f, auto, runShed(cmd.Context(), f, *o))
 }

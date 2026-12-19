@@ -2288,6 +2288,9 @@ predates the field exits 1. The three flags exclude each other (exit 2).`,
 					}
 					fmt.Fprintf(w, "  prs: %s\n", strings.Join(prs, " "))
 				}
+				if b.TaskUse != nil {
+					fmt.Fprintf(w, "  %s\n", taskUseLine(*b.TaskUse))
+				}
 				if result.Checked {
 					fmt.Fprintf(w, "  server: %s\n", stateLine(result))
 				}

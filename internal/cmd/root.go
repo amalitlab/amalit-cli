@@ -84,6 +84,7 @@ func NewRootCmd(f *cmdutil.Factory) *cobra.Command {
 	f.WorkerWriteSession = teamcmd.WorkerWriteSession(f)
 	f.WorkerSessionIfBound = teamcmd.WorkerSessionIfBound(f)
 	f.BindingSnapshot = teamcmd.BindingSnapshot(f)
+	f.TaskUseClaim = teamcmd.TaskUseClaim(f)
 	f.NoteApprovingAsPerson = teamcmd.ApprovalAsPersonNote(f)
 	f.InstructedContext = teamcmd.CredentialInstructionContext(f)
 	f.BeginServerTargetInstructedWrite = teamcmd.BeginServerTargetInstructedWrite(f)
@@ -186,7 +187,9 @@ never ran that command, this does not apply to you.`,
 	root.AddCommand(discoverycmd.NewCmdMarketplace(f))
 	root.AddCommand(edgecmd.NewCmdEdge(f))
 	root.AddCommand(commentcmd.NewCmd(f, commentcmd.ConnectGraphQL(f)))
-	root.AddCommand(taskcmd.NewCmdTask(f))
+	task := taskcmd.NewCmdTask(f)
+	task.AddCommand(teamcmd.NewCmdTaskUse(f))
+	root.AddCommand(task)
 	root.AddCommand(chatcmd.NewCmdChat(f))
 	root.AddCommand(conversationcmd.NewCmdConversation(f))
 	root.AddCommand(channelcmd.NewCmdChannel(f))
@@ -233,7 +236,7 @@ never ran that command, this does not apply to you.`,
 	root.AddCommand(serverinfo.NewCmdServerInfo(f))
 	root.AddCommand(agentic.NewCmdAgenticUsage(f))
 
-	installAuthoredWith(root)
+	installAuthoredWith(root, f)
 	installNodeWriteWarnings(root, f)
 	describeGeneratedCommands(root)
 	return root

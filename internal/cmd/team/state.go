@@ -106,6 +106,16 @@ type binding struct {
 	// full list. TODO(#369 slice 3): the worklog collection becomes the
 	// durable multi-ref record.
 	PRNumbers []int `json:"prNumbers"`
+	// TaskUse is the claim this worktree's node writes send when they name none
+	// (`hadron task use`, cli#3749). It lives in the binding so that it ends with
+	// the worker session: every bind writes a new binding without it.
+	TaskUse *taskUse `json:"taskUse,omitempty"`
+}
+
+// taskUse is the task and the revision of it that the agent read.
+type taskUse struct {
+	Task     string `json:"task"`
+	Revision int    `json:"revision"`
 }
 
 const bindingFileName = "hadron-team-session.json"
