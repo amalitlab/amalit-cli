@@ -107,11 +107,11 @@ section between the markers.
 | `memory rm` | delete |  | y | #1051 | fbd39d657997 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory set` | create, new, add |  | y | #1051 | 2284be571ec6 |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | d52e91bd6c16 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share` | shares |  | y | #1051 | cdcdf2ef5147 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share create` |  |  | y | #1051 | 87ace39a4c88 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share list` | ls |  | y | #1051 | 9cb10dac18d4 |  | unread |  |
+| `memory share` | shares |  | y | #1051 | 4749f8504435 |  | unread |  |
+| `memory share create` |  |  | y | #1051 | 67b81da16d37 |  | unread |  |
+| `memory share list` | ls |  | y | #1051 | cfdbee6a25b3 |  | unread |  |
 | `memory share rm` | revoke, delete |  | y | #1051 | 475fb6081153 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share set-role` |  |  | y | #1051 | 5004b1215db5 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
+| `memory share set-role` |  |  | y | #1051 | 5190b5eb9c32 |  | unread |  |
 | `memory subscription` | subscriptions, sub |  | y | #1051 | 232cfaf59003 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription create` |  |  | y | #1051 | b11c6d15b553 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription list` | ls |  | y | #1051 | 98de880faa3c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
@@ -547,10 +547,10 @@ section between the markers.
 | `team events` |  |  | n | #1054 | b07b158ca58f |  | unread |  |
 | `team external-tasks` |  |  | n | #1054 | 524804e05036 |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 93c4ed08f746 |  | unread |  |
-| `team grant` |  |  | n | #1054 | ef4f8b970d8b |  | unread |  |
+| `team grant` |  |  | n | #1054 | 3ab5af68e134 |  | unread |  |
 | `team grant action` |  |  | y | #1054 | 4ebe021a5c38 |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 9cd0bacf4e53 |  | unread |  |
-| `team grant add` |  |  | y | #1054 | cb7210e017cc |  | unread |  |
+| `team grant add` |  |  | y | #1054 | f451bc2036d3 |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | 8c968f1a651f |  | unread |  |
 | `team grant create` |  |  | y | #1054 | 40a902bc65b5 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 3b9c84faf186 |  | unread |  |
@@ -559,7 +559,7 @@ section between the markers.
 | `team grant request-selection-signature` |  |  | y | #1054 | 4ca92c639882 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 706a15f6e433 |  | unread |  |
 | `team grant revoke` |  |  | y | #1054 | 3166acfbf7cb |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | 3252dd3edcc2 |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | a648f3ded8b5 |  | unread |  |
 | `team grant signing-request` |  |  | n | #1054 | 37757aaff817 |  | unread |  |
 | `team grant signing-request get` |  |  | y | #1054 | 1a3deb0c3ac7 |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | e2c82dfe8d03 |  | unread |  |

@@ -207,12 +207,12 @@ func listAllNodeRefs(ctx context.Context, client graphql.Client, memID string) (
 	filter := &gen.NodeFilter{MemoryRefs: []string{memID}}
 	sort := gen.NodeSortLoc
 	var all []*api.ListNode
-	err := api.PageNodes(nodesPageSize, func(limit, offset int) ([]*api.ListNode, error) {
+	err := api.PageNodes(nodesPageSize, func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		page, err := api.FindNodes(ctx, client, nil, nil, filter, &sort, nil, &limit, &offset)
 		if err != nil {
-			return nil, api.MapError(err)
+			return nil, nil, api.MapError(err)
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	}, func(n *api.ListNode) bool {
 		all = append(all, n)
 		return true

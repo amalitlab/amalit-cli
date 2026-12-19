@@ -824,21 +824,21 @@ func lookupNode(cmd *cobra.Command, client graphql.Client, memoryRef, loc string
 	// A raw memory id: list by loc prefix and match the exact loc.
 	filter := &gen.NodeFilter{MemoryRefs: []string{memoryRef}, LocPrefix: &loc}
 	sort := gen.NodeSortLoc
-	return findExactLoc(loc, func(limit, offset int) ([]*api.ListNode, error) {
+	return findExactLoc(loc, func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		page, err := api.FindNodes(cmd.Context(), client, nil, nil, filter, &sort, nil, &limit, &offset)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	})
 }
 
 // findExactLoc scans a loc-prefix listing for the node whose loc is exactly
-// loc. It stops only on a match or an EMPTY page (a short page may be a server
-// clamp, cli#967). A fetch error on any page is RETURNED, distinct from true
+// loc. It stops on a match, on hasMore=false, or (where the server does not say) an
+// EMPTY page (a short page may be a server clamp, cli#967). A fetch error on any page is RETURNED, distinct from true
 // absence: reading it as "not found" would let a dry run report "created" (or an
 // overwrite proceed unprompted) over a node the scan never reached.
-func findExactLoc(loc string, fetch func(limit, offset int) ([]*api.ListNode, error)) (string, bool, error) {
+func findExactLoc(loc string, fetch func(limit, offset int) ([]*api.ListNode, *bool, error)) (string, bool, error) {
 	id, found := "", false
 	err := api.PageNodes(200, fetch, func(nd *api.ListNode) bool {
 		if nd.Loc == loc {

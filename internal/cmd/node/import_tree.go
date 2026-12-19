@@ -447,12 +447,12 @@ func (e *treeExecutor) resolveExistingID(loc string) (string, bool, error) {
 	}
 	filter := &gen.NodeFilter{MemoryRefs: []string{e.memory}, LocPrefix: &loc}
 	sortLoc := gen.NodeSortLoc
-	return findExactLoc(loc, func(limit, offset int) ([]*api.ListNode, error) {
+	return findExactLoc(loc, func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		page, err := api.FindNodes(e.ctx, e.client, nil, nil, filter, &sortLoc, nil, &limit, &offset)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	})
 }
 
