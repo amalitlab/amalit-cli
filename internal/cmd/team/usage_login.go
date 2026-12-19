@@ -1,6 +1,6 @@
 package team
 
-// `team usage login ls|rm` (hadron-cli#3982 over hadron-server#6688, queries
+// `team usage login list|rm` (hadron-cli#3982 over hadron-server#6688, queries
 // accountLogins and mutation removeAccountLogin): read and remove the account
 // logins an App stores. The server caps them (V92); only these two commands
 // let a manager see which ones fill the App and drop one. Who may do it, and
@@ -52,7 +52,7 @@ func newUsageLogin(f *cmdutil.Factory) *cobra.Command {
 family), up to a cap the server sets. A full App refuses a new login with
 ACCOUNT_LOGIN_LIMIT_REACHED; list the stored ones, then remove one that no host
 needs.`,
-		Example: "  hadron team usage login ls\n  hadron team usage login rm claude-old --host orca1 --family claude --yes",
+		Example: "  hadron team usage login list\n  hadron team usage login rm claude-old --host orca1 --family claude --yes",
 	}
 	group.AddCommand(newUsageLoginLs(f), newUsageLoginRm(f))
 	return group
@@ -61,8 +61,9 @@ needs.`,
 func newUsageLoginLs(f *cmdutil.Factory) *cobra.Command {
 	var limit int
 	c := &cobra.Command{
-		Use:   "ls",
-		Short: "List every account login the App stores",
+		Use:     "list",
+		Aliases: []string{"ls"},
+		Short:   "List every account login the App stores",
 		Long: `List the App's stored account logins (accountLogins), in label, host, family
 order, following the server's pages until it has no more. The list holds every
 login, including one created only by a report that has no usage snapshot;
@@ -80,7 +81,7 @@ refused. The team App is --app, the App context, or the worktree binding.
 --json prints {total, logins: [{label, host, family, loginExpiresAt,
 ownerWorkerId, ownerUserId, warned24At, warned6At}]}; logins is [] when there
 are none, and a value that is not set is null.`,
-		Example: "  hadron team usage login ls\n  hadron team usage login ls --json",
+		Example: "  hadron team usage login list\n  hadron team usage login list --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("limit") && (limit < 1 || limit > loginPageMax) {
@@ -171,7 +172,7 @@ func newUsageLoginRm(f *cmdutil.Factory) *cobra.Command {
 		Short: "Remove one account login the App stores",
 		Long: `Remove the one account login named by label, host and family
 (removeAccountLogin), which frees one of the App's places. Read the three
-names from "hadron team usage login ls". Its owner and warning state go with
+names from "hadron team usage login list". Its owner and warning state go with
 it; the usage snapshots are separate records and stay.
 
 ` + loginComesBack + `

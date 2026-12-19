@@ -690,9 +690,9 @@ section between the markers.
 | `team usage accounts` |  |  | y | #1054 | 7a3a1fa5c0e3 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team usage collect` |  |  | y | #1054 | 4949aed443c2 |  | unread |  |
 | `team usage install` |  |  | y | #1054 | 7bf5d0e56bdc | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team usage login` |  |  | y | #1054 | 68cc513a0e98 |  | unread |  |
-| `team usage login ls` |  |  | y | #1054 | a556ffd110a6 |  | unread |  |
-| `team usage login rm` |  |  | y | #1054 | 86c91eecb3d7 |  | unread |  |
+| `team usage login` |  |  | y | #1054 | 49ea4b43fedf |  | unread |  |
+| `team usage login list` | ls |  | y | #1054 | c8714292d9e0 |  | unread |  |
+| `team usage login rm` |  |  | y | #1054 | 6c106c2500b7 |  | unread |  |
 | `team usage owner` |  |  | y | #1054 | 45444542043d |  | unread |  |
 | `team usage owner clear` |  |  | y | #1054 | 2ae1d5aece7f |  | unread |  |
 | `team usage owner set` |  |  | y | #1054 | 489339115af5 |  | unread |  |

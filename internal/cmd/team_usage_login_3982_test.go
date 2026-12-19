@@ -15,7 +15,7 @@ import (
 )
 
 // hadron-cli#3982 over hadron-server#6688: the account-login cap's refusal in
-// the expiry report and in `owner set`, and `team usage login ls|rm`.
+// the expiry report and in `owner set`, and `team usage login list|rm`.
 
 // --- the report names the refused account and carries on -----------------
 
@@ -152,7 +152,7 @@ func newLoginsFake(t *testing.T, pages ...[]string) (*httptest.Server, *loginsFa
 	return srv, fk
 }
 
-func runLogin3982(t *testing.T, srv *httptest.Server, argv ...string) (string, string, error) {
+func runLogin3982(t *testing.T, srv *httptest.Server, argv ...string) (string, error) {
 	t.Helper()
 	writeTeamBinding(t)
 	setTeamBindingServer(t, srv.URL)
@@ -160,7 +160,7 @@ func runLogin3982(t *testing.T, srv *httptest.Server, argv ...string) (string, s
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"--server", srv.URL, "--app", "acme.com:eng", "team", "usage", "login"}, argv...))
 	err := root.Execute()
-	return out.String(), f.IOStreams.ErrOut.(*strings.Builder).String(), err
+	return out.String(), err
 }
 
 func (fk *loginsFake) ops(op string) []attnCall {
@@ -176,7 +176,7 @@ func (fk *loginsFake) ops(op string) []attnCall {
 // A login the server stores shows in the list, with the values `rm` takes.
 func TestUsageLoginLsListsEveryPageInText3982(t *testing.T) {
 	srv, fk := newLoginsFake(t, []string{"a-1", "a-2"}, []string{"b-1", "b-2"}, []string{"c-1"})
-	out, _, err := runLogin3982(t, srv, "ls")
+	out, err := runLogin3982(t, srv, "list")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestUsageLoginLsListsEveryPageInText3982(t *testing.T) {
 
 func TestUsageLoginLsJSONIsTheWholeList3982(t *testing.T) {
 	srv, _ := newLoginsFake(t, []string{"a-1"}, []string{"b-1"})
-	out, _, err := runLogin3982(t, srv, "ls", "--json")
+	out, err := runLogin3982(t, srv, "list", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +229,7 @@ func TestUsageLoginLsJSONIsTheWholeList3982(t *testing.T) {
 
 func TestUsageLoginLsEmptyIsAnEmptyList3982(t *testing.T) {
 	srv, _ := newLoginsFake(t, []string{})
-	out, _, err := runLogin3982(t, srv, "ls", "--json")
+	out, err := runLogin3982(t, srv, "list", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,14 +241,14 @@ func TestUsageLoginLsEmptyIsAnEmptyList3982(t *testing.T) {
 // --limit is the page size; it is sent as given and pages are still followed.
 func TestUsageLoginLsLimitIsThePageSize3982(t *testing.T) {
 	srv, fk := newLoginsFake(t, []string{"a-1"}, []string{"b-1"})
-	if _, _, err := runLogin3982(t, srv, "ls", "--limit", "50"); err != nil {
+	if _, err := runLogin3982(t, srv, "list", "--limit", "50"); err != nil {
 		t.Fatal(err)
 	}
 	if got := fk.ops("AccountLogins")[0].Vars["first"]; got != float64(50) {
 		t.Errorf("first = %v", got)
 	}
-	_, _, err := runLogin3982(t, srv, "ls", "--limit", "201")
-	if err == nil || exitcode.FromError(err) != exitcode.Usage {
+	_, err := runLogin3982(t, srv, "list", "--limit", "201")
+	if err == nil || exitCodeFor(err) != exitcode.Usage {
 		t.Errorf("--limit over 200 must be refused as usage, got %v", err)
 	}
 }
@@ -256,7 +256,7 @@ func TestUsageLoginLsLimitIsThePageSize3982(t *testing.T) {
 func TestUsageLoginRmSendsExactlyTheNamedLogin3982(t *testing.T) {
 	srv, fk := newLoginsFake(t)
 	fk.rm = `{"data":{"removeAccountLogin":` + loginItem("team-main") + `}}`
-	out, _, err := runLogin3982(t, srv, "rm", "team-main", "--host", "orca1", "--family", "claude", "--yes")
+	out, err := runLogin3982(t, srv, "rm", "team-main", "--host", "orca1", "--family", "claude", "--yes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,8 +284,8 @@ func TestUsageLoginRmNeedsYesAndAllThreeNames3982(t *testing.T) {
 		"blank label": {"rm", " ", "--host", "orca1", "--family", "claude", "--yes"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, _, err := runLogin3982(t, srv, argv...)
-			if err == nil || exitcode.FromError(err) != exitcode.Usage {
+			_, err := runLogin3982(t, srv, argv...)
+			if err == nil || exitCodeFor(err) != exitcode.Usage {
 				t.Fatalf("want a usage refusal, got %v", err)
 			}
 			if n := len(fk.ops("RemoveAccountLogin")); n != 0 {
@@ -300,7 +300,7 @@ func TestUsageLoginRmShowsTheServersRefusals3982(t *testing.T) {
 		t.Run(code, func(t *testing.T) {
 			srv, fk := newLoginsFake(t)
 			fk.rm = `{"errors":[{"message":"` + code + `: refused","extensions":{"code":"` + code + `"}}]}`
-			_, _, err := runLogin3982(t, srv, "rm", "team-main", "--host", "orca1", "--family", "claude", "--yes")
+			_, err := runLogin3982(t, srv, "rm", "team-main", "--host", "orca1", "--family", "claude", "--yes")
 			if err == nil || !strings.Contains(err.Error(), code) {
 				t.Fatalf("want %s in the error, got %v", code, err)
 			}
