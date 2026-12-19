@@ -10613,6 +10613,10 @@ type AgentTaskGetAgentTask struct {
 	// nothing else), and the platform's finishWithChild finish leaves it started for its owner. Cancel and hand-back are
 	// not affected. Set by whoever may edit the task, never by its assignee alone. Empty states none.
 	EndConditions []TaskEndCondition `json:"endConditions"`
+	// #6207 (hrn:node:hadronmemory.com:specs:cor:agt:050:15, exception A task waiting on a gate): why the started task waits on a gate it does not own (a merge gate, a freeze). While set, the no-progress alarm skips the task and its assignee is not marked stalled for it. Null when the task carries no mark or the mark's end has passed. Set and cleared with setAgentTaskWaiting / clearAgentTaskWaiting.
+	WaitingReason *string `json:"waitingReason"`
+	// #6207: when the waiting mark ends on its own (at most the App's waitingMaxMinutes after it was set); the no-progress window then counts from that end. Null when waitingReason is.
+	WaitingUntil *string `json:"waitingUntil"`
 	// #2646 (hrn:node:hadronmemory.com:specs:cor:agt:050:02): the task this one was cloned from, or null when it was not
 	// made by a clone or the source is not readable to you. Read it as "replaces" when the source's status is FINISHED or
 	// CANCELLED, and "cloned from" otherwise.
@@ -10626,6 +10630,12 @@ func (v *AgentTaskGetAgentTask) GetFinishWithChild() bool { return v.FinishWithC
 
 // GetEndConditions returns AgentTaskGetAgentTask.EndConditions, and is useful for accessing the field via an interface.
 func (v *AgentTaskGetAgentTask) GetEndConditions() []TaskEndCondition { return v.EndConditions }
+
+// GetWaitingReason returns AgentTaskGetAgentTask.WaitingReason, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetAgentTask) GetWaitingReason() *string { return v.WaitingReason }
+
+// GetWaitingUntil returns AgentTaskGetAgentTask.WaitingUntil, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetAgentTask) GetWaitingUntil() *string { return v.WaitingUntil }
 
 // GetClonedFrom returns AgentTaskGetAgentTask.ClonedFrom, and is useful for accessing the field via an interface.
 func (v *AgentTaskGetAgentTask) GetClonedFrom() *AgentTaskGetAgentTaskClonedFromAgentTask {
@@ -10811,6 +10821,10 @@ type __premarshalAgentTaskGetAgentTask struct {
 
 	EndConditions []TaskEndCondition `json:"endConditions"`
 
+	WaitingReason *string `json:"waitingReason"`
+
+	WaitingUntil *string `json:"waitingUntil"`
+
 	ClonedFrom *AgentTaskGetAgentTaskClonedFromAgentTask `json:"clonedFrom"`
 
 	Clones *AgentTaskGetAgentTaskClonesAgentTaskDependencyPage `json:"clones"`
@@ -10905,6 +10919,8 @@ func (v *AgentTaskGetAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetAge
 
 	retval.FinishWithChild = v.FinishWithChild
 	retval.EndConditions = v.EndConditions
+	retval.WaitingReason = v.WaitingReason
+	retval.WaitingUntil = v.WaitingUntil
 	retval.ClonedFrom = v.ClonedFrom
 	retval.Clones = v.Clones
 	retval.Priority = v.AgentTaskFields.Priority
@@ -12243,6 +12259,578 @@ type AgentTaskGetNoEndConditionsResponse struct {
 
 // GetAgentTask returns AgentTaskGetNoEndConditionsResponse.AgentTask, and is useful for accessing the field via an interface.
 func (v *AgentTaskGetNoEndConditionsResponse) GetAgentTask() *AgentTaskGetNoEndConditionsAgentTask {
+	return v.AgentTask
+}
+
+// AgentTaskGetNoWaitingAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskGetNoWaitingAgentTask struct {
+	AgentTaskFields `json:"-"`
+	// #5910 (hrn:node:hadronmemory.com:specs:cor:agt:050:08, an exception to who finishes a task): when true, the platform
+	// finishes this task, if it is started, in the same transaction as the finish of its last direct child, once every
+	// direct child is finished (a cancelled, pending, started or backlog child blocks it). It takes that child's outcome,
+	// summary and evidence, with the note "Finished by its children" first in its summary (the child's summary is copied
+	// whole, so the result may exceed the summary input limit by the note), and its task.finished event has no actor. Per
+	// level: its own parent is finished in turn only if that parent is marked too. A parent finished this way asks no
+	// session end. Not finished, and left started for its owner to finish by hand (who is woken as today), when the
+	// copied outcome is outside the team's outcome set or the task is a review seat with no verdict at its head. A
+	// cancelled child blocks it for good; clearing the flag returns the task to a finish by hand. False unless set.
+	FinishWithChild bool `json:"finishWithChild"`
+	// #4856 (Holger's ruling (a), 2026-11-30; refines hrn:node:hadronmemory.com:specs:cor:agt:050:08 and
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:02): the end conditions the task's owner states for it, in the order of
+	// TaskEndCondition. While one does not hold, finishing the task is refused TASK_END_CONDITION_UNMET (judged after the
+	// assignee, ended and started checks, before any write; extensions.conditions lists the unmet stated conditions and
+	// nothing else), and the platform's finishWithChild finish leaves it started for its owner. Cancel and hand-back are
+	// not affected. Set by whoever may edit the task, never by its assignee alone. Empty states none.
+	EndConditions []TaskEndCondition `json:"endConditions"`
+	// #2646 (hrn:node:hadronmemory.com:specs:cor:agt:050:02): the task this one was cloned from, or null when it was not
+	// made by a clone or the source is not readable to you. Read it as "replaces" when the source's status is FINISHED or
+	// CANCELLED, and "cloned from" otherwise.
+	ClonedFrom *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask `json:"clonedFrom"`
+	// #2646: the clones made from this task, in its own App, paged (hrn:node:hadronmemory.com:specs:cor:agt:050:02); a clone you cannot read is left out.
+	Clones *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage `json:"clones"`
+}
+
+// GetFinishWithChild returns AgentTaskGetNoWaitingAgentTask.FinishWithChild, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetFinishWithChild() bool { return v.FinishWithChild }
+
+// GetEndConditions returns AgentTaskGetNoWaitingAgentTask.EndConditions, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetEndConditions() []TaskEndCondition {
+	return v.EndConditions
+}
+
+// GetClonedFrom returns AgentTaskGetNoWaitingAgentTask.ClonedFrom, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetClonedFrom() *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask {
+	return v.ClonedFrom
+}
+
+// GetClones returns AgentTaskGetNoWaitingAgentTask.Clones, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetClones() *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage {
+	return v.Clones
+}
+
+// GetPriority returns AgentTaskGetNoWaitingAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetPriority() int { return v.AgentTaskFields.Priority }
+
+// GetBlocked returns AgentTaskGetNoWaitingAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetBlocked() bool { return v.AgentTaskFields.Blocked }
+
+// GetBlockedBy returns AgentTaskGetNoWaitingAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskGetNoWaitingAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskGetNoWaitingAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetId() string { return v.AgentTaskFields.Id }
+
+// GetHandle returns AgentTaskGetNoWaitingAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetHandle() string { return v.AgentTaskFields.Handle }
+
+// GetTaskNumber returns AgentTaskGetNoWaitingAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetTaskNumber() string { return v.AgentTaskFields.TaskNumber }
+
+// GetAppId returns AgentTaskGetNoWaitingAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAppId() string { return v.AgentTaskFields.AppId }
+
+// GetTitle returns AgentTaskGetNoWaitingAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetTitle() string { return v.AgentTaskFields.Title }
+
+// GetDescription returns AgentTaskGetNoWaitingAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskGetNoWaitingAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetStatus() AgentTaskStatus { return v.AgentTaskFields.Status }
+
+// GetQueued returns AgentTaskGetNoWaitingAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetQueued() bool { return v.AgentTaskFields.Queued }
+
+// GetWaitingOnChildren returns AgentTaskGetNoWaitingAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskGetNoWaitingAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskGetNoWaitingAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskGetNoWaitingAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskGetNoWaitingAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskGetNoWaitingAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetIsProject() bool { return v.AgentTaskFields.IsProject }
+
+// GetParentTaskId returns AgentTaskGetNoWaitingAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskGetNoWaitingAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetTags() []string { return v.AgentTaskFields.Tags }
+
+// GetSource returns AgentTaskGetNoWaitingAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetSource() *string { return v.AgentTaskFields.Source }
+
+// GetExternalId returns AgentTaskGetNoWaitingAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetExternalId() *string { return v.AgentTaskFields.ExternalId }
+
+// GetReferences returns AgentTaskGetNoWaitingAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskGetNoWaitingAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskGetNoWaitingAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskGetNoWaitingAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetStartBy() *string { return v.AgentTaskFields.StartBy }
+
+// GetFinishBy returns AgentTaskGetNoWaitingAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetFinishBy() *string { return v.AgentTaskFields.FinishBy }
+
+// GetCreatedAt returns AgentTaskGetNoWaitingAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCreatedAt() string { return v.AgentTaskFields.CreatedAt }
+
+// GetUpdatedAt returns AgentTaskGetNoWaitingAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetUpdatedAt() *string { return v.AgentTaskFields.UpdatedAt }
+
+// GetStartedAt returns AgentTaskGetNoWaitingAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetStartedAt() *string { return v.AgentTaskFields.StartedAt }
+
+// GetFinishedAt returns AgentTaskGetNoWaitingAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetFinishedAt() *string { return v.AgentTaskFields.FinishedAt }
+
+// GetCancelledAt returns AgentTaskGetNoWaitingAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskGetNoWaitingAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskGetNoWaitingAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskGetNoWaitingAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskGetNoWaitingAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskGetNoWaitingAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskGetNoWaitingAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskGetNoWaitingAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskGetNoWaitingAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskGetNoWaitingAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskGetNoWaitingAgentTask struct {
+	FinishWithChild bool `json:"finishWithChild"`
+
+	EndConditions []TaskEndCondition `json:"endConditions"`
+
+	ClonedFrom *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask `json:"clonedFrom"`
+
+	Clones *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage `json:"clones"`
+
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskGetNoWaitingAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskGetNoWaitingAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetNoWaitingAgentTask, error) {
+	var retval __premarshalAgentTaskGetNoWaitingAgentTask
+
+	retval.FinishWithChild = v.FinishWithChild
+	retval.EndConditions = v.EndConditions
+	retval.ClonedFrom = v.ClonedFrom
+	retval.Clones = v.Clones
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask struct {
+	AgentTaskDependencyFields `json:"-"`
+}
+
+// GetId returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetId() string {
+	return v.AgentTaskDependencyFields.Id
+}
+
+// GetHandle returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetHandle() string {
+	return v.AgentTaskDependencyFields.Handle
+}
+
+// GetTitle returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetTitle() string {
+	return v.AgentTaskDependencyFields.Title
+}
+
+// GetStatus returns AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskDependencyFields.Status
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskDependencyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskGetNoWaitingAgentTaskClonedFromAgentTask struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Title string `json:"title"`
+
+	Status AgentTaskStatus `json:"status"`
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonedFromAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetNoWaitingAgentTaskClonedFromAgentTask, error) {
+	var retval __premarshalAgentTaskGetNoWaitingAgentTaskClonedFromAgentTask
+
+	retval.Id = v.AgentTaskDependencyFields.Id
+	retval.Handle = v.AgentTaskDependencyFields.Handle
+	retval.Title = v.AgentTaskDependencyFields.Title
+	retval.Status = v.AgentTaskDependencyFields.Status
+	return &retval, nil
+}
+
+// AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage includes the requested fields of the GraphQL type AgentTaskDependencyPage.
+type AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage struct {
+	Total   int                                                                          `json:"total"`
+	HasMore bool                                                                         `json:"hasMore"`
+	Items   []*AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask `json:"items"`
+}
+
+// GetTotal returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPage) GetItems() []*AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask {
+	return v.Items
+}
+
+// AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask struct {
+	AgentTaskDependencyFields `json:"-"`
+}
+
+// GetId returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetId() string {
+	return v.AgentTaskDependencyFields.Id
+}
+
+// GetHandle returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetHandle() string {
+	return v.AgentTaskDependencyFields.Handle
+}
+
+// GetTitle returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetTitle() string {
+	return v.AgentTaskDependencyFields.Title
+}
+
+// GetStatus returns AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskDependencyFields.Status
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskDependencyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Title string `json:"title"`
+
+	Status AgentTaskStatus `json:"status"`
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask) __premarshalJSON() (*__premarshalAgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask, error) {
+	var retval __premarshalAgentTaskGetNoWaitingAgentTaskClonesAgentTaskDependencyPageItemsAgentTask
+
+	retval.Id = v.AgentTaskDependencyFields.Id
+	retval.Handle = v.AgentTaskDependencyFields.Handle
+	retval.Title = v.AgentTaskDependencyFields.Title
+	retval.Status = v.AgentTaskDependencyFields.Status
+	return &retval, nil
+}
+
+// AgentTaskGetNoWaitingResponse is returned by AgentTaskGetNoWaiting on success.
+type AgentTaskGetNoWaitingResponse struct {
+	// #1705 — one agent task, or null when it does not exist or the caller may
+	// not read it (no existence oracle). Readers: the App's participants, workers
+	// acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTask *AgentTaskGetNoWaitingAgentTask `json:"agentTask"`
+}
+
+// GetAgentTask returns AgentTaskGetNoWaitingResponse.AgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskGetNoWaitingResponse) GetAgentTask() *AgentTaskGetNoWaitingAgentTask {
 	return v.AgentTask
 }
 
@@ -154293,6 +154881,22 @@ func (v *__AgentTaskGetNoEndConditionsInput) GetClonesLimit() int { return v.Clo
 // GetClonesOffset returns __AgentTaskGetNoEndConditionsInput.ClonesOffset, and is useful for accessing the field via an interface.
 func (v *__AgentTaskGetNoEndConditionsInput) GetClonesOffset() int { return v.ClonesOffset }
 
+// __AgentTaskGetNoWaitingInput is used internally by genqlient
+type __AgentTaskGetNoWaitingInput struct {
+	Id           string `json:"id"`
+	ClonesLimit  int    `json:"clonesLimit"`
+	ClonesOffset int    `json:"clonesOffset"`
+}
+
+// GetId returns __AgentTaskGetNoWaitingInput.Id, and is useful for accessing the field via an interface.
+func (v *__AgentTaskGetNoWaitingInput) GetId() string { return v.Id }
+
+// GetClonesLimit returns __AgentTaskGetNoWaitingInput.ClonesLimit, and is useful for accessing the field via an interface.
+func (v *__AgentTaskGetNoWaitingInput) GetClonesLimit() int { return v.ClonesLimit }
+
+// GetClonesOffset returns __AgentTaskGetNoWaitingInput.ClonesOffset, and is useful for accessing the field via an interface.
+func (v *__AgentTaskGetNoWaitingInput) GetClonesOffset() int { return v.ClonesOffset }
+
 // __AgentTaskHandBackInput is used internally by genqlient
 type __AgentTaskHandBackInput struct {
 	TaskRef string                  `json:"taskRef"`
@@ -173984,6 +174588,8 @@ query AgentTaskGet ($id: ID!, $clonesLimit: Int!, $clonesOffset: Int!) {
 		... AgentTaskFields
 		finishWithChild
 		endConditions
+		waitingReason
+		waitingUntil
 		clonedFrom {
 			... AgentTaskDependencyFields
 		}
@@ -174111,6 +174717,8 @@ fragment AgentTaskPartyFields on AgentTaskParty {
 
 // cli#3612: endConditions (hadron-server#5971) rides here beside finishWithChild,
 // not in the shared fragment, so only `get` needs a server that has it.
+// cli#4030: waitingReason/waitingUntil (hadron-server#6207, cor:agt:050:15) ride here too;
+// AgentTaskGetNoWaiting below keeps the rest on a server that lacks only those two.
 func AgentTaskGet(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -174450,6 +175058,167 @@ func AgentTaskGetNoEndConditions(
 	}
 
 	data_ = &AgentTaskGetNoEndConditionsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTaskGetNoWaiting.
+const AgentTaskGetNoWaiting_Operation = `
+query AgentTaskGetNoWaiting ($id: ID!, $clonesLimit: Int!, $clonesOffset: Int!) {
+	agentTask(ref: $id) {
+		... AgentTaskFields
+		finishWithChild
+		endConditions
+		clonedFrom {
+			... AgentTaskDependencyFields
+		}
+		clones(limit: $clonesLimit, offset: $clonesOffset) {
+			total
+			hasMore
+			items {
+				... AgentTaskDependencyFields
+			}
+		}
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+func AgentTaskGetNoWaiting(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+	clonesLimit int,
+	clonesOffset int,
+) (data_ *AgentTaskGetNoWaitingResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskGetNoWaiting",
+		Query:  AgentTaskGetNoWaiting_Operation,
+		Variables: &__AgentTaskGetNoWaitingInput{
+			Id:           id,
+			ClonesLimit:  clonesLimit,
+			ClonesOffset: clonesOffset,
+		},
+	}
+
+	data_ = &AgentTaskGetNoWaitingResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
