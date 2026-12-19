@@ -137,6 +137,28 @@ func TestPasskeyRegistrationRequired3936(t *testing.T) {
 	}
 }
 
+// hadron-server#7225 (head 8e9bfc05): a person whose every live passkey is still in its first-passkey window is refused
+// at the door with PASSKEY_COOLING_OFF and windowEndsAt, and nothing is staged. The command says when to try again.
+func TestPasskeyCoolingOff3936(t *testing.T) {
+	const ends = "2026-12-20T12:00:00.000Z"
+	for _, d := range confirmDoors3936 {
+		t.Run(d.name, func(t *testing.T) {
+			out, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_COOLING_OFF", `,"windowEndsAt":"`+ends+`"`), d.op, d.args, false)
+			if err == nil || out != "" || exitCodeFor(err) != exitcode.Forbidden {
+				t.Fatalf("exit=%d want %d out=%q err=%v", exitCodeFor(err), exitcode.Forbidden, out, err)
+			}
+			for _, want := range []string{"waiting period", ends, "Nothing was done"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("missing %q in %q", want, err.Error())
+				}
+			}
+			if env := renderJSON3315(t, err); env["serverCode"] != "PASSKEY_COOLING_OFF" {
+				t.Errorf("--json carries the code: %v", env)
+			}
+		})
+	}
+}
+
 // A worker session, an App key, a run or an impersonation gets the confirmation code with no id and no link: nothing
 // was staged, and the command does not pretend a request is open.
 func TestPasskeyConfirmationWithoutAnIDStagedNothing3936(t *testing.T) {
