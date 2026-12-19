@@ -1,0 +1,22 @@
+# #3894 (hadron-server#6500, #6113): one worker's open-task load, as the matcher reads it.
+# Its own document, so a server without teamWorkerLoad rejects only this command.
+query TeamWorkerLoad($appRef: ID!, $workerRef: ID!) {
+  teamWorkerLoad(appRef: $appRef, workerRef: $workerRef) {
+    appId
+    workerId
+    asOf
+    load
+    openTaskCount
+    openTaskLimit
+    waitingTaskWeight
+    holdsSessionEndingTask
+    hasRoom
+    tasks {
+      taskId
+      handle
+      status
+      weight
+      reason
+    }
+  }
+}

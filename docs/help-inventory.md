@@ -306,7 +306,7 @@ section between the markers.
 | `agent boot-prompt` |  |  | y | #1053 | 10650306ed8f | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent clone` |  |  | n | #1053 | dfe1430c2c87 |  | unread |  |
 | `agent compile` |  |  | y | #1053 | 77b2b25ffdcd |  | unread |  |
-| `agent create` |  |  | y | #1053 | 0cbaca65a7df |  | unread |  |
+| `agent create` |  |  | y | #1053 | 76f2ed6c797d |  | unread |  |
 | `agent get` |  |  | y | #1053 | 24c695ac1376 |  | unread |  |
 | `agent import` |  |  | n | #1053 | 87d29f4f959b |  | unread |  |
 | `agent import publish` |  |  | y | #1053 | a2ad554a51ee |  | unread |  |
@@ -356,7 +356,7 @@ section between the markers.
 | `agent ticker-templates delete` |  |  | y | #1053 | 69df5c50fc3d | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates list` | ls |  | y | #1053 | 3eef83d4fc4a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates update` |  |  | y | #1053 | c027e7716025 |  | unread |  |
-| `agent update` |  |  | y | #1053 | 0505538816b8 |  | unread |  |
+| `agent update` |  |  | y | #1053 | c0829aac2663 |  | unread |  |
 | `ai-config` | ai-configs |  | n | #1053 | 0d69e6b99b86 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
 | `ai-config create` |  |  | y | #1053 | 881191f46fbb |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | 8f473cb3e117 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
@@ -707,7 +707,7 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | c4e1d7ef9f55 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 83e9d1f80545 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | f8648da2101d |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | 8dc22f6e23b2 |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 21de2a3befd0 |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | e95302acd288 |  | unread |  |
 | `team worker cast` |  |  | y | #1054 | 4098639b4ab1 |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 39a1b59930dc |  | unread |  |
@@ -717,6 +717,7 @@ section between the markers.
 | `team worker held` |  |  | y | #1054 | 0473a1c6a70e |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | 5e374e052dfe |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | e7047796bd62 |  | unread |  |
+| `team worker load` |  |  | y | #1054 | c8db335c5613 |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | 879588b16d41 |  | unread |  |
 | `team worker release` |  |  | y | #1054 | 8eb38abed75a |  | unread |  |
 | `team worker rename` |  |  | y | #1054 | 5ea0c995674a |  | unread |  |
