@@ -37,9 +37,13 @@ It prints one line on stderr for each copy. It copies and does not move:
 running keeps its files. Once `amalit`'s directory exists, nothing is copied
 again, so a setting you change with `hadron` afterwards does not follow.
 
-A symlink inside those directories is not copied: stderr names it, and you
-re-create it if you need it. If the copy fails, the command does not run;
-fix the cause it names and run the command again.
+Left out, each named on stderr: a symlink inside those directories (re-create
+it if you need it) and a file you may not read, such as one `sudo hadron`
+left owned by root (copy it yourself if you need it). If the copy fails
+otherwise, the command does not run; fix the cause it names and run the
+command again. To skip the copy altogether, create the amalit directory
+yourself (`mkdir -p ~/.config/amalit ~/.local/state/amalit`) before the first
+`amalit` command.
 
 A sign-in kept in the OS keychain (service `hadron-cli`) is copied to
 `amalit-cli` the first time `amalit` needs that server's token. `amalit auth
@@ -62,6 +66,13 @@ service units and agent instructions. Until that is done, a shell alias
 (`alias hadron=amalit`) keeps interactive use working; a script does not see
 an alias.
 
-A host poller started as `hadron` keeps running; `amalit team host doctor`
-still recognises it until the host restarts it as `amalit`. Agents a `hadron`
-poller launched are relaunched by an `amalit` one.
+**Stop the `hadron` poller before you start `amalit team host run`.** Each
+keeps its own copy of the host state, so their run locks do not see each
+other and both would serve the host. `amalit team host doctor` still
+recognises a poller started as `hadron` until then. Agents a `hadron` poller
+launched are relaunched by an `amalit` one.
+
+The state was copied at the first `amalit` command on the machine. If the
+`hadron` poller ran after that, `amalit`'s copy is older than hadron's: with
+the `hadron` poller stopped, remove `~/.local/state/amalit` and run any
+`amalit` command to copy it again, then start the `amalit` poller.

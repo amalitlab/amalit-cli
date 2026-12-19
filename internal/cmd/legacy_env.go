@@ -30,16 +30,18 @@ var legacyEnvSuffixes = []string{
 }
 
 // legacyEnvRefusal refuses to run while a HADRON_<suffix> above is set to a
-// value and its AMALIT_<suffix> is not set at all, naming the variables and never their values. With
-// both set, the new name is the one read and the old one is left alone, so a
-// shell can carry both while it moves.
+// value and its AMALIT_<suffix> has none, naming the variables and never their
+// values. An empty AMALIT_<suffix> counts as none: the readers treat it as
+// unset, so a CI secret not yet defined would otherwise quiet the refusal and
+// run signed out. With both set, the new name is the one read and the old one
+// is left alone, so a shell can carry both while it moves.
 func legacyEnvRefusal(lookup func(string) (string, bool)) error {
 	var found []string
 	for _, s := range legacyEnvSuffixes {
 		if v, old := lookup("HADRON_" + s); !old || v == "" {
 			continue
 		}
-		if _, cur := lookup("AMALIT_" + s); cur {
+		if v, cur := lookup("AMALIT_" + s); cur && v != "" {
 			continue
 		}
 		found = append(found, s)

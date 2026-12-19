@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"sync"
 	"testing"
@@ -74,8 +75,8 @@ func TestMigrateCopiesHadronsDirectories4130(t *testing.T) {
 		if _, err := os.Lstat(filepath.Join(cfg, "amalit", "link")); !os.IsNotExist(err) {
 			t.Errorf("the link was copied (%v), want it left out", err)
 		}
-		if len(moved[0].Links) != 1 || moved[0].Links[0] != "link" {
-			t.Errorf("Links = %v, want [link]", moved[0].Links)
+		if want := []Skipped{{Path: "link", Reason: "a symlink"}}; !reflect.DeepEqual(moved[0].Skipped, want) {
+			t.Errorf("Skipped = %v, want %v", moved[0].Skipped, want)
 		}
 	}
 	// Nothing is left behind next to the copy.
@@ -151,10 +152,16 @@ func TestMigrateFailureLeavesNoHalfCopy4130(t *testing.T) {
 		t.Skip("needs POSIX permissions and a non-root user")
 	}
 	cfg, _ := isolate4130(t)
+	// hadron's directory itself cannot be listed: unlike one unreadable entry
+	// inside it, nothing at all could be copied, so the copy fails, after its
+	// temporary directory was made.
 	write4130(t, filepath.Join(cfg, "hadron", "config.toml"), "x", 0o600)
-	write4130(t, filepath.Join(cfg, "hadron", "unreadable"), "x", 0o000)
+	if err := os.Chmod(filepath.Join(cfg, "hadron"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(cfg, "hadron"), 0o700) })
 	if _, err := MigrateFromLegacy(); err == nil {
-		t.Fatal("want an error for an unreadable file")
+		t.Fatal("want an error for an unreadable hadron directory")
 	}
 	ents, _ := os.ReadDir(cfg)
 	if len(ents) != 1 {
@@ -187,5 +194,43 @@ func TestMigrateFollowsASymlinkedHadronDirectory4130(t *testing.T) {
 	}
 	if fi, err := os.Lstat(filepath.Join(cfg, "amalit")); err != nil || !fi.IsDir() {
 		t.Fatalf("amalit must be a real directory, not a link: %v %v", fi, err)
+	}
+}
+
+// A file this user may not read (root-owned, left by `sudo hadron`) is left
+// out and named, not a reason to stop every command; the rest is copied.
+func TestMigrateLeavesOutAnUnreadableFile4130(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs POSIX permissions and a non-root user")
+	}
+	cfg, _ := isolate4130(t)
+	write4130(t, filepath.Join(cfg, "hadron", "config.toml"), "server = \"https://x.example\"\n", 0o600)
+	write4130(t, filepath.Join(cfg, "hadron", "root.lock"), "", 0o000)
+	write4130(t, filepath.Join(cfg, "hadron", "sub", "keep"), "k", 0o600)
+	if err := os.Mkdir(filepath.Join(cfg, "hadron", "closed"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(cfg, "hadron", "closed"), 0o700) })
+
+	moved, err := MigrateFromLegacy()
+	if err != nil || len(moved) != 1 {
+		t.Fatalf("moved %v, err %v; want the config copied", moved, err)
+	}
+	want := map[Skipped]bool{{Path: "root.lock", Reason: "unreadable"}: true, {Path: "closed", Reason: "unreadable"}: true}
+	if len(moved[0].Skipped) != len(want) {
+		t.Fatalf("Skipped = %v, want %v", moved[0].Skipped, want)
+	}
+	for _, s := range moved[0].Skipped {
+		if !want[s] {
+			t.Errorf("unexpected skip %v", s)
+		}
+	}
+	for _, p := range []string{"config.toml", filepath.Join("sub", "keep")} {
+		if _, err := os.Stat(filepath.Join(cfg, "amalit", p)); err != nil {
+			t.Errorf("%s not copied: %v", p, err)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(cfg, "amalit", "root.lock")); !os.IsNotExist(err) {
+		t.Errorf("the unreadable file was copied (%v)", err)
 	}
 }

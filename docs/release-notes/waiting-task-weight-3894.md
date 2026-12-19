@@ -1,9 +1,9 @@
 # `--waiting-task-weight` and `team worker load`
 
-`hadron agent create` and `hadron agent update` take `--waiting-task-weight`:
+`amalit agent create` and `amalit agent update` take `--waiting-task-weight`:
 how much a task of the Agent's workers counts toward its open-task limit while
-it only waits on an open child task. `hadron agent get` shows it, and the new
-`hadron team worker load <worker>` prints one worker's open-task load as the
+it only waits on an open child task. `amalit agent get` shows it, and the new
+`amalit team worker load <worker>` prints one worker's open-task load as the
 matcher reads it. Both need server 2026-12-15 or later.
 
 - The number goes to the server as typed. The CLI checks no range and rounds

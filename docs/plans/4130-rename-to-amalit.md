@@ -54,15 +54,26 @@ sets are not refused: an agent a `hadron` poller launched is relaunched by an
 - **A failed copy runs nothing** (exit 1): the command could otherwise create
   amalit's directory empty, and the old settings would be skipped for good.
 - Regular files keep their permission bits exactly (the umask is undone);
-  sockets, pipes and devices are skipped. A symlink inside the tree is
-  neither followed nor recreated, because the CLI creates no symlinks (the
-  example runners' containment premise, cli#2813): stderr names each one so
-  the user can re-create it. A symlinked root (`~/.config/hadron` from a dotfiles checkout)
-  is followed, and amalit's copy is a real directory.
+  directories keep theirs with owner rwx added, so the copy can fill them.
+  A symlinked root (`~/.config/hadron` from a dotfiles checkout) is followed.
+- Left out and named on stderr: a symlink inside the tree, neither followed
+  nor recreated, because the CLI creates no symlinks (the example runners'
+  containment premise, cli#2813); and an entry the user may not read (a
+  root-owned file from `sudo hadron`), which would otherwise stop every
+  command. Left out silently: an entry gone by the time it is read (a
+  running `hadron` removes its own lock and temporary files) and sockets,
+  pipes and devices. Any other error fails the copy. Creating the amalit
+  directory by hand skips the copy.
+- Coexistence with a running `hadron` poller is safe for its files, but the
+  two pollers' run locks live in different state directories: the how-to
+  says to stop the `hadron` poller before starting `amalit team host run`,
+  and how to refresh a state copy taken earlier.
 
 The keychain cannot list a service's accounts, so it is migrated a token at a
 time: `Keyring.Get` falls back to the `hadron-cli` service when `amalit-cli`
-has nothing for the host, copies the token over (best effort) and returns it.
+has nothing for the host, copies the token over (best effort) and returns it;
+an error reading hadron's entry is returned, not read as "not signed in"
+(#125).
 `Keyring.Delete` removes both, or a logout would be undone by the next
 `Get`. hadron's entry otherwise stays.
 
@@ -74,10 +85,11 @@ root) and `internal/auth/store/keyring_legacy_4130_test.go` (read-through and
 copy, delete removes both) against a fake keychain backend.
 
 Gotcha found while building it: a test run created `~/.config/amalit/.lock`
-(`internal/auth`) and `~/.local/state/amalit/hosts/*/host-run.lock`
-(`internal/cmd`) in the real home; before the rename the same leak went into
-`~/.config/hadron` unnoticed. An empty amalit directory makes the migration
-skip on that machine for good. Both packages' `TestMain` now point
+(`internal/auth`, `internal/cmd/team`) and
+`~/.local/state/amalit/hosts/*/host-run.lock` (`internal/cmd`) in the real
+home; before the rename the same leak went into `~/.config/hadron` unnoticed.
+An empty amalit directory makes the migration skip on that machine for good.
+The three packages' `TestMain` now point
 `XDG_CONFIG_HOME` and `XDG_STATE_HOME` at a temporary directory. A machine
 that ran an older suite may still hold such a directory; the how-to says how
 to check.

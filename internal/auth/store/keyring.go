@@ -73,10 +73,13 @@ func getWithLegacy(b backend, host string) (string, error) {
 		return token, err
 	}
 	old, oerr := b.get(legacyKeyringService, host)
+	if errors.Is(oerr, ErrNotFound) {
+		return "", ErrNotFound // nothing under hadron's service either
+	}
 	if oerr != nil {
-		// Nothing under hadron's service either (or it cannot be read):
-		// amalit's own answer stands.
-		return "", ErrNotFound
+		// hadron's entry cannot be read: say so rather than answer "not
+		// signed in" over a token that may be there (#125).
+		return "", oerr
 	}
 	// Best effort: an unwritable keychain still returns the token, and the
 	// next Get copies it again.

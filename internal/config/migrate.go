@@ -14,10 +14,16 @@ import (
 type Moved struct {
 	What     string // "configuration and sign-in" or "state"
 	From, To string
-	// Links are the symlinks inside From that were not copied, relative to
-	// From. The CLI creates no symlinks (cli#2813), so the user re-creates
-	// them by hand; the caller names each.
-	Links []string
+	// Skipped are the entries inside From that were not copied, for the
+	// caller to name: symlinks (the CLI creates none, cli#2813) and entries
+	// this user cannot read.
+	Skipped []Skipped
+}
+
+// Skipped is one entry of hadron's directory the copy left out.
+type Skipped struct {
+	Path   string // relative to Moved.From
+	Reason string // "a symlink" or "unreadable"
 }
 
 // MigrateFromLegacy copies hadron's config and state directories to amalit's
@@ -54,21 +60,21 @@ func MigrateFromLegacy() ([]Moved, error) {
 		if err != nil {
 			return moved, err
 		}
-		done, links, err := copyDirOnce(from, to)
+		done, skipped, err := copyDirOnce(from, to)
 		if err != nil {
 			return moved, fmt.Errorf("copying hadron's %s from %s to %s: %w", d.what, from, to, err)
 		}
 		if done {
-			moved = append(moved, Moved{What: d.what, From: from, To: to, Links: links})
+			moved = append(moved, Moved{What: d.what, From: from, To: to, Skipped: skipped})
 		}
 	}
 	return moved, nil
 }
 
 // copyDirOnce copies the directory from to to unless to exists (as anything)
-// or from does not. It reports whether this call made the copy, and the
-// symlinks it left out.
-func copyDirOnce(from, to string) (bool, []string, error) {
+// or from does not. It reports whether this call made the copy, and what it
+// left out.
+func copyDirOnce(from, to string) (bool, []Skipped, error) {
 	if _, err := os.Lstat(to); err == nil {
 		return false, nil, nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -104,7 +110,7 @@ func copyDirOnce(from, to string) (bool, []string, error) {
 	if err != nil {
 		return false, nil, err
 	}
-	links, err := copyTree(src, tmp)
+	skipped, err := copyTree(src, tmp)
 	if err != nil {
 		return false, nil, err
 	}
@@ -118,18 +124,42 @@ func copyDirOnce(from, to string) (bool, []string, error) {
 		return false, nil, err
 	}
 	keep = true
-	return true, links, nil
+	return true, skipped, nil
 }
 
 // copyTree copies the contents of src into the existing directory dst:
-// directories and regular files, with their permission bits. A symlink is
-// neither followed nor recreated (the CLI creates no symlinks, cli#2813): it
-// is returned, relative to src, for the caller to name. Sockets, pipes and
-// devices are skipped: they are a running process's, not settings.
-func copyTree(src, dst string) ([]string, error) {
-	links := []string{}
+// directories and regular files. A file keeps its permission bits exactly; a
+// directory keeps them with owner rwx added, so the copy can fill it.
+//
+// Left out, and returned relative to src for the caller to name: a symlink,
+// neither followed nor recreated (the CLI creates no symlinks, cli#2813), and
+// an entry this user may not read (a root-owned file left by `sudo hadron`):
+// failing on it would stop every command, with nothing the user could do but
+// fix permissions. Left out silently: an entry that is gone by the time it is
+// read (a hadron process still running removes its own lock and temporary
+// files), and sockets, pipes and devices, which are a running process's, not
+// settings. Any other error fails the copy.
+func copyTree(src, dst string) ([]Skipped, error) {
+	skipped := []Skipped{}
+	skip := func(path, reason string) {
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			rel = path
+		}
+		skipped = append(skipped, Skipped{Path: rel, Reason: reason})
+	}
 	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
+			switch {
+			case errors.Is(err, fs.ErrNotExist):
+				return nil
+			case errors.Is(err, fs.ErrPermission) && path != src:
+				skip(path, "unreadable")
+				if d != nil && d.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
 			return err
 		}
 		rel, err := filepath.Rel(src, path)
@@ -141,6 +171,9 @@ func copyTree(src, dst string) ([]string, error) {
 		}
 		target := filepath.Join(dst, rel)
 		info, err := d.Info()
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -148,23 +181,29 @@ func copyTree(src, dst string) ([]string, error) {
 		case mode.IsDir():
 			return os.Mkdir(target, mode.Perm()|0o700)
 		case mode&fs.ModeSymlink != 0:
-			links = append(links, rel)
+			skip(path, "a symlink")
 			return nil
 		case mode.IsRegular():
-			return copyFile(path, target, mode.Perm())
+			in, err := os.Open(path) // #nosec G304 -- a file under hadron's own config or state directory
+			switch {
+			case errors.Is(err, fs.ErrNotExist):
+				return nil
+			case errors.Is(err, fs.ErrPermission):
+				skip(path, "unreadable")
+				return nil
+			case err != nil:
+				return err
+			}
+			defer func() { _ = in.Close() }()
+			return copyFile(in, target, mode.Perm())
 		default:
 			return nil
 		}
 	})
-	return links, err
+	return skipped, err
 }
 
-func copyFile(src, dst string, perm fs.FileMode) (err error) {
-	in, err := os.Open(src) // #nosec G304 -- a file under hadron's own config or state directory
-	if err != nil {
-		return err
-	}
-	defer func() { _ = in.Close() }()
+func copyFile(in io.Reader, dst string, perm fs.FileMode) (err error) {
 	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm) // #nosec G304 -- under the migration's own temporary directory
 	if err != nil {
 		return err

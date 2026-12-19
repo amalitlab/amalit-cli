@@ -23,12 +23,14 @@ func TestLegacyEnvIsRefusedByName4130(t *testing.T) {
 		env  map[string]string
 		want []string // names the refusal must carry; nil = no refusal
 	}{
-		"none":                {map[string]string{}, nil},
-		"new only":            {map[string]string{"AMALIT_TOKEN": "t"}, nil},
-		"old token":           {map[string]string{"HADRON_TOKEN": "secret-value"}, []string{"HADRON_TOKEN is set", "AMALIT_TOKEN"}},
-		"old empty":           {map[string]string{"HADRON_TOKEN": ""}, nil},
-		"both set, new wins":  {map[string]string{"HADRON_TOKEN": "a", "AMALIT_TOKEN": "b"}, nil},
-		"new set empty":       {map[string]string{"HADRON_SERVER": "https://x", "AMALIT_SERVER": ""}, nil},
+		"none":               {map[string]string{}, nil},
+		"new only":           {map[string]string{"AMALIT_TOKEN": "t"}, nil},
+		"old token":          {map[string]string{"HADRON_TOKEN": "secret-value"}, []string{"HADRON_TOKEN is set", "AMALIT_TOKEN"}},
+		"old empty":          {map[string]string{"HADRON_TOKEN": ""}, nil},
+		"both set, new wins": {map[string]string{"HADRON_TOKEN": "a", "AMALIT_TOKEN": "b"}, nil},
+		// An empty AMALIT_* is read as unset (a CI secret not defined yet), so
+		// it must not quiet the refusal.
+		"new set empty":       {map[string]string{"HADRON_SERVER": "https://x", "AMALIT_SERVER": ""}, []string{"HADRON_SERVER is set", "AMALIT_SERVER"}},
 		"two old":             {map[string]string{"HADRON_SERVER": "https://value4130.example", "HADRON_SPEC_MEMORY": "value-4130"}, []string{"HADRON_SERVER, HADRON_SPEC_MEMORY are set", "AMALIT_SERVER, AMALIT_SPEC_MEMORY"}},
 		"launch-internal old": {map[string]string{"HADRON_AGENT_PID": "1", "HADRON_LAUNCH_GRANT": "g"}, nil},
 		"not a CLI variable":  {map[string]string{"HADRON_SERVER_DIR": "../hadron-server"}, nil},

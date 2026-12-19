@@ -58,6 +58,12 @@ func TestKeyringReadsHadronsTokenOnce4130(t *testing.T) {
 	if _, err := getWithLegacy(k, "other"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("want ErrNotFound for a host neither stored, got %v", err)
 	}
+	// hadron's entry cannot be read: the error, not "not signed in".
+	boom := errors.New("locked")
+	k.fail = map[string]error{legacyKeyringService: boom}
+	if _, err := getWithLegacy(k, "other"); !errors.Is(err, boom) {
+		t.Fatalf("got %v, want hadron's read error", err)
+	}
 }
 
 // A logout must remove hadron's copy too, or the next read brings it back.
