@@ -8223,8 +8223,9 @@ signer; never grantApp, so no unsigned grant) and prints it as `team grant creat
 does; next is `team grant request-signature <grant-id>`. rm pages `appGrants` to the
 end, revokes each of the holder's not-ended grants of the action (revokeGrant, with
 the instruction when given), and for a worker also revokes a live pre-fold App grant
-of the name (revokeAppGrant; APP_GRANT_NOT_FOUND, or a server whose AppGrantName has
-dropped the name, means none). JSON {grants:[<team grant create fields>...],
+of the name (revokeAppGrant with the name as a document literal; APP_GRANT_NOT_FOUND,
+or a static validation refusal of that literal from a server whose AppGrantName has
+dropped it, each alone, means none; any other answer fails). JSON {grants:[<team grant create fields>...],
 appGrant:{id,appId,workerId,name,grantedAt,revokedAt}|null}; nothing revoked exits 4.
 `--holder agent` and `--reason` are refused (exit 2) for TICKER_SUBSCRIBE_WORKERS.
 Revoking takes effect at the holder's next call.

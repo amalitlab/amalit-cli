@@ -49,11 +49,20 @@ a worker or an Agent.
    REVOKED, WITHDRAWN, HOLDER_GONE). The read goes as the person: a worker
    session reads an empty page.
 3. `revokeGrant` each one, with `--instruction`'s claim on the instructed path.
-4. For a worker holder only, `revokeAppGrant(name)` revokes a pre-fold row (D2).
-   `APP_GRANT_NOT_FOUND` means there is none. `BAD_USER_INPUT` and
-   `GRAPHQL_VALIDATION_FAILED` on this step alone mean the server no longer has
-   the name, so it can hold no such row. Any other refusal fails the command;
-   any grant revoked before it is named on stderr.
+4. For a worker holder only, revoke a pre-fold row (D2) with `revokeAppGrant`,
+   through an operation whose document names the value as a **literal**
+   (`TeamPreFoldGrantRm{WorkersStaff,AppMembers}[Instructed]`), never as a
+   `$name` variable. Two answers, and only when every error in the envelope is
+   one of them, mean there is no such row: `APP_GRANT_NOT_FOUND` at the
+   `revokeAppGrant` field (no live row), and a static validation refusal naming
+   the value (the server's `AppGrantName` no longer has it). As a variable, the
+   dropped value would come back as the server's concealed `BAD_USER_INPUT`
+   ("Invalid GraphQL variable input."), which also covers unrelated input, so
+   it is never read as the dropped name
+   (`findings:new-enum-variable-coercion-hides-schema-skew`). Any other answer
+   fails the command, and stderr names any grant revoked before it. A test in
+   `internal/api` validates the generated documents against the snapshot and
+   against the snapshot with the value removed.
 5. Nothing revoked at all → exit 4.
 
 `--json`: `{grants: [<manager grant>...], appGrant: <AppGrant receipt> | null}`.

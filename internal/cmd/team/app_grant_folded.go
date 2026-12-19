@@ -122,19 +122,47 @@ func liveFoldedGrants(ctx context.Context, client graphql.Client, appRef, action
 	}
 }
 
-// preFoldGone reports a revokeAppGrant answer that means there is no pre-fold
-// row to revoke, and nothing else: every error must be one of the two (a mixed
+// revokePreFoldRow revokes a worker's pre-fold AppGrant row of a folded name,
+// through an operation whose document names the value as a literal.
+func revokePreFoldRow(ctx context.Context, client graphql.Client, appRef, workerID string, name gen.AppGrantName, claim *gen.ActInstructionInput) (*gen.TeamAppGrantFields, error) {
+	switch {
+	case name == gen.AppGrantNameWorkersStaff && claim == nil:
+		r, err := gen.TeamPreFoldGrantRmWorkersStaff(ctx, client, appRef, workerID)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	case name == gen.AppGrantNameWorkersStaff:
+		r, err := gen.TeamPreFoldGrantRmWorkersStaffInstructed(ctx, client, appRef, workerID, claim)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	case claim == nil:
+		r, err := gen.TeamPreFoldGrantRmAppMembers(ctx, client, appRef, workerID)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	default:
+		r, err := gen.TeamPreFoldGrantRmAppMembersInstructed(ctx, client, appRef, workerID, claim)
+		if r == nil || r.RevokeAppGrant == nil {
+			return nil, err
+		}
+		return &r.RevokeAppGrant.TeamAppGrantFields, err
+	}
+}
+
+// preFoldGone reports a pre-fold revoke answer that means there is no such row
+// to revoke, and nothing else: every error must be one of the two (a mixed
 // answer is a real refusal, cli#3741). APP_GRANT_NOT_FOUND from the resolver
-// itself (hadron-server resolvers.ticker.ts changeGrant) means no live row. The
-// concealed variable-coercion refusal (no path, before any resolver) is how the
-// server answers once AppGrantName has dropped the name (#6159): it cannot hold
-// such a row. The server hides which variable it refused, so this relies on
-// name being the only variable here that can fail coercion: appRef and
-// workerRef are strings, and the instruction claim was built from this
-// schema's own kinds, which the revokeGrant calls just before used as well.
-// BAD_USER_INPUT alone is NOT enough: a resolver throws it too.
-func preFoldGone(err error) bool {
-	return api.OnlyErrorCodesAtField(err, "revokeAppGrant", "APP_GRANT_NOT_FOUND") || api.IsConcealedVariableInput(err)
+// itself (hadron-server resolvers.ticker.ts changeGrant) means no live row. A
+// static validation refusal of the name's literal means the server's
+// AppGrantName no longer has it (#6159), so it can hold no such row. The
+// concealed BAD_USER_INPUT is never read as either: it covers unrelated input
+// too (findings:new-enum-variable-coercion-hides-schema-skew).
+func preFoldGone(err error, name gen.AppGrantName) bool {
+	return api.OnlyErrorCodesAtField(err, "revokeAppGrant", "APP_GRANT_NOT_FOUND") || api.IsGraphQLValidationOnlyFor(err, string(name))
 }
 
 // rmFoldedGrant revokes every not-ended Grant of the folded name's action that
@@ -186,12 +214,11 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 		dto.Grants = append(dto.Grants, managerGrantFrom(g))
 	}
 	if holder != "agent" {
-		r, e := revokeManagerAppGrant(writeCtx, client, appRef, id, name, claim)
+		g, e := revokePreFoldRow(writeCtx, client, appRef, id, name, claim)
 		switch {
-		case e != nil && !preFoldGone(e):
+		case e != nil && !preFoldGone(e, name):
 			return done(api.MapError(e))
-		case e == nil && r != nil && r.RevokeAppGrant != nil && r.RevokeAppGrant.App != nil && r.RevokeAppGrant.Worker != nil:
-			g := r.RevokeAppGrant.TeamAppGrantFields
+		case e == nil && g != nil && g.App != nil && g.Worker != nil:
 			dto.AppGrant = &appGrantDTO{ID: g.Id, AppID: g.App.Id, WorkerID: g.Worker.Id, Name: string(g.Name), GrantedAt: g.GrantedAt, RevokedAt: g.RevokedAt}
 		case e == nil:
 			return done(exitcode.Newf(exitcode.Error, "server returned no App grant"))
