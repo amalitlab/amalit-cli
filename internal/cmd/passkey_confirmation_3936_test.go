@@ -232,3 +232,24 @@ func TestActsStillHappenInTheCallWhenTheServerDoesNotStage3936(t *testing.T) {
 		})
 	}
 }
+
+// hadron-server#7225 (head 8e9bfc05): deleteUser answers SOLE_ORG_OWNER BEFORE staging, with the organizations that
+// block it. No passkey step is shown: the refusal is the server's own, with nothing staged.
+func TestUserDeleteSoleOrgOwnerShowsNoPasskeyStep3936(t *testing.T) {
+	answer := refusal3936("deleteUser", "SOLE_ORG_OWNER", `,"organizations":[{"id":"org1","name":"Acme"}]`)
+	out, _, err := runDoor3936(t, answer, "DeleteUser", []string{"user", "delete", "--yes"}, false)
+	if err == nil || out != "" {
+		t.Fatalf("a refusal with nothing on stdout: out=%q err=%v", out, err)
+	}
+	for _, bad := range []string{"pending", "request id", "link:", "passkey"} {
+		if strings.Contains(err.Error(), bad) {
+			t.Errorf("no confirmation step is shown for a sole-owner block: %q in %q", bad, err.Error())
+		}
+	}
+	if !strings.Contains(err.Error(), "server words") {
+		t.Errorf("the server's own refusal is shown: %q", err.Error())
+	}
+	if env := renderJSON3315(t, err); env["serverCode"] != "SOLE_ORG_OWNER" {
+		t.Errorf("--json carries the code: %v", env)
+	}
+}
