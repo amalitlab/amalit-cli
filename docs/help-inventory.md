@@ -559,7 +559,7 @@ section between the markers.
 | `team grant request-selection-signature` |  |  | y | #1054 | 4ca92c639882 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 706a15f6e433 |  | unread |  |
 | `team grant revoke` |  |  | y | #1054 | 3166acfbf7cb |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | 91419701e67e |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | 867e4fd61d74 |  | unread |  |
 | `team grant signing-request` |  |  | n | #1054 | 37757aaff817 |  | unread |  |
 | `team grant signing-request get` |  |  | y | #1054 | 1a3deb0c3ac7 |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | e2c82dfe8d03 |  | unread |  |

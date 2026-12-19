@@ -489,14 +489,9 @@ func TestAppGrantRmHelpStatesWhatRmDoes4125(t *testing.T) {
 		t.Fatal(err)
 	}
 	help := strings.Join(strings.Fields(out.String()), " ")
-	for _, bad := range []string{"revoked by someone else", "by someone else"} {
-		if strings.Contains(help, bad) {
-			t.Fatalf("the rm help still speaks of a grant %q, which rm does not note", bad)
-		}
-	}
-	for _, want := range []string{"WITHDRAWN", "HOLDER_GONE", "EXPIRED", "SPENT", "REVOKED", "keeps going", "still live"} {
+	for _, want := range []string{"WITHDRAWN", "HOLDER_GONE", "EXPIRED", "SPENT", "REVOKED", "keeps going", "still live", "with no note"} {
 		if !strings.Contains(help, want) {
-			t.Fatalf("the rm help does not say %q:\n%s", want, help)
+			t.Fatalf("the rm help does not say %q", want)
 		}
 	}
 }
