@@ -20,7 +20,7 @@ func TestEnsureHostStateDirTightensAnExistingLooseDirectory3288(t *testing.T) {
 	}
 	base := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", base)
-	hosts := filepath.Join(base, "hadron", "hosts")
+	hosts := filepath.Join(base, "amalit", "hosts")
 	dir := filepath.Join(hosts, "box1")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -47,7 +47,7 @@ func TestEnsureHostStateDirRefusesASymlinkOrAFile3288(t *testing.T) {
 	}
 	base := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", base)
-	hosts := filepath.Join(base, "hadron", "hosts")
+	hosts := filepath.Join(base, "amalit", "hosts")
 	if err := os.MkdirAll(hosts, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -97,11 +97,11 @@ func TestEnsureHostStateDirCreatesNothingThroughASymlinkedHosts3301(t *testing.T
 	}
 	base := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", base)
-	if err := os.MkdirAll(filepath.Join(base, "hadron"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(base, "amalit"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	elsewhere := t.TempDir()
-	hosts := filepath.Join(base, "hadron", "hosts")
+	hosts := filepath.Join(base, "amalit", "hosts")
 	if err := os.Symlink(elsewhere, hosts); err != nil {
 		t.Fatal(err)
 	}

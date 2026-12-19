@@ -270,7 +270,7 @@ removed. Names may be human-readable or citation-prefixed; lint accepts both.
 
 Use `amalit spec use $M` when you are repeatedly maintaining the same corpus.
 It writes `spec_memory` to your user config (for example,
-`~/.config/hadron/config.toml`), so it applies across checkouts; pass `-m` when
+`~/.config/amalit/config.toml`), so it applies across checkouts; pass `-m` when
 one repository or one call should target a different corpus.
 
 ### Working across several spec corpora

@@ -133,7 +133,7 @@ func hostListRunGiven(t *testing.T, serverFlag, appFlag string, args ...string) 
 		// No --app: the App comes from the configured context (a config file in the temp
 		// XDG_CONFIG_HOME set above), so the run does not depend on a worktree binding or the
 		// developer's own config.
-		dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron")
+		dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit")
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}

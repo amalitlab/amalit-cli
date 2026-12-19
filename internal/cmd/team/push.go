@@ -20,6 +20,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/guardedpush"
@@ -200,7 +201,7 @@ memory only, so killing the process can lose it.`, Example: `  amalit team push 
 		}, Locked: func(id string, work func(func() bool) guardedpush.Result) guardedpush.Result {
 			var r guardedpush.Result
 			sum := sha256.Sum256([]byte(strings.SplitN(id, "\x00", 2)[0]))
-			err := delivery.WithWorkerLock(filepath.Join(cfg, "hadron", "team-push"), hex.EncodeToString(sum[:]), func(owned func() bool) error { r = work(owned); return nil })
+			err := delivery.WithWorkerLock(filepath.Join(cfg, config.Name, "team-push"), hex.EncodeToString(sum[:]), func(owned func() bool) error { r = work(owned); return nil })
 			if err != nil {
 				return guardedpush.Result{Outcome: guardedpush.HeldBusy, Phase: "preflight", Reason: "locked"}
 			}

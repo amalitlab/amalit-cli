@@ -63,7 +63,7 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <orgRef>",
 		Aliases: []string{"use"},
 		Short:   "Set the active organization for future invocations",
-		Long: `Set the active organization stored in ~/.config/hadron/config.toml.
+		Long: `Set the active organization stored in ~/.config/amalit/config.toml.
 
 The active organization is what ` + "`--scope global`" + ` resolves against: the server
 reads it as "this member's organization view". Without one, a search under

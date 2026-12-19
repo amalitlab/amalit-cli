@@ -27,7 +27,7 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <name|id|app|global>",
 		Aliases: []string{"use"},
 		Short:   "Set the default search scope for future invocations",
-		Long: `Set the default scope stored in ~/.config/hadron/config.toml.
+		Long: `Set the default scope stored in ~/.config/amalit/config.toml.
 
 ` + "`amalit search`" + ` applies it whenever --scope is not given, and SAYS SO on every
 result — a narrowing you did not ask for and cannot see is indistinguishable

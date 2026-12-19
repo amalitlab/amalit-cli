@@ -54,10 +54,10 @@ func TestConfigGetListSkillsInstallPrompt(t *testing.T) {
 
 	runConfigCmd(t, false, "set", "skills.installPrompt", "false")
 
-	if _, err := os.Stat(filepath.Join(xdg, "hadron", "config.toml")); err != nil {
+	if _, err := os.Stat(filepath.Join(xdg, "amalit", "config.toml")); err != nil {
 		t.Fatalf("the set must write inside the isolated XDG_CONFIG_HOME: %v\n", err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".config", "hadron", "config.toml")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".config", "amalit", "config.toml")); !os.IsNotExist(err) {
 		t.Fatalf("the HOME fallback must stay untouched while XDG_CONFIG_HOME is set: %v\n", err)
 	}
 

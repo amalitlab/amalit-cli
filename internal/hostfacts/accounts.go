@@ -15,7 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// The accounts file (hadron-server#5210's note, settled): ~/.config/hadron/accounts.yaml in the CLI's config
+// The accounts file (hadron-server#5210's note, settled): ~/.config/amalit/accounts.yaml in the CLI's config
 // directory on Linux and macOS, mode 0600. It names the extra accounts a host can launch an agent under:
 //
 //	accounts:

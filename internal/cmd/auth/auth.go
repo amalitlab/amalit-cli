@@ -28,7 +28,7 @@ default one, or the one --server names.
 
 Which credential a command uses, in order: the AMALIT_TOKEN environment
 variable, then a live impersonation session, then the login stored for the
-server (OS keychain, or ~/.config/hadron/auth.json without one).`,
+server (OS keychain, or ~/.config/amalit/auth.json without one).`,
 	}
 	cmd.AddCommand(newCmdLogin(f))
 	cmd.AddCommand(newCmdLogout(f))

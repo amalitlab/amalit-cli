@@ -11,7 +11,7 @@ import (
 // (the atomic replace installs a fresh 0600 file — #117).
 func TestFileStoreTightensLoosePerms(t *testing.T) {
 	dir := setupConfigDir(t)
-	cfgDir := filepath.Join(dir, "hadron")
+	cfgDir := filepath.Join(dir, "amalit")
 	if err := os.MkdirAll(cfgDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

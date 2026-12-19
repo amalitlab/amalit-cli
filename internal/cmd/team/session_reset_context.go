@@ -154,7 +154,7 @@ Exit your agent yourself within two minutes.
 
 Exit helper (host configuration, only on the "exit-now" branch, after the
 checkpoint and the relaunch stamp are written): the file ` + exitHelperFile + ` in the
-Hadron config directory ($XDG_CONFIG_HOME/hadron, default ~/.config/hadron)
+Hadron config directory ($XDG_CONFIG_HOME/amalit, default ~/.config/amalit)
 holds one absolute path. It is never read from a
 repository, a binding or the server. The file and the helper must be regular
 files you own that group and others cannot write; a symlink is refused. The

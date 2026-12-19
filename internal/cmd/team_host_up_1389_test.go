@@ -746,10 +746,10 @@ func TestTeamHostUpLock1389(t *testing.T) {
 	// The lock's place is part of the contract a timer and a hand run share:
 	// <config dir>/host-up.<sha256(host id)[:8] in hex>.lock.
 	sum := sha256.Sum256([]byte("orca1"))
-	if err := os.MkdirAll(filepath.Join(home, "hadron"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(home, "amalit"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	held := flock.New(filepath.Join(home, "hadron", "host-up."+hex.EncodeToString(sum[:8])+".lock"))
+	held := flock.New(filepath.Join(home, "amalit", "host-up."+hex.EncodeToString(sum[:8])+".lock"))
 	if ok, err := held.TryLock(); err != nil || !ok {
 		t.Fatalf("holding the lock: %v %v", ok, err)
 	}

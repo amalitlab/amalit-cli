@@ -6,7 +6,7 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-const probeAccount = "hadron-cli-keyring-probe"
+const probeAccount = "amalit-cli-keyring-probe"
 
 // keyringAvailable reports whether the OS keychain is usable. The probe is a
 // read-only Get: a usable keyring answers ErrNotFound for the nonexistent probe

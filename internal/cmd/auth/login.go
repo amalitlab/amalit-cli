@@ -53,7 +53,7 @@ server's sign-in page, which offers the methods that server supports, such
 as GitHub, Google or email. Name a provider with --provider (github or google) to
 go straight to it; a server that does not offer it refuses the sign-in.
 The resulting token is stored in the OS keychain (or
-~/.config/hadron/auth.json when no keychain is available).
+~/.config/amalit/auth.json when no keychain is available).
 
 If the server requires a passkey for email sign-in, its page asks for one
 before the CLI receives anything. Where the server offers passkey
@@ -119,7 +119,7 @@ only whether the credential authenticates.`,
   amalit auth login --provider google
   amalit auth login --no-browser
   amalit --server https://hadron.example.com auth login
-  amalit auth login --with-token < ~/.config/hadron/ci-token`,
+  amalit auth login --with-token < ~/.config/amalit/ci-token`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			server, err := f.Server()

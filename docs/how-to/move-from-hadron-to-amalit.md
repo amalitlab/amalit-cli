@@ -1,0 +1,67 @@
+# Move from `hadron` to `amalit`
+
+The CLI was called `hadron` until v2.0.0, which renamed it to `amalit`. No
+`hadron` command ships with it. The platform keeps its names: Hadron, the
+`hrn:` URNs, `hadronmemory.com` and the `hadron_*` MCP tools.
+
+## 1. Install `amalit`
+
+With Homebrew, follow "Moving from `hadron`" in the [README](../../README.md#moving-from-hadron):
+remove the `hadron` cask and its tap, then install the `amalit` cask from
+`amalitlab/amalit-cli`. Otherwise take an `amalit_<version>_<os>_<arch>`
+release archive, or `go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest`.
+
+## 2. Rename your environment variables
+
+Every variable is now `AMALIT_*`: `AMALIT_TOKEN`, `AMALIT_SERVER`,
+`AMALIT_ALLOW_HTTP`, `AMALIT_SPEC_MEMORY`, `AMALIT_CHAT_*`,
+`AMALIT_INTAKE_ADAPTER`, `AMALIT_TEAM_GIT_DIR`, `AMALIT_HOST_KEY` and the rest.
+
+`amalit` does not read the old names. While one you set yourself has a value
+as `HADRON_*` and its `AMALIT_*` name is unset, every command exits 2 before
+it runs and names the variables (never their values). Rename the variable in
+your shell profile, CI secrets mapping or service unit. With both set,
+`AMALIT_*` is read.
+
+## 3. Run any command: your settings come along
+
+The first `amalit` command on a machine copies, before it runs:
+
+| From | To |
+| --- | --- |
+| `~/.config/hadron` (or `$XDG_CONFIG_HOME/hadron`): settings, the file-stored sign-in, host credentials, the accounts file | `~/.config/amalit` |
+| `~/.local/state/hadron` (or `$XDG_STATE_HOME/hadron`): host state | `~/.local/state/amalit` |
+
+It prints one line on stderr for each copy. It copies and does not move:
+`hadron`'s directories stay as they were, so a `hadron` host poller still
+running keeps its files. Once `amalit`'s directory exists, nothing is copied
+again, so a setting you change with `hadron` afterwards does not follow.
+
+A symlink inside those directories is not copied: stderr names it, and you
+re-create it if you need it. If the copy fails, the command does not run;
+fix the cause it names and run the command again.
+
+A sign-in kept in the OS keychain (service `hadron-cli`) is copied to
+`amalit-cli` the first time `amalit` needs that server's token. `amalit auth
+logout` removes both.
+
+### If `~/.config/amalit` already exists
+
+The copy is skipped. If that directory holds only `.lock` files (left by an
+earlier run of this repo's test suite, for example) and you want hadron's
+settings, remove it and run `amalit` again:
+
+```sh
+find ~/.config/amalit ~/.local/state/amalit -type f
+```
+
+## 4. Scripts and hosts
+
+Replace `hadron <command>` with `amalit <command>` in scripts, cron entries,
+service units and agent instructions. Until that is done, a shell alias
+(`alias hadron=amalit`) keeps interactive use working; a script does not see
+an alias.
+
+A host poller started as `hadron` keeps running; `amalit team host doctor`
+still recognises it until the host restarts it as `amalit`. Agents a `hadron`
+poller launched are relaunched by an `amalit` one.

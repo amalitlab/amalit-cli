@@ -1567,7 +1567,7 @@ func TestTeamSessionStartAlreadyBoundStillRefusesWhenSignedOut(t *testing.T) {
 // testFactory, which is what points XDG_CONFIG_HOME at the temp dir.
 func configuredApp(t *testing.T, ref string) {
 	t.Helper()
-	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron")
+	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatalf("config dir: %v", err)
 	}

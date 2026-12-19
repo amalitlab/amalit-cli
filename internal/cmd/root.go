@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strconv"
@@ -74,6 +75,7 @@ import (
 	webhookcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/webhook"
 	webpollcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/webpoll"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
@@ -363,6 +365,21 @@ func Execute() int {
 	if err := legacyEnvRefusal(os.LookupEnv); err != nil {
 		f.JSON = argsWantJSON(os.Args[1:])
 		return renderError(f, err)
+	}
+
+	// The first amalit run on a machine copies hadron's directories (#4130). A
+	// failed copy runs nothing: the command could create amalit's directory
+	// empty and leave the old settings behind for good.
+	moved, merr := config.MigrateFromLegacy()
+	for _, m := range moved {
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: copied hadron's %s from %s to %s (hadron-cli#4130); hadron's copy is left as it was\n", m.What, output.SafeCell(m.From), output.SafeCell(m.To))
+		for _, l := range m.Links {
+			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: not copied, a symlink: %s; re-create it in %s if you need it\n", output.SafeCell(filepath.Join(m.From, l)), output.SafeCell(m.To))
+		}
+	}
+	if merr != nil {
+		f.JSON = argsWantJSON(os.Args[1:])
+		return renderError(f, exitcode.Newf(exitcode.Error, "%v. Nothing was run; fix the cause and run the command again", merr))
 	}
 
 	// Catch an unknown subcommand before cobra dispatches — it would

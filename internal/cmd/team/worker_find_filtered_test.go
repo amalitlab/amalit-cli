@@ -326,7 +326,7 @@ func TestFindFilteredSelectedAppSources953(t *testing.T) {
 			case "id flag":
 				f.AppFlag = appID
 			case "configured short":
-				dir := filepath.Join(root, "config", "hadron")
+				dir := filepath.Join(root, "config", "amalit")
 				if err := os.MkdirAll(dir, 0700); err != nil {
 					t.Fatal(err)
 				}

@@ -39,7 +39,7 @@ func newHelperRig(t *testing.T) *helperRig {
 	if cfgBase == "" {
 		t.Fatal("testFactory must pin XDG_CONFIG_HOME")
 	}
-	dir := filepath.Join(cfgBase, "hadron")
+	dir := filepath.Join(cfgBase, "amalit")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}

@@ -47,7 +47,7 @@ the `brew trust` line once.
 ### Moving from `hadron`
 
 This CLI was called `hadron` until v2.0.0, which renamed it to `amalit`: the
-binary, the cask and tap, the release archives and the `AMALIT_*` environment
+binary, the cask and tap, the release archives and the `HADRON_*` environment
 variables (now `AMALIT_*`). The first `amalit` command you run copies your
 `hadron` configuration, sign-in and state, so you stay signed in; see
 [docs/how-to/move-from-hadron-to-amalit.md](docs/how-to/move-from-hadron-to-amalit.md).
@@ -386,7 +386,7 @@ Verify from the Actions run, the new
   via dynamic client registration. The resulting token is a
   long-lived `hdr_user_*` personal access token (no refresh tokens in
   v1). Stored in the OS keychain, falling back to
-  `~/.config/hadron/auth.json` (0600). A device-flow strategy can
+  `~/.config/amalit/auth.json` (0600). A device-flow strategy can
   slot in behind `internal/auth.Strategy` once the server supports
   RFC 8628.
 - **Output:** commands marshal explicit DTOs, never generated

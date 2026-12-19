@@ -229,11 +229,11 @@ func TestStateDirOnDisk(t *testing.T) {
 		want   string
 		ok     bool
 	}{
-		{"XDG_STATE_HOME on ext4", map[string]string{"XDG_STATE_HOME": "/var/state"}, "ext4", "/var/state/hadron", true},
-		{"default under HOME", nil, "ext4", "/home/u/.local/state/hadron", true},
-		{"tmpfs is not durable", nil, "tmpfs", "/home/u/.local/state/hadron", false},
-		{"ramfs is not durable", nil, "ramfs", "/home/u/.local/state/hadron", false},
-		{"unknown filesystem is found", nil, "", "/home/u/.local/state/hadron", true},
+		{"XDG_STATE_HOME on ext4", map[string]string{"XDG_STATE_HOME": "/var/state"}, "ext4", "/var/state/amalit", true},
+		{"default under HOME", nil, "ext4", "/home/u/.local/state/amalit", true},
+		{"tmpfs is not durable", nil, "tmpfs", "/home/u/.local/state/amalit", false},
+		{"ramfs is not durable", nil, "ramfs", "/home/u/.local/state/amalit", false},
+		{"unknown filesystem is found", nil, "", "/home/u/.local/state/amalit", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFacts(nil)

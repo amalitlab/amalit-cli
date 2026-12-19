@@ -130,7 +130,7 @@ func doctor3236(t *testing.T, responses map[string]string, args ...string) (stri
 	doctorStderr3236 = &strings.Builder{}
 	f.IOStreams.ErrOut = doctorStderr3236
 	for _, place := range doctorPending3236 {
-		place(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron"))
+		place(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"))
 	}
 	if os.Getenv("XDG_CONFIG_HOME") == "" {
 		t.Fatal("testFactory must have set XDG_CONFIG_HOME: the files are placed where the command looks")

@@ -641,7 +641,7 @@ It reports:
   Orca                where its command is, its version, and the repositories and worktrees it lists.
   agent programs      the program each family runs, found on PATH: claude runs claude, codex runs codex,
                       glm runs claude-glm, kimi runs claude-kimi.
-  state directory     where amalit keeps this host's own state: $XDG_STATE_HOME/hadron, else ~/.local/state/hadron.
+  state directory     where amalit keeps this host's own state: $XDG_STATE_HOME/amalit, else ~/.local/state/amalit.
                       It must be on disk; on tmpfs (memory that is emptied at reboot) it is reported missing.
   accounts file       optional, below.
   user bus            Linux, when Orca answers: whether ` + "`systemctl --user`" + ` can connect, asked with the bus variables of each running
@@ -651,7 +651,7 @@ It reports:
   orca daemon scope   Linux: exactly one running orca-daemon-*.scope of this user. Without either of these two the
                       poller cannot relaunch an agent (RELAUNCH_UNPROVEN_USER_BUS, …_DAEMON_SCOPE).
 
-The accounts file is ` + "`~/.config/hadron/accounts.yaml`" + ` (in the Hadron config directory on Linux and macOS, mode 0600). It
+The accounts file is ` + "`~/.config/amalit/accounts.yaml`" + ` (in the Hadron config directory on Linux and macOS, mode 0600). It
 names extra accounts a worker can run under:
 
   accounts:

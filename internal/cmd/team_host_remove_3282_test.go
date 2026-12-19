@@ -119,7 +119,7 @@ func TestHostRemove3282DecliningSendsNothing(t *testing.T) {
 	teamGitDir(t)
 	f, _, errOut := testFactoryTTY(t, "n\n")
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	holdBox1(t, s)(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron"))
+	holdBox1(t, s)(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"))
 	before, _ := os.ReadFile(storePath3239())
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"--server", s.url, "team", "host", "remove", "box1", "--force", "--app", "acme.com:eng"})

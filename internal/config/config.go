@@ -1,4 +1,4 @@
-// Package config reads and writes ~/.config/hadron/config.toml.
+// Package config reads and writes ~/.config/amalit/config.toml.
 package config
 
 import (

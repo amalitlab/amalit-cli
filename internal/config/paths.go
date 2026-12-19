@@ -11,17 +11,34 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/hostid"
 )
 
-// Dir returns the amalit config directory: $XDG_CONFIG_HOME/hadron,
-// defaulting to ~/.config/hadron (gh-style, on every platform).
+// Name is the directory name the CLI keeps its configuration and state under.
+// LegacyName is the one it used before v2.0.0 renamed the CLI hadron -> amalit
+// (hadron-cli#4130); MigrateFromLegacy copies from there.
+const (
+	Name       = "amalit"
+	LegacyName = "hadron"
+)
+
+// Dir returns the config directory: $XDG_CONFIG_HOME/amalit, defaulting to
+// ~/.config/amalit (gh-style, on every platform).
 func Dir() (string, error) {
+	return configDirNamed(Name)
+}
+
+// LegacyDir is Dir as hadron named it before v2.0.0.
+func LegacyDir() (string, error) {
+	return configDirNamed(LegacyName)
+}
+
+func configDirNamed(name string) (string, error) {
 	if base := os.Getenv("XDG_CONFIG_HOME"); base != "" {
-		return filepath.Join(base, "hadron"), nil
+		return filepath.Join(base, name), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".config", "hadron"), nil
+	return filepath.Join(home, ".config", name), nil
 }
 
 // EnsureDir creates the config directory with owner-only permissions.
@@ -56,8 +73,8 @@ func AuthFile() (string, error) {
 }
 
 // StateDir returns the directory for runtime state the CLI owns (locks,
-// records of what it launched), never a setting: $XDG_STATE_HOME/hadron,
-// defaulting to ~/.local/state/hadron, on every platform (hadron-cli#3239).
+// records of what it launched), never a setting: $XDG_STATE_HOME/amalit,
+// defaulting to ~/.local/state/amalit, on every platform (hadron-cli#3239).
 // It creates nothing. The rule itself is StateDirFrom, which team host doctor
 // reads too (hostfacts.Facts.StateDir), so the two cannot drift.
 func StateDir() (string, error) {
@@ -72,14 +89,31 @@ func StateDir() (string, error) {
 }
 
 // StateDirFrom is the state-directory rule with its inputs passed in:
-// getenv("XDG_STATE_HOME")/hadron when that is set, else
-// <home>/.local/state/hadron. Callers with test seams (hostfacts) use it
+// getenv("XDG_STATE_HOME")/amalit when that is set, else
+// <home>/.local/state/amalit. Callers with test seams (hostfacts) use it
 // directly; everyone else calls StateDir.
 func StateDirFrom(getenv func(string) string, home string) string {
-	if base := getenv("XDG_STATE_HOME"); base != "" {
-		return filepath.Join(base, "hadron")
+	return stateDirNamed(getenv, home, Name)
+}
+
+// LegacyStateDir is StateDir as hadron named it before v2.0.0.
+func LegacyStateDir() (string, error) {
+	home := ""
+	if os.Getenv("XDG_STATE_HOME") == "" {
+		h, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		home = h
 	}
-	return filepath.Join(home, ".local", "state", "hadron")
+	return stateDirNamed(os.Getenv, home, LegacyName), nil
+}
+
+func stateDirNamed(getenv func(string) string, home, name string) string {
+	if base := getenv("XDG_STATE_HOME"); base != "" {
+		return filepath.Join(base, name)
+	}
+	return filepath.Join(home, ".local", "state", name)
 }
 
 // ErrBadHostID refuses a host id that is not one (empty, "..", a path

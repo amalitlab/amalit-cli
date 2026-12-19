@@ -21,7 +21,7 @@ func newCmdUse(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Set the default memory for spec commands",
 		Long: `Set the default memory (URN or ID) that ` + "`amalit spec`" + ` commands use
 when -m/--memory is omitted, stored as spec_memory in
-~/.config/hadron/config.toml. Pass an empty string ("") to clear it.
+~/.config/amalit/config.toml. Pass an empty string ("") to clear it.
 
 Resolution order for a spec command's memory: the -m/--memory flag, then
 AMALIT_SPEC_MEMORY / this spec_memory default, then the global active memory

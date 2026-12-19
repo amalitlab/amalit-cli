@@ -17,7 +17,7 @@ func NewCmdConfig(f *cmdutil.Factory) *cobra.Command {
 		Use:   "config <command>",
 		Short: "Read and change this CLI's saved settings (server, default App, memory)",
 		Long: `Read and change the settings this CLI saves on your computer, in
-~/.config/hadron/config.toml (or $XDG_CONFIG_HOME/hadron/config.toml). They
+~/.config/amalit/config.toml (or $XDG_CONFIG_HOME/amalit/config.toml). They
 are local to this machine and user, not stored on the server, and every later
 amalit command uses them until you change them.
 
@@ -82,7 +82,7 @@ func newCmdSet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "set <key> <value>",
 		Short: "Save a setting for every later command",
-		Long: `Save a setting in ~/.config/hadron/config.toml. Every later amalit command
+		Long: `Save a setting in ~/.config/amalit/config.toml. Every later amalit command
 on this machine uses it until you change it; the --server and --app flags still
 override it for a single command.
 

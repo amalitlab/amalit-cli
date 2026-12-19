@@ -18,7 +18,7 @@ func newCmdLogout(f *cmdutil.Factory) *cobra.Command {
 		Use:   "logout",
 		Short: "Remove the stored credential for the current server",
 		Long: `Sign out of the current server on this machine: delete the login stored for it
-(from the keychain and from ~/.config/hadron/auth.json) and end any
+(from the keychain and from ~/.config/amalit/auth.json) and end any
 impersonation session filed for it. Other servers' logins are kept.
 
 Logout is local. It does not revoke the token on the server: a personal token

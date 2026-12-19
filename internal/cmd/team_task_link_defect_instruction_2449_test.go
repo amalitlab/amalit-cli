@@ -258,10 +258,10 @@ func TestLinkDefectInstruction2449OldServerRefusal(t *testing.T) {
 // mapping is unreachable here and the pin holds the observable contract.
 func TestLinkDefectInstruction2449ConfigFailure(t *testing.T) {
 	broken := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(broken, "hadron"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(broken, "amalit"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(broken, "hadron", "config.toml"), []byte("not = [valid toml"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(broken, "amalit", "config.toml"), []byte("not = [valid toml"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	r := taskResponses()

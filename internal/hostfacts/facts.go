@@ -322,7 +322,7 @@ func (f *Facts) AgentProgram(family string) (string, *Missing) {
 		Fix: "install `" + name + "`, or name the program's absolute path as `program` in an entry of the accounts file"}
 }
 
-// StateDir is where a host keeps its own durable state: $XDG_STATE_HOME/hadron, else ~/.local/state/hadron.
+// StateDir is where a host keeps its own durable state: $XDG_STATE_HOME/amalit, else ~/.local/state/amalit.
 // The rule is config.StateDirFrom, the one the host credential store uses (hadron-cli#3239), read through
 // this package's Getenv and Home seams.
 func (f *Facts) StateDir() string {

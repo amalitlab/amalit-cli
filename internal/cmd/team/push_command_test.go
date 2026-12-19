@@ -204,7 +204,7 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 				done := make(chan error, 1)
 				sum := sha256.Sum256([]byte("terminal"))
 				go func() {
-					done <- delivery.WithWorkerLock(filepath.Join(cache, "hadron", "team-push"), hex.EncodeToString(sum[:]), func(func() bool) error { close(held); <-release; return nil })
+					done <- delivery.WithWorkerLock(filepath.Join(cache, "amalit", "team-push"), hex.EncodeToString(sum[:]), func(func() bool) error { close(held); <-release; return nil })
 				}()
 				<-held
 				defer func() {

@@ -11,7 +11,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
-// cli#3236: the accounts file (hadron-server#5210's note): ~/.config/hadron/accounts.yaml, keys
+// cli#3236: the accounts file (hadron-server#5210's note): ~/.config/amalit/accounts.yaml, keys
 // family, program, configDir; accounts only (no workers, worktrees or host settings); `tool` and
 // `version` are RESERVED names a newer amalit will use; read at the moment of use.
 
@@ -41,7 +41,7 @@ func accountsTestDir(t *testing.T) string {
 
 func TestAccountsPathIsInTheCLIConfigDir(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "/xdg")
-	if p, err := AccountsPath(); err != nil || p != "/xdg/hadron/accounts.yaml" {
+	if p, err := AccountsPath(); err != nil || p != "/xdg/amalit/accounts.yaml" {
 		t.Fatalf("AccountsPath() = %q, %v", p, err)
 	}
 }

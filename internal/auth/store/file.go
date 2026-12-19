@@ -7,7 +7,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
-// File stores tokens in ~/.config/hadron/auth.json with 0600 perms.
+// File stores tokens in ~/.config/amalit/auth.json with 0600 perms.
 type File struct{}
 
 type authFile struct {

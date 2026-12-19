@@ -181,7 +181,7 @@ func exec3239(t *testing.T, s *srv3239, setup func(configDir string), args ...st
 	// so a factory that stops isolating it fails loudly instead of using the real one.
 	home := testConfigHome(t)
 	if setup != nil {
-		setup(filepath.Join(home, "hadron"))
+		setup(filepath.Join(home, "amalit"))
 	}
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"--server", s.url}, args...))
@@ -210,7 +210,7 @@ func (r run3239) assertNoKey(t *testing.T) {
 }
 
 func storePath3239() string {
-	return filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron", "host-credentials.json")
+	return filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit", "host-credentials.json")
 }
 
 // writeStore3239 writes a store holding one entry per (server, app, host, key).
