@@ -86,8 +86,9 @@ the action (as 'hadron team grant create' does) and need --reason, which is
 shown to the person who signs; the stderr line names the next step, 'hadron
 team grant request-signature <grant-id>'. No unsigned grant of either name is
 made. add does not look for one the holder already has: each call makes a new
-pending grant ('hadron team grant app-list' shows the App's grants). These two need a server from 2026-12-16 or later with grant signing
-switched on; an older one refuses the action (GRANT_ACTION_UNKNOWN, exit 2).`
+pending grant ('hadron team grant app-list' shows the App's grants). These two
+need a server from 2026-12-16 or later with grant signing switched on; an older
+one refuses the action (GRANT_ACTION_UNKNOWN, exit 2).`
 
 const appGrantRmHelp = `
 
@@ -98,10 +99,13 @@ for an AI worker acting on its holder's say-so (described below).
 
 For WORKERS_STAFF and APP_MEMBERS, rm reads all of the App's grants and revokes
 every pending or active one of that action the holder has; an expired or spent
-grant already allows nothing and is left as it is. For a worker it also revokes an App grant of the name given
-before the move to signed grants, if one is live; that row is printed as an App
-grant, never as a signed grant. A server that no longer knows the old name has
-no such row. When nothing was revoked, rm exits 4.`
+grant already allows nothing and is left as it is. A grant that ends between
+the read and its revoke is not counted, and a stderr note names it and its
+state; a revoke that leaves a grant pending or active fails the command. For a
+worker rm also revokes an App grant of the name given before the move to signed
+grants, if one is live; that row is printed as an App grant, never as a signed
+grant. A server that no longer knows the old name has no such row. When nothing
+was revoked, rm exits 4.`
 
 const appGrantHelp = `
 

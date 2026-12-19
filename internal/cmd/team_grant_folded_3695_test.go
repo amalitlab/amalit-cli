@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -147,19 +148,9 @@ func TestGrantAddTickerStaysOnGrantApp3695(t *testing.T) {
 	for k := range dto {
 		got = append(got, k)
 	}
-	sortStrings3695(got)
+	sort.Strings(got)
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("AppGrant --json keys = %v, want %v", got, want)
-	}
-}
-
-func sortStrings3695(s []string) {
-	for i := range s {
-		for j := i + 1; j < len(s); j++ {
-			if s[j] < s[i] {
-				s[i], s[j] = s[j], s[i]
-			}
-		}
 	}
 }
 
@@ -336,7 +327,7 @@ func TestGrantRmFoldedPreFoldToleranceIsNarrow3695(t *testing.T) {
 			if run.Err == nil {
 				t.Fatal("a real refusal of the pre-fold step was swallowed")
 			}
-			if errOut := run.Factory.IOStreams.ErrOut.(*strings.Builder).String(); !strings.Contains(errOut, "revoked before the failure: g1") {
+			if errOut := errOut4116(t, run); !strings.Contains(errOut, "revoked before the failure: g1") {
 				t.Fatalf("stderr does not name the grant already revoked: %q", errOut)
 			}
 		})

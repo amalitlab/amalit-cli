@@ -550,7 +550,7 @@ section between the markers.
 | `team grant` |  |  | n | #1054 | 3ab5af68e134 |  | unread |  |
 | `team grant action` |  |  | y | #1054 | 4ebe021a5c38 |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 9cd0bacf4e53 |  | unread |  |
-| `team grant add` |  |  | y | #1054 | f451bc2036d3 |  | unread |  |
+| `team grant add` |  |  | y | #1054 | 36e67ebe297b |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | 8c968f1a651f |  | unread |  |
 | `team grant create` |  |  | y | #1054 | 40a902bc65b5 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 3b9c84faf186 |  | unread |  |
@@ -559,7 +559,7 @@ section between the markers.
 | `team grant request-selection-signature` |  |  | y | #1054 | 4ca92c639882 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 706a15f6e433 |  | unread |  |
 | `team grant revoke` |  |  | y | #1054 | 3166acfbf7cb |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | a648f3ded8b5 |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | 91419701e67e |  | unread |  |
 | `team grant signing-request` |  |  | n | #1054 | 37757aaff817 |  | unread |  |
 | `team grant signing-request get` |  |  | y | #1054 | 1a3deb0c3ac7 |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | e2c82dfe8d03 |  | unread |  |

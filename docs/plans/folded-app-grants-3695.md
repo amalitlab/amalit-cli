@@ -49,7 +49,12 @@ a worker or an Agent.
    `endGrant` leaves REVOKED, WITHDRAWN, HOLDER_GONE, EXPIRED and SPENT grants
    as they are, and none of them allows anything. The read goes as the person: a worker
    session reads an empty page.
-3. `revokeGrant` each one, with `--instruction`'s claim on the instructed path. A grant counts as revoked only if it comes back REVOKED: one that ended between the read and the call comes back as it is.
+3. `revokeGrant` each one, with `--instruction`'s claim on the instructed path.
+   A grant counts as revoked only if it comes back REVOKED. One that comes back
+   in another end state ended between the read and the call: it is not counted,
+   and a stderr note names it and its state. One that comes back PENDING or
+   ACTIVE means the revoke did not take (cor:acl:140:05): rm fails, exit 1,
+   after naming what it already revoked (cli#4116 items 12 and 14).
 4. For a worker holder only, revoke a pre-fold row (D2) with `revokeAppGrant`,
    through an operation whose document names the value as a **literal**
    (`TeamPreFoldGrantRm{WorkersStaff,AppMembers}[Instructed]`), never as a
