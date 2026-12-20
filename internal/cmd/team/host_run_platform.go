@@ -105,9 +105,6 @@ func (h platformHost) who() string {
 
 func runPlatformHosts(cmd *cobra.Command, f *cmdutil.Factory, once bool) error {
 	deps := platformDepsFor()
-	if err := OrcaLaunchPlatformError(deps.goos); err != nil {
-		return err
-	}
 	entries, err := deps.credentials()
 	if err != nil {
 		// The store's own refusal names the file and the fix (a loose mode, a symlink); it never holds a key.
@@ -129,6 +126,10 @@ func runPlatformHosts(cmd *cobra.Command, f *cmdutil.Factory, once bool) error {
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	emit := hostEventPrinter(f)
+	emitVersionCheck(ctx, emit)
+	if deliveryOnlyHost(deps.goos) {
+		emitDeliveryOnly(emit)
+	}
 	slots := make([]*hostSlot, 0, len(entries))
 	started := map[string]hostcred.Entry{}
 	// Each started host holds its state directory's run lock for the life of this process (BLIND P2-1 and D-1 on
@@ -361,7 +362,10 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 		return build(r), nil
 	})
 	profiles := hostpoller.AssignmentProfiles{Get: p.Current, Lookup: hostpoller.PlatformAccountLookup(facts)}
-	if err := deps.wire(p, cfg, h.srv, profiles); err != nil {
+	if deliveryOnlyHost(deps.goos) {
+		// No launch, end prompt or relaunch is wired: the relaunch sweep is a Linux loop (hadron-cli#4142).
+		p.SetDeliveryOnly(deliveryOnlyWhy)
+	} else if err := deps.wire(p, cfg, h.srv, profiles); err != nil {
 		return h, nil, err
 	}
 	p.SetOrcaWorktrees(facts, deps.worktreeRun(orcaBin))

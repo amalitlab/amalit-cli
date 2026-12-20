@@ -710,6 +710,21 @@ terminal send carries text as one argument). It fails as too-long-to-type,
 is never truncated or acknowledged, and stays due. The server delivers the
 oldest message first, so it BLOCKS all later chat delivery to that worker.
 
+ON A MACHINE THAT IS NOT LINUX (macOS), run with no --config:
+the host is delivery-only. It delivers chat messages and task wakes, says so
+once at start (event kind delivery-only), and does not launch, relaunch or
+stop agents: a worker.start or worker.end is reported FAILED with the leading
+code HOST_DELIVERY_ONLY, so start each worker's chat by hand in its worktree
+and bind it. worktree.remove refuses where it cannot tell whether a process
+works in the tree, the duplicate sweep reports needs-linux and closes no tab,
+and ` + "`host move`" + ` is refused. A host file (--config) that asks for a supervised
+launch is still refused off Linux, naming the worker and launch_via.
+
+At start, on either path, one event (kind cli-version) says whether this CLI
+is the latest release: outcome current, outdated, unknown (GitHub could not be
+read; the detail says why) or skipped (not a release build, nothing looked
+up). It is advice: it never stops the host.
+
 --once runs a single poll and waits for what it collected. Events print one
 per line; --json prints each as a JSON object.`,
 		Example: `  amalit team host run --config host.yaml --once
@@ -747,6 +762,7 @@ per line; --json prints each as a JSON object.`,
 				return exitcode.Newf(exitcode.Usage, "%s: %v", configPath, err)
 			}
 			emit := hostEventPrinter(f)
+			emitVersionCheck(cmd.Context(), emit)
 			p := newConfigPoller(cfg, srv, state, key, emit)
 			if cfg.Delivery.Enabled {
 				wireDelivery(p, cfg, srv, emit)

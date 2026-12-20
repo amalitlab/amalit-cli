@@ -95,6 +95,12 @@ func runHealthDupes(ctx context.Context, f *cmdutil.Factory, cfg *hostpoller.Con
 	if len(inScope) == 0 {
 		return res // nothing bound on this host: ask Orca and the server nothing
 	}
+	if dupesGOOS != "linux" {
+		// The agent census reads /proc, which this machine has none of: it would find no agent anywhere and then
+		// close a tab that holds one. One skip, nothing touched (hadron-cli#4142).
+		res.Skips = append(res.Skips, dupeSkip{Worker: "*", Code: "needs-linux"})
+		return res
+	}
 	state := launchAnchorState(cfg.StateFile, errOut)
 	client, terms := sweepOrcaClient(ctx, cfg, scrub)
 	census := map[string][]hostpoller.WorktreeAgent{}

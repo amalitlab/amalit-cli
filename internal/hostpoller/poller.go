@@ -666,8 +666,16 @@ func (p *Poller) carryOut(ctx context.Context, op Operation) {
 	case OpWorktreeRemove:
 		p.worktreeRemove(context.WithoutCancel(ctx), op)
 	case OpWorkerStart:
+		if why := p.deliveryOnlyWhy(); why != "" {
+			p.finish(ctx, op, Failed, "", DeliveryOnlyCode+" "+why+"; start the chat by hand in the worker's worktree and bind it")
+			return
+		}
 		p.workerStart(ctx, op)
 	case OpWorkerEnd:
+		if why := p.deliveryOnlyWhy(); why != "" {
+			p.finish(ctx, op, Failed, "", DeliveryOnlyCode+" "+why+"; end the chat by hand: nothing here was typed or stopped")
+			return
+		}
 		p.workerEnd(ctx, op)
 	case OpWorkerResetContext:
 		// The reset-context host handler was removed (hadron-cli#3017): no
@@ -750,4 +758,15 @@ func (p *Poller) SetDeliveryOnly(why string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.deliveryOnly = why
+}
+
+// DeliveryOnlyCode leads the reason of a worker.start or worker.end a delivery-only host fails (hadron-cli#4142).
+// The server takes a failure reason as free text of 1 to 2000 characters, so a fixed leading code is safe and
+// lets a reader (or a person) tell this refusal from a launch that went wrong.
+const DeliveryOnlyCode = "HOST_DELIVERY_ONLY:"
+
+func (p *Poller) deliveryOnlyWhy() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.deliveryOnly
 }

@@ -2,8 +2,11 @@ package team
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"runtime"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -19,9 +22,21 @@ const orcaLaunchCallTimeout = 60 * time.Second
 // test can pin every host OS.
 func OrcaLaunchPlatformError(goos string) error {
 	if goos != "linux" {
-		return exitcode.Newf(exitcode.Usage, "every worker launches through Orca, which needs Linux (the launched agent is pinned by pidfd); this host cannot run workers")
+		return exitcode.Newf(exitcode.Usage, "a supervised launch goes through Orca, which needs Linux (the launched agent is pinned by pidfd)")
 	}
 	return nil
+}
+
+// configLaunchRefusal names, for a host file that asks for supervised launch off Linux, the worker that asks, the
+// setting (launch_via) and the way out: run without --config, which delivers messages and launches nothing there
+// (hadron-cli#4142). The exit code is the platform error's.
+func configLaunchRefusal(cfg *hostpoller.Config, platform error) error {
+	names := make([]string, 0, len(cfg.Workers))
+	for n := range cfg.Workers {
+		names = append(names, fmt.Sprintf("%q", n))
+	}
+	sort.Strings(names)
+	return exitcode.Newf(exitcode.Usage, "%v. This host file asks for it for worker %s (launch_via). On a machine that is not Linux run without --config instead: the host delivers chat messages and task wakes and launches no agent (see `amalit team host run --help`)", platform, strings.Join(names, ", "))
 }
 
 // wireOrcaLaunch lets worker.start launch the config's workers through Orca (hadron-cli#2058 C3).
@@ -38,7 +53,7 @@ func wireOrcaLaunchFor(goos string, p *hostpoller.Poller, cfg *hostpoller.Config
 		return nil
 	}
 	if err := OrcaLaunchPlatformError(goos); err != nil {
-		return err
+		return configLaunchRefusal(cfg, err)
 	}
 	p.EnableOrcaLaunch(orcaLaunchFunc(cfg), hostpoller.ConfigProfiles{Cfg: cfg, Get: p.Current})
 	return nil

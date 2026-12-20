@@ -54,7 +54,9 @@ func scanOccupied(path string, ignoreIdleShell bool) (string, error) {
 	}
 	entries, err := os.ReadDir(occupancyProcDir)
 	if errors.Is(err, os.ErrNotExist) {
-		return "", nil
+		// No process table (macOS has none): "nobody works there" is not an answer this host can give, and a
+		// caller that reads "" as empty would remove a worktree somebody is working in (hadron-cli#4142).
+		return "", fmt.Errorf("cannot tell which processes work in %s: this machine has no /proc process table", path)
 	}
 	if err != nil {
 		return "", err
