@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	urnlib "github.com/amalitlab/urn-lib-go"
 	"io"
 	"slices"
@@ -28,6 +29,8 @@ type updateAppDTO struct {
 	SessionTimeoutSeconds *int     `json:"sessionTimeoutSeconds"`
 	Status                string   `json:"status"`
 	Changed               []string `json:"changed"`
+	// ChatTurnLimits (cli#3709) is what the App stores after a --chat-limit write; absent otherwise.
+	ChatTurnLimits chatlimits.Limits `json:"chatTurnLimits,omitempty"`
 }
 
 // errNoUpdatedApp marks a reply that carries no error and no App (updateApp is
@@ -36,6 +39,7 @@ var errNoUpdatedApp = errors.New("the server's reply named no App")
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var settings settingsFlags
+	var chatLimits chatlimits.Flags
 	var newURN, appType string
 	var (
 		name, description     string
@@ -151,6 +155,14 @@ before trying again.`,
 				policyJSON = json.RawMessage("null")
 				changed = append(changed, "policy (cleared)")
 			}
+			// cli#3709: validated here, so a bad value sends nothing.
+			limitsPlan, err := chatLimits.Plan()
+			if err != nil {
+				return err
+			}
+			if limitsPlan != nil {
+				changed = append(changed, limitsPlan.Names()...)
+			}
 			if len(changed) == 0 {
 				return exitcode.Newf(exitcode.Usage, "nothing to update: pass a setting flag or a true --clear-* flag")
 			}
@@ -186,11 +198,54 @@ before trying again.`,
 			if err := cmdutil.Confirm(f.IOStreams, yes, prompt); err != nil {
 				return err
 			}
+			// cli#3709: the lower chat limits go first, as their own pair of requests (read
+			// the stored object, write it merged), so a value the server refuses leaves the
+			// rest of this command unsent.
+			var limitsOut chatlimits.Limits
+			var limitsApp *gen.SetAppChatTurnLimitsUpdateApp
+			if limitsPlan != nil {
+				cur, err := gen.GetAppChatTurnLimits(cmd.Context(), client, appRef)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if cur.App == nil {
+					return exitcode.Newf(exitcode.NotFound, "App not found")
+				}
+				// Null reads as unset. The server withholds the field only from a member, and a
+				// member's write is refused by the server before it changes anything.
+				var stored json.RawMessage
+				if cur.App.ChatTurnLimits != nil {
+					stored = *cur.App.ChatTurnLimits
+				}
+				merged, err := limitsPlan.Merge(stored)
+				if err != nil {
+					return err
+				}
+				resp, err := gen.SetAppChatTurnLimits(cmd.Context(), client, appRef, &merged)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp.UpdateApp == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no App")
+				}
+				if resp.UpdateApp.ChatTurnLimits != nil {
+					limitsOut, _ = chatlimits.Parse(*resp.UpdateApp.ChatTurnLimits)
+				}
+				limitsApp = resp.UpdateApp
+			}
 			var dto updateAppDTO
+			dto.ChatTurnLimits = limitsOut
 			dto.App = appRef
 			dto.Status = "updated"
 			dto.Changed = changed
-			if policyJSON != nil {
+			otherChanges := len(changed)
+			if limitsPlan != nil {
+				otherChanges -= len(limitsPlan.Names())
+			}
+			if otherChanges == 0 {
+				// Only chat limits were asked for, and they are written.
+				dto.ID, dto.URN, dto.Name, dto.SessionTimeoutSeconds = limitsApp.Id, limitsApp.Urn, limitsApp.Name, limitsApp.SessionTimeoutSeconds
+			} else if policyJSON != nil {
 				resp, callErr := gen.UpdateAppSettingsPolicy(cmd.Context(), client, appRef, namePtr, descJSON, timeoutPtr, urnPtr, typePtr, prepared.expiresJSON, prepared.dormancy, prepared.expire, prepared.permission, prepared.identify, prepared.ttl, prepared.training, prepared.tools, prepared.surfaces, policyJSON)
 				err = callErr
 				if err == nil {
@@ -243,8 +298,13 @@ before trying again.`,
 				return mapped
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Updated App %s (%s)\n", appRef, strings.Join(changed, ", "))
-				return err
+				if _, err := fmt.Fprintf(w, "✓ Updated App %s (%s)\n", appRef, strings.Join(changed, ", ")); err != nil {
+					return err
+				}
+				if limitsPlan == nil {
+					return nil
+				}
+				return chatlimits.Write(w, dto.ChatTurnLimits, nil)
 			})
 		},
 	}
@@ -258,6 +318,7 @@ before trying again.`,
 	fl.StringVar(&policyFile, "policy-file", "", "path to a JSON file holding the App's action-policy link, e.g. {\"allow\":[\"run.execute\"]}; null is refused (use --clear-policy)")
 	fl.BoolVar(&clearPolicy, "clear-policy", false, "remove the App's action-policy link (sends null)")
 	fl.IntVar(&timeout, "session-timeout-seconds", 0, "the session timeout in seconds (the server validates the value)")
+	chatLimits.Register(cmd, "App")
 	fl.BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	cmdutil.RetireFlags(cmd, "an installed Agent's boot prompt is now a node: write the source in the App install memory (role boot-prompt, amalit node update), compile it with `amalit app agent compile`, then have the App's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",
 		cmdutil.RetiredFlag{Name: "system-prompt"}, cmdutil.RetiredFlag{Name: "system-prompt-file"}, cmdutil.RetiredFlag{Name: "clear-system-prompt", Bool: true})

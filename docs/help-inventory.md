@@ -356,7 +356,7 @@ section between the markers.
 | `agent ticker-templates delete` |  |  | y | #1053 | 0938870a8a8a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates list` | ls |  | y | #1053 | 0c82ff91a8d6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates update` |  |  | y | #1053 | ed86ff11c6f1 |  | unread |  |
-| `agent update` |  |  | y | #1053 | b91c85da821e |  | unread |  |
+| `agent update` |  |  | y | #1053 | 3ad9f7aa23c1 |  | unread |  |
 | `ai-config` | ai-configs |  | n | #1053 | 16ae7f1b35ba | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
 | `ai-config create` |  |  | y | #1053 | 8fef28f24308 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | 62c8a7e71acd | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
@@ -428,7 +428,7 @@ section between the markers.
 | `app reinstall` |  |  | y | #1053 | 40bf437bfeb5 |  | unread |  |
 | `app set-active` | use |  | y | #1053 | 657e4e06b4e6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app uninstall` |  |  | y | #1053 | aa4c5db1b1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app update` |  |  | y | #1053 | aa218327953a |  | unread |  |
+| `app update` |  |  | y | #1053 | edcf2df255ce |  | unread |  |
 | `app user` |  |  | n | #1053 | ea7e762b5bdf | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app user create` |  |  | y | #1053 | 4c5f42449f02 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app whoami` |  |  | y | #1053 | 93a6b509d86b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |

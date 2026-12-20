@@ -144,6 +144,11 @@ func unstubbedDefault(op string) (string, bool) {
 	switch op {
 	case "GetAppSelfJoin":
 		return `{"data":{"app":{"selfJoin":null}}}`, true
+	// cli#3709: `agent get` and `app get` read the lower chat limits in a query of their
+	// own. Unstubbed, the server predates hadron-server#6103 (the validation refusal, so
+	// the get still answers); the tests of the limits stub these themselves.
+	case "GetAgentChatTurnLimits", "GetAppChatTurnLimits":
+		return `{"errors":[{"message":"Cannot query field \"chatTurnLimits\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	// cli#3787: the roster's and `worker get`'s terminal label reads the host
 	// context beside the report (setup source, registrations, sweep runs, sweep
 	// mode). Unstubbed, the viewer is refused all four, for which the label

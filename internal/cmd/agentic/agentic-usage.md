@@ -5720,6 +5720,22 @@ cap:` the same way (JSON `contextCap`, absent and "unknown (server before
 needs a host that carries it out; no host this CLI runs does (the handler was
 removed, cli#3017).
 
+`agent update` and `app update` set the lower chat turn and judge limits an Agent
+or an App stores (cli#3709, hadron-server#6103, cor:cht:020:01): `--chat-limit
+KEY=N` (repeatable), `--clear-chat-limit KEY` (repeatable) and `--clear-chat-limits`.
+KEY is one of `inputChars`, `historyMessages`, `historyChars`, `outputTokens`,
+`judgeOutputTokens`, `modelCallMs`, `requestMs`; N is a positive whole number, checked
+locally (exit 2, nothing sent). The server stores one object that replaces all limits, so
+the CLI reads the stored object first and sends it merged: the other stored limits are
+kept, and clearing the last one sends null. The limits go first, as their own request,
+so a refused value (above the platform maximum: `BAD_USER_INPUT`, shown with the field it
+names, non-zero exit) leaves the rest of the command unsent. The CLI copies no maximum.
+`agent get` and `app get` show what each side stores beside the platform maximum; `--json`
+gains `chatTurnLimits` and `chatTurnLimitMaximums` (objects by key, absent when none is
+set, the server withholds them, or it predates #6103). They are not the effective value,
+which is the lowest of the Agent, the App and the platform maximum. `agent update` and
+`app update` with `--json` gain `chatTurnLimits` after a limit write.
+
 `agent create|update --open-task-limit <N>` (cli#3564, hadron-server#5769,
 cor:agt:060:05) sets how many open tasks the platform's matcher lets one worker of the Agent hold at once.
 It bounds the matcher only: an assigner may still assign a task directly to a worker that holds others.

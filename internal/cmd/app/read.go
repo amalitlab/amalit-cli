@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	"io"
 
 	"github.com/Khan/genqlient/graphql"
@@ -28,6 +29,11 @@ type appGetDTO struct {
 	ChatbotAiConfigID     *string `json:"chatbotAiConfigId"`
 	ChatbotAiConfigName   *string `json:"chatbotAiConfigName"`
 	ChatbotAiConfigListed *bool   `json:"chatbotAiConfigListed"`
+	// cli#3709: the lower chat limits this App stores, by key, and the platform's
+	// maximums. Both are absent when none is set, when the server withholds them from a
+	// member, or when it predates hadron-server#6103.
+	ChatTurnLimits        chatlimits.Limits `json:"chatTurnLimits,omitempty"`
+	ChatTurnLimitMaximums chatlimits.Limits `json:"chatTurnLimitMaximums,omitempty"`
 }
 
 type appKeyMetadataDTO struct {
@@ -93,12 +99,29 @@ guarantee a join: capacity is not disclosed.`,
 				return err
 			}
 			pin := resolveChatbotPin(cmd.Context(), f, client, ref, pinID, pinWithheld)
-			dto := appGetDTO{SelfJoin: selfJoin, ID: a.Id, URN: a.Urn, Name: a.Name, AppType: string(a.AppType), Description: a.Description,
+			// cli#3709: its own read, so a server before #6103 still answers app get.
+			limitsResp, limitsErr := gen.GetAppChatTurnLimits(cmd.Context(), client, ref)
+			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits") && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimitMaximums") {
+				return api.MapError(limitsErr)
+			}
+			var storedLimits, maxLimits chatlimits.Limits
+			if limitsErr == nil && limitsResp != nil && limitsResp.App != nil {
+				if limitsResp.App.ChatTurnLimits != nil {
+					storedLimits, _ = chatlimits.Parse(*limitsResp.App.ChatTurnLimits)
+				}
+				maxLimits, _ = chatlimits.Parse(limitsResp.ChatTurnLimitMaximums)
+			}
+			dto := appGetDTO{ChatTurnLimits: storedLimits, ChatTurnLimitMaximums: maxLimits, SelfJoin: selfJoin, ID: a.Id, URN: a.Urn, Name: a.Name, AppType: string(a.AppType), Description: a.Description,
 				ChatbotAiConfigID: pin.ID, ChatbotAiConfigName: pin.Name, ChatbotAiConfigListed: pin.Listed}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				_, err := fmt.Fprintf(w, "id: %s\nurn: %s\nname: %s\ntype: %s\ndescription: %s\nchatbot AI config: %s\n", output.SafeCell(dto.ID), output.SafeCell(dto.URN), output.SafeCell(dto.Name), output.SafeCell(dto.AppType), output.SafeCell(optionalReadText(dto.Description)), chatbotPinText(pin))
 				if err != nil {
 					return err
+				}
+				if len(dto.ChatTurnLimits) > 0 {
+					if err := chatlimits.Write(w, dto.ChatTurnLimits, dto.ChatTurnLimitMaximums); err != nil {
+						return err
+					}
 				}
 				return writeSelfJoin(w, dto.SelfJoin)
 			})

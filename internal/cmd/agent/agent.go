@@ -17,6 +17,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/bootcompile"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -81,6 +82,11 @@ type agentDTO struct {
 	// WaitingTaskWeight (#3894) is present only when the server reported it (an older server
 	// does not have the field, and "unknown" is not a number).
 	WaitingTaskWeight *float64 `json:"waitingTaskWeight,omitempty"`
+	// ChatTurnLimits (#3709) holds the lower chat limits this Agent stores, by key, and is
+	// absent when none is set or the server predates #6103. ChatTurnLimitMaximums is the
+	// platform's, present on a read when the server reports it.
+	ChatTurnLimits        chatlimits.Limits `json:"chatTurnLimits,omitempty"`
+	ChatTurnLimitMaximums chatlimits.Limits `json:"chatTurnLimitMaximums,omitempty"`
 	// DefaultChatHome (#3335) is present only when the server reported it: a write
 	// that sent a default-chat-home flag. A string, or null when the Agent has none.
 	DefaultChatHome json.RawMessage `json:"defaultChatHome,omitempty"`
@@ -470,6 +476,11 @@ type agentGetDTO struct {
 	// WaitingTaskWeight (#3894) is present only when the server reported it (an older server
 	// does not have the field, and "unknown" is not a number).
 	WaitingTaskWeight *float64 `json:"waitingTaskWeight,omitempty"`
+	// ChatTurnLimits (#3709) holds the lower chat limits this Agent stores, by key, and is
+	// absent when none is set or the server predates #6103. ChatTurnLimitMaximums is the
+	// platform's, present on a read when the server reports it.
+	ChatTurnLimits        chatlimits.Limits `json:"chatTurnLimits,omitempty"`
+	ChatTurnLimitMaximums chatlimits.Limits `json:"chatTurnLimitMaximums,omitempty"`
 	agentBaseDTO
 	ClonedFromAgentRef *string `json:"clonedFromAgentRef"`
 	// cor:dmo:050:19: null when the caller does not manage the Agent (cor:dmo:050:13); null is never read as ready.
@@ -575,6 +586,18 @@ left out. Any other read failure is an error.`,
 				dto.WaitingTaskWeight = &weight
 			}
 
+			// #3709: the lower chat limits, in their own read so a server before #6103 still answers.
+			limitsResp, limitsErr := gen.GetAgentChatTurnLimits(cmd.Context(), client, resp.Agent.Id)
+			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits") && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimitMaximums") {
+				return api.MapError(limitsErr)
+			}
+			if limitsErr == nil && limitsResp != nil && limitsResp.Agent != nil {
+				if limitsResp.Agent.ChatTurnLimits != nil {
+					dto.ChatTurnLimits, _ = chatlimits.Parse(*limitsResp.Agent.ChatTurnLimits)
+				}
+				dto.ChatTurnLimitMaximums, _ = chatlimits.Parse(limitsResp.ChatTurnLimitMaximums)
+			}
+
 			// Read through the normal memory gate using the same client/credential.
 			// Never compose a URN from Agent metadata: unreadable and nonexistent
 			// must have the same id-only output. Even partial data with an error
@@ -620,6 +643,11 @@ left out. Any other read failure is an error.`,
 					weightLabel = strconv.FormatFloat(*dto.WaitingTaskWeight, 'f', -1, 64)
 				}
 				fmt.Fprintf(w, "  waiting task weight: %s\n", weightLabel)
+				if len(dto.ChatTurnLimits) > 0 {
+					if err := chatlimits.Write(w, dto.ChatTurnLimits, dto.ChatTurnLimitMaximums); err != nil {
+						return err
+					}
+				}
 				if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 					return err
 				}
@@ -1074,6 +1102,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var tasksIndex, processesIndex string
 	var updateContextCap, updateOpenTaskLimit int
 	var updateWaitingTaskWeight float64
+	var updateChatLimits chatlimits.Flags
 	var noContextCap bool
 	var defaultChatHome string
 	var clearDefaultChatHome, wrote bool
@@ -1170,7 +1199,12 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			if err != nil {
 				return err
 			}
-			if !changed("name") && !changed("description") && !changed("type") && !changed("visibility") &&
+			// #3709: validated before anything is sent; nil when no chat-limit flag was given.
+			limitsPlan, err := updateChatLimits.Plan()
+			if err != nil {
+				return err
+			}
+			if limitsPlan == nil && !changed("name") && !changed("description") && !changed("type") && !changed("visibility") &&
 				!changed("system-memory") && !changed("surface") && !changed("urn") &&
 				!changed("lifecycle") && !changed("persona-role") && !changed("uses-tasks") && !changed("reset-context-after-task") &&
 				!changed("tasks-index") && !changed("processes-index") && !changed("member-roles") &&
@@ -1232,7 +1266,40 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			}
 			var updated *gen.AgentFields
 			var lifecycleValue *string
+			var chatLimitsOut chatlimits.Limits
 			var capValue, homeValue json.RawMessage
+			// #3709: the lower chat limits go first, as their own pair of requests (read the
+			// stored object, write it merged), so a value the server refuses leaves everything
+			// else in this command unsent.
+			if limitsPlan != nil {
+				cur, err := gen.GetAgentChatTurnLimits(cmd.Context(), client, args[0])
+				if err != nil {
+					return api.MapError(err)
+				}
+				if cur.Agent == nil {
+					return exitcode.Newf(exitcode.NotFound, "Agent not found")
+				}
+				var stored json.RawMessage
+				if cur.Agent.ChatTurnLimits != nil {
+					stored = *cur.Agent.ChatTurnLimits
+				}
+				merged, err := limitsPlan.Merge(stored)
+				if err != nil {
+					return err
+				}
+				resp, err := gen.SetAgentChatTurnLimits(cmd.Context(), client, args[0], &merged)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp.UpdateAgent == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no agent")
+				}
+				updated = &resp.UpdateAgent.AgentFields
+				if resp.UpdateAgent.ChatTurnLimits != nil {
+					chatLimitsOut, _ = chatlimits.Parse(*resp.UpdateAgent.ChatTurnLimits)
+				}
+				wrote = true
+			}
 			var limitValue *int
 			var mayValue *bool
 			var weightValue *float64
@@ -1423,6 +1490,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			dto.MayEditAnyTask = mayValue
 			dto.WaitingTaskWeight = weightValue
 			dto.DefaultChatHome = homeValue
+			dto.ChatTurnLimits = chatLimitsOut
 			wrote = false // everything asked for is written: a failure to print it is not a partial write
 			return emitAgent(f, dto, "✓ updated")
 		},
@@ -1455,6 +1523,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 	cmd.Flags().IntVar(&updateContextCap, "context-cap", 0, contextCapFlagUsage+" (omitted keeps the current cap)")
 	cmd.Flags().IntVar(&updateOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
 	cmd.Flags().Float64Var(&updateWaitingTaskWeight, "waiting-task-weight", 0, waitingTaskWeightFlagUsage)
+	updateChatLimits.Register(cmd, "Agent")
 	cmd.Flags().BoolVar(&updateMayEdit, "may-edit-any-task", false, mayEditAnyTaskFlagUsage+" (=false turns it off; omitted keeps the current value)")
 	cmd.Flags().StringVar(&defaultChatHome, "default-chat-home", "", "default home for new chats: APP_SHARED, PERSONAL or PRIVATE (omitted keeps the current default; needs a newer server). Not with --clear-default-chat-home")
 	cmd.Flags().BoolVar(&clearDefaultChatHome, "clear-default-chat-home", false, "remove the Agent's default home for new chats (omitted keeps the current default). Not with --default-chat-home")
@@ -1563,6 +1632,11 @@ func emitAgent(f *cmdutil.Factory, dto agentDTO, verb string) error {
 		}
 		if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 			return err
+		}
+		if len(dto.ChatTurnLimits) > 0 {
+			if err := chatlimits.Write(w, dto.ChatTurnLimits, nil); err != nil {
+				return err
+			}
 		}
 		return writeDefaultChatHomeLine(w, dto.DefaultChatHome)
 	})
