@@ -32,6 +32,15 @@ var legacyEnvSuffixes = []string{
 	"HOST_KEY",
 }
 
+// legacyEnvExcluded are the old variables that are deliberately not guarded,
+// each with the reason; the contract (agentic-usage.md) names them too, and a
+// test fails when the two lists drift (#4143).
+//
+//	HADRON_PATH: not read by this CLI. It was the variable in the commands
+//	`upgrade` prints (now AMALIT_PATH), set by the person who runs them, and the
+//	printed commands fail loudly when it is unset.
+var legacyEnvExcluded = []string{"PATH"}
+
 // legacyEnvRefusal refuses to run while a HADRON_<suffix> above is set to a
 // value and its AMALIT_<suffix> has none, naming the variables and never their
 // values. An empty AMALIT_<suffix> counts as none: the readers treat it as

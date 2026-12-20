@@ -13,7 +13,9 @@ documented contract.
 `HADRON_INTAKE_ADAPTER`, `HADRON_TEAM_GIT_DIR`, `HADRON_ALLOW_FOREIGN_BINDING`
 or `HADRON_HOST_KEY` has a value and its `AMALIT_*` twin is not set, every
 command exits **2** before it runs, naming the variables (never their values);
-with both set, the `AMALIT_*` one is read. Variables the host poller sets in the
+with both set, the `AMALIT_*` one is read. `HADRON_PATH` is deliberately not
+guarded: no command reads it, and the commands `amalit upgrade` prints read
+`AMALIT_PATH` and fail loudly when it is unset. Variables the host poller sets in the
 agents it launches (`AMALIT_AGENT_PID`, `AMALIT_LAUNCH_GRANT`,
 `AMALIT_LAUNCHED_WORKER`, `AMALIT_LAUNCHED_SERVER`, `AMALIT_LAUNCH_FAMILY`,
 `AMALIT_START_SETTINGS_APPLIED`, `AMALIT_RECORD_TRANSCRIPT`) are not in that list:

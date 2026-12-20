@@ -3,9 +3,13 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
@@ -160,5 +164,41 @@ func TestReadsSettings4130(t *testing.T) {
 		if got := readsSettings(NewRootCmd(cmdutil.NewFactory()), a); got != want {
 			t.Errorf("readsSettings(%q) = %v, want %v", args, got, want)
 		}
+	}
+}
+
+// #4143 item 8 (blind F4): the contract names every old variable the CLI
+// refuses, and each one it deliberately does not, and they match
+// legacyEnvSuffixes and legacyEnvExcluded. Adding a name to one list without
+// the other fails here.
+func TestLegacyEnvContractMatchesTheGuardList4143(t *testing.T) {
+	doc := agentic.Doc()
+	start := strings.Index(doc, "**Renamed from `hadron` in v2.0.0")
+	end := strings.Index(doc, "Variables the host poller sets")
+	if start < 0 || end < start {
+		t.Fatal("the rename paragraph of agentic-usage.md moved; update this test with it")
+	}
+	para := strings.Join(strings.Fields(doc[start:end]), " ") // line breaks do not matter
+	guardedPart, excludedPart, ok := strings.Cut(para, "deliberately not guarded")
+	if !ok {
+		t.Fatal(`agentic-usage.md does not say which old variables are "deliberately not guarded"`)
+	}
+	names := func(s string) []string {
+		var out []string
+		for _, m := range regexp.MustCompile("`HADRON_([A-Z_]+)`").FindAllStringSubmatch(s, -1) {
+			out = append(out, m[1])
+		}
+		sort.Strings(out)
+		return out
+	}
+	// The sentence names its subject before the phrase: HADRON_PATH.
+	excludedNames := names(guardedPart[strings.LastIndex(guardedPart, ". ")+1:] + excludedPart[:strings.Index(excludedPart, ".")])
+	guarded := names(guardedPart[:strings.LastIndex(guardedPart, ". ")])
+	sortedCopy := func(in []string) []string { out := append([]string(nil), in...); sort.Strings(out); return out }
+	if want := sortedCopy(legacyEnvSuffixes); !reflect.DeepEqual(guarded, want) {
+		t.Errorf("the contract guards %v; legacyEnvSuffixes is %v", guarded, want)
+	}
+	if want := sortedCopy(legacyEnvExcluded); !reflect.DeepEqual(excludedNames, want) {
+		t.Errorf("the contract excludes %v; legacyEnvExcluded is %v", excludedNames, want)
 	}
 }
