@@ -1,49 +1,55 @@
 package cmdutil
 
 import (
-	"fmt"
 	"strings"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// SortKey is one parsed `--sort` value: a field of the list's own sort enum and an optional direction ("" leaves
-// the server's default, asc, to the server).
+// SortKey is one parsed --sort key: a field the server's enum names and an
+// optional direction (nil leaves the server's default, asc).
 type SortKey struct {
 	Field     string
-	Direction string
+	Direction *gqltypes.SortDirection
 }
 
-// ParseSortKeys reads the values of a repeatable `--sort <field>[:<direction>]` flag (hadron-server#603, cor:api:120:02
-// Sorting). The fields and directions are the generated schema enums of the list, passed in by the command: the CLI
-// invents no key, no alias and no case folding, so a key the schema does not offer is a usage error (exit 2) before
-// anything is sent. The order of the values is the order of the sort. A field given twice is NOT checked here: the
-// server refuses it (BAD_USER_INPUT) and that refusal is shown, not pre-empted.
-func ParseSortKeys(flag string, values, fields, directions []string) ([]SortKey, error) {
-	keys := make([]SortKey, 0, len(values))
+// ParseSortFlag parses the values of a repeatable --sort flag (cli#4126,
+// cor:api:120:02): each value is a comma-separated list of `field` or
+// `field:asc|desc`, and the keys keep the order given. `allowed` is the
+// generated schema enum of the field (gen.AllXSortField), so a key the server
+// does not define is refused here with the list it does, never guessed.
+//
+// A repeated field is NOT refused here: the server answers it BAD_USER_INPUT and
+// that refusal is shown to the caller as it came. No value yields nil, so the
+// caller sends no `sort` at all.
+func ParseSortFlag(values, allowed []string) ([]SortKey, error) {
+	var keys []SortKey
 	for _, v := range values {
-		field, dir, hasDir := strings.Cut(v, ":")
-		if !contains(fields, field) {
-			return nil, exitcode.Newf(exitcode.Usage, "%s names a field this list cannot sort by (the value given is not shown): use one of %s (nothing was sent)", flag, strings.Join(fields, ", "))
-		}
-		k := SortKey{Field: field}
-		if hasDir {
-			if !contains(directions, dir) {
-				return nil, exitcode.Newf(exitcode.Usage, "%s names a direction that is not one (the value given is not shown): use %s (nothing was sent)", flag, strings.Join(directions, " or "))
+		for _, part := range strings.Split(v, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				return nil, exitcode.Newf(exitcode.Usage, "--sort: an empty key (the value given is not shown); give field or field:asc|desc")
 			}
-			k.Direction = dir
+			field, dir, hasDir := strings.Cut(part, ":")
+			if !containsString(allowed, field) {
+				return nil, exitcode.Newf(exitcode.Usage, "--sort: unknown field (the value given is not shown); the fields are %s", strings.Join(allowed, ", "))
+			}
+			k := SortKey{Field: field}
+			if hasDir {
+				if dir != "asc" && dir != "desc" {
+					return nil, exitcode.Newf(exitcode.Usage, "--sort: a direction must be asc or desc (the value given is not shown)")
+				}
+				d := gqltypes.SortDirection(dir)
+				k.Direction = &d
+			}
+			keys = append(keys, k)
 		}
-		keys = append(keys, k)
 	}
 	return keys, nil
 }
 
-// SortFlagUsage is the usage text of a `--sort` flag for a list whose fields are given.
-func SortFlagUsage(fields []string) string {
-	return fmt.Sprintf("sort by <field>[:asc|desc], repeatable, in order (fields: %s); left out, the server's order", strings.Join(fields, ", "))
-}
-
-func contains(list []string, s string) bool {
+func containsString(list []string, s string) bool {
 	for _, x := range list {
 		if x == s {
 			return true

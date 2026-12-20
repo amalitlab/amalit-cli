@@ -18,6 +18,11 @@ developer on a Mac therefore could not receive the team's chat that way, and an 
 they started by hand could not reset its context without ending the process,
 which no host would relaunch.
 
+> **Correction (2026-12-20, #4185):** the parenthesis above about a `--config`
+> host file is wrong. `--config` does not run on macOS: a host file names at
+> least one worker, and every worker launches through Orca, which macOS refuses.
+> On macOS the command runs with no `--config`.
+
 Two separable needs:
 
 1. Deliver on a Mac without pretending to launch.
@@ -42,6 +47,12 @@ Two separable needs:
   on a Mac and still is, now naming the worker and `launch_via`; a host file with
   no worker that launches ran there before and is now delivery-only in effect, so
   the three bullets above are its behaviour change.
+
+  > **Correction (2026-12-20, #4185):** no host file is delivery-only on macOS,
+  > and there was no behaviour change for `--config` users. `--config` does not
+  > run on macOS: a host file names at least one worker, and every worker
+  > launches through Orca, which macOS refuses. On macOS the command runs with no
+  > `--config`.
 - At start, on both paths, one `cli-version` event says whether this CLI is the
   latest release (`current`, `outdated`, `unknown`, `skipped`). It never stops
   the host; the lookup is bounded at 5 seconds and not made for a non-release

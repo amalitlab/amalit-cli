@@ -18,7 +18,6 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
-	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -873,7 +872,7 @@ ageFrom; --tree changes text only.`,
 	cmd.Flags().IntVar(&limit, "limit", taskListDefaultLimit, "page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "page offset")
 	cmd.Flags().StringVar(&after, "after", "", "continue after this cursor, as printed by the previous page (never with --offset)")
-	cmd.Flags().StringArrayVar(&sortFlags, "sort", nil, cmdutil.SortFlagUsage(taskSortFields())+"; pages by --offset, never with --after or --team")
+	cmd.Flags().StringSliceVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(taskSortFields(), ", ")+" (unset: server order); pages by --offset, never with --after or --team")
 	cmd.Flags().StringVar(&team, "team", "", "a coordinator's team view: bare for the bound worker, or --team=worker:<ref>")
 	cmd.Flags().Lookup("team").NoOptDefVal = teamFlagBound
 	cmd.Flags().BoolVar(&tree, "tree", false, "with --team: render parent/child trees")
@@ -890,18 +889,6 @@ func taskSortFields() []string {
 	return out
 }
 
-// sortDirections are the SortDirection values.
-var sortDirections = []string{string(gqltypes.SortDirectionAsc), string(gqltypes.SortDirectionDesc)}
-
-// sortDirectionOf is a parsed key's direction as the wire input, nil when none was given (the server's asc).
-func sortDirectionOf(k cmdutil.SortKey) *gqltypes.SortDirection {
-	if k.Direction == "" {
-		return nil
-	}
-	d := gqltypes.SortDirection(k.Direction)
-	return &d
-}
-
 // parseTaskSort reads --sort before anything is sent (cli#4126): keys only from the schema's enum, and never with
 // --after, which the server refuses together with a sort (it hands out no cursor on a sorted page).
 func parseTaskSort(cmd *cobra.Command, values []string, after *string) ([]*gen.AgentTaskSortInput, error) {
@@ -911,13 +898,13 @@ func parseTaskSort(cmd *cobra.Command, values []string, after *string) ([]*gen.A
 	if after != nil {
 		return nil, exitcode.Newf(exitcode.Usage, "--sort pages by --offset: the server hands out no cursor on a sorted page and refuses --after with a sort (nothing was sent)")
 	}
-	keys, err := cmdutil.ParseSortKeys("--sort", values, taskSortFields(), sortDirections)
+	keys, err := cmdutil.ParseSortFlag(values, taskSortFields())
 	if err != nil {
 		return nil, err
 	}
 	out := make([]*gen.AgentTaskSortInput, 0, len(keys))
 	for _, k := range keys {
-		out = append(out, &gen.AgentTaskSortInput{Field: gen.AgentTaskSortField(k.Field), Direction: sortDirectionOf(k)})
+		out = append(out, &gen.AgentTaskSortInput{Field: gen.AgentTaskSortField(k.Field), Direction: k.Direction})
 	}
 	return out, nil
 }

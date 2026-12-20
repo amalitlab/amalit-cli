@@ -113359,6 +113359,37 @@ func (v *SessionServedPromptsSessionServedPromptsServedPromptsPageItemsServedPro
 	return &retval, nil
 }
 
+// Sortable fields of sessions and sessionsPage (#603, #7322). type orders by the declared order of session types: DEVELOPER, CHATBOT, AUTOMATION, EDGE. Left out: summary, worker, llmModel, duration and tokens (joined or computed).
+type SessionSortField string
+
+const (
+	SessionSortFieldEndedat    SessionSortField = "endedAt"
+	SessionSortFieldErrorcount SessionSortField = "errorCount"
+	SessionSortFieldStartedat  SessionSortField = "startedAt"
+	SessionSortFieldTurncount  SessionSortField = "turnCount"
+	SessionSortFieldType       SessionSortField = "type"
+)
+
+var AllSessionSortField = []SessionSortField{
+	SessionSortFieldEndedat,
+	SessionSortFieldErrorcount,
+	SessionSortFieldStartedat,
+	SessionSortFieldTurncount,
+	SessionSortFieldType,
+}
+
+// One key of a Session sort: the field, and asc (default) or desc.
+type SessionSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     SessionSortField        `json:"field"`
+}
+
+// GetDirection returns SessionSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *SessionSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns SessionSortInput.Field, and is useful for accessing the field via an interface.
+func (v *SessionSortInput) GetField() SessionSortField { return v.Field }
+
 // #2288: derived per-session state; ENDED means terminal, not necessarily an explicit end.
 type SessionState string
 
@@ -134944,6 +134975,244 @@ func (v *TeamSessionsPageSessionsPageSessionPageItemsSession) __premarshalJSON()
 	return &retval, nil
 }
 
+// TeamSessionsPageSortedResponse is returned by TeamSessionsPageSorted on success.
+type TeamSessionsPageSortedResponse struct {
+	// #2212 - `sessions` as a page: the same session scope and filters (a blank or unresolvable workerRef is
+	// an empty page), newest first with an id tiebreak unless sort says otherwise, with the real total. Sizes as `tickersPage`.
+	SessionsPage *TeamSessionsPageSortedSessionsPageSessionPage `json:"sessionsPage"`
+}
+
+// GetSessionsPage returns TeamSessionsPageSortedResponse.SessionsPage, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedResponse) GetSessionsPage() *TeamSessionsPageSortedSessionsPageSessionPage {
+	return v.SessionsPage
+}
+
+// TeamSessionsPageSortedSessionsPageSessionPage includes the requested fields of the GraphQL type SessionPage.
+// The GraphQL type's documentation follows.
+//
+// #2212 — one page of sessions in the caller's session scope.
+type TeamSessionsPageSortedSessionsPageSessionPage struct {
+	Total   int                                                          `json:"total"`
+	HasMore bool                                                         `json:"hasMore"`
+	Items   []*TeamSessionsPageSortedSessionsPageSessionPageItemsSession `json:"items"`
+}
+
+// GetTotal returns TeamSessionsPageSortedSessionsPageSessionPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns TeamSessionsPageSortedSessionsPageSessionPage.HasMore, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns TeamSessionsPageSortedSessionsPageSessionPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPage) GetItems() []*TeamSessionsPageSortedSessionsPageSessionPageItemsSession {
+	return v.Items
+}
+
+// TeamSessionsPageSortedSessionsPageSessionPageItemsSession includes the requested fields of the GraphQL type Session.
+// The GraphQL type's documentation follows.
+//
+// A unit of work recorded against a user or App: the general row, and what the
+// bare word "session" means throughout this schema (#1034). `type` says which
+// kind — DEVELOPER, CHATBOT, AUTOMATION, EDGE — and `workerId` is optional.
+//
+// A **worker session** is the subtype with `workerId` set: a Worker (named
+// casting) bound to a driver, which is what makes work attributable to a
+// teammate and what a merged PR traces back through. Binding is optional, so a
+// list of these is not a staff view and may hold no worker sessions at all —
+// read `workerId` per row rather than assuming either way.
+//
+// A **chat session** is NOT one of these and has no row here: it is the
+// conversation a human is in — the Claude Desktop window, the Claude Code
+// session, the IDE chat. The two are independent and **ending one does not end
+// the other**: a chat session that closes leaves its worker session open
+// until endSession. Since #1114 nothing ends it for inactivity — silence is not
+// evidence of abandonment — but it stops reading as LIVE once nobody has driven
+// it inside its idle window, so the stale session stops blocking another bind
+// without being ended or losing its unwritten handoff. That changes no HOLD: a
+// human-held name stays held until explicit release, so only its holder can bind
+// it again. Do not use "chat session" for a Chat (the agent conversation entity)
+// — that is an **agent chat**, a third concept.
+type TeamSessionsPageSortedSessionsPageSessionPageItemsSession struct {
+	TeamSessionFields `json:"-"`
+}
+
+// GetId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Id, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetId() string {
+	return v.TeamSessionFields.Id
+}
+
+// GetAgentId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.AgentId, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetAgentId() *string {
+	return v.TeamSessionFields.AgentId
+}
+
+// GetWorkerId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetWorkerId() *string {
+	return v.TeamSessionFields.WorkerId
+}
+
+// GetRole returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Role, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetRole() *string {
+	return v.TeamSessionFields.Role
+}
+
+// GetWorker returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Worker, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetWorker() *TeamSessionFieldsWorker {
+	return v.TeamSessionFields.Worker
+}
+
+// GetUserId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.UserId, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetUserId() *string {
+	return v.TeamSessionFields.UserId
+}
+
+// GetType returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Type, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetType() string {
+	return v.TeamSessionFields.Type
+}
+
+// GetRepo returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Repo, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetRepo() *string {
+	return v.TeamSessionFields.Repo
+}
+
+// GetBranch returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Branch, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetBranch() *string {
+	return v.TeamSessionFields.Branch
+}
+
+// GetPrNumber returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.PrNumber, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetPrNumber() *int {
+	return v.TeamSessionFields.PrNumber
+}
+
+// GetStartedAt returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.StartedAt, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetStartedAt() string {
+	return v.TeamSessionFields.StartedAt
+}
+
+// GetEndedAt returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.EndedAt, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetEndedAt() *string {
+	return v.TeamSessionFields.EndedAt
+}
+
+// GetAutoExpiredAt returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.AutoExpiredAt, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetAutoExpiredAt() *string {
+	return v.TeamSessionFields.AutoExpiredAt
+}
+
+// GetHost returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Host, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetHost() *string {
+	return v.TeamSessionFields.Host
+}
+
+// GetTool returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Tool, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetTool() *string {
+	return v.TeamSessionFields.Tool
+}
+
+// GetTranscriptPath returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetTranscriptPath() *string {
+	return v.TeamSessionFields.TranscriptPath
+}
+
+// GetLlmModel returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.LlmModel, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetLlmModel() *string {
+	return v.TeamSessionFields.LlmModel
+}
+
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamSessionsPageSortedSessionsPageSessionPageItemsSession
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamSessionsPageSortedSessionsPageSessionPageItemsSession = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamSessionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamSessionsPageSortedSessionsPageSessionPageItemsSession struct {
+	Id string `json:"id"`
+
+	AgentId *string `json:"agentId"`
+
+	WorkerId *string `json:"workerId"`
+
+	Role *string `json:"role"`
+
+	Worker *TeamSessionFieldsWorker `json:"worker"`
+
+	UserId *string `json:"userId"`
+
+	Type string `json:"type"`
+
+	Repo *string `json:"repo"`
+
+	Branch *string `json:"branch"`
+
+	PrNumber *int `json:"prNumber"`
+
+	StartedAt string `json:"startedAt"`
+
+	EndedAt *string `json:"endedAt"`
+
+	AutoExpiredAt *string `json:"autoExpiredAt"`
+
+	Host *string `json:"host"`
+
+	Tool *string `json:"tool"`
+
+	TranscriptPath *string `json:"transcriptPath"`
+
+	LlmModel *string `json:"llmModel"`
+}
+
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) __premarshalJSON() (*__premarshalTeamSessionsPageSortedSessionsPageSessionPageItemsSession, error) {
+	var retval __premarshalTeamSessionsPageSortedSessionsPageSessionPageItemsSession
+
+	retval.Id = v.TeamSessionFields.Id
+	retval.AgentId = v.TeamSessionFields.AgentId
+	retval.WorkerId = v.TeamSessionFields.WorkerId
+	retval.Role = v.TeamSessionFields.Role
+	retval.Worker = v.TeamSessionFields.Worker
+	retval.UserId = v.TeamSessionFields.UserId
+	retval.Type = v.TeamSessionFields.Type
+	retval.Repo = v.TeamSessionFields.Repo
+	retval.Branch = v.TeamSessionFields.Branch
+	retval.PrNumber = v.TeamSessionFields.PrNumber
+	retval.StartedAt = v.TeamSessionFields.StartedAt
+	retval.EndedAt = v.TeamSessionFields.EndedAt
+	retval.AutoExpiredAt = v.TeamSessionFields.AutoExpiredAt
+	retval.Host = v.TeamSessionFields.Host
+	retval.Tool = v.TeamSessionFields.Tool
+	retval.TranscriptPath = v.TeamSessionFields.TranscriptPath
+	retval.LlmModel = v.TeamSessionFields.LlmModel
+	return &retval, nil
+}
+
 // TeamStallScheduleAgentTaskStallSchedule includes the requested fields of the GraphQL type AgentTaskStallSchedule.
 // The GraphQL type's documentation follows.
 //
@@ -152112,6 +152381,35 @@ func (v *UsageEventInput) GetTokensOut() *int { return v.TokensOut }
 // GetType returns UsageEventInput.Type, and is useful for accessing the field via an interface.
 func (v *UsageEventInput) GetType() string { return v.Type }
 
+// Sortable fields of usageEvents and usageEventsPage (#603, #7322): the three a reader sees on every row, whoever recorded it. Left out: nodeLoc and
+// tokens (computed), and every identity field (userId, sessionId, organizationId, appId), which another principal's row
+// shows as null.
+type UsageEventSortField string
+
+const (
+	UsageEventSortFieldCreatedat UsageEventSortField = "createdAt"
+	UsageEventSortFieldModel     UsageEventSortField = "model"
+	UsageEventSortFieldType      UsageEventSortField = "type"
+)
+
+var AllUsageEventSortField = []UsageEventSortField{
+	UsageEventSortFieldCreatedat,
+	UsageEventSortFieldModel,
+	UsageEventSortFieldType,
+}
+
+// One key of a UsageEvent sort: the field, and asc (default) or desc.
+type UsageEventSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     UsageEventSortField     `json:"field"`
+}
+
+// GetDirection returns UsageEventSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *UsageEventSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns UsageEventSortInput.Field, and is useful for accessing the field via an interface.
+func (v *UsageEventSortInput) GetField() UsageEventSortField { return v.Field }
+
 // UsageEventsPageByAppKeyResponse is returned by UsageEventsPageByAppKey on success.
 type UsageEventsPageByAppKeyResponse struct {
 	// #2212 - `usageEvents` as a page: the same principal gate, the same loc/nodeRef rules and the same two scopes
@@ -152251,6 +152549,130 @@ type UsageEventsPageResponse struct {
 // GetUsageEventsPage returns UsageEventsPageResponse.UsageEventsPage, and is useful for accessing the field via an interface.
 func (v *UsageEventsPageResponse) GetUsageEventsPage() *UsageEventsPageUsageEventsPageUsageEventPage {
 	return v.UsageEventsPage
+}
+
+// UsageEventsPageSortedResponse is returned by UsageEventsPageSorted on success.
+type UsageEventsPageSortedResponse struct {
+	// #2212 - `usageEvents` as a page: the same principal gate, the same loc/nodeRef rules and the same two scopes
+	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak unless sort says otherwise, with the windowed total.
+	// since is inclusive and until is exclusive: since <= createdAt < until.
+	// Bounds must be ISO date-times with Z or an explicit offset.
+	// Either bound may be omitted; invalid bounds or since >= until are BAD_USER_INPUT.
+	// hrn:node:hadronmemory.com:specs:cor:acl:090:01; paging: hrn:node:hadronmemory.com:specs:cor:api:120:04. Sizes as `tickersPage`.
+	// appKey filters by an App key exactly as on usageEvents (#2944), and the total counts the filtered rows.
+	UsageEventsPage *UsageEventsPageSortedUsageEventsPageUsageEventPage `json:"usageEventsPage"`
+}
+
+// GetUsageEventsPage returns UsageEventsPageSortedResponse.UsageEventsPage, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedResponse) GetUsageEventsPage() *UsageEventsPageSortedUsageEventsPageUsageEventPage {
+	return v.UsageEventsPage
+}
+
+// UsageEventsPageSortedUsageEventsPageUsageEventPage includes the requested fields of the GraphQL type UsageEventPage.
+// The GraphQL type's documentation follows.
+//
+// #2212 — one page of usage events in the caller's readable memories.
+type UsageEventsPageSortedUsageEventsPageUsageEventPage struct {
+	Total   int                                                                  `json:"total"`
+	HasMore bool                                                                 `json:"hasMore"`
+	Items   []*UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent `json:"items"`
+}
+
+// GetTotal returns UsageEventsPageSortedUsageEventsPageUsageEventPage.Total, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns UsageEventsPageSortedUsageEventsPageUsageEventPage.HasMore, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns UsageEventsPageSortedUsageEventsPageUsageEventPage.Items, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPage) GetItems() []*UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent {
+	return v.Items
+}
+
+// UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent includes the requested fields of the GraphQL type UsageEvent.
+type UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent struct {
+	Id        string `json:"id"`
+	Type      string `json:"type"`
+	CreatedAt string `json:"createdAt"`
+	// Memory the event is attributed to (#796). Stored at write time, so it
+	// outlives the node — null only for events written before the backfill
+	// whose node was already deleted, or paths with no memory in scope.
+	MemoryId *string `json:"memoryId"`
+	NodeLoc  *string `json:"nodeLoc"`
+	Provider *string `json:"provider"`
+	Model    *string `json:"model"`
+	// Owner level of the API key that served the call
+	// (HADRON_SERVER means platform-paid; anything else is BYOK).
+	KeyOwnerType *string `json:"keyOwnerType"`
+	TokensIn     *int    `json:"tokensIn"`
+	TokensOut    *int    `json:"tokensOut"`
+	// Provider cost snapshot in micro-cents (1e-8 USD), as a base-10
+	// integer string. Null when the (provider, model) pair is unpriced.
+	CostMicroCents *string `json:"costMicroCents"`
+	// The newest cost correction of this unit in micro-cents, as a base-10 integer string; null when the unit was never
+	// corrected (hrn:node:hadronmemory.com:specs:cor:dmo:170:06). costMicroCents stays the original: the two are shown side
+	// by side and never merged.
+	CorrectedCostMicroCents *string `json:"correctedCostMicroCents"`
+}
+
+// GetId returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Id, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetId() string {
+	return v.Id
+}
+
+// GetType returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Type, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetType() string {
+	return v.Type
+}
+
+// GetCreatedAt returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetMemoryId returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.MemoryId, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetMemoryId() *string {
+	return v.MemoryId
+}
+
+// GetNodeLoc returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.NodeLoc, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetNodeLoc() *string {
+	return v.NodeLoc
+}
+
+// GetProvider returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Provider, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetProvider() *string {
+	return v.Provider
+}
+
+// GetModel returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Model, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetModel() *string {
+	return v.Model
+}
+
+// GetKeyOwnerType returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.KeyOwnerType, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetKeyOwnerType() *string {
+	return v.KeyOwnerType
+}
+
+// GetTokensIn returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.TokensIn, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetTokensIn() *int {
+	return v.TokensIn
+}
+
+// GetTokensOut returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.TokensOut, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetTokensOut() *int {
+	return v.TokensOut
+}
+
+// GetCostMicroCents returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.CostMicroCents, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetCostMicroCents() *string {
+	return v.CostMicroCents
+}
+
+// GetCorrectedCostMicroCents returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.CorrectedCostMicroCents, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetCorrectedCostMicroCents() *string {
+	return v.CorrectedCostMicroCents
 }
 
 // UsageEventsPageUsageEventsPageUsageEventPage includes the requested fields of the GraphQL type UsageEventPage.
@@ -170535,6 +170957,38 @@ func (v *__TeamSessionsPageInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __TeamSessionsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__TeamSessionsPageInput) GetOffset() *int { return v.Offset }
 
+// __TeamSessionsPageSortedInput is used internally by genqlient
+type __TeamSessionsPageSortedInput struct {
+	CustomerId  *string             `json:"customerId,omitempty"`
+	SessionType *string             `json:"sessionType,omitempty"`
+	Repo        *string             `json:"repo,omitempty"`
+	WorkerRef   *string             `json:"workerRef,omitempty"`
+	Limit       *int                `json:"limit,omitempty"`
+	Offset      *int                `json:"offset,omitempty"`
+	Sort        []*SessionSortInput `json:"sort,omitempty"`
+}
+
+// GetCustomerId returns __TeamSessionsPageSortedInput.CustomerId, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetCustomerId() *string { return v.CustomerId }
+
+// GetSessionType returns __TeamSessionsPageSortedInput.SessionType, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetSessionType() *string { return v.SessionType }
+
+// GetRepo returns __TeamSessionsPageSortedInput.Repo, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetRepo() *string { return v.Repo }
+
+// GetWorkerRef returns __TeamSessionsPageSortedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetWorkerRef() *string { return v.WorkerRef }
+
+// GetLimit returns __TeamSessionsPageSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamSessionsPageSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetOffset() *int { return v.Offset }
+
+// GetSort returns __TeamSessionsPageSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetSort() []*SessionSortInput { return v.Sort }
+
 // __TeamStallScheduleInput is used internally by genqlient
 type __TeamStallScheduleInput struct {
 	AppRef string `json:"appRef"`
@@ -173774,6 +174228,50 @@ func (v *__UsageEventsPageInput) GetSince() *string { return v.Since }
 
 // GetUntil returns __UsageEventsPageInput.Until, and is useful for accessing the field via an interface.
 func (v *__UsageEventsPageInput) GetUntil() *string { return v.Until }
+
+// __UsageEventsPageSortedInput is used internally by genqlient
+type __UsageEventsPageSortedInput struct {
+	AppKey    *string                `json:"appKey,omitempty"`
+	MemoryId  *string                `json:"memoryId,omitempty"`
+	Loc       *string                `json:"loc,omitempty"`
+	NodeId    *string                `json:"nodeId,omitempty"`
+	EventType *string                `json:"eventType,omitempty"`
+	Limit     int                    `json:"limit"`
+	Offset    *int                   `json:"offset,omitempty"`
+	Since     *string                `json:"since,omitempty"`
+	Until     *string                `json:"until,omitempty"`
+	Sort      []*UsageEventSortInput `json:"sort,omitempty"`
+}
+
+// GetAppKey returns __UsageEventsPageSortedInput.AppKey, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetAppKey() *string { return v.AppKey }
+
+// GetMemoryId returns __UsageEventsPageSortedInput.MemoryId, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetMemoryId() *string { return v.MemoryId }
+
+// GetLoc returns __UsageEventsPageSortedInput.Loc, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetLoc() *string { return v.Loc }
+
+// GetNodeId returns __UsageEventsPageSortedInput.NodeId, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetNodeId() *string { return v.NodeId }
+
+// GetEventType returns __UsageEventsPageSortedInput.EventType, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetEventType() *string { return v.EventType }
+
+// GetLimit returns __UsageEventsPageSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __UsageEventsPageSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetOffset() *int { return v.Offset }
+
+// GetSince returns __UsageEventsPageSortedInput.Since, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetSince() *string { return v.Since }
+
+// GetUntil returns __UsageEventsPageSortedInput.Until, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetUntil() *string { return v.Until }
+
+// GetSort returns __UsageEventsPageSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetSort() []*UsageEventSortInput { return v.Sort }
 
 // __UserOrganizationMembershipsInput is used internally by genqlient
 type __UserOrganizationMembershipsInput struct {
@@ -225630,6 +226128,92 @@ func TeamSessionsPageFiltered(
 	return data_, err_
 }
 
+// The query executed by TeamSessionsPageSorted.
+const TeamSessionsPageSorted_Operation = `
+query TeamSessionsPageSorted ($customerId: String, $sessionType: String, $repo: String, $workerRef: String, $limit: Int, $offset: Int, $sort: [SessionSortInput!]!) {
+	sessionsPage(customerId: $customerId, type: $sessionType, repo: $repo, workerRef: $workerRef, limit: $limit, offset: $offset, sort: $sort) {
+		total
+		hasMore
+		items {
+			... TeamSessionFields
+		}
+	}
+}
+fragment TeamSessionFields on Session {
+	id
+	agentId
+	workerId
+	role
+	worker {
+		id
+		name
+		role
+		hasLiveSession
+		reportsTo {
+			... WorkerReportingRefFields
+		}
+		reportsToRetired
+	}
+	userId
+	type
+	repo
+	branch
+	prNumber
+	startedAt
+	endedAt
+	autoExpiredAt
+	host
+	tool
+	transcriptPath
+	llmModel
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	name
+	urn
+}
+`
+
+// cli#4126: TeamSessionsPageFiltered's twin with `sort` (hadron-server#7485), sent only
+// when --sort is given so the plain documents stay byte-identical for servers that
+// predate the argument. Every filter is optional here.
+func TeamSessionsPageSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	customerId *string,
+	sessionType *string,
+	repo *string,
+	workerRef *string,
+	limit *int,
+	offset *int,
+	sort []*SessionSortInput,
+) (data_ *TeamSessionsPageSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamSessionsPageSorted",
+		Query:  TeamSessionsPageSorted_Operation,
+		Variables: &__TeamSessionsPageSortedInput{
+			CustomerId:  customerId,
+			SessionType: sessionType,
+			Repo:        repo,
+			WorkerRef:   workerRef,
+			Limit:       limit,
+			Offset:      offset,
+			Sort:        sort,
+		},
+	}
+
+	data_ = &TeamSessionsPageSortedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by TeamStallSchedule.
 const TeamStallSchedule_Operation = `
 query TeamStallSchedule ($appRef: ID!) {
@@ -232584,6 +233168,77 @@ func UsageEventsPageByAppKey(
 	}
 
 	data_ = &UsageEventsPageByAppKeyResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by UsageEventsPageSorted.
+const UsageEventsPageSorted_Operation = `
+query UsageEventsPageSorted ($appKey: ID, $memoryId: ID, $loc: String, $nodeId: ID, $eventType: String, $limit: Int!, $offset: Int, $since: DateTime, $until: DateTime, $sort: [UsageEventSortInput!]!) {
+	usageEventsPage(appKey: $appKey, memoryRef: $memoryId, loc: $loc, nodeRef: $nodeId, type: $eventType, limit: $limit, offset: $offset, since: $since, until: $until, sort: $sort) {
+		total
+		hasMore
+		items {
+			id
+			type
+			createdAt
+			memoryId
+			nodeLoc
+			provider
+			model
+			keyOwnerType
+			tokensIn
+			tokensOut
+			costMicroCents
+			correctedCostMicroCents
+		}
+	}
+}
+`
+
+// cli#4126: the same page with `sort` (hadron-server#7485). A SEPARATE operation on
+// purpose, like UsageEventsPageByAppKey: a new argument in UsageEventsPage's document
+// would make every plain `usage events` fail against a server that predates it. It is
+// sent only when --sort is given; appKey is optional here so --app-key combines.
+func UsageEventsPageSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appKey *string,
+	memoryId *string,
+	loc *string,
+	nodeId *string,
+	eventType *string,
+	limit int,
+	offset *int,
+	since *string,
+	until *string,
+	sort []*UsageEventSortInput,
+) (data_ *UsageEventsPageSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UsageEventsPageSorted",
+		Query:  UsageEventsPageSorted_Operation,
+		Variables: &__UsageEventsPageSortedInput{
+			AppKey:    appKey,
+			MemoryId:  memoryId,
+			Loc:       loc,
+			NodeId:    nodeId,
+			EventType: eventType,
+			Limit:     limit,
+			Offset:    offset,
+			Since:     since,
+			Until:     until,
+			Sort:      sort,
+		},
+	}
+
+	data_ = &UsageEventsPageSortedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

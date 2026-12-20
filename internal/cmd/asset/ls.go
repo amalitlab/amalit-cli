@@ -9,7 +9,6 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
-	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -255,7 +254,7 @@ the server's refusal (BAD_USER_INPUT, exit 2). An older server does not take
 	cmd.Flags().BoolVar(&includeDeleted, "include-deleted", false, "include soft-deleted assets (restorable within the retention window)")
 	cmd.Flags().IntVar(&limit, "limit", 0, "maximum assets to fetch in one page (default: all)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "pagination offset (implies a single page)")
-	cmd.Flags().StringArrayVar(&sortFlags, "sort", nil, cmdutil.SortFlagUsage(assetSortFields()))
+	cmd.Flags().StringSliceVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(assetSortFields(), ", ")+" (unset: server order)")
 	return cmd
 }
 
@@ -447,17 +446,14 @@ func parseAssetSort(cmd *cobra.Command, values []string) ([]*gen.AssetSortInput,
 	if !cmd.Flags().Changed("sort") {
 		return nil, nil
 	}
-	keys, err := cmdutil.ParseSortKeys("--sort", values, assetSortFields(), []string{string(gqltypes.SortDirectionAsc), string(gqltypes.SortDirectionDesc)})
+	keys, err := cmdutil.ParseSortFlag(values, assetSortFields())
 	if err != nil {
 		return nil, err
 	}
 	out := make([]*gen.AssetSortInput, 0, len(keys))
 	for _, k := range keys {
 		in := &gen.AssetSortInput{Field: gen.AssetSortField(k.Field)}
-		if k.Direction != "" {
-			d := gqltypes.SortDirection(k.Direction)
-			in.Direction = &d
-		}
+		in.Direction = k.Direction
 		out = append(out, in)
 	}
 	return out, nil

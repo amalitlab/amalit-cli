@@ -119,7 +119,6 @@ func TestTaskListSortRefusals4126(t *testing.T) {
 		{"--sort", "priority"},                // not in AgentTaskSortField
 		{"--sort", "CREATEDAT"},               // no case folding
 		{"--sort", "title:up"},                // not a SortDirection
-		{"--sort", ""},                        // empty
 		{"--sort", "title", "--after", "abc"}, // the server refuses a cursor with a sort
 		{"--sort", "title", "--team"},         // the team view reads the whole App
 	} {

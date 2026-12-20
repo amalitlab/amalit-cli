@@ -1034,6 +1034,34 @@ query TeamSessionsPage(
   }
 }
 
+# cli#4126: TeamSessionsPageFiltered's twin with `sort` (hadron-server#7485), sent only
+# when --sort is given so the plain documents stay byte-identical for servers that
+# predate the argument. Every filter is optional here.
+# @genqlient(for: "SessionSortInput.direction", omitempty: true)
+query TeamSessionsPageSorted(
+  # @genqlient(omitempty: true)
+  $customerId: String
+  # @genqlient(omitempty: true)
+  $sessionType: String
+  # @genqlient(omitempty: true)
+  $repo: String
+  # @genqlient(omitempty: true)
+  $workerRef: String
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  $sort: [SessionSortInput!]!
+) {
+  sessionsPage(customerId: $customerId, type: $sessionType, repo: $repo, workerRef: $workerRef, limit: $limit, offset: $offset, sort: $sort) {
+    total
+    hasMore
+    items {
+      ...TeamSessionFields
+    }
+  }
+}
+
 # ── Worklog (#947) — the dedicated operations. The CLI previously composed
 # worklog records itself and wrote them through the generic object surface,
 # which put the record shape in two places; the server owns it (hadron-cli#396).

@@ -156,9 +156,9 @@ On a delivery-only host:
   still works in the tree; remove the worktree yourself.
 - `team host move` is refused.
 - The duplicate-terminal sweep reports `needs-linux` and closes no tab.
-- A host file (`--config`) that asks for a supervised launch is refused on a Mac,
-  naming the worker and `launch_via`. A host file with no worker that launches
-  runs as it always did.
+- `--config` does not run on macOS: a host file names at least one worker, and
+  every worker launches through Orca, which macOS refuses, naming the worker and
+  `launch_via`. On macOS, run `team host run` with no `--config`.
 
 ## 6. Check the host
 

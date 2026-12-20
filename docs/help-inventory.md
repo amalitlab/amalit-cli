@@ -47,7 +47,7 @@ section between the markers.
 | `asset` | assets |  | y | #1051 | e9dd2cb3fc48 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
 | `asset get` | download |  | y | #1051 | 7716d4e17861 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
 | `asset link` |  |  | y | #1051 | 1fdd94677824 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset list` | ls |  | y | #1051 | 05d96c773220 |  | unread |  |
+| `asset list` | ls |  | y | #1051 | 1896ba6b5158 |  | unread |  |
 | `asset public-link` |  |  | y | #1051 | 578f0ec30f3f |  | unread |  |
 | `asset restore` |  |  | y | #1051 | f7caed2baa49 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
 | `asset rm` | delete |  | y | #1051 | 5f3efefa6593 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
@@ -588,7 +588,7 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | 75582140f5c8 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | ac9612672ffd |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 9b3da6d593dd | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
-| `team host run` |  |  | y | #1054 | 24b806724739 |  | unread |  |
+| `team host run` |  |  | y | #1054 | 0cd82bcf7a4d |  | unread |  |
 | `team host set` |  |  | y | #1054 | 38ddb17e0d62 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | d64a7c6d7d4b |  | unread |  |
 | `team host setup` |  |  | y | #1054 | 4b4dcf6e398d |  | unread |  |
@@ -632,7 +632,7 @@ section between the markers.
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 59a6ea37b3e0 |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 05940bf32205 |  | unread |  |
 | `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
@@ -671,7 +671,7 @@ section between the markers.
 | `team task get` |  |  | y | #1054 | 2029a39600c1 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 2163e36a00e2 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task link-defect` |  |  | y | #1054 | 7d518e13ecb3 |  | unread |  |
-| `team task list` | ls |  | y | #1054 | 16f68cad7bf6 |  | unread |  |
+| `team task list` | ls |  | y | #1054 | 54e08e2f5a26 |  | unread |  |
 | `team task mine` |  |  | y | #1054 | c01045c205de | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task park` |  |  | y | #1054 | 1a109a051ba5 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task progress` |  |  | y | #1054 | 7f741f0935e4 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
@@ -894,7 +894,7 @@ section between the markers.
 | `quota set` |  |  | y | #1184 | 8fa9e4ffda6e |  | unread |  |
 | `usage` |  |  | y | #1184 | 033bd21ce828 |  | unread |  |
 | `usage activity` |  |  | y | #1184 | 9475f1bb3706 |  | unread |  |
-| `usage events` |  |  | y | #1184 | 8ffaf216f320 |  | unread |  |
+| `usage events` |  |  | y | #1184 | 4d174e14c9ce |  | unread |  |
 | `usage record` |  |  | y | #1184 | 9bd69e2f1672 |  | unread |  |
 <!-- group:1184 end -->
 

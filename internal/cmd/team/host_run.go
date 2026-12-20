@@ -717,9 +717,9 @@ stop agents: a worker.start or worker.end is reported FAILED with the leading
 code HOST_DELIVERY_ONLY, so start each worker's chat by hand in its worktree
 and bind it. worktree.remove refuses where it cannot tell whether a process
 works in the tree, the duplicate sweep reports needs-linux and closes no tab,
-and ` + "`host move`" + ` is refused. A host file (--config) that asks for a supervised
-launch is still refused there, naming the worker and launch_via (a host file with no
-worker that launches runs as it always did and is not delivery-only). Any other OS
+and ` + "`host move`" + ` is refused. --config does not run on macOS: a host file
+names at least one worker, and every worker launches through Orca, which macOS
+refuses, so the file is refused naming the worker and launch_via. Any other OS
 that is not Linux refuses ` + "`host run`" + ` with no --config.
 
 At start, on either path, one event (kind cli-version) says whether this CLI
