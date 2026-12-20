@@ -35,8 +35,10 @@ Two separable needs:
   also answers "nobody" today; filed as amalit-cli#4166, pre-existing.)
 - The duplicate-terminal sweep skips with reason `needs-linux` and closes no tab.
   `team host move` is refused.
-- A host file (`--config`) that asks for a supervised launch is refused on a Mac,
-  naming the worker and `launch_via`.
+- A host file (`--config`) that asks for a supervised launch was already refused
+  on a Mac and still is, now naming the worker and `launch_via`; a host file with
+  no worker that launches ran there before and is now delivery-only in effect, so
+  the three bullets above are its behaviour change.
 - At start, on both paths, one `cli-version` event says whether this CLI is the
   latest release (`current`, `outdated`, `unknown`, `skipped`). It never stops
   the host; the lookup is bounded at 5 seconds and not made for a non-release
@@ -96,7 +98,19 @@ dirty tree (a clear touches no files and the recovery prompt runs `git status`).
 ### Contract change
 
 `reset-context --json` `exit` gains `"clear-pending"`, which is **not** success.
-Exit codes are unchanged. Agents that switch on `exit` must handle it.
+Exit codes are unchanged. Agents that switch on `exit` must handle it. **The
+consumer is updated separately:** the reset skill (the Hadron task
+`base-agent-system:tasks:reset-my-context`) is routed by the coordinator, so an
+agent on the old skill meets `clear-pending` before its instructions name it.
+The receipt text itself tells the agent to end its turn and run nothing more.
+
+### Delivery and the helper
+
+Host delivery and the clear helper take **no lock against each other**. Each
+types only at an idle, empty prompt, and looks again just before typing; the
+helper also refuses when the terminal's Orca incarnation changed between its
+looks. A chat line delivered between the clear and the trigger lands in the fresh
+conversation and is read after the boot. A coordinating lock was not built.
 
 ## Limits and known follow-ups
 

@@ -29,7 +29,8 @@ produce; nothing requires it. See
 [docs/how-to/maintain-product-specs.md](docs/how-to/maintain-product-specs.md).
 
 To receive a team's chat on a developer machine (macOS or Linux), with agents
-you start by hand that reset their own context in place, see
+you start by hand that reset their own context in place (new, not yet run on a
+real Mac), see
 [docs/how-to/run-a-team-on-a-developer-machine.md](docs/how-to/run-a-team-on-a-developer-machine.md).
 
 ## Install

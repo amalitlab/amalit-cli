@@ -26,7 +26,9 @@ On Linux the same host can also launch workers (see `amalit team host run
 ## Before you start
 
 - **Orca** running, with the repository open and a worktree for each worker
-  (one worktree per worker; the worktree's name is the worker's *workdir*).
+  (one worktree per worker). The worker's *workdir* is
+  `<repository name>/<worktree directory name>` as Orca lists them, for example
+  `hadron-cli/jonas-2`: not the bare worktree name, and not a path.
 - **The CLI from the amalit tap.** On macOS:
 
   ```sh
@@ -36,8 +38,10 @@ On Linux the same host can also launch workers (see `amalit team host run
   ```
 
   A machine still on `hadron` v1.x never runs the version check below. Install
-  `amalit` first; its first run copies the host credential and state across
-  (`docs/how-to/move-from-hadron-to-amalit.md`).
+  `amalit` first; its first run copies the host credential and state across,
+  unless `~/.config/amalit` already exists, in which case the copy is skipped
+  (`docs/how-to/move-from-hadron-to-amalit.md`, "If `~/.config/amalit` already
+  exists").
 - **Sign in** as someone who manages the App: `amalit auth login`.
 - A server of hadron-server **0.47.0 or later** (a host with no `--config`
   takes its workers from the platform).
@@ -58,25 +62,32 @@ A host with no `--config` runs only the workers the App placed on it, and
 delivery types only into **assigned workdirs**. For each worker:
 
 ```sh
-amalit team host assign <worker> --host <host-id> --workdir <worktree-name> --family claude
+amalit team host assign <worker> --host <host-id> --workdir <repo>/<dir> --family claude
+# for example: --workdir hadron-cli/jonas-2
 ```
 
-`--workdir` is the Orca worktree's name (never a path); `--family` is the
-agent's family (`claude` or `codex`). Read the assignments back:
+`--workdir` is `<repository name>/<worktree directory name>` (never a path; a
+bare worktree name matches nothing and `host doctor` reports
+`WORKDIR_NOT_ON_HOST`); `--family` is the agent's family (`claude` or `codex`).
+Read the assignments back:
 
 ```sh
 amalit team host setup --host <host-id>
 ```
 
-Then, **once, after the assignments exist**, switch the App to take its setup
-from the server:
+Then, **once for the App, after every host's assignments exist**, switch the App
+to take its setup from the server:
 
 ```sh
 amalit team host setup --source SERVER
 ```
 
-The order matters: under `SERVER` a worker with no assignment is left out. Both
-steps are the App manager's. Check what this machine can run:
+**This switch is App-wide, not per laptop.** It changes how *every* host of the
+App states its workers: under `SERVER` a worker with no assignment, on any host,
+is left out and never started. If the App already runs other hosts, check their
+assignments first (`team host setup`, without `--host`) and ask the App's
+manager before switching. Assigning and switching are the App manager's.
+Check what this machine can run:
 
 ```sh
 amalit team host doctor --host <host-id>
@@ -84,8 +95,9 @@ amalit team host doctor --host <host-id>
 
 It reports Orca, the agent programs on `PATH`, and for each assigned worker
 whether its workdir is one worktree Orca knows. Fix what it names before going
-on. (The Linux-only lines, the user bus and the Orca daemon scope, only matter
-to a host that launches.)
+on. Two lines exist only on Linux (the user bus and the Orca daemon scope, which
+a host needs to relaunch agents); a Mac never sees them, and a delivery-only
+Linux host can ignore them.
 
 ## 3. Run the host poller, by hand, in its own Orca terminal
 
@@ -104,10 +116,13 @@ where you reset or restart that agent. At start it prints two events:
   FAILED with `HOST_DELIVERY_ONLY`, which is why you start the chat by hand.
 - `cli-version`: whether this CLI is the latest release (`current`, `outdated`,
   `unknown` or `skipped`). It is advice and never stops the host. `unknown` means
-  GitHub could not be read; `skipped` means this is not a release build.
+  GitHub could not be read; `skipped` means this is not a release build. With no
+  route to GitHub the lookup can delay the start by up to 5 seconds.
 
-`amalit team host run --once` polls once, delivers what it collected and exits;
-use it to check a setup.
+`amalit team host run --once` polls once, waits for what it collected and exits.
+**It delivers:** it types any due chat or wake into live agent terminals. To check
+a setup without delivering anything, use `amalit team host doctor --host
+<host-id>` and `amalit team host list`.
 
 A host does not run itself: after a restart of the machine or of Orca, start
 `team host run` again.
@@ -190,6 +205,14 @@ beside the session binding (mode 0600; no screen or prompt text).
 The reset keeps the worker's binding, session and worktree: it is a shed, never
 the end of the session.
 
+Two things to know. **Host delivery and the helper take no lock against each
+other**: each types only at an idle, empty prompt and looks again before it
+types, so a chat line delivered between the clear and the trigger lands in the
+fresh conversation and is read after the boot. And **an agent whose instructions
+predate `clear-pending`** (the reset skill, a Hadron task, is updated separately)
+may not know it means "end your turn and run nothing more"; the receipt's text
+says so.
+
 > **To confirm on a real Mac:** that Orca accepts `/clear` as a typed line and
 > that the helper then types the trigger. If it did not, the record says
 > `clear_not_started` and no trigger is typed.
@@ -227,5 +250,6 @@ real Claude Code `SessionStart` yet.
 | `team host run` exits 5, "setup source is HOST" | run `team host setup --source SERVER` (after the assignments) |
 | `team host run` exits 10 | Orca is not on this machine or did not answer |
 | a message never arrives | the worker is unassigned, its workdir is not a worktree Orca knows (`team host doctor --host`), a dialog is up, or the prompt box holds text |
+| `--status` stays `pending` | the helper is running, or died unrecorded. Wait: the record reads `timeout` after 15 minutes and a new reset then works (a second reset inside the window starts no helper, known gap amalit-cli#4173). To go on now, type `/clear` yourself (`/new` for Codex), then run `amalit team session boot-prompt` |
 | `reset-context` exits 5 | text in the prompt box, an open menu, or a screen it could not read; nothing was written |
 | `HOST_DELIVERY_ONLY` | a start or end was sent to a delivery-only host; start the chat by hand |
