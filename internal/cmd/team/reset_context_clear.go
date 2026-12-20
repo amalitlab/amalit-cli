@@ -124,7 +124,9 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		}
 		return finish(resetTimeout, "")
 	}
-	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor, NeedTurn: true}, d.clock)
+	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
+	// turn for a slash command is unobserved, and the trigger below (an ordinary prompt) is the line seen to start one.
+	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor}, d.clock)
 	if first.Outcome != orca.TypeSent {
 		return stop(first, resetClearNotStarted)
 	}
@@ -184,6 +186,11 @@ func runClearHelper(ctx context.Context, f *cmdutil.Factory) error {
 	if !ok || req.Version != 1 || req.Handle == "" || req.Worktree == "" {
 		return exitcode.Newf(exitcode.Usage, "no clear is pending for this worktree")
 	}
+	if b, _, berr := readBindingFile(ctx); berr != nil || b == nil || b.SessionID != req.SessionID {
+		// A request of another session (or one no binding can vouch for) is never acted on, and is dropped.
+		_ = removeClearRequest(loc)
+		return exitcode.Newf(exitcode.Usage, "the pending clear belongs to another session")
+	}
 	runClearHelperWith(ctx, clearHelperDepsFor(f, loc), req)
 	return nil
 }
@@ -236,6 +243,10 @@ func readResetStatus(loc bindingLoc) (resetStatus, error) {
 	if req, ok, err := readClearRequest(loc); err != nil {
 		return resetStatus{}, err
 	} else if ok {
+		if !req.StartedAt.IsZero() && time.Since(req.StartedAt) > clearHelperDeadline+time.Minute {
+			// The helper never outlives its deadline: a request this old belongs to one that died unrecorded.
+			return resetStatus{Version: req.Version, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: req.StartedAt.Add(clearHelperDeadline), Outcome: resetTimeout}, nil
+		}
 		return resetStatus{Version: req.Version, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, Outcome: resetPending}, nil
 	}
 	raw, err := os.ReadFile(filepath.Join(loc.dir, resetStatusFile)) // #nosec G304 -- beside the binding
@@ -281,7 +292,16 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 	b, _, berr := readBindingFile(ctx)
 	worktree, werr := clearWorktree(ctx)
 	if err != nil || berr != nil || b == nil || b.SessionID == "" || werr != nil || d.Node == nil {
+		if err == nil && d.Node != nil {
+			// --status must not keep answering for the previous reset.
+			_ = writeResetStatus(loc, resetStatus{Version: 1, Checkpoint: *d.Node, StartedAt: o.now().UTC(), FinishedAt: o.now().UTC(), Outcome: resetHelperNotStarted})
+		}
 		fail("the clear helper could not be started (no readable binding or worktree)")
+		return
+	}
+	if prev, ok, _ := readClearRequest(loc); ok && time.Since(prev.StartedAt) < clearHelperDeadline {
+		// One helper per worktree: a second would type a second clear into the same terminal.
+		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started. End your turn.")
 		return
 	}
 	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}

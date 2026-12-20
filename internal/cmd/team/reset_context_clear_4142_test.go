@@ -79,8 +79,8 @@ func TestClearHelperClearsThenTriggersAndRecordsCleared4142(t *testing.T) {
 	if second.Incarnation != "inc-1" {
 		t.Errorf("the trigger goes only to the process the clear went to: %q", second.Incarnation)
 	}
-	if !first.NeedTurn || !second.NeedTurn {
-		t.Errorf("each line must be seen to start a turn: %v %v", first.NeedTurn, second.NeedTurn)
+	if first.NeedTurn || !second.NeedTurn {
+		t.Errorf("the clear needs Orca's acceptance only (a slash command's turn is unobserved); the trigger must be seen to start a turn: %v %v", first.NeedTurn, second.NeedTurn)
 	}
 }
 
@@ -176,5 +176,12 @@ func TestResetStatusRecordIsPrivateVersionedAndRoundTrips4142(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(loc.dir, resetRequestFile)); !os.IsNotExist(err) {
 		t.Errorf("the request is gone once the record is written: %v", err)
+	}
+}
+
+// The helper gives up after 15 minutes; the record's bound and --status's "pending" both rest on it.
+func TestClearHelperDeadlineIsFifteenMinutes4142(t *testing.T) {
+	if clearHelperDeadline != 15*time.Minute {
+		t.Fatalf("the documented bound is 15 minutes, got %v", clearHelperDeadline)
 	}
 }

@@ -159,7 +159,7 @@ outcome is not in this receipt. The agent's pid is proven and pinned, and
 SIGTERM goes to it right after this receipt is written. A receipt that
 cannot be written signals nothing. A signal that still fails says so on
 stderr ("exit it now").
-"clear-pending" is NOT success either: the checkpoint and claim are written, no stamp is,
+"clear-pending" is NOT success either, and READ STDERR before you end your turn: a helper that could not start says so there ("type /clear yourself"), while this receipt still says clear-pending. The checkpoint and claim are written, no stamp is,
 nothing is ended, and a detached helper clears this conversation after this
 receipt (above). The helper's outcome is the record
 hadron-team-reset-status.json beside the session binding (mode 0600; version 1;
@@ -221,7 +221,8 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			return err
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			defer func() { noTerminalCheck = false }() // the override is for this run only, never a reused instance's next
+			defer func() { noTerminalCheck = false }()                // the override is for this run only, never a reused instance's next
+			defer func() { clearHelper, showStatus = false, false }() // likewise for the two modes: one run, one mode
 			if clearHelper {
 				return runClearHelper(cmd.Context(), f)
 			}

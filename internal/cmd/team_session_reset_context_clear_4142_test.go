@@ -5,6 +5,7 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -262,7 +263,7 @@ func TestResetContextClearHelperRunsEndToEndAgainstAFakeOrca4142(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	req := `{"version":1,"sessionId":"sess1","workerId":"wkr1","checkpoint":"hrn:node:acme.com:iris:checkpoints:2026-12-20-090958","handle":"term_c","worktree":` + strconv.Quote(worktree) + `,"startedAt":"2026-12-20T09:09:58Z"}`
+	req := `{"version":1,"sessionId":"s-new","workerId":"wkr1","checkpoint":"hrn:node:acme.com:iris:checkpoints:2026-12-20-090958","handle":"term_c","worktree":` + strconv.Quote(worktree) + `,"startedAt":"2026-12-20T09:09:58Z"}`
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-reset-request.json"), []byte(req), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +287,7 @@ func TestResetContextClearHelperRunsEndToEndAgainstAFakeOrca4142(t *testing.T) {
 		t.Fatalf("/clear, then the trigger: %q", sends)
 	}
 	rec, err := os.ReadFile(filepath.Join(dir, "hadron-team-reset-status.json"))
-	if err != nil || !strings.Contains(string(rec), `"outcome":"cleared"`) || !strings.Contains(string(rec), `"sessionId":"sess1"`) {
+	if err != nil || !strings.Contains(string(rec), `"outcome":"cleared"`) || !strings.Contains(string(rec), `"sessionId":"s-new"`) {
 		t.Fatalf("the record: %v %s", err, rec)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "hadron-team-reset-request.json")); !os.IsNotExist(err) {
@@ -294,5 +295,123 @@ func TestResetContextClearHelperRunsEndToEndAgainstAFakeOrca4142(t *testing.T) {
 	}
 	if info, _ := os.Stat(filepath.Join(dir, "hadron-team-reset-status.json")); info == nil || info.Mode().Perm() != 0o600 {
 		t.Errorf("the record is 0600: %v", info)
+	}
+}
+
+// A request left by a helper that died unrecorded must not read "pending" forever: the helper never outlives 15
+// minutes, so an older request reads timeout.
+func TestResetContextStatusReadsAnOldRequestAsTimeout4142(t *testing.T) {
+	bindWorktree(t)
+	url, _ := shedServer(t, nil)
+	dir := os.Getenv(team.GitDirEnv)
+	old := time.Now().Add(-40 * time.Minute).UTC().Format(time.RFC3339)
+	if err := os.WriteFile(filepath.Join(dir, "hadron-team-reset-request.json"), []byte(`{"version":1,"sessionId":"s","checkpoint":"c","startedAt":"`+old+`"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "reset-context", "--status", "--json", "--server", url})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"outcome": "timeout"`) && !strings.Contains(out.String(), `"outcome":"timeout"`) {
+		t.Fatalf("a 40-minute-old request is a timeout, not pending: %s", out.String())
+	}
+}
+
+// One helper per worktree, and a request of another session is never acted on.
+func TestResetContextClearPathStartsOneHelperPerWorktree4142(t *testing.T) {
+	handStarted4142(t)
+	url, _ := shedServer(t, nil)
+	spy := &clearStart4142{}
+	if _, _, err := clearRun(t, url, spy, "--json"); err != nil {
+		t.Fatal(err)
+	}
+	_, errText, err := clearRun(t, url, spy, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spy.calls != 1 || !strings.Contains(errText, "already pending") {
+		t.Fatalf("a second reset in the window starts no second helper: calls=%d stderr=%q", spy.calls, errText)
+	}
+}
+
+func TestResetContextClearHelperIgnoresARequestOfAnotherSession4142(t *testing.T) {
+	bindWorktree(t)
+	dir := os.Getenv(team.GitDirEnv)
+	req := `{"version":1,"sessionId":"some-other-session","workerId":"w","checkpoint":"c","handle":"term_c","worktree":"/w","startedAt":"` + time.Now().UTC().Format(time.RFC3339) + `"}`
+	if err := os.WriteFile(filepath.Join(dir, "hadron-team-reset-request.json"), []byte(req), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "orca"), []byte("#!/bin/sh\necho \"$@\" >> "+filepath.Join(bin, "log")+"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "reset-context", "--clear-helper"})
+	if err := root.Execute(); err == nil {
+		t.Errorf("a foreign request is refused")
+	}
+	if _, err := os.Stat(filepath.Join(bin, "log")); err == nil {
+		t.Errorf("orca was called for a request of another session")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "hadron-team-reset-request.json")); !os.IsNotExist(err) {
+		t.Errorf("the foreign request is dropped: %v", err)
+	}
+}
+
+// A receipt that cannot be written starts no helper: the agent was never told to end its turn, so a /clear typed
+// into it would land mid-turn.
+func TestResetContextClearPathStartsNoHelperWhenTheReceiptCannotBeWritten4142(t *testing.T) {
+	handStarted4142(t)
+	url, _ := shedServer(t, nil)
+	calls := 0
+	t.Cleanup(team.SetClearHelperStarterForTest(func(string, string) error { calls++; return nil }))
+	f, _ := testFactory(t)
+	f.IOStreams.Out = failingWriter3299{}
+	var errOut strings.Builder
+	f.IOStreams.ErrOut = &errOut
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "reset-context", "--server", url, "--json"})
+	_ = root.Execute()
+	if calls != 0 || !strings.Contains(errOut.String(), "receipt could not be written") {
+		t.Fatalf("no helper for an unwritten receipt: calls %d stderr %q", calls, errOut.String())
+	}
+}
+
+// A helper that cannot start leaves a record --status reports, not the previous reset's.
+func TestResetContextClearHelperThatCannotStartLeavesARecord4142(t *testing.T) {
+	handStarted4142(t)
+	url, _ := shedServer(t, nil)
+	spy := &clearStart4142{err: errors.New("no exec")}
+	if _, _, err := clearRun(t, url, spy, "--json"); err != nil {
+		t.Fatal(err)
+	}
+	rec, err := os.ReadFile(filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-reset-status.json"))
+	if err != nil || !strings.Contains(string(rec), `"outcome":"helper_not_started"`) {
+		t.Fatalf("the record says the helper was not started: %v %s", err, rec)
+	}
+	if _, err := os.Stat(filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-reset-request.json")); !os.IsNotExist(err) {
+		t.Errorf("a helper that never started leaves no request behind: %v", err)
+	}
+}
+
+// --status and --clear-helper are modes of ONE run: a reused command instance's next run is not in them.
+func TestResetContextModeFlagsDoNotOutliveTheirRun4142(t *testing.T) {
+	bindWorktree(t)
+	url, _ := shedServer(t, nil)
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "reset-context", "--status", "--server", url})
+	if err := root.Execute(); err != nil || !strings.Contains(out.String(), "last clear-based reset") {
+		t.Fatalf("--status: %v %q", err, out.String())
+	}
+	out.Reset()
+	root.SetArgs([]string{"team", "session", "reset-context", "--print-prompt", "--server", url})
+	_ = root.Execute()
+	if strings.Contains(out.String(), "last clear-based reset") {
+		t.Fatalf("the second run is not a --status run: %q", out.String())
 	}
 }

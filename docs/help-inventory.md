@@ -637,7 +637,7 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | 214f5e8201c0 |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 28828ab6f750 |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 55eeb15c40a0 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | e6d06436503b |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 0636b7dd1d6d |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | 3258db13ce46 |  | unread |  |

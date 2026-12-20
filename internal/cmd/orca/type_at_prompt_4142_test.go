@@ -246,3 +246,41 @@ func TestTypeRefusesWhenAnotherAgentTerminalSharesTheWorktree4142(t *testing.T) 
 		t.Fatalf("a shell next to the agent does not block the clear: %+v", got)
 	}
 }
+
+// The second look is the guard against text typed into the box between the two reads: ready once is not enough.
+func TestTypeReadsTheBoxAgainBeforeTypingAndWaitsIfItFilled4142(t *testing.T) {
+	// idle and empty, then (second look) a draft appeared, then busy, then idle and empty twice.
+	s := &scriptOrca{screens: [][]string{idleScreen, draftScreen, busyScreen, idleScreen, idleScreen}, listFn: oneTerm("/w/claude")}
+	c, _ := stepClock(10 * time.Minute)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), c)
+	if got.Outcome != TypeSent {
+		t.Fatalf("it types once the box is empty on two reads in a row: %+v", got)
+	}
+	if s.reads < 5 {
+		t.Fatalf("nothing is typed while the second look shows a draft; sent after only %d reads", s.reads)
+	}
+	if n := len(s.sends()); n != 1 {
+		t.Fatalf("one send, got %d", n)
+	}
+	// A second look that is only busy waits too, and with no empty read before the deadline nothing is typed.
+	s = &scriptOrca{screens: [][]string{idleScreen, busyScreen, busyScreen, busyScreen}, listFn: oneTerm("/w/claude")}
+	c, _ = stepClock(time.Minute)
+	if got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), c); got.Outcome == TypeSent || len(s.sends()) != 0 {
+		t.Fatalf("a busy second look types nothing: %+v sends=%q", got, s.sends())
+	}
+}
+
+func TestTypeTypesNothingWhenTheSecondLookShowsAnotherFamily4142(t *testing.T) {
+	// The first look is an idle Claude Code; the second, an idle Codex: not the agent the first look decided on.
+	s := &scriptOrca{screens: [][]string{idleScreen, codexScreen, idleScreen, codexScreen, idleScreen, codexScreen}, listFn: func(call int) []map[string]any {
+		if call%2 == 1 { // every first look is Claude Code, every second look Codex: the two never agree
+			return []map[string]any{term("term_c", "/w/claude", "claude")}
+		}
+		return []map[string]any{term("term_c", "/w/claude", "codex")}
+	}}
+	c, _ := stepClock(time.Minute)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), c)
+	if got.Outcome == TypeSent || len(s.sends()) != 0 {
+		t.Fatalf("a different agent on the second look types nothing: %+v sends=%q", got, s.sends())
+	}
+}
