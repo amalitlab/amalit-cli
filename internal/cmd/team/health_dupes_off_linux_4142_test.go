@@ -10,10 +10,8 @@ import (
 // hadron-cli#4142: the duplicate sweep reads /proc, which only Linux has. Off Linux it used to find no agents,
 // say nothing, and still close bare-shell tabs. It now reports one skip and touches nothing.
 func TestHealthDupesSkipsOffLinuxAndClosesNoTab4142(t *testing.T) {
-	old := dupesGOOS
+	w := health2027Setup(t) // poses as Linux; this test then poses as macOS (its cleanup restores the real OS)
 	dupesGOOS = "darwin"
-	t.Cleanup(func() { dupesGOOS = old })
-	w := health2027Setup(t)
 	w.setTerminals(t, []health2027Term{
 		{Handle: "term_agent", Tab: "tab-agent", Screen: []string{"✻ Compiling…", "  go build ./..."}},
 		{Handle: "term_bare", Tab: "tab-bare", Screen: []string{"orca@orca1:~$"}},
