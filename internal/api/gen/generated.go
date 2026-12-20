@@ -1897,6 +1897,10 @@ type AddMemoryToAgentResponse struct {
 	// of the Agent's org admits a cross-tenant link up to its level (READER read, CONTRIBUTOR read-write).
 	// The caller must hold that capability. Activation and license add no check beyond the memory read gate.
 	//
+	// #3951 (hrn:node:hadronmemory.com:specs:cor:dmo:050:09): retrieval sets or clears the item's retrieval mark under the
+	// same gate as the attach (which already requires read access to the memory). Omitted: false on a new item, unchanged on
+	// an existing one.
+	//
 	// Accepts the entity's ID or URN.
 	AddMemoryToAgent *AddMemoryToAgentAddMemoryToAgent `json:"addMemoryToAgent"`
 }
@@ -2056,8 +2060,9 @@ type AddOrgMemberResponse struct {
 	// are both on, adding a member with role OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	AddOrgMember *AddOrgMemberAddOrgMember `json:"addOrgMember"`
 }
@@ -31382,11 +31387,11 @@ type AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse stru
 	HostId string `json:"hostId"`
 	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by a host key (an App key that holds or held host:operate; any other key records nothing, and a failed write is logged and the call's answer stands), recorded by its outcome: an answered call leaves an mcp row (refusedCode null) only when no door of its own committed a row for it, admitted or refused; a refused call (including one the SDK refused for invalid arguments or an unknown tool) leaves an mcp row with its refusedCode unless a door committed a refusal for it, so a call whose door recorded an admitted use before the tool refused leaves two rows, the door's and the mcp refusal; an mcp row's count is always null.
 	Action string `json:"action"`
-	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed).
+	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed). #6234 (hrn:node:hadronmemory.com:specs:cor:agt:070:07, QEH A): a GraphQL request with several root fields is one use, and its count is the sum of the counts its fields recorded (3 tasks and 4 grants: 7), null only when none recorded a count.
 	Count *int `json:"count"`
-	// The operation a report was about.
+	// The operation a report was about. #6234: for a GraphQL request with several root fields, the first of operationIds.
 	OperationId *string `json:"operationId"`
-	// #1881 — the refusal code when the server refused this use (e.g. APP_KEY_SCOPE_REQUIRED); null for a use that succeeded. A refused use is recorded too (hrn:node:hadronmemory.com:specs:cor:agt:070:07: every use).
+	// #1881 — the refusal code when the server refused this use (e.g. APP_KEY_SCOPE_REQUIRED); null for a use that succeeded. A refused use is recorded too (hrn:node:hadronmemory.com:specs:cor:agt:070:07: every use). #6234 (QEI A): when one root field of a request is refused and others are answered, the request's one use carries the first refusal code in root-field order.
 	RefusedCode *string `json:"refusedCode"`
 	UsedAt      string  `json:"usedAt"`
 }
@@ -57475,8 +57480,10 @@ type CreateUserApiKeyResponse struct {
 	// are both on, the mint is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
+	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session never reaches this answer here: this door
+	// refuses it FORBIDDEN first, whether or not passkey confirmation is on. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	CreateUserApiKey *CreateUserApiKeyCreateUserApiKeyUserApiKeyCreateResult `json:"createUserApiKey"`
 }
@@ -57639,8 +57646,9 @@ type CreateUserInvitationResponse struct {
 	// are both on, an invitation with memberRole OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	CreateUserInvitation *CreateUserInvitationCreateUserInvitation `json:"createUserInvitation"`
 }
@@ -58795,8 +58803,9 @@ type DeleteUserResponse struct {
 	// are both on, the deletion is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	// The sole-owner block is judged again when the page completes.
 	DeleteUser bool `json:"deleteUser"`
@@ -94293,7 +94302,13 @@ type PublishAgentImportResponse struct {
 	// Authorization: ADMIN/OWNER of the parent Agent's owning org. The
 	// parent's owning org MUST hold an active AgentOrgGrant for the
 	// imported Agent — bundling requires the same kind of license that
-	// installation does.
+	// installation does. For an Agent of the parent's own org with no grant
+	// yet, publishing provisions that grant (#6970,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:07); an inactive grant
+	// (revoked, expired or never activated) is never reactivated and
+	// refuses. Another org's Agent needs an active subscription. Every
+	// licence refusal is MissingGrantError, and only a PUBLIC Agent of
+	// another org with no grant is answered with "Subscribe to it first".
 	//
 	// Accepts the entity's ID or URN for both Agent ids.
 	PublishAgentImport *PublishAgentImportPublishAgentImport `json:"publishAgentImport"`
@@ -107891,7 +107906,17 @@ type RunChatTurnOptionsResponse struct {
 	// After the user message is written, a failure is returned, not thrown: state FAILED (the provider refused, or the reply
 	// could not be applied; errorCode says which) or UNKNOWN (the call timed out: it may have been answered and is never
 	// re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
-	// Retrieval from knowledge memories is not run yet (#3951).
+	//
+	// #3951, retrieval (hrn:node:hadronmemory.com:specs:cor:cht:020:01, "Retrieval from memories"): before the user message
+	// is written the turn runs ONE node search (hrn:node:hadronmemory.com:specs:cor:api:090), in hybrid mode, over the chat's
+	// home memory (always) and the memories the chat's Agent marks for retrieval on its memory items (AgentMemoryItem.retrieval),
+	// each searched once, as the caller. A memory the caller cannot read gives nothing, exactly as a missing one. Nodes below
+	// this chat's own root are never hits; the root itself and other chats are. The query is retrievalQuery, else the first
+	// 512 characters of userMessage; an empty query runs no search, so a welcome (no userMessage) searches only with a
+	// retrievalQuery, and its hits go with the welcome's opening input to the model. At most 8 hits, 2,000 characters of
+	// text each and 8,000 in all, cut in rank order and never refused. The hits go to the model framed as untrusted data, each with its node URN
+	// and title, as a text part of the current user message of their own (never the system prompt, never stored).
+	// retrievalQuery: optional, at most 512 characters (BAD_USER_INPUT, before anything is written).
 	RunChatTurn *RunChatTurnOptionsRunChatTurnChatTurnResult `json:"runChatTurn"`
 }
 
@@ -108063,7 +108088,17 @@ type RunChatTurnResponse struct {
 	// After the user message is written, a failure is returned, not thrown: state FAILED (the provider refused, or the reply
 	// could not be applied; errorCode says which) or UNKNOWN (the call timed out: it may have been answered and is never
 	// re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
-	// Retrieval from knowledge memories is not run yet (#3951).
+	//
+	// #3951, retrieval (hrn:node:hadronmemory.com:specs:cor:cht:020:01, "Retrieval from memories"): before the user message
+	// is written the turn runs ONE node search (hrn:node:hadronmemory.com:specs:cor:api:090), in hybrid mode, over the chat's
+	// home memory (always) and the memories the chat's Agent marks for retrieval on its memory items (AgentMemoryItem.retrieval),
+	// each searched once, as the caller. A memory the caller cannot read gives nothing, exactly as a missing one. Nodes below
+	// this chat's own root are never hits; the root itself and other chats are. The query is retrievalQuery, else the first
+	// 512 characters of userMessage; an empty query runs no search, so a welcome (no userMessage) searches only with a
+	// retrievalQuery, and its hits go with the welcome's opening input to the model. At most 8 hits, 2,000 characters of
+	// text each and 8,000 in all, cut in rank order and never refused. The hits go to the model framed as untrusted data, each with its node URN
+	// and title, as a text part of the current user message of their own (never the system prompt, never stored).
+	// retrievalQuery: optional, at most 512 characters (BAD_USER_INPUT, before anything is written).
 	RunChatTurn *RunChatTurnRunChatTurnChatTurnResult `json:"runChatTurn"`
 }
 
@@ -133634,7 +133669,7 @@ func (v *TeamSessionRestartRestartWorkerSessionRestartWorkerSessionResult) GetTa
 // TeamSessionsPageFilteredResponse is returned by TeamSessionsPageFiltered on success.
 type TeamSessionsPageFilteredResponse struct {
 	// #2212 - `sessions` as a page: the same session scope and filters (a blank or unresolvable workerRef is
-	// an empty page), newest first with an id tiebreak, with the real total. Sizes as `tickersPage`.
+	// an empty page), newest first with an id tiebreak unless sort says otherwise, with the real total. Sizes as `tickersPage`.
 	SessionsPage *TeamSessionsPageFilteredSessionsPageSessionPage `json:"sessionsPage"`
 }
 
@@ -133872,7 +133907,7 @@ func (v *TeamSessionsPageFilteredSessionsPageSessionPageItemsSession) __premarsh
 // TeamSessionsPageResponse is returned by TeamSessionsPage on success.
 type TeamSessionsPageResponse struct {
 	// #2212 - `sessions` as a page: the same session scope and filters (a blank or unresolvable workerRef is
-	// an empty page), newest first with an id tiebreak, with the real total. Sizes as `tickersPage`.
+	// an empty page), newest first with an id tiebreak unless sort says otherwise, with the real total. Sizes as `tickersPage`.
 	SessionsPage *TeamSessionsPageSessionsPageSessionPage `json:"sessionsPage"`
 }
 
@@ -140722,6 +140757,9 @@ func (v *UnsubscribeTickerUnsubscribeWorkerSubscribeResultSubscriptionTickerSubs
 type UpdateAgentMemoryRoleResponse struct {
 	// Update an Agent's role on an attached Memory. #3253 (hrn:node:hadronmemory.com:specs:cor:dmo:050:09):
 	// the same subscription, caller-capability, class and PUBLIC-Agent gates apply as on addMemoryToAgent.
+	// #3951: retrieval sets or clears the item's retrieval mark under the same gate; omitted leaves it unchanged.
+	// role omitted keeps the item's role and judges the caller at read, the level the mark needs (hrn:node:hadronmemory.com:specs:cor:dmo:050:09);
+	// at least one of role and retrieval is required (BAD_USER_INPUT, after the gate).
 	//
 	// Accepts the entity's ID or URN.
 	UpdateAgentMemoryRole *UpdateAgentMemoryRoleUpdateAgentMemoryRoleAgent `json:"updateAgentMemoryRole"`
@@ -147623,8 +147661,9 @@ type UpdateOrgMemberResponse struct {
 	// are both on, making a member who is not an owner an OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	UpdateOrgMember *UpdateOrgMemberUpdateOrgMember `json:"updateOrgMember"`
 }
@@ -151274,7 +151313,7 @@ func (v *UsageEventInput) GetType() string { return v.Type }
 // UsageEventsPageByAppKeyResponse is returned by UsageEventsPageByAppKey on success.
 type UsageEventsPageByAppKeyResponse struct {
 	// #2212 - `usageEvents` as a page: the same principal gate, the same loc/nodeRef rules and the same two scopes
-	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak, with the windowed total.
+	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak unless sort says otherwise, with the windowed total.
 	// since is inclusive and until is exclusive: since <= createdAt < until.
 	// Bounds must be ISO date-times with Z or an explicit offset.
 	// Either bound may be omitted; invalid bounds or since >= until are BAD_USER_INPUT.
@@ -151398,7 +151437,7 @@ func (v *UsageEventsPageByAppKeyUsageEventsPageUsageEventPageItemsUsageEvent) Ge
 // UsageEventsPageResponse is returned by UsageEventsPage on success.
 type UsageEventsPageResponse struct {
 	// #2212 - `usageEvents` as a page: the same principal gate, the same loc/nodeRef rules and the same two scopes
-	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak, with the windowed total.
+	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak unless sort says otherwise, with the windowed total.
 	// since is inclusive and until is exclusive: since <= createdAt < until.
 	// Bounds must be ISO date-times with Z or an explicit offset.
 	// Either bound may be omitted; invalid bounds or since >= until are BAD_USER_INPUT.
