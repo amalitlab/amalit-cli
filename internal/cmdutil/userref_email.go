@@ -3,7 +3,7 @@ package cmdutil
 import (
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // RefuseEmailUserRef refuses an email for a --user that is passed to the server
