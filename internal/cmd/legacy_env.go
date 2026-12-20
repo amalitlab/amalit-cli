@@ -4,6 +4,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -29,6 +32,15 @@ var legacyEnvSuffixes = []string{
 	"ALLOW_FOREIGN_BINDING",
 	"HOST_KEY",
 }
+
+// legacyEnvExcluded are the old variables that are deliberately not guarded,
+// each with the reason; the contract (agentic-usage.md) names them too, and a
+// test fails when the two lists drift (#4143).
+//
+//	HADRON_PATH: not read by this CLI. It was the variable in the commands
+//	`upgrade` prints (now AMALIT_PATH), set by the person who runs them, and the
+//	printed commands fail loudly when it is unset.
+var legacyEnvExcluded = []string{"PATH"}
 
 // legacyEnvRefusal refuses to run while a HADRON_<suffix> above is set to a
 // value and its AMALIT_<suffix> has none, naming the variables and never their
@@ -85,27 +97,42 @@ func argsWantJSON(args []string) bool {
 
 // readsSettings reports whether the invocation reads the person's settings, so
 // that the old-variable refusal and the first-run copy apply to it. Help, the
-// version, the contract and shell completion do not read them. The command is
-// the first argument that is not a flag; a flag's value in that place reads as a
-// command, which fails safe: the checks run.
-func readsSettings(args []string) bool {
-	for _, a := range args {
-		switch a {
-		case "--":
+// version, the contract and shell completion do not read them.
+//
+// The command is the first argument that is neither a flag nor a flag's value.
+// A flag of the root that takes a value (--server, --app, --unlock) is skipped
+// together with that value, so `--server version memory ls` is `memory ls` and
+// reads settings, and `--app -h memory ls` is not a request for help. A flag
+// not known to the root is read as taking no value (#4143).
+func readsSettings(root *cobra.Command, args []string) bool {
+	command := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--":
 			return true
-		case "--help", "-h", "--version":
+		case a == "--help" || a == "-h" || a == "--version":
 			return false
+		case strings.HasPrefix(a, "--"):
+			if name, _, joined := strings.Cut(a[2:], "="); !joined && flagTakesValue(root.PersistentFlags().Lookup(name)) {
+				i++ // its value, whatever it spells
+			}
+		case strings.HasPrefix(a, "-") && len(a) > 1:
+			if len(a) == 2 && flagTakesValue(root.PersistentFlags().ShorthandLookup(a[1:])) {
+				i++
+			}
+		case !command:
+			switch a {
+			case "version", "help", "completion", "agentic-usage", "__complete", "__completeNoDesc":
+				return false
+			}
+			command = true
 		}
 	}
-	for _, a := range args {
-		if strings.HasPrefix(a, "-") {
-			continue
-		}
-		switch a {
-		case "version", "help", "completion", "agentic-usage", "__complete", "__completeNoDesc":
-			return false
-		}
-		return true
-	}
-	return false
+	return command
+}
+
+// flagTakesValue reports whether f is a flag that reads the argument after it.
+func flagTakesValue(f *pflag.Flag) bool {
+	return f != nil && f.NoOptDefVal == "" && f.Value.Type() != "bool"
 }

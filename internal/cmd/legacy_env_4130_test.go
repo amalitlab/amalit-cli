@@ -3,12 +3,17 @@ package cmd
 import (
 	"encoding/json"
 	"errors"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -114,6 +119,17 @@ func TestLegacyEnvRefusalFromTheBinary4130(t *testing.T) {
 	if code != exitcode.Usage || json.Unmarshal([]byte(strings.TrimSpace(raw)), &doc) != nil || !strings.Contains(doc.Error.Message, "AMALIT_TOKEN") {
 		t.Fatalf("exit %d, want the --json error shape: stdout %q stderr %q", code, stdout, stderr)
 	}
+	// #4143 item 3: a flag's value is not the command, so a value that spells
+	// one cannot skip the refusal.
+	for _, args := range [][]string{
+		{"--server", "version", "config", "list"},
+		{"--app", "-h", "config", "list"},
+		{"--server=version", "config", "list"},
+	} {
+		if _, stderr, code := run(args...); code != exitcode.Usage || !strings.HasPrefix(stderr, "amalit: HADRON_TOKEN is set") {
+			t.Errorf("%v: exit %d, stderr %q; want the refusal", args, code, stderr)
+		}
+	}
 	// A command that reads no settings still runs, so the person can read what to rename.
 	if stdout, stderr, code = run("version", "--json"); code != 0 || !json.Valid([]byte(stdout)) || stderr != "" {
 		t.Fatalf("version with HADRON_TOKEN set: exit %d, stdout %q, stderr %q", code, stdout, stderr)
@@ -137,14 +153,60 @@ func TestReadsSettings4130(t *testing.T) {
 		"--server x memory ls": true,
 		"upgrade":              true,
 		"node get -- --help":   true,
-		"--server x version":   true, // a flag value reads as the command: fail safe
+		"--server x version":   false, // a flag value is skipped, so the command is version
+		// #4143 item 3: a flag's value is never the command.
+		"--server version memory ls": true,
+		"--app -h memory ls":         true,
+		"--app --help memory ls":     true,
+		"--server=version memory ls": true,
+		"--unlock x memory ls":       true,
+		"--server x --json version":  false,
+		"--json version memory ls":   false,
+		"--server x -h":              false,
+		"--app a completion bash":    false,
 	} {
 		var a []string
 		if args != "" {
 			a = strings.Fields(args)
 		}
-		if got := readsSettings(a); got != want {
+		if got := readsSettings(NewRootCmd(cmdutil.NewFactory()), a); got != want {
 			t.Errorf("readsSettings(%q) = %v, want %v", args, got, want)
 		}
+	}
+}
+
+// #4143 item 8 (blind F4): the contract names every old variable the CLI
+// refuses, and each one it deliberately does not, and they match
+// legacyEnvSuffixes and legacyEnvExcluded. Adding a name to one list without
+// the other fails here.
+func TestLegacyEnvContractMatchesTheGuardList4143(t *testing.T) {
+	doc := agentic.Doc()
+	start := strings.Index(doc, "**Renamed from `hadron` in v2.0.0")
+	end := strings.Index(doc, "Variables the host poller sets")
+	if start < 0 || end < start {
+		t.Fatal("the rename paragraph of agentic-usage.md moved; update this test with it")
+	}
+	para := strings.Join(strings.Fields(doc[start:end]), " ") // line breaks do not matter
+	guardedPart, excludedPart, ok := strings.Cut(para, "deliberately not guarded")
+	if !ok {
+		t.Fatal(`agentic-usage.md does not say which old variables are "deliberately not guarded"`)
+	}
+	names := func(s string) []string {
+		var out []string
+		for _, m := range regexp.MustCompile("`HADRON_([A-Z_]+)`").FindAllStringSubmatch(s, -1) {
+			out = append(out, m[1])
+		}
+		sort.Strings(out)
+		return out
+	}
+	// The sentence names its subject before the phrase: HADRON_PATH.
+	excludedNames := names(guardedPart[strings.LastIndex(guardedPart, ". ")+1:] + excludedPart[:strings.Index(excludedPart, ".")])
+	guarded := names(guardedPart[:strings.LastIndex(guardedPart, ". ")])
+	sortedCopy := func(in []string) []string { out := append([]string(nil), in...); sort.Strings(out); return out }
+	if want := sortedCopy(legacyEnvSuffixes); !reflect.DeepEqual(guarded, want) {
+		t.Errorf("the contract guards %v; legacyEnvSuffixes is %v", guarded, want)
+	}
+	if want := sortedCopy(legacyEnvExcluded); !reflect.DeepEqual(excludedNames, want) {
+		t.Errorf("the contract excludes %v; legacyEnvExcluded is %v", excludedNames, want)
 	}
 }
