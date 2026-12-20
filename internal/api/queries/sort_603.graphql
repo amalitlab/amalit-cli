@@ -9,6 +9,7 @@
 # AgentTaskListProject's filters, with `sort`, without `after`/`nextCursor`. projectRef is optional.
 # A key without a direction omits `direction` (the server's asc), never sends null.
 # @genqlient(for: "AgentTaskSortInput.direction", omitempty: true)
+# @genqlient(for: "AgentTaskReferenceFilter.kind", omitempty: true)
 query AgentTaskListSorted(
   $appRef: ID!
   # @genqlient(omitempty: true)
