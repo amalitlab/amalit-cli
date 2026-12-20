@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -39,6 +40,9 @@ func TestWithLockGivesUpAfterTheWaitAndNamesTheLock4158(t *testing.T) {
 	}
 	if err == nil || !strings.Contains(err.Error(), path) {
 		t.Fatalf("error %v does not name the lock %s", err, path)
+	}
+	if !errors.Is(err, ErrLockTimeout) {
+		t.Fatalf("error %v does not wrap ErrLockTimeout", err)
 	}
 	if code := exitcode.FromError(err); code != exitcode.Conflict {
 		t.Fatalf("error %v is exit %d, want %d", err, code, exitcode.Conflict)

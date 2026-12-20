@@ -180,7 +180,7 @@ self-hosted backend.
 | 2    | usage error (bad flags/arguments, missing --yes) |
 | 3    | authentication required or rejected |
 | 4    | not found (or not visible to this principal) |
-| 5    | conflict (e.g. duplicate install, a loc already taken); task create --match: task created, match failed, receipt printed — do not recreate; also the config lock held by another amalit process for over 30 s (cli#4158: any command that stores or reads a credential or setting; its function did not run, the message names the lock file, nothing was written — retry once the holder finishes) |
+| 5    | conflict (e.g. duplicate install, a loc already taken); task create --match: task created, match failed, receipt printed — do not recreate; also the config lock held by another amalit process for over 30 s (cli#4158: any command that stores or reads a credential or setting; the locked step did not run and the message names the lock file; a command that had already acted on the server (a login, an impersonation start) may have done so before the local store timed out, so check with `auth whoami` before repeating it — retry once the holder finishes) |
 | 6    | cancelled / timed out waiting for the user |
 | 7    | unavailable — the request never got an answer (a 5xx whose body is not a GraphQL envelope, a reset, a timeout); also `TEAM_READ_BUSY` (cli#3681): a team read (`team roster`, `team alarms`, `team utilization`, ...) the server answered as busy, retryable: nothing is wrong with the request, run it again later (the CLI never retries by itself) |
 | 8    | forbidden — authenticated, but not permitted |
