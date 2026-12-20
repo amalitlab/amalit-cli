@@ -12,10 +12,11 @@ import (
 // deliberately asserts neither a reason nor a ParseCause: the library does not
 // promise one for a stacked suffix (cor:urn:010:02).
 //
-// The bare-secret federated-suffix case from the issue is not pinned here: the
-// CLI has no secret-ref entry point, and BatchNodeRef/ResolveNodeURN refuse any
-// hrn:secret: ref as the wrong kind, so such a case would pass whatever the
-// library does with the suffix.
+// The bare-secret federated-suffix case from the issue is not pinned here:
+// `secret get|set|update|rm` forward an hrn:secret: ref to the server with no
+// local grammar check (cli#1994), so there is no client-side refusal to pin, and
+// BatchNodeRef/ResolveNodeURN/CanonicalNodeURN refuse any hrn:secret: ref as the
+// wrong kind, so such a case would pass whatever the library does with the suffix.
 func TestNodeRefRefusesStackedHostSuffix4133(t *testing.T) {
 	const control = "acme.com::mm::a" // the same ref without a suffix: accepted
 	if _, err := BatchNodeRef("", control); err != nil {
