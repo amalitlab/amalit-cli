@@ -535,7 +535,11 @@ type hostDeliveryStatus struct {
 		BudgetExhaustedAt *string `json:"budgetExhaustedAt"`
 		Dormant           int     `json:"dormant"`
 		Withheld          int     `json:"withheld"`
-		Workers           []struct {
+		// The run of failed wake reads (cli#4135).
+		WakeFailures     int     `json:"wakeFailures"`
+		WakeFailingSince *string `json:"wakeFailingSince"`
+		WakeReadWarning  bool    `json:"wakeReadWarning"`
+		Workers          []struct {
 			Worker           string  `json:"worker"`
 			WorkerID         string  `json:"workerId"`
 			LastKind         string  `json:"lastKind"`
