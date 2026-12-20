@@ -331,3 +331,38 @@ func TestAgentUpdateSaysNoneSetAfterTheLastClear3709(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 }
+
+// cli#4172: after a limit write whose reply holds limits this CLI cannot show (only keys it does
+// not know, or a value that does not read), the text must not say "none set" over them; it says
+// on stderr that they are not shown. Kills: the empty-state line printed over a stored value.
+func TestUpdateNeverSaysNoneSetOverLimitsItCannotShow4172(t *testing.T) {
+	for _, tg := range targets3709() {
+		for name, reply := range map[string]string{"unknown keys only": `{"futureKey":7}`, "unreadable value": `{"requestMs":5.5}`} {
+			t.Run(tg.name+"/"+name, func(t *testing.T) {
+				argv := append(append([]string{}, tg.argv...), "--chat-limit", "requestMs=42")
+				_, out, stderr, err := runTeamTaskAll1524(t, responses3709(tg, `{"requestMs":900}`, reply), argv...)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if strings.Contains(out, "none set") {
+					t.Fatalf("\"none set\" printed over stored limits:\n%s", out)
+				}
+				if !strings.Contains(stderr, "not shown") {
+					t.Fatalf("no note that the limits are not shown:\n%s", stderr)
+				}
+			})
+		}
+	}
+}
+
+// cli#4172: the default chat home goes after the chat limits when both are given; the help says so.
+func TestAgentUpdateHelpOrdersTheChatLimitsBeforeTheHome4172(t *testing.T) {
+	_, out, err := runTeamTask(t, map[string]string{}, "agent", "update", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(out), " ")
+	if !strings.Contains(flat, "sent first (after the chat limits, when --chat-limit is also given)") {
+		t.Fatalf("help does not give the order of the chat limits and the default chat home")
+	}
+}
