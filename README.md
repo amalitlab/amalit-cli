@@ -53,9 +53,7 @@ variables (now `AMALIT_*`). The first `amalit` command you run copies your
 [docs/how-to/move-from-hadron-to-amalit.md](docs/how-to/move-from-hadron-to-amalit.md).
 
 If you installed `hadron` with Homebrew, remove it and its tap, then install
-`amalit` as above. `brew tap` names the old tap `amalitlab/hadron-cli`, or
-`hadron-memory/hadron-cli` if you tapped before 2026-12-19; untap the one it
-lists.
+`amalit` as above. `brew tap` names the old tap `amalitlab/hadron-cli`.
 
 ```sh
 brew uninstall --cask hadron

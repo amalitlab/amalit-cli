@@ -11,7 +11,3 @@ docs/plans/*|
 # Review evidence: the help inventory's links record where a row was assessed.
 # They resolve through GitHub's redirect.
 docs/help-inventory.md|
-
-# Moving from hadron (README "Moving from `hadron`"): a tap added before the
-# org rename keeps the old org's name, and that is what `brew tap` lists.
-README.md|`hadron-memory/hadron-cli` if you tapped before 2026-12-19
