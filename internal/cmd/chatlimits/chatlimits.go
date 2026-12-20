@@ -189,12 +189,34 @@ func Write(w io.Writer, stored Limits, maxima Limits) error {
 	return nil
 }
 
-// ParseOrNote reads a stored object the server answered with. A reply this CLI cannot read is
-// said on errOut, so "none set" is never printed over a value that exists (cli#3709).
+// Hidden reports whether a stored object holds something Parse cannot show: a value that does
+// not read, or an object with no key this CLI knows. A caller must not print "none set" over it.
+func Hidden(stored json.RawMessage) bool {
+	t := bytes.TrimSpace(stored)
+	if len(t) == 0 || bytes.Equal(t, []byte("null")) {
+		return false
+	}
+	l, err := Parse(t)
+	if err != nil {
+		return true
+	}
+	if len(l) > 0 {
+		return false
+	}
+	var raw map[string]json.RawMessage
+	return json.Unmarshal(t, &raw) != nil || len(raw) > 0
+}
+
+// ParseOrNote reads a stored object the server answered with. A reply this CLI cannot read, or
+// that holds only keys it does not know, is said on errOut; the caller then must not print
+// "none set" (see Hidden), so that line never stands over a value that exists (cli#3709, #4172).
 func ParseOrNote(errOut io.Writer, stored json.RawMessage) Limits {
 	l, err := Parse(stored)
-	if err != nil {
+	switch {
+	case err != nil:
 		fmt.Fprintf(errOut, "note: the chat turn limits in the server's reply could not be read (%v); they are not shown\n", err)
+	case Hidden(stored):
+		fmt.Fprintln(errOut, "note: the server's reply holds chat turn limits this CLI does not know; they are not shown")
 	}
 	return l
 }

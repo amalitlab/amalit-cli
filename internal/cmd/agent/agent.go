@@ -1172,9 +1172,10 @@ Default home for new chats:
   group chat names its host memory when it starts. --clear-default-chat-home
   removes the default; omitted keeps the current one; not both. Whoever manages
   the Agent may set it; the server refuses anyone else. It is a separate request:
-  sent first, so an older server's refusal leaves every other field unchanged, and
-  a refusal of the other fields leaves the home already set. With
-  --may-edit-any-task it goes in that flag's request instead.
+  sent first (after the chat limits, when --chat-limit is also given), so an older
+  server's refusal leaves every other field unchanged, and a refusal of the other
+  fields leaves the home already set. With --may-edit-any-task it goes in that
+  flag's request instead.
 
 --chat-limit KEY=N and --clear-chat-limit KEY (repeatable), or --clear-chat-limits, set
 the lower chat limits this Agent stores. They are a separate request, sent before the
@@ -1273,6 +1274,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			var updated *gen.AgentFields
 			var lifecycleValue *string
 			var chatLimitsOut chatlimits.Limits
+			chatLimitsHidden := false // the reply held limits this CLI cannot show: never print "none set" over them (#4172)
 			var capValue, homeValue json.RawMessage
 			// #3709: the lower chat limits go first, as their own pair of requests (read the
 			// stored object, write it merged), so a value the server refuses leaves everything
@@ -1303,6 +1305,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 				updated = &resp.UpdateAgent.AgentFields
 				if resp.UpdateAgent.ChatTurnLimits != nil {
 					chatLimitsOut = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *resp.UpdateAgent.ChatTurnLimits)
+					chatLimitsHidden = chatlimits.Hidden(*resp.UpdateAgent.ChatTurnLimits)
 				}
 				wrote = true
 			}
@@ -1503,7 +1506,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			}
 			// After the last limit is cleared emitAgent prints nothing and --json omits the key;
 			// say the empty state in text, as `app update` does.
-			if limitsPlan != nil && !f.JSON && len(dto.ChatTurnLimits) == 0 {
+			if limitsPlan != nil && !f.JSON && len(dto.ChatTurnLimits) == 0 && !chatLimitsHidden {
 				return chatlimits.Write(f.IOStreams.Out, dto.ChatTurnLimits, nil)
 			}
 			return nil
