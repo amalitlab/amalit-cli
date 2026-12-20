@@ -15,10 +15,17 @@ func TestTeamHostStatusWarnsOfARunOfFailedWakeReads4135(t *testing.T) {
 	cfg := writeHostConfig(t, deliveryOn)
 	stateDir := filepath.Dir(cfg)
 	first := time.Now().UTC().Add(-10 * time.Minute).Truncate(time.Second)
-	observe := func(read delivery.WakeRead) {
+	// The step code is the poller's own verdict for the step and is separate from the wake read (a wake-only scope
+	// refusal beside good batches makes the step read-failed while the run it leaves alone is still counted), so the
+	// helper takes it: the warning must not depend on it (cli#4160).
+	observe := func(read delivery.WakeRead, step ...string) {
+		code := delivery.StepRead
+		if len(step) > 0 {
+			code = step[0]
+		}
 		book := delivery.NewStatusBook(stateDir)
 		book.ObserveWakes(read)
-		if err := book.Step(time.Now().UTC(), delivery.StepRead); err != nil {
+		if err := book.Step(time.Now().UTC(), code); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -54,6 +61,17 @@ func TestTeamHostStatusWarnsOfARunOfFailedWakeReads4135(t *testing.T) {
 	if !strings.Contains(human, want) {
 		t.Fatalf("human status lacks %q:\n%s", want, human)
 	}
+
+	// Kills: a warning that reads the step code instead of the run (a failed step must not add or hide it).
+	observe(delivery.WakeRead{At: first, Read: delivery.StepReadFailed, Failures: delivery.WakeFailureLimit + 2, FailingSince: first}, delivery.StepReadFailed)
+	if d = hostStatusJSON(t, cfg).Delivery; !d.WakeReadWarning || d.WakeFailures != 12 {
+		t.Fatalf("12 failures on a read-failed step: %+v", d)
+	}
+	observe(delivery.WakeRead{At: first, Read: delivery.StepReadFailed, Failures: delivery.WakeFailureLimit - 1, FailingSince: first}, delivery.StepReadFailed)
+	if d = hostStatusJSON(t, cfg).Delivery; d.WakeReadWarning {
+		t.Fatalf("9 failures on a read-failed step must not warn: %+v", d)
+	}
+	observe(delivery.WakeRead{At: first, Read: delivery.StepReadFailed, Failures: delivery.WakeFailureLimit + 2, FailingSince: first})
 
 	// Kills: a warning that outlives the run.
 	observe(delivery.WakeRead{At: time.Now().UTC(), Read: delivery.StepRead})
