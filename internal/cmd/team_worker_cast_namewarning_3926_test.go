@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -231,4 +232,32 @@ func TestCastDryRunInstructedCarriesTheNameWarning3926(t *testing.T) {
 func quoted3926(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
+}
+
+// cli#4161: the instructed twin of TestCastDryRunAgainstAServerWithoutNameWarning3926. A server before
+// hadron-server#1620 refuses the selection on the instructed preview too: the fallback asks again with the same
+// instruction and no `nameWarning`, and the name is the one the server returned, with no warning.
+func TestCastDryRunInstructedAgainstAServerWithoutNameWarning4161(t *testing.T) {
+	resp := responses1594()
+	resp["CastWorkerPreviewInstructed"] = `{"data":{"castWorkerPreview":{"name":"uma","role":"qa-engineer","agentId":"agt9","agentName":"QA","prompt":null,"teamPlacement":"NO_TEAM","reportsToWorkerId":null}}}`
+	resp[refuseFieldKey4161("CastWorkerPreviewInstructed", "nameWarning")] = nameWarningRefusal3926
+	calls, r := run1594(run1592{bound: true, response: resp}).exec(t, append(cmds1594[1].args(app1594, "--instruction", instrTask1592), "--json")...)
+	if r.err != nil {
+		t.Fatalf("an older server must still preview an instructed cast: %v\n%s", r.err, r.errOut)
+	}
+	var dto map[string]any
+	if err := json.Unmarshal([]byte(r.out), &dto); err != nil || dto["name"] != "uma" {
+		t.Fatalf("--json: %v (%s)", err, r.out)
+	}
+	if _, present := dto["nameWarning"]; present {
+		t.Errorf("an older server leaves nameWarning absent: %s", r.out)
+	}
+	got := writes1592(calls, "CastWorkerPreviewInstructed")
+	if len(got) != 2 || !strings.Contains(got[0].Query, "nameWarning") || strings.Contains(got[1].Query, "nameWarning") {
+		t.Fatalf("want one refused request then one without the field, got %d: %+v", len(got), got)
+	}
+	// The retry is the same operation: the instruction and every other variable are the ones first sent.
+	if !reflect.DeepEqual(got[0].Vars, got[1].Vars) || got[1].Vars["instruction"] == nil {
+		t.Errorf("the retry changed the variables: %v then %v", got[0].Vars, got[1].Vars)
+	}
 }
