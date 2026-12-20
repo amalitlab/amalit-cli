@@ -32,12 +32,12 @@ func processAlive(pid int) bool {
 }
 
 // occupied cannot tell on Windows, and says so: worktree.remove reads the error as a refusal rather than "nobody works
-// there" and removes nothing (hadron-cli#4166, approved by Holger for worktree.remove only). The reason goes to the
-// server and carries no local path.
+// there" and removes nothing (hadron-cli#4166). Only worktree.remove reads it. The reason goes to the server and
+// carries no local path.
 func occupied(string) (string, error) {
-	return "", errors.New("cannot tell which processes work in the tree: this host has no process scan on Windows")
+	return "", errors.New("cannot tell which processes work in the tree: no process scan is available on Windows")
 }
 
-// occupiedForStart still reports none: worker.start is not covered by that approval, and it keeps working on
-// Windows (hadron-cli#4166).
+// occupiedForStart still reports none: the refusal above is for worktree.remove only, and worker.start keeps working
+// on Windows (hadron-cli#4166).
 func occupiedForStart(string) (string, error) { return "", nil }

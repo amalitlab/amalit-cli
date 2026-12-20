@@ -11,8 +11,8 @@ import (
 
 // hadron-cli#4166: the Windows occupancy scan answered "nobody" where it cannot tell, so worktree.remove carried on
 // on a host that runs under --config. It now refuses with the same kind of error the unix scan gives where there is
-// no process table (#4142). worker.start is out of scope (QSI B covers worktree.remove only): occupiedForStart keeps
-// answering none.
+// no process table (#4142). The refusal is for worktree.remove only: occupiedForStart keeps answering none, so
+// worker.start keeps working on Windows.
 
 func TestOccupiedOnWindowsCannotTellAndLeaksNoPath4166(t *testing.T) {
 	dir := t.TempDir()

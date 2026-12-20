@@ -30,7 +30,8 @@ type Host interface {
 	Occupied(ctx context.Context, path string) (string, error)
 	// OccupiedForStart is Occupied for worker.start (#3752): the same scan,
 	// except the idle shell Orca opens beside a worktree is not an occupant.
-	// worktree.remove keeps using Occupied.
+	// worktree.remove keeps using Occupied. Where Occupied errors (no /proc, or Windows), this is not the same: on
+	// Windows it still reports none, so worker.start keeps working there (hadron-cli#4166).
 	OccupiedForStart(ctx context.Context, path string) (string, error)
 	// Alive reports whether a process id is still running.
 	Alive(pid int) bool
