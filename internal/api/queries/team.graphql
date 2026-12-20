@@ -1270,6 +1270,7 @@ query CastWorkerPreview(
     prompt
     teamPlacement
     reportsToWorkerId
+    nameWarning
   }
 }
 
@@ -1869,6 +1870,7 @@ query CastWorkerPreviewInstructed(
     prompt
     teamPlacement
     reportsToWorkerId
+    nameWarning
   }
 }
 
