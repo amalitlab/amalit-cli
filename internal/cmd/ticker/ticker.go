@@ -16,7 +16,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 )
 
@@ -230,9 +230,9 @@ func qualifiedRef(value, kind string) (string, error) {
 	}
 	// Ticker and worker are v2-only types: the shared v1 compatibility
 	// parser deliberately rejects them. Keep this fix local to these commands.
-	parsed, err := urn.ParseUrnV2(v)
+	parsed, err := urnlib.ParseUrnV2(v)
 	if err == nil && parsed.Type == kind && parsed.Fragment == "" {
-		return urn.ComposeUrnV2(kind, parsed.Root, parsed.Segments...)
+		return urnlib.ComposeUrnV2(kind, parsed.Root, parsed.Segments...)
 	}
 	listing := "amalit ticker list"
 	if kind == "worker" {

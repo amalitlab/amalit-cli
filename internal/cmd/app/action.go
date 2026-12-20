@@ -13,7 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 )
 
@@ -63,8 +63,8 @@ The register answer is what the server returns, never an authorization check:
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			code := args[0]
-			if !appActionCode.MatchString(code) || len(code) > urn.MaxAtomLen || urn.ValidateAtomShape("code", code) != nil {
-				return exitcode.Newf(exitcode.Usage, "code must match app.<slug>.<name>, start and end with a letter or digit, and be at most %d bytes", urn.MaxAtomLen)
+			if !appActionCode.MatchString(code) || len(code) > urnlib.MaxAtomLen || urnlib.ValidateAtomShape("code", code) != nil {
+				return exitcode.Newf(exitcode.Usage, "code must match app.<slug>.<name>, start and end with a letter or digit, and be at most %d bytes", urnlib.MaxAtomLen)
 			}
 			if cmd.Flags().Changed("payload") && cmd.Flags().Changed("payload-file") {
 				return exitcode.Newf(exitcode.Usage, "choose --payload or --payload-file")
