@@ -21,16 +21,16 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
-type os4142 struct {
+type depCounts4142 struct {
 	wired, delivered, versionChecks atomic.Int32
 }
 
 // withDepsOS4142 swaps the platform seams for a host on the named OS, counting what is wired. The version check
 // answers `check` and is counted: a test never reaches GitHub.
-func withDepsOS4142(t *testing.T, goos string, entries []hostcred.Entry, check upgrade.VersionCheck) *os4142 {
+func withDepsOS4142(t *testing.T, goos string, entries []hostcred.Entry, check upgrade.VersionCheck) *depCounts4142 {
 	t.Helper()
 	t.Setenv("XDG_STATE_HOME", stateHome3237(t))
-	c := &os4142{}
+	c := &depCounts4142{}
 	old, oldCheck := platformDepsFor, hostVersionCheck
 	platformDepsFor = func() platformDeps {
 		return platformDeps{
@@ -151,12 +151,19 @@ func TestHostRunReportsTheVersionCheckAtStart4142(t *testing.T) {
 }
 
 func TestOneVersionCheckForTwoHosts4142(t *testing.T) {
-	srv, _ := goodServer3237(t, "app-1", "host-1")
+	srv1, _ := goodServer3237(t, "app-1", "host-1")
+	srv2, _ := goodServer3237(t, "app-2", "host-2")
 	c := withDepsOS4142(t, "linux", []hostcred.Entry{
-		{Server: srv.URL, AppID: "app-1", HostID: "host-1", Key: key1},
-		{Server: srv.URL, AppID: "app-1", HostID: "host-2", Key: key2},
+		{Server: srv1.URL, AppID: "app-1", HostID: "host-1", Key: key1},
+		{Server: srv2.URL, AppID: "app-2", HostID: "host-2", Key: key2},
 	}, current4142)
-	_, _, _ = run3237(t, true, "--once")
+	out, errOut, err := run3237(t, true, "--once")
+	if err != nil {
+		t.Fatalf("both hosts run: %v\n%s\n%s", err, out, errOut)
+	}
+	if n := c.wired.Load(); n != 2 {
+		t.Fatalf("both hosts started (launch wired once each); got %d", n)
+	}
 	if n := c.versionChecks.Load(); n != 1 {
 		t.Errorf("the check runs once per process, not per host; got %d", n)
 	}
@@ -173,12 +180,30 @@ func TestConfigHostOnDarwinNamesTheLaunchSetting4142(t *testing.T) {
 	if err == nil {
 		t.Fatal("a host file that asks for supervised launch is refused off Linux")
 	}
-	for _, want := range []string{`"iris"`, "launch_via", "Linux", "--config", "delivers"} {
+	for _, want := range []string{`"iris"`, "launch_via: orca", "default", "Linux", "--config", "delivers", "host join"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the refusal names %q so the person knows what to change: %v", want, err)
 		}
 	}
 	if strings.Contains(err.Error(), "cannot run workers") {
 		t.Errorf("on macOS a host does run: it delivers; the refusal must not say it cannot run workers: %v", err)
+	}
+}
+
+// The issue is about macOS. Any other OS keeps today's refusal: nothing starts, nothing is wired, no delivery-only
+// event, and the Windows occupancy scan (which still answers "nobody") is never reached through a host run.
+func TestPlatformHostIsRefusedOnEveryOSButLinuxAndDarwin4142(t *testing.T) {
+	for _, goos := range []string{"windows", "freebsd"} {
+		t.Run(goos, func(t *testing.T) {
+			srv, _ := goodServer3237(t, "app-1", "host-1")
+			c := withDepsOS4142(t, goos, []hostcred.Entry{{Server: srv.URL, AppID: "app-1", HostID: "host-1", Key: key1}}, current4142)
+			out, _, err := run3237(t, true, "--once")
+			if err == nil || !strings.Contains(err.Error(), "needs Linux") {
+				t.Fatalf("%s: want the Linux refusal, got %v", goos, err)
+			}
+			if len(eventsOf(t, out, "delivery-only")) != 0 || c.wired.Load() != 0 || c.delivered.Load() != 0 {
+				t.Errorf("%s: nothing starts: events %q, wired %d, delivery %d", goos, out, c.wired.Load(), c.delivered.Load())
+			}
+		})
 	}
 }

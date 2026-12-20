@@ -51,3 +51,19 @@ func TestAHostThatCanLaunchStillStartsWorkers4142(t *testing.T) {
 		t.Fatalf("a poller that is not delivery-only starts as before: %+v, %d launches", r, len(host.launches))
 	}
 }
+
+// A delivery-only host is never given the relaunch loop, so polling it never launches, types or reports anything
+// by itself; the only things it answers are the operations it collects.
+func TestDeliveryOnlyHostPollsWithoutLaunchingTypingOrReporting4142(t *testing.T) {
+	p, srv, host := testPoller(t)
+	p.SetDeliveryOnly(deliveryOnlyWhy)
+	for i := 0; i < 3; i++ {
+		step(t, p)
+	}
+	if len(host.launches) != 0 || len(host.prompts) != 0 || len(host.stopped) != 0 || len(host.created) != 0 || len(host.removed) != 0 {
+		t.Errorf("idle polls change nothing: launches %d prompts %v stopped %v created %v removed %v", len(host.launches), host.prompts, host.stopped, host.created, host.removed)
+	}
+	if got := srv.finalReports(); len(got) != 0 {
+		t.Errorf("idle polls report nothing: %+v", got)
+	}
+}
