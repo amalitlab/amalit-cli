@@ -43,7 +43,7 @@ func ownInboxIdentity(context.Context) (inboxIdentity, error) {
 	return inboxIdentity{AppID: "app", WorkerID: "self", SessionID: "session", Server: "server"}, nil
 }
 func inboxFixture() *fakeInbox {
-	return &fakeInbox{page: inboxPage{Batches: []inboxBatch{{ID: "PRIVATE-PROOF", WorkerID: "self", Worker: "Self", Text: "[amalit chat #1] exact text", Ranges: []inboxRange{{ChannelID: "ch", Incarnation: 2, FromSeq: 1, ThroughSeq: 1, Seqs: []int{1}}}}}}}
+	return &fakeInbox{page: inboxPage{Batches: []inboxBatch{{ID: "PRIVATE-PROOF", WorkerID: "self", Worker: "Self", Text: "[hadron chat #1] exact text", Ranges: []inboxRange{{ChannelID: "ch", Incarnation: 2, FromSeq: 1, ThroughSeq: 1, Seqs: []int{1}}}}}}}
 }
 func TestInboxCompleteOutputThenAck(t *testing.T) {
 	for _, jsonMode := range []bool{false, true} {
@@ -63,7 +63,7 @@ func TestInboxCompleteOutputThenAck(t *testing.T) {
 		if len(s.scopes) != 2 || s.scopes[0] != s.scopes[1] || s.scopes[0].SessionID != "session" {
 			t.Fatal("requester changed or absent")
 		}
-		if !jsonMode && out.String() != "[amalit chat #1] exact text\n" {
+		if !jsonMode && out.String() != "[hadron chat #1] exact text\n" {
 			t.Errorf("text changed: %q", out)
 		}
 		if strings.Contains(stderr.String(), "PRIVATE") {

@@ -80,9 +80,8 @@ func TestMigrateCopiesHadronsDirectories4130(t *testing.T) {
 		}
 	}
 	// Nothing is left behind next to the copy.
-	ents, _ := os.ReadDir(cfg)
-	if len(ents) != 2 {
-		t.Errorf("config home holds %d entries, want hadron and amalit only", len(ents))
+	if ents := entriesBesidesLock4143(cfg); len(ents) != 2 {
+		t.Errorf("config home holds %v, want hadron and amalit only", ents)
 	}
 
 	// Once amalit's directories exist, nothing is copied again, even after
@@ -139,9 +138,8 @@ func TestMigrateConcurrentFirstRunsCopyOnce4130(t *testing.T) {
 	if made != 1 {
 		t.Fatalf("%d runs reported the copy, want exactly 1", made)
 	}
-	ents, _ := os.ReadDir(cfg)
-	if len(ents) != 2 {
-		t.Errorf("config home holds %d entries, want no temporary left", len(ents))
+	if ents := entriesBesidesLock4143(cfg); len(ents) != 2 {
+		t.Errorf("config home holds %v, want no temporary left", ents)
 	}
 }
 
@@ -163,9 +161,8 @@ func TestMigrateFailureLeavesNoHalfCopy4130(t *testing.T) {
 	if _, err := MigrateFromLegacy(); err == nil {
 		t.Fatal("want an error for an unreadable hadron directory")
 	}
-	ents, _ := os.ReadDir(cfg)
-	if len(ents) != 1 {
-		t.Errorf("config home holds %d entries, want hadron's only", len(ents))
+	if ents := entriesBesidesLock4143(cfg); len(ents) != 1 {
+		t.Errorf("config home holds %v, want hadron's only", ents)
 	}
 }
 
@@ -233,4 +230,17 @@ func TestMigrateLeavesOutAnUnreadableFile4130(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(cfg, "amalit", "root.lock")); !os.IsNotExist(err) {
 		t.Errorf("the unreadable file was copied (%v)", err)
 	}
+}
+
+// entriesBesidesLock4143 lists dir's entries except the first-run copy lock
+// file (#4143), which stays beside the directories it guards.
+func entriesBesidesLock4143(dir string) []string {
+	var out []string
+	ents, _ := os.ReadDir(dir)
+	for _, e := range ents {
+		if e.Name() != "."+Name+"-migrate.lock" {
+			out = append(out, e.Name())
+		}
+	}
+	return out
 }

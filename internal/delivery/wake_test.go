@@ -456,7 +456,7 @@ func TestOwnWakeLeftover(t *testing.T) {
 	t.Run("a wake clears a leftover batch", func(t *testing.T) {
 		h := newHarness(t)
 		h.orca.screens["term_j"] = []*orcaterm.Screen{
-			{Source: "screen", Tail: claudeIdle, Draft: "[amalit chat #4] Ada: old"},
+			{Source: "screen", Tail: claudeIdle, Draft: "[hadron chat #4] Ada: old"},
 			screen(claudeIdle),
 		}
 		o := h.deliverWake(h.wake(tick("tk1", tickAt)))
