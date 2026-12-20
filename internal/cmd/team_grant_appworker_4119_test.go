@@ -18,7 +18,8 @@ import (
 // conditions (Xenophon's CHECKED): (1) an empty page never reads as "this App has
 // no grants"; (2) rows are never shown as signed Grants nor as active or allowing;
 // (3) the command is transitional: a server without appWorkerGrants is handled
-// without a trace and the help names hadron-server#6159.
+// without a trace, the refusal names hadron-server#6159 and the help says the read goes away
+// with the App grant record (help may carry no new issue numbers, cli#2525).
 
 func appGrantRow4119(id, name, revoked string) string {
 	r := "null"
@@ -295,7 +296,7 @@ func TestAppWorkerListHelpNamesTheCaveats4119(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := out.String()
-	for _, want := range []string{"hadron-server#6159", "not a signed Grant", "allow nothing", "none are visible to you", "amalit team grant app-list"} {
+	for _, want := range []string{"retires the App grant record", "not a signed Grant", "allow nothing", "none are visible to you", "amalit team grant app-list"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("help lacks %q:\n%s", want, h)
 		}
