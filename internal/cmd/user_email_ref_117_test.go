@@ -13,10 +13,12 @@ import (
 func TestUserFlagRefusesEmail117(t *testing.T) {
 	const email = "Ada.Secret@acme.com"
 	cases := map[string][]string{
-		"member add":          {"app", "member", "add", "--role", "owner", "--app", memberApp, "--yes"},
-		"member remove":       {"app", "member", "remove", "--app", memberApp, "--yes"},
-		"subscription revoke": {"agent", "subscription", "revoke", "hrn:agent:acme.com:helper", "--yes"},
-		"worker held":         {"team", "worker", "held"},
+		"member add":    {"app", "member", "add", "--role", "owner", "--app", memberApp, "--yes"},
+		"member remove": {"app", "member", "remove", "--app", memberApp, "--yes"},
+		// no --yes: the refusal comes before the confirmation, not as its "pass --yes" error
+		"member remove (no --yes)": {"app", "member", "remove", "--app", memberApp},
+		"subscription revoke":      {"agent", "subscription", "revoke", "hrn:agent:acme.com:helper", "--yes"},
+		"worker held":              {"team", "worker", "held"},
 	}
 	for name, args := range cases {
 		for _, ref := range []string{email, "  " + email + " ", "@ada"} {
@@ -28,6 +30,9 @@ func TestUserFlagRefusesEmail117(t *testing.T) {
 				err := root.Execute()
 				if exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 {
 					t.Fatalf("want a usage error and no request, got err=%v ops=%v", err, opsOf2631(calls))
+				}
+				if strings.Contains(err.Error(), "--yes") {
+					t.Errorf("the refusal comes before the confirmation: %v", err)
 				}
 				if !strings.Contains(err.Error(), "hrn:user:") || strings.Contains(strings.ToLower(err.Error()), "acme.com") {
 					t.Errorf("the refusal names the accepted forms and not the value: %v", err)
