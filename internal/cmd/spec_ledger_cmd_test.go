@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// `hadron spec ledger` (cli#662) end to end against a fake server. The grammar
+// `amalit spec ledger` (cli#662) end to end against a fake server. The grammar
 // itself is pinned in internal/cmd/spec over Vera's fixtures; these pin the
 // wiring: what is read from the server, what is read from the file, the exit
 // codes and the output contract.

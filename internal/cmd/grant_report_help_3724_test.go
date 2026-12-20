@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 )
 
 // cli#3724: `agent clone` and `app install` embed the grant-report outcome in
@@ -39,7 +39,7 @@ func TestGrantReportKeysNamedInCloneAndInstallDocs3724(t *testing.T) {
 	texts := map[string]string{
 		"agent clone --help":         longHelp(t, "agent", "clone"),
 		"app install --help":         longHelp(t, "app", "install"),
-		"agentic-usage: agent clone": synopsisLine(t, "hadron agent clone "),
+		"agentic-usage: agent clone": synopsisLine(t, "amalit agent clone "),
 		"agentic-usage: app install": synopsisLine(t, "Install also:"),
 	}
 	for name, text := range texts {

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )

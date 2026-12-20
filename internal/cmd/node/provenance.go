@@ -5,11 +5,11 @@ import (
 	"io"
 	"math"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -55,7 +55,7 @@ func newCmdProvenance(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "provenance <compiled-node-ref> --revision <n>",
 		Short: "Show which sources a compiled boot prompt was built from (maintainers)",
-		Long: `For maintainers of Agent boot prompts. hadron agent compile builds an Agent's
+		Long: `For maintainers of Agent boot prompts. amalit agent compile builds an Agent's
 boot prompt (its standing instructions) from several source notes, and saves
 the result as a new revision of a compiled node. This command shows what went
 into one such revision: each source note it included, in order and nesting
@@ -86,7 +86,7 @@ once all have arrived; it excludes --offset and --limit 0. If any page fails,
 or the compiled revision changes between pages, the whole read fails rather
 than returning part of it. Pages are not one snapshot: a source's
 availability can change between them.`,
-		Example: "  hadron node provenance hrn:node:acme.com:iris-system:boot:compiled --revision 7 --json\n  hadron node provenance boot:compiled -m hrn:mem:acme.com:iris-system --revision 7 --all\n  hadron node provenance hrn:node:acme.com:iris-system:boot:compiled --revision 7 --limit 0",
+		Example: "  amalit node provenance hrn:node:acme.com:iris-system:boot:compiled --revision 7 --json\n  amalit node provenance boot:compiled -m hrn:mem:acme.com:iris-system --revision 7 --all\n  amalit node provenance hrn:node:acme.com:iris-system:boot:compiled --revision 7 --limit 0",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if revision < 1 || revision > math.MaxInt32 {

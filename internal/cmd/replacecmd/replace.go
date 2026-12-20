@@ -1,4 +1,4 @@
-// Package replacecmd implements `hadron replace`, bulk search-and-replace
+// Package replacecmd implements `amalit replace`, bulk search-and-replace
 // across many nodes (the CLI mirror of the MCP tool hadron_replace_globally).
 package replacecmd
 
@@ -10,11 +10,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // replaceFieldDTO / replaceNodeDTO / replaceResultDTO are the stable --json shape.
@@ -51,7 +51,7 @@ var textFields = map[string]gen.NodeTextField{
 	"tags":        gen.NodeTextFieldTags,
 }
 
-// NewCmdReplace builds the top-level `hadron replace` command group.
+// NewCmdReplace builds the top-level `amalit replace` command group.
 func NewCmdReplace(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "replace",
@@ -61,13 +61,13 @@ piece of text across many nodes (a whole memory, a branch of it, or a list of
 nodes) and replaces it in one step, after showing how many matches each node
 has. Every change is saved to the node's version history and can be undone.
 Comments, governed nodes and protected nodes are skipped; see replace text.`,
-		Example: `  hadron replace text "Acme Corp" "Acme Inc" -m hrn:mem:acme.com:kb --field content --dry-run`,
+		Example: `  amalit replace text "Acme Corp" "Acme Inc" -m hrn:mem:acme.com:kb --field content --dry-run`,
 	}
 	cmd.AddCommand(newCmdReplaceText(f))
 	return cmd
 }
 
-// newCmdReplaceText builds the `hadron replace text` subcommand.
+// newCmdReplaceText builds the `amalit replace text` subcommand.
 func newCmdReplaceText(f *cmdutil.Factory) *cobra.Command {
 	var (
 		nodes      []string
@@ -103,7 +103,7 @@ skipped: a line "Skipped N node(s): ..." under the totals, printed only when N
 is above 0; it points here for the kinds and does not list them (in --json,
 nodesSkipped is always present, and nodesSelected is the number of nodes
 picked before the protections applied). To check that the old
-text is gone, search for it afterwards: hadron search "<old>" -m <memory> lists the notes that still
+text is gone, search for it afterwards: amalit search "<old>" -m <memory> lists the notes that still
 mention it (search also matches by meaning, so read the hits).
 
 --prefix narrows a --memory to one branch: the node at that loc and
@@ -143,21 +143,21 @@ Before it changes a node, it saves the node's previous text as a revision
 in its version history, labelled with --reason if you give one. Pass --reason
 so the revision is easy to find; without it the revision carries no label of
 yours. To undo the
-replacement on a node, find that revision in hadron node revision list <node>
+replacement on a node, find that revision in amalit node revision list <node>
 (its LABEL is your --reason; it is the newest only until the node is edited
-again) and restore it with hadron node revision restore <revision-id>.`,
+again) and restore it with amalit node revision restore <revision-id>.`,
 		Example: `  # Preview only: count the matches, write nothing
-  hadron replace text "Acme Corp" "Acme Inc" -m hrn:mem:acme.com:kb --field content --dry-run
+  amalit replace text "Acme Corp" "Acme Inc" -m hrn:mem:acme.com:kb --field content --dry-run
 
   # Apply across one branch, in two fields (asks before writing)
-  hadron replace text foo bar -m hrn:mem:acme.com:kb --prefix services --field content --field description
+  amalit replace text foo bar -m hrn:mem:acme.com:kb --prefix services --field content --field description
 
   # Regex with a group, on one node, no question
-  hadron replace text '(\w+)@old\.com' '$1@new.com' --node hrn:node:acme.com:kb:contacts:bob --field content --regex --yes
+  amalit replace text '(\w+)@old\.com' '$1@new.com' --node hrn:node:acme.com:kb:contacts:bob --field content --regex --yes
 
   # Undo on one node
-  hadron node revision list hrn:node:acme.com:kb:contacts:bob
-  hadron node revision restore <revision-id>`,
+  amalit node revision list hrn:node:acme.com:kb:contacts:bob
+  amalit node revision restore <revision-id>`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			oldText, newText := args[0], args[1]
@@ -230,7 +230,7 @@ again) and restore it with hadron node revision restore <revision-id>.`,
 							"the server answered searchReplaceInNodes with no result and no error; this was a preview, so nothing was written")
 					}
 					return replaceResultDTO{}, exitcode.Newf(exitcode.Error,
-						"the server answered searchReplaceInNodes with no result and no error, so the outcome is unknown: the replacement may have been applied; read the affected nodes (hadron node revision list <node>) before retrying%s", previewedNodes(preview))
+						"the server answered searchReplaceInNodes with no result and no error, so the outcome is unknown: the replacement may have been applied; read the affected nodes (amalit node revision list <node>) before retrying%s", previewedNodes(preview))
 				}
 				return toDTO(resp.SearchReplaceInNodes), nil
 			}
@@ -346,7 +346,7 @@ func renderReport(w io.Writer, dto replaceResultDTO) error {
 	fmt.Fprintf(w, "%s %d occurrence(s) across %d of %d node(s) scanned%s\n",
 		verb, dto.TotalReplacements, dto.NodesChanged, dto.NodesScanned, suffix)
 	if dto.NodesSkipped > 0 {
-		fmt.Fprintf(w, "Skipped %d node(s): not inspected or changed (which kinds: hadron replace text --help); they may still contain the old text.\n", dto.NodesSkipped)
+		fmt.Fprintf(w, "Skipped %d node(s): not inspected or changed (which kinds: amalit replace text --help); they may still contain the old text.\n", dto.NodesSkipped)
 	}
 	if len(dto.Results) == 0 {
 		return nil

@@ -1,14 +1,14 @@
 package team
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 // hadron-cli#1263: delivery.ack_mixed values that arrive through a YAML merge

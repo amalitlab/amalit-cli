@@ -12,11 +12,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // metricsNotVisible is what a report this reader may not see prints. A hidden
@@ -168,9 +168,9 @@ func newCmdTeamMetrics(f *cmdutil.Factory) *cobra.Command {
 		Use:   "metrics [--since <time>] [--until <time>] [--ids]",
 		Short: "A team's task and worker flow, as the server computes it",
 		Long:  teamMetricsHelp,
-		Example: `  hadron team metrics
-  hadron team metrics --since 2026-11-02T00:00:00Z --until 2026-11-09T00:00:00Z
-  hadron team metrics --ids --json`,
+		Example: `  amalit team metrics
+  amalit team metrics --since 2026-11-02T00:00:00Z --until 2026-11-09T00:00:00Z
+  amalit team metrics --ids --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

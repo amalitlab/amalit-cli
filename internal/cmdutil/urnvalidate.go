@@ -6,7 +6,7 @@ import (
 
 	urn "github.com/amalitlab/urn-lib-go"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const slugRule = "1-64 characters of [A-Za-z0-9._-], starting and ending with a letter or digit"

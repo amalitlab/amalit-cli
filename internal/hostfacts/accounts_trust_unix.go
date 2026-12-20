@@ -36,7 +36,7 @@ func trustedOwner(path string, fi os.FileInfo) (string, bool) {
 	return fmt.Sprintf("uid %d", uid), int(uid) == os.Geteuid() || uid == 0
 }
 
-const accountsRunsWhy = "hadron runs the programs this file names"
+const accountsRunsWhy = "amalit runs the programs this file names"
 
 // checkAccountsTrust judges the file (already Lstat'ed, a regular file) and everything above it.
 func checkAccountsTrust(path string, fi os.FileInfo) error {

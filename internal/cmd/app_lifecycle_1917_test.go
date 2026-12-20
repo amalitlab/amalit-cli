@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1917 (hadron-server#3774, cor:dmo:050:21; Holger's option A, R4): three
@@ -338,7 +338,7 @@ func TestAppLifecycle1934CanonicalRefAndURNHint(t *testing.T) {
 		}
 	}
 	out, _, _, err := runLifecycleOrdered(t, allLifecycleResponses(), "app", "uninstall", lifecycleURN, "--yes")
-	if err != nil || !strings.Contains(out, "hadron app reinstall <its id>") || strings.Contains(out, "hadron app reinstall "+lifecycleURN) {
+	if err != nil || !strings.Contains(out, "amalit app reinstall <its id>") || strings.Contains(out, "amalit app reinstall "+lifecycleURN) {
 		t.Fatalf("URN reinstall hint: %q %v", out, err)
 	}
 }

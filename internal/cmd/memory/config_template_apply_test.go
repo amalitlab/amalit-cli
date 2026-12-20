@@ -5,8 +5,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type failOnWrite struct {

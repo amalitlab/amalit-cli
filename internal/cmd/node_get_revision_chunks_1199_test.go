@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 var revisionProjections1199 = []string{"NodeLiveRevisionsContentChecked", "NodeLiveRevisionsApproved", "NodeLiveRevisionsStamped", "NodeLiveRevisions"}

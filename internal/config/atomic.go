@@ -48,7 +48,7 @@ func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
 
 // WithLock runs fn while holding an exclusive advisory lock on the config
 // directory, serializing the whole read-modify-write across concurrent
-// `hadron` processes (AI agents shell out in parallel). The OS releases the
+// `amalit` processes (AI agents shell out in parallel). The OS releases the
 // lock when the process exits, so a crash never leaves a stale lock. The lock
 // file is separate from the data files it guards.
 func WithLock(fn func() error) error {

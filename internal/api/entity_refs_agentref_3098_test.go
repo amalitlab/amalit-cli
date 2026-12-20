@@ -9,7 +9,7 @@ import (
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // cli#3098, the companion of hadron-server#4368 / #5046: SetAgentAssetUploadEnabledInput.agentUrn is renamed to

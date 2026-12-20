@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #1353 — the CLI side of hadron-server#1353/#1362: `team chat mark-read` and

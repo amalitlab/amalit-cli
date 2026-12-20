@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// ---- cli#3267: `hadron agent instructions` (hadron-server#5284) -----------
+// ---- cli#3267: `amalit agent instructions` (hadron-server#5284) -----------
 //
 // A thin client of agentInstructions: it sends what the caller gave and shows
 // the whole answer. It decides nothing (no ranking, no floor, no class check).

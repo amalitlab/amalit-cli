@@ -82,11 +82,11 @@ func TestFIFOBudgetAcceptance2225(t *testing.T) {
 func TestFIFOSwitchesIgnoredWithoutChildGuard2225(t *testing.T) {
 	// A stray OUTER child guard would turn the switches below on and make this
 	// test pass or fail for the wrong reason: refuse to run in that environment.
-	if v, set := os.LookupEnv("HADRON_TEST_FIFO_CHILD_2197"); set {
-		t.Fatalf("HADRON_TEST_FIFO_CHILD_2197=%q is set in the parent; unset it, this test needs the child guard absent", v)
+	if v, set := os.LookupEnv("AMALIT_TEST_FIFO_CHILD_2197"); set {
+		t.Fatalf("AMALIT_TEST_FIFO_CHILD_2197=%q is set in the parent; unset it, this test needs the child guard absent", v)
 	}
-	t.Setenv("HADRON_TEST_FIFO_STALL_2197", "1")
-	t.Setenv("HADRON_TEST_FIFO_EARLY_REFUSAL_2197", "1")
+	t.Setenv("AMALIT_TEST_FIFO_STALL_2197", "1")
+	t.Setenv("AMALIT_TEST_FIFO_EARLY_REFUSAL_2197", "1")
 	ctx, cancel := context.WithTimeout(context.Background(), fifoWatchdog2197)
 	defer cancel()
 	// Stray switches inherited, no child guard.
@@ -100,8 +100,8 @@ func TestFIFOSwitchesIgnoredWithoutChildGuard2225(t *testing.T) {
 // A stray switch in the parent must not leak into a child that runs a
 // different scenario: the child gets exactly one scenario.
 func TestFIFOChildGetsExactlyOneScenario2225(t *testing.T) {
-	t.Setenv("HADRON_TEST_FIFO_EARLY_REFUSAL_2197", "1") // stray; the scenario below is the stall
-	out, err := runFIFOChild2197(t, "HADRON_TEST_FIFO_STALL_2197=1")
+	t.Setenv("AMALIT_TEST_FIFO_EARLY_REFUSAL_2197", "1") // stray; the scenario below is the stall
+	out, err := runFIFOChild2197(t, "AMALIT_TEST_FIFO_STALL_2197=1")
 	if err == nil {
 		t.Fatal("stall child unexpectedly succeeded")
 	}

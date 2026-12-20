@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/gofrs/flock"
 )
 
@@ -98,7 +98,7 @@ func (fx *hostUpFixture1389) writeDesired(sweepMode string, workers ...hostUpWor
 	for _, w := range workers {
 		setup := map[string]any{"worktree": "hadron-cli/" + strings.ToLower(w.Name), "family": "claude"}
 		if !w.NoRepo {
-			setup["repo"], setup["baseBranch"], setup["branch"] = "hadron-memory/hadron-cli", "main", strings.ToLower(w.Name)+"/work"
+			setup["repo"], setup["baseBranch"], setup["branch"] = "amalitlab/hadron-cli", "main", strings.ToLower(w.Name)+"/work"
 		}
 		row := map[string]any{"workerId": w.ID, "name": w.Name, "desired": w.Desired, "reason": w.Reason, "wouldBe": nil, "sessionId": nil, "setup": setup}
 		if w.Session != "" {
@@ -486,7 +486,7 @@ func TestTeamHostUpDryRunPlansOnlyWhatIsMissing1389(t *testing.T) {
 		wantItems1389(t, "skipped", dto.Skipped, "Iris - IN_SYNC")
 		wantItems1389(t, "applied", dto.Applied)
 		wantItems1389(t, "failed", dto.Failed)
-		if got, want := dto.Planned[0].Args, map[string]string{"repo": "hadron-memory/hadron-cli", "baseBranch": "main", "branchName": "jonas/work", "label": "jonas"}; !reflect.DeepEqual(got, want) {
+		if got, want := dto.Planned[0].Args, map[string]string{"repo": "amalitlab/hadron-cli", "baseBranch": "main", "branchName": "jonas/work", "label": "jonas"}; !reflect.DeepEqual(got, want) {
 			t.Fatalf("worktree.create args = %v", got)
 		}
 		if got, want := dto.Planned[1].Args, map[string]string{"worktree": "hadron-cli/jonas", "family": "claude"}; !reflect.DeepEqual(got, want) {
@@ -543,7 +543,7 @@ func TestTeamHostUpApplyThenIdempotent1389(t *testing.T) {
 		t.Fatalf("applied operation ids = %+v", dto.Applied)
 	}
 	want := []map[string]any{
-		{"appRef": "capp100000000000000000000", "hostId": "orca1", "worker": "wkr-jonas", "type": "worktree.create", "args": map[string]any{"workerId": "wkr-jonas", "repo": "hadron-memory/hadron-cli", "baseBranch": "main", "branchName": "jonas/work", "label": "jonas"}},
+		{"appRef": "capp100000000000000000000", "hostId": "orca1", "worker": "wkr-jonas", "type": "worktree.create", "args": map[string]any{"workerId": "wkr-jonas", "repo": "amalitlab/hadron-cli", "baseBranch": "main", "branchName": "jonas/work", "label": "jonas"}},
 		{"appRef": "capp100000000000000000000", "hostId": "orca1", "worker": "wkr-jonas", "type": "worker.start", "args": map[string]any{"workerId": "wkr-jonas", "worktree": "hadron-cli/jonas", "family": "claude"}},
 	}
 	if !reflect.DeepEqual(fx.issued, want) {
@@ -746,10 +746,10 @@ func TestTeamHostUpLock1389(t *testing.T) {
 	// The lock's place is part of the contract a timer and a hand run share:
 	// <config dir>/host-up.<sha256(host id)[:8] in hex>.lock.
 	sum := sha256.Sum256([]byte("orca1"))
-	if err := os.MkdirAll(filepath.Join(home, "hadron"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(home, "amalit"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	held := flock.New(filepath.Join(home, "hadron", "host-up."+hex.EncodeToString(sum[:8])+".lock"))
+	held := flock.New(filepath.Join(home, "amalit", "host-up."+hex.EncodeToString(sum[:8])+".lock"))
 	if ok, err := held.TryLock(); err != nil || !ok {
 		t.Fatalf("holding the lock: %v %v", ok, err)
 	}
@@ -822,7 +822,7 @@ func TestTeamHostUpAgenticUsage1389(t *testing.T) {
 	if end := strings.Index(section[3:], "\n## "); end >= 0 {
 		section = section[:end+3]
 	}
-	for _, want := range []string{"hadron team host up", "--dry-run", "--apply", "--worker", "--desired-state-file", `"planned"`, `"applied"`, `"skipped"`, `"failed"`, `"operationId"`, `"sweepMode"`,
+	for _, want := range []string{"amalit team host up", "--dry-run", "--apply", "--worker", "--desired-state-file", `"planned"`, `"applied"`, `"skipped"`, `"failed"`, `"operationId"`, `"sweepMode"`,
 		"WORKTREE_MISSING", "NO_SESSION", "IN_SYNC", "SWEEP_NOT_APPLY", "NOT_ON_HOST", "NOT_REGISTERED", "RELAUNCH_UNPROVEN", "LEAVE_ALONE", "REFUSED", "NOT_ATTEMPTED", "OBSERVE_FAILED"} {
 		if !strings.Contains(section, want) {
 			t.Errorf("the Host up section lacks %q", want)

@@ -68,8 +68,8 @@ func TestSafeJSONText2739(t *testing.T) {
 // last line) survive. A terminated OSC is still removed whole.
 func TestSafeErrorBoundsAnUnterminatedOSCAtTheEndOfItsLine2846(t *testing.T) {
 	for _, tc := range []struct{ name, in, want string }{
-		{"a recovery line after an unterminated 7-bit OSC", "server said \x1b]0;pwned\nrun: hadron auth login", "server said \nrun: hadron auth login"},
-		{"a recovery line after an unterminated 8-bit OSC", "server said \u009d0;pwned\nrun: hadron auth login", "server said \nrun: hadron auth login"},
+		{"a recovery line after an unterminated 7-bit OSC", "server said \x1b]0;pwned\nrun: amalit auth login", "server said \nrun: amalit auth login"},
+		{"a recovery line after an unterminated 8-bit OSC", "server said \u009d0;pwned\nrun: amalit auth login", "server said \nrun: amalit auth login"},
 		{"several lines after it", "a\x1b]8;;http://x\nl2\nl3", "a\nl2\nl3"},
 		{"a terminated OSC (BEL) is still removed whole", "a\x1b]0;title\x07b\nnext", "ab\nnext"},
 		{"a terminated OSC (ST) is still removed whole", "a\x1b]8;;http://x\x1b\\b\nnext", "ab\nnext"},

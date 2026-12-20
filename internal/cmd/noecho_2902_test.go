@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2902: the #2898 no-echo policy applied to the positional org refs and the node-ref resolver. The

@@ -1,5 +1,5 @@
-// Package user implements `hadron user ...` (look up other users) and
-// `hadron profile ...` (the signed-in user's own profile). Both surface the
+// Package user implements `amalit user ...` (look up other users) and
+// `amalit profile ...` (the signed-in user's own profile). Both surface the
 // User shape, so they share a small DTO here.
 package user
 
@@ -10,11 +10,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // userDTO is the stable --json shape for a user. The identity fields are
@@ -62,7 +62,7 @@ func dash(s *string) string {
 	return *s
 }
 
-// NewCmdUser builds `hadron user ...`.
+// NewCmdUser builds `amalit user ...`.
 func NewCmdUser(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "user <command>",
@@ -77,9 +77,9 @@ func NewCmdUser(f *cmdutil.Factory) *cobra.Command {
   delete      delete your own account, or another's (platform admin, irreversible)
 
 These act on platform accounts. Membership and roles inside one organization
-are hadron org member; your own name and handle are hadron profile set.`,
-		Example: `  hadron user search alice
-  hadron user set-roles @jane --role contributor`,
+are amalit org member; your own name and handle are amalit profile set.`,
+		Example: `  amalit user search alice
+  amalit user set-roles @jane --role contributor`,
 	}
 	cmd.AddCommand(newCmdInvite(f))
 	cmd.AddCommand(newCmdSearch(f))
@@ -89,7 +89,7 @@ are hadron org member; your own name and handle are hadron profile set.`,
 	return cmd
 }
 
-// newCmdMerge builds `hadron user merge <source> --into <target>` over the
+// newCmdMerge builds `amalit user merge <source> --into <target>` over the
 // server's mergeUsers mutation — a global, irreversible consolidation of a
 // duplicate source user into a surviving target. The direction is fixed:
 // <source> is soft-deleted, --into <target> survives.
@@ -121,10 +121,10 @@ checks.
 Both account owners must consent. The server refuses a merge without proof
 that both people signed in to agree, and refuses API-token callers, so from
 the CLI it currently ends with exit 2 "Both accounts must consent before
-merging." Check both accounts first with hadron user search.`,
-		Example: `  hadron user search dup-handle
-  hadron user merge dup-handle --into canonical-handle
-  hadron user merge dup-handle --into canonical-handle --yes --json`,
+merging." Check both accounts first with amalit user search.`,
+		Example: `  amalit user search dup-handle
+  amalit user merge dup-handle --into canonical-handle
+  amalit user merge dup-handle --into canonical-handle --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Validate refs before anything else so a bad invocation is a usage
@@ -201,8 +201,8 @@ uses the server's default page size.
 The table shows ID, NAME, EMAIL, HANDLE, GITHUB and PROVIDER. --json gives an
 array with the same fields (an empty result is []). A search with no match
 prints only the header.`,
-		Example: `  hadron user search alice --json
-  hadron user search --json          # every user (platform admin)`,
+		Example: `  amalit user search alice --json
+  amalit user search --json          # every user (platform admin)`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// An absent query means "list all"; an explicitly empty one is a
@@ -291,16 +291,16 @@ prints only the header.`,
 	return cmd
 }
 
-// NewCmdProfile builds `hadron profile ...` — the signed-in user's own profile.
+// NewCmdProfile builds `amalit profile ...` — the signed-in user's own profile.
 func NewCmdProfile(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "profile <command>",
 		Aliases: []string{"me"},
 		Short:   "Manage your own user profile",
-		Long: `Change your own name and handle with hadron profile set. To see your
-profile, run hadron auth whoami; to change accounts, hadron auth login.`,
-		Example: `  hadron profile set --name "Alice A"
-  hadron auth whoami`,
+		Long: `Change your own name and handle with amalit profile set. To see your
+profile, run amalit auth whoami; to change accounts, amalit auth login.`,
+		Example: `  amalit profile set --name "Alice A"
+  amalit auth whoami`,
 	}
 	cmd.AddCommand(newCmdProfileSet(f))
 	return cmd
@@ -322,7 +322,7 @@ exit 2 before anything is sent, even together with other flags.
 
 Prints "✓ updated your profile <id> (handle: …, email: …)"; --json gives the
 updated user.`,
-		Example: `  hadron profile set --name "Alice A" --handle alice`,
+		Example: `  amalit profile set --name "Alice A" --handle alice`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed

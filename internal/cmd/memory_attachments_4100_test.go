@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#4100: follow-ups on memory attachments, detach --handle and the
@@ -67,7 +67,7 @@ func TestMemoryDetachFollowUpRefIsWhole4100(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "hadron memory attachments " + ref + "\n"; !strings.Contains(out, want) {
+	if want := "amalit memory attachments " + ref + "\n"; !strings.Contains(out, want) {
 		t.Errorf("want %q in:\n%s", want, out)
 	}
 }

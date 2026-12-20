@@ -1,6 +1,6 @@
 package orca
 
-// The read probes of `hadron orca terminal` (cli#1390): input, last-turn,
+// The read probes of `amalit orca terminal` (cli#1390): input, last-turn,
 // context and model-family. Each reads ONE terminal's screen and prints a
 // versioned contract (internal/terminalprobe). They share one resolver and
 // one Orca client that can only list and read: a probe cannot type into a
@@ -14,13 +14,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 	"github.com/spf13/cobra"
 )
 
@@ -88,7 +88,7 @@ func resolveProbe(ctx context.Context, f *cmdutil.Factory, env Env, client *orca
 func resolveProbeIn(ctx context.Context, f *cmdutil.Factory, env Env, client *orcaterm.Client, arg, pinnedApp string) (probed, error) {
 	terms, err := client.List(ctx)
 	if err != nil {
-		return probed{}, exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host: `hadron orca` reads Orca terminals and needs the Orca CLI and app here")
+		return probed{}, exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host: `amalit orca` reads Orca terminals and needs the Orca CLI and app here")
 	}
 	bound := newBindings(ctx, env, terms)
 	p := probed{now: env.Now()}
@@ -255,7 +255,7 @@ const probeArgs = `
 Orca is the terminal app this team runs its workers in. <worker|terminal-id>
 is an Orca terminal id, or the name or id of one of the App's active workers,
 whose terminal is the one in a worktree whose worker-session binding (written
-by hadron team session start) names the worker. A terminal id needs no
+by amalit team session start) names the worker. A terminal id needs no
 server. A name is looked up among the App's workers, so it needs your usual
 sign-in; the App is --app, else the App context, else the one App the
 bindings on this host name (several: pass --app). A name that is no worker, a
@@ -300,8 +300,8 @@ checkedAt.
 A draft's text is what someone typed, so it may be private: it is printed as
 the screen shows it, and text mode makes it safe for a terminal.
 ` + probeCommon,
-		example: `  hadron orca terminal input Joshua
-  hadron orca terminal input term_50a6 --json`,
+		example: `  amalit orca terminal input Joshua
+  amalit orca terminal input term_50a6 --json`,
 		build: buildInput,
 		text: func(r tp.InputResult) string {
 			line := terminalLabel(r.Worker, r.Terminal) + " " + string(r.Input) + reasonNote(r.Reason)
@@ -367,8 +367,8 @@ durationSeconds, reason, checkedAt.
 
   {"contract":"terminal-last-turn@1","worker":"Joshua","terminal":"term_50a6","turn":"finished","endedAt":"2026-10-29T15:54:00Z","durationSeconds":70,"reason":null,"checkedAt":"2026-10-29T16:31:40Z"}
 ` + probeCommon,
-		example: `  hadron orca terminal last-turn Joshua
-  hadron orca terminal last-turn term_50a6 --json`,
+		example: `  amalit orca terminal last-turn Joshua
+  amalit orca terminal last-turn term_50a6 --json`,
 		build: buildLastTurn,
 		text: func(r tp.LastTurnResult) string {
 			line := terminalLabel(r.Worker, r.Terminal) + " " + string(r.Turn) + reasonNote(r.Reason)
@@ -436,8 +436,8 @@ measure, reason, checkedAt.
 
   {"contract":"terminal-context@1","worker":"Jibril","terminal":"term_80ae","percentLeft":62,"measure":"context_window","reason":null,"checkedAt":"2026-10-29T16:31:40Z"}
 ` + probeCommon,
-		example: `  hadron orca terminal context Jibril
-  hadron orca terminal context term_80ae --json`,
+		example: `  amalit orca terminal context Jibril
+  amalit orca terminal context term_80ae --json`,
 		build: buildContext,
 		subs:  []*cobra.Command{newCmdContextReset(f, env)},
 		text: func(r tp.ContextResult) string {
@@ -488,8 +488,8 @@ worker, terminal, agent, family, model, reason, checkedAt.
 
   {"contract":"terminal-model-family@1","worker":"Joshua","terminal":"term_50a6","agent":"claude-code","family":"claude","model":"Sonnet 5.5","reason":null,"checkedAt":"2026-10-29T16:31:40Z"}
 ` + probeCommon,
-		example: `  hadron orca terminal model-family Joshua
-  hadron orca terminal model-family term_50a6 --json`,
+		example: `  amalit orca terminal model-family Joshua
+  amalit orca terminal model-family term_50a6 --json`,
 		build: buildModelFamily,
 		text: func(r tp.ModelFamilyResult) string {
 			line := terminalLabel(r.Worker, r.Terminal)

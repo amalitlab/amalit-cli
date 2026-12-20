@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#1996: `hadron team grant actions` / `action` read an App's registered
+// cli#1996: `amalit team grant actions` / `action` read an App's registered
 // grant-action list. Vera's two binding conditions are pinned here:
 //  1. who may read is not narrowed: an UNBOUND participating person reads with
 //     their own credential, a bound worker with its session;

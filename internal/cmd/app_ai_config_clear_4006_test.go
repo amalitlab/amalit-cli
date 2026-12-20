@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#4006 (hadron-server#1734, cor:dmo:050:12): `app ai-config clear` is one
@@ -184,7 +184,7 @@ func TestAppAIConfigClearHelp4006(t *testing.T) {
 		"every named configuration",
 		`only the one named "default"`,
 		"chatbot AI config selection",
-		`not "hadron app chatbot-ai-config clear"`,
+		`not "amalit app chatbot-ai-config clear"`,
 		"--yes",
 	} {
 		if !strings.Contains(help, want) {

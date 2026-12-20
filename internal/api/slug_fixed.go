@@ -11,7 +11,7 @@ const slugFixedCode = "APP_MEMORY_SLUG_FIXED"
 // display name can be changed.") leaves out, and a script that passed --name beside --slug needs: the refusal is of
 // the whole call, so no other change passed with --slug was saved either (cli#3242). The CLI states it; it decides
 // nothing by class.
-const slugFixedNote = " Nothing in this call was applied (a --name or any other change passed with --slug was not saved): the memory keeps its address; run `hadron memory set <ref> --name <name>` alone to change its display name."
+const slugFixedNote = " Nothing in this call was applied (a --name or any other change passed with --slug was not saved): the memory keeps its address; run `amalit memory set <ref> --name <name>` alone to change its display name."
 
 // slugFixedClasses are the two classes the server names in the refusal. Any other value is not echoed: the field is
 // a fixed set, never free server text.

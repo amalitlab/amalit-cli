@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // scriptedVerifier answers VerifyStall from a list, then with the last entry.

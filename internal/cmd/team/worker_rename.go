@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3920 (hadron-server#1077, cor:agt:020:02): rename a worker. A rename is
@@ -72,8 +72,8 @@ id or worker URN needs no App.
 --json is the worker (as ` + "`worker update`" + ` prints it) plus previousName,
 historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 "unchanged" when the worker already had that name.`,
-		Example: `  hadron team worker rename Iris Irene --app acme.com:eng-team
-  hadron team worker rename Iris Irene --app acme.com:eng-team --yes --json`,
+		Example: `  amalit team worker rename Iris Irene --app acme.com:eng-team
+  amalit team worker rename Iris Irene --app acme.com:eng-team --yes --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var claim *gen.ActInstructionInput
@@ -151,7 +151,7 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 				}
 			}
 			if renamed == nil || renamed.Id != w.Id {
-				return exitcode.Newf(exitcode.Error, "the server did not return the renamed worker; outcome unknown, inspect the worker (`hadron team worker get %s`) before retrying", w.Id)
+				return exitcode.Newf(exitcode.Error, "the server did not return the renamed worker; outcome unknown, inspect the worker (`amalit team worker get %s`) before retrying", w.Id)
 			}
 
 			dto := workerRenameDTO{workerDTO: workerDTOFromFields(*renamed), PreviousName: w.Name, HistoryCounts: counts, Status: "renamed"}
@@ -223,7 +223,7 @@ func renameRefusal(err error, workerID, session string) error {
 		text += "\n" + boundSigningHint
 	}
 	if !api.IsRefusedBeforeCommit(err) {
-		text += fmt.Sprintf("\nthe outcome is unknown: inspect the worker (`hadron team worker get %s`) before retrying", workerID)
+		text += fmt.Sprintf("\nthe outcome is unknown: inspect the worker (`amalit team worker get %s`) before retrying", workerID)
 	}
 	// The mapped error, not the raw one, is the cause: the --json envelope
 	// reads an internal fault's requestId from it (cli#4053).

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // maxBackoffSeconds bounds a Retry-After the CLI will repeat to a person: a
@@ -46,7 +46,7 @@ func tokenRateLimit(status int, h http.Header, body []byte) error {
 		wait = backoffPhrase(secs)
 	}
 	return exitcode.Newf(exitcode.Error,
-		"the server is rate-limiting sign-in attempts right now (this is not a rejected credential, and nothing was signed in or stored); wait %s, then run `hadron auth login` again", wait)
+		"the server is rate-limiting sign-in attempts right now (this is not a rejected credential, and nothing was signed in or stored); wait %s, then run `amalit auth login` again", wait)
 }
 
 // parseBackoff reads delta-seconds: digits only, 0 to a day. A date, a sign, a

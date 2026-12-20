@@ -8,11 +8,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdExtract(f *cmdutil.Factory) *cobra.Command {
@@ -51,8 +51,8 @@ v1 limitation: node content is copied verbatim — because both the slug
 and node locs change, URN references among the moved nodes will break.
 
 ` + copyHelp,
-		Example: `  hadron memory extract hrn:node:acme.com:kb:findings:auth hrn:mem:acme.com:auth-kb
-  hadron memory extract -m hrn:mem:acme.com:kb findings:auth hrn:mem:other-org:auth-kb --move`,
+		Example: `  amalit memory extract hrn:node:acme.com:kb:findings:auth hrn:mem:acme.com:auth-kb
+  amalit memory extract -m hrn:mem:acme.com:kb findings:auth hrn:mem:other-org:auth-kb --move`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			parentRef, targetURN := args[0], args[1]

@@ -3,7 +3,7 @@ package team
 // `team usage collect|show|install|uninstall|status` (hadron-cli#1472): record
 // each model subscription account's 5-hour and 7-day allowance windows over
 // time as Hadron objects (collection account-usage), and show which account
-// runs out first. Not `hadron usage`, which reads server-recorded AI-call
+// runs out first. Not `amalit usage`, which reads server-recorded AI-call
 // events. The CLI reads two files per account (the status line's snapshot and
 // an operator-produced ccusage JSON) and a claude login's lapse time (cli#3753,
 // usage_login_expiry.go), runs no subprocess, and writes nothing outside the
@@ -21,13 +21,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/accountusage"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/healthsched"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/accountusage"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/healthsched"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -75,7 +75,7 @@ when every account is skipped, collect exits 1. All are read on the worker host:
 Hadron object (collection account-usage), "show" tells you which account runs
 out first, and "install" runs collect on a schedule.
 
-This is not "hadron usage" (AI-call events the server recorded for your
+This is not "amalit usage" (AI-call events the server recorded for your
 memories); team usage never reads or writes those.
 
 Setup, per account, by whoever runs the host (steps 1 and 2 need jq and npx):
@@ -124,7 +124,7 @@ blocks, the next record's checkpoint); workers, workersConfigured, schemaVersion
 primaryMinutes, primaryResetsAt and secondaryPct, secondaryMinutes,
 secondaryResetsAt, plus sourceState (ok, no-reading-yet; glm also no-local-source:
 no quota file). A glm record carries the same own-length fields.`,
-		Example: "  hadron team usage collect --config ./usage.yaml\n  hadron team usage show --config ./usage.yaml --json\n  hadron team usage install --config ./usage.yaml --interval 15m",
+		Example: "  amalit team usage collect --config ./usage.yaml\n  amalit team usage show --config ./usage.yaml --json\n  amalit team usage install --config ./usage.yaml --interval 15m",
 	}
 	group.AddCommand(newUsageCollect(f), newUsageShow(f), newUsageAccounts(f), newUsageOwner(f), newUsageLogin(f), newUsageProject(f), newUsageInstall(f), newUsageUninstall(f), newUsageStatus(f))
 	return group
@@ -214,7 +214,7 @@ and makes no network call to a provider; writes only to the server.
 Nothing from a file is echoed in an error.
 
 Exit 0 after processing, 2 for refused input, otherwise as any server write.`,
-		Example: "  hadron team usage collect --config ./usage.yaml\n  hadron team usage collect --config ./usage.yaml -m hrn:mem:acme.com:team --json",
+		Example: "  amalit team usage collect --config ./usage.yaml\n  amalit team usage collect --config ./usage.yaml -m hrn:mem:acme.com:team --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if config == "" {
@@ -377,7 +377,7 @@ accounts and sourceState only for codex and glm accounts. "Runs out first"
 ranks every window of every family by the same rule: the earliest exhaustsAt
 that falls before its window's reset, whatever the window's length. accounts is
 [] when nothing is recorded.`,
-		Example: "  hadron team usage show --config ./usage.yaml\n  hadron team usage show -m hrn:mem:acme.com:team --json",
+		Example: "  amalit team usage show --config ./usage.yaml\n  amalit team usage show -m hrn:mem:acme.com:team --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if limit < 1 || limit > 200 {
@@ -537,18 +537,18 @@ func newUsageInstall(f *cmdutil.Factory) *cobra.Command {
 		Use:   "install --config <usage.yaml> --interval <duration> [--bin <path>]",
 		Short: "Run team usage collect on a schedule on this host",
 		Long: `Install a user-level scheduler entry that runs
-"<hadron> team usage collect --config <usage.yaml>" every --interval: a systemd
+"<amalit> team usage collect --config <usage.yaml>" every --interval: a systemd
 user timer on Linux (a crontab line where systemd user units are not available)
 or a launchd agent on macOS, the same mechanism as "team health install", as a
 separate entry. There is no default interval; give whole minutes, at least 1m
 (cron needs one that divides an hour or a day evenly, such as 5m, 15m or 1h).
 
 The config is validated first (exit 2 and nothing written if it is not valid).
-The scheduled run uses this user's own hadron login; no token is written into
+The scheduled run uses this user's own amalit login; no token is written into
 the entry. Installing again changes nothing; a new --interval updates it;
 another --config is refused until "team usage uninstall". Exit 1 when a
 scheduler call fails, naming the files written.`,
-		Example: "  hadron team usage install --config /etc/hadron/usage.yaml --interval 15m",
+		Example: "  amalit team usage install --config /etc/hadron/usage.yaml --interval 15m",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if strings.TrimSpace(interval) == "" {
@@ -572,14 +572,14 @@ scheduler call fails, naming the files written.`,
 				return exitcode.Newf(exitcode.Usage, "--bin must be an absolute path")
 			}
 			if bin == "" {
-				if p, lerr := exec.LookPath("hadron"); lerr == nil {
+				if p, lerr := exec.LookPath("amalit"); lerr == nil {
 					bin = p
 				} else if p, xerr := os.Executable(); xerr == nil {
 					bin = p
 				}
 			}
 			if bin, err = filepath.Abs(bin); err != nil || bin == "" {
-				return exitcode.Newf(exitcode.Usage, "could not find hadron: pass --bin <absolute path>")
+				return exitcode.Newf(exitcode.Usage, "could not find amalit: pass --bin <absolute path>")
 			}
 			path, err := healthsched.CleanPath(os.Getenv("PATH"))
 			if err != nil {
@@ -605,7 +605,7 @@ scheduler call fails, naming the files written.`,
 	}
 	c.Flags().StringVar(&config, "config", "", "host usage YAML collect reads (required)")
 	c.Flags().StringVar(&interval, "interval", "", "how often to run, whole minutes at least 1m, e.g. 15m (required, no default)")
-	c.Flags().StringVar(&bin, "bin", "", "absolute path of hadron to run (default: the one on PATH)")
+	c.Flags().StringVar(&bin, "bin", "", "absolute path of amalit to run (default: the one on PATH)")
 	return c
 }
 
@@ -617,7 +617,7 @@ func newUsageUninstall(f *cmdutil.Factory) *cobra.Command {
 crontab line, or the launchd agent), including after an install that failed
 midway. Other crontab lines, and the team health sweep's entry, are left alone.
 Nothing installed is success.`,
-		Example: "  hadron team usage uninstall",
+		Example: "  amalit team usage uninstall",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			res, err := usageEnv(f).Uninstall()
@@ -654,13 +654,13 @@ func newUsageStatus(f *cmdutil.Factory) *cobra.Command {
 		Use:   "status",
 		Short: "Show whether team usage collection is scheduled on this host",
 		Long: `Show whether the collector is installed, which scheduler holds it, the interval,
-the hadron it runs and the last run's time and exit code as the scheduler
+the amalit it runs and the last run's time and exit code as the scheduler
 recorded them (systemd, launchd; under cron the last run is unknown and nothing
 is guessed). Read-only; exit 0 whether or not anything is installed.
 
 --json: installed, scheduler, active, interval, binary, config, files, lastRun
 {at, exitCode} (null when unknown or not installed) and notes.`,
-		Example: "  hadron team usage status --json",
+		Example: "  amalit team usage status --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			st := usageEnv(f).ReadStatus()

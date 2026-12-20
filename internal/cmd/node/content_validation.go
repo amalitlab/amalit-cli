@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
@@ -114,11 +114,11 @@ Exit 5: no task is configured or the task is broken, the node changed during the
 When no task is configured, exit 5 occurs without a write. Exit 7 means outcome unknown: inspect
 the node before retrying. An HTTP 5xx answer (any status from 500 to 599) to the record request exits 7 even when
 its body is a JSON error: the outcome is unknown, so read the node's latest validation report
-before recording again (hadron node get). A repeat with the same --run-id is answered as a replay if the first attempt
+before recording again (amalit node get). A repeat with the same --run-id is answered as a replay if the first attempt
 was recorded and the node and task revisions and your identity are unchanged, otherwise refused as a
 conflict; without --run-id it may record a second report. Nothing is retried. The result is advisory, not approval or independence.`,
-		Example: `  hadron node validation record instructions -m example.com:kb --outcome PASS --run-id check-42
-  hadron node validation record hrn:node:example.com:kb:instructions --outcome FAIL --task <task-id> --json`,
+		Example: `  amalit node validation record instructions -m example.com:kb --outcome PASS --run-id check-42
+  amalit node validation record hrn:node:example.com:kb:instructions --outcome FAIL --task <task-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if outcome != "PASS" && outcome != "FAIL" && outcome != "ERROR" {

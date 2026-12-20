@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2960: pins for the instructed path and the null reads of `team saturation-wake-roles`
@@ -237,7 +237,7 @@ func TestSaturationWakeRolesHelpWordingIsTheFITs2960(t *testing.T) {
 	}
 	// The entry is one line of the contract: slice the raw text at its newline, not a fixed window.
 	raw := string(readContract(t))
-	i := strings.Index(raw, "hadron team saturation-wake-roles get | set")
+	i := strings.Index(raw, "amalit team saturation-wake-roles get | set")
 	if i < 0 {
 		t.Fatal("agentic-usage has no saturation-wake-roles entry")
 	}

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // RawResult is the verbatim GraphQL response envelope.
@@ -26,7 +26,7 @@ type rawError struct {
 }
 
 // RawGraphQL posts an arbitrary query/mutation to the server and
-// returns the raw response body. Used by `hadron api`. The returned
+// returns the raw response body. Used by `amalit api`. The returned
 // error carries the mapped exit code when the response contains
 // GraphQL errors.
 func RawGraphQL(ctx context.Context, serverURL, token, query string, variables map[string]any, httpClient *http.Client) (*RawResult, error) {
@@ -53,14 +53,14 @@ func RawGraphQL(ctx context.Context, serverURL, token, query string, variables m
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	// hadron-cli#1234: --unlock is global, so `hadron api` carries it too.
+	// hadron-cli#1234: --unlock is global, so `amalit api` carries it too.
 	if keys, ok := memoryKeysFrom(ctx); ok {
 		req.Header.Set(MemoryKeysHeader, keys.header)
 	}
 	if err := checkInitialSessionRequest(req); err != nil {
 		return nil, exitcode.New(exitcode.Error, err)
 	}
-	// #394: `hadron api` is the one path that KNOWS whether a write was at
+	// #394: `amalit api` is the one path that KNOWS whether a write was at
 	// stake, so its transport failures name it outright rather than hedging.
 	isMutation := DocumentHasMutation(query)
 
@@ -139,7 +139,7 @@ func RawGraphQL(ctx context.Context, serverURL, token, query string, variables m
 // does not parse or carries no code — a truncated body, or an HTML gateway page
 // — so the caller falls back to the status. This is the raw path's half of the
 // #563/#576 rule: the envelope code wins over the HTTP status, and both the
-// curated (MapError) and raw (`hadron api`) paths now say so.
+// curated (MapError) and raw (`amalit api`) paths now say so.
 func codeFromEnvelope(body []byte) (int, bool) {
 	var env struct {
 		Errors []rawError `json:"errors"`

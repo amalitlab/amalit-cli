@@ -42,7 +42,7 @@ func TestAppKey1441RevokeUncertainAnswerHint(t *testing.T) {
 					t.Fatalf("requests %d, want exactly one (never retried)", n.Load())
 				}
 				msg := r.err.Error()
-				for _, want := range []string{"may already be revoked", "not retried", "hadron app key list <app-ref>"} {
+				for _, want := range []string{"may already be revoked", "not retried", "amalit app key list <app-ref>"} {
 					if !strings.Contains(msg, want) {
 						t.Errorf("missing %q: %s", want, msg)
 					}

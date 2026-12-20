@@ -1,6 +1,6 @@
 package orcaterm
 
-// The screen facts behind the `hadron orca terminal` probes (cli#1390): what
+// The screen facts behind the `amalit orca terminal` probes (cli#1390): what
 // sits in the composer, how long the last turn ran, how much context the
 // harness says is left, and which model it draws. Each reader answers only
 // what the screen POSITIVELY shows and says "not shown" otherwise: a probe

@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -104,7 +104,7 @@ titles: host callers apply its output separately (the health sweep does, on a
 timer). The title is a display label, not a parseable identity: nothing may
 identify a worker by its tab title. Requires the existing Worker.model server
 field; an older provider's schema refusal is returned, with no fallback query.`,
-		Example: "  hadron team worker terminal-title Jane --app hadronmemory.com:hadron-dev-team",
+		Example: "  amalit team worker terminal-title Jane --app hadronmemory.com:hadron-dev-team",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var w gen.WorkerFields

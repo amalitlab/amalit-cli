@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 type portableSource2291 struct{ snapshot RelaunchSnapshot }

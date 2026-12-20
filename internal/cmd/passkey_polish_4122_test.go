@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 )
 
 // cli#4122: the deferred polish of cli#4120's pending text and help. Wording only: no behaviour changes.
@@ -19,7 +19,7 @@ func TestWithheldLinkPointsToJSONAndKeepsTheNextStep4122(t *testing.T) {
 		t.Fatal("a refusal is expected")
 	}
 	text := err.Error()
-	for _, want := range []string{"Read the link with --json", "open it in a browser", "your own passkey", "hadron never completes it"} {
+	for _, want := range []string{"Read the link with --json", "open it in a browser", "your own passkey", "amalit never completes it"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %q in %q", want, text)
 		}
@@ -100,7 +100,7 @@ func TestTokenCreateExampleIsLabelled4122(t *testing.T) {
 	}
 }
 
-// The passkey-confirmed acts entry is its own section of agentic-usage.md, not a paragraph inside the hadron secret
+// The passkey-confirmed acts entry is its own section of agentic-usage.md, not a paragraph inside the amalit secret
 // block (the gate's item 5), and it still appears exactly once.
 func TestAgenticPasskeyActsHaveTheirOwnSection4122(t *testing.T) {
 	doc := agentic.Doc()

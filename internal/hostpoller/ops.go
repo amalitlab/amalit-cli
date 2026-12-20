@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 )
 
 // worktree.create: a new worktree for a worker, from a configured repo. Its
@@ -546,7 +546,7 @@ func (p *Poller) forgetAgent(op Operation) {
 	}
 }
 
-const launchGrantEnvVar = "HADRON_LAUNCH_GRANT"
+const launchGrantEnvVar = "AMALIT_LAUNCH_GRANT"
 
 // worker.end: prompt the worker to end its own session with a handoff, wait
 // a bounded time, and report. It reports FAILED, never SUCCEEDED: the server
@@ -608,7 +608,7 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 			dir = p.config().WorktreePath(t)
 			resolved = dir != ""
 		}
-		env := agentEnvKeys(os.Environ(), p.scrubKeys(), "HADRON_SESSION_ID="+session, "HADRON_WORKER_ID="+op.WorkerID)
+		env := agentEnvKeys(os.Environ(), p.scrubKeys(), "AMALIT_SESSION_ID="+session, "AMALIT_WORKER_ID="+op.WorkerID)
 		if !resolved {
 			// A platform host's token that did not resolve at this poll (hadron-cli#3237): never the poller's own directory.
 			note = "; the end prompt was not sent: the agent's worktree did not resolve to a directory on this host at this poll"

@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -70,8 +70,8 @@ TICKER_SUBSCRIBE_WORKERS is an App grant held by one worker. WORKERS_STAFF and
 APP_MEMBERS are signed grants of the actions workers.staff and app.members: a
 worker or an Agent installed in the App holds one, and it allows nothing until
 a person signs it. All three are separate from the other worker
-action grants ('hadron team grant request') and from organization action grants
-('hadron grant').`
+action grants ('amalit team grant request') and from organization action grants
+('amalit grant').`
 
 const appGrantAddHelp = `
 
@@ -82,11 +82,11 @@ must run it.
 
 TICKER_SUBSCRIBE_WORKERS is given at once; giving it to a worker that already
 holds it changes nothing. WORKERS_STAFF and APP_MEMBERS make a pending grant of
-the action (as 'hadron team grant create' does) and need --reason, which is
-shown to the person who signs; the stderr line names the next step, 'hadron
+the action (as 'amalit team grant create' does) and need --reason, which is
+shown to the person who signs; the stderr line names the next step, 'amalit
 team grant request-signature <grant-id>'. No unsigned grant of either name is
 made. add does not look for one the holder already has: each call makes a new
-pending grant ('hadron team grant app-list' shows the App's grants). These two
+pending grant ('amalit team grant app-list' shows the App's grants). These two
 need a server from 2026-12-16 or later with grant signing switched on; an older
 one refuses the action (GRANT_ACTION_UNKNOWN, exit 2).`
 
@@ -130,9 +130,9 @@ supplies it.
 
 --json for TICKER_SUBSCRIBE_WORKERS prints the returned App grant: id, appId,
 workerId, name, grantedAt and revokedAt (null until revoked). For WORKERS_STAFF
-and APP_MEMBERS, add prints the pending grant with the fields 'hadron team grant
+and APP_MEMBERS, add prints the pending grant with the fields 'amalit team grant
 create' prints, and rm prints {grants:[...], appGrant:{...}|null}: the signed
-grants it revoked, and the earlier App grant it revoked, if any. 'hadron team
+grants it revoked, and the earlier App grant it revoked, if any. 'amalit team
 grant app-list' lists the App's signed grants; no command lists App grants of
 the old kind.`
 
@@ -278,9 +278,9 @@ func newCmdTeamTicker(f *cmdutil.Factory) *cobra.Command {
 	root := &cobra.Command{Use: "ticker <command>", Short: "App ticker controls", Long: `A ticker is a recurring wake: a worker subscribed to one is woken on its
 cadence to take a turn — the platform's own alternative to an external cron
 poking an agent. This group holds the App's ticker settings. Around it:
-` + "`hadron team wakes`" + ` lists and acknowledges the wakes due now;
-` + "`hadron team wake-settings`" + ` shows a worker's subscriptions and pause;
-` + "`hadron team pause`" + ` pauses the App's regular wakes.`}
+` + "`amalit team wakes`" + ` lists and acknowledges the wakes due now;
+` + "`amalit team wake-settings`" + ` shows a worker's subscriptions and pause;
+` + "`amalit team pause`" + ` pauses the App's regular wakes.`}
 	settings := &cobra.Command{Use: "settings <command>", Short: "Show or change the App's ticker settings"}
 	settings.AddCommand(newCmdTeamTickerSettingsGet(f))
 	c := &cobra.Command{Use: "set", Short: "Change only the ticker setting fields supplied", Long: `Change App ticker settings: --min-cadence-seconds (the floor no ticker in
@@ -298,7 +298,7 @@ live cap 1–100, and a nonnegative daily wake budget. The self-subscription
 cadence must be between the shared floor and 86400 seconds; raising the
 floor above an existing ticker's cadence is refused. One more check names a
 value this command has no flag for, because it lives elsewhere: delivery's stuck
-window (` + "`hadron team delivery-settings`" + `) must exceed its busy delay plus
+window (` + "`amalit team delivery-settings`" + `) must exceed its busy delay plus
 this floor. These are current server limits, not client-side authorization or
 validation.
 
@@ -308,11 +308,11 @@ field (including one carrying only =false) is refused before any request,
 because it would change nothing.
 Standby is not a ticker setting; there is no standby switch to configure
 here. To read the current values, use
-` + "`hadron team ticker settings get`" + `.
+` + "`amalit team ticker settings get`" + `.
 On success the output is the App line and one settings line ending
 ` + "`(derived: true|false)`" + ` (see ` + "`settings get`" + ` for the fields' meaning).
 --json prints minCadenceSeconds, liveCap, selfSubscribeCadenceSeconds,
-dailyWakeBudget and dailyWakeBudgetDerived.`, Example: "  hadron team ticker settings set --live-cap 10 --app acme.com:eng\n  hadron team ticker settings set --clear-wake-daily-budget", Args: cobra.NoArgs}
+dailyWakeBudget and dailyWakeBudgetDerived.`, Example: "  amalit team ticker settings set --live-cap 10 --app acme.com:eng\n  amalit team ticker settings set --clear-wake-daily-budget", Args: cobra.NoArgs}
 	var raw [4]string
 	names := []string{"min-cadence-seconds", "live-cap", "self-subscribe-cadence-seconds", "wake-daily-budget"}
 	var clear bool
@@ -410,10 +410,10 @@ than the App setting it; the CLI never works it out itself. Any App
 participant may read. Output is one line, for example
   ticker settings: minimum cadence 60s; live cap 20; self-subscribe cadence 300s; daily wake budget 500 (derived)
 To change a value, use
-` + "`hadron team ticker settings set`" + `.
+` + "`amalit team ticker settings set`" + `.
 --json prints minCadenceSeconds, liveCap, selfSubscribeCadenceSeconds,
 dailyWakeBudget and dailyWakeBudgetDerived.`,
-		Example: "  hadron team ticker settings get --app acme.com:eng\n  hadron team ticker settings get --json",
+		Example: "  amalit team ticker settings get --app acme.com:eng\n  amalit team ticker settings get --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, client, e := controlsClient(cmd, f)
@@ -448,9 +448,9 @@ dailyWakeBudget and dailyWakeBudgetDerived.`,
 
 func appGrantExample(verb string) string {
 	if verb == "add" {
-		return "  hadron team grant add hrn:worker:acme.com:eng:iris TICKER_SUBSCRIBE_WORKERS --app acme.com:eng\n" +
-			"  hadron team grant add hrn:agent:acme.com:lead WORKERS_STAFF --holder agent --reason 'staff the team' --app acme.com:eng"
+		return "  amalit team grant add hrn:worker:acme.com:eng:iris TICKER_SUBSCRIBE_WORKERS --app acme.com:eng\n" +
+			"  amalit team grant add hrn:agent:acme.com:lead WORKERS_STAFF --holder agent --reason 'staff the team' --app acme.com:eng"
 	}
-	return "  hadron team grant rm hrn:worker:acme.com:eng:iris TICKER_SUBSCRIBE_WORKERS --yes --app acme.com:eng\n" +
-		"  hadron team grant rm hrn:agent:acme.com:lead WORKERS_STAFF --holder agent --yes --app acme.com:eng"
+	return "  amalit team grant rm hrn:worker:acme.com:eng:iris TICKER_SUBSCRIBE_WORKERS --yes --app acme.com:eng\n" +
+		"  amalit team grant rm hrn:agent:acme.com:lead WORKERS_STAFF --holder agent --yes --app acme.com:eng"
 }

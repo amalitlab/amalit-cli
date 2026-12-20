@@ -8,7 +8,7 @@ import http.server,threading,tempfile,subprocess,json,os,sys
 from pathlib import Path
 T={'id':'cticker000000000000000000','urn':None,'name':'daily','slug':'daily','app':{'id':'app1'},'cadenceSeconds':600,'anchorAt':'2026-10-19T00:00:00Z','quietHours':None,'channels':[],'relevance':'ALL','reasons':['READ_TEAM_CHANNEL','EVERY_TICK'],'enabled':True,'owner':None,'nextTickAt':None,'lastTickAt':None,'createdAt':'2026-10-19T00:00:00Z','updatedAt':None,'tickCode':'tick.daily','registerTaskLoc':None}
 S={'id':'s1','worker':{'id':'w1','name':'W','urn':None},'createdBy':None,'viaGrant':False,'createdAt':T['createdAt'],'endedAt':None,'endedReason':None}
-binary = str(Path(sys.argv[1] if len(sys.argv) > 1 else 'bin/hadron').resolve())
+binary = str(Path(sys.argv[1] if len(sys.argv) > 1 else 'bin/amalit').resolve())
 requests=[];refusal=False;warn=False
 class H(http.server.BaseHTTPRequestHandler):
  def log_message(self,*a):pass
@@ -31,7 +31,7 @@ class H(http.server.BaseHTTPRequestHandler):
   self.send_response(200);self.end_headers();self.wfile.write(json.dumps(payload).encode())
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
 with tempfile.TemporaryDirectory(prefix='joost923-compiled-') as d:
- env=os.environ.copy();env.update(HADRON_TOKEN='hdr_user_synthetic',HADRON_SERVER='',XDG_CONFIG_HOME=d)
+ env=os.environ.copy();env.update(AMALIT_TOKEN='hdr_user_synthetic',AMALIT_SERVER='',XDG_CONFIG_HOME=d)
  def run(args,jsonmode=True,code=0):
   before=len(requests);cmd=[binary,'ticker',*args,'--server',f'http://127.0.0.1:{srv.server_port}']
   if jsonmode:cmd+=['--json']

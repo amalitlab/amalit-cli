@@ -1,4 +1,4 @@
-// Package app implements `hadron app ...`.
+// Package app implements `amalit app ...`.
 package app
 
 import (
@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func NewCmdApp(f *cmdutil.Factory) *cobra.Command {
@@ -50,13 +50,13 @@ func newCmdUse(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <app-ref>",
 		Aliases: []string{"use"},
 		Short:   "Set the default App context for future invocations",
-		Long: `Set the default App stored in ~/.config/hadron/config.toml, as
+		Long: `Set the default App stored in ~/.config/amalit/config.toml, as
 hrn:app:<root>:<slug> (canonical), the <root>:<slug> short form, or an App id.
 The value is shape-checked before it is stored and kept in canonical form.
 Pass an empty string ("") to clear it. A single invocation can override the
 default with the global --app flag.`,
-		Example: `  hadron app set-active hrn:app:acme.com:eng-team
-  hadron app set-active acme.com:eng-team`,
+		Example: `  amalit app set-active hrn:app:acme.com:eng-team
+  amalit app set-active acme.com:eng-team`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()

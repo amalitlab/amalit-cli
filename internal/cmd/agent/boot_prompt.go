@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#1853: `agent boot-prompt` reads Query.agentServedBootPrompt
@@ -59,9 +59,9 @@ the signal to branch on).
 
 Output: a first line "served boot prompt: <LEVEL> <compiledNodeId> revision <N>",
 then the served text raw. --json prints exactly {decision, text}.`,
-		Example: `  hadron agent boot-prompt hrn:agent:acme.com:bot
-  hadron agent boot-prompt hrn:agent:acme.com:bot --app hrn:app:acme.com:team --model claude-opus-5-5
-  hadron agent boot-prompt hrn:agent:acme.com:bot --json`,
+		Example: `  amalit agent boot-prompt hrn:agent:acme.com:bot
+  amalit agent boot-prompt hrn:agent:acme.com:bot --app hrn:app:acme.com:team --model claude-opus-5-5
+  amalit agent boot-prompt hrn:agent:acme.com:bot --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])

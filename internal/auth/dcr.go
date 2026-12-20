@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // registerClient performs RFC 7591 dynamic client registration. The
@@ -17,7 +17,7 @@ import (
 // the exact 127.0.0.1:<port> redirect URI of this run.
 func registerClient(ctx context.Context, httpClient *http.Client, registrationEndpoint, redirectURI string) (string, error) {
 	payload, err := json.Marshal(map[string]any{
-		"client_name":                "hadron-cli",
+		"client_name":                "amalit-cli",
 		"redirect_uris":              []string{redirectURI},
 		"grant_types":                []string{"authorization_code"},
 		"response_types":             []string{"code"},

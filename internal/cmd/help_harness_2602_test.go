@@ -46,11 +46,11 @@ func TestHeredocFiles2565RefusesAnUnterminatedHeredoc2602(t *testing.T) {
 
 func TestStripRedirect2565IgnoresQuotedAngles2602(t *testing.T) {
 	for in, want := range map[string]string{
-		`hadron find x > out.json`:            `hadron find x`,
-		`hadron find "a > b"`:                 `hadron find "a > b"`,
-		`hadron find 'a > b' > out.json`:      `hadron find 'a > b'`,
-		`hadron find "say \"a > b\"" --json`:  `hadron find "say \"a > b\"" --json`,
-		`hadron comment add x --body "x" > o`: `hadron comment add x --body "x"`,
+		`amalit find x > out.json`:            `amalit find x`,
+		`amalit find "a > b"`:                 `amalit find "a > b"`,
+		`amalit find 'a > b' > out.json`:      `amalit find 'a > b'`,
+		`amalit find "say \"a > b\"" --json`:  `amalit find "say \"a > b\"" --json`,
+		`amalit comment add x --body "x" > o`: `amalit comment add x --body "x"`,
 	} {
 		if got := stripRedirect2565(in); got != want {
 			t.Errorf("%q -> %q, want %q", in, got, want)

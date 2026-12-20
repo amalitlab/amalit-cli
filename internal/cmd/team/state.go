@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // binding is the per-worktree worker↔session binding that `session start`
@@ -107,7 +107,7 @@ type binding struct {
 	// durable multi-ref record.
 	PRNumbers []int `json:"prNumbers"`
 	// TaskUse is the claim this worktree's node writes send when they name none
-	// (`hadron task use`, cli#3749). It lives in the binding so that it ends with
+	// (`amalit task use`, cli#3749). It lives in the binding so that it ends with
 	// the worker session: every bind writes a new binding without it.
 	TaskUse *taskUse `json:"taskUse,omitempty"`
 }
@@ -129,7 +129,7 @@ const BindingFileName = bindingFileName
 // sandbox names the same string this reads rather than a copy of it: two
 // spellings of one well-known key is how a sandbox silently stops sandboxing
 // (hadron-cli#498).
-const GitDirEnv = "HADRON_TEAM_GIT_DIR"
+const GitDirEnv = "AMALIT_TEAM_GIT_DIR"
 
 // gitDirOrPlain resolves the current worktree's git dir (GitDirEnv overrides
 // the git call: tests, and environments without a git binary), and says
@@ -425,7 +425,7 @@ func heldCachePath() string {
 // each other's binding there. A worktree keeps its documented replace.
 func errDirectoryHeld(path string, held *binding) error {
 	return exitcode.Newf(exitcode.Conflict,
-		"this directory already holds worker %s's session binding (%s, session %s): a plain directory binds one worker, and another worker's binding is never shared or replaced here. Start this worker from its own directory; or, if %s's session is over, run `hadron team session end` here (or remove %s)",
+		"this directory already holds worker %s's session binding (%s, session %s): a plain directory binds one worker, and another worker's binding is never shared or replaced here. Start this worker from its own directory; or, if %s's session is over, run `amalit team session end` here (or remove %s)",
 		held.WorkerName, path, held.SessionID, held.WorkerName, path)
 }
 

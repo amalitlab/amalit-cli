@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#206 connect/disconnect (T2 + §10). Fake HTTP only: no Slack, no network.
@@ -225,7 +225,7 @@ func TestSlackConnectAmbiguousFailureIsSentOnceAndPointsAtStatus(t *testing.T) {
 	if e == nil || n != 1 {
 		t.Fatalf("sent once, never retried: err=%v requests=%d", e, n)
 	}
-	if !strings.Contains(e.Error(), "outcome unknown") || !strings.Contains(e.Error(), `hadron slack status`) {
+	if !strings.Contains(e.Error(), "outcome unknown") || !strings.Contains(e.Error(), `amalit slack status`) {
 		t.Errorf("must say the outcome is unknown and where to look: %v", e)
 	}
 	noSecret(t, "error", e.Error())
@@ -243,7 +243,7 @@ func TestSlackConnectEmptyAnswerIsNotSuccess(t *testing.T) {
 
 func TestSlackConnectHelpNamesNoTokenValue(t *testing.T) {
 	h := cmdHelp(t, "slack", "connect")
-	for _, want := range []string{"--bot-token-file", "--app-token-file", "Only one of the two may be -", "never retried", "hadron slack status --org"} {
+	for _, want := range []string{"--bot-token-file", "--app-token-file", "Only one of the two may be -", "never retried", "amalit slack status --org"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("connect help missing %q: %s", want, h)
 		}
@@ -402,7 +402,7 @@ func TestSlackConnectScrubKeepsClassCodeAndRecoveryGuidance(t *testing.T) {
 	}
 	noSecret(t, "the rendered output", all)
 	all, _, e = runSlackRendered(t, `{"errors":[{"message":"boom `+appTok+`","extensions":{"code":"SOMETHING_UNMAPPED"}}],"data":null}`, false, connectArgs(t)...)
-	for _, want := range []string{"outcome unknown", "not retried", "hadron slack status", "--offset", redactedPlaceholder} {
+	for _, want := range []string{"outcome unknown", "not retried", "amalit slack status", "--offset", redactedPlaceholder} {
 		if !strings.Contains(all, want) {
 			t.Errorf("an echoed token must not cost the recovery guidance, missing %q:\n%s", want, all)
 		}
@@ -433,7 +433,7 @@ func TestSlackConnectWithholdsASuccessAnswerThatRepeatsAToken(t *testing.T) {
 						t.Fatalf("a repeated token is Unavailable, withheld: err=%v requests=%d", e, n)
 					}
 					noSecret(t, "the rendered output", all)
-					if !strings.Contains(all, "hadron slack status") {
+					if !strings.Contains(all, "amalit slack status") {
 						t.Errorf("must say where to look: %s", all)
 					}
 				})
@@ -534,7 +534,7 @@ func TestSlackConnectRecoveryTextNeverPrintsATokenTypedAsTheOrg(t *testing.T) {
 				// Dara (blind P2): a value holding a token is not printed at all, so the
 				// pointer asks for the real reference instead of a "[redacted]" command.
 				// Jane/Eden: no --org filter at all, so the command runs as printed.
-				if !strings.Contains(unJSONNewlines(all), "Check with:\n  hadron slack status") || strings.Contains(all, "slack status (") || strings.Contains(all, "--org") || strings.Contains(all, "[redacted]") {
+				if !strings.Contains(unJSONNewlines(all), "Check with:\n  amalit slack status") || strings.Contains(all, "slack status (") || strings.Contains(all, "--org") || strings.Contains(all, "[redacted]") {
 					t.Errorf("the recovery pointer must be the unfiltered, runnable command and token-free: %s", all)
 				}
 			})
@@ -554,7 +554,7 @@ func TestSlackConnectValidatesTheSuccessAnswer(t *testing.T) {
 		t.Fatalf("an empty object is unconfirmed: %v", e)
 	}
 	_, _, e = runSlackRendered(t, `{"data":{"createSlackConnection":`+strings.Replace(connectedRow, `"status":"ACTIVE"`, `"status":"WAT"`, 1)+`}}`, false, connectArgs(t)...)
-	if e == nil || exitCodeFor(e) != exitcode.Unavailable || !strings.Contains(e.Error(), "hadron slack disconnect -- c1") || strings.Contains(e.Error(), "hadron slack get") {
+	if e == nil || exitCodeFor(e) != exitcode.Unavailable || !strings.Contains(e.Error(), "amalit slack disconnect -- c1") || strings.Contains(e.Error(), "amalit slack get") {
 		t.Fatalf("an unknown status is unconfirmed and ends in the one command that cannot loop (disconnect): %v", e)
 	}
 	all, _, e := runSlackRendered(t, `{"data":{"createSlackConnection":`+strings.Replace(connectedRow, `"status":"ACTIVE"`, `"status":"ERROR"`, 1)+`}}`, false, connectArgs(t)...)
@@ -576,16 +576,16 @@ func TestSlackConnectSuggestedCommandsNeverRepeatTheOrg(t *testing.T) {
 	bot := tokenFile(t, "bot", botTok)
 	app := tokenFile(t, "app", appTok)
 	_, _, e := runSlackRendered(t, `{"data":{"createSlackConnection":null}}`, false, "connect", "--org", awkward, "--app", appID, "--bot-token-file", bot, "--app-token-file", app)
-	if e == nil || !strings.HasSuffix(e.Error(), "hadron slack status") || strings.Contains(e.Error(), "touch") {
+	if e == nil || !strings.HasSuffix(e.Error(), "amalit slack status") || strings.Contains(e.Error(), "touch") {
 		t.Fatalf("the org typed is never repeated (cli#3114):\n%v", e)
 	}
 	row := strings.Replace(strings.Replace(connectedRow, `"id":"c1"`, `"id":"c 1$(x)"`, 1), `"status":"ACTIVE"`, `"status":"WAT"`, 1)
 	_, _, e = runSlackRendered(t, `{"data":{"createSlackConnection":`+row+`}}`, false, connectArgs(t)...)
-	if e == nil || !strings.Contains(e.Error(), "hadron slack disconnect -- 'c 1$(x)'") || strings.Contains(e.Error(), "slack get") || strings.Contains(e.Error(), "slack status") {
+	if e == nil || !strings.Contains(e.Error(), "amalit slack disconnect -- 'c 1$(x)'") || strings.Contains(e.Error(), "slack get") || strings.Contains(e.Error(), "slack status") {
 		t.Fatalf("unknown status ends in one quoted disconnect, no looping get/status: %v", e)
 	}
 	_, _, _, e = runSlackWrite(t, "DeleteSlackConnection", `{"data":{"deleteSlackConnection":false}}`, "", "disconnect", "a b$(x)", "--yes")
-	if e == nil || !strings.HasSuffix(e.Error(), "hadron slack status") || strings.Contains(e.Error(), "a b$(x)") {
+	if e == nil || !strings.HasSuffix(e.Error(), "amalit slack status") || strings.Contains(e.Error(), "a b$(x)") {
 		t.Fatalf("disconnect's pointer does not repeat the id: %v", e)
 	}
 }
@@ -595,7 +595,7 @@ func TestSlackConnectSuggestedCommandsNeverRepeatTheOrg(t *testing.T) {
 func TestSlackSuggestedIDCommandsSurviveADashPrefixedID(t *testing.T) {
 	row := strings.Replace(strings.Replace(connectedRow, `"id":"c1"`, `"id":"-x"`, 1), `"status":"ACTIVE"`, `"status":"WAT"`, 1)
 	_, _, e := runSlackRendered(t, `{"data":{"createSlackConnection":`+row+`}}`, false, connectArgs(t)...)
-	if e == nil || !strings.Contains(e.Error(), "hadron slack disconnect -- -x") {
+	if e == nil || !strings.Contains(e.Error(), "amalit slack disconnect -- -x") {
 		t.Fatalf("the suggested command must carry the -- terminator: %v", e)
 	}
 	// ...and the command as printed really works with such an id (--server
@@ -621,7 +621,7 @@ func TestSlackSuggestedIDCommandsSurviveADashPrefixedID(t *testing.T) {
 		if deleted == "true" && e != nil {
 			t.Fatalf("must succeed: %v", e)
 		}
-		if deleted == "false" && (e == nil || !strings.HasSuffix(e.Error(), "hadron slack status")) {
+		if deleted == "false" && (e == nil || !strings.HasSuffix(e.Error(), "amalit slack status")) {
 			t.Fatalf("disconnect's pointer is the runnable listing: %v", e)
 		}
 	}
@@ -649,7 +649,7 @@ func TestSlackConnectApostropheTokenTypedAsTheOrgIsNeverPrinted(t *testing.T) {
 						t.Errorf("a fragment of the token (%q) reached the output:\n%s", frag, all)
 					}
 				}
-				if !strings.Contains(unJSONNewlines(all), "Check with:\n  hadron slack status") {
+				if !strings.Contains(unJSONNewlines(all), "Check with:\n  amalit slack status") {
 					t.Errorf("the unfiltered command must survive: %s", all)
 				}
 			})
@@ -666,7 +666,7 @@ func TestSlackConnectNeverPrintsAControlCharacterID(t *testing.T) {
 	all, _, e := runSlackRendered(t, `{"data":{"createSlackConnection":`+row+`}}`, false, connectArgs(t)...)
 	// The RAW error, not only the rendered stream: the renderer sanitizes its
 	// own output, so this is what pins the guard itself.
-	if e == nil || strings.ContainsAny(e.Error(), "\x1b\n") || strings.Contains(e.Error(), "disconnect") || strings.Contains(e.Error(), "hadron slack") || !strings.Contains(e.Error(), "ask the server's administrator") {
+	if e == nil || strings.ContainsAny(e.Error(), "\x1b\n") || strings.Contains(e.Error(), "disconnect") || strings.Contains(e.Error(), "amalit slack") || !strings.Contains(e.Error(), "ask the server's administrator") {
 		t.Fatalf("a control-character id is not printed and the status pointer remains: %v\n%q", e, all)
 	}
 	// The same for a control-character --org: dropped from the command.
@@ -685,7 +685,7 @@ func TestSlackConnectNeverPrintsAControlCharacterID(t *testing.T) {
 // in the runnable listing command, with no prose double quotes around it.
 func TestSlackDisconnectOutcomeUnknownSuggestsOneQuotedCommand(t *testing.T) {
 	_, _, n, e := runSlackWrite(t, "DeleteSlackConnection", `{"errors":[{"message":"boom","extensions":{"code":"SOMETHING_UNMAPPED"}}],"data":null}`, "", "disconnect", "--yes", "a b$(x)")
-	if e == nil || n != 1 || !strings.HasSuffix(e.Error(), "by listing connections with:\n  hadron slack status") || strings.Contains(e.Error(), "a b$(x)") {
+	if e == nil || n != 1 || !strings.HasSuffix(e.Error(), "by listing connections with:\n  amalit slack status") || strings.Contains(e.Error(), "a b$(x)") {
 		t.Fatalf("err=%v requests=%d", e, n)
 	}
 }
@@ -704,7 +704,7 @@ func TestSlackConnectRecoveryCommandIsLastEvenWithAServerError(t *testing.T) {
 			// ONE invocation: the returned error and the rendered stderr come from the
 			// same run (blind delta P3).
 			all, _, e := runSlackRendered(t, wire, false, args...)
-			if e == nil || !strings.HasSuffix(e.Error(), "Check with:\n  hadron slack status") {
+			if e == nil || !strings.HasSuffix(e.Error(), "Check with:\n  amalit slack status") {
 				t.Fatalf("the command must end the message:\n%v", e)
 			}
 			if name == "ambiguous" {
@@ -716,7 +716,7 @@ func TestSlackConnectRecoveryCommandIsLastEvenWithAServerError(t *testing.T) {
 			// Beckett (delta P2): the command is ALONE on the final line of what the
 			// operator sees, so copying a whole line copies only the command.
 			lines := strings.Split(strings.TrimRight(all, "\n"), "\n")
-			if last := strings.TrimSpace(lines[len(lines)-1]); last != "hadron slack status" {
+			if last := strings.TrimSpace(lines[len(lines)-1]); last != "amalit slack status" {
 				t.Errorf("the final rendered line must be exactly the command, got %q\n%s", last, all)
 			}
 		})
@@ -752,7 +752,7 @@ func TestSlackConnectRefusesStdinFromATerminalInEitherPositionBeforeOpeningAnyth
 // command, never an angle-bracket placeholder (shell syntax).
 func TestSlackDisconnectUnprintableIDFallbackIsRunnable(t *testing.T) {
 	_, _, _, e := runSlackWrite(t, "DeleteSlackConnection", `{"data":{"deleteSlackConnection":false}}`, "", "disconnect", "--yes", "a\x1bb")
-	if e == nil || strings.ContainsAny(e.Error(), "<>\x1b") || !strings.HasSuffix(e.Error(), "by listing connections with:\n  hadron slack status") {
+	if e == nil || strings.ContainsAny(e.Error(), "<>\x1b") || !strings.HasSuffix(e.Error(), "by listing connections with:\n  amalit slack status") {
 		t.Fatalf("err=%v", e)
 	}
 }
@@ -781,7 +781,7 @@ func TestSlackDisconnectSuggestionsEndWithTheCommandAloneOnTheLastLine(t *testin
 			}
 			lines := strings.Split(strings.TrimRight(all, "\n"), "\n")
 			last := strings.TrimSpace(lines[len(lines)-1])
-			const want = "hadron slack status"
+			const want = "amalit slack status"
 			if strings.Contains(all, "a b$(x)") {
 				t.Errorf("the id typed is never repeated (cli#3114):\n%s", all)
 			}

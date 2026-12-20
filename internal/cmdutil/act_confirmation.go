@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3936 (hadron-server#6560): where the server's passkey switches are on, creating an API token, deleting an
@@ -57,7 +57,7 @@ func ConfirmableActError(err error, what, after string, fallback func(error) err
 		id, _ := api.ErrorCodeExtension(err, codeConfirmationRequired, "requestId")
 		if strings.TrimSpace(id) == "" {
 			return api.WithServerCode(exitcode.Newf(exitcode.Usage,
-				"%s: the server asks for a passkey confirmation, which only a person signed in as themselves can give (hadron auth login), not a worker session, an App key, a run or an impersonation. Nothing was done.", what), err)
+				"%s: the server asks for a passkey confirmation, which only a person signed in as themselves can give (amalit auth login), not a worker session, an App key, a run or an impersonation. Nothing was done.", what), err)
 		}
 		link, _ := api.ErrorCodeExtension(err, codeConfirmationRequired, "ceremonyUrl")
 		return api.WithServerCode(&stagedAct{
@@ -97,10 +97,10 @@ func pendingText(what, after, id, link string) string {
 		return b.String()
 	case UnsafeForTerminal(link):
 		b.WriteString("link: contains control or format characters and is not printed as text\n")
-		b.WriteString("Read the link with --json, open it in a browser and approve it with your own passkey; hadron never completes it. ")
+		b.WriteString("Read the link with --json, open it in a browser and approve it with your own passkey; amalit never completes it. ")
 	default:
 		fmt.Fprintf(&b, "link: %s\n", link)
-		b.WriteString("Open the link in a browser and approve it with your own passkey; hadron never completes it. ")
+		b.WriteString("Open the link in a browser and approve it with your own passkey; amalit never completes it. ")
 	}
 	if after != "" {
 		b.WriteString(after)

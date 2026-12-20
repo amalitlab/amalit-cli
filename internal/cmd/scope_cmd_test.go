@@ -536,9 +536,9 @@ func TestScopeLocalValidationPrecedesCredentials(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("HADRON_TOKEN", "")
+			t.Setenv("AMALIT_TOKEN", "")
 			f, _ := testFactory(t)
-			t.Setenv("HADRON_TOKEN", "")
+			t.Setenv("AMALIT_TOKEN", "")
 			root := NewRootCmd(f)
 			root.SetArgs(tc.args)
 			err := root.Execute()

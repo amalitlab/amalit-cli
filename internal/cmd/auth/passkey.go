@@ -1,6 +1,6 @@
 package auth
 
-// cli#878 part 1: `hadron auth passkey list`, the caller's own passkey records
+// cli#878 part 1: `amalit auth passkey list`, the caller's own passkey records
 // over Query.myPasskeys (hadron-server#1631 PR3, cor:aut:040:05). List only:
 // removing a passkey is an interactive proof on the server's own page
 // (cor:aut:040:08), so the CLI offers no revoke and builds no URL (#878 gate
@@ -15,11 +15,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // passkeysUnavailable is the one answer for a server that does not offer
@@ -214,10 +214,10 @@ so does one whose passkey support cannot be confirmed (its message says so).
 
 Removing a passkey happens on the server's interactive revoke page, where you
 prove it's you with another passkey or a linked identity provider and choose
-the passkey there; hadron auth passkey revoke-page prints its address.
+the passkey there; amalit auth passkey revoke-page prints its address.
 This CLI cannot remove a passkey.`,
-		Example: `  hadron auth passkey list
-  hadron auth passkey list --json | jq -r '.[] | select(.state == "active") | .label'`,
+		Example: `  amalit auth passkey list
+  amalit auth passkey list --json | jq -r '.[] | select(.state == "active") | .label'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runPasskeyList(cmd.Context(), f)

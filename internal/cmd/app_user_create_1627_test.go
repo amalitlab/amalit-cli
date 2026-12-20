@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1627: `app user create` over createAppUser (App key callers only).
@@ -160,7 +160,7 @@ func TestAppUserCreateNeverPrintsTheCredential(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, _, _ := countingGraphQL(t, map[string]string{"CreateAppUser": tc.resp})
 			f, out, errOut := testFactoryTTY(t, "")
-			t.Setenv("HADRON_TOKEN", sentinel)
+			t.Setenv("AMALIT_TOKEN", sentinel)
 			root := NewRootCmd(f)
 			root.SetArgs(append([]string{"app", "user", "create", "--server", srv.URL, "--external-id", "e"}, tc.args...))
 			err := root.Execute()

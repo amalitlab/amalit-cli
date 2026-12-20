@@ -3,7 +3,7 @@ package grant
 import (
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // grantDTO is the stable --json shape for a PrincipalGrant.

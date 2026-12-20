@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 // serveNodes answers fetches over `total` nodes, never more than `serve` rows a

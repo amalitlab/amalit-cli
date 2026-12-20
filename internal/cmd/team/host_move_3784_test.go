@@ -21,11 +21,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const moveWorkerURN = "hrn:worker:example.com:team:iris"
@@ -651,8 +651,8 @@ func runMove(t *testing.T, srv string, args ...string) (string, error) {
 func runMoveWith(t *testing.T, streams *output.IOStreams, out *bytes.Buffer, srv string, args ...string) (string, error) {
 	t.Helper()
 	f := &cmdutil.Factory{IOStreams: streams, ServerFlag: srv, AppFlag: "hrn:app:example.com:team", JSON: true}
-	t.Setenv("HADRON_TOKEN", "tok")
-	t.Setenv("HADRON_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMALIT_TOKEN", "tok")
+	t.Setenv("AMALIT_CONFIG_DIR", t.TempDir())
 	c := newCmdTeamHostMove(f)
 	c.SetArgs(append([]string{moveWorkerURN, "--from", "orca1", "--to", "m1"}, args...))
 	c.SetContext(context.Background())
@@ -716,14 +716,14 @@ func TestHostMoveSourceThenTarget3784(t *testing.T) {
 		t.Fatalf("launched = %v", procs.launched)
 	}
 	spec := procs.launched[0]
-	if spec.Dir != target.tree || !strings.Contains(strings.Join(spec.Env, "\n"), "HADRON_LAUNCHED_WORKER=wkr1") || strings.Contains(strings.Join(spec.Env, "\n"), "HADRON_LAUNCH_GRANT") {
+	if spec.Dir != target.tree || !strings.Contains(strings.Join(spec.Env, "\n"), "AMALIT_LAUNCHED_WORKER=wkr1") || strings.Contains(strings.Join(spec.Env, "\n"), "AMALIT_LAUNCH_GRANT") {
 		t.Fatalf("spec = %+v", spec)
 	}
 	// cli#3785: the agent honours the worker id only beside the server it was launched on.
-	if !slices.Contains(spec.Env, "HADRON_LAUNCHED_SERVER="+srv.URL) {
+	if !slices.Contains(spec.Env, "AMALIT_LAUNCHED_SERVER="+srv.URL) {
 		t.Fatalf("env = %q", spec.Env)
 	}
-	if !strings.Contains(spec.Prompt, "hadron team session start") || !strings.Contains(spec.Prompt, "do not pass --as") {
+	if !strings.Contains(spec.Prompt, "amalit team session start") || !strings.Contains(spec.Prompt, "do not pass --as") {
 		t.Fatalf("prompt = %q", spec.Prompt)
 	}
 	if !strings.Contains(out, `"launched": true`) || !strings.Contains(out, `"receipt": null`) {

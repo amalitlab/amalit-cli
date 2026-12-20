@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // cli#3806: a line the poller erased was never delivered, so it stays due, also

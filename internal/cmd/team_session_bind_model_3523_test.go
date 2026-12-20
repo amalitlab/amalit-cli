@@ -16,8 +16,8 @@ import (
 func bindModelStart(t *testing.T, applied string, args ...string) (map[string]any, string) {
 	t.Helper()
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "hlg_abc")
-	t.Setenv("HADRON_START_SETTINGS_APPLIED", applied)
+	t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_abc")
+	t.Setenv("AMALIT_START_SETTINGS_APPLIED", applied)
 	gql, captured := captureGraphQL(t, launchGrantStubs())
 	f, _ := testFactory(t)
 	var errOut bytes.Buffer
@@ -31,8 +31,8 @@ func bindModelStart(t *testing.T, applied string, args ...string) (map[string]an
 }
 
 const (
-	noteAlias3523      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it\n"
-	noteNotApplied3523 = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it\n"
+	noteAlias3523      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it\n"
+	noteNotApplied3523 = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it\n"
 )
 
 // Claude Code's own alias table (2.1.333: sonnet, opus, haiku, fable, best,
@@ -81,7 +81,7 @@ func TestSessionStartSendsAFullModelID3523(t *testing.T) {
 	}
 }
 
-// HADRON_START_SETTINGS_APPLIED=false with a grant: the server keeps only what
+// AMALIT_START_SETTINGS_APPLIED=false with a grant: the server keeps only what
 // the bind reports (hadron-server#5791 R14), so a --model here would be
 // recorded as run. It is dropped, even a full id: the bind cannot tell it from
 // the start's request.
@@ -104,8 +104,8 @@ func TestSessionStartNeverReportsTheRequestedModelWhenSettingsNotApplied3523(t *
 // false without one, #2209), so a full id still rides.
 func TestSessionStartWithoutAGrantSendsAFullIDEvenWhenNotApplied3523(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
-	t.Setenv("HADRON_START_SETTINGS_APPLIED", "false")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_START_SETTINGS_APPLIED", "false")
 	gql, captured := captureGraphQL(t, map[string]string{
 		"GetWorker":        `{"data":{"worker":` + irisWorkerJSON + `}}`,
 		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":0,"hasMore":false,"items":[]}}}`,
@@ -132,8 +132,8 @@ func TestSessionStartWithoutAGrantSendsAFullIDEvenWhenNotApplied3523(t *testing.
 // local refusals, just before the bind.
 func TestSessionStartRefusalPrintsNoModelNote3523(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "hlg_abc")
-	t.Setenv("HADRON_START_SETTINGS_APPLIED", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_abc")
+	t.Setenv("AMALIT_START_SETTINGS_APPLIED", "")
 	gql, _ := captureGraphQL(t, launchGrantStubs())
 	f, _ := testFactory(t)
 	var errOut bytes.Buffer
@@ -151,7 +151,7 @@ func TestSessionStartRefusalPrintsNoModelNote3523(t *testing.T) {
 func resumeWithModel(t *testing.T, model string) (map[string]any, string) {
 	t.Helper()
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, captured := captureGraphQL(t, resumeStubs("STARTED"))
 	f, _ := testFactory(t)
 	var errOut bytes.Buffer

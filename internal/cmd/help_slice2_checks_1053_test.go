@@ -31,7 +31,7 @@ func TestSlice2PagesSayWhatRound1FoundMissing1053(t *testing.T) {
 	}{
 		// where a <revision-loc> comes from (cli#2533: "list" now shows them) and the
 		// slot facts: deleting a revision does not free a slot
-		{[]string{"agent", "revision", "publish"}, []string{`"hadron agent revision list" or "create" printed it`}},
+		{[]string{"agent", "revision", "publish"}, []string{`"amalit agent revision list" or "create" printed it`}},
 		{[]string{"agent", "revision", "restore"}, []string{`as "list" or "create" printed it`, "REVISION_SLOTS_EXHAUSTED", "does not bring a save back"}},
 		{[]string{"agent", "revision"}, []string{"slot numbers are never reused, so deleting a revision does not free one"}},
 		// facts the shorter text must keep (the shorter uninstall and delete text still says them)
@@ -40,11 +40,11 @@ func TestSlice2PagesSayWhatRound1FoundMissing1053(t *testing.T) {
 		// the default view of an Agent, not only its edge cases
 		{[]string{"agent", "get"}, []string{"the Agent's name, URN and ID", "offer readiness", "exits 4"}},
 		// roles come from the roles page
-		{[]string{"app", "member", "add"}, []string{`Run "hadron app member roles"`}},
+		{[]string{"app", "member", "add"}, []string{`Run "amalit app member roles"`}},
 		// which App, and how to get an App key
-		{[]string{"app", "user", "create"}, []string{`mint one with "hadron app key create"`, "the global --app is not used"}},
+		{[]string{"app", "user", "create"}, []string{`mint one with "amalit app key create"`, "the global --app is not used"}},
 		// what a scope is and where to read the list (the catalogue; the CLI keeps no copy, cli#2823), how to see a key's scopes, and that nothing is asked first
-		{[]string{"app", "key", "scope", "revoke"}, []string{`"hadron app key scope catalogue" lists the scopes`, "--scopes", "no confirmation prompt"}},
+		{[]string{"app", "key", "scope", "revoke"}, []string{`"amalit app key scope catalogue" lists the scopes`, "--scopes", "no confirmation prompt"}},
 		{[]string{"app", "key", "list"}, []string{"a host is a machine that launches a team App's workers", "PREVIEW"}},
 		// the Agents an App runs, and the column that is a plan not a promise
 		{[]string{"app", "agent", "list"}, []string{"which Agents does this App run?", "BOOT PROMPT (NEXT BIND)", "Approval is never inferred from a pointer"}},
@@ -107,8 +107,8 @@ func TestInstructionBlockIsShortAndPointsAtTheLongerExplanation1053(t *testing.T
 		if n := strings.Count(block, "\n"); n > 20 {
 			t.Errorf("%v: the --instruction block is %d lines; keep it short and point at agentic-usage", page, n)
 		}
-		if !strings.Contains(strings.Join(strings.Fields(block), " "), "hadron agentic-usage") {
-			t.Errorf("%v: the --instruction block does not point at hadron agentic-usage", page)
+		if !strings.Contains(strings.Join(strings.Fields(block), " "), "amalit agentic-usage") {
+			t.Errorf("%v: the --instruction block does not point at amalit agentic-usage", page)
 		}
 	}
 }
@@ -174,7 +174,7 @@ func TestSlice2QuotedReceiptsAreWhatTheCommandsPrint1053(t *testing.T) {
 	}
 }
 
-// Each page's --instruction block names a section of hadron agentic-usage; the
+// Each page's --instruction block names a section of amalit agentic-usage; the
 // section must exist, or the pointer sends the reader nowhere.
 func TestInstructionBlockPointersResolveInAgenticUsage1053(t *testing.T) {
 	f, out := testFactory(t)
@@ -368,7 +368,7 @@ func TestSlice2KeyListHeaderAndEmptyPage1053(t *testing.T) {
 	h := flatHelp1053S2(t, "app", "key", "list")
 	for _, q := range []string{
 		`an empty list is [] (text: "no active App keys returned")`,
-		`ID (what "hadron app key revoke" takes), PREVIEW`,
+		`ID (what "amalit app key revoke" takes), PREVIEW`,
 		"LAST USED and REVOKED",
 	} {
 		if !strings.Contains(h, q) {

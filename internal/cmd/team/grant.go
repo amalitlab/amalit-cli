@@ -9,16 +9,16 @@ import (
 	"strconv"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
 const workerGrantAccess = `Reads worker action grants through this worktree's worker-bound session. With
-no binding (start one with 'hadron team session start') it refuses locally:
+no binding (start one with 'amalit team session start') it refuses locally:
 exit 2, "worker-bound grants require a worker session", and sends nothing.
 Bound, the server answers only for a person-driven worker session (one a person
 is driving), in its own App, not an unattended run, an App key or a plain person
@@ -55,8 +55,8 @@ field; every other field request selects shipped by 2026-11-10, and list and get
 select only some of those); requestedByAgentId additionally needs a server
 released on or after 2026-11-30 (some servers released on 2026-11-29 also
 work); a server without it fails the read. list and get only
-read; to ask for a grant see 'hadron team grant request'. Organization action
-grants are a different thing: see 'hadron grant' ('hadron grant list'); 'hadron
+read; to ask for a grant see 'amalit team grant request'. Organization action
+grants are a different thing: see 'amalit grant' ('amalit grant list'); 'amalit
 auth grants' reads the grants held by you personally across Apps.`
 
 var workerGrantNames = []string{"id", "action", "values", "holderKind", "holderId", "startsAt", "expiresAt", "maxUses", "useCount", "reason", "createdAt", "activatedAt", "revokedAt", "allows", "state", "requestedByAgentId"}
@@ -81,19 +81,19 @@ withholds. Three groups of commands live here:
   the action catalog    actions, action: the actions an App registers for
                         grants and the parameters each one needs.
 
-To get a worker grant, in order: (1) 'hadron team grant actions' finds the
-action and its PARAMETERS; (2) 'hadron team grant request --action <name>
+To get a worker grant, in order: (1) 'amalit team grant actions' finds the
+action and its PARAMETERS; (2) 'amalit team grant request --action <name>
 --values <json> --reason <text>' creates a pending grant, which allows nothing;
-(3) 'hadron team grant request-signature <grant-id>' prints a ceremony URL:
-give it to a person, who signs on that page (nothing here signs); (4) 'hadron
+(3) 'amalit team grant request-signature <grant-id>' prints a ceremony URL:
+give it to a person, who signs on that page (nothing here signs); (4) 'amalit
 team grant signing-request get <request-id>' shows whether it was signed, and
-'hadron team grant get <grant-id>' shows the grant, where allows is the
+'amalit team grant get <grant-id>' shows the grant, where allows is the
 server's verdict on its record (a check of the issuer at use can still refuse).
-To have several pending grants signed at once, step (3) is 'hadron team grant
+To have several pending grants signed at once, step (3) is 'amalit team grant
 request-selection-signature <grant-id>...'. 'list' and 'get' read the worker's
 own grants, so they need a worker session that a person is driving (a worktree
-bound with 'hadron team session start'). Organization action grants are managed
-with 'hadron grant' ('hadron grant list'), not here; 'hadron auth grants' reads
+bound with 'amalit team session start'). Organization action grants are managed
+with 'amalit grant' ('amalit grant list'), not here; 'amalit auth grants' reads
 the grants you hold personally across Apps.`}
 	var limit, offset int
 	list := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "Read one page of worker grants", Long: "List this worker's own grants: what it holds, and its requests still waiting\nto be signed.\n\n" + workerGrantAccess + `
@@ -115,7 +115,7 @@ only the total count; --offset selects the page start. The default page limit is
 fetched automatically. If the page is empty and you expected rows, check that
 you are not asking for a grant held by someone else and that the bound session
 is a person-driven worker session in its own App; each gives the same empty
-page (an unbound worktree is refused instead, see above).`, Example: "  hadron team grant list --limit 20\n  hadron team grant list --limit 0 --json", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+page (an unbound worktree is refused instead, see above).`, Example: "  amalit team grant list --limit 20\n  amalit team grant list --limit 0 --json", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		if limit < 0 || limit > 200 || offset < 0 || offset > 2147483647 {
 			return exitcode.Newf(exitcode.Usage, "--limit takes 0..200 and --offset takes 0..2147483647")
 		}
@@ -163,8 +163,8 @@ page (an unbound worktree is refused instead, see above).`, Example: "  hadron t
 	}}
 	list.Flags().IntVar(&limit, "limit", 20, "page size, 0..200; 0 prints only the total count")
 	list.Flags().IntVar(&offset, "offset", 0, "page offset, 0..2147483647")
-	get := &cobra.Command{Use: "get <id>", Short: "Read one worker grant by ID", Long: `Read one worker grant by its id: the ID column of 'hadron team grant list', or
-the id printed when you ran 'hadron team grant request'. Text mode prints one
+	get := &cobra.Command{Use: "get <id>", Short: "Read one worker grant by ID", Long: `Read one worker grant by its id: the ID column of 'amalit team grant list', or
+the id printed when you ran 'amalit team grant request'. Text mode prints one
 "field: value" line per field; --json prints the same sixteen fields as a list
 item. A missing or hidden row returns the same not-found line and exit 4: get
 sees the grants naming this worker as holder, plus this worker's own requests
@@ -174,7 +174,7 @@ not visible here.
 
 ` + workerGrantAccess + `
 
-` + workerGrantFieldsHelp, Example: "  hadron team grant get <id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+` + workerGrantFieldsHelp, Example: "  amalit team grant get <id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, client, err := workerGrantClient(cmd.Context(), f)
 		if err != nil {
 			return err
@@ -209,7 +209,7 @@ func workerGrantClient(ctx context.Context, f *cmdutil.Factory) (context.Context
 		return ctx, nil, err
 	}
 	if b == nil || b.SessionID == "" || b.WorkerID == "" || b.AppID == "" {
-		return ctx, nil, exitcode.Newf(exitcode.Usage, "worker-bound grants require a worker session; start one with hadron team session start")
+		return ctx, nil, exitcode.Newf(exitcode.Usage, "worker-bound grants require a worker session; start one with amalit team session start")
 	}
 	if !bindingServerMatches(f, b) {
 		return ctx, nil, exitcode.Newf(exitcode.Usage, "worker-bound grants require the binding's server; omit the other --server")

@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -24,7 +24,7 @@ func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
 		Short: "Grant a member extra management actions (org ADMIN)",
 		Long: `Grant one org member extra management actions on top of their role. This is
 the organization-level grant and it is retiring; for an App grant (a person,
-agent, worker or App as holder) use hadron team grant. Needs
+agent, worker or App as holder) use amalit team grant. Needs
 ADMIN or OWNER in the org (else exit 8). The grantee must be a current member;
 the grant stops applying if they leave.
 
@@ -38,15 +38,15 @@ scripts, and it asks no confirmation.
 hrn:user:<handle>. --action takes one or more actions (repeat it or separate
 with commas), each exact (memory.clone), a prefix (memory.*) or *. The
 actions checked today are memory.clone, memory.create and memory.delete; any
-other well-formed name is accepted but grants nothing. hadron team grant
+other well-formed name is accepted but grants nothing. amalit team grant
 actions lists the grantable actions an App has registered. --expires is an
 ISO-8601 time with a timezone, in the future; without it the grant does not
 expire.
 
 Prints "✓ granted <actions> to <user> in <org> (grant <id>, <expiry>)"; the
-grant id is what hadron grant revoke takes.`,
-		Example: `  hadron grant create --org acme.com --user hrn:user:jane --action memory.clone
-  hadron grant create --org acme.com --user jane --action memory.clone,memory.create \
+grant id is what amalit grant revoke takes.`,
+		Example: `  amalit grant create --org acme.com --user hrn:user:jane --action memory.clone
+  amalit grant create --org acme.com --user jane --action memory.clone,memory.create \
     --expires 2027-01-01T00:00:00Z`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

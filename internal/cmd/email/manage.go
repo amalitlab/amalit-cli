@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#198 Slice B: probe a connection and remove it. One request each and
@@ -26,7 +26,7 @@ import (
 func connectionIDArg(v string) (string, error) {
 	v = strings.TrimSpace(v)
 	if v == "" {
-		return "", exitcode.Newf(exitcode.Usage, "give a nonempty connection id (the ID that `hadron email connections` prints; check for an unset variable)")
+		return "", exitcode.Newf(exitcode.Usage, "give a nonempty connection id (the ID that `amalit email connections` prints; check for an unset variable)")
 	}
 	return v, nil
 }
@@ -38,7 +38,7 @@ type testDTO struct {
 
 func newTest(f *cmdutil.Factory) *cobra.Command {
 	c := &cobra.Command{Use: "test <connection-id>", Short: "Probe a connection and record the result", Args: cobra.ExactArgs(1),
-		Long: `Ask the server to probe one connection (the ID that "hadron email connections"
+		Long: `Ask the server to probe one connection (the ID that "amalit email connections"
 prints) and report whether it answered. The server records the outcome as the
 connection's sync status, so this is not a pure read.
 
@@ -49,13 +49,13 @@ an impersonated session. The server's refusal is shown as it comes.
 One request, never retried. A true answer prints that the probe passed. A false
 answer is the server saying the probe did not pass: it is reported as such and
 the command exits 1. The CLI does not say why or what to do about it; reconnecting
-an account is "hadron connection connect".
+an account is "amalit connection connect".
 
 Details:
   --json is {connectionId, ok}. Errors keep the usual exit codes; unknown provider
   errors do not tell you to reconnect.`,
-		Example: `  hadron email test <connection-id>
-  hadron email test <connection-id> --json`,
+		Example: `  amalit email test <connection-id>
+  amalit email test <connection-id> --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := connectionIDArg(args[0])
 			if err != nil {
@@ -101,9 +101,9 @@ type disconnectDTO struct {
 func newDisconnect(f *cmdutil.Factory) *cobra.Command {
 	var yes bool
 	c := &cobra.Command{Use: "disconnect <connection-id> [--yes]", Short: "Remove a connection (org admin)", Args: cobra.ExactArgs(1),
-		Long: `Delete one connection record (the ID that "hadron email connections" prints).
+		Long: `Delete one connection record (the ID that "amalit email connections" prints).
 This applies to ANY provider's connection, not only mail: it is what the portal's
-disconnect does. It cannot be undone here; to connect again use "hadron
+disconnect does. It cannot be undone here; to connect again use "amalit
 connection connect".
 
 Who may: an ADMIN of the organization that owns the connection. Being the
@@ -124,8 +124,8 @@ is reported as unconfirmed (exit 7).
 Details:
   --json is {connectionId, disconnected}. Errors keep the usual exit codes;
   unknown provider errors do not tell you to reconnect.`,
-		Example: `  hadron email disconnect <connection-id>
-  hadron email disconnect <connection-id> --yes`,
+		Example: `  amalit email disconnect <connection-id>
+  amalit email disconnect <connection-id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := connectionIDArg(args[0])
 			if err != nil {

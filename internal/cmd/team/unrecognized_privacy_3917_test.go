@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const row3917 = "SECRET-ROW"
@@ -139,7 +139,7 @@ func TestHostRunSendsAndPrintsNoScreenText3917(t *testing.T) {
 }
 
 const batch1917 = `{"data":{"deliveryBatches":{"batches":[{"id":"PROOF-3917","worker":{"id":"wkr1"},
- "text":"[hadron chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
+ "text":"[amalit chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
  "interrupt":false,"overflow":0,"ranges":[{"channel":{"id":"ch1"},"incarnation":2,"fromSeq":4,"throughSeq":5,"seqs":[5]}]}],
  "pageInfo":{"hasNextPage":false,"endCursor":"c1"}}}}`
 

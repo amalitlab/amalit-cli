@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // #2181: a poll cycle's `orca` process count must not grow with the number of
@@ -226,7 +226,7 @@ func TestASendForgetsTheRememberedScreen2181(t *testing.T) {
 // Our own older leftover in the composer is acted on (cleared) only from a
 // screen read now, never a remembered one.
 func TestARememberedOwnLeftoverIsReadAgainBeforeItIsTouched2181(t *testing.T) {
-	d, f, rs := roster(t, 1, claudeTyped("[hadron chat #1] Ada: older text"), "100")
+	d, f, rs := roster(t, 1, claudeTyped("[amalit chat #1] Ada: older text"), "100")
 	c := &countOrca{Terminals: f}
 	d.Orca = c
 	d.Caps = Capabilities{Clear: map[string]bool{}, EnterOnly: map[string]bool{}}

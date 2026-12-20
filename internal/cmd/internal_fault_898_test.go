@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#898: an internal fault renders as one CLI-written sentence with the
@@ -97,7 +97,7 @@ func TestInternalFaultJSONOmitsRequestIDWhenAbsent(t *testing.T) {
 	}
 }
 
-// `hadron api` prints the server's body verbatim by design: no mapping.
+// `amalit api` prints the server's body verbatim by design: no mapping.
 func TestAPIRawStaysVerbatimOnInternalFault(t *testing.T) {
 	srv := faultServer(t, 500, "h-999")
 	f, out := testFactory(t)
@@ -107,7 +107,7 @@ func TestAPIRawStaysVerbatimOnInternalFault(t *testing.T) {
 	err := root.Execute()
 	renderError(f, err)
 	if !strings.Contains(out.String()+errOut()+errString(err), "secret stack") {
-		t.Errorf("hadron api must stay verbatim; got out=%q err=%v", out.String(), err)
+		t.Errorf("amalit api must stay verbatim; got out=%q err=%v", out.String(), err)
 	}
 }
 

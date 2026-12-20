@@ -5,10 +5,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // pairToolChoiceDTO is `ai-config tool-choice --json` (cli#2020).
@@ -35,10 +35,10 @@ config. Any signed-in caller may ask; no App or org is involved. The rule may
 change.
 
 This predicts; it does not check. To see whether a saved config's model really
-answers a chat turn, run 'hadron ai-config test <id> --chat-probe'. Text mode
+answers a chat turn, run 'amalit ai-config test <id> --chat-probe'. Text mode
 prints the one word; --json prints {provider, model, toolChoice}.`,
-		Example: `  hadron ai-config tool-choice anthropic claude-opus-4-8
-  hadron ai-config tool-choice openai gpt-5 --json`,
+		Example: `  amalit ai-config tool-choice anthropic claude-opus-4-8
+  amalit ai-config tool-choice openai gpt-5 --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

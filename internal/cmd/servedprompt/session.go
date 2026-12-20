@@ -7,12 +7,12 @@ import (
 	"math"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/lintwarn"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/lintwarn"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -69,9 +69,9 @@ provenanceRevSeq is the compile behind it. Pruned revisions remain recorded.
 Pages are separate requests and do not promise one database snapshot.
 ` + historyLintHelp,
 		Example: `  # Replace the id with one from team session list; JSON is one history page.
-  hadron team session served-prompts 01234567-89ab-4cde-8f01-23456789abcd --json
-  hadron team session served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 0
-  hadron team session served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 20 --offset 20`,
+  amalit team session served-prompts 01234567-89ab-4cde-8f01-23456789abcd --json
+  amalit team session served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 0
+  amalit team session served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 20 --offset 20`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])

@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
@@ -41,13 +41,13 @@ allows it). Pass a JSON allow-list, '{"allow":["run.execute","comm.outbound"]}';
 '{"allow":[]}' allows nothing. --clear-policy removes the link, so this layer no longer
 restricts anything. A blank --policy (an unset variable, say) or a JSON null
 is refused (exit 2) rather than read as "clear". See which layer denies an
-action with hadron policy explain.`,
-		Example: `  hadron org update acme.com --name "Acme Inc"
-  hadron org update acme.com --urn acme-inc.com
-  hadron org update acme.com --marketplace         # list on the marketplace
-  hadron org update acme.com --marketplace=false   # unlist
-  hadron org update acme.com --policy '{"allow":["run.execute"]}'
-  hadron org update acme.com --clear-policy        # remove the org policy link`,
+action with amalit policy explain.`,
+		Example: `  amalit org update acme.com --name "Acme Inc"
+  amalit org update acme.com --urn acme-inc.com
+  amalit org update acme.com --marketplace         # list on the marketplace
+  amalit org update acme.com --marketplace=false   # unlist
+  amalit org update acme.com --policy '{"allow":["run.execute"]}'
+  amalit org update acme.com --clear-policy        # remove the org policy link`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed

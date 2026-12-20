@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The uniform edge reads (#473, cli#1341): edges as first-class,
@@ -101,8 +101,8 @@ the CREATED BY and UPDATED BY rows only when there is a handle or URN to show.
 
 data (--json) is the edge's own data object (for example the cross-memory
 route marker {"crossMemory": true}), verbatim, or null when the edge has none.`,
-		Example: `  hadron edge get hrn:edge:acme.com:kb:findings:flaky-ci:routes-to:start-here
-  hadron edge get <edge-id> --json`,
+		Example: `  amalit edge get hrn:edge:acme.com:kb:findings:flaky-ci:routes-to:start-here
+  amalit edge get <edge-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])

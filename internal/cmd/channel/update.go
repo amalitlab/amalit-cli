@@ -3,10 +3,10 @@ package channel
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
@@ -27,7 +27,7 @@ The Channel can be readable while its host memory metadata is not. In that
 case the memory cell says "not readable"; --json keeps memoryUrn and memoryName
 present as null, and memoryId remains the Channel's own scalar. This is a
 successful Channel result, with no extra memory lookup.`,
-		Example: `  hadron channel update hrn:node:acme.com:team-shared:chats:standup --name daily`,
+		Example: `  amalit channel update hrn:node:acme.com:team-shared:chats:standup --name daily`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Built and validated before the client: a no-op update should

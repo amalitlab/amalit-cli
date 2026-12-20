@@ -132,9 +132,9 @@ func piiWorktree(t *testing.T, srv *piiServer, bound bool) piiTree {
 		t.Fatal(err)
 	}
 	t.Chdir(root)
-	t.Setenv("HADRON_TEAM_GIT_DIR", "")
+	t.Setenv("AMALIT_TEAM_GIT_DIR", "")
 	t.Setenv("CLAUDE_PROJECT_DIR", "")
-	t.Setenv("HADRON_LAUNCH_FAMILY", "")
+	t.Setenv("AMALIT_LAUNCH_FAMILY", "")
 	tree := piiTree{root: root, gitDir: filepath.Join(root, ".git")}
 	if bound {
 		b, _ := json.Marshal(map[string]any{"sessionId": "s-new", "workerId": "wkr1", "workerName": "Iris", "appId": "app1", "server": srv.url, "tool": "claude-code", "prNumbers": []int{}})
@@ -484,7 +484,7 @@ func TestPIIHookNamesTheLaunchedFamily3792(t *testing.T) {
 	for family, want := range map[string]string{"glm": "glm", "kimi": "kimi", "": "claude", "Not A Family!": "claude"} {
 		srv := newPIIServer(t, [2]string{"PATH", "secrets/**"})
 		tree := piiWorktree(t, srv, true)
-		t.Setenv("HADRON_LAUNCH_FAMILY", family)
+		t.Setenv("AMALIT_LAUNCH_FAMILY", family)
 		runPII(t, srv, "claude", tree.payload(t, "claude-read"))
 		wantPosted(t, srv, accessRow("Read", want, "secrets/a.csv", 1))
 	}
@@ -593,7 +593,7 @@ func TestInstallPIIHookRefusals3792(t *testing.T) {
 }
 
 // Exit 2 from a pre-tool hook denies the call in both harnesses, and an older
-// hadron on PATH answers an unknown command with 2. The installed line must
+// amalit on PATH answers an unknown command with 2. The installed line must
 // turn every failure into 0.
 func TestInstalledPIIHookLineNeverDeniesTheCall3792(t *testing.T) {
 	sh, err := exec.LookPath("sh")
@@ -633,12 +633,14 @@ func TestInstalledPIIHookLineNeverDeniesTheCall3792(t *testing.T) {
 			t.Errorf("%s: %v: %q", what, err, out)
 		}
 	}
-	run("no hadron on PATH")
-	// An older hadron names the unknown command and exits 2.
-	if err := os.WriteFile(filepath.Join(bin, "hadron"), []byte("#!"+sh+"\necho out\necho unknown command >&2\nexit 2\n"), 0o755); err != nil {
+	run("no amalit on PATH")
+	// An older release names the unknown command and exits 2. The stub is the
+	// binary the hook line runs, `amalit`: written as `hadron` it was never run,
+	// and this case passed as a copy of the one above (#4130 review).
+	if err := os.WriteFile(filepath.Join(bin, "amalit"), []byte("#!"+sh+"\necho out\necho unknown command >&2\nexit 2\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	run("an older hadron")
+	run("an older release")
 }
 
 // A session that belongs to another worktree than the terminal is refused by
@@ -727,7 +729,7 @@ func TestInstallPIIHookInAPlainDirectory3792(t *testing.T) {
 		srv := newPIIServer(t)
 		dir := t.TempDir()
 		t.Chdir(dir)
-		t.Setenv("HADRON_TEAM_GIT_DIR", "")
+		t.Setenv("AMALIT_TEAM_GIT_DIR", "")
 		b, _ := json.Marshal(map[string]any{"sessionId": "s-new", "workerId": "wkr1", "appId": app, "server": srv.url, "tool": "claude-code", "prNumbers": []int{}})
 		if err := os.Mkdir(filepath.Join(dir, ".hadron-team"), 0o700); err != nil {
 			t.Fatal(err)

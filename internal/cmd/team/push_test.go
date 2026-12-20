@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/guardedpush"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/guardedpush"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 func pushIdle(family string) []string {

@@ -7,8 +7,8 @@ import (
 
 	urn "github.com/amalitlab/urn-lib-go"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const appPrefix = "hrn:app:"
@@ -128,7 +128,7 @@ func CanonicalAppRef(what, ref string) (string, error) {
 	// --bot-token-file) would print to the terminal, the --json envelope and any CI
 	// log. The flag, what is wrong and the accepted forms still make the refusal
 	// actionable; the operator has the value in their own command line, or reads a
-	// configured one with `hadron config get app`.
+	// configured one with `amalit config get app`.
 	if !strings.Contains(ref, ":") {
 		// The #540 shape: a bare slug, which reads as "I forgot the org" —
 		// say so, rather than only listing forms it does not match.

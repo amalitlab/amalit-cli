@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#2617 P3-4: pin the outputs and the file the `team host` pages promise, so
@@ -103,7 +103,7 @@ func TestSweepRunsHelpNamesThePrintedColumns2617(t *testing.T) {
 	defer srv.Close()
 	io, out, _ := output.Test()
 	f := &cmdutil.Factory{IOStreams: io, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team"}
-	t.Setenv("HADRON_TOKEN", "reader-key")
+	t.Setenv("AMALIT_TOKEN", "reader-key")
 	c := newCmdTeamHostSweepRuns(f)
 	c.SetArgs([]string{"--host", "orca1"})
 	if err := c.Execute(); err != nil {

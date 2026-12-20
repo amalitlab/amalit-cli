@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#914 (Holger R1/R2 over server #1156; cor:dmo:070:05): a call
@@ -115,7 +115,7 @@ func bindEndedWorktree(t *testing.T, server string) string {
 	t.Setenv(team.GitDirEnv, dir)
 	b := `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 		"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
-		"server":"` + server + `","tool":"claude-code","repo":"hadron-memory/hadron-cli","prNumbers":[]}`
+		"server":"` + server + `","tool":"claude-code","repo":"amalitlab/hadron-cli","prNumbers":[]}`
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(b), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestEndedBindingSharedResumeTheOtherTreeWarns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the call must still run: %v", err)
 	}
-	for _, want := range []string{"warning:", "s-new", "Iris", "2026-10-17T09:00:00Z", "cause: ended", "hadron team session start --as wkr1"} {
+	for _, want := range []string{"warning:", "s-new", "Iris", "2026-10-17T09:00:00Z", "cause: ended", "amalit team session start --as wkr1"} {
 		if !strings.Contains(errOut, want) {
 			t.Errorf("stderr must contain %q:\n%s", want, errOut)
 		}
@@ -323,7 +323,7 @@ func TestEndedBindingExemptCommandsDoNotDoubleTheirAnswer(t *testing.T) {
 			fk.endedAt, fk.reason = "2026-10-17T09:00:00Z", "ended"
 			fk.stubs["GetWorker"] = `{"data":{"worker":` + irisWorkerJSON + `}}`
 			bindEndedWorktree(t, fk.srv.URL)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			_, errOut, _ := runBound(t, fk, args...)
 			if fk.checks() != 0 || strings.Contains(errOut, "warning: this worktree") {
 				t.Errorf("%v must not add the notice: ops=%v\n%s", args, fk.ops, errOut)

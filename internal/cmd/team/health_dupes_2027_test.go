@@ -16,7 +16,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -29,10 +29,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 const health2027Status = `[{"contract":"terminal-status@1","worker":"Iris","status":"idle","prompt":"empty","reason":null,"lastTurnAt":null,"checkedAt":"2026-11-14T00:00:00Z"}]`
@@ -422,8 +422,8 @@ func (w *health2027World) run(t *testing.T, text bool, args ...string) (health20
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("HADRON_TOKEN", "AMBIENT_TOKEN_2027")
-	t.Setenv("HADRON_SERVER", w.serverURL())
+	t.Setenv("AMALIT_TOKEN", "AMBIENT_TOKEN_2027")
+	t.Setenv("AMALIT_SERVER", w.serverURL())
 	f := cmdutil.NewFactory()
 	streams, out, errOut := output.Test()
 	f.IOStreams = streams
@@ -943,7 +943,7 @@ func TestHealth2027InstallEntryApplies(t *testing.T) {
 	orcaOnPath(t)
 	_, run, home := healthHarness(t, "systemctl")
 	cfg := hostConfig(t, "")
-	if _, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/hadron"); err != nil {
+	if _, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/amalit"); err != nil {
 		t.Fatal(err)
 	}
 	unit, err := os.ReadFile(filepath.Join(home, ".config/systemd/user/hadron-team-health.service"))

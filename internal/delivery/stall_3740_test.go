@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 const stallWindow = 10 * time.Minute
@@ -88,7 +88,7 @@ func TestStallIdlePastTheWindowIsWokenOnce3740(t *testing.T) {
 }
 
 func TestStallWakeTextIsOneFixedLine3740(t *testing.T) {
-	if StallWakeText != "[hadron task] Your stall alarm was checked: you look idle. Continue your task or record progress." {
+	if StallWakeText != "[amalit task] Your stall alarm was checked: you look idle. Continue your task or record progress." {
 		t.Fatalf("wake text %q", StallWakeText)
 	}
 	if strings.ContainsAny(StallWakeText, "\n\r") || len(StallWakeText) > MaxWakeRunes {

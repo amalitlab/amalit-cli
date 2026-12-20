@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func TestHostPlan1635ActualGitAndBindingReads(t *testing.T) {
@@ -131,7 +131,7 @@ func TestHostPlan1635SubprocessOutputCap(t *testing.T) {
 func TestHostPlan1635SubprocessEnvironment(t *testing.T) {
 	dir := t.TempDir()
 	script := `#!/bin/sh
-if [ -n "$HADRON_TOKEN$PROVIDER_SECRET$GIT_CONFIG_COUNT$GIT_CONFIG_KEY_0$GIT_CONFIG_VALUE_0" ]; then echo leaked; exit 1; fi
+if [ -n "$AMALIT_TOKEN$PROVIDER_SECRET$GIT_CONFIG_COUNT$GIT_CONFIG_KEY_0$GIT_CONFIG_VALUE_0" ]; then echo leaked; exit 1; fi
 if [ "$GIT_CONFIG_GLOBAL" != /dev/null ] || [ "$GIT_CONFIG_NOSYSTEM" != 1 ] || [ "$GIT_OPTIONAL_LOCKS" != 0 ] || [ "$GIT_TERMINAL_PROMPT" != 0 ]; then echo config-not-isolated; exit 1; fi
 printf 'isolated'
 `
@@ -139,7 +139,7 @@ printf 'isolated'
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+":/usr/bin:/bin")
-	for _, key := range []string{"HADRON_TOKEN", "PROVIDER_SECRET", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"} {
+	for _, key := range []string{"AMALIT_TOKEN", "PROVIDER_SECRET", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"} {
 		t.Setenv(key, "SENTINEL")
 	}
 	out, err := runHostRead(context.Background(), "orca", []string{"terminal", "list", "--json"})

@@ -1,5 +1,5 @@
 // Package terminalstatus is the `terminal-status@1` output contract of
-// `hadron orca terminal status` (cli#1187) and the dark rule behind it.
+// `amalit orca terminal status` (cli#1187) and the dark rule behind it.
 //
 // Nothing here knows about Orca: the team health sweep (#1181) consumes the
 // JSON this package defines and never imports a classifier, and a later

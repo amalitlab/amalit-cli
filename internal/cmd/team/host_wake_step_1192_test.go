@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // #1192: one poller step end to end, with a non-empty due wake. The wake
@@ -183,7 +183,7 @@ func acksIn(calls []deliveryCall) [][]string {
 func TestPollerStepTypesADueWakeAndAcksItsProofOnce(t *testing.T) {
 	orca, calls, st := runWakeStep(t, stepIdle, map[string][]string{"AcknowledgeWakes": {stepAcked}})
 	sent := orca.sends()
-	if len(sent) != 1 || sent[0] != "[hadron tick] Base tick: scheduled check-in. Read your team chat and tasks." {
+	if len(sent) != 1 || sent[0] != "[amalit tick] Base tick: scheduled check-in. Read your team chat and tasks." {
 		t.Fatalf("terminal got %q, want the one tick line", sent)
 	}
 	if acks := acksIn(calls); len(acks) != 1 || len(acks[0]) != 1 || acks[0][0] != "WAKE-PROOF-STEP-SECRET" {

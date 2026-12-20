@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/node"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/node"
 )
 
 // cli#1677: worker get, node get and chat read overlap requests that used to

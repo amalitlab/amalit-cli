@@ -2,7 +2,7 @@ name: Release
 
 # Cut a release for every v* tag: cross-platform archives + checksums on
 # the GitHub Release, and a cask bump pushed to
-# amalitlab/homebrew-hadron-cli (.goreleaser.yaml homebrew_casks).
+# amalitlab/homebrew-amalit-cli (.goreleaser.yaml homebrew_casks).
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # PAT with write access to amalitlab/homebrew-hadron-cli. The
+          # PAT with write access to amalitlab/homebrew-amalit-cli. The
           # default GITHUB_TOKEN cannot push to a sibling repo, so the
           # fallback below fails the cask upload and the release.
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN || secrets.GITHUB_TOKEN }}

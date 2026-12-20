@@ -16,12 +16,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // roleListsFloor is the server floor: the UTC day hadron-server's role lists (the read and the manager
@@ -235,8 +235,8 @@ decides admission. Only set accepts this flag; get stays a read.
 Needs server ` + roleListsFloor + ` or later.
 
 ` + instructionHelpFor(roleListsFloor),
-		Example: `  hadron team role-lists set defect-link role-a role-b
-  hadron team role-lists set review-withdraw --clear`,
+		Example: `  amalit team role-lists set defect-link role-a role-b
+  amalit team role-lists set review-withdraw --clear`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

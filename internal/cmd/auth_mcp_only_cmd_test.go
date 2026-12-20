@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #681: a key whose OAuth grant is `mcp` alone.
@@ -53,7 +53,7 @@ func TestMCPOnlyRefusalNamesARecoveryOnAnyCommand(t *testing.T) {
 	msg := err.Error()
 	for _, want := range []string{
 		"This OAuth credential is limited to the MCP surface.", // the server's words, kept
-		"hadron auth logout && hadron auth login",
+		"amalit auth logout && amalit auth login",
 		"/app/account/api-keys",
 		"--with-token",
 	} {
@@ -158,7 +158,7 @@ func TestAppAgentAddMCPOnlyGetsTheCredentialFixNotTheRoleRule(t *testing.T) {
 	}
 }
 
-// `hadron api` is the raw path. It reports the server's envelope as is and
+// `amalit api` is the raw path. It reports the server's envelope as is and
 // classifies it by extensions.code alone, so this refusal exits 8 there.
 // agentic-usage documents that exception, and this test pins it.
 func TestRawAPIReportsTheMCPOnlyRefusalUnmapped(t *testing.T) {
@@ -189,7 +189,7 @@ func TestAgentCreateInstallIntoMCPOnlyFinishesAfterTheCredentialFix(t *testing.T
 		t.Fatalf("exit code = %d, want %d: %v", code, exitcode.AuthRequired, err)
 	}
 	msg := err.Error()
-	for _, want := range []string{"CREATED but NOT installed", "/app/account/api-keys", "Once the key is replaced, finish with: hadron app agent add"} {
+	for _, want := range []string{"CREATED but NOT installed", "/app/account/api-keys", "Once the key is replaced, finish with: amalit app agent add"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("missing %q: %s", want, msg)
 		}

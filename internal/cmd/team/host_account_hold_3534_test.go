@@ -10,15 +10,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 const (
-	accountsUnavailable3534 = "The accounts file is unavailable or refused; run hadron team host doctor on this host to see and fix the local cause. Delivery without a known running tool remains held."
+	accountsUnavailable3534 = "The accounts file is unavailable or refused; run amalit team host doctor on this host to see and fix the local cause. Delivery without a known running tool remains held."
 	secret3534              = "sk-SYNTHETIC-SECRET-3534"
 	goodAccounts3534        = "accounts:\n  work:\n    family: claude\n    tool: codex\n"
 )
@@ -220,7 +220,7 @@ func (h *accountsHoldHost3534) acks() int {
 }
 
 const batch3534 = `{"data":{"deliveryBatches":{"batches":[{"id":"PROOF-3534-SECRET","worker":{"id":"wkr-judy"},
- "text":"[hadron chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
+ "text":"[amalit chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
  "interrupt":false,"overflow":0,"ranges":[{"channel":{"id":"ch1"},"incarnation":2,"fromSeq":4,"throughSeq":5,"seqs":[5]}]}],
  "pageInfo":{"hasNextPage":false,"endCursor":"c1"}}}}`
 
@@ -243,7 +243,7 @@ func TestAccountReadFailureHoldsDeliveryEndToEnd3534(t *testing.T) {
 	})
 
 	h.poll(t)
-	if sent := h.orca.sends(); len(sent) != 1 || sent[0] != "[hadron chat #5] Ada: hi" {
+	if sent := h.orca.sends(); len(sent) != 1 || sent[0] != "[amalit chat #5] Ada: hi" {
 		t.Fatalf("a valid codex account delivers the batch; sent %q, events %+v", sent, h.events())
 	}
 	if h.acks() != 1 {
@@ -279,7 +279,7 @@ func TestAccountReadFailureHoldsDeliveryEndToEnd3534(t *testing.T) {
 	}
 	h.poll(t)
 	sent := h.orca.sends()
-	if len(sent) != 2 || !strings.HasPrefix(sent[1], "[hadron tick]") {
+	if len(sent) != 2 || !strings.HasPrefix(sent[1], "[amalit tick]") {
 		t.Fatalf("restored, the held wake is delivered into Codex; sent %q", sent)
 	}
 	if h.acks() != 2 {

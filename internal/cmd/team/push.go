@@ -17,14 +17,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/guardedpush"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/guardedpush"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -91,8 +92,8 @@ text is logged or stored.
 Limits: the lock serializes only this command's own attempts, and the terminal
 host (Orca) has no atomic conditional send, so a person or another tool typing at
 the same moment can race the final read and the send. A captured draft is held in
-memory only, so killing the process can lose it.`, Example: `  hadron team push Iris --message-file ./note.txt
-  hadron team push Iris --text "Please check the team chat" --wait-timeout 5m`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+memory only, so killing the process can lose it.`, Example: `  amalit team push Iris --message-file ./note.txt
+  amalit team push Iris --text "Please check the team chat" --wait-timeout 5m`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if !o.Validate() || seq < 0 {
 			return exitcode.Newf(exitcode.Usage, "invalid push timing or seq (stability must be at least 30s)")
 		}
@@ -200,7 +201,7 @@ memory only, so killing the process can lose it.`, Example: `  hadron team push 
 		}, Locked: func(id string, work func(func() bool) guardedpush.Result) guardedpush.Result {
 			var r guardedpush.Result
 			sum := sha256.Sum256([]byte(strings.SplitN(id, "\x00", 2)[0]))
-			err := delivery.WithWorkerLock(filepath.Join(cfg, "hadron", "team-push"), hex.EncodeToString(sum[:]), func(owned func() bool) error { r = work(owned); return nil })
+			err := delivery.WithWorkerLock(filepath.Join(cfg, config.Name, "team-push"), hex.EncodeToString(sum[:]), func(owned func() bool) error { r = work(owned); return nil })
 			if err != nil {
 				return guardedpush.Result{Outcome: guardedpush.HeldBusy, Phase: "preflight", Reason: "locked"}
 			}

@@ -39,8 +39,8 @@ func TestSlackGroupHelpDoesNotPromiseHealth(t *testing.T) {
 		"ERROR means Hadron has recorded this connection as failed",
 		"not always recorded here",
 		"reason is not shown here",
-		`first removes it with "hadron slack disconnect <connection-id>"`,
-		`then registers the workspace again with "hadron slack connect"`,
+		`first removes it with "amalit slack disconnect <connection-id>"`,
+		`then registers the workspace again with "amalit slack connect"`,
 		"the server refuses to connect a workspace that is still registered, whatever its status",
 	} {
 		if !strings.Contains(h, want) {

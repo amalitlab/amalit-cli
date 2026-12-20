@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // TestCheckUnknownSubcommand covers #232: a group command used to print
@@ -21,7 +21,7 @@ func TestCheckUnknownSubcommand(t *testing.T) {
 			name:     "unknown spec subcommand suggests edit",
 			args:     []string{"spec", "update"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron spec"`, `did you mean "edit"?`},
+			contains: []string{`unknown command for "amalit spec"`, `did you mean "edit"?`},
 		},
 		{
 			// --help must not launder the typo into a successful help
@@ -29,7 +29,7 @@ func TestCheckUnknownSubcommand(t *testing.T) {
 			name:     "unknown spec subcommand with --help",
 			args:     []string{"spec", "update", "--help"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron spec"`, `did you mean "edit"?`},
+			contains: []string{`unknown command for "amalit spec"`, `did you mean "edit"?`},
 		},
 		{
 			// A flag belonging to the INTENDED leaf is unknown to the
@@ -38,37 +38,37 @@ func TestCheckUnknownSubcommand(t *testing.T) {
 			name:     "leaf flag after the typo keeps the suggestion",
 			args:     []string{"spec", "update", "cor:acl:010", "--content", "body"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron spec"`, `did you mean "edit"?`},
+			contains: []string{`unknown command for "amalit spec"`, `did you mean "edit"?`},
 		},
 		{
 			name:     "leaf flag immediately after the typo",
 			args:     []string{"spec", "update", "--content", "body"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron spec"`},
+			contains: []string{`unknown command for "amalit spec"`},
 		},
 		{
 			name:     "shorthand leaf flag after the typo",
 			args:     []string{"spec", "update", "-m", "acme.com::specs"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron spec"`},
+			contains: []string{`unknown command for "amalit spec"`},
 		},
 		{
 			name:     "spec delete points at supersede",
 			args:     []string{"spec", "delete"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron spec"`, `did you mean "supersede"?`},
+			contains: []string{`unknown command for "amalit spec"`, `did you mean "supersede"?`},
 		},
 		{
 			name:     "nested group is checked too",
 			args:     []string{"memory", "member", "bogus"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron memory member"`},
+			contains: []string{`unknown command for "amalit memory member"`},
 		},
 		{
 			name:     "no suggestion when nothing is close",
 			args:     []string{"spec", "zzzzzz"},
 			wantErr:  true,
-			contains: []string{`unknown command for "hadron spec"`},
+			contains: []string{`unknown command for "amalit spec"`},
 		},
 		{name: "bare group prints help", args: []string{"spec"}},
 		{name: "group --help prints help", args: []string{"spec", "--help"}},

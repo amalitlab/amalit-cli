@@ -7,11 +7,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/gofrs/flock"
 	"github.com/spf13/cobra"
 )
@@ -47,7 +47,7 @@ func newCmdTeamChatCheck(f *cmdutil.Factory) *cobra.Command {
 		Long: `Collect the messages in your team chat that tag your bound worker, write them
 to a private file, and mark the chat read. Use it to catch up on what is
 addressed to you without reading the whole chat. It reads the team chat of the
-App your worktree is bound to (see ` + "`" + `hadron team chat --help` + "`" + `).
+App your worktree is bound to (see ` + "`" + `amalit team chat --help` + "`" + `).
 
 What it does, in order:
   1. Notes the chat's newest seq once (call it the head). Messages that arrive
@@ -88,7 +88,7 @@ writing that receipt fails after the mark landed, the error says so.`,
 			ctx := cmd.Context()
 			identity, err := inboxBoundIdentity(f)(ctx)
 			if err != nil {
-				return exitcode.Newf(exitcode.FromError(err), "check requires a complete binding on the selected App/server; run hadron team session whoami --check")
+				return exitcode.Newf(exitcode.FromError(err), "check requires a complete binding on the selected App/server; run amalit team session whoami --check")
 			}
 			b, path, err := readBindingFile(ctx)
 			if err != nil || b == nil {

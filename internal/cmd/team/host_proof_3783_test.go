@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 type busMissing3783 struct{}

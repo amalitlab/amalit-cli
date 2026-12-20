@@ -8,11 +8,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // pollInterval is how often `--wait` re-reads the run's status. A package var so
@@ -51,8 +51,8 @@ you name one.
 --budget-tokens / --budget-actions cap this run (positive whole numbers; omitted =
 the platform default). A value above the platform default is refused by the
 server. Needs a server version that supports budgets.`,
-		Example: `  hadron run trigger --app acme.com:ops --entry hrn:node:acme.com:ops:tasks:nightly-digest
-  hadron run trigger --app acme.com:ops --entry hrn:node:acme.com:ops:tasks:brief \
+		Example: `  amalit run trigger --app acme.com:ops --entry hrn:node:acme.com:ops:tasks:nightly-digest
+  amalit run trigger --app acme.com:ops --entry hrn:node:acme.com:ops:tasks:brief \
     --arg topic=security --as-self --wait --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, cmdArgs []string) error {

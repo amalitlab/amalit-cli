@@ -6,14 +6,14 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 )
 
 // TokenSource says where the active token came from.
 type TokenSource string
 
 const (
-	SourceEnv           TokenSource = "HADRON_TOKEN"
+	SourceEnv           TokenSource = "AMALIT_TOKEN"
 	SourceStore         TokenSource = "store"
 	SourceImpersonation TokenSource = "impersonation"
 	SourceNone          TokenSource = ""
@@ -29,7 +29,7 @@ func Host(serverURL string) string {
 }
 
 // ResolveToken returns the active token for a server, preferring the
-// HADRON_TOKEN environment variable over the token store. A genuine "no
+// AMALIT_TOKEN environment variable over the token store. A genuine "no
 // credential" (ErrNotFound or an empty token) yields SourceNone with a nil
 // error; any OTHER store error — a corrupt/truncated auth.json, a permission
 // or keychain-access failure — is propagated so it fails loud instead of

@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -56,12 +56,12 @@ the end, and stops with an error that says where it was cut if the set is longer
 than 10000 rows. --json for them is
 {"items":[...],"total":N,"hasMore":bool,"complete":bool}.
 
-These are subscriptions, not the grants of "hadron grant". This command only
+These are subscriptions, not the grants of "amalit grant". This command only
 reads: "add" and "revoke" change organization subscriptions.`,
-		Example: `  hadron agent subscription list --org hrn:org:acme.com
-  hadron agent subscription list --org hrn:org:acme.com --json
-  hadron agent subscription list --agent <agent-id> --all --json
-  hadron agent subscription list --mine --limit 20`,
+		Example: `  amalit agent subscription list --org hrn:org:acme.com
+  amalit agent subscription list --org hrn:org:acme.com --json
+  amalit agent subscription list --agent <agent-id> --all --json
+  amalit agent subscription list --mine --limit 20`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			org, agent = strings.TrimSpace(org), strings.TrimSpace(agent)

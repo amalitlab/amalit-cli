@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -136,7 +136,7 @@ func TestChat1280HelpDistinguishesChatbotFromChannel(t *testing.T) {
 }
 
 func TestChat1280NoAmbientChatConfig(t *testing.T) {
-	t.Setenv("HADRON_CHAT_NODE", "not-a-node-URN")
+	t.Setenv("AMALIT_CHAT_NODE", "not-a-node-URN")
 	calls, _, err := runTeamTask(t, map[string]string{"ChatServedPrompts": chat1280Page("[]", 0)}, "chat", "served-prompts", "explicit-chat", "--app", "irrelevant-context")
 	if err != nil || len(*calls) != 1 {
 		t.Fatalf("ambient context used: %v %v", err, *calls)

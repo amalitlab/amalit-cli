@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // cli#1625: `app join <app-ref>` and `app leave <app-ref>` (joinApp /
@@ -304,7 +304,7 @@ func TestAppLeaveMalformedAnswerIsNotSuccess1625(t *testing.T) {
 
 func TestAppLeaveUsage1772(t *testing.T) {
 	_, r := run1625(nil).exec(t, "app", "leave", "--help")
-	if r.err != nil || !strings.Contains(r.out, "hadron app leave <app-ref> [--yes] [--instruction <kind>:<ref>]") {
+	if r.err != nil || !strings.Contains(r.out, "amalit app leave <app-ref> [--yes] [--instruction <kind>:<ref>]") {
 		t.Fatalf("leave usage must show --yes: err=%v help=%q", r.err, r.out)
 	}
 	_, join := run1625(nil).exec(t, "app", "join", "--help")

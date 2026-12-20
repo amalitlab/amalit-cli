@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3695 (hadron-server#6159 / #6241, cor:agt:080:24, cor:acl:140:02): the
@@ -99,7 +99,7 @@ func addFoldedGrant(ctx context.Context, f *cmdutil.Factory, client graphql.Clie
 	}
 	dto := managerGrantFrom(&resp.CreateGrant.GrantManagerFields)
 	if !f.JSON {
-		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "created a pending %s grant; it allows nothing until a person signs it; next: hadron team grant request-signature %s\n", output.SafeCell(dto.Action), output.SafeCell(dto.ID))
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "created a pending %s grant; it allows nothing until a person signs it; next: amalit team grant request-signature %s\n", output.SafeCell(dto.Action), output.SafeCell(dto.ID))
 	}
 	return writeManagerGrant(f, dto)
 }

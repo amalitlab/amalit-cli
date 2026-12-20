@@ -7,11 +7,11 @@ import (
 	"io"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -83,7 +83,7 @@ func renderImmutableFindings(w io.Writer, task string, p *immutableFindingPageDT
 		_, err := fmt.Fprintln(w, "continuation exceeds the GraphQL Int offset range; inspect the findings page before continuing")
 		return err
 	}
-	_, err := fmt.Fprintf(w, "continue: hadron team task findings %s --offset %d\n", output.SafeCell(task), offset+len(p.Items))
+	_, err := fmt.Fprintf(w, "continue: amalit team task findings %s --offset %d\n", output.SafeCell(task), offset+len(p.Items))
 	return err
 }
 
@@ -145,7 +145,7 @@ func uncertainFindingsFinish(err error) error {
 	if code != exitcode.Error && code != exitcode.Unavailable {
 		return err
 	}
-	return exitcode.Newf(code, "finish state may have changed; inspect `hadron team task findings <task>` before deciding what to do; do not resend automatically (%s)", output.SafeBlock(err.Error(), 2000, "  "))
+	return exitcode.Newf(code, "finish state may have changed; inspect `amalit team task findings <task>` before deciding what to do; do not resend automatically (%s)", output.SafeBlock(err.Error(), 2000, "  "))
 }
 
 func newCmdTaskResultFindings(f *cmdutil.Factory) *cobra.Command {
@@ -153,9 +153,9 @@ func newCmdTaskResultFindings(f *cmdutil.Factory) *cobra.Command {
 	c := &cobra.Command{Use: "findings <task>", Short: "Read one page of immutable task result findings", Long: `Show the findings a finished task recorded: the issues its assignee noted when it
 finished (a reviewer's defects, an evaluator's failing pages), each with an id
 such as F1, a severity (P1, P2, P3 or note) and its text. Findings are written
-once, by "hadron team task finish <task> --findings-file <path|->", and never
-change. What became of each one is its disposition: record it with "hadron team
-task dispose-finding" and list the current ones with "hadron team task
+once, by "amalit team task finish <task> --findings-file <path|->", and never
+change. What became of each one is its disposition: record it with "amalit team
+task dispose-finding" and list the current ones with "amalit team task
 finding-dispositions".
 
 A task with no result yet prints "no result yet" (--json: findings null); a
@@ -167,9 +167,9 @@ outcome. Text neutralizes terminal controls; --json keeps the original text.
 
 Sign in first. The task may be an id, a URN or a handle in the current App; a
 missing or unreadable task exits 4. A server without findings refuses the
-command.`, Example: `  hadron team task findings AT0.7
-  hadron team task findings AT0.7 --limit 0 --json
-  hadron team task findings AT0.7 --limit 20 --offset 20`, Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, a []string) error {
+command.`, Example: `  amalit team task findings AT0.7
+  amalit team task findings AT0.7 --limit 0 --json
+  amalit team task findings AT0.7 --limit 20 --offset 20`, Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, a []string) error {
 		if limit < 0 || limit > 2147483647 || offset < 0 || offset > 2147483647 {
 			return exitcode.Newf(exitcode.Usage, "--limit and --offset must be non-negative GraphQL Int values")
 		}

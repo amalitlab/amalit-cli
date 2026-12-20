@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 )
 
 func cmdHelpOut(t *testing.T, args ...string) string {

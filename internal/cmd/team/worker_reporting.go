@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -36,8 +36,8 @@ this command infers nothing and does not retry.
 Refusals: itself, a cycle or another App's worker (exit 2); a retired target
 (exit 5). The receipt prints the worker and its new "reports to"; --json is the
 worker record.`,
-		Example: `  hadron team worker set-reports-to Iris Ada --app acme.com:eng-team
-  hadron team worker set-reports-to Iris --clear --app acme.com:eng-team`,
+		Example: `  amalit team worker set-reports-to Iris Ada --app acme.com:eng-team
+  amalit team worker set-reports-to Iris --clear --app acme.com:eng-team`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 && len(args) != 2 {
 				return exitcode.Newf(exitcode.Usage, "pass <worker> <target>, or <worker> --clear")

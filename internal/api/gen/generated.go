@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 )
 
 // AcceptInvitationResponse is returned by AcceptInvitation on success.
@@ -94004,7 +94004,7 @@ func (v *PublicOrganizationResponse) GetPublicOrganization() *PublicOrganization
 // DISCOVERABLE organization (activated + a public footprint), or null when the
 // org isn't discoverable — the server collapses not-found and not-discoverable
 // to null for anti-enumeration. `$ref` accepts an org id or URN. Surfaced by
-// `hadron org public`. Spec cor:acl:080:02 (#270 / hadron-server#741).
+// `amalit org public`. Spec cor:acl:080:02 (#270 / hadron-server#741).
 type PublicResourceRefFields struct {
 	Id          string  `json:"id"`
 	Name        string  `json:"name"`
@@ -187119,7 +187119,7 @@ query ChatMessages ($filter: NodeFilter, $limit: Int, $offset: Int) {
 }
 `
 
-// Team-chat reads (hadron chat read). Messages are chat-message nodes under a
+// Team-chat reads (amalit chat read). Messages are chat-message nodes under a
 // `messagesLoc` prefix — canonical shape (D-2026-08-07-001/-004): the body in
 // `content`, the envelope (author/timestamp/…) in `data`. `content` AND `data`
 // are selected so one findNodes call returns everything, and so the legacy
@@ -188285,7 +188285,7 @@ mutation CloneNode ($sourceRef: ID!, $targetUrn: String, $targetMemoryRef: ID) {
 // (#564). Same selector shape as MoveNode ($sourceRef + exactly one of
 // $targetUrn / $targetMemoryRef). Copies the node's own fields plus the outgoing
 // edges that naturally resolve at the destination; incoming edges are not
-// copied. Backs `hadron node clone`.
+// copied. Backs `amalit node clone`.
 func CloneNode(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -192811,7 +192811,7 @@ mutation CreateSpecNode ($input: CreateNodeInput!) {
 // A door is named for what it writes and is exempt from its OWN kind only, so
 // holding one is no longer a skeleton key over every declared address. It stays
 // PURE ROUTING: it validates nothing `createNode` does not, and the authoring
-// rules stay in `hadron spec` / `hadron coding`, which are on the closed
+// rules stay in `amalit spec` / `amalit coding`, which are on the closed
 // exception list (cor:api:240:02) on the audience ground.
 //
 // THE GATE READS THE NODE'S KIND, not the request: a write needs the door of
@@ -195303,7 +195303,7 @@ query DueTickWakes ($appRef: String!, $first: Int!, $workerRefs: [String!], $aft
 }
 `
 
-// hadron-cli#1187: `hadron orca terminal status` reads the unanswered ticks of
+// hadron-cli#1187: `amalit orca terminal status` reads the unanswered ticks of
 // the named workers. Each TICK reason's tickDueAt (hadron-server#2790,
 // hadron-cli#1216) is THAT ticker's oldest unacknowledged tick, which the dark
 // rule compares with the fastest subscribed ticker's interval: never anchorAt
@@ -202128,7 +202128,7 @@ mutation ImportNode ($input: ImportNodeInput!) {
 // application/pdf the $content is raw base64. Every input field is optional, and
 // the server reads an *omitted* field differently from an explicit null — nil
 // pointers must be omitted from the wire, hence the per-field omitempty
-// annotations. Backs `hadron node import`'s content mode.
+// annotations. Backs `amalit node import`'s content mode.
 func ImportNode(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -203121,7 +203121,7 @@ mutation LinkMemoryToUser ($memoryRef: ID!, $externalUserId: String!) {
 `
 
 // Promote an anonymous/session memory to a registered user (#75, descoped from
-// #57). Backs `hadron memory link-user`.
+// #57). Backs `amalit memory link-user`.
 //
 // App-key only: the server gates on ctx.appId, so a user PAT is refused. The
 // memory must be a user/anonymous memory in the App's own organization.
@@ -203694,7 +203694,7 @@ mutation MarkOwnTeamChatRead ($appRef: ID!, $sessionRef: ID!, $channelRef: ID!, 
 }
 `
 
-// `hadron team chat mark-read`: advance the bound worker's own cursor. The
+// `amalit team chat mark-read`: advance the bound worker's own cursor. The
 // GraphQL twin of hadron_team_chat_mark_read (same server helper, pinned to
 // one caller-owned live session) — deliberately NOT the wider
 // advanceChannelReadState, which is not pinned to one session.
@@ -205083,7 +205083,7 @@ fragment UserFields on User {
 // mergeUsers globally consolidates a duplicate source user into a surviving
 // target user; $source and $target each accept a PK id, bare handle, or
 // fully-qualified hrn:user:<handle> URN, passed through verbatim. The source is
-// soft-deleted; the target survives. Destructive + irreversible — `hadron user
+// soft-deleted; the target survives. Destructive + irreversible — `amalit user
 // merge` gates it behind a confirmation. The server is authoritative for
 // authorization (platform or org ADMIN/OWNER) and collision handling; the CLI
 // adds no local checks. Spec cor:api:010:02.
@@ -205271,7 +205271,7 @@ mutation MoveNode ($sourceRef: ID!, $targetUrn: String, $targetMemoryRef: ID) {
 // memory and/or loc) or $targetMemoryRef (a memory id/URN; the node keeps its
 // loc, only its memory changes). The node keeps its id, so edge references stay
 // valid. Optional destination vars must be omitted (not sent as null) so the
-// server sees exactly one. Backs `hadron node move`.
+// server sees exactly one. Backs `amalit node move`.
 func MoveNode(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -206274,7 +206274,7 @@ query NodeExport ($ref: ID!, $format: NodeExportFormat!) {
 `
 
 // Render one node to its canonical, round-trippable file via the SERVER's
-// renderer (#106) — so `hadron node export` emits byte-for-byte what the portal
+// renderer (#106) — so `amalit node export` emits byte-for-byte what the portal
 // and every other API client get from the one shared renderer. full: true is the
 // canonical form (all sections, importable); format selects MD or JSON.
 // cli#2899 (hadron-server#4763, #4139): the node is passed as `ref` (a PK or a node URN);
@@ -214292,7 +214292,7 @@ query SearchNodes ($query: String!, $mode: FindNodesMode, $filter: NodeFilter, $
 }
 `
 
-// Ranked node search backing `hadron search` (#135). Same unified findNodes
+// Ranked node search backing `amalit search` (#135). Same unified findNodes
 // field as nodes.graphql's FindNodes, but a search-shaped selection: per-hit
 // score, abstract/description, and the vector abstract-staleness flag — so a
 // result list is assessable at a glance without one `node get` per hit. Kept
@@ -214969,7 +214969,7 @@ query ServerInfo {
 `
 
 // Identity of the running hadron-server (#102, MCP parity with
-// hadron_server_info). Backs `hadron server-info`.
+// hadron_server_info). Backs `amalit server-info`.
 //
 // PUBLIC — the server answers this without authentication, which is what makes
 // it a reachability probe as well as a version check. It deliberately does NOT
@@ -217648,7 +217648,7 @@ query SpecLintBatch ($refs: [ID!]!) {
 // server e07173d7: the resolver (src/api/graphql/schema/resolvers.types.ts:1299)
 // returns null only when the parent row carries no content (`n.content ===
 // undefined`), and nodeBatch rows always carry it; and a real run of this
-// operation through `hadron spec lint` against a live server returned
+// operation through `amalit spec lint` against a live server returned
 // rule-why-missing and limit-without-reason findings without ever selecting
 // `content`. If a future server stops populating it, the failure is loud, not
 // silent: every spec comes back null and `spec lint` reports spec-lint-not-read.
@@ -218024,7 +218024,7 @@ fragment WorkerReportingRefFields on Worker {
 // plan (#934) arrived in the same refresh; the CLI does not drive it yet, but
 // the refreshed field still needs its omitempty line (the #139 trap).
 // launchGrant (#1709 slice 2, hadron-cli#831): sent only with --launch-grant or
-// HADRON_LAUNCH_GRANT, so an ordinary start never puts `"launchGrant": null` on the wire.
+// AMALIT_LAUNCH_GRANT, so an ordinary start never puts `"launchGrant": null` on the wire.
 func StartTeamSession(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -227626,7 +227626,7 @@ mutation UpdateNodeData ($nodeRef: ID!, $data: JSON!, $reason: String) {
 // top-level keys overwrite existing ones; absent keys are preserved). Unlike
 // UpdateNode's `data`, which replaces the whole bag, this is a merge — the
 // server rejects a non-object patch with BAD_USER_INPUT. Backs the
-// `--data-merge`/`--data-merge-file` flags on `hadron node update`.
+// `--data-merge`/`--data-merge-file` flags on `amalit node update`.
 func UpdateNodeData(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -229677,7 +229677,7 @@ fragment UserFields on User {
 `
 
 // Platform-role administration (#75, descoped from #56). Backs
-// `hadron user set-roles`.
+// `amalit user set-roles`.
 //
 // updateUserRoles takes a raw PK — unlike mergeUsers it does NOT resolve a
 // ref server-side — so the CLI resolves the caller's <userRef> to an id
@@ -230093,7 +230093,7 @@ query ValidateMemory ($memoryRef: ID!, $limit: Int) {
 `
 
 // Memory health audit (hadron-server#819) — the GraphQL twin of the MCP-only
-// hadron_validate, wired up for `hadron memory validate` (#352).
+// hadron_validate, wired up for `amalit memory validate` (#352).
 //
 // Two fields exist because `findings` is NOT the answer on its own:
 // - totalFindings is the true PROBLEM count BEFORE `limit` truncation (it

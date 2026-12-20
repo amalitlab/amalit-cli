@@ -18,13 +18,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // toPlatformWorld is a source (orca1, with or without a host.yaml) and a
@@ -39,10 +39,10 @@ type toPlatformWorld struct {
 
 func newToPlatformWorld(t *testing.T, joinedSource bool) *toPlatformWorld {
 	t.Helper()
-	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "HADRON_CONFIG_DIR"} {
+	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "AMALIT_CONFIG_DIR"} {
 		t.Setenv(env, t.TempDir())
 	}
-	t.Setenv("HADRON_TOKEN", "tok")
+	t.Setenv("AMALIT_TOKEN", "tok")
 	w := &toPlatformWorld{platform: &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, platformTarget: true, joined: joinedSource}}
 	w.url = w.platform.serve(t).URL
 	w.source, w.target = newMoveMachine(t), newMoveMachine(t)
@@ -236,14 +236,14 @@ func TestHostMoveToAPlatformRunTarget3903(t *testing.T) {
 			}
 			spec := w.procs.launched[len(w.procs.launched)-1]
 			env := strings.Join(spec.Env, "\n")
-			if spec.Dir != w.target.tree || !strings.Contains(env, "HADRON_LAUNCHED_WORKER=wkr1") || !strings.Contains(env, "HADRON_LAUNCHED_SERVER="+w.url) || strings.Contains(env, "HADRON_LAUNCH_GRANT") {
+			if spec.Dir != w.target.tree || !strings.Contains(env, "AMALIT_LAUNCHED_WORKER=wkr1") || !strings.Contains(env, "AMALIT_LAUNCHED_SERVER="+w.url) || strings.Contains(env, "AMALIT_LAUNCH_GRANT") {
 				t.Fatalf("spec = %+v", spec)
 			}
 			// m1's own assignment: its model, and its account's program.
 			if !slices.Contains(spec.Argv, "/opt/acct/claude") || !strings.Contains(strings.Join(spec.Argv, " "), "--model opus") {
 				t.Fatalf("the launch is not the assignment's profile: %q", spec.Argv)
 			}
-			if !strings.Contains(spec.Prompt, "hadron team session start") || !strings.Contains(spec.Prompt, "do not pass --as") || slices.Contains(spec.Argv, "--as") {
+			if !strings.Contains(spec.Prompt, "amalit team session start") || !strings.Contains(spec.Prompt, "do not pass --as") || slices.Contains(spec.Argv, "--as") {
 				t.Fatalf("the agent must resume the open session, never bind with --as: %+v", spec)
 			}
 			var dto map[string]any

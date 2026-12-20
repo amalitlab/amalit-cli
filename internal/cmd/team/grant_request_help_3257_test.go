@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // cli#3257: grantRequestHelp renders on every grant-signing page, but only
-// 'hadron team grant request' prints the grant itself, and since cli#1846 that
+// 'amalit team grant request' prints the grant itself, and since cli#1846 that
 // print is the workerGrantNames fields with state among them (sixteen since
 // cli#3377 added requestedByAgentId). The shared const therefore says only what
 // is true of every page that renders it: it must not claim "prints no grant
@@ -68,7 +68,7 @@ func TestGrantRequestHelpDropsTheStateLabelClaim3257(t *testing.T) {
 	count := grantFieldCountWord(t)
 	for name, long := range grantRequestHelpPages(t) {
 		if strings.Contains(normalizedHelp(long), "grant state label") {
-			t.Errorf("%s --help still claims it prints no grant state label, but 'hadron team grant request' prints state among its %s fields:\n%s", name, count, long)
+			t.Errorf("%s --help still claims it prints no grant state label, but 'amalit team grant request' prints state among its %s fields:\n%s", name, count, long)
 		}
 	}
 }
@@ -90,7 +90,7 @@ func TestGrantRequestHelpStillSaysWhatTheRequestPrints3257(t *testing.T) {
 	word := grantFieldCountWord(t) + " fields"
 	long := newCmdTeamGrantRequest(cmdutil.NewFactory()).Long
 	if !strings.Contains(normalizedHelp(long), word) {
-		t.Errorf("'hadron team grant request' --help does not say the grant prints in its %s (workerGrantNames has %d):\n%s", word, len(workerGrantNames), long)
+		t.Errorf("'amalit team grant request' --help does not say the grant prints in its %s (workerGrantNames has %d):\n%s", word, len(workerGrantNames), long)
 	}
 }
 

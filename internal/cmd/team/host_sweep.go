@@ -5,14 +5,14 @@ import (
 	"errors"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/healthsched"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
-	"github.com/amalitlab/hadron-cli/internal/hostup"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/healthsched"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )
@@ -38,7 +38,7 @@ the run on the server (read back with
 is posted: the server owns summaries and alarms.
 
 The App's sweep mode decides whether actions are allowed, and it is set with
-` + "`hadron team app sweep-mode`" + `: OFF (the default) acts on nothing and records
+` + "`amalit team app sweep-mode`" + `: OFF (the default) acts on nothing and records
 nothing — a quiet result on an OFF App is the mode, not a fault; OBSERVE
 compares and reports without repairs; APPLY allows repairs. Nothing is
 planned unless the mode is APPLY.
@@ -70,7 +70,7 @@ sweep's App and server), or an exec-host preflight refusal (records
 nothing, waits for the next tick, no service restart); 1 host state
 unreadable or an unexpected error; 5 lock contention (another sweep holds
 the lock) or no saved registration (start the host poller first). No
-refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/hadron/host.yaml",
+refusal restarts a service.`, Example: "  amalit team host sweep --config /etc/hadron/host.yaml",
 		Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 			started := time.Now()
 			if configPath == "" {
@@ -124,7 +124,7 @@ refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/h
 	c.Flags().StringVar(&configPath, "config", "", "host configuration (required)")
 	install := newScheduledInstall(f, healthsched.Sweep)
 	install.Use = "install --config <host.yaml> [--bin <path>]"
-	install.Example = "  hadron team host sweep install --config /etc/hadron/host.yaml"
+	install.Example = "  amalit team host sweep install --config /etc/hadron/host.yaml"
 	install.Short = "Install the one-minute host sweep systemd user timer"
 	install.Long = `Install hadron-team-sweep.service and .timer (every minute) plus a fixed
 OnFailure journal logger, with StartLimitBurst=3 in 60 seconds. Systemd user
@@ -155,11 +155,11 @@ is used only to record the sweep run on the server. Test drop-ins that pin a non
 		return run(cmd, args)
 	}
 	uninstall := newScheduledUninstall(f, healthsched.Sweep)
-	uninstall.Example = "  hadron team host sweep uninstall"
+	uninstall.Example = "  amalit team host sweep uninstall"
 	uninstall.Short = "Remove only the host sweep timer and service"
 	uninstall.Long = "Remove the host sweep systemd units, including its failure logger. Health and report-stops timers are retained."
 	status := newScheduledStatus(f, healthsched.Sweep)
-	status.Example = "  hadron team host sweep status --json"
+	status.Example = "  amalit team host sweep status --json"
 	status.Short = "Inspect the host sweep scheduler"
 	status.Long = "Inspect only the installed host sweep timer and its last run. Does not read server history;\nuse host sweep-runs for the server's recorded runs."
 	c.AddCommand(install, uninstall, status)

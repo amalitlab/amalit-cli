@@ -1,5 +1,5 @@
 # Identity of the running hadron-server (#102, MCP parity with
-# hadron_server_info). Backs `hadron server-info`.
+# hadron_server_info). Backs `amalit server-info`.
 #
 # PUBLIC — the server answers this without authentication, which is what makes
 # it a reachability probe as well as a version check. It deliberately does NOT

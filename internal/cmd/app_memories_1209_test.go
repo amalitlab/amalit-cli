@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#1209 (companion of hadron-server#2190): `hadron app memories` reads
+// cli#1209 (companion of hadron-server#2190): `amalit app memories` reads
 // appMemoryScope. The fixture carries the three rows the issue names: an
 // AGENT_SYSTEM row, an INHERITED_BASE-only row whose viewerCanWrite is true
 // (advisory: NOT a write target, per the SDL rule on

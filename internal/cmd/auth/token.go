@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // tokenDTO is the stable --json shape for a personal API token. Never key
@@ -57,8 +57,8 @@ func newCmdToken(f *cmdutil.Factory) *cobra.Command {
 		Long: `Mint, list, and revoke personal access tokens for headless and CI use.
 
 A token is minted for the signed-in user, so you sign in once interactively
-(hadron auth login) and then mint long-lived tokens to use via the
-HADRON_TOKEN env var or "hadron auth login --with-token". Token operations
+(amalit auth login) and then mint long-lived tokens to use via the
+AMALIT_TOKEN env var or "amalit auth login --with-token". Token operations
 require a user login — an app or agent key cannot manage user tokens.
 
 A token acts as you, with your access, until you revoke it; it has no expiry of
@@ -110,8 +110,8 @@ a rejected or revoked token exits 3. A network or server failure is an error
 
 --json gives valid, then for a valid token principalType, userId, name, email,
 handle, roles and key (its id, label, preview and times; never the token).`,
-		Example: `  hadron auth token validate < ci-token
-  printf '%s' "$HADRON_TOKEN" | hadron auth token validate --json`,
+		Example: `  amalit auth token validate < ci-token
+  printf '%s' "$AMALIT_TOKEN" | amalit auth token validate --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			token, err := readToken(f.IOStreams.In, "token validate")
@@ -232,11 +232,11 @@ func newCmdTokenCreate(f *cmdutil.Factory) *cobra.Command {
 		Use:   "create",
 		Short: "Mint a new personal API token (shown once)",
 		Long: `Mint a new personal access token for the signed-in user (requires a user
-login; see hadron auth token). It acts as you, with your access, until revoked.
+login; see amalit auth token). It acts as you, with your access, until revoked.
 
 The raw token is printed ONCE and is never recoverable — store it now (e.g. in
 a CI secret). Only the token's hash is kept server-side. The printout also
-shows the token's id, which hadron auth token revoke takes. Give each use its
+shows the token's id, which amalit auth token revoke takes. Give each use its
 own --label, so the list tells you what to revoke.
 
 Avoid leaving the token in terminal scrollback or logs: --json with jq, as
@@ -246,19 +246,19 @@ GNU ln (its -T option refuses a directory or symlink-to-directory destination
 even if it appears during minting). The example checks GNU ln -T before minting.
 It stops before minting if ci-token exists (including a dangling symlink).
 A mint or JSON failure exits non-zero and removes only this run's temporary
-file; it never removes ci-token. After any non-zero exit, run hadron auth token
-list, find any unexpected token by its label, and use hadron auth token revoke
+file; it never removes ci-token. After any non-zero exit, run amalit auth token
+list, find any unexpected token by its label, and use amalit auth token revoke
 <id> to revoke it (add --yes when non-interactive). The new file has mode 600
 (umask 077).
 
 Where the server's passkey confirmation is on, no token is minted in the call: the command prints a link and says it is pending, prints
 no token and exits 5. Open the link and approve with your passkey; the page
-shows the token once. hadron never completes it. With no passkey registered it
+shows the token once. amalit never completes it. With no passkey registered it
 says to register one first (exit 8); a worker session, an App key, a run or an
 impersonation cannot confirm and nothing is staged (exit 2). --json errors
 carry serverCode, requestId and ceremonyUrl, so a script must not expect rawKey
 here: a pending mint exits 5.`,
-		Example: `  hadron auth token create --label ci-deploy
+		Example: `  amalit auth token create --label ci-deploy
   # The script below works only where the server asks for no passkey confirmation. Where it is on, it exits 5
   # with the pending link and writes no token.
   bash -c '
@@ -276,7 +276,7 @@ here: a pending mint exits 5.`,
     capture_probe_owned=1
     rm -f "$capture_file.probe"
     capture_probe_owned=0
-    hadron auth token create --label ci --json | jq -er .rawKey > "$capture_file"
+    amalit auth token create --label ci --json | jq -er .rawKey > "$capture_file"
     ln -T "$capture_file" ci-token
   '`,
 		Args: cobra.NoArgs,
@@ -303,7 +303,7 @@ here: a pending mint exits 5.`,
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				fmt.Fprintf(w, "✓ Created API token %s\n\n  %s\n\n", dto.ID, dto.RawKey)
 				fmt.Fprintln(w, "This is the only time the token is shown — store it now")
-				fmt.Fprintln(w, "(e.g. set HADRON_TOKEN, or save it in your CI secret store).")
+				fmt.Fprintln(w, "(e.g. set AMALIT_TOKEN, or save it in your CI secret store).")
 				return nil
 			})
 		},
@@ -337,9 +337,9 @@ pages already read). The count may move between pages. A later-page error, a
 cursor that does not advance or a page the server contradicts fails without a partial inventory.
 Sends no offset; needs hadron-server 0.94.0 or later (the cursor),
 and an older one is refused, never read by offset.`,
-		Example: `  hadron auth token list
-  hadron auth token list --include-hidden
-  hadron auth token list --json | jq -r '.[] | select(.revoked | not) | .id'`,
+		Example: `  amalit auth token list
+  amalit auth token list --include-hidden
+  amalit auth token list --json | jq -r '.[] | select(.revoked | not) | .id'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -405,22 +405,22 @@ func newCmdTokenHide(f *cmdutil.Factory, hide bool) *cobra.Command {
 tidy a long history. It is display state only: the token's validity, revocation
 time and lineage do not change, and "list --include-hidden" still shows it.
 
-<id> is the token's ID from hadron auth token list. Only a revoked token can
+<id> is the token's ID from amalit auth token list. Only a revoked token can
 be hidden: hiding an active one is refused (exit 2, nothing changes), so revoke
 it first. Hiding an already-hidden token succeeds and keeps the first hide time.
 You can change only your own tokens: an unknown id, or someone else's, exits 4.
 Requires a user login. Prints "✓ Hid API token <id>"; --json returns the token
 with its hiddenAt.`
-	example := "  hadron auth token hide 01a18cf6400b7fcc8d2f51e7401c55c1"
+	example := "  amalit auth token hide 01a18cf6400b7fcc8d2f51e7401c55c1"
 	if !hide {
 		use, short, past = "unhide <id>", "Show a hidden personal API token in the default list again", "Unhid"
 		long = `Show one of your hidden tokens in the default "auth token list" again; it clears
 the display state "hide" set and changes nothing else. <id> is the token's ID
-from hadron auth token list --include-hidden. Unhiding a token that is already
+from amalit auth token list --include-hidden. Unhiding a token that is already
 visible succeeds. You can change only your own tokens: an unknown id, or
 someone else's, exits 4. Requires a user login. Prints "✓ Unhid API token <id>";
 --json returns the token with hiddenAt null.`
-		example = "  hadron auth token unhide 01a18cf6400b7fcc8d2f51e7401c55c1"
+		example = "  amalit auth token unhide 01a18cf6400b7fcc8d2f51e7401c55c1"
 	}
 	return &cobra.Command{
 		Use:     use,
@@ -458,16 +458,16 @@ func newCmdTokenRevoke(f *cmdutil.Factory) *cobra.Command {
 at once, together with every token minted from it. Revoking cannot be undone;
 mint a new token if you need one.
 
-<id> is the token's ID from hadron auth token list (not its label and not the
+<id> is the token's ID from amalit auth token list (not its label and not the
 token itself). You can revoke only your own tokens: an unknown id, or someone
 else's, exits 4. Revoking a token that is already revoked succeeds again.
 
 On a terminal it asks for confirmation; in a script or agent pass --yes, or it
 refuses with exit 2. Prints "✓ Revoked API token <id>". The token stays in the
 list with STATUS revoked.`,
-		Example: `  hadron auth token list
-  hadron auth token revoke 01a18cf6400b7fcc8d2f51e7401c55c1
-  hadron auth token revoke 01a18cf6400b7fcc8d2f51e7401c55c1 --yes   # non-interactive`,
+		Example: `  amalit auth token list
+  amalit auth token revoke 01a18cf6400b7fcc8d2f51e7401c55c1
+  amalit auth token revoke 01a18cf6400b7fcc8d2f51e7401c55c1 --yes   # non-interactive`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -515,7 +515,7 @@ func newCmdTokenDelete(f *cmdutil.Factory) *cobra.Command {
 appears in "auth token list", even with --include-hidden. Deleting cannot be
 undone. Revoke keeps the row (STATUS revoked); delete removes it.
 
-<id> is the token's ID from hadron auth token list. You can delete only your own
+<id> is the token's ID from amalit auth token list. You can delete only your own
 tokens, live or revoked, hidden or not: an unknown id, or someone else's, exits
 4. A live token is revoked first, together with every live token minted from it,
 so anything using them stops working at once. Tokens it minted directly are not
@@ -528,9 +528,9 @@ retried or replayed: a redirect from the server (307/308) is refused, not follow
 tokens this delete revoked and one for the tokens it had minted, when there are
 any. --json prints the deletion record: id, keyId, keyPreview, revokedKeyIds,
 mintedKeyIds and deletedAt. Requires a user login.`,
-		Example: `  hadron auth token list
-  hadron auth token delete 01a18cf6400b7fcc8d2f51e7401c55c1
-  hadron auth token delete 01a18cf6400b7fcc8d2f51e7401c55c1 --yes   # non-interactive`,
+		Example: `  amalit auth token list
+  amalit auth token delete 01a18cf6400b7fcc8d2f51e7401c55c1
+  amalit auth token delete 01a18cf6400b7fcc8d2f51e7401c55c1 --yes   # non-interactive`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

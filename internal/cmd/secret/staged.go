@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // codeNeedsPasskey is the server's answer to a change of a protected secret:
@@ -80,15 +80,15 @@ func stagedText(what, id, url string) string {
 		// A request with no link cannot be signed by anyone from here, and it still
 		// counts against the secret's open-request cap: say so, and name the way out.
 		b.WriteString("ceremony URL: none was returned, so no person can sign this request\n")
-		fmt.Fprintf(&b, "Withdraw it, then try again: hadron secret change withdraw %s\nCheck it: hadron secret change get %s", q, q)
+		fmt.Fprintf(&b, "Withdraw it, then try again: amalit secret change withdraw %s\nCheck it: amalit secret change get %s", q, q)
 		return b.String()
 	case cmdutil.UnsafeForTerminal(url):
 		b.WriteString("ceremony URL: contains control or format characters and is not printed as text; use --json to read it exactly\n")
 	default:
 		fmt.Fprintf(&b, "ceremony URL: %s\n", url)
 	}
-	b.WriteString("Give the URL to the person who must sign; hadron never completes the ceremony itself.\n")
-	fmt.Fprintf(&b, "Check it: hadron secret change get %s --wait\nWithdraw it: hadron secret change withdraw %s", q, q)
+	b.WriteString("Give the URL to the person who must sign; amalit never completes the ceremony itself.\n")
+	fmt.Fprintf(&b, "Check it: amalit secret change get %s --wait\nWithdraw it: amalit secret change withdraw %s", q, q)
 	return b.String()
 }
 
@@ -137,11 +137,11 @@ func withholdServerText(err error, what string) error {
 	mapped := api.MapErrorKeepingCode(err)
 	switch {
 	case api.HasErrorCode(err, codeAppChangeLimit) && !api.HasErrorCode(err, codeNeedsPasskey):
-		return &withheld{"too many change requests are already open in this App, so " + what + " was not staged; the cap counts every requester's open requests, so wait for a person to sign or decline some, or for them to expire (hadron secret change get shows only your own, and you can withdraw one of those with hadron secret change withdraw <request-id>, the id printed when it was staged)", mapped}
+		return &withheld{"too many change requests are already open in this App, so " + what + " was not staged; the cap counts every requester's open requests, so wait for a person to sign or decline some, or for them to expire (amalit secret change get shows only your own, and you can withdraw one of those with amalit secret change withdraw <request-id>, the id printed when it was staged)", mapped}
 	case api.HasErrorCode(err, codeChangeLimit) && !api.HasErrorCode(err, codeNeedsPasskey):
-		return &withheld{"too many change requests are already open on this secret, so " + what + " was not staged; withdraw one (hadron secret change withdraw <request-id>, the id printed when it was staged) or wait for a person to sign or decline them", mapped}
+		return &withheld{"too many change requests are already open on this secret, so " + what + " was not staged; withdraw one (amalit secret change withdraw <request-id>, the id printed when it was staged) or wait for a person to sign or decline them", mapped}
 	case api.HasErrorCode(err, codeNeedsPasskey) || api.HasErrorCode(err, codeChangeLimit) || api.HasErrorCode(err, codeAppChangeLimit):
-		return &withheld{what + ": the server answered with a protected-secret refusal inside an answer that does not prove what was staged (several errors, an error below the mutation, or an HTTP 5xx), so a change request may or may not have been opened. The server's message is withheld because it can repeat a submitted value; read --json for the server code, and check any request id you were given with hadron secret change get", mapped}
+		return &withheld{what + ": the server answered with a protected-secret refusal inside an answer that does not prove what was staged (several errors, an error below the mutation, or an HTTP 5xx), so a change request may or may not have been opened. The server's message is withheld because it can repeat a submitted value; read --json for the server code, and check any request id you were given with amalit secret change get", mapped}
 	case api.OnlyErrorCodesAtRoot(err, codeRequesterChangeLimit):
 		return &withheld{requesterLimitText(mapped.Error()), mapped}
 	}
@@ -155,5 +155,5 @@ func requesterLimitText(server string) string {
 	if server != "" && !strings.HasSuffix(server, ".") && !strings.HasSuffix(server, "!") && !strings.HasSuffix(server, "?") {
 		server += "."
 	}
-	return server + " Withdraw one of your open requests with hadron secret change withdraw <request-id> (the id printed when it was staged), or wait for one to expire."
+	return server + " Withdraw one of your open requests with amalit secret change withdraw <request-id> (the id printed when it was staged), or wait for one to expire."
 }

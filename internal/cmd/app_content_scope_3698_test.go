@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func TestAppNodesContentScope3698(t *testing.T) {
@@ -94,7 +94,7 @@ func TestAppNodesContentScopeSynopsis3698(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(line, "hadron app nodes <app-ref>") {
+		if strings.HasPrefix(line, "amalit app nodes <app-ref>") {
 			if !strings.Contains(line, "[--content-scope <content|comments|all>]") {
 				t.Fatalf("missing content scope: %s", line)
 			}

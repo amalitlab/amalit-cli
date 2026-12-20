@@ -11,12 +11,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/approster"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/approster"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRole(f *cmdutil.Factory) *cobra.Command {
@@ -25,9 +25,9 @@ func newCmdRole(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"roles"},
 		Short:   "The team's role definitions",
 		Long: `A role is a named job on the team, such as backend-engineer: a name and a
-short description. Workers are cast into a role (` + "`" + `hadron team worker cast` + "`" + `),
+short description. Workers are cast into a role (` + "`" + `amalit team worker cast` + "`" + `),
 and the role's agent carries the prompt template they start from (see
-` + "`" + `hadron agent get` + "`" + `). A role definition is stored as a roles:<role> node in
+` + "`" + `amalit agent get` + "`" + `). A role definition is stored as a roles:<role> node in
 the system memory of the team's agent (the installed agent that carries the
 roles: branch).
 
@@ -154,7 +154,7 @@ agent. The role agent is the installed agent whose persona role is that role;
 it carries the prompt template workers in the role start from. --team-agent
 picks the agent that holds the roles: branch when more than one installed agent
 carries one. An empty AGENT cell means no installed agent (or more than one)
-carries that role. The App is chosen as in ` + "`" + `hadron team role --help` + "`" + `.
+carries that role. The App is chosen as in ` + "`" + `amalit team role --help` + "`" + `.
 To see whether a worker name is already taken before casting, use
 'worker list --include-retired': retired workers keep their names.
 
@@ -168,8 +168,8 @@ After the table, text mode may add warnings (never errors; --json has none):
 Nothing is printed when the install or agent list could not be read in full,
 because absence cannot be inferred then. The 'agent' warnings are skipped when
 --team-agent narrows the list, because it sees only one branch.`,
-		Example: `  hadron team role list --app acme.com:eng-team
-  hadron team role list --json`,
+		Example: `  amalit team role list --app acme.com:eng-team
+  amalit team role list --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, err := roleAppScope(cmd, f)
@@ -284,7 +284,7 @@ func newCmdRoleGet(f *cmdutil.Factory) *cobra.Command {
 		Short: "Show one role: its description and role agent",
 		Long: `Show one role definition. The prompt TEMPLATE lives on the role agent —
 ` + "`agent get <ref>`" + ` shows it.`,
-		Example: `  hadron team role get backend-engineer --app acme.com:eng-team`,
+		Example: `  amalit team role get backend-engineer --app acme.com:eng-team`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, err := roleAppScope(cmd, f)
@@ -321,7 +321,7 @@ func newCmdRoleGet(f *cmdutil.Factory) *cobra.Command {
 				})
 			}
 			return exitcode.Newf(exitcode.NotFound,
-				"no such role in this App (the role given is not shown) — `hadron team role list` shows the definitions")
+				"no such role in this App (the role given is not shown) — `amalit team role list` shows the definitions")
 		},
 	}
 	cmd.Flags().StringVar(&teamAgent, "team-agent", "", "Team Agent holding the roles branch, when the App installs more than one")
@@ -369,7 +369,7 @@ nothing is written by hand. Give the role name and, optionally, a
 
 This creates only the definition. The boot prompt that workers in the role
 start from is compiled from boot:source in the agent's system memory (use
-` + "`" + `hadron agent compile` + "`" + ` and ` + "`" + `hadron node approve` + "`" + `). Who may create a role is
+` + "`" + `amalit agent compile` + "`" + ` and ` + "`" + `amalit node approve` + "`" + `). Who may create a role is
 decided by that agent's definition-edit rule: whoever may write its system
 memory.
 
@@ -377,7 +377,7 @@ memory.
 installs more than one. The old --names, --name-range, --name-convention and
 --allow-out-of-range flags are gone: there is no name register for them to
 describe.`,
-		Example: `  hadron team role create backend-engineer --description "Go services" --app acme.com:eng-team`,
+		Example: `  amalit team role create backend-engineer --description "Go services" --app acme.com:eng-team`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, err := roleAppScope(cmd, f)
@@ -426,7 +426,7 @@ success it prints a receipt naming the App (--json prints the result).
 
 --team-agent names the agent that holds the roles: branch when the App
 installs more than one.`,
-		Example: `  hadron team role update backend-engineer --description "Go services and the GraphQL API"`,
+		Example: `  amalit team role update backend-engineer --description "Go services and the GraphQL API"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("repo") && clearRepos {
@@ -517,8 +517,8 @@ func newCmdRoleRm(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Retire a role definition",
 		Long: `Retire a roles:<role> definition. The delete is soft: the role node and any
 sub-nodes under it (such as roles:<role>:notes) are tombstoned and can be
-brought back. To recover one, find it with 'hadron node recovery list' in the
-Team Agent's system memory and run 'hadron node restore' on it; each sub-node is
+brought back. To recover one, find it with 'amalit node recovery list' in the
+Team Agent's system memory and run 'amalit node restore' on it; each sub-node is
 restored separately, the role node first.
 
 Nothing blocks a retirement, not even workers already cast in the role: they
@@ -532,7 +532,7 @@ The confirmation names the App before the role, because an ambient App is the
 mistake the prompt is best placed to catch. --yes skips the prompt (required
 when not on a terminal), so a non-interactive caller gets the App in the
 receipt instead.`,
-		Example: `  hadron team role rm typo-role --yes`,
+		Example: `  amalit team role rm typo-role --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			scope, err := roleAppScope(cmd, f)
@@ -590,7 +590,7 @@ func pickRole(rows []gen.TeamRoleFields, arg string) (gen.TeamRoleFields, error)
 	}
 	var zero gen.TeamRoleFields
 	return zero, exitcode.Newf(exitcode.NotFound,
-		"no such role in this App (the role given is not shown) — `hadron team role list` shows the definitions")
+		"no such role in this App (the role given is not shown) — `amalit team role list` shows the definitions")
 }
 
 // describeRetirement is the confirmation QUESTION (Confirm takes the whole

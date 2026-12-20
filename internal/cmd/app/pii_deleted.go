@@ -1,6 +1,6 @@
 package app
 
-// `hadron app pii deleted` (cli#4082, server#6837): the caller's deleted Apps
+// `amalit app pii deleted` (cli#4082, server#6837): the caller's deleted Apps
 // that still have a personal-data access record, so `pii record <appId>` has an
 // ID to take. The session rule is pii.go's: the list is a person's own, so a
 // bound worktree sends its session and the server refuses.
@@ -12,11 +12,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type piiDeletedAppDTO struct {
@@ -41,7 +41,7 @@ func newCmdPiiDeleted(f *cmdutil.Factory) *cobra.Command {
 		Long: `List your deleted Apps that still have an access record, the latest deletion
 first: 20 by default, at most 200 (--limit). Each line gives the App ID, the
 name it had when it was deleted, and the deletion time. Read a record with
-` + "`hadron app pii record <appId>`" + `.
+` + "`amalit app pii record <appId>`" + `.
 
 The list holds deleted Apps of the organizations you are an ADMIN or OWNER of
 now, and those you owned yourself. Anyone else gets an empty page. An App leaves
@@ -54,9 +54,9 @@ When hasMore is true, pass endCursor as --after for the next page.
 The list is for a person acting as themselves. It is refused from a worker
 session (and so from a bound worktree, as APP_NOT_FOUND); run it outside a
 worker's worktree.`,
-		Example: `  hadron app pii deleted
-  hadron app pii deleted --limit 100 --json
-  hadron app pii deleted --after <endCursor>`,
+		Example: `  amalit app pii deleted
+  amalit app pii deleted --limit 100 --json
+  amalit app pii deleted --after <endCursor>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("limit") && (limit < 1 || limit > piiPageMax) {
@@ -101,7 +101,7 @@ worker's worktree.`,
 			}
 			switch {
 			case page.HasMore && page.EndCursor != nil:
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "More Apps follow: hadron app pii deleted --after %s\n", piiQuote(*page.EndCursor))
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "More Apps follow: amalit app pii deleted --after %s\n", piiQuote(*page.EndCursor))
 			case page.HasMore:
 				_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "More Apps follow, but the server gave no cursor to continue from: this list is incomplete.")
 			}

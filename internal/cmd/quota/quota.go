@@ -1,4 +1,4 @@
-// Package quota implements `hadron quota ...` — the per-scope daily quota
+// Package quota implements `amalit quota ...` — the per-scope daily quota
 // counters and their enforced limits (hadron-server #510, #5074; CLI #1343,
 // #3139). The server owns every rule: who may read or set under each ref form,
 // the action vocabulary and the limit range. The CLI relays the server's four
@@ -12,10 +12,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // NewCmdQuota builds the `quota` command group.
@@ -33,9 +33,9 @@ quota list shows the counters; quota set changes a limit. Both take exactly one
 of four forms: --org, --org with --app, --app alone, or --user alone. Who may
 use each form differs, and the server decides; each command's help lists them.
 For a scope you have not used, the limit shown is the platform default.`,
-		Example: `  hadron quota list --org acme.com
-  hadron quota list --user <user-id>
-  hadron quota set --org acme.com --action run.execute --limit 500`,
+		Example: `  amalit quota list --org acme.com
+  amalit quota list --user <user-id>
+  amalit quota set --org acme.com --action run.execute --limit 500`,
 	}
 	cmd.AddCommand(newCmdLs(f))
 	cmd.AddCommand(newCmdSet(f))

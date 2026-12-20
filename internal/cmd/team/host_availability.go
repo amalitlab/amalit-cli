@@ -2,11 +2,11 @@ package team
 
 import (
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 	"io"
 	"strconv"
@@ -31,7 +31,7 @@ unavailable, no new work is assigned to it. This is the host's own way to set
 that record — for example when the worker is out of tokens or the machine is
 about to go down — using only the host:operate key of --config (its key_file,
 or the one ` + "`team host join`" + ` stored), never
-HADRON_TOKEN or a worker session. The App comes from that configuration;
+AMALIT_TOKEN or a worker session. The App comes from that configuration;
 --app does not change it. The server resolves the registered worker's name,
 id or URN and authorizes the call. This command does not register or poll
 the host.
@@ -47,10 +47,10 @@ mark; another setter's mark, including a stall, is refused with
 AVAILABILITY_NOT_PERMITTED (exit 8). No automatic failure classification.
 The server decides ownership and whether --until is in the future.
 
---config names a full host.yaml (the shape ` + "`hadron team host run --help`" + `
+--config names a full host.yaml (the shape ` + "`amalit team host run --help`" + `
 documents; validation requires the whole file); this command uses only its
 server, app and key.`,
-		Example: "  hadron team host availability Iris --config host.yaml --reason OUT_OF_TOKENS\n  hadron team host availability Iris --config host.yaml --clear",
+		Example: "  amalit team host availability Iris --config host.yaml --reason OUT_OF_TOKENS\n  amalit team host availability Iris --config host.yaml --clear",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(args[0]) == "" {

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 func titleWorker1738(t *testing.T, changes map[string]any) string {

@@ -34,6 +34,11 @@ jobs:
       # in a command's --help. First, and cheap: it reads git only.
       - name: Committed conflict markers
         run: make conflict-markers-check
+      # cli#4130: the GitHub org was renamed hadron-memory -> amalitlab (2026-12-19). A
+      # leftover owner name only resolves while GitHub redirects it; the allowlist says
+      # where the old name must stay, and why. Reads git only.
+      - name: No old org name outside the allowlist
+        run: make old-owner-check
       # cli#3393: schema/SOURCE may pin an unmerged server PR head under a PRE-MERGE PIN block
       # while the PR is a draft; its exit is re-exporting at the server main sha before the ready
       # call. A pull request that is not a draft must not carry the block.

@@ -4,15 +4,15 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/orca"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
 // hadron-cli#6368: a worker's own reset refuses while a person is typing into its terminal. "A person is attached"
 // is not inferred from anything stored: the signal is what the terminal shows at the moment of the reset, read the
-// way `hadron orca terminal input` reads it. Advice computed on demand, never a platform fact.
+// way `amalit orca terminal input` reads it. Advice computed on demand, never a platform fact.
 //
 // A host-run worker runs this command mid-turn, so its screen is always busy: busy is never a refusal here (that is
 // `orca terminal context reset`'s gate, for a host typing from outside). Only the prompt box counts.

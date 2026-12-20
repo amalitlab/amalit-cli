@@ -1,4 +1,4 @@
-# Ranked node search backing `hadron search` (#135). Same unified findNodes
+# Ranked node search backing `amalit search` (#135). Same unified findNodes
 # field as nodes.graphql's FindNodes, but a search-shaped selection: per-hit
 # score, abstract/description, and the vector abstract-staleness flag — so a
 # result list is assessable at a glance without one `node get` per hit. Kept
@@ -13,8 +13,8 @@
 # @genqlient(for: "NodeFilter.approvalState", omitempty: true)
 # @genqlient(for: "NodeFilter.memoryClasses", omitempty: true)
 # @genqlient(for: "NodeFilter.nodeType", omitempty: true)
-# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/hadron-cli/internal/api/gqltypes.NodeTypeList")
-# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/hadron-cli/internal/api/gqltypes.LocList")
+# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.NodeTypeList")
+# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.LocList")
 # @genqlient(for: "NodeFilter.objectType", omitempty: true)
 # @genqlient(for: "NodeFilter.tags", omitempty: true)
 # @genqlient(for: "NodeFilter.isRunnable", omitempty: true)

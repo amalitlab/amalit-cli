@@ -9,11 +9,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // setDTO is the stable --json shape for policy set --mine: the user and the
@@ -32,7 +32,7 @@ func newCmdSet(f *cmdutil.Factory) *cobra.Command {
 		Short: "Set your own user-layer action policy",
 		Long: `Set your own user layer of the action-policy chain: it restricts every run
 made on your behalf, in every org. --mine is required; it names the layer
-(the org layer is set with hadron org update --policy).
+(the org layer is set with amalit org update --policy).
 
 Pass the link as JSON, inline or as @file:
   '{"allow":["run.execute","comm.outbound"]}'   allow only these actions
@@ -49,13 +49,13 @@ the current set is in the hadron-docs reference docs/reference/authorization.md
 
 Prints "✓ set user policy for <you>: <link>"; --json gives layer, userId,
 handle and policy (null after --clear).`,
-		Example: `  hadron policy set --mine '{"allow":["run.execute"]}'
-  hadron policy set --mine @my-policy.json
-  hadron policy set --mine --clear`,
+		Example: `  amalit policy set --mine '{"allow":["run.execute"]}'
+  amalit policy set --mine @my-policy.json
+  amalit policy set --mine --clear`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !mine {
-				return exitcode.Newf(exitcode.Usage, "pass --mine: policy set writes your own user layer (the org layer is hadron org update --policy)")
+				return exitcode.Newf(exitcode.Usage, "pass --mine: policy set writes your own user layer (the org layer is amalit org update --policy)")
 			}
 			if clear == (len(args) == 1) {
 				return exitcode.Newf(exitcode.Usage, "pass the policy JSON (or @file), or --clear, not both")

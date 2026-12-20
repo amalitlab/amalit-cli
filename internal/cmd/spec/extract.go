@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // extractResultDTO is the --json shape for `spec extract`: the scaffolded spec
@@ -79,13 +79,13 @@ remains authoritative for other refusals.`,
 		Example: `  # Carve the "Node type" field out of the spec at msg:010:02 into feature 020.
   # The awk prints from that heading up to, not including, the next "## " heading;
   # run the pipeline without extract first to inspect the chunk before --strip-source.
-  hadron spec get msg:010:02 -m hrn:mem:micromentor.org:platform-specs --body-only \
+  amalit spec get msg:010:02 -m hrn:mem:micromentor.org:platform-specs --body-only \
     | awk '/^## Node type/{p=1; print; next} /^## /{p=0} p' \
-    | hadron spec extract msg:010:02 -m hrn:mem:micromentor.org:platform-specs \
+    | amalit spec extract msg:010:02 -m hrn:mem:micromentor.org:platform-specs \
         --to-feature 020 --title "Node type" --content - --strip-source \
         --ref-label "documents the Node type field"
 
-  hadron spec extract msg:010:02 -m hrn:mem:micromentor.org:platform-specs --to-feature 020 --rule 04 --title "Node type" --dry-run`,
+  amalit spec extract msg:010:02 -m hrn:mem:micromentor.org:platform-specs --to-feature 020 --rule 04 --title "Node type" --dry-run`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			source, err := ParseCitation(args[0])
@@ -95,7 +95,7 @@ remains authoritative for other refusals.`,
 				// Any other spec: create the new one with `spec new <loc>` and
 				// edit the source.
 				return exitcode.Newf(exitcode.Usage,
-					"extract allocates the new spec's number under a legacy citation, and the citation given is not one (not shown) — a legacy citation is %s; for any other spec, create the new one with `hadron spec new <loc>` and edit the source with `hadron spec edit`", legacyCitationGrammar)
+					"extract allocates the new spec's number under a legacy citation, and the citation given is not one (not shown) — a legacy citation is %s; for any other spec, create the new one with `amalit spec new <loc>` and edit the source with `amalit spec edit`", legacyCitationGrammar)
 			}
 			if title == "" {
 				return exitcode.Newf(exitcode.Usage, "--title is required")
@@ -294,7 +294,7 @@ remains authoritative for other refusals.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&toFeature, "to-feature", "", "existing feature the extracted rule lands under (3 digits, required)")
 	cmd.Flags().StringVar(&rule, "rule", "", "create this exact rule number (2 digits; default: allocate the next)")
 	cmd.Flags().StringVar(&title, "title", "", "human title for the extracted spec (required)")

@@ -13,7 +13,7 @@ import (
 
 	"github.com/gofrs/flock"
 
-	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
 // CursorStore keeps, per server, App and adapter, the server's OPAQUE cursor

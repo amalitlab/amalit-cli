@@ -5,11 +5,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdOps(f *cmdutil.Factory) *cobra.Command {
@@ -20,13 +20,13 @@ func newCmdOps(f *cmdutil.Factory) *cobra.Command {
 its description. Use the RUN-TOOL-NAME value, of the form ha__<slug>__<op>, to
 name that action in a node's data.tools.
 
-<id> is the instance ID from "hadron ha list". The list is every op the server
+<id> is the instance ID from "amalit ha list". The list is every op the server
 knows, narrowed to the instance's allowlist. Listing an op does not by itself
 let a run use it: the policy chain must also allow tool.<run-tool-name>. No
 request is sent to the Home Assistant host. A disabled instance is refused by
 the server (HA_INSTANCE_DISABLED) and that message is shown as it came.`,
-		Example: `  hadron ha ops <instance-id>
-  hadron ha ops <instance-id> --json`,
+		Example: `  amalit ha ops <instance-id>
+  amalit ha ops <instance-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

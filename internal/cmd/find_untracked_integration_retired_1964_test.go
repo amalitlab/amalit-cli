@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1964: the server's task integrations are retired (the server no longer
@@ -47,7 +47,7 @@ func TestFindUntrackedIntegrationIsRefusedAsRetired_1964(t *testing.T) {
 	}
 }
 
-// With no source named and no $HADRON_INTAKE_ADAPTER, the usage error names
+// With no source named and no $AMALIT_INTAKE_ADAPTER, the usage error names
 // only the adapter: it no longer offers the retired --integration.
 func TestFindUntrackedNoSourceNamesOnlyTheAdapter_1964(t *testing.T) {
 	t.Setenv(adapterEnvForTest, "") // empty reads as unset: selectAdapter trims it
@@ -145,7 +145,7 @@ func TestFindUntrackedOtherFlagErrorsKeepTheUsageExit_1964(t *testing.T) {
 	}
 }
 
-// With $HADRON_INTAKE_ADAPTER naming a real adapter, a retired flag is still
+// With $AMALIT_INTAKE_ADAPTER naming a real adapter, a retired flag is still
 // refused by name and the adapter is never run; --no-team=false (which once
 // meant "the same as omitting it") is refused too, since the flag is gone.
 func TestFindUntrackedRetiredFlagsWithTheAdapterVariableSet_1964(t *testing.T) {

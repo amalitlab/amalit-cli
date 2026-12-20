@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -37,7 +37,7 @@ func newCmdPublicLink(f *cmdutil.Factory) *cobra.Command {
 ask.
 
 Prints the switch state and, when the server can serve the file, the link
-itself. Print the link again later with hadron asset url <asset>. Anyone who has
+itself. Print the link again later with amalit asset url <asset>. Anyone who has
 the link can download the file without signing in. After --off, or after the
 asset is deleted, the link stops working; turning it back on, or restoring the
 asset, brings back the same link.
@@ -55,8 +55,8 @@ calculate management authority or retry a refused call. Without this flag,
 the existing person call is unchanged. The instructed call (--instruction on
 public-link) needs a server from ` + publicLinkServerFloor + ` or later; an older server
 refuses the flag with its own error, which is passed through, never retried without it.`,
-		Example: `  hadron asset public-link hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --on --yes
-  hadron asset public-link 01a189a840f4717c98af75cf4d7aed09 --off`,
+		Example: `  amalit asset public-link hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --on --yes
+  amalit asset public-link 01a189a840f4717c98af75cf4d7aed09 --off`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if on == off || cmd.Flags().Changed("on") && cmd.Flags().Changed("off") {

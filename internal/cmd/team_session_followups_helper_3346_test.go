@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // hadron-cli#3346 D1 and D2: the exit helper's recovery prompt file (cli#3341 item 7) on a failed write.

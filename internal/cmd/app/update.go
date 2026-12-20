@@ -11,11 +11,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // updateAppDTO is the stable --json shape of `app update` (cli#1058). It names
@@ -53,7 +53,7 @@ surfaces or Agent tools replaces the whole list; their clear flags send [].
 Changing type does not change surfaces. Legacy AI keys are not exposed here
 (use ai-config for AI configuration). The settings flags
 (--create-user-permission, --identify-user-method, --training-mode and the
-others) mean the same as on "hadron app install", and each flag's help says what
+others) mean the same as on "amalit app install", and each flag's help says what
 it sets.
 
 --policy-file <path> sets the App's action-policy link, the App layer of the
@@ -65,7 +65,7 @@ JSON value, or a JSON null is refused locally (exit 2, nothing sent): a null
 would clear the link, so only --clear-policy does that. Neither flag sends no
 policy at all, so an older server keeps working. The server owns who may set
 it (the App's owner, or an org ADMIN for an org-owned App) and the shape; see
-which layer denies an action with hadron policy explain.
+which layer denies an action with amalit policy explain.
 
 Only the flags you pass are sent; every other field keeps its stored value.
 description can also be CLEARED, with a separate explicit
@@ -79,11 +79,11 @@ for confirmation; a rename also shows the old and new full URNs. Without a termi
 --yes. If the connection drops after the request is sent, the outcome is
 unknown: nothing is retried and no success is claimed — read the App back
 before trying again.`,
-		Example: `  hadron app update hrn:app:acme.com:support --name "Support Desk" --yes
-  hadron app update acme.com:support --session-timeout-seconds 3600
-  hadron app update acme.com:support --clear-description --yes
-  hadron app update acme.com:support --policy-file app-policy.json --yes
-  hadron app update acme.com:support --clear-policy --yes`,
+		Example: `  amalit app update hrn:app:acme.com:support --name "Support Desk" --yes
+  amalit app update acme.com:support --session-timeout-seconds 3600
+  amalit app update acme.com:support --clear-description --yes
+  amalit app update acme.com:support --policy-file app-policy.json --yes
+  amalit app update acme.com:support --clear-policy --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -259,7 +259,7 @@ before trying again.`,
 	fl.BoolVar(&clearPolicy, "clear-policy", false, "remove the App's action-policy link (sends null)")
 	fl.IntVar(&timeout, "session-timeout-seconds", 0, "the session timeout in seconds (the server validates the value)")
 	fl.BoolVar(&yes, "yes", false, "skip the confirmation prompt")
-	cmdutil.RetireFlags(cmd, "an installed Agent's boot prompt is now a node: write the source in the App install memory (role boot-prompt, hadron node update), compile it with `hadron app agent compile`, then have the App's manager approve the compiled node with `hadron node approve <compiled-node-ref>`",
+	cmdutil.RetireFlags(cmd, "an installed Agent's boot prompt is now a node: write the source in the App install memory (role boot-prompt, amalit node update), compile it with `amalit app agent compile`, then have the App's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",
 		cmdutil.RetiredFlag{Name: "system-prompt"}, cmdutil.RetiredFlag{Name: "system-prompt-file"}, cmdutil.RetiredFlag{Name: "clear-system-prompt", Bool: true})
 	return cmd
 }

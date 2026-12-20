@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdMint(f *cmdutil.Factory) *cobra.Command {
@@ -35,11 +35,11 @@ why they exist, for whoever reads the ledger.
 
 Prints "✓ minted <n> comm.outbound ticket(s) for org <org>"; --json gives
 minted (the number actually minted), action and orgId. Check the result with
-hadron ticket list.`,
-		Example: `  hadron ticket mint --org acme.com --count 100 --note 'nightly digest send budget'
-  hadron ticket mint --org acme.com --app hrn:app:acme.com:support --count 20 \
+amalit ticket list.`,
+		Example: `  amalit ticket mint --org acme.com --count 100 --note 'nightly digest send budget'
+  amalit ticket mint --org acme.com --app hrn:app:acme.com:support --count 20 \
     --expires 2027-01-01T00:00:00Z
-  hadron ticket list --org acme.com`,
+  amalit ticket list --org acme.com`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if count <= 0 {

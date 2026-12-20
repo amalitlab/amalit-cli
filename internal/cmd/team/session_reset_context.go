@@ -14,10 +14,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#2161 (C12): `team session reset-context` is a context reset that
@@ -102,7 +102,7 @@ is named, as a status note only.
 
 Nobody typing: before anything is written, a host-run worker
 (the pid proof of step 4 holds) has its own prompt box read, as
-` + "`hadron orca terminal input`" + ` reads it. Text in the box refuses (reason draft), an
+` + "`amalit orca terminal input`" + ` reads it. Text in the box refuses (reason draft), an
 open menu or question refuses (menu_or_question), and so does a screen that
 cannot be read: any unknown reason of that command, no_terminal (this worker has
 no terminal on the host), orca_unreachable, no_binding (the binding cannot be read) or probe_failed (the read failed some other way). A refusal exits 5 with nothing
@@ -154,7 +154,7 @@ Exit your agent yourself within two minutes.
 
 Exit helper (host configuration, only on the "exit-now" branch, after the
 checkpoint and the relaunch stamp are written): the file ` + exitHelperFile + ` in the
-Hadron config directory ($XDG_CONFIG_HOME/hadron, default ~/.config/hadron)
+Hadron config directory ($XDG_CONFIG_HOME/amalit, default ~/.config/amalit)
 holds one absolute path. It is never read from a
 repository, a binding or the server. The file and the helper must be regular
 files you own that group and others cannot write; a symlink is refused. The
@@ -178,7 +178,7 @@ checked again just before the helper runs. A refused helper is not run:
 "exit-now" with the reason.
 Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5).`,
 		Example: `  # reset with your own narrative carried into the checkpoint
-  hadron team session reset-context --note-file reset-notes.md --json`,
+  amalit team session reset-context --note-file reset-notes.md --json`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			err := cobra.NoArgs(cmd, args)
 			if err != nil {
@@ -264,7 +264,7 @@ func printResetPrompt(ctx context.Context, f *cmdutil.Factory, o shedOptions) er
 	p := runShed(ctx, f, o).dto
 	d := resetContextDTO{Status: p.Status, Node: p.Node, Claim: p.Claim, Relaunch: relaunchNone, Exit: agentNone, Reason: p.Reason, Handover: p.Handover, PromptFile: promptFileNone, Prompt: p.Prompt}
 	if d.Reason != nil && d.Status == shedFailed {
-		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "hadron: team session reset-context: %s\n", *d.Reason)
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: team session reset-context: %s\n", *d.Reason)
 	}
 	return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
 		if d.Prompt == nil {
@@ -291,7 +291,7 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 		}
 	}
 	if line := stderrLine(d.Reason != nil && (d.Status == shedFailed || d.Claim == shedClaimFailed || d.Relaunch == relaunchFailed), d.Reason, d.Handover); line != "" {
-		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "hadron: team session reset-context: %s\n", line)
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: team session reset-context: %s\n", line)
 	}
 	var agent ownAgent
 	if d.Relaunch == relaunchPending {
@@ -310,7 +310,7 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 				promptFile, perr := writeRecoveryPromptFile(ctx, shed.recovery)
 				if perr != nil {
 					d.PromptFile = promptFileFailed
-					_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "hadron: team session reset-context: the recovery prompt file could not be written (%v); the exit helper is given the checkpoint only\n", perr)
+					_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: team session reset-context: the recovery prompt file could not be written (%v); the exit helper is given the checkpoint only\n", perr)
 				} else {
 					d.PromptFile = promptFileWritten
 				}
@@ -364,8 +364,8 @@ func finishResetContext(errOut io.Writer, agent ownAgent, receipt func() error) 
 		return
 	}
 	defer agent.close()
-	receiptFailed := "hadron: team session reset-context: the receipt could not be written, so nothing was signalled: exit your agent yourself; the host relaunches the worker."
-	signalFailed := "hadron: team session reset-context: the signal to this agent failed after the receipt: exit it now; the host relaunches the worker."
+	receiptFailed := "amalit: team session reset-context: the receipt could not be written, so nothing was signalled: exit your agent yourself; the host relaunches the worker."
+	signalFailed := "amalit: team session reset-context: the signal to this agent failed after the receipt: exit it now; the host relaunches the worker."
 	if n, ok := agent.(interface{ receiptFailed() string }); ok {
 		receiptFailed = n.receiptFailed()
 	}

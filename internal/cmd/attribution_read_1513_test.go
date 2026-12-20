@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // hadron-cli#1513 — the CLI half of hadron-server#1151 / #3092: who created a

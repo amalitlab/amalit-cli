@@ -11,11 +11,11 @@ import (
 
 	urnlib "github.com/amalitlab/urn-lib-go"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type renderTaskDTO struct {
@@ -141,9 +141,9 @@ it calls the runTask mutation and also records an action-run; with --app it
 executes. App context never enables execution in task render. There is no retry
 or fallback to task run, and a render is not a promise about a
 later execution's prompt.`,
-		Example: `  hadron task render hrn:node:acme.com:kb:tasks:brief
-  hadron task render tasks:brief -m acme.com:kb --args '{"topic":"release"}'
-  hadron task render tasks:brief -m acme.com:kb --args @args.json --json`,
+		Example: `  amalit task render hrn:node:acme.com:kb:tasks:brief
+  amalit task render tasks:brief -m acme.com:kb --args '{"topic":"release"}'
+  amalit task render tasks:brief -m acme.com:kb --args @args.json --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, positional []string) error {
 			var argsObject *json.RawMessage

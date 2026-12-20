@@ -19,13 +19,13 @@ import (
 // regressed to umask & 0o600 (0000 under umask 0777). The umask is process
 // wide, so the probe runs in a subprocess of this test binary.
 func TestPlainDir1969BindingModeIgnoresTheUmask(t *testing.T) {
-	if mask := os.Getenv("HADRON_TEST_UMASK_PROBE"); mask != "" {
+	if mask := os.Getenv("AMALIT_TEST_UMASK_PROBE"); mask != "" {
 		var m int
 		if _, err := fmt.Sscanf(mask, "%o", &m); err != nil {
 			t.Fatal(err)
 		}
 		syscall.Umask(m)
-		if err := os.Chdir(os.Getenv("HADRON_TEST_UMASK_DIR")); err != nil {
+		if err := os.Chdir(os.Getenv("AMALIT_TEST_UMASK_DIR")); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := writeBinding(context.Background(), &binding{SessionID: "s1", WorkerID: "wkr1", WorkerName: "Iris"}); err != nil {
@@ -43,7 +43,7 @@ func TestPlainDir1969BindingModeIgnoresTheUmask(t *testing.T) {
 			cmd := exec.Command(os.Args[0], "-test.run=^TestPlainDir1969BindingModeIgnoresTheUmask$")
 			// A PATH with no git: the probe has no GitDirRunner seam in a new
 			// process, so it finds no git and the directory reads as plain.
-			cmd.Env = append(os.Environ(), "HADRON_TEST_UMASK_PROBE="+mask, "HADRON_TEST_UMASK_DIR="+dir, "PATH="+t.TempDir(), GitDirEnv+"=")
+			cmd.Env = append(os.Environ(), "AMALIT_TEST_UMASK_PROBE="+mask, "AMALIT_TEST_UMASK_DIR="+dir, "PATH="+t.TempDir(), GitDirEnv+"=")
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("probe: %v\n%s", err, out)
 			}

@@ -1,6 +1,6 @@
 package app
 
-// `hadron app pii list|set|reviewers list|reviewers set|record` (hadron-cli#3979,
+// `amalit app pii list|set|reviewers list|reviewers set|record` (hadron-cli#3979,
 // hadron-server#6321): an App's personal-data access list, the people it names to
 // read the access record, and the record itself. The harness hook that writes the
 // record is `team session record-pii-access` (cli#3792).
@@ -31,11 +31,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
@@ -191,8 +191,8 @@ with no list has revision 0 and no entries: it records nothing.
 This read is open to every participant and worker session of the App, because
 the hook matches against it. Pass an App ID, hrn:app:<root>:<slug>, or the
 <root>:<slug> short form.`,
-		Example: `  hadron app pii list acme.com:support
-  hadron app pii list acme.com:support --json`,
+		Example: `  amalit app pii list acme.com:support
+  amalit app pii list acme.com:support --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := piiAppRef(args)
@@ -252,8 +252,8 @@ but never emptied.
 Only a person who manages the App writes the list. It is refused from a worker
 session; run it outside a worker's worktree. Prints the stored list: --json is
 {"revision", "entries"}.`,
-		Example: `  hadron app pii set acme.com:support --file pii.json
-  echo '[{"kind":"PATH","pattern":"customers/**"},{"kind":"TOOL","pattern":"Read"}]' | hadron app pii set acme.com:support --file -`,
+		Example: `  amalit app pii set acme.com:support --file pii.json
+  echo '[{"kind":"PATH","pattern":"customers/**"},{"kind":"TOOL","pattern":"Read"}]' | amalit app pii set acme.com:support --file -`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := piiAppRef(args)
@@ -402,7 +402,7 @@ or you may not see it); no reviewers is [].
 Only a person who manages the App sees this. It is refused from a worker
 session, so a bound worktree sends its session and the server answers
 APP_NOT_FOUND; run it outside the worker's worktree.`,
-		Example: `  hadron app pii reviewers list acme.com:support`,
+		Example: `  amalit app pii reviewers list acme.com:support`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := piiAppRef(args)
@@ -455,8 +455,8 @@ reads nothing even while still named.
 
 Naming is a person's own act: it is refused from a worker session. Run it outside
 a worker's worktree. Prints the stored set: --json is {"reviewers": [...]}.`,
-		Example: `  hadron app pii reviewers set acme.com:support --user usr_123 --user usr_456
-  hadron app pii reviewers set acme.com:support --none`,
+		Example: `  amalit app pii reviewers set acme.com:support --user usr_123 --user usr_456
+  amalit app pii reviewers set acme.com:support --none`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := piiAppRef(args)
@@ -551,9 +551,9 @@ a URN, which may name a newer App (` + "`pii deleted`" + ` lists deleted ones).
 
 Reading is refused from a worker session (and so from a bound worktree, as
 APP_NOT_FOUND); run it outside a worker's worktree.`,
-		Example: `  hadron app pii record acme.com:support
-  hadron app pii record acme.com:support --limit 100 --json
-  hadron app pii record acme.com:support --after <endCursor>`,
+		Example: `  amalit app pii record acme.com:support
+  amalit app pii record acme.com:support --limit 100 --json
+  amalit app pii record acme.com:support --after <endCursor>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := piiAppRef(args)
@@ -618,7 +618,7 @@ APP_NOT_FOUND); run it outside a worker's worktree.`,
 				page.Items = append(page.Items, d)
 			}
 			if page.HasMore && page.EndCursor != nil {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "More rows follow: hadron app pii record %s --after %s\nThis is not a complete audit: a row still being written can land above a cursor and be left out of later pages. Start again from the top for a complete read.\n", piiQuote(args[0]), piiQuote(*page.EndCursor))
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "More rows follow: amalit app pii record %s --after %s\nThis is not a complete audit: a row still being written can land above a cursor and be left out of later pages. Start again from the top for a complete read.\n", piiQuote(args[0]), piiQuote(*page.EndCursor))
 			}
 			return output.Write(f.IOStreams, f.JSON, page, func(w io.Writer) error { return writePiiRecord(w, page) })
 		},

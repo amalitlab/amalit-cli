@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2267: the optional task-render pins after #2266.
@@ -98,7 +98,7 @@ func TestTaskRenderHelpSentences2267(t *testing.T) {
 		}
 	}
 	run := flatHelp2267(t, "task", "run")
-	want := "To only read the prompt, use 'hadron task render'. Both record content read usage; task run's render mode also records an action-run, while task render records no action-run and never executes."
+	want := "To only read the prompt, use 'amalit task render'. Both record content read usage; task run's render mode also records an action-run, while task render records no action-run and never executes."
 	if !strings.Contains(run, want) {
 		t.Errorf("task run help lacks the complete comparison sentence %q", want)
 	}

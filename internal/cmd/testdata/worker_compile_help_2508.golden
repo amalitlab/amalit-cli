@@ -82,22 +82,22 @@ highest of 7 for a lost response, 1 for an undecided worker and each failure's
 own code.
 
 Usage:
-  hadron team worker compile [<worker>] [flags]
+  amalit team worker compile [<worker>] [flags]
 
 Examples:
   # Every worker whose sources changed since its last compile: a dry run,
   # then compile, then approve each printed revision after reading it
-  hadron team worker compile --app acme.com:eng-team
-  hadron team worker compile --app acme.com:eng-team --apply
-  hadron team worker compile --app acme.com:eng-team --only Iris,Theo --apply
+  amalit team worker compile --app acme.com:eng-team
+  amalit team worker compile --app acme.com:eng-team --apply
+  amalit team worker compile --app acme.com:eng-team --only Iris,Theo --apply
 
   # 1. write the worker's source (needs its id: team worker get Iris --json)
-  hadron node add --install hrn:app:acme.com:eng-team/hrn:agent:acme.com:backend-engineer \
+  amalit node add --install hrn:app:acme.com:eng-team/hrn:agent:acme.com:backend-engineer \
       --loc boot:workers:<worker-id>:source --role boot-prompt --name "Iris boot" \
       --content "You are {{worker.name}}, the {{worker.role}}. ..."
   # 2. compile it (sets the worker's pointer), then 3. approve what it printed
-  hadron team worker compile Iris --app acme.com:eng-team
-  hadron node approve hrn:node:acme.com:eng-team-install:boot:workers:<worker-id>:compiled
+  amalit team worker compile Iris --app acme.com:eng-team
+  amalit node approve hrn:node:acme.com:eng-team-install:boot:workers:<worker-id>:compiled
 
 Flags:
       --all              with no worker: compile every live worker, not only those whose sources changed

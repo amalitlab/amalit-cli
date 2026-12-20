@@ -40,7 +40,7 @@ for mode, expected in [('messages',0),('empty',9),('lost',0),('uncertain',10),('
         server=http.server.HTTPServer(('127.0.0.1',0),Handler)
         url='http://127.0.0.1:'+str(server.server_port)
         worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
-        env=dict(os.environ,HADRON_TOKEN='fixture',HADRON_TEAM_GIT_DIR=scratch,XDG_CONFIG_HOME=scratch+'/config',XDG_CACHE_HOME=scratch+'/cache')
+        env=dict(os.environ,AMALIT_TOKEN='fixture',AMALIT_TEAM_GIT_DIR=scratch,XDG_CONFIG_HOME=scratch+'/config',XDG_CACHE_HOME=scratch+'/cache')
         # Match the production binding filename.
         pathlib.Path(scratch,'hadron-team-session.json').write_text(json.dumps(dict(appId='app',workerId='worker',sessionId='s1',server=url)))
         result=subprocess.run([binary,'--server',url,'--json','team','chat','check'],env=env,text=True,capture_output=True,timeout=20)

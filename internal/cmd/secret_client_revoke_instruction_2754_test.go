@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	gql "github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -261,7 +261,7 @@ func TestSecretClientRevokeInstructionRecoveryPreservesServerWords2754(t *testin
 	srv, calls := attnServer(t, responses)
 	setTeamBindingServer(t, srv.URL)
 	_, err := runRevoke2680(t, srv.URL, "c1", "--yes", "--instruction", "task:ref")
-	if exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), serverWords) || !strings.Contains(err.Error(), "`hadron secret client list --all --as-worker`") {
+	if exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), serverWords) || !strings.Contains(err.Error(), "`amalit secret client list --all --as-worker`") {
 		t.Fatalf("unknown outcome must preserve server words and append its own recovery: %v", err)
 	}
 	f, out := testFactory(t)

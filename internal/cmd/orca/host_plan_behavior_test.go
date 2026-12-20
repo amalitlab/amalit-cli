@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func hostRepo1635(t *testing.T) string {
@@ -195,7 +195,7 @@ func TestHostPlan1635ClosedReadArgv(t *testing.T) {
 		{"sh", []string{"-c", "git status"}}, {"git", []string{"-C", path, "worktree", "add", "x"}},
 		{"git", []string{"-C", path, "fetch"}}, {"git", []string{"-C", path, "checkout", "main"}},
 		{"git", []string{"-C", path, "reset", "--hard"}}, {"orca", []string{"terminal", "send", "text"}},
-		{"orca", []string{"terminal", "create"}}, {"orca", []string{"terminal", "close"}}, {"claude", nil}, {"hadron", []string{"team", "session", "start"}},
+		{"orca", []string{"terminal", "create"}}, {"orca", []string{"terminal", "close"}}, {"claude", nil}, {"amalit", []string{"team", "session", "start"}},
 	} {
 		if hostReadAllowed(tc.bin, tc.args) {
 			t.Fatalf("write operation allowed: %+v", tc)

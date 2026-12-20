@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -42,7 +42,7 @@ A typed refusal means nothing was created: fix the cause and rerun. A
 source-changed conflict may be marked retryable by the server, but is never
 retried for you. If the connection is lost, or the server answers without the
 new Agent, the outcome is unknown (exit 7) and the clone may exist: run
-'hadron agent list --org <org> --visibility PERSONAL' before cloning again.
+'amalit agent list --org <org> --visibility PERSONAL' before cloning again.
 Without --name the clone carries the source's name.
 
 It also prints the Agent's grant-request report, covering only the

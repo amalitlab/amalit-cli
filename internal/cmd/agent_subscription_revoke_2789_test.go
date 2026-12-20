@@ -12,8 +12,8 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2789: `agent subscription revoke`. Fake HTTP only; no real user or provider data.
@@ -78,7 +78,7 @@ func TestAgentSubscriptionRevokeSendsOneMutationWithTheRefs2789(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"is revoked", "u-7", "ag-1", "empty personal memory", "hadron memory list"} {
+	for _, want := range []string{"is revoked", "u-7", "ag-1", "empty personal memory", "amalit memory list"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("text lacks %q:\n%s", want, text)
 		}
@@ -174,7 +174,7 @@ func TestAgentSubscriptionRevokeUnknownOutcomeIsNeverResent2789(t *testing.T) {
 				t.Fatalf("exit=%d want=%d sends=%d err=%v", exitCodeFor(err), tc.exit, subRevokes2789(calls), err)
 			}
 			m := err.Error()
-			if !strings.Contains(strings.ToLower(m), "unknown") || !strings.Contains(m, "hadron memory list") || !strings.Contains(m, "not resent") || strings.Contains(m, "u-7") || strings.Contains(m, "ag-1") {
+			if !strings.Contains(strings.ToLower(m), "unknown") || !strings.Contains(m, "amalit memory list") || !strings.Contains(m, "not resent") || strings.Contains(m, "u-7") || strings.Contains(m, "ag-1") {
 				t.Errorf("an unknown outcome says so, names `memory ls`, shows neither ref (cli#3114) and that it is not resent: %v", err)
 			}
 		})
@@ -205,7 +205,7 @@ func TestAgentSubscriptionRevokeConnectionClosedAfterTheSend2789(t *testing.T) {
 	if exitCodeFor(err) != exitcode.Unavailable || sends != 1 {
 		t.Fatalf("exit=%d sends=%d err=%v", exitCodeFor(err), sends, err)
 	}
-	if m := err.Error(); !strings.Contains(strings.ToLower(m), "unknown") || !strings.Contains(m, "hadron memory list") {
+	if m := err.Error(); !strings.Contains(strings.ToLower(m), "unknown") || !strings.Contains(m, "amalit memory list") {
 		t.Errorf("an unknown outcome names the recovery: %v", err)
 	}
 }
@@ -239,7 +239,7 @@ func TestAgentSubscriptionRevokeHelpNamesTheMemorySideEffect2789(t *testing.T) {
 		t.Fatalf("no revoke command: %v", err)
 	}
 	long := strings.Join(strings.Fields(c.Long), " ")
-	for _, want := range []string{"DELETE a memory", "personal memory", "has no nodes", "keeps it if it has any", "decides which", "hadron memory list", "never resent", "not an organization license", "subscription list --agent"} {
+	for _, want := range []string{"DELETE a memory", "personal memory", "has no nodes", "keeps it if it has any", "decides which", "amalit memory list", "never resent", "not an organization license", "subscription list --agent"} {
 		if !strings.Contains(long, want) {
 			t.Errorf("the help lacks %q", want)
 		}

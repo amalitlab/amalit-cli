@@ -14,7 +14,7 @@ import (
 
 const (
 	hookReason4092 = "automatic checkpoint before compaction"
-	hookLine4092   = `hadron team session shed --auto --transcript "$TRANSCRIPT" --authored-with none --authored-reason "` + hookReason4092 + `"`
+	hookLine4092   = `amalit team session shed --auto --transcript "$TRANSCRIPT" --authored-with none --authored-reason "` + hookReason4092 + `"`
 )
 
 func TestSessionShedHookLineSendsItsClaim(t *testing.T) {
@@ -44,7 +44,7 @@ func TestSessionShedHookLineSendsItsClaim(t *testing.T) {
 	}
 	// Run exactly the published words; the host supplies $TRANSCRIPT.
 	args := strings.Fields(strings.NewReplacer(`"$TRANSCRIPT"`, "TRANSCRIPT", `"`+hookReason4092+`"`, "REASON").Replace(
-		strings.TrimPrefix(lines[0], "hadron team session shed ")))
+		strings.TrimPrefix(lines[0], "amalit team session shed ")))
 	for i, a := range args {
 		switch a {
 		case "TRANSCRIPT":

@@ -7,11 +7,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -68,15 +68,15 @@ subscribing again: the server refuses, and so does this command. The server
 decides every one of these; the CLI infers nothing from an empty result.
 
 The call is sent once. If its outcome cannot be known (a lost connection, an
-unusable answer) nothing is retried: check with "hadron agent subscription list
+unusable answer) nothing is retried: check with "amalit agent subscription list
 --org <org>" before running it again.
 
 It also prints the Agent's grant-request report, covering only the
 Apps you manage, so an empty report does not mean nothing was written; a server
 that predates it gets the older call and the output says "no report from this
 server". A failed call is never retried or repeated with the older one.`,
-		Example: `  hadron agent subscription add --org hrn:org:acme.com --agent hrn:agent:hadronmemory.com:scribe
-  hadron agent subscription add --org hrn:org:acme.com --agent <agent-id> --json`,
+		Example: `  amalit agent subscription add --org hrn:org:acme.com --agent hrn:agent:hadronmemory.com:scribe
+  amalit agent subscription add --org hrn:org:acme.com --agent <agent-id> --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			org, agent = strings.TrimSpace(org), strings.TrimSpace(agent)
@@ -94,7 +94,7 @@ server". A failed call is never retried or repeated with the older one.`,
 				// Rule (same active predicate as revoke, mirrored): a subscribe must
 				// come back ACTIVE and not revoked.
 				if !active || revoked != nil {
-					return orgAgentGrantDTO{}, exitcode.Newf(exitcode.Error, "the server answered, but the subscription of the organization to the Agent (the refs given are not shown) does not come back active and unrevoked (active: %v); check with `hadron agent subscription list --org <org>`", active)
+					return orgAgentGrantDTO{}, exitcode.Newf(exitcode.Error, "the server answered, but the subscription of the organization to the Agent (the refs given are not shown) does not come back active and unrevoked (active: %v); check with `amalit agent subscription list --org <org>`", active)
 				}
 				return orgAgentGrantDTO{AgentID: id, OrgID: orgID, IsActive: active, CreatedAt: created, ActivatedAt: activated, ExpiresAt: expires, RevokedAt: revoked}, nil
 			}
@@ -180,7 +180,7 @@ func runOrgRevoke(f *cmdutil.Factory, cmd *cobra.Command, agent, org string, yes
 	g := resp.RevokeAgentOrgGrant
 	// Rule: a revoke must come back revoked (revokedAt set) AND inactive.
 	if g.IsActive || g.RevokedAt == nil {
-		return exitcode.Newf(exitcode.Error, "the server answered, but the subscription of the organization to the Agent (the refs given are not shown) does not come back revoked (active: %v); check with `hadron agent subscription list --org <org>`", g.IsActive)
+		return exitcode.Newf(exitcode.Error, "the server answered, but the subscription of the organization to the Agent (the refs given are not shown) does not come back revoked (active: %v); check with `amalit agent subscription list --org <org>`", g.IsActive)
 	}
 	return renderGrant(f, orgAgentGrantDTO{AgentID: g.AgentId, OrgID: g.OrgId, IsActive: g.IsActive, CreatedAt: g.CreatedAt, ActivatedAt: g.ActivatedAt, ExpiresAt: g.ExpiresAt, RevokedAt: g.RevokedAt}, "Revoked")
 }
@@ -198,7 +198,7 @@ func orgGrantWriteError(err error, verb, field string) error {
 }
 
 func orgGrantUnknown(verb string, cause error) error {
-	const check = "Nothing was retried. Check with `hadron agent subscription list --org <org>` before running it again"
+	const check = "Nothing was retried. Check with `amalit agent subscription list --org <org>` before running it again"
 	if cause == nil {
 		return exitcode.Newf(exitcode.Unavailable, "%s outcome unknown (the answer was unusable). %s", verb, check)
 	}

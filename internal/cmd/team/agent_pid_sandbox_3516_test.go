@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
 // cli#3516, acceptance 2 and 3: this package holds reset-context and its one
-// production read of HADRON_AGENT_PID, so its TestMain clears an inherited
+// production read of AMALIT_AGENT_PID, so its TestMain clears an inherited
 // value as internal/cmd's does, for tests added later. A value a test sets itself is kept
 // only when its stand-in blesses that exact pid (testagentpid.Blessed,
 // StandInExport): an inherited mark alone keeps nothing (cli#3536).
@@ -19,7 +19,7 @@ import (
 // TestAgentPIDProbe3516 is not a test on its own: the pin below runs it in a
 // fresh copy of this binary and reads what TestMain left in the variable.
 func TestAgentPIDProbe3516(t *testing.T) {
-	out := os.Getenv("HADRON_TEST_AGENT_PID_PROBE_3516")
+	out := os.Getenv("AMALIT_TEST_AGENT_PID_PROBE_3516")
 	if out == "" {
 		t.Skip("helper process only")
 	}
@@ -57,7 +57,7 @@ func TestPackageClearsAnInheritedAgentPID3516(t *testing.T) {
 			}
 			out := filepath.Join(t.TempDir(), "pid")
 			cmd := exec.Command(bin, "-test.run=^TestAgentPIDProbe3516$")
-			cmd.Env = append(tc.env, "HADRON_TEST_AGENT_PID_PROBE_3516="+out)
+			cmd.Env = append(tc.env, "AMALIT_TEST_AGENT_PID_PROBE_3516="+out)
 			if b, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("probe: %v\n%s", err, b)
 			}

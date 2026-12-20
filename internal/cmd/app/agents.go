@@ -7,23 +7,23 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/approster"
-	"github.com/amalitlab/hadron-cli/internal/cmd/bootcompile"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/approster"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/bootcompile"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// newCmdAgent builds `hadron app agent <command>` — the App-agents surface
+// newCmdAgent builds `amalit app agent <command>` — the App-agents surface
 // (#408).
 //
 // The AppAgent join is a general App concept (cor:dmo:050:03) and multi-agent
 // Apps predate the team feature (spec 023), but the only command that listed
-// an App's agents was `hadron team roster`. Someone holding a plain
+// an App's agents was `amalit team roster`. Someone holding a plain
 // WORKSTATION App has no reason to look under `team`, so the likely wrong turn
-// was `hadron agent list --app <a>` — which looks right and silently returns
+// was `amalit agent list --app <a>` — which looks right and silently returns
 // every readable agent, because --app is the App-CONTEXT flag rather than a
 // filter (#383). The discoverability gap routed people at the one command that
 // gives a plausible wrong answer.
@@ -57,12 +57,12 @@ func newCmdAgentList(f *cmdutil.Factory) *cobra.Command {
 		Long: `List the Agents installed in an App: which Agents does this App run? Give the
 App as the argument (ID or URN), or leave it out to use --app or the active App.
 
-Note that "hadron agent list --app <a>" does NOT answer this: --app is the
+Note that "amalit agent list --app <a>" does NOT answer this: --app is the
 App-context flag, not a filter, so that command returns every Agent you can read
 whichever App you name. This command is the filter.
 
 For a team App this is the roster of Agents the team's workers can be cast from.
-The named staff (the workers cast from these Agents) is "hadron team worker
+The named staff (the workers cast from these Agents) is "amalit team worker
 list". Columns: AGENT, ROLE (blank for an Agent with no persona role), AGENT
 URN, ID, BOOT PROMPT (NEXT BIND), INSTALL and IMPORTER. INSTALL says how the
 Agent got here: "installed" for an Agent installed directly, "derived" for one
@@ -88,8 +88,8 @@ agents" and --json prints [].
 servedRevSeq, bootPromptRefusal (null when none) and, when known, bootPromptUrn.
 A server before ` + installProvenanceFloor + ` refuses the install method and importer fields (exit 2);
 nothing is guessed in their place.`,
-		Example: `  hadron app agent list hrn:app:acme.com:support
-  hadron app agent list --app hrn:app:acme.com:eng-team --json`,
+		Example: `  amalit app agent list hrn:app:acme.com:support
+  amalit app agent list --app hrn:app:acme.com:eng-team --json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef := ""
@@ -107,7 +107,7 @@ nothing is guessed in their place.`,
 			}
 			if appRef == "" {
 				return exitcode.Newf(exitcode.Usage,
-					"no App — pass one as the argument, use --app <ref>, or set a default with `hadron app set-active`")
+					"no App — pass one as the argument, use --app <ref>, or set a default with `amalit app set-active`")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -140,7 +140,7 @@ type appAgentBootPromptDTO struct {
 	BootPromptTargetDeleted *bool   `json:"bootPromptTargetDeleted"`
 }
 
-// newCmdAgentSetBootPrompt backs `hadron app agent set-boot-prompt` (cli#916
+// newCmdAgentSetBootPrompt backs `amalit app agent set-boot-prompt` (cli#916
 // C2, #2045 S8): an installed Agent's boot-prompt pointer for one App. As
 // `agent set-boot-prompt`: one mutation, an explicit null clears, and no
 // worker session is sent (R23).
@@ -164,8 +164,8 @@ one (exit 8).
 Exit codes: 2 for a node that is not a compiled prompt, has the wrong role or
 is in the wrong memory; 4 when the node is missing or not readable (one answer
 for both); 8 when you may not manage the App.`,
-		Example: `  hadron app agent set-boot-prompt hrn:app:acme.com:eng-team hrn:agent:acme.com:iris hrn:node:acme.com:eng-team-iris:boot:compiled
-  hadron app agent set-boot-prompt hrn:app:acme.com:eng-team hrn:agent:acme.com:iris --clear`,
+		Example: `  amalit app agent set-boot-prompt hrn:app:acme.com:eng-team hrn:agent:acme.com:iris hrn:node:acme.com:eng-team-iris:boot:compiled
+  amalit app agent set-boot-prompt hrn:app:acme.com:eng-team hrn:agent:acme.com:iris --clear`,
 		Args: cobra.RangeArgs(2, 3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, err := cmdutil.CanonicalAppRef("<app>", args[0])

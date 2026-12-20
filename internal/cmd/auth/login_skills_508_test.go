@@ -12,12 +12,12 @@ import (
 	"sync"
 	"testing"
 
-	authflow "github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/skilldoc"
+	authflow "github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 	"github.com/zalando/go-keyring"
 )
 
@@ -48,7 +48,7 @@ func setupLogin508(t *testing.T, tty, jsonMode bool, answer string, dirs, bins [
 	// empty, so HOME is sandboxed too: no resolver branch can reach the
 	// developer's real config (#2500 BLIND review).
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", envTok)
+	t.Setenv("AMALIT_TOKEN", envTok)
 	keyring.MockInit()
 	home, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -304,7 +304,7 @@ func TestLogin508PromptAndSilence(t *testing.T) {
 			if got := strings.Count(text, "Install now?"); got != btoi508(c.prompt) {
 				t.Errorf("prompt count %d: %s", got, text)
 			}
-			if c.hint && (!strings.Contains(e.errOut.String(), "hadron auth login --install-skills") || !strings.Contains(e.errOut.String(), "--server "+cmdutil.ShellQuote(e.f.ServerFlag))) {
+			if c.hint && (!strings.Contains(e.errOut.String(), "amalit auth login --install-skills") || !strings.Contains(e.errOut.String(), "--server "+cmdutil.ShellQuote(e.f.ServerFlag))) {
 				t.Errorf("missing noninteractive command hint: %s", text)
 			}
 			if c.jsonMode && !json.Valid([]byte(e.out.String())) {
@@ -477,7 +477,7 @@ func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 	}
 	note := e.errOut.String()
 	if !strings.Contains(note, "note: signed in, but skill installation could not finish; run ") ||
-		!strings.Contains(note, "hadron auth login --install-skills --server "+cmdutil.ShellQuote(e.f.ServerFlag)) || !strings.Contains(note, "to retry") {
+		!strings.Contains(note, "amalit auth login --install-skills --server "+cmdutil.ShellQuote(e.f.ServerFlag)) || !strings.Contains(note, "to retry") {
 		t.Errorf("missing retry note with the exact reinstall command:\n%s", note)
 	}
 	if tok, err := (store.Keyring{}).Get(authflow.Host(e.f.ServerFlag)); err != nil || tok != newTok {

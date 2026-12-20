@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // registerEntryDTO is the stable --json shape of one RegisterEntry (#636).
@@ -97,7 +97,7 @@ func parseRegisterRole(s string) (*gen.RegisterRole, error) {
 	}
 }
 
-// newCmdRegister builds `hadron channel register` — the participation surface.
+// newCmdRegister builds `amalit channel register` — the participation surface.
 func newCmdRegister(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "register <command>",
@@ -125,7 +125,7 @@ it is spelled --all-attendees rather than left to an omitted flag.
 Typical use: "register list --channel <address>" shows the entries and their
 ids; "register add" declares one; "register set <entry-id>" changes it;
 "register rm <entry-id>" withdraws it. Your own team chat's read position is
-not managed here ("hadron team chat mark-read").`,
+not managed here ("amalit team chat mark-read").`,
 	}
 	cmd.AddCommand(newCmdRegisterList(f))
 	cmd.AddCommand(newCmdRegisterAdd(f))
@@ -154,8 +154,8 @@ A ref that names nothing MATCHES NOTHING rather than failing, so an empty
 result is ambiguous: either nothing is registered, or a ref was mistyped. When
 a filter was given and nothing came back, that is said on stderr rather than
 left as an empty table.`,
-		Example: `  hadron channel register list --channel hrn:node:acme.com:team-shared:chats:team
-  hadron channel register list --attendee hrn:worker:acme.com:eng:iris --json`,
+		Example: `  amalit channel register list --channel hrn:node:acme.com:team-shared:chats:team
+  amalit channel register list --attendee hrn:worker:acme.com:eng:iris --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -283,9 +283,9 @@ both = reads and posts); when unset the server's default (both) applies. The
 role is a declaration, not a permission. --attendee takes a Worker or Agent as
 a URN, name or id; --owner is the App or organization the attendee is named in.
 Find the existing entries, and their ids, with "register list".`,
-		Example: `  hadron channel register add --channel hrn:node:acme.com:team-shared:chats:standup \
+		Example: `  amalit channel register add --channel hrn:node:acme.com:team-shared:chats:standup \
     --owner hrn:app:acme.com:eng-team --attendee hrn:worker:acme.com:eng-team:iris --role watch
-  hadron channel register add --channel chn_123 --owner hrn:app:acme.com:eng-team --all-attendees`,
+  amalit channel register add --channel chn_123 --owner hrn:app:acme.com:eng-team --all-attendees`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Changed(), not the value: `--attendee=` is "asked for nothing",
@@ -370,8 +370,8 @@ leave it out entirely to leave it alone.
 --role is one of both, post or watch (reads and posts / posts only / reads
 only); it is a declaration, not a permission, so it never changes what the
 attendee can actually read or post.`,
-		Example: `  hadron channel register set reg_123 --role watch
-  hadron channel register set reg_123 --mention-only=false`,
+		Example: `  amalit channel register set reg_123 --role watch
+  amalit channel register set reg_123 --mention-only=false`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// A set that names no field is a no-op the server would accept,
@@ -439,7 +439,7 @@ THIS DOES NOT REVOKE ACCESS. A register row is intent, never permission
 Channel's host memory's decision. An attendee who can reach the host memory
 can still read and post after this command reports success. To actually
 revoke access, change access to the memory hosting the Channel
-(see "hadron memory member" and "hadron memory share").
+(see "amalit memory member" and "amalit memory share").
 
 Where the entry was the wide --all-attendees one it covered every attendee in
 the owner's context, so the prompt names which entry is going rather than
@@ -447,7 +447,7 @@ only its id.
 
 Get <entry-id> from "channel register list --channel <address>" (the ID
 column).`,
-		Example: `  hadron channel register rm reg_123 --yes`,
+		Example: `  amalit channel register rm reg_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

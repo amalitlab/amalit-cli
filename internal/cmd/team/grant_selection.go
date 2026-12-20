@@ -6,10 +6,10 @@ import (
 	"io"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -155,16 +155,16 @@ func newCmdTeamGrantRequestSelectionSignature(f *cmdutil.Factory) *cobra.Command
 App, at most 25. It prints the selection, its ceremonyUrl (the ceremony page
 where a person signs), the item count, the expiry and one row per grant. Give
 the URL to that person as printed; it is never composed, shortened or rewritten
-here. Each <grant-id> is an id that 'hadron team grant request' printed. The ids
+here. Each <grant-id> is an id that 'amalit team grant request' printed. The ids
 are sent as given and the server judges the list, the cap included: it refuses
 the whole selection, before opening anything.
 
 Text mode refuses a URL carrying control or format characters (exit 1); --json
-always carries it. Read it with 'hadron team grant signing-request get-selection
+always carries it. Read it with 'amalit team grant signing-request get-selection
 <selection-id>'.
 
 ` + grantSelectionHelp + "\n\n" + grantSelectionRequestRefusals,
-		Example: "  hadron team grant request-selection-signature <grant-id> <grant-id>",
+		Example: "  amalit team grant request-selection-signature <grant-id> <grant-id>",
 		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ids := make([]string, 0, len(args))
@@ -209,7 +209,7 @@ func selectionVerb(f *cmdutil.Factory, use, short, long, refusals, example strin
 func newCmdTeamGrantSelectionGet(f *cmdutil.Factory) *cobra.Command {
 	return selectionVerb(f, "get-selection <selection-id>", "Read a signing selection",
 		`Shows a selection: its state, expiry, lastRefusedAt and one row per grant.
-<selection-id> is the id printed by 'hadron team grant
+<selection-id> is the id printed by 'amalit team grant
 request-selection-signature'. state is the server's own word, printed as sent:
   OPEN       the person can still sign on the ceremony page
   COMPLETED  one touch was verified: each grant it activated has its own record,
@@ -219,13 +219,13 @@ request-selection-signature'. state is the server's own word, printed as sent:
   WITHDRAWN  the requester withdrew it
 A selection has no STALE state: a grant that changes ends only its own item,
 whose state is in its row. A worker reads what became of one of its own grants
-with 'hadron team grant get <grant-id>'. An unknown id and one you may not read
+with 'amalit team grant get <grant-id>'. An unknown id and one you may not read
 get the same not-found answer.
 
 lastRefusedAt is the latest signing attempt the server observed and refused as
 ineligible, a timestamp only; a dash (null in --json) means none was observed.`,
 		grantSelectionGetRefusals,
-		"  hadron team grant signing-request get-selection <selection-id> --json",
+		"  amalit team grant signing-request get-selection <selection-id> --json",
 		func(ctx context.Context, c graphql.Client, id string) (*gen.TeamGrantSigningSelectionFields, error) {
 			resp, err := gen.TeamGrantSigningSelection(ctx, c, id)
 			if err != nil || resp == nil || resp.GrantSigningSelection == nil {
@@ -242,7 +242,7 @@ it. It withdraws the request, not the grants, and is not confirmed: they can be
 asked for again only in a new request. A selection that already ended is refused
 with SIGNING_REQUEST_ENDED and its state.`,
 		grantSelectionWithdrawRefusals,
-		"  hadron team grant signing-request withdraw-selection <selection-id>",
+		"  amalit team grant signing-request withdraw-selection <selection-id>",
 		func(ctx context.Context, c graphql.Client, id string) (*gen.TeamGrantSigningSelectionFields, error) {
 			resp, err := gen.TeamWithdrawGrantSigningSelection(ctx, c, id)
 			if err != nil {

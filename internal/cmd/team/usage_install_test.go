@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -51,10 +51,10 @@ func TestUsageInstallIsSeparateFromHealth(t *testing.T) {
 	_, _, home := healthHarness(t, "systemctl")
 	f := &cmdutil.Factory{}
 	ucfg := usageConfigFile(t)
-	if _, _, err := usageRun(f, "install", "--config", ucfg, "--interval", "15m", "--bin", "/usr/local/bin/hadron"); err != nil {
+	if _, _, err := usageRun(f, "install", "--config", ucfg, "--interval", "15m", "--bin", "/usr/local/bin/amalit"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := healthRun(f, "install", "--config", hostConfig(t, ""), "--interval", "5m", "--bin", "/usr/local/bin/hadron"); err != nil {
+	if _, _, err := healthRun(f, "install", "--config", hostConfig(t, ""), "--interval", "5m", "--bin", "/usr/local/bin/amalit"); err != nil {
 		t.Fatal(err)
 	}
 	unit := filepath.Join(home, ".config", "systemd", "user")
@@ -85,7 +85,7 @@ func TestUsageInstallStatusUninstallJSON(t *testing.T) {
 	_, _, _ = healthHarness(t, "systemctl")
 	f := &cmdutil.Factory{}
 	ucfg := usageConfigFile(t)
-	out, _, err := usageRun(f, "install", "--config", ucfg, "--interval", "15m", "--bin", "/usr/local/bin/hadron", "--json")
+	out, _, err := usageRun(f, "install", "--config", ucfg, "--interval", "15m", "--bin", "/usr/local/bin/amalit", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestUsageInstallStatusUninstallJSON(t *testing.T) {
 		t.Fatalf("install: %v %+v", err, inst)
 	}
 	// Installing again changes nothing.
-	out, _, _ = usageRun(f, "install", "--config", ucfg, "--interval", "15m", "--bin", "/usr/local/bin/hadron", "--json")
+	out, _, _ = usageRun(f, "install", "--config", ucfg, "--interval", "15m", "--bin", "/usr/local/bin/amalit", "--json")
 	_ = json.Unmarshal([]byte(out), &inst)
 	if inst.Changed {
 		t.Error("second install must be a no-op")
@@ -104,7 +104,7 @@ func TestUsageInstallStatusUninstallJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	var st usageStatusDTO
-	if err := json.Unmarshal([]byte(out), &st); err != nil || !st.Installed || st.Binary == nil || *st.Binary != "/usr/local/bin/hadron" || st.Config == nil || *st.Config != ucfg || st.Files == nil || st.Notes == nil {
+	if err := json.Unmarshal([]byte(out), &st); err != nil || !st.Installed || st.Binary == nil || *st.Binary != "/usr/local/bin/amalit" || st.Config == nil || *st.Config != ucfg || st.Files == nil || st.Notes == nil {
 		t.Fatalf("status: %v %+v", err, st)
 	}
 	if _, _, err := usageRun(f, "uninstall"); err != nil {
@@ -124,10 +124,10 @@ func TestUsageCronLineCoexistsWithHealth(t *testing.T) {
 	hf, _, _ := healthHarness(t, "crontab")
 	f := &cmdutil.Factory{}
 	hf.crontab = "0 3 * * * /usr/bin/backup\n"
-	if _, _, err := usageRun(f, "install", "--config", usageConfigFile(t), "--interval", "15m", "--bin", "/usr/local/bin/hadron"); err != nil {
+	if _, _, err := usageRun(f, "install", "--config", usageConfigFile(t), "--interval", "15m", "--bin", "/usr/local/bin/amalit"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := healthRun(f, "install", "--config", hostConfig(t, ""), "--interval", "5m", "--bin", "/usr/local/bin/hadron"); err != nil {
+	if _, _, err := healthRun(f, "install", "--config", hostConfig(t, ""), "--interval", "5m", "--bin", "/usr/local/bin/amalit"); err != nil {
 		t.Fatal(err)
 	}
 	if n := strings.Count(hf.crontab, "# hadron-team-usage config="); n != 1 {
@@ -150,7 +150,7 @@ func TestUsageInstallRefusesAnInvalidConfig(t *testing.T) {
 	f := &cmdutil.Factory{}
 	p := filepath.Join(t.TempDir(), "usage.yaml")
 	_ = os.WriteFile(p, []byte("accounts:\n  - label: me@example.com\n    configDir: /tmp/x\n"), 0o600)
-	_, _, err := usageRun(f, "install", "--config", p, "--interval", "15m", "--bin", "/usr/local/bin/hadron")
+	_, _, err := usageRun(f, "install", "--config", p, "--interval", "15m", "--bin", "/usr/local/bin/amalit")
 	if code(err) != 2 {
 		t.Fatalf("exit=%d want 2 (%v)", code(err), err)
 	}

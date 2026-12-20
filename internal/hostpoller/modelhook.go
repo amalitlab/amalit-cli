@@ -28,7 +28,7 @@ import (
 // in the poller's log.
 
 const (
-	modelHookCommand = "hadron team session sync-model --hook"
+	modelHookCommand = "amalit team session sync-model --hook"
 	claudeHookRel    = ".claude/settings.local.json"
 	codexHookRel     = "hooks.json"
 	// maxHookConfig bounds the existing file the poller reads.

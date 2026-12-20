@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#727 — the server's LOC_PROTECTED refusal exits 2 in all three of its
@@ -78,7 +78,7 @@ func TestLocProtectedRefusalExitsTwo(t *testing.T) {
 	}
 }
 
-// `hadron api` shares the mapper, so the raw path exits 2 as well and prints
+// `amalit api` shares the mapper, so the raw path exits 2 as well and prints
 // the envelope with its extensions, channelLive included.
 func TestRawAPILocProtectedExitsTwo(t *testing.T) {
 	gql := graphQLAlways(t, http.StatusOK, locProtectedJSON(`\"chats:team:messages:m1\" is protected: it is the address of the DELETED Channel \"team\" (chats:team). The Channel is DELETED, so none of its operations can be reached — the address stays reserved so it cannot be occupied and then restored over. Recreate the Channel (createChannel) to write here, or delete what it orphaned.`, "update", false))
@@ -86,6 +86,6 @@ func TestRawAPILocProtectedExitsTwo(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"api", "{ __typename }", "--server", gql.URL})
 	if got := exitCodeFor(root.Execute()); got != exitcode.Usage {
-		t.Errorf("`hadron api` must exit %d on LOC_PROTECTED, got %d", exitcode.Usage, got)
+		t.Errorf("`amalit api` must exit %d on LOC_PROTECTED, got %d", exitcode.Usage, got)
 	}
 }

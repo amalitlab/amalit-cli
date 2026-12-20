@@ -7,14 +7,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// defaultScopeDTO is the stable --json shape of `hadron scope use` — ONE shape
+// defaultScopeDTO is the stable --json shape of `amalit scope use` — ONE shape
 // for every successful invocation, clear included (the lesson from `org use`,
 // @codex #596).
 type defaultScopeDTO struct {
@@ -27,9 +27,9 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <name|id|app|global>",
 		Aliases: []string{"use"},
 		Short:   "Set the default search scope for future invocations",
-		Long: `Set the default scope stored in ~/.config/hadron/config.toml.
+		Long: `Set the default scope stored in ~/.config/amalit/config.toml.
 
-` + "`hadron search`" + ` applies it whenever --scope is not given, and SAYS SO on every
+` + "`amalit search`" + ` applies it whenever --scope is not given, and SAYS SO on every
 result — a narrowing you did not ask for and cannot see is indistinguishable
 from missing data. Pass --scope on an invocation to override it.
 
@@ -38,9 +38,9 @@ context), a scope id, ` + "`app`" + `, or ` + "`global`" + `. The value is verif
 it unless --no-verify is passed.
 
 Pass an empty string ("") to clear it.`,
-		Example: `  hadron scope use research
-  hadron scope set-active global
-  hadron scope use ""  # clear the default`,
+		Example: `  amalit scope use research
+  amalit scope set-active global
+  amalit scope use ""  # clear the default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()

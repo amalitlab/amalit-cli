@@ -3,10 +3,10 @@ package object
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -16,8 +16,8 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Long: `Print one record by its id (shown by object create and object find) or its node
 URN. Exits 4 (not found) when nothing readable has that id, or when it names a
 node that is not a record.`,
-		Example: `  hadron object get 01a189a8175c7145b6c3680628ef0101
-  hadron object get hrn:node:acme.com:market:competitor:letta --json`,
+		Example: `  amalit object get 01a189a8175c7145b6c3680628ef0101
+  amalit object get hrn:node:acme.com:market:competitor:letta --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

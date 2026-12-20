@@ -6,9 +6,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#4116: the follow-ups from #4113's seats on the folded App grant names
@@ -159,7 +159,7 @@ func TestGrantFoldedTextOutput4116(t *testing.T) {
 		if out := run.Out.String(); !strings.Contains(out, "g-new") || !strings.Contains(out, "workers.staff") || !strings.Contains(out, "PENDING") {
 			t.Fatalf("stdout %q", out)
 		}
-		if want := "created a pending workers.staff grant; it allows nothing until a person signs it; next: hadron team grant request-signature g-new\n"; errOut4116(t, run) != want {
+		if want := "created a pending workers.staff grant; it allows nothing until a person signs it; next: amalit team grant request-signature g-new\n"; errOut4116(t, run) != want {
 			t.Fatalf("stderr %q, want %q", errOut4116(t, run), want)
 		}
 	})

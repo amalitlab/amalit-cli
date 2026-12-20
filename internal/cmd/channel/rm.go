@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRm(f *cmdutil.Factory) *cobra.Command {
@@ -26,7 +26,7 @@ Channel at the same address adopts it and starts clean, so the old transcript
 does not come back. An App's default Channel is unlinked from the App.
 
 Requires write access to the host memory.`,
-		Example: `  hadron channel rm hrn:node:acme.com:team-shared:chats:standup --yes`,
+		Example: `  amalit channel rm hrn:node:acme.com:team-shared:chats:standup --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

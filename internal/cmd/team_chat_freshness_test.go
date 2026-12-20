@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // Existing read fixtures model a consistent independent baseline. Dedicated
@@ -307,7 +307,7 @@ func TestTeamChatReadOptionalMetadataNeverDeniesReadableChat(t *testing.T) {
 				setTeamBindingServer(t, srv.URL)
 			}
 			f, out := testFactory(t)
-			t.Setenv("HADRON_TOKEN", tc.token)
+			t.Setenv("AMALIT_TOKEN", tc.token)
 			var notes strings.Builder
 			f.IOStreams.ErrOut = &notes
 			root := NewRootCmd(f)

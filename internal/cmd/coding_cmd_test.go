@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const codingMem = "acme.com::kb"
@@ -243,7 +243,7 @@ func TestCodingReviewLintSurfacesUnavailable(t *testing.T) {
 	if !strings.Contains(s, "trigger-edge-unresolved") || !strings.Contains(s, "tasks:ghost") {
 		t.Errorf("expected the unresolved endpoint surfaced by bare loc, got %q", s)
 	}
-	if !strings.Contains(s, "hadron edge rm e1") {
+	if !strings.Contains(s, "amalit edge rm e1") {
 		t.Errorf("the finding must name the edge to remove, got %q", s)
 	}
 	// It must NOT assert the node was deleted: nodeBatch merges denied and
@@ -931,7 +931,7 @@ func TestCodingPreflightCreateUnroutedExits1(t *testing.T) {
 	if got := exitCodeFor(err); got != exitcode.Error {
 		t.Errorf("an unrouted node is a partial write (exit 1), got %d", got)
 	}
-	if !strings.Contains(err.Error(), "hadron edge create") {
+	if !strings.Contains(err.Error(), "amalit edge create") {
 		t.Errorf("the error must name the command that repairs it, got %q", err.Error())
 	}
 }
@@ -958,7 +958,7 @@ func TestCodingPreflightCreateBodyUpdateFailureExits1(t *testing.T) {
 	if got := exitCodeFor(err); got != exitcode.Error {
 		t.Errorf("a missing body line is a partial write (exit 1), got %d", got)
 	}
-	if !strings.Contains(err.Error(), "hadron coding preflight route <loc>") || strings.Contains(err.Error(), "flaky-otp-timer") {
+	if !strings.Contains(err.Error(), "amalit coding preflight route <loc>") || strings.Contains(err.Error(), "flaky-otp-timer") {
 		t.Errorf("the error must name the command that adds the line, without the loc typed, got %q", err.Error())
 	}
 }
@@ -1023,7 +1023,7 @@ func TestCodingPreflightCreateUnconfirmedBackEdge(t *testing.T) {
 	if got := exitCodeFor(err); got != exitcode.Error {
 		t.Errorf("a missing embedded edge is a partial write (exit 1), got %d", got)
 	}
-	if !strings.Contains(err.Error(), "hadron edge create") {
+	if !strings.Contains(err.Error(), "amalit edge create") {
 		t.Errorf("the error must name the repair, got %q", err.Error())
 	}
 	var dto struct {

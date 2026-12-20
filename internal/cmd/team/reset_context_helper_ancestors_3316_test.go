@@ -71,7 +71,7 @@ func TestExitHelperBehindASealedDirectoryUnderAWritableAncestorIsRefused3316(t *
 		t.Fatal(err)
 	}
 	cfgBase := t.TempDir()
-	cfgDir := filepath.Join(cfgBase, "hadron")
+	cfgDir := filepath.Join(cfgBase, "amalit")
 	if err := os.Mkdir(cfgDir, 0o700); err != nil {
 		t.Fatal(err)
 	}

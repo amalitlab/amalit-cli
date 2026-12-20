@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // hadron-cli#3237 (U3 of hadron-server#5210): on a host that runs from the platform, worktree.create goes
@@ -92,7 +92,7 @@ func newOrcaCreate3237(t *testing.T) (*platformFixture3237, *orcaTrees3237) {
 func (fx *platformFixture3237) create(args map[string]any) report {
 	fx.t.Helper()
 	op := Operation{ID: "c1", Type: OpWorktreeCreate, WorkerID: "id-w-iris", Args: map[string]any{
-		"repo": "hadron-memory/hadron-cli", "baseBranch": "main", "branchName": "iris/x", "label": "x"}}
+		"repo": "amalitlab/hadron-cli", "baseBranch": "main", "branchName": "iris/x", "label": "x"}}
 	for k, v := range args {
 		if v == nil {
 			delete(op.Args, k)

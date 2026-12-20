@@ -8,11 +8,11 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -26,8 +26,8 @@ const teamPauseHelp = `Regular wakes are the nudges that wake an idle worker to 
 ticker tick, a mention, a task event). While the App is paused, none of them
 wakes any worker: a mention does not wake a worker either. The one thing that
 still reaches a paused worker is a stop-signal notice, which travels alone
-("hadron team stop --help"). The pause does not interrupt a session that is
-already open, and "hadron team roster" shows each worker's state.
+("amalit team stop --help"). The pause does not interrupt a session that is
+already open, and "amalit team roster" shows each worker's state.
 
 App scope comes from --app, the active context or this worktree's binding.
 Without --instruction this is the signed-in person's write: no worker
@@ -40,7 +40,7 @@ Which pause to use:
     team stop --help for availability restrictions before setting a signal.
 
 While the App is paused, workers show PENDING with reason TEAM_PAUSED on the
-roster ("hadron team roster"). It asks no confirmation. Pausing again keeps the original timestamp. Resuming clears only the
+roster ("amalit team roster"). It asks no confirmation. Pausing again keeps the original timestamp. Resuming clears only the
 App's team pause, not worker self-pauses or stop signals; lifting it restarts
 every worker's overdue timer (the roster's OVERDUE clock). Resuming an unpaused
 team stamps nothing. The result is the server's stored state, not proof that
@@ -57,7 +57,7 @@ func newCmdTeamPause(f *cmdutil.Factory, paused bool) *cobra.Command {
 	}
 	c := &cobra.Command{
 		Use: verb, Short: short, Long: opening + "\n\n" + teamPauseHelp,
-		Example: "  hadron team " + verb + " --app <app>\n  hadron team " + verb + " --app <app> --json",
+		Example: "  amalit team " + verb + " --app <app>\n  amalit team " + verb + " --app <app> --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#2774: parse the claim and snapshot the binding before the
@@ -145,7 +145,7 @@ the server still checks the person's reference, and refuses a bad one.
 
 The CLI never retries the mutation; after a lost response, inspect the worker
 before deciding what to do next.`,
-		Example: "  hadron team worker change-agent Iris --agent hrn:agent:example.com:qa --yes --json",
+		Example: "  amalit team worker change-agent Iris --agent hrn:agent:example.com:qa --yes --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			workerRef := strings.TrimSpace(args[0])

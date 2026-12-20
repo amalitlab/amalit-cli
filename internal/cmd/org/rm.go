@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRm(f *cmdutil.Factory) *cobra.Command {
@@ -24,14 +24,14 @@ OWNER is refused (exit 8). There is no undo.
 What happens: the org stops resolving (another rm of it exits 4), its pending
 invitations are revoked, and its org secrets are deleted for good. Its
 memberships, memories, Apps, agents and grants are left as they are, and its
-root stays reserved. <org> is its id, URN or root; check it with hadron org get
+root stays reserved. <org> is its id, URN or root; check it with amalit org get
 first.
 
 On a terminal it asks for confirmation; in a script or agent pass --yes, or it
 refuses with exit 2.`,
-		Example: `  hadron org get acme.com
-  hadron org rm acme.com
-  hadron org rm hrn:org:acme.com --yes`,
+		Example: `  amalit org get acme.com
+  amalit org rm acme.com
+  amalit org rm hrn:org:acme.com --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Unreadable names a server URL that could not be parsed or has no host. A

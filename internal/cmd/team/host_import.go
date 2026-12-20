@@ -19,13 +19,13 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // Import actions, one per host.yaml entry.
@@ -543,8 +543,8 @@ applied.leaveAloneKept is false (a kept mark was not the import's). An
 applied.unknown entry may have been written: check "team host setup --host <id>"
 first (see the runbook). Never run it against a live
 host without the runbook: the orca1 import is the host manager's step.`,
-		Example: `  hadron team host import --from ./host.yaml.copy --host orca1
-  hadron team host import --from ./host.yaml.copy --host orca1 --json`,
+		Example: `  amalit team host import --from ./host.yaml.copy --host orca1
+  amalit team host import --from ./host.yaml.copy --host orca1 --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			from, hostID = strings.TrimSpace(from), strings.TrimSpace(hostID)

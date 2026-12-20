@@ -58,7 +58,7 @@ func TestResumeSendsEffortWhenGiven2206(t *testing.T) {
 		want any
 	}{{[]string{"--effort", "XHIGH"}, "XHIGH"}, {nil, nil}} {
 		teamGitDir(t)
-		t.Setenv("HADRON_LAUNCH_GRANT", "")
+		t.Setenv("AMALIT_LAUNCH_GRANT", "")
 		srv, calls := captureGraphQL(t, resumeStubs("RESUMED"))
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)

@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostup"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -183,7 +183,7 @@ Text prints one table row per run (columns RUN, STARTED, MODE, PLANNED,
 APPLIED, SKIPPED, FAILED); --json adds each run's per-worker lines with their
 outcome and reason. Uses the normal App read credential, without a worker
 session; the server decides read authority. A server that cannot record sweep
-runs yet refuses this read; no fallback data is invented.`, Example: "  hadron team host sweep-runs --host orca1 --limit 5", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+runs yet refuses this read; no fallback data is invented.`, Example: "  amalit team host sweep-runs --host orca1 --limit 5", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		if strings.TrimSpace(host) == "" || limit < 1 || limit > 100 {
 			return exitcode.Newf(exitcode.Usage, "--host is required; --limit must be 1..100")
 		}

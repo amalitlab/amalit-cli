@@ -13,11 +13,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // taskWaitingDTO is the --json shape of the two commands: the task and its
@@ -52,8 +52,8 @@ the end time and who may: the assignee, or whoever may assign the task
 --json is the task with waitingReason, waitingUntil and warnings. ` + "`task get`" + `
 shows the mark too; ` + "`task list`" + ` does not. Needs a server that has the waiting mark; an
 older one refuses it (exit 2).`,
-		Example: `  hadron team task set-waiting AT0.7 --reason "merge freeze"
-  hadron team task set-waiting AT0.7 --reason "merge freeze" --until 2026-12-17T09:00:00Z`,
+		Example: `  amalit team task set-waiting AT0.7 --reason "merge freeze"
+  amalit team task set-waiting AT0.7 --reason "merge freeze" --until 2026-12-17T09:00:00Z`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var untilIn *string
@@ -93,7 +93,7 @@ callers as set-waiting: the assignee, or whoever may assign the task.
 --json is the task with waitingReason and waitingUntil (both null) and
 warnings. Needs a server that has the waiting mark; an older one refuses it
 (exit 2).`,
-		Example: "  hadron team task clear-waiting AT0.7",
+		Example: "  amalit team task clear-waiting AT0.7",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runTaskWaiting(cmd, f, args, "clearAgentTaskWaiting",

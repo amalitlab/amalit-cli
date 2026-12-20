@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// cli#3259: `hadron auth grants` prints the server's `allows`, which judges the grant's own record only (hadron-server
+// cli#3259: `amalit auth grants` prints the server's `allows`, which judges the grant's own record only (hadron-server
 // src/lib/grants/live.ts grantLiveSql: activated, not revoked, holder not departed, App not deleted, started, not expired,
 // not spent, inside its action's use and lifetime limits); the secret actions judge the issuer's authority again at each
 // use (cor:acl:140:04 R4), so a grant listed with allows true can still be refused. The help says what allows covers and
@@ -86,7 +86,7 @@ func TestAuthGrantsAgenticUsageSaysWhatAllowsCovers(t *testing.T) {
 	lines := strings.Split(out.String(), "\n")
 	start := -1
 	for k, l := range lines {
-		if strings.HasPrefix(l, "hadron auth grants [--limit N]") {
+		if strings.HasPrefix(l, "amalit auth grants [--limit N]") {
 			start = k
 			break
 		}

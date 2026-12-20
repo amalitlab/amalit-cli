@@ -14,10 +14,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func moveReceipt() string {
@@ -119,7 +119,7 @@ func TestHostMoveBusyAgentChangesNothing3784(t *testing.T) {
 	}
 }
 
-// A source an older hadron's run unassigned can report no more, so the run is
+// A source an older release's run unassigned can report no more, so the run is
 // refused at once, whatever its agent does, and says how to restore it.
 func TestHostMoveRefusesAnUnassignedSource3903(t *testing.T) {
 	platform := movablePlatform()
@@ -131,7 +131,7 @@ func TestHostMoveRefusesAnUnassignedSource3903(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.Conflict || time.Since(start) > 5*time.Second || len(procs.stopped) != 0 || len(platform.writes()) != 0 || !platform.held {
 		t.Fatalf("err %v stopped %v writes %v", err, procs.stopped, platform.writes())
 	}
-	for _, say := range []string{"leave the leave-alone mark in place", "`hadron team host assign wkr1 --host orca1 --workdir repo/iris --family "} {
+	for _, say := range []string{"leave the leave-alone mark in place", "`amalit team host assign wkr1 --host orca1 --workdir repo/iris --family "} {
 		if !strings.Contains(err.Error(), say) {
 			t.Errorf("the refusal does not say %q: %v", say, err)
 		}
@@ -146,7 +146,7 @@ func TestHostMoveRefusesAnUnassignedSource3903(t *testing.T) {
 	}
 }
 
-// An older hadron's receipt is refused at once with what to do, not waited on.
+// an older release's receipt is refused at once with what to do, not waited on.
 func TestHostMoveRefusesAnOldReceipt3903(t *testing.T) {
 	platform := takeoverPlatform()
 	platform.assigned["orca1"], platform.held, platform.heldReason = false, false, ""
@@ -156,7 +156,7 @@ func TestHostMoveRefusesAnOldReceipt3903(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.Conflict || platform.reports != 0 || len(procs.launched) != 0 || len(platform.writes()) != 0 {
 		t.Fatalf("err %v, %d report reads, launched %d", err, platform.reports, len(procs.launched))
 	}
-	for _, say := range []string{"older hadron", "`hadron team host unassign wkr1 --host m1", "`hadron team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<its-family>'", "run the source step again"} {
+	for _, say := range []string{"older release", "`amalit team host unassign wkr1 --host m1", "`amalit team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<its-family>'", "run the source step again"} {
 		if !strings.Contains(err.Error(), say) {
 			t.Errorf("the refusal does not say %q: %v", say, err)
 		}
@@ -211,8 +211,8 @@ func TestHostMoveNextCommandAndExitCodes3784(t *testing.T) {
 // newMoveCommandForText is the command without --json.
 func newMoveCommandForText(t *testing.T, streams *output.IOStreams, server string) *cobra.Command {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "tok")
-	t.Setenv("HADRON_CONFIG_DIR", t.TempDir())
+	t.Setenv("AMALIT_TOKEN", "tok")
+	t.Setenv("AMALIT_CONFIG_DIR", t.TempDir())
 	c := newCmdTeamHostMove(&cmdutil.Factory{IOStreams: streams, ServerFlag: server, AppFlag: "hrn:app:example.com:team"})
 	c.SetContext(context.Background())
 	c.SilenceUsage, c.SilenceErrors = true, true

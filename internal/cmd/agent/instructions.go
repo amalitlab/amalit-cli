@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // registerDTO is the App register's answer to an event code, as the server
@@ -95,10 +95,10 @@ not log them, and this command writes no history, log or cache of them.
 scores), nearest, fallback and register.
 
 Needs a server at 0.48.0 or later; an older server refuses the call.`,
-		Example: `  hadron agent instructions "the build is red on windows" --agent hrn:agent:acme.com:support-bot
-  hadron agent instructions "the nightly job failed"
-  hadron agent instructions --event-code build.failed --app hrn:app:acme.com:team
-  hadron agent instructions "what now" --agent hrn:agent:acme.com:support-bot --json`,
+		Example: `  amalit agent instructions "the build is red on windows" --agent hrn:agent:acme.com:support-bot
+  amalit agent instructions "the nightly job failed"
+  amalit agent instructions --event-code build.failed --app hrn:app:acme.com:team
+  amalit agent instructions "what now" --agent hrn:agent:acme.com:support-bot --json`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			flags := cmd.Flags()

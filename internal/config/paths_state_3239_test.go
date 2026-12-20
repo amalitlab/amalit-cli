@@ -13,7 +13,7 @@ func TestHostStateDirHonoursXDGAndRefusesNonIDs(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", base)
 	got, err := HostStateDir("box1")
-	if err != nil || got != filepath.Join(base, "hadron", "hosts", "box1") {
+	if err != nil || got != filepath.Join(base, "amalit", "hosts", "box1") {
 		t.Fatalf("HostStateDir(box1) = %q, %v", got, err)
 	}
 	for _, bad := range []string{"", "..", ".", "a/b", `a\b`, "../x", "-lead"} {

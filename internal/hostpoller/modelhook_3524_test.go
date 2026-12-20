@@ -73,7 +73,7 @@ func stopCommands(t *testing.T, path string) []string {
 	return out
 }
 
-const wantHookCommand = "hadron team session sync-model --hook"
+const wantHookCommand = "amalit team session sync-model --hook"
 
 func claudeHookFile(dir string) string { return filepath.Join(dir, ".claude", "settings.local.json") }
 
@@ -142,8 +142,8 @@ func TestStartMergesTheHookIntoExistingClaudeSettings3524(t *testing.T) {
 }
 
 func TestStartWritesTheHookOnceOnly3524(t *testing.T) {
-	const existing = `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"hadron team session sync-model --hook"}]}],` +
-		`"PreToolUse":[{"hooks":[{"type":"command","command":"hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0"}]}]}}`
+	const existing = `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"amalit team session sync-model --hook"}]}],` +
+		`"PreToolUse":[{"hooks":[{"type":"command","command":"amalit team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0"}]}]}}`
 	_, _, dir := hookStart(t, claudeProf, claudeAcct, nil, func(dir string) {
 		writeFile3524(t, claudeHookFile(dir), existing)
 	})
@@ -379,11 +379,11 @@ func TestStartMarksTheLaunchForTranscriptRecording3524(t *testing.T) {
 	} {
 		args := map[string]any{"family": tool}
 		_, rec, _ := hookStart(t, c.prof, c.acct, args, nil)
-		if len(rec.specs) != 1 || !slices.Contains(rec.specs[0].Env, "HADRON_RECORD_TRANSCRIPT="+tool) {
+		if len(rec.specs) != 1 || !slices.Contains(rec.specs[0].Env, "AMALIT_RECORD_TRANSCRIPT="+tool) {
 			t.Fatalf("%s: %+v", tool, rec.specs)
 		}
 	}
-	env := agentEnv([]string{"HADRON_RECORD_TRANSCRIPT=claude", "KEEP=1"}, hostKey)
+	env := agentEnv([]string{"AMALIT_RECORD_TRANSCRIPT=claude", "KEEP=1"}, hostKey)
 	if !reflect.DeepEqual(env, []string{"KEEP=1"}) {
 		t.Fatalf("env = %q", env)
 	}
@@ -475,5 +475,31 @@ func TestStartGoesOnWhenTheHookInstallTimesOut3524(t *testing.T) {
 	}
 	if _, err := os.Stat(claudeHookFile(dir)); !os.IsNotExist(err) {
 		t.Fatalf("written after the deadline: %v", err)
+	}
+}
+
+// #4130 (blind review, part 10): a worktree whose settings still hold the
+// hooks as hadron installed them. The installer only adds, so the old entries
+// stay byte for byte (the file is the user's to change) and the amalit ones are
+// added beside them; the how-to says to delete the old ones.
+func TestStartKeepsPreRenameHooksAndAddsTheNewOnes4130(t *testing.T) {
+	const oldStop = `{"type":"command","command":"hadron team session sync-model --hook"}`
+	const oldPII = `{"type":"command","command":"hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0"}`
+	existing := `{"hooks":{"Stop":[{"hooks":[` + oldStop + `]}],"PreToolUse":[{"hooks":[` + oldPII + `]}]}}`
+	r, _, dir := hookStart(t, claudeProf, claudeAcct, nil, func(dir string) {
+		writeFile3524(t, claudeHookFile(dir), existing)
+	})
+	if r.outcome != Succeeded {
+		t.Fatalf("a hook must never block a start: %+v", r)
+	}
+	got := stopCommands(t, claudeHookFile(dir))
+	if !slices.Contains(got, "hadron team session sync-model --hook") || !slices.Contains(got, wantHookCommand) {
+		t.Fatalf("Stop commands = %q, want the old one kept and %q added", got, wantHookCommand)
+	}
+	if found, err := HasPIIHook("claude", dir); err != nil || !found {
+		t.Fatalf("the personal-data hook was not added beside the old one: %v", err)
+	}
+	if old, err := HasLegacyPIIHook("claude", dir); err != nil || !old {
+		t.Fatalf("the old personal-data hook entry is not reported: %v", err)
 	}
 }

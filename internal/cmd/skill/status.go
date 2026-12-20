@@ -14,12 +14,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
 // skillFileName is the one file a skill directory is known by; a directory
@@ -106,7 +106,7 @@ them — reading both and writing nothing.
 The skills root is walked for <root>/*/SKILL.md, each file is paired to its
 node by the id in its provenance header, and the server returns a drift CLASS
 per declared node. A file that PARSES and carries no Hadron header is somebody
-else's skill: it is never listed, moved or removed by any hadron skill command.
+else's skill: it is never listed, moved or removed by any amalit skill command.
 
 A file that does NOT parse is reported either way, because "not ours" is a
 claim its own header would have to support and a broken file cannot: when the
@@ -142,10 +142,10 @@ Exit codes: an ERROR finding exits 5, as in skill lint. Drift and warnings
 alone exit 0 — so a CI gate is an explicit --strict, which exits 5 on any
 drift, any parse failure, any orphan, a scope that resolved to no memory, and
 (as skill lint does) any WARNING finding.`,
-		Example: `  hadron skill status -m hrn:mem:hadronmemory.com:core
-  hadron skill status --all --json
-  hadron skill status -m hrn:mem:hadronmemory.com:core --host codexSkill --to ~/.agents/skills
-  hadron skill status -m hrn:mem:hadronmemory.com:core --to plugin --strict   # a CI gate names its memories; --all makes the token's reach the selection`,
+		Example: `  amalit skill status -m hrn:mem:hadronmemory.com:core
+  amalit skill status --all --json
+  amalit skill status -m hrn:mem:hadronmemory.com:core --host codexSkill --to ~/.agents/skills
+  amalit skill status -m hrn:mem:hadronmemory.com:core --to plugin --strict   # a CI gate names its memories; --all makes the token's reach the selection`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := sel.validateNoNode(); err != nil {
@@ -431,7 +431,7 @@ func resolveSkillsRoot(cmd *cobra.Command, to, host string) (string, error) {
 		if to == "project" {
 			return filepath.Join(top, hostDir, "skills"), nil
 		}
-		return filepath.Join(top, "plugins", "hadron-cli", "skills"), nil
+		return filepath.Join(top, "plugins", "amalit-cli", "skills"), nil
 	default:
 		return to, nil
 	}
@@ -446,7 +446,7 @@ func resolveSkillsRoot(cmd *cobra.Command, to, host string) (string, error) {
 // would be a claim the server has no way to check.
 //
 //   - no SKILL.md, or a file that PARSES and carries no Hadron provenance
-//     header — INVISIBLE. Not sent, not reported. `hadron skill` never touches
+//     header — INVISIBLE. Not sent, not reported. `amalit skill` never touches
 //     a file it did not generate, and reporting one would invite somebody to
 //     "fix" it.
 //   - parsed, with provenance — SENT: the facts, including a fileHash

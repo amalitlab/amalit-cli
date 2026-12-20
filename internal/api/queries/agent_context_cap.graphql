@@ -33,7 +33,7 @@ mutation CreateAgentWithContextCap(
   # cap (create); a number sets; an explicit null clears. The variable is bound to
   # gqltypes.ContextCapInput, whose MarshalJSON emits the null; omitempty drops only
   # the nil pointer. Never default it.
-  # @genqlient(omitempty: true, bind: "*github.com/amalitlab/hadron-cli/internal/api/gqltypes.ContextCapInput")
+  # @genqlient(omitempty: true, bind: "*github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.ContextCapInput")
   $contextCap: Int
 ) {
   createAgent(
@@ -102,7 +102,7 @@ mutation UpdateAgentWithContextCap(
   # cap (create); a number sets; an explicit null clears. The variable is bound to
   # gqltypes.ContextCapInput, whose MarshalJSON emits the null; omitempty drops only
   # the nil pointer. Never default it.
-  # @genqlient(omitempty: true, bind: "*github.com/amalitlab/hadron-cli/internal/api/gqltypes.ContextCapInput")
+  # @genqlient(omitempty: true, bind: "*github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.ContextCapInput")
   $contextCap: Int
 ) {
   updateAgent(

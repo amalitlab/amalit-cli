@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/spec"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/spec"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#737: `spec edit --dry-run` shows the change itself, read from the STORED

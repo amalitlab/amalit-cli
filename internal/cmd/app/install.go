@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // installedApp is `app install`'s --json shape: the App as before, plus the
@@ -43,7 +43,7 @@ organization ID or URN, for example hrn:org:acme.com) to install into an
 organization (you must be an ADMIN of it), or --owner-me to create a personal App
 in your own handle's namespace. A personal App can install a PUBLIC (marketplace)
 Agent or your own user-owned Agent. To add an Agent to an App you already have,
-use "hadron app agent add" instead.
+use "amalit app agent add" instead.
 
 It also prints the Agent's grant-request report: what the install did
 with the Agent's grant requests, covering only the Apps you manage, so an empty
@@ -71,8 +71,8 @@ unknown value is a local usage error. Confirmation names fields, never values.
 Success prints the installed App; --json is its seven-field App receipt plus
 grantRequestsStatus (reported, unavailable or missing) and, when a report came
 back, grantRequests. memberCount stays present as null when withheld, distinct from a known 0.`,
-		Example: `  hadron app install --org hrn:org:acme.com --agent hrn:agent:acme.com:support-bot --name "Support Bot"
-  hadron app install --owner-me --agent hrn:agent:acme.com:support-bot --name "My Bot"`,
+		Example: `  amalit app install --org hrn:org:acme.com --agent hrn:agent:acme.com:support-bot --name "Support Bot"
+  amalit app install --owner-me --agent hrn:agent:acme.com:support-bot --name "My Bot"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// spec 047: an App is owned by EXACTLY ONE of an org or the caller.

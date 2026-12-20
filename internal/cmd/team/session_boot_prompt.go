@@ -8,12 +8,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/bootpreview"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/bootpreview"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#3341 (Part C of hadron-server#5531): `team session boot-prompt` prints the boot prompt of the worker
@@ -25,7 +25,7 @@ import (
 // READ-ONLY and header-free, as `session recover` is: no X-Hadron-Session, so no heartbeat and nothing recorded.
 
 // bootPromptCommand is the command line the recovery prompt and `session recover` name.
-const bootPromptCommand = "hadron team session boot-prompt"
+const bootPromptCommand = "amalit team session boot-prompt"
 
 // sessionBootPromptDTO is the stable --json shape of `team session boot-prompt`.
 type sessionBootPromptDTO struct {
@@ -115,8 +115,8 @@ show you the prompt; 5 the next bind would be refused (the code is printed);
 7 the server could not be reached or answered nothing; 14 the bound session has
 ended (SESSION_ENDED); 16 the bound session has no worker
 (SESSION_NOT_WORKER_BOUND).`,
-		Example: `  hadron team session boot-prompt
-  hadron team session boot-prompt --json | jq -r .nextBind.revision`,
+		Example: `  amalit team session boot-prompt
+  amalit team session boot-prompt --json | jq -r .nextBind.revision`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runSessionBootPrompt(cmd, f)
@@ -131,7 +131,7 @@ func runSessionBootPrompt(cmd *cobra.Command, f *cmdutil.Factory) error {
 		return err
 	}
 	if b == nil || b.SessionID == "" || b.WorkerID == "" {
-		return exitcode.Newf(exitcode.Usage, "`session boot-prompt` reads the bound worker, and this worktree has no worker session binding — `hadron team session start --as <name>` binds it")
+		return exitcode.Newf(exitcode.Usage, "`session boot-prompt` reads the bound worker, and this worktree has no worker session binding — `amalit team session start --as <name>` binds it")
 	}
 	if err := checkBindingServer(f, b); err != nil {
 		return err
@@ -217,13 +217,13 @@ func mapSessionBootPromptError(err error, sessionID, workerName string) error {
 	var mapped error
 	switch {
 	case api.HasErrorCode(err, "SESSION_ENDED"):
-		mapped = exitcode.Newf(exitcode.SessionEnded, "the bound session %s has ended (SESSION_ENDED), so it has no boot prompt to read — `hadron team session start --as %s` binds a new one", id, output.SafeCell(workerName))
+		mapped = exitcode.Newf(exitcode.SessionEnded, "the bound session %s has ended (SESSION_ENDED), so it has no boot prompt to read — `amalit team session start --as %s` binds a new one", id, output.SafeCell(workerName))
 	case api.HasErrorCode(err, "SESSION_NOT_WORKER_BOUND"):
-		mapped = exitcode.Newf(exitcode.SessionNotWorkerBound, "the bound session %s has no worker on the server (SESSION_NOT_WORKER_BOUND), so it has no boot prompt — `hadron team session whoami --check` shows the binding", id)
+		mapped = exitcode.Newf(exitcode.SessionNotWorkerBound, "the bound session %s has no worker on the server (SESSION_NOT_WORKER_BOUND), so it has no boot prompt — `amalit team session whoami --check` shows the binding", id)
 	case sessionNotVisible(err):
 		// The one input of Query.sessionBootPrompt is the binding's session id: the server answers an unknown
 		// session, another worker's and a caller it is not bound for alike, as an absent one.
-		mapped = exitcode.Newf(exitcode.NotFound, "the server knows no session %s of this credential's — `hadron team session whoami --check` shows the binding", id)
+		mapped = exitcode.Newf(exitcode.NotFound, "the server knows no session %s of this credential's — `amalit team session whoami --check` shows the binding", id)
 	default:
 		return api.MapError(err)
 	}

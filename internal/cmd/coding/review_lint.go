@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // triggerStem is the conventional opening of a check's edge label; the label
@@ -54,9 +54,9 @@ meta backlog, pattern nodes, and findings — all of which legitimately hang
 off the same parent, some of them carrying a ` + "`review`" + ` tag.
 
 Errors exit 5; --strict promotes warnings to errors too.`,
-		Example: `  hadron coding review lint -m hrn:mem:micromentor.org:mmdata
-  hadron coding review lint -m hrn:mem:hadronmemory.com:hadron-portal --json
-  hadron coding review lint -m hrn:mem:micromentor.org:mmdata --fix --yes`,
+		Example: `  amalit coding review lint -m hrn:mem:micromentor.org:mmdata
+  amalit coding review lint -m hrn:mem:hadronmemory.com:hadron-portal --json
+  amalit coding review lint -m hrn:mem:micromentor.org:mmdata --fix --yes`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if yes && !fix {
@@ -224,7 +224,7 @@ func lintReview(in reviewInput) []findingDTO {
 		msg := "trigger edge did not resolve — the check was deleted, or it is not readable by you. " +
 			"If you deleted it, the edge is left dangling and nothing else will clear it"
 		if u.EdgeID != "" {
-			msg += ": hadron edge rm " + u.EdgeID + " --yes"
+			msg += ": amalit edge rm " + u.EdgeID + " --yes"
 		}
 		out = append(out, findingDTO{u.Name, "trigger-edge-unresolved", sevWarning, msg})
 	}

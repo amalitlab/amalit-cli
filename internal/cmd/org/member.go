@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdMember(f *cmdutil.Factory) *cobra.Command {
@@ -22,12 +22,12 @@ func newCmdMember(f *cmdutil.Factory) *cobra.Command {
 
 member add puts an existing user in the org at once, with no invitation and
 no notification. To bring in someone by a link they accept themselves, use
-hadron org invite create. Adding, changing and removing members needs ADMIN or
+amalit org invite create. Adding, changing and removing members needs ADMIN or
 OWNER in the org, with one exception: giving the OWNER role, or changing or
 removing an OWNER, needs an OWNER (or a platform admin); an ADMIN manages
 ADMINs and below. Roles, highest first: OWNER, ADMIN, CONTRIBUTOR, READER.`,
-		Example: `  hadron org member list acme.com
-  hadron org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
+		Example: `  amalit org member list acme.com
+  amalit org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
 	}
 	cmd.AddCommand(newCmdMemberLs(f))
 	cmd.AddCommand(newCmdMemberAdd(f))
@@ -48,8 +48,8 @@ The table shows USER ID, NAME, EMAIL and ROLE. ROLE is filled in only for your
 own row, unless you are an ADMIN or OWNER of the org or a platform admin.
 --json gives an array of {id, role, canInvite, user}; the user id is what
 member set-role and member rm take.`,
-		Example: `  hadron org member list acme.com
-  hadron org member list hrn:org:acme.com --json`,
+		Example: `  amalit org member list acme.com
+  amalit org member list hrn:org:acme.com --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -98,19 +98,19 @@ someone as OWNER needs an OWNER (or a platform admin), and an ADMIN is
 refused (exit 8).
 
 <org> is the org's id, URN or root. --user is the user's id, email, handle or
-hrn:user:<handle> (hadron user search finds them). Someone removed earlier is
+hrn:user:<handle> (amalit user search finds them). Someone removed earlier is
 reinstated. A user who is already a member is refused: use member set-role to
 change their role.
 
 Adding someone as OWNER: where the server's passkey confirmation is on, they
 are not added in the call. The command prints a link and
 says it is pending and exits 5; open the link and approve with your passkey
-(hadron never completes it). With no passkey registered it says to register one
+(amalit never completes it). With no passkey registered it says to register one
 first (exit 8); a worker session, an App key, a run or an impersonation cannot
 confirm (exit 2). --json errors carry serverCode, requestId and ceremonyUrl. Any
 other role is added in the call, as before.`,
-		Example: `  hadron user search alice
-  hadron org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
+		Example: `  amalit user search alice
+  amalit org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseRole(role)
@@ -151,19 +151,19 @@ demoted. Demoting an ADMIN or OWNER to
 CONTRIBUTOR or READER revokes the invitations they sent.
 
 <org> is the org's id, URN or root; --user is the member's id, email, handle
-or hrn:user:<handle> (see hadron org member list). Someone who is not a member
+or hrn:user:<handle> (see amalit org member list). Someone who is not a member
 is refused: use member add.
 
 Promoting to OWNER someone who is not one already: where the server's passkey
 confirmation is on, the role is not changed in the call. The
 command prints a link and says it is pending and exits 5; open the link and
-approve with your passkey (hadron never completes it). With no passkey
+approve with your passkey (amalit never completes it). With no passkey
 registered it says to register one first (exit 8); a worker session, an App key,
 a run or an impersonation cannot confirm (exit 2). --json errors carry
 serverCode, requestId and ceremonyUrl. Any other role change is made in the
 call, as before.`,
-		Example: `  hadron org member list acme.com
-  hadron org member set-role acme.com --user alice@acme.com --role ADMIN`,
+		Example: `  amalit org member list acme.com
+  amalit org member set-role acme.com --user alice@acme.com --role ADMIN`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseRole(role)
@@ -206,7 +206,7 @@ removed.
 The member loses the access their membership gave them, at once. The
 invitations they sent are revoked. App grants they hold in the org's Apps are
 ended for good: re-adding them does not bring those back. Their organization
-action grants (` + "`hadron grant`" + `) also stop applying, but apply again if they are
+action grants (` + "`amalit grant`" + `) also stop applying, but apply again if they are
 re-added while the grant is unrevoked and unexpired. Their content is not
 touched. Removing someone already removed succeeds again, except for a former
 OWNER: an ADMIN is refused there too.
@@ -214,9 +214,9 @@ OWNER: an ADMIN is refused there too.
 <org> is the org's id, URN or root; --user is the member's id, email, handle
 or hrn:user:<handle>. On a terminal it asks for confirmation; in a script or
 agent pass --yes, or it refuses with exit 2.`,
-		Example: `  hadron org member list acme.com
-  hadron org member rm acme.com --user alice@acme.com
-  hadron org member rm acme.com --user alice@acme.com --yes`,
+		Example: `  amalit org member list acme.com
+  amalit org member rm acme.com --user alice@acme.com
+  amalit org member rm acme.com --user alice@acme.com --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

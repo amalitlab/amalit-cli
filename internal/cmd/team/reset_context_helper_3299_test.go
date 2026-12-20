@@ -32,7 +32,8 @@ func TestRunExitHelperTimesOut3299(t *testing.T) {
 
 // The API token is not in the helper's environment.
 func TestRunExitHelperDropsTheToken3299(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "hdr_user_secret")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_secret")
+	t.Setenv("HADRON_TOKEN", "hdr_user_old_secret") // the pre-v2 name of the same token (#4130)
 	work := t.TempDir()
 	marker := filepath.Join(work, "env")
 	script := filepath.Join(work, "h")
@@ -43,7 +44,7 @@ func TestRunExitHelperDropsTheToken3299(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(marker)
-	if strings.Contains(string(b), "HADRON_TOKEN") {
+	if strings.Contains(string(b), "AMALIT_TOKEN") || strings.Contains(string(b), "HADRON_TOKEN") {
 		t.Fatalf("the helper got the API token:\n%s", b)
 	}
 }

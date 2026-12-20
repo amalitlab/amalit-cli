@@ -1,6 +1,6 @@
 package question
 
-// hadron decision was renamed to hadron question (hadron-server#1641 slice S1,
+// amalit decision was renamed to amalit question (hadron-server#1641 slice S1,
 // hadron-cli#2465): a clean break by ruling, no alias. This one stub keeps an old
 // script or habit from meeting "unknown command": every spelling of it, with any
 // old flag, prints the retirement sentence, exits 2 and does nothing else: no
@@ -11,19 +11,19 @@ package question
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // RetiredDecisionMessage is the whole answer; plain text with no format verbs.
-const RetiredDecisionMessage = "hadron decision was renamed to hadron question. Nothing was sent."
+const RetiredDecisionMessage = "amalit decision was renamed to amalit question. Nothing was sent."
 
 // The Factory is deliberately unused: a stub resolves nothing through it.
 func NewCmdRetiredDecision(_ *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "decision",
-		Short: "Renamed to hadron question: exits 2 with a notice",
-		Long: `hadron decision was renamed to hadron question, with the same
+		Short: "Renamed to amalit question: exits 2 with a notice",
+		Long: `amalit decision was renamed to amalit question, with the same
 verbs plus answer, retract and log list. This stub is kept so that an old script
 or habit gets this answer rather than "unknown command". Any arguments and old
 flags are ignored (--json too: the notice is always plain text); it reads no config

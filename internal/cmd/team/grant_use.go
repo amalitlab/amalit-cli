@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -39,7 +39,7 @@ count. A record is your own account, made before you act; it is not proof that
 the act happened and not an execution log. A one-use grant is spent by it.
 
 --value name=value is repeatable, one for each parameter of the grant's action,
-and must name EVERY one of them, exactly as you are about to act ('hadron team
+and must name EVERY one of them, exactly as you are about to act ('amalit team
 grant action <name>' lists them). The text after the first '=' is the value, as
 typed. The server judges names and values.
 
@@ -58,7 +58,7 @@ prints the same four fields, null where a dash is shown.
 
 The command never retries. If no usable answer comes back (timeout, gateway
 error, dropped connection, internal error) it exits 7 and the use may already
-have been recorded: read the grant with 'hadron team grant get <grant-id>'
+have been recorded: read the grant with 'amalit team grant get <grant-id>'
 (useCount) before running it again. Exit 7 here does not mean safe to retry. The one
 exception says so: when the server was never reached, no use was recorded.
 
@@ -69,7 +69,7 @@ GRANT_REVOKED, GRANT_WITHDRAWN, GRANT_HOLDER_GONE, GRANT_NOT_STARTED;
 8 GRANT_NOT_COVERING (a value outside the signed terms).
 
 A server without this operation gets "needs a newer server" (exit 2).`,
-		Example: "  hadron team grant use <grant-id> --value target=logs --value query-shape=errors-last-hour \\\n    --detail \"about to read the last hour of error logs\"",
+		Example: "  amalit team grant use <grant-id> --value target=logs --value query-shape=errors-last-hour \\\n    --detail \"about to read the last hour of error logs\"",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := requiredID("the grant id", args[0])
@@ -140,7 +140,7 @@ func grantUseValues(values []string) (json.RawMessage, error) {
 func grantUseError(err error, dataSeen bool) error {
 	if !dataSeen && !api.ErrorShowsData(err) {
 		if !api.FromNon200Envelope(err) && api.IsFrameworkValidationOnlyFor(err, "recordGrantUse") {
-			return api.WithServerCode(exitcode.Newf(exitcode.Usage, "`hadron team grant use` needs a newer server: this one cannot record a grant use"), err)
+			return api.WithServerCode(exitcode.Newf(exitcode.Usage, "`amalit team grant use` needs a newer server: this one cannot record a grant use"), err)
 		}
 		if api.IsDefiniteRefusalAt(err, "recordGrantUse") {
 			return grantUseRefusal(err)
@@ -149,7 +149,7 @@ func grantUseError(err error, dataSeen bool) error {
 			// With no HTTP status the request never left: say so, rather than
 			// the shared transport text's "it may have been applied".
 			if api.HTTPStatusOf(err) == 0 {
-				return exitcode.Newf(exitcode.Unavailable, "could not reach the server: the request was not sent, so no use was recorded. Check the network and `hadron config get server`")
+				return exitcode.Newf(exitcode.Unavailable, "could not reach the server: the request was not sent, so no use was recorded. Check the network and `amalit config get server`")
 			}
 			return api.MapErrorKeepingCode(err)
 		}
@@ -176,7 +176,7 @@ func grantUseRefusal(err error) error {
 
 // The grant id stays a placeholder: a refusal never repeats a typed argument (#2898).
 func grantUseNotConfirmed(why string, cause error) error {
-	e := exitcode.Newf(exitcode.Unavailable, "grant use not confirmed (%s). The use may already be recorded, and a one-use grant is then spent. It was not retried. Do not run this again yet: read the grant first with `hadron team grant get <grant-id>` (the id you passed) and compare useCount", why)
+	e := exitcode.Newf(exitcode.Unavailable, "grant use not confirmed (%s). The use may already be recorded, and a one-use grant is then spent. It was not retried. Do not run this again yet: read the grant first with `amalit team grant get <grant-id>` (the id you passed) and compare useCount", why)
 	if cause != nil {
 		return api.WithServerCode(e, cause)
 	}

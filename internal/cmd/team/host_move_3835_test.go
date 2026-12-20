@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 func TestHostMoveRefusesWhileAnotherHostHoldsTheWorker3835(t *testing.T) {
@@ -59,7 +59,7 @@ func TestHostMoveRefusesWhileAnotherHostHoldsTheWorker3835(t *testing.T) {
 			if exitcode.FromError(err) != exitcode.Conflict {
 				t.Fatalf("the second move was not refused: %v (%s)", err, w.platform.log())
 			}
-			for _, say := range []string{"host m1", "`hadron team host unassign wkr1 --host m1 --app ", "`hadron team worker leave-alone wkr1 --off --app "} {
+			for _, say := range []string{"host m1", "`amalit team host unassign wkr1 --host m1 --app ", "`amalit team worker leave-alone wkr1 --off --app "} {
 				if !strings.Contains(err.Error(), say) {
 					t.Errorf("the refusal does not say %q: %v", say, err)
 				}
@@ -98,7 +98,7 @@ func TestHostMoveRefusesWhileAnotherHostHoldsTheWorker3835(t *testing.T) {
 func TestHostMoveRefusalRestoresARemovedSource3835(t *testing.T) {
 	w := newBackWorld(t)
 	w.platform.joined, w.platform.others = false, []string{"m2"}
-	// As an older hadron's source run left it when it failed after the unassign.
+	// As an older release's source run left it when it failed after the unassign.
 	w.platform.assigned["orca1"], w.platform.assigned["m1"] = false, true
 	w.platform.held, w.platform.heldReason = true, "held by `team host move` off host orca1 to host m1 for session s1 (hadron-cli#3826); the source run clears it once the agent is stopped"
 	before := len(w.platform.writes())

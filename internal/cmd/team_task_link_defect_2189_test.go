@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#2189 (S12b, companion to hadron-server#4280): `team task
@@ -249,7 +249,7 @@ func TestTaskLinkDefect2296EmptyResponse(t *testing.T) {
 
 // recovery2329 is the no-link recovery advice: the command, without the task ref typed (cli#3114).
 func recovery2329() string {
-	return "read the task's events before retrying, with hadron team events --task <task> (the ref given is not shown)"
+	return "read the task's events before retrying, with amalit team events --task <task> (the ref given is not shown)"
 }
 
 // hadron-cli#2329 F1, as cli#3114 leaves it: whatever the ref holds, the advice is the same fixed text,

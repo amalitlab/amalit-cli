@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 // The subprocess enters TestMain with ONLY a controlled PATH trap. Before the
@@ -19,7 +19,7 @@ import (
 func TestHealthDupeDefaultNeverExecutesAmbientOrca2404(t *testing.T) {
 	dir := t.TempDir()
 	marker := filepath.Join(dir, "called")
-	trap := "#!/bin/sh\nprintf x > \"$HADRON_TEST_2404_MARKER\"\nprintf '%s' '{\"ok\":true,\"result\":{\"terminals\":[{\"handle\":\"path-trap\"}]}}'\n"
+	trap := "#!/bin/sh\nprintf x > \"$AMALIT_TEST_2404_MARKER\"\nprintf '%s' '{\"ok\":true,\"result\":{\"terminals\":[{\"handle\":\"path-trap\"}]}}'\n"
 	if err := os.WriteFile(filepath.Join(dir, "orca"), []byte(trap), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestHealthDupeDefaultNeverExecutesAmbientOrca2404(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestHealthDupeDefaultChild2404$")
 	cmd.WaitDelay = time.Second
-	cmd.Env = append(os.Environ(), "PATH="+dir, "HADRON_TEST_2404_CHILD=1", "HADRON_TEST_2404_MARKER="+marker)
+	cmd.Env = append(os.Environ(), "PATH="+dir, "AMALIT_TEST_2404_CHILD=1", "AMALIT_TEST_2404_MARKER="+marker)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("unconfigured dupe client must see the inert world: %v\n%s", err, out)
@@ -42,7 +42,7 @@ func TestHealthDupeDefaultNeverExecutesAmbientOrca2404(t *testing.T) {
 }
 
 func TestHealthDupeDefaultChild2404(t *testing.T) {
-	if os.Getenv("HADRON_TEST_2404_CHILD") != "1" {
+	if os.Getenv("AMALIT_TEST_2404_CHILD") != "1" {
 		t.Skip("only run in the controlled-PATH subprocess")
 	}
 	client, terms := sweepOrcaClient(context.Background(), &hostpoller.Config{}, nil)
@@ -65,14 +65,14 @@ func TestHealthDupeConfiguredOrcaKeepsScrubbedEnvironment2404(t *testing.T) {
 	}
 	bin := filepath.Join(dir, "configured-orca")
 	script := `#!/bin/sh
-if [ -n "$HADRON_TOKEN" ] || [ -n "$HADRON_HOST_KEY" ] || [ -n "$HADRON_LAUNCH_GRANT" ] || [ -n "$CARRIER_2404" ]; then exit 42; fi
+if [ -n "$AMALIT_TOKEN" ] || [ -n "$AMALIT_HOST_KEY" ] || [ -n "$AMALIT_LAUNCH_GRANT" ] || [ -n "$CARRIER_2404" ]; then exit 42; fi
 if [ "$ORDINARY_2404" != keep ]; then exit 43; fi
 printf '%s' '{"ok":true,"result":{"terminals":[{"handle":"configured-control"}]}}'
 `
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"HADRON_TOKEN", "HADRON_HOST_KEY", "HADRON_LAUNCH_GRANT"} {
+	for _, name := range []string{"AMALIT_TOKEN", "AMALIT_HOST_KEY", "AMALIT_LAUNCH_GRANT"} {
 		t.Setenv(name, "SYNTHETIC_CREDENTIAL_2404")
 	}
 	t.Setenv("CARRIER_2404", "prefix-"+key+"-suffix")

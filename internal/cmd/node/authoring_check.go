@@ -7,12 +7,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3089 — the CLI reach for Query.nodeAuthoringCheck (cor:dmo:060:17): the
@@ -82,7 +82,7 @@ A PASS is a preview, never a reservation: it promises nothing about a later
 write, and it is not proof that the task was read or followed. A caller who
 cannot read the node or memory gets the not-found error, the same as for a
 missing node.`,
-		Example: "  hadron node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  hadron node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
+		Example: "  amalit node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  amalit node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in, fromTaskUse, err := authoringCheckInput(f, cmd, args[0], memory, role, runnable, noContentChange)
@@ -103,7 +103,7 @@ missing node.`,
 					return err
 				}
 				if fromTaskUse && gen.NodeAuthoringCheckState(dto.State) == gen.NodeAuthoringCheckStateRefused {
-					fmt.Fprintln(w, "  source:  the task checked was the one set with `hadron task use`; `hadron task use --clear` removes it")
+					fmt.Fprintln(w, "  source:  the task checked was the one set with `amalit task use`; `amalit task use --clear` removes it")
 				}
 				return nil
 			})
@@ -118,7 +118,7 @@ missing node.`,
 }
 
 // authoringCheckInput validates the flags and builds the request. Every refusal
-// here happens before any request, except that a default set with `hadron task
+// here happens before any request, except that a default set with `amalit task
 // use` may need one to compare the App (Factory.Claim). fromTaskUse says the claim
 // is that default.
 func authoringCheckInput(f *cmdutil.Factory, cmd *cobra.Command, nodeRef, memory, role string, runnable, noContentChange bool) (in *gqltypes.NodeAuthoringCheckInput, fromTaskUse bool, err error) {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // UnavailableText is the one text for a null page: no conclusion is drawn, and

@@ -6,18 +6,18 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id>",
 		Short: "Show one action grant",
-		Long: `Show one action grant by the id from hadron grant list.
+		Long: `Show one action grant by the id from amalit grant list.
 
 You can read a grant made to you, and an ADMIN or OWNER of the grant's org can
 read any grant in it. A grant that does not exist and one you may not see
@@ -26,9 +26,9 @@ it exists.
 
 --json gives id, principalType, principalId, principalHandle, organizationId,
 organizationUrn, actions, expiresAt and createdAt (the same fields as one
-hadron grant list row).`,
-		Example: `  hadron grant get 01a18cf643247d0fa261f320ec74d878
-  hadron grant get 01a18cf643247d0fa261f320ec74d878 --json`,
+amalit grant list row).`,
+		Example: `  amalit grant get 01a18cf643247d0fa261f320ec74d878
+  amalit grant get 01a18cf643247d0fa261f320ec74d878 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#1234: --unlock supplies an encrypted memory's passphrase for ONE
@@ -373,7 +373,7 @@ func TestUnlock1234NoArgvOrEnvSource(t *testing.T) {
 			t.Fatalf("root lacks --%s", name)
 		}
 	}
-	for _, env := range []string{"HADRON_UNLOCK_PASSPHRASE", "HADRON_PASSPHRASE", "HADRON_MEMORY_PASSPHRASE", "HADRON_UNLOCK"} {
+	for _, env := range []string{"AMALIT_UNLOCK_PASSPHRASE", "AMALIT_PASSPHRASE", "AMALIT_MEMORY_PASSPHRASE", "AMALIT_UNLOCK"} {
 		t.Setenv(env, "from-env")
 	}
 	srv, calls := unlockServer1234(t, func(string, string) (int, string) { return 200, memoriesBody1234() })

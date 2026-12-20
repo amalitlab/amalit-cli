@@ -10,11 +10,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // welcomeSuperseded is the errorCode of a welcome the server dropped because a
@@ -115,10 +115,10 @@ response holds the reply and the routing facts, or null.
 
 ` + exitHelp + `
 Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
-		Example: `  hadron chat turn chat_123 --message "What did we decide?" --client-key turn-2026-12-05-1
-  hadron chat turn chat_123 --message "Again, shorter" --client-key turn-2 --json
-  hadron chat turn chat_123 --welcome --client-key welcome-1
-  hadron chat turn chat_123 --message "Hi" --client-key turn-3 --ai-config-choice default`,
+		Example: `  amalit chat turn chat_123 --message "What did we decide?" --client-key turn-2026-12-05-1
+  amalit chat turn chat_123 --message "Again, shorter" --client-key turn-2 --json
+  amalit chat turn chat_123 --welcome --client-key welcome-1
+  amalit chat turn chat_123 --message "Hi" --client-key turn-3 --ai-config-choice default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireUTF8(args[0], map[string]string{"--message": message, "--client-key": clientKey, "--ai-config-choice": aiConfigChoice}); err != nil {
@@ -228,8 +228,8 @@ rule.
 --json: {judgeId, state, replayed, evaluated, score, rationale, errorCode}.
 
 ` + exitHelp,
-		Example: `  hadron chat judge chat_123 --message-id msg_456 --criterion "Answers the question asked" --client-key judge-1
-  hadron chat judge chat_123 --message-id msg_456 --criterion "Is polite" --client-key judge-2 --json`,
+		Example: `  amalit chat judge chat_123 --message-id msg_456 --criterion "Answers the question asked" --client-key judge-1
+  amalit chat judge chat_123 --message-id msg_456 --criterion "Is polite" --client-key judge-2 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireUTF8(args[0], map[string]string{"--message-id": messageID, "--criterion": criterion, "--client-key": clientKey}); err != nil {

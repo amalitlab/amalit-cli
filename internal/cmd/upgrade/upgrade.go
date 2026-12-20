@@ -1,4 +1,4 @@
-// Package upgrade implements `hadron upgrade` (cli#3434): it prints how to
+// Package upgrade implements `amalit upgrade` (cli#3434): it prints how to
 // upgrade THIS installation, and changes nothing. It never downloads or
 // replaces the binary (self-update is out of scope), never signs in and never
 // calls a Hadron server. The one request it makes is an unauthenticated
@@ -24,28 +24,26 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/build"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/build"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
-	repoURL     = "https://github.com/amalitlab/hadron-cli"
+	repoURL     = "https://github.com/amalitlab/amalit-cli"
 	releasesURL = repoURL + "/releases"
 	// cosignURL is the README's signature-verification step for the release
 	// archives; the printed archive commands check the checksum, this checks
 	// the checksum manifest's signature.
 	cosignURL = repoURL + "#release-archives-macos-linux-windows"
-	goModule  = "github.com/amalitlab/hadron-cli/cmd/hadron"
+	goModule  = "github.com/amalitlab/amalit-cli/v2/cmd/amalit"
 	// modulePath is this module, as a binary's build info names it.
-	modulePath = "github.com/amalitlab/hadron-cli"
+	modulePath = "github.com/amalitlab/amalit-cli/v2"
 
-	// The tap the cask comes from (README "Homebrew (macOS)"). A tap added
-	// before the GitHub org was renamed (hadron-memory → amalitlab,
-	// 2026-12-19) is moved, not trusted: the note says how.
-	brewTapCask = "amalitlab/hadron-cli/hadron"
-	brewTap     = "amalitlab/hadron-cli"
-	brewTapOld  = "hadron-memory/hadron-cli"
+	// The cask, as its tap names it (README "Homebrew (macOS)"). The amalit
+	// cask has had one tap since the rename from amalit (#4130), so there is no
+	// older tap to move from.
+	brewTapCask = "amalitlab/amalit-cli/amalit"
 
 	lookupTimeout = 5 * time.Second
 	maxLookupBody = 1 << 20
@@ -53,7 +51,7 @@ const (
 
 // ReleaseAPIURL is GitHub's latest-release endpoint for this repository. A
 // variable only so tests can point the lookup at a fake server.
-var ReleaseAPIURL = "https://api.github.com/repos/amalitlab/hadron-cli/releases/latest"
+var ReleaseAPIURL = "https://api.github.com/repos/amalitlab/amalit-cli/releases/latest"
 
 // ReleaseChannel is build.Channel's value in a release-pipeline build.
 const ReleaseChannel = "release"
@@ -137,7 +135,7 @@ type upgradeDTO struct {
 	Options        []optionDTO `json:"options"`
 }
 
-// NewCmdUpgrade builds `hadron upgrade` against the real world.
+// NewCmdUpgrade builds `amalit upgrade` against the real world.
 func NewCmdUpgrade(f *cmdutil.Factory) *cobra.Command {
 	return NewCmdUpgradeWith(f, func() Env { return DefaultEnv(f.HTTPClient) })
 }
@@ -147,8 +145,8 @@ func NewCmdUpgrade(f *cmdutil.Factory) *cobra.Command {
 func NewCmdUpgradeWith(f *cmdutil.Factory, env func() Env) *cobra.Command {
 	return &cobra.Command{
 		Use:   "upgrade",
-		Short: "Print how to upgrade this hadron installation",
-		Long: `Print the steps that upgrade this hadron installation. It only prints:
+		Short: "Print how to upgrade this amalit installation",
+		Long: `Print the steps that upgrade this amalit installation. It only prints:
 nothing is downloaded, replaced or written, and it needs no sign-in or Hadron
 server.
 
@@ -158,8 +156,8 @@ That is told only from what the build itself records (the Homebrew Caskroom
 path, the release pipeline's stamp, a go install's module checksum), never
 guessed from a version or a directory:
 
-  Homebrew         brew upgrade --cask hadron
-  go install       go install github.com/amalitlab/hadron-cli/cmd/hadron@latest
+  Homebrew         brew upgrade --cask amalit
+  go install       go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest
   release archive  commands that download the archive and checksums.txt, stop
                    unless the checksum matches, then replace the binary at
                    its current path
@@ -174,8 +172,8 @@ shown as unknown; the exit code is still 0.
 Commands are POSIX shell; on Windows run them from Git Bash (WSL names the
 drive /mnt/c, so the printed C:/ path needs converting there). --json
 gives the same facts and commands as data.`,
-		Example: `  hadron upgrade
-  hadron upgrade --json`,
+		Example: `  amalit upgrade
+  amalit upgrade --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			dto := plan(cmd.Context(), env())
@@ -262,7 +260,7 @@ func lookupLatestRelease(ctx context.Context, client *http.Client) (string, erro
 		return "", fmt.Errorf("could not build the release lookup: %w", err)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "hadron-cli")
+	req.Header.Set("User-Agent", "amalit-cli")
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", errors.New("could not reach GitHub")
@@ -335,7 +333,7 @@ func executablePath(env Env) string {
 
 // detect tells the install method only from provenance the build itself
 // carries, never from a version string or a directory alone: a `make build` at
-// a tag also stamps a plain version, and a `go build -o ~/go/bin/hadron` also
+// a tag also stamps a plain version, and a `go build -o ~/go/bin/amalit` also
 // sits in GOBIN reporting dev (cli#3644 local F1). Anything else is unknown.
 func detect(env Env, exe string) string {
 	// Without the path a cask install cannot be ruled out, and the cask ships
@@ -346,7 +344,7 @@ func detect(env Env, exe string) string {
 	// The cask installs into Homebrew's Caskroom and links from its bin; the
 	// path is resolved, so the link's target is what we see. Read first: the
 	// cask ships the release pipeline's binary, which is also release-stamped.
-	if strings.Contains(filepath.ToSlash(exe), "/Caskroom/hadron/") {
+	if strings.Contains(filepath.ToSlash(exe), "/Caskroom/amalit/") {
 		return MethodHomebrew
 	}
 	// Only the release pipeline stamps the channel; it ships the cask (above)
@@ -381,15 +379,9 @@ func steps(method string, env Env, latest *string, exe string) optionDTO {
 	opt := optionDTO{Method: method, Commands: []string{}, Notes: []string{}}
 	switch method {
 	case MethodHomebrew:
-		opt.Commands = append(opt.Commands, "brew upgrade --cask hadron")
+		opt.Commands = append(opt.Commands, "brew upgrade --cask amalit")
 		opt.Notes = append(opt.Notes,
-			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask,
-			"If brew tap lists "+brewTapOld+" (added before the org was renamed to amalitlab), move to the new tap once instead of upgrading, running these one at a time, in order (leave out brew trust on Homebrew older than 5.1.15, which has none). If one fails, nothing but the hadron binary is lost: fix the cause and go on from that command.\n"+
-				"  brew uninstall --cask hadron\n"+
-				"  brew untap "+brewTapOld+"\n"+
-				"  brew tap "+brewTap+"\n"+
-				"  brew trust --cask "+brewTapCask+"\n"+
-				"  brew install --cask "+brewTapCask)
+			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask)
 	case MethodGoInstall:
 		opt.Commands = append(opt.Commands, "go install "+goModule+"@latest")
 		opt.Notes = append(opt.Notes,
@@ -403,7 +395,7 @@ func steps(method string, env Env, latest *string, exe string) optionDTO {
 			opt.Notes = append(opt.Notes,
 				"Run these from Git Bash, which takes the C:/ path as printed.",
 				"In WSL the drive is /mnt/c: replace the path on the cp line with the one wslpath -u prints for it.",
-				"In PowerShell, download the zip and checksums.txt from the release, compare Get-FileHash with checksums.txt, and replace hadron.exe yourself.")
+				"In PowerShell, download the zip and checksums.txt from the release, compare Get-FileHash with checksums.txt, and replace amalit.exe yourself.")
 		}
 	}
 	return opt
@@ -424,16 +416,16 @@ func archiveCommands(env Env, latest *string, exe string) []string {
 		target = shQuote(p)
 	} else {
 		// The commands cd into a temp directory before installing, so a relative
-		// HADRON_PATH is made absolute against the caller's directory first (on
+		// AMALIT_PATH is made absolute against the caller's directory first (on
 		// Windows a C:/... drive path is already absolute, for Git Bash; a POSIX
-		// name like x:hadron is relative).
+		// name like x:amalit is relative).
 		target = `"$P"`
 		abs := `/*`
 		if env.GOOS == "windows" {
 			abs = `/* | \\* | [A-Za-z]:[/\\]*` // Git Bash: a C:/ or C:\ drive path, or a backslash (UNC) path
 		}
 		resolve = []string{
-			`  P="${HADRON_PATH:?set HADRON_PATH to the hadron binary to replace}"`,
+			`  P="${AMALIT_PATH:?set AMALIT_PATH to the amalit binary to replace}"`,
 			`  case "$P" in ` + abs + `) ;; *) P="$PWD/$P" ;; esac`,
 		}
 	}
@@ -441,9 +433,9 @@ func archiveCommands(env Env, latest *string, exe string) []string {
 	if env.GOOS == "darwin" {
 		sum = "shasum -a 256 -c -"
 	}
-	archive, extract, replace := "tar.gz", `tar -xzf "$F" hadron`, "install -m 755 hadron "+target
+	archive, extract, replace := "tar.gz", `tar -xzf "$F" amalit`, "install -m 755 amalit "+target
 	if env.GOOS == "windows" {
-		archive, extract, replace = "zip", `unzip -o "$F" hadron.exe`, "cp hadron.exe "+target
+		archive, extract, replace = "zip", `unzip -o "$F" amalit.exe`, "cp amalit.exe "+target
 	}
 	lines := []string{
 		"(",
@@ -452,7 +444,7 @@ func archiveCommands(env Env, latest *string, exe string) []string {
 	}
 	lines = append(lines, resolve...)
 	return append(lines,
-		"  F=hadron_${V}_"+env.GOOS+"_"+env.GOARCH+"."+archive,
+		"  F=amalit_${V}_"+env.GOOS+"_"+env.GOARCH+"."+archive,
 		"  B="+releasesURL+"/download/v$V",
 		`  cd "$(mktemp -d)"`,
 		`  curl -fsSLO "$B/$F"`,
@@ -478,7 +470,7 @@ func methodLabel(m string) string {
 
 func render(w io.Writer, d upgradeDTO) error {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Installed: hadron %s\n", d.CurrentVersion)
+	fmt.Fprintf(&b, "Installed: amalit %s\n", d.CurrentVersion)
 	if d.LatestVersion != nil {
 		fmt.Fprintf(&b, "Latest:    %s (%s)\n", *d.LatestVersion, *d.LatestURL)
 	} else {

@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdLs(f *cmdutil.Factory) *cobra.Command {
@@ -20,7 +20,7 @@ func newCmdLs(f *cmdutil.Factory) *cobra.Command {
 		Short:   "List an App's webhooks (never the secret)",
 		Long: `List an App's webhooks. The secret (URL path + token) is never listed — it is
 only shown at create and rotate.`,
-		Example: `  hadron webhook list --app acme.com:ops --json`,
+		Example: `  amalit webhook list --app acme.com:ops --json`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, err := cmdutil.ResolveAppRef(f, app)

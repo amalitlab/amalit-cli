@@ -10,9 +10,9 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRegister(f *cmdutil.Factory) *cobra.Command {
@@ -33,11 +33,11 @@ The register node is treated as advisory and is never modified. With
 --check, the live nodes are diffed against the register node's
 hand-written ledger and any drift is reported (exit 5 if drift is found).
 The register node is the node at loc "register" in the memory (it holds the
-module codes and the number ledger; read it with ` + "`hadron spec get register`" + `). To
-fix drift, edit its ledger by hand with ` + "`hadron spec edit register`" + ` to match
+module codes and the number ledger; read it with ` + "`amalit spec get register`" + `). To
+fix drift, edit its ledger by hand with ` + "`amalit spec edit register`" + ` to match
 this command's live output, then re-run --check.`,
-		Example: `  hadron spec register -m hrn:mem:micromentor.org:platform-specs
-  hadron spec register -m hrn:mem:micromentor.org:platform-specs --check`,
+		Example: `  amalit spec register -m hrn:mem:micromentor.org:platform-specs
+  amalit spec register -m hrn:mem:micromentor.org:platform-specs --check`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -119,7 +119,7 @@ this command's live output, then re-run --check.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().BoolVar(&check, "check", false, "diff the register ledger against live nodes (exit 5 on drift)")
 	return cmd
 }

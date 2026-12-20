@@ -11,7 +11,7 @@ import (
 // transcript (hadron-cli#3524): the host poller sets it to the tool it
 // launches, "claude" or "codex". `sync-model` reads only a recorded
 // transcript, so without it the model-report hook has nothing to read.
-const RecordTranscriptEnv = "HADRON_RECORD_TRANSCRIPT"
+const RecordTranscriptEnv = "AMALIT_RECORD_TRANSCRIPT"
 
 // nativeIDRE is the shape of a tool's session id (both tools use UUIDs):
 // nothing that could name a path or a pattern.

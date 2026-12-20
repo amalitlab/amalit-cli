@@ -6,12 +6,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdLs(f *cmdutil.Factory) *cobra.Command {
@@ -37,8 +37,8 @@ cost ("unknown" = no figure, not zero); REASON is the failure kind of a failed,
 timed-out or cancelled run ("unknown" if the server gave none; "run get" has
 the full reason). CORRECTED COST is the cost after cost corrections ("—" =
 none to show); COST stays the original.`,
-		Example: `  hadron run list --app acme.com:ops --status FAILED
-  hadron run list --org acme.com --json`,
+		Example: `  amalit run list --app acme.com:ops --status FAILED
+  amalit run list --org acme.com --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if app != "" && org != "" {

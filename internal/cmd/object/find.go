@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // findDTO is the stable --json envelope for a collection query. Objects is always
@@ -61,8 +61,8 @@ when a page shows 0.
 When the server reports a degraded result, text adds a note on stderr after
 this count; --json instead includes non-empty degraded and encryptedLeftOut
 fields. Older servers without these fields return the prior output.`,
-		Example: `  hadron object find -m hrn:mem:acme.com:market --type competitor --match '{"stage":"series-a"}'
-  hadron object find -m hrn:mem:acme.com:market --type competitor \
+		Example: `  amalit object find -m hrn:mem:acme.com:market --type competitor --match '{"stage":"series-a"}'
+  amalit object find -m hrn:mem:acme.com:market --type competitor \
     --where '{"path":["fundingUsd"],"as":"number","gt":10000000}' \
     --sort '{"fundingUsd":"desc"}' --json`,
 		Args: cobra.NoArgs,

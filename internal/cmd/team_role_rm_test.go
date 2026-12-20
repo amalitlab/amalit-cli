@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // `role rm` was a supersede: `--transfer-register-to <new>` retired a role and
@@ -40,7 +40,7 @@ func TestRoleHelpNoLongerTeachesTheRegister(t *testing.T) {
 		"--transfer-register-to <successor>",
 		"--name-range F-J",
 		"--allow-out-of-range overrides",
-		"hadron node rm hrn:node:", // the pre-#441 hand-run sequence
+		"amalit node rm hrn:node:", // the pre-#441 hand-run sequence
 		"DO THIS FIRST",
 	} {
 		if strings.Contains(help, gone) {

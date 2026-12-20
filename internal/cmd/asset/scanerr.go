@@ -3,8 +3,8 @@ package asset
 import (
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Turning the scanner's refusals into something a caller can act on (#364,
@@ -19,8 +19,8 @@ import (
 // through with no code of its own. Verified against prd on 2026-08-08 with the
 // EICAR test file:
 //
-//	$ hadron asset upload eicar-test.txt -m …::experiments
-//	hadron: input:3: completeAssetUpload upload rejected: file failed the malware scan
+//	$ amalit asset upload eicar-test.txt -m …::experiments
+//	amalit: input:3: completeAssetUpload upload rejected: file failed the malware scan
 //	exit=1                       # …and --json carried no extensions.code
 //
 // That captured line is the PRE-#566 rendering and is kept as the dated record
@@ -78,7 +78,7 @@ func uploadScanError(err error, filename string) error {
 	}
 	return exitcode.Newf(exitcode.Error,
 		"upload rejected: %s failed the malware scan. The bytes were discarded and a BLOCKED record was kept for audit "+
-			"(`hadron asset list -m <memory> --include-deleted` shows it, with the engine signature). "+
+			"(`amalit asset list -m <memory> --include-deleted` shows it, with the engine signature). "+
 			"Re-uploading the same file will fail the same way.", filename)
 }
 
@@ -91,11 +91,11 @@ func downloadScanError(err error) error {
 		return exitcode.Newf(exitcode.Error,
 			"the asset (the ref given is not shown) has not finished its malware scan yet — downloads are gated until it settles. "+
 				"This is not a dead end: the server retries on a backoff, so try again shortly "+
-				"(`hadron asset list -m <memory>` shows the scan status).")
+				"(`amalit asset list -m <memory>` shows the scan status).")
 	case isScanRefusal(err, codeScanBlocked, msgScanBlocked):
 		return exitcode.Newf(exitcode.Error,
 			"the asset (the ref given is not shown) failed the malware scan and cannot be downloaded — its bytes were deleted and the record is kept for audit. "+
-				"`hadron asset list -m <memory> --include-deleted` shows the engine signature.")
+				"`amalit asset list -m <memory> --include-deleted` shows the engine signature.")
 	}
 	return api.MapError(err)
 }

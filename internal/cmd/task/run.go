@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // runTaskDTO is the stable --json output shape. mode discriminates the two
@@ -42,21 +42,21 @@ with -m/--memory to name a single memory instead.
 By default this renders and prints the compiled prompt. With --app <ref> it
 instead EXECUTES the task server-side — starting a run under that App
 (a real LLM run) — and prints the run id; follow it with
-'hadron run get <id>'. --as-self runs on behalf of you (reaches your personal
+'amalit run get <id>'. --as-self runs on behalf of you (reaches your personal
 memories; authenticated user only). --agent names the installed Agent the run
 is served as (an ID or URN); omitted, the App's single installed Agent serves
 it, and an App with several refuses until you name one.
 
-To only read the prompt, use 'hadron task render'. Both
+To only read the prompt, use 'amalit task render'. Both
 record content read usage; task run's render mode also records an action-run,
 while task render records no action-run and never executes.`,
 		Example: `  # print the prompt with the arguments filled in (nothing is run or sent)
-  hadron task run hrn:node:acme.com:ops:tasks:email-send --arg to=user@example.com --arg subject="Hello"
-  hadron task run email-send -m hrn:mem:acme.com:ops --arg to=user@example.com
+  amalit task run hrn:node:acme.com:ops:tasks:email-send --arg to=user@example.com --arg subject="Hello"
+  amalit task run email-send -m hrn:mem:acme.com:ops --arg to=user@example.com
 
   # --app starts a real run: this one on behalf of you
-  hadron task run hrn:node:acme.com:ops:tasks:brief --app acme.com:ops --arg topic=security --as-self
-  hadron task run hrn:node:acme.com:ops:tasks:brief --app acme.com:ops --agent hrn:agent:acme.com:coach`,
+  amalit task run hrn:node:acme.com:ops:tasks:brief --app acme.com:ops --arg topic=security --as-self
+  amalit task run hrn:node:acme.com:ops:tasks:brief --app acme.com:ops --agent hrn:agent:acme.com:coach`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, cmdArgs []string) error {
 			// runAsSelf only affects the identity of an executed run, so it's
@@ -145,7 +145,7 @@ while task render records no action-run and never executes.`,
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if dto.Mode == "execute" {
-					_, err := fmt.Fprintf(w, "✓ Run started: %s\n  follow it with: hadron run get %s\n", dto.RunID, dto.RunID)
+					_, err := fmt.Fprintf(w, "✓ Run started: %s\n  follow it with: amalit run get %s\n", dto.RunID, dto.RunID)
 					return err
 				}
 				_, err := io.WriteString(w, dto.Result+"\n")

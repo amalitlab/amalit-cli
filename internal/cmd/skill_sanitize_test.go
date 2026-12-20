@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1104: the skill command tables render plan- and scan-supplied cells
@@ -29,14 +29,14 @@ func TestSkillLintSanitizesCellsInText(t *testing.T) {
 			sanSkillNode("n1", p+hostileCellLabel, "tasks:a", props),
 			sanSkillNode("n2", p+longCellText, "tasks:b", props)),
 		"SkillLintPlan": skillLintPlan(
-			skillLintEntry("n1", skillLintFinding(p+hostileCellLabel, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`hadron node update <urn> --runnable`) or drop the declaration")),
-			skillLintEntry("n2", skillLintFinding(p+longCellText, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`hadron node update <urn> --runnable`) or drop the declaration"))),
+			skillLintEntry("n1", skillLintFinding(p+hostileCellLabel, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`amalit node update <urn> --runnable`) or drop the declaration")),
+			skillLintEntry("n2", skillLintFinding(p+longCellText, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`amalit node update <urn> --runnable`) or drop the declaration"))),
 		"SkillLintPlan:claudeSkill": skillLintPlan(
 			skillLintEntry("n1",
-				skillLintFinding(p+hostileCellLabel, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`hadron node update <urn> --runnable`) or drop the declaration"),
+				skillLintFinding(p+hostileCellLabel, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`amalit node update <urn> --runnable`) or drop the declaration"),
 				skillLintFinding(p+hostileCellLabel, "mem1", "skill-legacy-key", "warning", "declared under properties.claudeSkill — move it to properties.exports.claudeSkill (D12: an object keyed by host, carrying {name, description, enable}); the old key is read as an alias only")),
 			skillLintEntry("n2",
-				skillLintFinding(p+longCellText, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`hadron node update <urn> --runnable`) or drop the declaration"),
+				skillLintFinding(p+longCellText, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`amalit node update <urn> --runnable`) or drop the declaration"),
 				skillLintFinding(p+longCellText, "mem1", "skill-legacy-key", "warning", "declared under properties.claudeSkill — move it to properties.exports.claudeSkill (D12: an object keyed by host, carrying {name, description, enable}); the old key is read as an alias only"))),
 	}, "-m", "hrn:mem:hadronmemory.com:core")
 	if got := exitCodeFor(err); got != exitcode.Conflict {

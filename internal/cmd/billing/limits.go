@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // limitDTO is one owner limit: what is allowed (null means unlimited) and how much
@@ -54,10 +54,10 @@ and the billing role.
 
 Reading an organization's limits requires org ADMIN or OWNER, a person's their own or a
 platform admin; the server decides and the CLI checks none of it.`,
-		Example: `  hadron billing limits hrn:org:acme.com
-  hadron billing limits --user @ann --json
-  hadron billing limits --owner-me
-  hadron billing limits set hrn:org:acme.com --limit nodes=20000 --limit apps=unlimited --source-type manual --source-id t-1 --note "enterprise" --yes`,
+		Example: `  amalit billing limits hrn:org:acme.com
+  amalit billing limits --user @ann --json
+  amalit billing limits --owner-me
+  amalit billing limits set hrn:org:acme.com --limit nodes=20000 --limit apps=unlimited --source-type manual --source-id t-1 --note "enterprise" --yes`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := who.check(cmd, args); err != nil {
@@ -133,9 +133,9 @@ negative number and a key that is only reported.
 and a ticket id; they are logged, so they must not hold personal data. --note
 says why: it is kept with the row and must not hold personal data. All three
 are required. For platform admins and the billing role.`,
-		Example: `  hadron billing limits set hrn:org:acme.com --limit nodes=20000 --limit apps=unlimited \
+		Example: `  amalit billing limits set hrn:org:acme.com --limit nodes=20000 --limit apps=unlimited \
     --source-type manual --source-id t-1 --note "enterprise" --yes
-  hadron billing limits set --user @ann --limit memories=50 --replace \
+  amalit billing limits set --user @ann --limit memories=50 --replace \
     --source-type manual --source-id t-2 --note "support case" --yes --json`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -246,8 +246,8 @@ required).
 why; the row is deleted, so the server does not keep it with a row, but it must
 not hold personal data. All three are required. For platform admins and the
 billing role.`,
-		Example: `  hadron billing limits clear hrn:org:acme.com --key nodes --source-type manual --source-id t-3 --note "downgrade" --yes
-  hadron billing limits clear --user @ann --source-type manual --source-id t-4 --note "support case" --yes`,
+		Example: `  amalit billing limits clear hrn:org:acme.com --key nodes --source-type manual --source-id t-3 --note "downgrade" --yes
+  amalit billing limits clear --user @ann --source-type manual --source-id t-4 --note "support case" --yes`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := who.check(cmd, args); err != nil {

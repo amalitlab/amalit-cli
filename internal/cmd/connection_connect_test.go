@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/connection"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/connection"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const (

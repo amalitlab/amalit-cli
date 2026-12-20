@@ -2,7 +2,7 @@
 // when the file names none, the credential `team host join` stored (hadron-cli#3781). One resolution, shared by
 // every --config caller.
 //
-// Never HADRON_TOKEN, the token store or an environment variable: those are the holder's own credential, which
+// Never AMALIT_TOKEN, the token store or an environment variable: those are the holder's own credential, which
 // the launched agents bind on (cor:agt:070:04).
 //
 // From the store it takes exactly one entry: the config's server, its App and, where the saved state names one,
@@ -16,14 +16,14 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // Key is a --config command's credential.
@@ -42,7 +42,7 @@ type Key struct {
 const noKey = "no host key: the host config names no key_file"
 
 // recoveryHint is the way out every refusal of the store names.
-const recoveryHint = "join this machine with `hadron team host join --app <app>`, or set key_file in the host config (an App key with host:operate, mode 0600)"
+const recoveryHint = "join this machine with `amalit team host join --app <app>`, or set key_file in the host config (an App key with host:operate, mode 0600)"
 
 // Resolve returns cfg's key and where to send it. An explicit key_file wins, and one that cannot be read is
 // refused: it never falls back to the store.
@@ -274,7 +274,7 @@ func keyIsFor(ctx context.Context, f *cmdutil.Factory, e hostcred.Entry, urn str
 			return cannotSay, nil
 		default:
 			// Fixed text: a server message is not echoed beside a key.
-			return cannotSay, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`hadron app get <app>` prints it)", noKey, shown(e.Server), output.SafeCell(e.HostID))
+			return cannotSay, exitcode.Newf(code, "%s: asking %s which App the stored key of host %s is for failed; run again, or set app in the host config to the App's id (`amalit app get <app>` prints it)", noKey, shown(e.Server), output.SafeCell(e.HostID))
 		}
 	}
 	// As `host run` with no --config checks a stored key: it answers for its entry's App.

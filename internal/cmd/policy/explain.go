@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // explainDTO is the stable --json shape for effectiveActionPolicy.
@@ -48,13 +48,13 @@ layers, each with layer, present, allowed and allow; allow is null when the
 layer has no link and [] when its link allows nothing.
 
 Per-trigger links (schedule and webhook --policy) are not part of this chain;
-hadron run get shows the policy a finished run actually applied.
+amalit run get shows the policy a finished run actually applied.
 
 --action names are strings such as run.execute and comm.outbound. No command
 lists them; the current set is in the hadron-docs reference
 docs/reference/authorization.md (the set today, not a fixed one).`,
-		Example: `  hadron policy explain --action comm.outbound --app hrn:app:acme.com:assistant
-  hadron policy explain --action run.execute --app hrn:app:acme.com:assistant --user jane --json`,
+		Example: `  amalit policy explain --action comm.outbound --app hrn:app:acme.com:assistant
+  amalit policy explain --action run.execute --app hrn:app:acme.com:assistant --user jane --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(action) == "" || strings.TrimSpace(app) == "" {

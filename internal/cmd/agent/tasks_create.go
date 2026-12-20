@@ -9,11 +9,11 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // roleTaskTemplateRef is the node that holds the role-task body template. `--template` reads it with an
@@ -83,8 +83,8 @@ create still succeeds; --json stdout is unchanged). An answer with no node at al
 exits 1 with the outcome unknown: the task may have been recorded, so check
 ` + "`agent tasks list`" + ` before retrying. Editing an
 existing task is not done here (node update --content-file keeps it runnable).`,
-		Example: `  hadron agent tasks create --template
-  hadron agent tasks create hrn:agent:acme.com:support-bot restart-the-poller --name "Restart the poller" --abstract "Bring the poller back when it stalls." --body-file body.md --trigger "when the poller stalls"`,
+		Example: `  amalit agent tasks create --template
+  amalit agent tasks create hrn:agent:acme.com:support-bot restart-the-poller --name "Restart the poller" --abstract "Bring the poller back when it stalls." --body-file body.md --trigger "when the poller stalls"`,
 		Args: cobra.MaximumNArgs(2),
 		// Before RunE, where the claim flags are judged as a pair (cli#3749): --template refuses any of them by name.
 		PreRunE: func(cmd *cobra.Command, args []string) error {
@@ -191,7 +191,7 @@ existing task is not done here (node update --content-file keeps it runnable).`,
 				// The lost-answer wording team.nullMutationResult uses (this package cannot import it): exit 1, the
 				// outcome unknown, and the command that shows it before any retry. Exit 1 is that helper's class;
 				// `agent clone` answers its own null differently (exit 7), so this is not "every write command".
-				return exitcode.Newf(exitcode.Error, "the server answered createTaskNode with no node and no error, so the outcome is unknown: the task may have been recorded; run `hadron agent tasks list <agent>` before retrying")
+				return exitcode.Newf(exitcode.Error, "the server answered createTaskNode with no node and no error, so the outcome is unknown: the task may have been recorded; run `amalit agent tasks list <agent>` before retrying")
 			}
 			n := resp.CreateTaskNode
 			dto := roleTaskCreatedDTO{ID: n.Id, Loc: n.Loc, URN: n.Urn, Name: n.Name, Edges: []roleTaskEdgeDTO{}}
@@ -208,7 +208,7 @@ existing task is not done here (node update --content-file keeps it runnable).`,
 			// The server writes the index edge WITH the node, so an answer listing none is surprising: say so on
 			// stderr and still succeed. No CLI-side check or retry, and --json stdout is unchanged (cli#3038).
 			if len(dto.Edges) == 0 {
-				fmt.Fprintf(f.IOStreams.ErrOut, "note: the server's answer lists no index edge, though it writes the edge with the task; check that the task is indexed with `hadron agent tasks list %s`\n", ref)
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: the server's answer lists no index edge, though it writes the edge with the task; check that the task is indexed with `amalit agent tasks list %s`\n", ref)
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "✓ created role task %s\n  urn: %s\n", output.SafeCell(dto.Loc), output.SafeCell(dto.URN)); err != nil {

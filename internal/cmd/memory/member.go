@@ -7,11 +7,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // memberWriteRule is who may add, change or remove a member (cor:dmo:060:07;
@@ -33,9 +33,9 @@ The last owner cannot be removed or demoted. A member finds the memory in
 memory list.
 
 ` + accessHelp,
-		Example: `  hadron memory member add hrn:mem:acme.com:team --user jane@acme.com --role writer
-  hadron memory member list hrn:mem:acme.com:team
-  hadron memory member rm hrn:mem:acme.com:team --user jane@acme.com --yes`,
+		Example: `  amalit memory member add hrn:mem:acme.com:team --user jane@acme.com --role writer
+  amalit memory member list hrn:mem:acme.com:team
+  amalit memory member rm hrn:mem:acme.com:team --user jane@acme.com --yes`,
 	}
 	cmd.AddCommand(newCmdMemberLs(f))
 	cmd.AddCommand(newCmdMemberAdd(f))
@@ -52,8 +52,8 @@ func newCmdMemberLs(f *cmdutil.Factory) *cobra.Command {
 		Long: `List the people with access to a group memory: their user id, name,
 email and role. People with access through a share or an organization
 subscription are not listed (memory share list, memory subscription list).`,
-		Example: `  hadron memory member list hrn:mem:acme.com:team
-  hadron memory member list hrn:mem:acme.com:team --json`,
+		Example: `  amalit memory member list hrn:mem:acme.com:team
+  amalit memory member list hrn:mem:acme.com:team --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -161,8 +161,8 @@ allows (see memory member).
 ` + memberWriteRule + `
 
 --user takes a user id, email, handle or hrn:user:<handle> URN.`,
-		Example: `  hadron memory member add hrn:mem:acme.com:team --user jane@acme.com --role writer
-  hadron memory member add hrn:mem:acme.com:team --user jane --role reader`,
+		Example: `  amalit memory member add hrn:mem:acme.com:team --user jane@acme.com --role writer
+  amalit memory member add hrn:mem:acme.com:team --user jane --role reader`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseMemberRole(role)
@@ -201,7 +201,7 @@ func newCmdMemberSetRole(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-role <memoryRef> --user <user> --role <owner|writer|reader>",
 		Short:   "Change a member's role",
 		Long:    "Change the role of a group memory's member.\n\n" + memberWriteRule,
-		Example: `  hadron memory member set-role hrn:mem:acme.com:team --user jane --role reader`,
+		Example: `  amalit memory member set-role hrn:mem:acme.com:team --user jane --role reader`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseMemberRole(role)
@@ -242,7 +242,7 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"remove"},
 		Short:   "Remove a member from a memory",
 		Long:    "Remove a member from a group memory.\n\n" + memberWriteRule,
-		Example: `  hadron memory member rm hrn:mem:acme.com:team --user jane --yes`,
+		Example: `  amalit memory member rm hrn:mem:acme.com:team --user jane --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

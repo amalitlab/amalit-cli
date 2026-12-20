@@ -1,4 +1,4 @@
-// Package serverinfo implements `hadron server-info`.
+// Package serverinfo implements `amalit server-info`.
 package serverinfo
 
 import (
@@ -9,12 +9,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // serverInfoDTO is the stable --json shape for `server-info`.
@@ -71,10 +71,10 @@ func NewCmdServerInfo(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Show the hadron-server this CLI is talking to",
 		Long: `Check that this CLI reaches a Hadron server, and which one. It works signed
 out, so a failure here means the server or the network, not your sign-in. To
-check you are signed in, use 'hadron auth status'.
+check you are signed in, use 'amalit auth status'.
 
-The server is chosen by --server, then the HADRON_SERVER environment variable,
-then 'hadron config get server', then the hosted default
+The server is chosen by --server, then the AMALIT_SERVER environment variable,
+then 'amalit config get server', then the hosted default
 (https://srv.hadronmemory.com).
 
 Output, one line per field:
@@ -99,11 +99,11 @@ so the links it hands out (for sign-in and webhooks) point to the wrong place.
 Tell whoever runs that server.
 
 If you are signed in but your stored credential cannot be read, this fails
-instead of quietly checking signed out. 'hadron version' shows this CLI's own
+instead of quietly checking signed out. 'amalit version' shows this CLI's own
 version, with no network.`,
-		Example: `  hadron server-info
-  hadron server-info --json      # {url, version, baseUrl, authenticated}
-  hadron server-info --server https://hadron.internal.example --json`,
+		Example: `  amalit server-info
+  amalit server-info --json      # {url, version, baseUrl, authenticated}
+  amalit server-info --server https://hadron.internal.example --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, authenticated, err := f.PublicGraphQLClient()

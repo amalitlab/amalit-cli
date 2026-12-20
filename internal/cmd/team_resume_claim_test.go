@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#842 over hadron-server#1956 (cor:agt:020:03): a post or a work
@@ -51,7 +51,7 @@ func TestTeamChatPostUnboundRefusesInsteadOfPostingAsTheHuman(t *testing.T) {
 		{"no binding, --app", func(t *testing.T) { teamGitDir(t) }, []string{"--app", "acme.com:eng-team"}},
 		{"no binding, ambient App", func(t *testing.T) { teamGitDir(t); configuredApp(t, "acme.com:eng-team") }, nil},
 		{"outside any worktree, --app", func(t *testing.T) {
-			t.Setenv("HADRON_TEAM_GIT_DIR", "")
+			t.Setenv("AMALIT_TEAM_GIT_DIR", "")
 			t.Chdir(t.TempDir())
 		}, []string{"--app", "acme.com:eng-team"}},
 	}
@@ -106,7 +106,7 @@ func TestTeamSessionStartWithNoWorkerRedeems(t *testing.T) {
 	for _, outcome := range []string{"RESUMED", "STARTED"} {
 		t.Run(outcome, func(t *testing.T) {
 			dir := teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			gql, captured := captureGraphQL(t, resumeStubs(outcome))
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
@@ -164,7 +164,7 @@ func TestTeamSessionStartWithNoWorkerRedeems(t *testing.T) {
 // An ordinary bind keeps its shape, with resumeOutcome null.
 func TestTeamSessionStartAsReportsNoResumeOutcome(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, _ := captureGraphQL(t, startWithAffinityStubs(irisWorkerJSON, nil))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -187,7 +187,7 @@ func TestTeamSessionStartResumeChooseListsAndBindsNothing(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			dir := teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			gql, _ := captureGraphQL(t, resumeStubs("CHOOSE"))
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
@@ -234,7 +234,7 @@ func TestTeamSessionStartResumeChooseListsAndBindsNothing(t *testing.T) {
 // --session picks a listed candidate.
 func TestTeamSessionStartResumePicksASession(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, captured := captureGraphQL(t, resumeStubs("RESUMED"))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
@@ -260,7 +260,7 @@ func TestTeamSessionStartResumeServerRefusals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.code, func(t *testing.T) {
 			dir := teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			gql, captured := captureGraphQL(t, map[string]string{
 				"ResumeTeamSession": `{"errors":[{"message":"refused","extensions":{"code":"` + c.code + `"}}],"data":null}`,
 			})
@@ -301,7 +301,7 @@ func TestTeamSessionStartResumeFlagRefusals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", "")
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
 			gql, captured := captureGraphQL(t, resumeStubs("RESUMED"))
 			f, _ := testFactory(t)
 			root := NewRootCmd(f)
@@ -324,7 +324,7 @@ func TestTeamSessionStartResumeFlagRefusals(t *testing.T) {
 // redeeming spends a claim, and the binding here already answers.
 func TestTeamSessionStartResumeRefusesOverALiveBinding(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(bindingFixture), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +374,7 @@ func TestTeamSessionStartResumeOutsideAWorktreeRefusesFirst(t *testing.T) {
 // claim recovered. A failed worker read reports and leaves the session open.
 func TestTeamSessionStartResumeNeverEndsTheSessionOnFailure(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	stubs := resumeStubs("RESUMED")
 	stubs["GetWorker"] = `{"errors":[{"message":"boom"}],"data":null}`
 	stubs["EndTeamSession"] = `{"data":{"endSession":` + startedSessionJSON + `}}`
@@ -541,15 +541,15 @@ func TestTeamSessionResumeClaimUnboundRefuses(t *testing.T) {
 // `session log` carries the resumed session's tool, never an empty one.
 func TestTeamSessionStartResumeCachesTheSessionsProvenance(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
-	resumed := strings.Replace(startedSessionJSON, `"repo":null`, `"repo":"hadron-memory/hadron-cli"`, 1)
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
+	resumed := strings.Replace(startedSessionJSON, `"repo":null`, `"repo":"amalitlab/hadron-cli"`, 1)
 	resumed = strings.Replace(resumed, `"llmModel":null`, `"llmModel":"claude-opus-5-5"`, 1)
 	stubs := map[string]string{
 		"GetWorker":         `{"data":{"worker":` + irisWorkerJSON + `}}`,
 		"ResumeTeamSession": `{"data":{"resumeSession":{"outcome":"RESUMED","session":` + resumed + `,"candidates":[]}}}`,
 		"UpdateTeamSession": `{"data":{"updateSession":` + resumed + `}}`,
 		"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"claude-code","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"claude-code","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	}
 	gql, captured := captureGraphQL(t, stubs)
@@ -567,7 +567,7 @@ func TestTeamSessionStartResumeCachesTheSessionsProvenance(t *testing.T) {
 	}
 	var b map[string]any
 	_ = json.Unmarshal(data, &b)
-	if b["tool"] != "claude-code" || b["model"] != "claude-opus-5-5" || b["repo"] != "hadron-memory/hadron-cli" {
+	if b["tool"] != "claude-code" || b["model"] != "claude-opus-5-5" || b["repo"] != "amalitlab/hadron-cli" {
 		t.Errorf("the cache must carry the resumed session's provenance: %s", data)
 	}
 
@@ -589,7 +589,7 @@ func TestTeamSessionStartResumeCachesTheSessionsProvenance(t *testing.T) {
 // so the cache follows the session and stderr says the flag was not applied.
 func TestTeamSessionStartResumedKeepsTheSessionsToolOverAFlag(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, _ := captureGraphQL(t, resumeStubs("RESUMED")) // the session records tool claude-code
 	f, _ := testFactory(t)
 	errOut := f.IOStreams.ErrOut.(*strings.Builder)
@@ -613,7 +613,7 @@ func TestTeamSessionStartResumedKeepsTheSessionsToolOverAFlag(t *testing.T) {
 // and an older session may have recorded none).
 func TestTeamSessionStartResumeFlagFillsAMissingField(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	noTool := strings.Replace(startedSessionJSON, `"tool":"claude-code"`, `"tool":null`, 1)
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetWorker":         `{"data":{"worker":` + irisWorkerJSON + `}}`,

@@ -1,10 +1,10 @@
-// Package conversation implements `hadron conversation ...`: a read-only
+// Package conversation implements `amalit conversation ...`: a read-only
 // surface over the App conversation runtime (cli#3326, a slice of #64). It
 // lists the caller's conversations with an agent and reads one conversation's
 // history. It never starts, sends to, edits or deletes a conversation and makes
 // no LLM call; every operation behind it is a query.
 //
-// It is deliberately not under `hadron chat`, which is the node-addressed team
+// It is deliberately not under `amalit chat`, which is the node-addressed team
 // chat (Channels), a different surface.
 package conversation
 
@@ -17,11 +17,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // maxPage is the CLI's cap on --limit; the server serves 200 at most.
@@ -38,8 +38,8 @@ history". Both only read: nothing here starts, sends to, renames or deletes a
 conversation, and no model is called.
 
 WHICH CHAT SURFACE? These are App conversations, not the team chat. To read or
-post in your team's chat use "hadron team chat read --mentions-me" and "hadron
-team chat post"; "hadron chat" is the older node-addressed surface over the
+post in your team's chat use "amalit team chat read --mentions-me" and "amalit
+team chat post"; "amalit chat" is the older node-addressed surface over the
 same team Channels. A conversation here is addressed by an Agent (to list) or
 a conversation id (to read), never by a Channel or a node URN.
 
@@ -103,9 +103,9 @@ a conversation updated between calls can move.
 
 An unknown Agent, or one with nothing readable by you, returns an empty page;
 the server's refusals (not signed in, not allowed) are shown as it sent them.
-Messages are not listed; read them with "hadron conversation history <id>".
+Messages are not listed; read them with "amalit conversation history <id>".
 --json returns {items, total, hasMore, nextOffset}.`,
-		Example: "  hadron conversation list hrn:agent:acme.com:support\n  hadron conversation list 01a1de5478427698b7f177702d1751c0 --limit 50 --offset 50 --json",
+		Example: "  amalit conversation list hrn:agent:acme.com:support\n  amalit conversation list 01a1de5478427698b7f177702d1751c0 --limit 50 --offset 50 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agent, err := cmdutil.InstallRef(args[0], "agent")
@@ -222,7 +222,7 @@ said it is not worked out here. Who may read a conversation is decided by the
 memory it lives in; a refusal is the server's, shown as it came. An empty
 window is a success. Read-only. --json returns
 {chatId, messages, limit, beforeSeq, nextBeforeSeq}.`,
-		Example: "  hadron conversation history 01a1de5478427698b7f177702d1751c1\n  hadron conversation history 01HZ0000000000000000000CHT --limit 50 --before-seq 120 --json",
+		Example: "  amalit conversation history 01a1de5478427698b7f177702d1751c1\n  amalit conversation history 01HZ0000000000000000000CHT --limit 50 --before-seq 120 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])

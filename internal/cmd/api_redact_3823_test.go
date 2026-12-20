@@ -4,10 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
-// cli#3823 (SEC F1 at a3a5083f, Peter's ruling 7698525793): `hadron api` ran
+// cli#3823 (SEC F1 at a3a5083f, Peter's ruling 7698525793): `amalit api` ran
 // RequireSecureURL, whose parse error printed the start of a mistyped password
 // ("invalid port", "invalid URL escape"). Fixed text only, prefix kept.
 func TestAPIUnparseableServerPrintsNoPasswordFragment3823(t *testing.T) {

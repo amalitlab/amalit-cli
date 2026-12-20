@@ -1,11 +1,11 @@
-// Package ticket implements `hadron ticket ...` — the action-ticket ledger
+// Package ticket implements `amalit ticket ...` — the action-ticket ledger
 // (spec-040, cor:acl:050:04 tier 2). Tickets are consumable grants (v1:
 // comm.outbound) an org ADMIN mints into the ledger; a headless run consumes one
 // per gated action. This group mints tickets and reads the ledger.
 package ticket
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // supportedMintActions is what `ticket mint` can grant. The server itself

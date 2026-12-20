@@ -7,9 +7,9 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // hadron-cli#914 (Holger R1/R2, decisions:2026-10-17-holger-rulings-to-vera;
@@ -102,11 +102,11 @@ func (c *endedBindingCheck) run(ctx context.Context, b *binding) {
 	// superseded: another session of this worker replaced it, and if that one
 	// is live a plain start refuses WORKER_TAKEN (Xavier's gate, UX seat), so
 	// the advice names where to look instead of promising the rebind works.
-	advice := fmt.Sprintf("To work as this worker again, rebind this worktree: hadron team session start --as %s "+
+	advice := fmt.Sprintf("To work as this worker again, rebind this worktree: amalit team session start --as %s "+
 		"(a plain start replaces an ended binding; no --force needed)", rebind)
 	if reason == "superseded" {
-		advice = fmt.Sprintf("Another session of this worker replaced it; hadron team session list --as %s --active shows it. "+
-			"If that session is yours and no longer in use, hadron team session start --as %s rebinds this worktree; "+
+		advice = fmt.Sprintf("Another session of this worker replaced it; amalit team session list --as %s --active shows it. "+
+			"If that session is yours and no longer in use, amalit team session start --as %s rebinds this worktree; "+
 			"if it is live, start refuses and says who is driving it", rebind, rebind)
 	}
 	fmt.Fprintf(errOut,

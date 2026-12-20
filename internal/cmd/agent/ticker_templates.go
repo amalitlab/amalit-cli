@@ -7,12 +7,12 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/ticker"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/ticker"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -62,7 +62,7 @@ List is a read and sends no session.
 Templates are snapshots at cast: edits and deletion affect future casts only.
 Existing workers and their tickers are untouched. To add the template tickers
 a worker lacks, an App manager separately runs
-"hadron ticker apply-templates --worker <worker-ref>"; it changes no existing ticker.
+"amalit ticker apply-templates --worker <worker-ref>"; it changes no existing ticker.
 
 The displayed cadence is the template's requested cadence in seconds; casting
 raises it to the App's floor. The client never clamps it. Update and delete
@@ -178,9 +178,9 @@ func newTemplateList(f *cmdutil.Factory) *cobra.Command {
 By default, prints a table with id, revision and requested cadence; --json prints
 an array ([] when empty) with full quiet hours and all template fields.
 Use the same Agent reference as "agent get". Requires read access to the Agent.
-See "hadron agent ticker-templates --help" for shared rules and permissions.`,
+See "amalit agent ticker-templates --help" for shared rules and permissions.`,
 		Example: `  # Set AGENT_REF to the Agent reference you use with agent get.
-  hadron agent ticker-templates list "$AGENT_REF" --json`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+  amalit agent ticker-templates list "$AGENT_REF" --json`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -267,9 +267,9 @@ server decides).
 Returns the template, including id, tickCode and revision (one object with --json).
 Quiet hours use an IANA timezone and windows with ISO days (1 Monday to 7 Sunday),
 from/to in HH:MM. The server validates the schedule.
-See "hadron agent ticker-templates --help" for shared rules and permissions.`,
+See "amalit agent ticker-templates --help" for shared rules and permissions.`,
 		Example: `  # Set AGENT_REF to the Agent reference you use with agent get.
-  hadron agent ticker-templates create "$AGENT_REF" --name heartbeat --cadence-seconds 3600 --reasons every-tick --quiet-hours '{"timezone":"UTC","windows":[{"days":[1,2,3,4,5],"from":"22:00","to":"07:00"}]}' --json`, Args: cobra.ExactArgs(1)}
+  amalit agent ticker-templates create "$AGENT_REF" --name heartbeat --cadence-seconds 3600 --reasons every-tick --quiet-hours '{"timezone":"UTC","windows":[{"days":[1,2,3,4,5],"from":"22:00","to":"07:00"}]}' --json`, Args: cobra.ExactArgs(1)}
 	keep := ""
 	if update {
 		cmd.Use = "update <template-id>"
@@ -283,9 +283,9 @@ removes them all, and an empty --alarm-reasons value is refused.
 A stale revision exits 5 without fetching or retrying. Returns the template
 (one object with --json). Edits reach future casts only; existing workers and
 tickers stay untouched. Cadence is requested; casting applies the App floor.
-See "hadron agent ticker-templates --help" for shared rules and permissions.`
+See "amalit agent ticker-templates --help" for shared rules and permissions.`
 		cmd.Example = `  # Set TEMPLATE_ID and REVISION from agent ticker-templates list.
-  hadron agent ticker-templates update "$TEMPLATE_ID" --expected-revision "$REVISION" --cadence-seconds 7200 --clear-quiet-hours --json`
+  amalit agent ticker-templates update "$TEMPLATE_ID" --expected-revision "$REVISION" --cadence-seconds 7200 --clear-quiet-hours --json`
 		keep = "; omitted preserves the current value"
 	}
 	required := " (required)"
@@ -365,9 +365,9 @@ subscriptions stay untouched. This command group has no restore command.
 Supply the id and revision read from list; a stale revision exits 5 without retry.
 Requires managing the Agent. Prompts on a TTY; non-interactive callers need --yes.
 Prints confirmation, or {id,deleted:true} with --json.
-See "hadron agent ticker-templates --help" for shared rules and permissions.`,
+See "amalit agent ticker-templates --help" for shared rules and permissions.`,
 		Example: `  # Set TEMPLATE_ID and REVISION from agent ticker-templates list.
-  hadron agent ticker-templates delete "$TEMPLATE_ID" --expected-revision "$REVISION" --yes --json`, Args: cobra.ExactArgs(1)}
+  amalit agent ticker-templates delete "$TEMPLATE_ID" --expected-revision "$REVISION" --yes --json`, Args: cobra.ExactArgs(1)}
 	cmd.Flags().IntVar(&revision, "expected-revision", 0, "Revision read from the template (required)")
 	_ = cmd.MarkFlagRequired("expected-revision")
 	cmd.Flags().BoolVar(&yes, "yes", false, "Confirm template deletion without prompting")

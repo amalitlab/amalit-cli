@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostkey"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostkey"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 func storeKeys3781(t *testing.T, keys ...string) {
@@ -33,10 +33,10 @@ func storeKeys3781(t *testing.T, keys ...string) {
 }
 
 func TestHealthStatusChildWithAStoredKey3781(t *testing.T) {
-	t.Setenv("HADRON_TEST_HEALTH_CHILD", "1")
-	t.Setenv("HADRON_TOKEN", "AMBIENT_DECOY")
-	t.Setenv("HADRON_HOST_KEY", "")
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_TEST_HEALTH_CHILD", "1")
+	t.Setenv("AMALIT_TOKEN", "AMBIENT_DECOY")
+	t.Setenv("AMALIT_HOST_KEY", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	t.Setenv("CONTAINS_KEY", "prefix-SYNTHETIC_ENTRY_KEY_1181-suffix")
 	t.Setenv("PATH", "SYNTHETIC_PATH_1181")
 	storeKeys3781(t, "SYNTHETIC_OTHER_3781", "SYNTHETIC_ENTRY_KEY_1181")
@@ -61,7 +61,7 @@ func TestHealthDupesOrcaChildWithAStoredKey3781(t *testing.T) {
 	cfg := &hostpoller.Config{}
 	cfg.Delivery.OrcaBin = orca
 	// The sweep's keys, with the store gone unreadable since it resolved them.
-	if err := os.Chmod(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron", "host-credentials.json"), 0o000); err != nil {
+	if err := os.Chmod(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit", "host-credentials.json"), 0o000); err != nil {
 		t.Fatal(err)
 	}
 	sweepOrcaClient(context.Background(), cfg, []string{"SYNTHETIC_STORED_3781"})

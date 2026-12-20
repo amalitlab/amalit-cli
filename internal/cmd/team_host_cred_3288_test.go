@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // F3: `replaced` means this machine held an entry for the host whose key the new one replaced. With nothing held,

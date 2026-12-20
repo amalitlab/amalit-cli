@@ -10,11 +10,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // markReadDTO is the stable --json shape of `team chat mark-read`.
@@ -39,7 +39,7 @@ func newCmdTeamChatMarkRead(f *cmdutil.Factory) *cobra.Command {
 		Long: `Move your worker's own read position in a chat forward to --through <seq>.
 Use it after a read that did not mark by itself, such as one with --mentions,
 --mentions-me or --thread, a --before read, or a window (see
-` + "`" + `hadron team chat read --help` + "`" + ` for which reads mark). An ordinary forward
+` + "`" + `amalit team chat read --help` + "`" + ` for which reads mark). An ordinary forward
 ` + "`" + `team chat read` + "`" + ` already marks what it returned.
 
 The position only moves forward: a lower seq changes nothing (the result shows
@@ -48,15 +48,15 @@ where it already is), and a seq beyond the chat's newest message is refused
 App's team chat.
 
 On the team chat, a successful mark also moves this worktree's rendering cache
-(the local record that only ` + "`" + `hadron team chat read` + "`" + ` consults) up to --through, never
+(the local record that only ` + "`" + `amalit team chat read` + "`" + ` consults) up to --through, never
 backwards; if the server refuses the mark, the cache stays as it was. A channel
 given with --channel leaves the cache alone, because it records the team chat
 only.
 
-Needs a worker session bound to this worktree (` + "`" + `hadron team session start` + "`" + `)
+Needs a worker session bound to this worktree (` + "`" + `amalit team session start` + "`" + `)
 on this server: the position belongs to the bound worker, and the server only
 accepts it from that worker's own live session.`,
-		Example: `  hadron team chat mark-read --through 1878`,
+		Example: `  amalit team chat mark-read --through 1878`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("through") {
@@ -82,7 +82,7 @@ accepts it from that worker's own live session.`,
 			}
 			if b == nil || b.SessionID == "" {
 				return exitcode.Newf(exitcode.Usage,
-					"mark-read advances the BOUND worker's cursor — bind one first with `hadron team session start --as <worker>`")
+					"mark-read advances the BOUND worker's cursor — bind one first with `amalit team session start --as <worker>`")
 			}
 			if b.Server == "" {
 				return exitcode.Newf(exitcode.Usage,
@@ -139,7 +139,7 @@ accepts it from that worker's own live session.`,
 			// dereference nil). Exit 1, the CLI's "the server returned no X".
 			if r == nil {
 				return exitcode.Newf(exitcode.Error,
-					"the server returned no read receipt, so the mark is unconfirmed — the rendering cache was not moved; check `hadron team chat read` or re-run mark-read")
+					"the server returned no read receipt, so the mark is unconfirmed — the rendering cache was not moved; check `amalit team chat read` or re-run mark-read")
 			}
 			// cli#1854: after the server accepted the mark, bring the rendering
 			// cache up to it, so a later `chat read --since <through>` still
@@ -189,7 +189,7 @@ func markDeliveredRead(ctx context.Context, f *cmdutil.Factory, client graphql.C
 	}
 	note := func(err error) {
 		fmt.Fprintf(f.IOStreams.ErrOut,
-			"note: this read was not recorded on the server (%v) — the server still counts these messages as unread; `hadron team chat mark-read --through %d` retries it\n",
+			"note: this read was not recorded on the server (%v) — the server still counts these messages as unread; `amalit team chat mark-read --through %d` retries it\n",
 			api.MapError(err), through)
 	}
 	resp, err := gen.TeamDefaultChannel(ctx, client, appRef)

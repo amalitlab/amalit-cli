@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#1648: `team session shed --note-file` appends the worker's own
@@ -38,7 +38,7 @@ func shedCreatedBody(t *testing.T, rig *shedRig) string {
 }
 
 func shedStampExists() bool {
-	_, err := os.Stat(filepath.Join(os.Getenv("HADRON_TEAM_GIT_DIR"), "hadron-team-shed.json"))
+	_, err := os.Stat(filepath.Join(os.Getenv("AMALIT_TEAM_GIT_DIR"), "hadron-team-shed.json"))
 	return err == nil
 }
 

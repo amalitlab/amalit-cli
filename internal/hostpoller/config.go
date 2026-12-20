@@ -327,7 +327,7 @@ const (
 	// HostKeyEnv is never read as a key source (a same-user agent could
 	// read it from the poller's environment); it is scrubbed from launched
 	// agents in case the operator's shell carries one.
-	HostKeyEnv = "HADRON_HOST_KEY"
+	HostKeyEnv = "AMALIT_HOST_KEY"
 )
 
 // The server's own token rules (hostOperations/types.ts), applied here too
@@ -663,7 +663,7 @@ func (w WorkerConfig) stopWait() time.Duration {
 
 // ReadHostKey returns the host:operate key from key_file; a config with none
 // is resolved against the host credential store instead (internal/hostkey).
-// Never from HADRON_TOKEN or the token store (the holder's own credential,
+// Never from AMALIT_TOKEN or the token store (the holder's own credential,
 // which the launched agents bind on), and never from an environment variable.
 //
 // The file must not be readable by group or others. That is the part of

@@ -6,10 +6,10 @@ import (
 	"math"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/pflag"
 )
 
@@ -23,11 +23,11 @@ task. The reason is shown to every reader of the node, and is stored as plain
 text even in an encrypted memory, so keep secrets out of it.
 
 With none of the three flags, the task set for this worktree with
-` + "`hadron task use`" + ` is sent, if there is one. Any of the flags replaces it.
+` + "`amalit task use`" + ` is sent, if there is one. Any of the flags replaces it.
 
 On a node whose rule names an author task, ` + "`none`" + ` counts as no claim: the write
 is refused AUTHORING_ATTESTATION_MISSING. A worker session may name only a task
-on its Agent's list (` + "`hadron agent tasks list <agent>`" + `).`
+on its Agent's list (` + "`amalit agent tasks list <agent>`" + `).`
 
 // AddClaimFlags adds the flags ClaimFromFlags reads.
 func AddClaimFlags(flags *pflag.FlagSet) {
@@ -71,7 +71,7 @@ func ClaimFromFlags(flags *pflag.FlagSet) (*gqltypes.AuthoredWithInput, error) {
 }
 
 // Claim is the claim a command's node writes send: the flags' when any of them is
-// given, else the one `hadron task use` recorded for this worktree, which
+// given, else the one `amalit task use` recorded for this worktree, which
 // fromTaskUse reports. The two are never combined.
 func (f *Factory) Claim(ctx context.Context, flags *pflag.FlagSet) (claim *gqltypes.AuthoredWithInput, fromTaskUse bool, err error) {
 	return ClaimOr(ctx, flags, f.TaskUseClaim)
@@ -97,7 +97,7 @@ func WithAuthoredWith(ctx context.Context, claim *gqltypes.AuthoredWithInput) co
 	return context.WithValue(ctx, authoredWithKey{}, claim)
 }
 
-// AuthoredWith returns the claim the caller stated, by flag or `hadron task use`;
+// AuthoredWith returns the claim the caller stated, by flag or `amalit task use`;
 // it is never inferred from a role or content.
 func AuthoredWith(ctx context.Context) *gqltypes.AuthoredWithInput {
 	claim, _ := ctx.Value(authoredWithKey{}).(*gqltypes.AuthoredWithInput)

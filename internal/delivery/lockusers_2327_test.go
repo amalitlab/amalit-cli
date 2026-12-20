@@ -111,7 +111,7 @@ func TestLockUsersHintCoversEveryCallSite2327(t *testing.T) {
 		kinds[k] = true
 	}
 	for k := range kinds {
-		if !strings.Contains(LockUsersHint, map[string]string{"session": "session", "chat": "chat", "poller": "poller", "task use": "hadron task use"}[k]) {
+		if !strings.Contains(LockUsersHint, map[string]string{"session": "session", "chat": "chat", "poller": "poller", "task use": "amalit task use"}[k]) {
 			t.Errorf("LockUsersHint does not name the %s lock users: %q", k, LockUsersHint)
 		}
 	}

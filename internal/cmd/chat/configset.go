@@ -12,10 +12,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // configSetDTO is the --json shape of `chat config set` (#477). Only the keys
@@ -55,8 +55,8 @@ a value is blank. There is no flag that sets handle, identity or role: they do
 not decide who posts, and this command cannot set them. It never posts and
 never talks to the server. Nothing is written at bind time or by any other
 command.`,
-		Example: `  hadron chat config set --node hrn:node:acme.com:tc:chats:api:messages
-  hadron chat config set -m hrn:mem:acme.com:tc --messages-loc chats:api:messages --json`,
+		Example: `  amalit chat config set --node hrn:node:acme.com:tc:chats:api:messages
+  amalit chat config set -m hrn:mem:acme.com:tc --messages-loc chats:api:messages --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			sets, err := configSetUpdates(cmd, node, memory, messagesLoc)

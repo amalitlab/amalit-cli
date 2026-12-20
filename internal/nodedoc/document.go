@@ -1,6 +1,6 @@
 // Package nodedoc is the codec for a single node's portable file form — the
-// frontmatter-markdown (and canonical JSON) representation that `hadron memory
-// export`, `hadron node export`, and `hadron node import` all share.
+// frontmatter-markdown (and canonical JSON) representation that `amalit memory
+// export`, `amalit node export`, and `amalit node import` all share.
 //
 // It is deliberately decoupled from genqlient's generated types: the command
 // layer maps a gen node to a [Document] (see api.DocumentFromBatchNode) and the

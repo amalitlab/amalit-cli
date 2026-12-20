@@ -19,7 +19,7 @@ import (
 
 // Prefix opens every rendered batch (D8). It is how a deliverer recognizes
 // its own leftover in a composer: anything else there is someone's draft.
-const Prefix = "[hadron chat"
+const Prefix = "[amalit chat"
 
 // MaxTextRunes bounds a batch's text by S1's own rule (renderBatch.ts at
 // server main ad7f1c2, 2026-10-19): at most 10 messages within a 6,000-character body

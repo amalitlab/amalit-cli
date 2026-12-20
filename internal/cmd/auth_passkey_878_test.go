@@ -1,6 +1,6 @@
 package cmd
 
-// cli#878 part 1 — `hadron auth passkey list` against Query.myPasskeys
+// cli#878 part 1 — `amalit auth passkey list` against Query.myPasskeys
 // (hadron-server#1631 PR3). The gate is the point: a server without the
 // `passkey-registration` capability (switch off, older server, failed
 // discovery) answers exit 2 with ZERO GraphQL requests, credential or not.
@@ -23,7 +23,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/auth"
 )
 
 // passkeyServer serves /capabilities with capsStatus/capsBody and answers
@@ -112,7 +112,7 @@ func TestPasskeyListOffMakesNoGraphQLRequest(t *testing.T) {
 		{"all off", 200, `{"capabilities":[]}`, nil},
 		{"older server 404", 404, `not found`, nil},
 		{"unparsable discovery", 200, `{`, nil},
-		{"off and no credential", 200, `{"capabilities":[]}`, map[string]string{"HADRON_TOKEN": ""}},
+		{"off and no credential", 200, `{"capabilities":[]}`, map[string]string{"AMALIT_TOKEN": ""}},
 	}
 	for _, tc := range cases {
 		for _, js := range []bool{false, true} {
@@ -473,7 +473,7 @@ func TestPasskeyListRefusals(t *testing.T) {
 // answers 3 with no GraphQL request.
 func TestPasskeyListOnWithoutCredential(t *testing.T) {
 	srv, posts, _ := passkeyServer(t, 200, passkeysOn, 200, passkeyListJSON)
-	_, _, code := runPasskeyList(t, srv.URL, false, map[string]string{"HADRON_TOKEN": ""})
+	_, _, code := runPasskeyList(t, srv.URL, false, map[string]string{"AMALIT_TOKEN": ""})
 	if code != 3 || posts.Load() != 0 {
 		t.Fatalf("exit %d posts %d, want 3 and 0", code, posts.Load())
 	}
@@ -494,7 +494,7 @@ func TestPasskeyHelpIsTruthfulAboutRemoval(t *testing.T) {
 	}
 	// cli#878 revoke-page cut: the revoke paragraph names the command that
 	// prints the page's address, still without naming a URL itself.
-	if !strings.Contains(strings.Join(strings.Fields(help), " "), "hadron auth passkey revoke-page prints its address") {
+	if !strings.Contains(strings.Join(strings.Fields(help), " "), "amalit auth passkey revoke-page prints its address") {
 		t.Fatalf("list help does not name revoke-page:\n%s", help)
 	}
 	// cli#1950 items 1-2: STATE leads with its meaning, and the cooling-off

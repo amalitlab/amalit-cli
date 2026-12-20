@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // worker.end on a host that runs from the platform (hadron-cli#3948, C4 of hadron-server#5209).
@@ -33,7 +33,7 @@ import (
 
 // builtinEndPrompt is what a worker.end types on a platform host: one line of plain text, the handoff first
 // and then the end of the worker's own session (cor:agt:020:10).
-const builtinEndPrompt = "[hadron host] The platform is ending this worker session. First write your handoff to a file: what you were doing, what is unfinished, and where it lives. Then end your own worker session with `hadron team session end --handoff-file <that file>`. Do both now, in that order, and nothing else."
+const builtinEndPrompt = "[amalit host] The platform is ending this worker session. First write your handoff to a file: what you were doing, what is unfinished, and where it lives. Then end your own worker session with `amalit team session end --handoff-file <that file>`. Do both now, in that order, and nothing else."
 
 // EndTerminals is the Orca terminal client the built-in end prompt types through; *orcaterm.Client is one.
 type EndTerminals interface {

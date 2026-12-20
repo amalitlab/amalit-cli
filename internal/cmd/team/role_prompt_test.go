@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // #468: the retirement prompt is the ONE moment a user reads carefully before
@@ -13,7 +13,7 @@ import (
 // they already typed.
 //
 // The prompt used to have two shapes — a supersede naming the successor, and a
-// bare retirement listing the register it was about to discard. hadron#1050
+// bare retirement listing the register it was about to discard. amalit#1050
 // removed the register, so there is one shape and nothing to enumerate.
 //
 // Unit-tested here rather than through the command: IOStreams.inIsTerminal has

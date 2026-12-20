@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // assetLinkDTO is the stable --json shape for the reference node created by
@@ -39,7 +39,7 @@ not of an existing note to attach to. The loc places it in the tree:
 exists there, the command is refused (exit 5); pick a free loc.
 
 The new node has type "reference" and keeps the asset's id, URN, filename, type
-and size in its data (hadron node get shows them). Files that agents store
+and size in its data (amalit node get shows them). Files that agents store
 through Hadron's MCP tools (hadron_store_file) get the same kind of node.
 
 The node can be in a different memory from the asset: you need read access to
@@ -47,9 +47,9 @@ the asset's memory and write access to the node's.
 
 Deleting the asset later leaves the node in place, with the file's details, but
 the file can no longer be downloaded. Restore the asset within 24 hours (asset
-restore), or remove the node with hadron node rm.`,
-		Example: `  hadron asset link 01a189a840f4717c98af75cf4d7aed09 --node hrn:node:acme.com:kb:designs:report-v1
-  hadron asset link hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --node hrn:node:acme.com:kb:designs:report-v1 --name "Q3 report"`,
+restore), or remove the node with amalit node rm.`,
+		Example: `  amalit asset link 01a189a840f4717c98af75cf4d7aed09 --node hrn:node:acme.com:kb:designs:report-v1
+  amalit asset link hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --node hrn:node:acme.com:kb:designs:report-v1 --name "Q3 report"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := parseAssetRef(args[0])

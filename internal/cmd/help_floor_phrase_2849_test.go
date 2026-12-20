@@ -28,7 +28,7 @@ func namesFloorDate2849(text, date string) bool {
 }
 
 func TestFloorPhraseAssertionsAreNotFooledByAnExampleDate2849(t *testing.T) {
-	const help = "Example: hadron x --since 2026-11-04T00:00:00Z\nNeeds server 2026-11-16 or\nlater."
+	const help = "Example: amalit x --since 2026-11-04T00:00:00Z\nNeeds server 2026-11-16 or\nlater."
 	// The bare date is on the page, but only as an example's date: it is not the floor.
 	if !strings.Contains(help, "2026-11-04") {
 		t.Fatal("fixture: the page must carry the example date")

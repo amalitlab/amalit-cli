@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // `chat config show` and `chat doctor` are the READ-ONLY half of #477: a
@@ -109,7 +109,7 @@ func newCmdConfig(f *cmdutil.Factory) *cobra.Command {
 		Long: `Inspect which chat "chat read" and "chat post" would use from here. This
 group inspects ("show") and writes only the chat coordinates ("set"). The coordinates are the
 address of the chat room (a node URN, or a memory plus a message location); set
-them with --node, the HADRON_CHAT_NODE env var, or "chat": {"node": …} in
+them with --node, the AMALIT_CHAT_NODE env var, or "chat": {"node": …} in
 .hadron/config.json. See "chat config show".`,
 	}
 	cmd.AddCommand(newCmdConfigShow(f))
@@ -137,15 +137,15 @@ here, offline: which .hadron/config.json was found (nearest ancestor), every
 supplied coordinate with its source (flag, env, config) and whether it won, and
 the legacy handle/identity/role values, which have NO effect on a post.
 
-Precedence is the commands' own: a flag, then HADRON_CHAT_*, then the config
-file; and the node form (--node / HADRON_CHAT_NODE / chat.node, from any
+Precedence is the commands' own: a flag, then AMALIT_CHAT_*, then the config
+file; and the node form (--node / AMALIT_CHAT_NODE / chat.node, from any
 source) beats the two-field form (-m + --messages-loc).
 
 Reports, never fails, on an absent, malformed or unresolvable config (exit 0):
 use ` + "`chat doctor`" + ` for a pass/fail check. Only the known chat keys are
 printed — never appKey or any other key in the file. Nothing is written.`,
-		Example: `  hadron chat config show
-  hadron chat config show --json`,
+		Example: `  amalit chat config show
+  amalit chat config show --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dto, _, _ := buildShow(node, memory, messagesLoc)
@@ -190,7 +190,7 @@ func buildShow(node, memory, messagesLoc string) (configShowDTO, Coords, error) 
 	// No flags here: show and doctor take no --handle/--identity/--role, so
 	// these are only what a bare post would pick up and ignore.
 	for _, d := range []deprecatedInputDTO{
-		{Key: "handle", Source: "env", Name: "HADRON_CHAT_HANDLE", Value: os.Getenv("HADRON_CHAT_HANDLE")},
+		{Key: "handle", Source: "env", Name: "AMALIT_CHAT_HANDLE", Value: os.Getenv("AMALIT_CHAT_HANDLE")},
 		{Key: "handle", Source: "config", Name: "handle", Value: pc.Handle},
 		{Key: "identity", Source: "config", Name: "chat.identity", Value: pc.Identity},
 		{Key: "role", Source: "config", Name: "chat.role", Value: pc.Role},
@@ -259,13 +259,13 @@ exits with its own code (e.g. 3, 8, 7) when it is the first failure.
 
 REPAIRING A FAILURE
   config file malformed/unreadable (exit 2)  fix or remove the file the report names
-  no coordinates resolved (exit 2)           pass --node, or set HADRON_CHAT_NODE / "chat": {"node"}
+  no coordinates resolved (exit 2)           pass --node, or set AMALIT_CHAT_NODE / "chat": {"node"}
   channel "unavailable" (exit 4)             check the node URN and your access to the Channel
-  not signed in (exit 3)                     "hadron auth login", or set HADRON_TOKEN
+  not signed in (exit 3)                     "amalit auth login", or set AMALIT_TOKEN
   refused, not permitted (exit 8)            you are signed in but may not read it: check
                                              --app, and your access to the Channel
-  no worker session                          "hadron team session whoami", then
-                                             "hadron team session start" (no --as)
+  no worker session                          "amalit team session whoami", then
+                                             "amalit team session start" (no --as)
   transport failure (exit 7)                 retry; check --server
 
 "unavailable" covers a missing or unreadable Channel without distinguishing
@@ -273,8 +273,8 @@ the two. A readable Channel can have an unavailable memory record; that alone
 is not a failed channel check. ` + "`lifecycle`" + ` is always "not-provided":
 a Channel carries no archived/live/superseded fact, and this command does not
 guess one from its last-message time.`,
-		Example: `  hadron chat doctor
-  hadron chat doctor --json`,
+		Example: `  amalit chat doctor
+  amalit chat doctor --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			show, c, resolveErr := buildShow(node, memory, messagesLoc)

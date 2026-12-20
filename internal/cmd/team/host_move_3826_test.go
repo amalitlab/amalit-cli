@@ -16,11 +16,11 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type moveJournal map[string]hostrelaunch.Record
@@ -178,8 +178,8 @@ func TestHostMoveFailedSourceRunKeepsTheMarkUntilRerun3826(t *testing.T) {
 	for _, say := range []string{
 		"run this again",
 		"marked leave-alone",
-		"`hadron team host unassign wkr1 --host m1 --app app1 --server " + srv.URL + "`",
-		"`hadron team worker leave-alone wkr1 --off --app app1 --server " + srv.URL + "`",
+		"`amalit team host unassign wkr1 --host m1 --app app1 --server " + srv.URL + "`",
+		"`amalit team worker leave-alone wkr1 --off --app app1 --server " + srv.URL + "`",
 	} {
 		if !strings.Contains(err.Error(), say) {
 			t.Errorf("the error does not say %q: %v", say, err)
