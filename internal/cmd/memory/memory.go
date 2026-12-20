@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -237,8 +237,8 @@ func validateMemoryRef(ref string) error {
 	}
 	// ParseUrn recognizes a type but accepts partial paths such as hrn:mem:foo;
 	// qualification is a separate check in urn-lib-go.
-	if parsed, err := urn.ParseUrn(candidate); err == nil && parsed.Type == "memory" {
-		if urn.AssertFullyQualifiedUrn(candidate, "memory") == nil {
+	if parsed, err := urnlib.ParseUrn(candidate); err == nil && parsed.Type == "memory" {
+		if urnlib.AssertFullyQualifiedUrn(candidate, "memory") == nil {
 			return nil
 		}
 	}

@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
@@ -50,7 +50,7 @@ func qualifyTaskRef(f *cmdutil.Factory, ref string) (string, error) {
 			return "", exitcode.Newf(exitcode.Usage,
 				"--app is an App id, and qualifying the bare task handle needs the App's URN (neither value is shown): pass --app hrn:app:<root>:<slug>, or name the task as hrn:agenttask:<root>:<slug>:<handle>")
 		}
-		qualified, err := urn.ComposeUrnV2("agenttask", root, slug, trimmed)
+		qualified, err := urnlib.ComposeUrnV2("agenttask", root, slug, trimmed)
 		if err != nil {
 			return "", exitcode.Newf(exitcode.Usage, "cannot qualify the task handle in --app (neither value is shown)")
 		}
@@ -107,7 +107,7 @@ func qualifyTaskRefFromBinding(ctx context.Context, f *cmdutil.Factory, ref stri
 	if !ok {
 		return qualified, nil
 	}
-	composed, cerr := urn.ComposeUrnV2("agenttask", root, slug, handle)
+	composed, cerr := urnlib.ComposeUrnV2("agenttask", root, slug, handle)
 	if cerr != nil {
 		return qualified, nil
 	}
@@ -120,11 +120,11 @@ func qualifyTaskRefFromBinding(ctx context.Context, f *cmdutil.Factory, ref stri
 // is false for anything else, which is then sent unchanged for the server to
 // answer.
 func taskRefParts(ref string) (root, slug, handle string, ok bool) {
-	body, found := strings.CutPrefix(urn.NormalizeScheme(ref), "hrn:agenttask:")
+	body, found := strings.CutPrefix(urnlib.NormalizeScheme(ref), "hrn:agenttask:")
 	if !found {
 		return "", "", "", false
 	}
-	body = strings.TrimPrefix(urn.NormalizeScheme(body), "hrn:app:")
+	body = strings.TrimPrefix(urnlib.NormalizeScheme(body), "hrn:app:")
 	parts := strings.SplitN(body, ":", 3)
 	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
 		return "", "", "", false
