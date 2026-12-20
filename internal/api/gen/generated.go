@@ -10053,7 +10053,7 @@ type AgentTaskFinishResponse struct {
 	// every finish. Both are judged after the assignee and status checks and before any write or event: the task
 	// stays started. With no set, any one word is accepted. The set is read only at finish.
 	// #5036: a task bound as a PR review seat (pr seat) with no verdict recorded at its assigned head is refused with
-	// SEAT_VERDICT_REQUIRED, whose message names hadron team pr verdict; record the verdict, then finish. Exempt: a
+	// SEAT_VERDICT_REQUIRED, whose message names amalit team pr verdict; record the verdict, then finish. Exempt: a
 	// seat never bound, a seat superseded by a later seat, and a task finished with outcome failed or cancelled (any
 	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
 	// checks and before any write or event: the task stays started. Rule: the team memory
@@ -10574,7 +10574,7 @@ type AgentTaskFinishWithFindingsResponse struct {
 	// every finish. Both are judged after the assignee and status checks and before any write or event: the task
 	// stays started. With no set, any one word is accepted. The set is read only at finish.
 	// #5036: a task bound as a PR review seat (pr seat) with no verdict recorded at its assigned head is refused with
-	// SEAT_VERDICT_REQUIRED, whose message names hadron team pr verdict; record the verdict, then finish. Exempt: a
+	// SEAT_VERDICT_REQUIRED, whose message names amalit team pr verdict; record the verdict, then finish. Exempt: a
 	// seat never bound, a seat superseded by a later seat, and a task finished with outcome failed or cancelled (any
 	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
 	// checks and before any write or event: the task stays started. Rule: the team memory
@@ -24884,7 +24884,59 @@ type AgentTeamEventFields struct {
 	TaskId *string `json:"taskId"`
 	// The task's stored handle (hrn:node:hadronmemory.com:specs:cor:agt:050:01, Proposed). Null when taskId is null or the task no longer exists; never invented.
 	TaskHandle *string `json:"taskHandle"`
-	// e.g. task.created, task.assigned, task.reassigned, task.started, task.progress, task.finished, task.cancelled, task.handed-back (#2651: its payload is the reason code only, never the reason text); the alarms stall.not-started, stall.no-progress, stall.owner-unreactive, assignment.unassignable, stall.finish-by (#2648), alarm.dark-worker (#2755: task-less, subjectWorker is the worker gone dark), alarm.lead-cadence (#2763, #4375: task-less, subjectWorker is the lead that stopped assigning: a worker that at least one worker reports to; events raised before #4375 carry the type alarm.coordinator-cadence, the same alarm under its old name); alarm.relaunch-stuck (#5704: task-less, subjectWorker is the worker its host has reported, for longer than the App stall schedule relaunchAlarmMinutes, that it cannot bring back; payload is repair and repairReason, the closed codes of the latest such report and shown only to a reader of the worker internals, and limitMinutes; it climbs the worker reporting line until acknowledged and ends with its episode: a relaunch, an agent seen again, activity of its session, or the worker retired, paused, stopped or without an open session); alarm.stale-sweep (#4233: task-less and workerless: a host of an App in sweep mode OBSERVE or APPLY whose last run the server recorded more than five minutes ago (the server's clock, not the host's; a switch-on of the mode restarts the clock); payload.hostId names the host, the alarm goes to the App's managers and ends when the host records its next run); alarm.host-delivery (#5735: task-less and workerless: a host that has had a due wake of a worker it lists waiting longer than the App's hostAlarmWindowSeconds and acknowledged no delivery in that time; payload is hostId, windowSeconds, windowMinutes and, for a reader of worker internals only, episodeStart, lastAcknowledgedAt, overdueWorkerCount and oldestWakeAgeSeconds; one per (App, host) episode, to the App's managers; while it is open the dark-worker alarms of a worker whose every host has one are held, with no wake) and host.delivery-recovered (an ordinary event, payload hostId: that host's next accepted acknowledgement, one per episode); alarm.saturation (#3819: task-less and workerless: a family/tier/role combination the platform could not give work to, hrn:node:hadronmemory.com:specs:cor:agt:060:14; #4777: its chain names the App's workers whose roles its saturation-alarm list named when it was raised, each offered one wake while its episode is open, and is empty (waking nobody) when the list was, hrn:node:hadronmemory.com:specs:cor:agt:060:16; payload is reason (no-worker or none-eligible), family, tier and role, null for a dimension the task left open; only whoever manages the App acknowledges it, and acknowledging does not end its episode); team.dark (#4531: App-owned, task-less and workerless, with an empty chain, hrn:node:hadronmemory.com:specs:cor:agt:050:34: the team as a whole went silent past the dark window, one per episode; payload is reason (wake-unacked, no-turn or work-waiting), windowMinutes, workerCount, darkWorkerCount, oldestWakeAgeSeconds and waitingSeconds, counts and ages only; it wakes nobody and is not acknowledgeable) and team.recovered (an ordinary event, one per episode, when the condition clears); alarm.host-lapsed (#6366, Holger QGD A: TASK-BOUND: a task whose assignee worker, with no open session, is launchable through no live host because its host lapsed or was removed; subjectWorker is that assignee, payload is hostId and windowMinutes, never the label; the task stays with its assignee and is never reassigned, one alarm per (task, host) episode, to the task owner chain (nearest owner first, higher owners only while unacknowledged); it ends with its episode: the task ends or is reassigned, the worker binds a session or becomes launchable through another live host, the host registers again, which also starts the worker again, or the App is gone; a removed host never ends it by registering); availability.changed; assignment.queued, assignment.matched (the platform's assignment, hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live key; never the label or a key); host.operation.succeeded, host.operation.failed (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes the task's assignee).
+	// For example task.created, task.assigned, task.reassigned, task.started, task.progress, task.finished,
+	// task.cancelled, task.handed-back (#2651: its payload is the reason code only, never the reason text).
+	//
+	// The alarms are stall.not-started, stall.no-progress, stall.owner-unreactive, assignment.unassignable, stall.finish-by
+	// (#2648), alarm.dark-worker (#2755: task-less, subjectWorker is the worker gone dark), alarm.lead-cadence (#2763,
+	// #4375: task-less, subjectWorker is the lead that stopped assigning: a worker that at least one worker reports to;
+	// events raised before #4375 carry the type alarm.coordinator-cadence, the same alarm under its old name);
+	//
+	// alarm.relaunch-stuck (#5704: task-less, subjectWorker is the worker its host has reported, for longer than the App
+	// stall schedule relaunchAlarmMinutes, that it cannot bring back; payload is repair and repairReason, the closed
+	// codes of the latest such report and shown only to a reader of the worker internals, and limitMinutes; it climbs
+	// the worker reporting line until acknowledged and ends with its episode: a relaunch, an agent seen again, activity
+	// of its session, or the worker retired, paused, stopped or without an open session);
+	//
+	// alarm.stale-sweep (#4233: task-less and workerless: a host of an App in sweep mode OBSERVE or APPLY whose last run
+	// the server recorded more than five minutes ago (the server's clock, not the host's; a switch-on of the mode
+	// restarts the clock); payload.hostId names the host, the alarm goes to the App's managers and ends when the host
+	// records its next run);
+	//
+	// alarm.host-delivery (#5735: task-less and workerless: a host that has had a due wake of a worker it lists waiting
+	// longer than the App's hostAlarmWindowSeconds and acknowledged no delivery in that time; payload is hostId,
+	// windowSeconds, windowMinutes and, for a reader of worker internals only, episodeStart, lastAcknowledgedAt,
+	// overdueWorkerCount and oldestWakeAgeSeconds; one per (App, host) episode, to the App's managers; while it is open
+	// the dark-worker alarms of a worker whose every host has one are held, with no wake) and host.delivery-recovered
+	// (an ordinary event, payload hostId: that host's next accepted acknowledgement, one per episode);
+	//
+	// alarm.saturation (#3819: task-less and workerless: a family/tier/role combination the platform could not give work
+	// to, hrn:node:hadronmemory.com:specs:cor:agt:060:14; #4777: its chain names the App's workers whose roles its
+	// saturation-alarm list named when it was raised, each offered one wake while its episode is open, and is empty
+	// (waking nobody) when the list was, hrn:node:hadronmemory.com:specs:cor:agt:060:16; payload is reason (no-worker or
+	// none-eligible), family, tier and role, null for a dimension the task left open; only whoever manages the App
+	// acknowledges it, and acknowledging does not end its episode);
+	//
+	// team.dark (#4531: App-owned, task-less and workerless, with an empty chain,
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:34: the team as a whole went silent past the dark window, one per
+	// episode; payload is reason (wake-unacked, no-turn or work-waiting), windowMinutes, workerCount, darkWorkerCount,
+	// oldestWakeAgeSeconds and waitingSeconds, counts and ages only; it wakes nobody and is not acknowledgeable) and
+	// team.recovered (an ordinary event, one per episode, when the condition clears);
+	//
+	// alarm.host-lapsed (#6366: task-bound: a task whose assignee worker, with no open session, is launchable through no
+	// live host because its host lapsed or was removed; subjectWorker is that assignee, payload is hostId and
+	// windowMinutes, never the label; the task stays with its assignee and is never reassigned, one alarm per (task,
+	// host) episode, to the task owner chain (nearest owner first, higher owners only while unacknowledged); it ends
+	// with its episode: the task ends or is reassigned, the worker binds a session or becomes launchable through another
+	// live host, the host registers again, which also starts the worker again, or the App is gone; a removed host never
+	// ends it by registering);
+	//
+	// Other events: availability.changed; assignment.queued, assignment.matched (the platform's assignment,
+	// hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live
+	// key; never the label or a key); host.operation.succeeded, host.operation.failed
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer
+	// taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes
+	// the task's assignee).
 	Type string `json:"type"`
 	// ALARM for an alarm; null for an ordinary event.
 	Severity  *AgentTeamEventSeverity `json:"severity"`
@@ -29366,7 +29418,7 @@ func (v *AllocateSpecNodeAllocateSpecNode) GetIsPlaceholder() bool { return v.Is
 type AllocateSpecNodeResponse struct {
 	// #1178 — allocate the next citation under parentLoc and reserve it as a
 	// placeholder, in one transaction, so a client never reads
-	// sibling numbers and writes the next. Numbers follow hadron spec new:
+	// sibling numbers and writes the next. Numbers follow amalit spec new:
 	// features in tens (010..990), rules and flows by one (01..99), rule 00 never,
 	// after lands strictly above it. Locations held by a row or a historical
 	// alias are skipped. Refuses SPEC_PARENT_NOT_FOUND, SPEC_PARENT_NOT_NUMBERED
@@ -32859,7 +32911,7 @@ func (v *AppSecurityReviewersResponse) GetAppSecurityReviewers() []*AppSecurityR
 }
 
 // #4490: where an App stands for the caller on joining it themselves (joinApp). OPEN: joinApp would accept the caller as the
-// role in AppSelfJoin.role. CLOSED: it would refuse (the App has not opted in, is uninstalled, or has nothing installed, or the caller is a platform ADMIN/OWNER who manages it by that role alone, #7044).
+// role in AppSelfJoin.role. CLOSED: it would refuse, because the App has not opted in, is uninstalled or has nothing installed, or because the caller is a platform ADMIN/OWNER who manages it by that role alone (#7044).
 // MEMBER: the caller is already a member, whatever the App's policy says.
 type AppSelfJoinState string
 
@@ -39870,7 +39922,7 @@ func (v *ChannelCheckFields) GetLastCheckedAt() *string { return v.LastCheckedAt
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type ChannelFields struct {
@@ -41000,7 +41052,7 @@ func (v *ChannelsChannelsChannelsPage) GetItems() []*ChannelsChannelsChannelsPag
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type ChannelsChannelsChannelsPageItemsChannel struct {
@@ -52132,7 +52184,7 @@ func (v *CreateAssetReferenceNodeResponse) GetCreateAssetReferenceNode() *Create
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type CreateChannelCreateChannel struct {
@@ -55675,8 +55727,8 @@ type CreateReviewNodeResponse struct {
 	// refuses it.
 	//
 	// PURE ROUTING: it validates nothing and knows nothing beyond which kind it is
-	// the door for. The authoring RULES stay in the tool that owns them ('hadron
-	// spec', 'hadron coding'), which is a closed-list exception on the audience
+	// the door for. The authoring RULES stay in the tool that owns them ('amalit
+	// spec', 'amalit coding'), which is a closed-list exception on the audience
 	// ground.
 	//
 	// STRENGTH: SECURITY. A review is not coding-specific — any work performed can be reviewed, and a review may be a SAFETY CHECK. So an attacker can modify a work assignment AND remove the reviews meant to catch that. Omitting the label is self-defeating in its own way: an unlabelled check is invisible to the review tooling, so it is not a check.
@@ -55847,8 +55899,8 @@ type CreateRoleTaskResponse struct {
 	// refuses it.
 	//
 	// PURE ROUTING: it validates nothing and knows nothing beyond which kind it is
-	// the door for. The authoring RULES stay in the tool that owns them ('hadron
-	// spec', 'hadron coding'), which is a closed-list exception on the audience
+	// the door for. The authoring RULES stay in the tool that owns them ('amalit
+	// spec', 'amalit coding'), which is a closed-list exception on the audience
 	// ground.
 	//
 	// STRENGTH: CAPABILITY. The only one of the three whose gate cannot be evaded by omission, which is why it carries the security case. It keys on 'isRunnable' rather than on 'role': a label is caller-set and freely dropped, while omitting the capability means the node does not run. The threat is a memory shared with someone who authors a runnable node that reads the owner's data when the OWNER runs it (#1202).
@@ -56540,8 +56592,8 @@ type CreateSpecNodeResponse struct {
 	// refuses it.
 	//
 	// PURE ROUTING: it validates nothing and knows nothing beyond which kind it is
-	// the door for. The authoring RULES stay in the tool that owns them ('hadron
-	// spec', 'hadron coding'), which is a closed-list exception on the audience
+	// the door for. The authoring RULES stay in the tool that owns them ('amalit
+	// spec', 'amalit coding'), which is a closed-list exception on the audience
 	// ground.
 	//
 	// STRENGTH: DILIGENCE. This is the intended authoring door for spec tools (#1152); the server does not attest which client binary called it. A determined caller may omit the label, and a citation resolves without it. Specs are deliberately not treated as a security concern; the destructive half is closed by #1182/#1184, which made createNode mint-or-refuse and race-safe.
@@ -56637,8 +56689,8 @@ type CreateTaskNodeResponse struct {
 	// refuses it.
 	//
 	// PURE ROUTING: it validates nothing and knows nothing beyond which kind it is
-	// the door for. The authoring RULES stay in the tool that owns them ('hadron
-	// spec', 'hadron coding'), which is a closed-list exception on the audience
+	// the door for. The authoring RULES stay in the tool that owns them ('amalit
+	// spec', 'amalit coding'), which is a closed-list exception on the audience
 	// ground.
 	//
 	// STRENGTH: CAPABILITY. The only one of the three whose gate cannot be evaded by omission, which is why it carries the security case. It keys on 'isRunnable' rather than on 'role': a label is caller-set and freely dropped, while omitting the capability means the node does not run. The threat is a memory shared with someone who authors a runnable node that reads the owner's data when the OWNER runs it (#1202).
@@ -59055,7 +59107,7 @@ func (v *DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRang
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesDeliveryBatchRangeChannel struct {
@@ -60234,7 +60286,7 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeChannelsDueChannel) GetChannel()
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type DueWakesDueWakesDueWakePageWakesDueWakeChannelsDueChannelChannel struct {
@@ -60652,7 +60704,7 @@ func (v *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeChannelsDueChannel) GetCh
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeChannelsDueChannelChannel struct {
@@ -61074,7 +61126,7 @@ func (v *DueWakesPageFieldsWakesDueWakeChannelsDueChannel) GetLatestMentionSeq()
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type DueWakesPageFieldsWakesDueWakeChannelsDueChannelChannel struct {
@@ -61620,7 +61672,7 @@ func (v *EffectiveAccessEffectiveAccessUser) GetHandle() *string { return v.Hand
 type EffectiveAccessResponse struct {
 	// issue #323: resolve the effective access a single user has to a single
 	// resource, with the grants that confer it. The authoritative backing for
-	// the 'hadron access check <user> <resource>' audit command — one resolver
+	// the 'amalit access check <user> <resource>' audit command — one resolver
 	// that reuses the server's authorization rules instead of re-deriving them
 	// client-side.
 	//
@@ -64320,6 +64372,8 @@ type FindObjectsResponse struct {
 	// does not declare are unchanged, and a caller who cannot read the memory gets the
 	// answer it always got. Malformed input is still BAD_USER_INPUT. The declared
 	// fields are discovered through Memory.schema.
+	// A collection is scoped by objectType, never by node type: the info-only default of an unqualified findNodes does not
+	// apply, so every object of the collection is returned and counted whatever its nodeType (#5452).
 	FindObjects *FindObjectsFindObjectsObjectList `json:"findObjects"`
 }
 
@@ -64379,6 +64433,8 @@ type FindObjectsWithNoticeResponse struct {
 	// does not declare are unchanged, and a caller who cannot read the memory gets the
 	// answer it always got. Malformed input is still BAD_USER_INPUT. The declared
 	// fields are discovered through Memory.schema.
+	// A collection is scoped by objectType, never by node type: the info-only default of an unqualified findNodes does not
+	// apply, so every object of the collection is returned and counted whatever its nodeType (#5452).
 	FindObjects *FindObjectsWithNoticeFindObjectsObjectList `json:"findObjects"`
 }
 
@@ -65112,7 +65168,8 @@ func (v *GetAppRenameURNResponse) GetApp() *GetAppRenameURNApp { return v.App }
 // surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
 type GetAppSelfJoinApp struct {
 	// #4490 (hrn:node:hadronmemory.com:specs:cor:api:140:02, no existence oracle): whether the caller could join this App
-	// themselves, computed by the SAME check joinApp makes. Null for a caller who cannot read the App by app(ref:) (whichever
+	// themselves, by the same gate decision joinApp makes, read from the roles the request carries where joinApp reads the live
+	// ones: a token older than a role change can make the two disagree, and joinApp's answer decides. Null for a caller who cannot read the App by app(ref:) (whichever
 	// route reached it), for an App key, an impersonated session or a run, and for a request with no user: an App the caller
 	// cannot see answers exactly as before. A caller who is already a member reads MEMBER with no role, so an open and a closed
 	// App read identically to them. A platform ADMIN/OWNER who manages the App by that role alone reads CLOSED, as joinApp
@@ -65482,7 +65539,7 @@ func (v *GetBoundSessionStateSession) GetState() SessionState { return v.State }
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type GetChannelChannel struct {
@@ -87629,8 +87686,8 @@ func (v *NodeExportNodeExportNodeExportResult) GetBytes() int { return v.Bytes }
 type NodeExportResponse struct {
 	// Render one node to a portable, self-contained file (spec cor:api).
 	// full: true (default) returns the CANONICAL form — byte-identical to
-	// "hadron node export <urn>", all sections, round-trippable via
-	// "hadron node import". Requires MD or JSON; sections is ignored.
+	// "amalit node export <urn>", all sections, round-trippable via
+	// "amalit node import". Requires MD or JSON; sections is ignored.
 	// full: false returns a PRESENTATION render of the selected sections
 	// (default: all); not guaranteed round-trippable.
 	// format: PDF is always a presentation render and `full` does not apply
@@ -87644,7 +87701,7 @@ type NodeExportResponse struct {
 	// Edges: an outgoing edge is exported only when the caller can read its
 	// TARGET's memory (the Edge.target rule, denied ≡ absent), so a
 	// partial-access caller's file — full: true included — omits those edges.
-	// The round trip is additive: "hadron node import --with-edges" wires the
+	// The round trip is additive: "amalit node import --with-edges" wires the
 	// edges the file carries and never deletes an edge the file lacks, so an
 	// omitted edge survives a restore into a memory that still has it. The
 	// PDF's Edges section applies the same readability rule and additionally
@@ -87715,8 +87772,8 @@ func (v *NodeExportSectionsNodeExportNodeExportResult) GetBytes() int { return v
 type NodeExportSectionsResponse struct {
 	// Render one node to a portable, self-contained file (spec cor:api).
 	// full: true (default) returns the CANONICAL form — byte-identical to
-	// "hadron node export <urn>", all sections, round-trippable via
-	// "hadron node import". Requires MD or JSON; sections is ignored.
+	// "amalit node export <urn>", all sections, round-trippable via
+	// "amalit node import". Requires MD or JSON; sections is ignored.
 	// full: false returns a PRESENTATION render of the selected sections
 	// (default: all); not guaranteed round-trippable.
 	// format: PDF is always a presentation render and `full` does not apply
@@ -87730,7 +87787,7 @@ type NodeExportSectionsResponse struct {
 	// Edges: an outgoing edge is exported only when the caller can read its
 	// TARGET's memory (the Edge.target rule, denied ≡ absent), so a
 	// partial-access caller's file — full: true included — omits those edges.
-	// The round trip is additive: "hadron node import --with-edges" wires the
+	// The round trip is additive: "amalit node import --with-edges" wires the
 	// edges the file carries and never deletes an edge the file lacks, so an
 	// omitted edge survives a restore into a memory that still has it. The
 	// PDF's Edges section applies the same readability rule and additionally
@@ -87781,7 +87838,7 @@ var AllNodeField = []NodeField{
 // Structured, unscored, AND-combined filter context for findNodes (cor:api:090:02).
 type NodeFilter struct {
 	// #5637 — every node type (hrn:node:hadronmemory.com:specs:cor:api:090:02). true lifts ONLY the node-type default,
-	// the one that leaves out system and chat-message nodes, so a search returns nodes of every type. It lifts nothing else:
+	// the one that includes info nodes only (#5452), so a search returns nodes of every type. It lifts nothing else:
 	// the memory-class default, access (a memory you cannot read answers the same empty result with or without it),
 	// deleted rows, the comment default (contentScope is its own filter, so comments stay out unless asked for) and every
 	// other filter behave as without it, in every search mode. false and null are the same as omitted. Refused with
@@ -87837,11 +87894,11 @@ type NodeFilter struct {
 	MemoryClasses []MemoryClass `json:"memoryClasses,omitempty"`
 	// Memory scope — a mix of memory IDs and fully-qualified URNs; intersected with the caller's access.
 	MemoryRefs []string `json:"memoryRefs,omitempty"`
-	// Without it, system and chat-message nodes are left out (hrn:node:hadronmemory.com:specs:cor:api:090:02); naming one of them returns it. Two classes of content: knowledge (the default) and instructions for an LLM (type system: tasks, processes, boot prompts, chatbot scripts); asking for instructions (isRunnable true, or a role in an instruction family) lifts system as naming a type does (#5485), and allNodeTypes asks for every type. record nodes are never left out. An explicit 'comment' with no contentScope searches comments (as COMMENTS).
+	// Without it (and without nodeTypes or allNodeTypes), a search includes only info nodes (#5452, hrn:node:hadronmemory.com:specs:cor:api:090:02): record, task, parent, system, chat-message and any other type are left out until named; naming one returns it. Asking for instructions (isRunnable true, or a role in an instruction family) is an explicit ask and keeps every type but chat-message (#5485). allNodeTypes asks for every type. An explicit 'comment' with no contentScope searches comments (as COMMENTS).
 	NodeType *string `json:"nodeType,omitempty"`
 	// #3113 — an explicit list of node types, a union: only nodes whose type is in the list
 	// (hrn:node:hadronmemory.com:specs:cor:api:090:02). It narrows, ANDs every other filter and, being
-	// explicit, replaces the default that leaves out system and chat-message nodes; it never lifts the memory-class
+	// explicit, replaces the info-only node-type default (#5452); it never lifts the memory-class
 	// default, access, deleted rows or inheritance. Values are exact and case-sensitive; an unknown
 	// value matches nothing. null is the same as omitted. Refused with BAD_USER_INPUT: an empty list,
 	// both nodeType and nodeTypes (an empty string counts as set), more than 20 entries (counted
@@ -92567,7 +92624,7 @@ var AllPiiAccessActorKind = []PiiAccessActorKind{
 type PiiAccessEntryInput struct {
 	// GAP: required. The first time of the gap.
 	GapFirstAt *string `json:"gapFirstAt,omitempty"`
-	// GAP: required. The last time of the gap. One more than 5 minutes ahead of the database clock (a fast host clock) is stored lowered to the database's time, and gapFirstAt with it when it would lie after; the row is not refused.
+	// GAP: required. The last time of the gap. A time more than 5 minutes ahead of the database clock (a fast client clock) is not refused: it is stored lowered to the database's current time, and gapFirstAt is lowered with it when it would otherwise lie after gapLastAt. The receipt returns only id and recordedAt, so a response does not show that a time was lowered.
 	GapLastAt *string `json:"gapLastAt,omitempty"`
 	// The agent harness, for example claude or codex. Required for ACCESS, at most 32 characters.
 	Harness *string            `json:"harness,omitempty"`
@@ -107657,7 +107714,7 @@ func (v *RotateAgentWebhookRotateAgentWebhookAgentWebhookCredentials) __premarsh
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type RouterChannelHeadChannel struct {
@@ -110786,7 +110843,7 @@ func (v *SecretWithoutDeleteAfterUseSecret) __premarshalJSON() (*__premarshalSec
 
 // SecretsResponse is returned by Secrets on success.
 type SecretsResponse struct {
-	// Paginated secret list for ONE owner scope (the hadron secret ls
+	// Paginated secret list for ONE owner scope (the amalit secret ls
 	// surface). ownerRef accepts ID or URN (cor:api:140) and defaults to the
 	// caller for ownerType user. An unresolvable ref or a non-entitled owner
 	// (for an App: anyone who is neither a member nor a manager of it, an App
@@ -111671,7 +111728,7 @@ func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesD
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesDeliveryBatchRangeChannel struct {
@@ -118172,11 +118229,12 @@ func (v *SoftDeleteAssetSoftDeleteAsset) GetDeletedAt() *string { return v.Delet
 // SpecBacklinksPageResponse is returned by SpecBacklinksPage on success.
 type SpecBacklinksPageResponse struct {
 	// #1449 / #3222 (hrn:node:hadronmemory.com:specs:cor:api:120:04, hrn:node:hadronmemory.com:specs:cor:spc:020:04):
-	// what refers to the spec at loc in a spec corpus (any memory since #1591): node URNs in the corpus
-	// text (inside URLs too) plus real edges from corpus nodes. Exact citation, not descendants. One page
-	// at a time, in a stable order: text references by node id, then field (name, description, abstract,
-	// content), then position, followed by edges by id. total counts the whole list and hasMore says
-	// whether rows remain past this page. Default page 20, limit: 0 is count-only, a negative limit is 0,
+	// what refers to the spec at loc in a spec corpus (any memory since #1591): node URNs (inside URLs
+	// too) and wikilinks in the corpus text, plus real edges from corpus nodes. A wikilink holding a full
+	// node URN is listed once, as WIKILINK. Exact citation, not descendants. One page at a time, in a
+	// stable order: text references by node id, then field (name, description, abstract, content), then
+	// position, followed by edges by id. total counts the whole list and hasMore says whether rows remain
+	// past this page. Default page 20, limit: 0 is count-only, a negative limit is 0,
 	// a limit over 200 is served as 200, a negative offset is 0. Paging bounds the response, not the
 	// work: each page still scans the whole corpus. memoryRef accepts the memory's ID or URN. Read gate
 	// (#5767, hrn:node:hadronmemory.com:specs:cor:api:140:03): an unreadable and a missing memory answer
@@ -118899,14 +118957,16 @@ var AllSpecTextField = []SpecTextField{
 // SpecUnresolvedReferencesPageResponse is returned by SpecUnresolvedReferencesPage on success.
 type SpecUnresolvedReferencesPageResponse struct {
 	// #1449 / #3222 (hrn:node:hadronmemory.com:specs:cor:api:120:04, hrn:node:hadronmemory.com:specs:cor:spc:020:04):
-	// references in a spec corpus (any memory since #1591) that do not reach a written spec: URNs citing
-	// a missing loc or a placeholder; edges to a placeholder or to a deleted spec of the corpus; edges
-	// into another memory whose target is a placeholder or deleted there, and every edge into a memory
-	// the caller cannot read (named only by the target id, whatever its state); and pending edges (field
-	// pendingEdge) whose target is not a written node yet. One page at
-	// a time, in a stable order: text references by node id, then field (name, description, abstract,
-	// content), then position; then edges in four groups, each by id: edges to a placeholder spec of
-	// this memory, edges into another memory, edges to a deleted spec of this memory, and pending edges.
+	// references in a spec corpus (any memory since #1591) that do not reach a written spec: node URNs and
+	// wikilinks citing a missing loc or a placeholder; edges to a placeholder or to a deleted spec of the
+	// corpus; edges into another memory whose target is a placeholder or deleted there, and every edge
+	// into a memory the caller cannot read (named only by the target id, whatever its state); and pending
+	// edges (field pendingEdge) whose target is not a written node yet. A wikilink written without
+	// hrn:node: whose target the caller cannot open is listed as MISSING, so MISSING does not prove that
+	// nothing is there. One page at a time, in a stable order: text references by node id, then field
+	// (name, description, abstract, content), then position; then edges in four groups, each by id: edges
+	// to a placeholder spec of this memory, edges into another memory, edges to a deleted spec of this
+	// memory, and pending edges.
 	// Same read gate and refusals as specBacklinksPage (#5767). total counts the whole list and
 	// hasMore says whether rows remain past this page. Default page 20, limit: 0 is count-only, a
 	// negative limit is 0, a limit over 200 is served as 200, a negative offset is 0. Paging bounds the
@@ -122500,7 +122560,7 @@ func (v *TeamChannelLocationApp) GetDefaultChannel() *TeamChannelLocationAppDefa
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type TeamChannelLocationAppDefaultChannel struct {
@@ -123213,7 +123273,7 @@ func (v *TeamChatReadMetadataApp) GetDefaultChannel() *TeamChatReadMetadataAppDe
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type TeamChatReadMetadataAppDefaultChannel struct {
@@ -125418,8 +125478,9 @@ type TeamDarkTeamHealth struct {
 	// When the open episode began; null when the team is not dark.
 	EpisodeStart *string `json:"episodeStart"`
 	// The dark window in seconds: 1800 for every App (no per-App setting yet).
-	WindowSeconds int                                          `json:"windowSeconds"`
-	Workers       []*TeamDarkTeamHealthWorkersTeamHealthWorker `json:"workers"`
+	WindowSeconds int `json:"windowSeconds"`
+	// Each worker's line. The ages are as of the read; which wakes count as due or acknowledged can be up to about 2 minutes stale (see asOf).
+	Workers []*TeamDarkTeamHealthWorkersTeamHealthWorker `json:"workers"`
 }
 
 // GetAppId returns TeamDarkTeamHealth.AppId, and is useful for accessing the field via an interface.
@@ -125561,7 +125622,7 @@ func (v *TeamDefaultChannelApp) GetDefaultChannel() *TeamDefaultChannelAppDefaul
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type TeamDefaultChannelAppDefaultChannel struct {
@@ -138581,7 +138642,7 @@ func (v *TickerFieldsApp) GetId() string { return v.Id }
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type TickerFieldsChannelsChannel struct {
@@ -139048,9 +139109,9 @@ type TransferMemoryOwnershipResponse struct {
 	// or private one: SPEC_NOT_ALLOWED_IN_MEMORY (#6248), also listed as a blocker by dryRun.
 	// A platform ADMIN or OWNER never lets themselves in (#7046, hrn:node:hadronmemory.com:specs:cor:acl:010:01): when the
 	// platform role is the caller's only claim to move the memory (they are not its owner, nor an ADMIN of the owning
-	// organization), a move to themselves, to an organization they are a current member of at any role, or one that leaves
-	// it a group memory (including a group memory moved with no targetClass) is refused FORBIDDEN, also by dryRun. Moving a
-	// memory for someone else works as before.
+	// organization), these moves are refused FORBIDDEN, also by dryRun: a move to themselves; a move to an organization they
+	// are a current member of, at any role; and a move that leaves the memory a group memory, including a group memory
+	// moved with no targetClass. Moving a memory for someone else works as before.
 	TransferMemoryOwnership *TransferMemoryOwnershipTransferMemoryOwnershipMemoryOwnerTransferPreview `json:"transferMemoryOwnership"`
 }
 
@@ -144054,7 +144115,7 @@ func (v *UpdateChannelResponse) GetUpdateChannel() *UpdateChannelUpdateChannel {
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
 // are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
-// the CLI reaches as hadron team chat post) are the only writers. The audience is the host
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
 // memory's (cor:acl:030:01) — a Channel has no access layer of its own.
 // `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
 type UpdateChannelUpdateChannel struct {
@@ -145405,9 +145466,16 @@ func (v *UpdateMemoryResponse) GetUpdateMemory() *UpdateMemoryUpdateMemory { ret
 
 // UpdateMemoryShareRoleResponse is returned by UpdateMemoryShareRole on success.
 type UpdateMemoryShareRoleResponse struct {
-	// 023-app-shape US3 — change the role on an existing MemoryShare.
-	// Throws MemoryShareNotFoundError if the (memory, grantee) row
-	// doesn't exist — use createMemoryShare to upsert.
+	// 023-app-shape US3 — change the role and/or the end time of an existing
+	// MemoryShare. Throws MemoryShareNotFoundError if the (memory, grantee)
+	// row doesn't exist — use createMemoryShare to upsert.
+	//
+	// #7258: role may be left out (or null), which keeps the stored role, as a
+	// left-out endsAt keeps the end time; an end-time change then cannot
+	// overwrite a role another write set in between. A call that gives neither
+	// a role nor an endsAt (null counts as given) is refused BAD_USER_INPUT and
+	// nothing is written. Authorization and the not-found answer do not depend
+	// on role. See hrn:node:hadronmemory.com:specs:cor:dmo:060:08.
 	//
 	// Caller-authority rule matches createMemoryShare.
 	UpdateMemoryShareRole *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayload `json:"updateMemoryShareRole"`
@@ -149486,7 +149554,7 @@ type UpdateTeamCollectionsResponse struct {
 	// collection on first write, but deliberately leaves an ALREADY-declared one
 	// untouched — a deployment that tightened it governs that surface too, which
 	// is the point of schema governance. A declaration is not always a
-	// deployment decision though: 'hadron team init' shipped a client-side copy
+	// deployment decision though: 'amalit team init' shipped a client-side copy
 	// of this schema that has since drifted from the server's (its kind enum
 	// predates the 'repo' kind), so on a CLI-bootstrapped memory a
 	// recordTeamWork(kind: 'repo') is refused by a rule nobody chose.
