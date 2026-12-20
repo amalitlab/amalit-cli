@@ -356,7 +356,7 @@ section between the markers.
 | `agent ticker-templates delete` |  |  | y | #1053 | 0938870a8a8a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates list` | ls |  | y | #1053 | 0c82ff91a8d6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent ticker-templates update` |  |  | y | #1053 | ed86ff11c6f1 |  | unread |  |
-| `agent update` |  |  | y | #1053 | 3ad9f7aa23c1 |  | unread |  |
+| `agent update` |  |  | y | #1053 | d679c5fa9b3d |  | unread |  |
 | `ai-config` | ai-configs |  | n | #1053 | 16ae7f1b35ba | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
 | `ai-config create` |  |  | y | #1053 | 8fef28f24308 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | 62c8a7e71acd | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |

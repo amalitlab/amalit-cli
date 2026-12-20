@@ -101,7 +101,7 @@ guarantee a join: capacity is not disclosed.`,
 			pin := resolveChatbotPin(cmd.Context(), f, client, ref, pinID, pinWithheld)
 			// cli#3709: its own read, so a server before #6103 still answers app get.
 			limitsResp, limitsErr := gen.GetAppChatTurnLimits(cmd.Context(), client, ref)
-			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits") && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimitMaximums") {
+			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits", "chatTurnLimitMaximums") {
 				return api.MapError(limitsErr)
 			}
 			var storedLimits, maxLimits chatlimits.Limits

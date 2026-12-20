@@ -183,7 +183,7 @@ func TestAgentAndAppGetShowTheLimitsAndTheMaximaInJSON3709(t *testing.T) {
 func TestAgentGetStillAnswersOnAServerWithoutTheLimits3709(t *testing.T) {
 	_, out, err := runTeamTask(t, map[string]string{
 		"GetAgent":               `{"data":{"agent":` + agentJSON + `}}`,
-		"GetAgentChatTurnLimits": `{"errors":[{"message":"Cannot query field \"chatTurnLimits\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"GetAgentChatTurnLimits": `{"errors":[{"message":"Cannot query field \"chatTurnLimits\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"chatTurnLimitMaximums\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 	}, "agent", "get", "agt1", "--json")
 	if err != nil || strings.Contains(out, "chatTurnLimit") {
 		t.Fatalf("%v\n%s", err, out)
@@ -304,5 +304,30 @@ func TestAppGetShowsTheLimitsAndSaysAnUnreadableReply3709(t *testing.T) {
 	_, _, stderr, _ := runTeamTaskAll1524(t, base(`{"requestMs":5.5}`), "app", "get", "hrn:app:acme.com:support")
 	if !strings.Contains(stderr, "could not be read") {
 		t.Fatalf("an unreadable stored object must be said on stderr, got:\n%s", stderr)
+	}
+}
+
+// LOCAL F1: an older server rejects chatTurnLimits and chatTurnLimitMaximums together; both
+// gets still answer. Kills: one IsFrameworkValidationOnlyFor call per field name.
+func TestAppGetStillAnswersOnAServerWithoutTheLimits3709(t *testing.T) {
+	resp := map[string]string{
+		"GetApp":                `{"data":{"app":{"id":"app1","urn":"hrn:app:acme.com:support","name":"Support","appType":"TEAM","description":null}}}`,
+		"GetAppSelfJoin":        `{"data":{"app":{"selfJoin":{"state":"CLOSED","role":null}}}}`,
+		"GetAppMetadata":        cb1913Meta,
+		"GetAppChatbotAiConfig": cb1913Pinned(""),
+		"GetAppChatTurnLimits":  `{"errors":[{"message":"Cannot query field \"chatTurnLimits\" on type \"App\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"chatTurnLimitMaximums\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+	}
+	_, out, err := runTeamTask(t, resp, "app", "get", "hrn:app:acme.com:support", "--json")
+	if err != nil || strings.Contains(out, "chatTurnLimit") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+}
+
+// LOCAL F5: clearing the last limit on an Agent says so in text, as `app update` does.
+func TestAgentUpdateSaysNoneSetAfterTheLastClear3709(t *testing.T) {
+	tg := targets3709()[0]
+	_, out, err := runTeamTask(t, responses3709(tg, `{"inputChars":5}`, `null`), append(append([]string{}, tg.argv...), "--clear-chat-limit", "inputChars")...)
+	if err != nil || !strings.Contains(out, "none set") {
+		t.Fatalf("%v\n%s", err, out)
 	}
 }

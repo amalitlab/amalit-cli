@@ -5736,7 +5736,8 @@ names, non-zero exit) leaves the rest of the command unsent. The CLI copies no m
 gains `chatTurnLimits` and `chatTurnLimitMaximums` (objects by key, absent when none is
 set, the server withholds them, or it predates #6103). They are not the effective value,
 which is the lowest of the Agent, the App and the platform maximum. `agent update` and
-`app update` with `--json` gain `chatTurnLimits` after a limit write.
+`app update` with `--json` gain `chatTurnLimits` after a limit write (omitted once the last
+limit is cleared; the text output says none set).
 
 `agent create|update --open-task-limit <N>` (cli#3564, hadron-server#5769,
 cor:agt:060:05) sets how many open tasks the platform's matcher lets one worker of the Agent hold at once.

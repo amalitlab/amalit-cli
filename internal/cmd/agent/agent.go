@@ -588,7 +588,7 @@ left out. Any other read failure is an error.`,
 
 			// #3709: the lower chat limits, in their own read so a server before #6103 still answers.
 			limitsResp, limitsErr := gen.GetAgentChatTurnLimits(cmd.Context(), client, resp.Agent.Id)
-			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits") && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimitMaximums") {
+			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits", "chatTurnLimitMaximums") {
 				return api.MapError(limitsErr)
 			}
 			if limitsErr == nil && limitsResp != nil && limitsResp.Agent != nil {
@@ -1176,6 +1176,12 @@ Default home for new chats:
   a refusal of the other fields leaves the home already set. With
   --may-edit-any-task it goes in that flag's request instead.
 
+--chat-limit KEY=N and --clear-chat-limit KEY (repeatable), or --clear-chat-limits, set
+the lower chat limits this Agent stores. They are a separate request, sent before the
+other fields: the CLI reads the stored object, merges your change and writes it back (the
+server replaces all limits), so a refused value leaves every other field unsent. A write
+by someone else between the read and the write can be overwritten.
+
 Server compatibility: --lifecycle, --context-cap, --default-chat-home and
 --may-edit-any-task (a server from ` + mayEditAnyTaskSince + ` or later) need a newer server than
 the other flags. Against an older server the write is refused
@@ -1492,7 +1498,15 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			dto.DefaultChatHome = homeValue
 			dto.ChatTurnLimits = chatLimitsOut
 			wrote = false // everything asked for is written: a failure to print it is not a partial write
-			return emitAgent(f, dto, "✓ updated")
+			if err := emitAgent(f, dto, "✓ updated"); err != nil {
+				return err
+			}
+			// After the last limit is cleared emitAgent prints nothing and --json omits the key;
+			// say the empty state in text, as `app update` does.
+			if limitsPlan != nil && !f.JSON && len(dto.ChatTurnLimits) == 0 {
+				return chatlimits.Write(f.IOStreams.Out, dto.ChatTurnLimits, nil)
+			}
+			return nil
 		},
 	}
 	// One update can be several requests. When a later one fails, say that earlier changes were
