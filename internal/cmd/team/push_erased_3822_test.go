@@ -27,7 +27,7 @@ import (
 // agent stays due. One fake terminal serves the poller's deliverer and the real
 // push command.
 
-const heldLine3822 = "[amalit chat #5] Ada: dispatch"
+const heldLine3822 = "[hadron chat #5] Ada: dispatch"
 
 type composer3822 struct {
 	draft     string

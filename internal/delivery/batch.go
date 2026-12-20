@@ -19,7 +19,10 @@ import (
 
 // Prefix opens every rendered batch (D8). It is how a deliverer recognizes
 // its own leftover in a composer: anything else there is someone's draft.
-const Prefix = "[amalit chat"
+// It is the start of the server's header, `[hadron chat] <count> for
+// <recipient>` (cor:agt:080:26 item 1, Decided): a wire contract between
+// repos, not a CLI name, so the amalit rename (#4130) must not move it (#4145).
+const Prefix = "[hadron chat"
 
 // MaxTextRunes bounds a batch's text by S1's own rule (renderBatch.ts at
 // server main ad7f1c2, 2026-10-19): at most 10 messages within a 6,000-character body

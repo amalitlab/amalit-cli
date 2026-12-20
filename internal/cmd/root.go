@@ -363,7 +363,7 @@ func Execute() int {
 	// Neither check runs for a command that reads no settings, so a person who is
 	// told to rename a variable, or whose copy failed, can still read --help,
 	// `version`, the contract and tab completion (#4130).
-	if readsSettings(os.Args[1:]) {
+	if readsSettings(root, os.Args[1:]) {
 		// An old HADRON_* setting would otherwise be ignored without a word (#4130).
 		if err := legacyEnvRefusal(os.LookupEnv); err != nil {
 			f.JSON = argsWantJSON(os.Args[1:])

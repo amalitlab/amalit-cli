@@ -214,6 +214,8 @@ func authoredWriteField(field string) bool {
 		// cli#3749: these take the authoredWith claim as well, and the server asks
 		// only a worker session for one.
 		"updateNodeProperties", "retireSpec",
+		// cli#4134: UpdateNodesInput gained authoredWith (the batch door of node update-batch).
+		"updateNodes",
 		"createEdge", "updateEdge", "deleteEdge", "searchReplaceInNodes", "searchReplaceInSpecNodes",
 		"createObject", "updateObject", "deleteObject", "restoreNodeRevision",
 		"createAssetReferenceNode", "extractParentNodeToMemory",
