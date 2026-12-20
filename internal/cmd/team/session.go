@@ -318,6 +318,13 @@ func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, work
 			if restarts < sessionScanRestarts {
 				restarts++
 				readAtRestart = len(seen)
+				if len(sort) > 0 {
+					// A sorted list cannot be put back in order client-side, and a row
+					// that a concurrent insert moved in front would otherwise stay
+					// where this scan appended it. Read it again from nothing, so the
+					// rows are exactly one pass in the server's order.
+					seen, rows = map[string]bool{}, nil
+				}
 				offset = 0
 				continue
 			}

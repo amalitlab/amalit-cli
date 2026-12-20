@@ -144,8 +144,8 @@ func TestSessionListSortKeepsServerOrderAfterRestart4126(t *testing.T) {
 				return `{"data":{"sessionsPage":{"total":2,"hasMore":true,"items":[` + older + `]}}}`
 			case 2: // nothing new while the total is unmet: restart
 				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[]}}}`
-			default: // the restarted pass, in the order the server was asked for: oldest first
-				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[` + older + `,` + newer + `]}}}`
+			default: // the restarted pass, in the order the server was asked for: newest first (the row the insert added belongs first)
+				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[` + newer + `,` + older + `]}}}`
 			}
 		}, append([]string{"team", "session", "list", "--json"}, args...)...)
 		if code != 0 {
@@ -163,8 +163,8 @@ func TestSessionListSortKeepsServerOrderAfterRestart4126(t *testing.T) {
 		}
 		return ids
 	}
-	if got := strings.Join(run("--sort", "startedAt:asc"), ","); got != "s-a,s-b" {
-		t.Errorf("--sort startedAt:asc: %s, want the server's order s-a,s-b", got)
+	if got := strings.Join(run("--sort", "startedAt:desc"), ","); got != "s-b,s-a" {
+		t.Errorf("--sort startedAt:desc: %s, want the server's order s-b,s-a", got)
 	}
 	if got := strings.Join(run(), ","); got != "s-b,s-a" {
 		t.Errorf("no --sort keeps the newest-first recovery: %s", got)
