@@ -16,9 +16,10 @@ func TestUserFlagRefusesEmail117(t *testing.T) {
 		"member add":    {"app", "member", "add", "--role", "owner", "--app", memberApp, "--yes"},
 		"member remove": {"app", "member", "remove", "--app", memberApp, "--yes"},
 		// no --yes: the refusal comes before the confirmation, not as its "pass --yes" error
-		"member remove (no --yes)": {"app", "member", "remove", "--app", memberApp},
-		"subscription revoke":      {"agent", "subscription", "revoke", "hrn:agent:acme.com:helper", "--yes"},
-		"worker held":              {"team", "worker", "held"},
+		"member remove (no --yes)":       {"app", "member", "remove", "--app", memberApp},
+		"subscription revoke":            {"agent", "subscription", "revoke", "hrn:agent:acme.com:helper", "--yes"},
+		"subscription revoke (no --yes)": {"agent", "subscription", "revoke", "hrn:agent:acme.com:helper"},
+		"worker held":                    {"team", "worker", "held"},
 	}
 	for name, args := range cases {
 		for _, ref := range []string{email, "  " + email + " ", "@ada"} {

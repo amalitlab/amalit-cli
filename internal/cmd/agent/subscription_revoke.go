@@ -101,7 +101,8 @@ check afterwards with 'amalit memory list'. A deleted memory is gone for good.
 <agent> is the Agent's ID or URN. --user is the user's ID, handle or
 hrn:user:<handle> URN, not an email. Only an admin or owner of the Agent's organization can do
 this; an Agent you cannot read answers exactly as one that does not exist (exit
-4), and nothing says which. The server's refusals keep their exit codes (3 not
+4), and nothing says which. A user with no subscription to revoke also answers exit 4
+(not found). The server's refusals keep their exit codes (3 not
 signed in, 8 not permitted, 2 an unusable request).
 
 On a terminal it asks first, naming the memory side effect; off one it needs

@@ -206,7 +206,7 @@ section between the markers.
 | `admin purge-tombstones` |  |  | y | #1052 | 3819edbfa0b6 |  | unread |  |
 | `auth` |  |  | n | #1052 | b563c75839cd | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `auth grants` |  |  | y | #1052 | 53e144d86517 |  | unread |  |
-| `auth impersonate` |  |  | y | #1052 | 13f833b73ae6 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth impersonate` |  |  | y | #1052 | d69d2baf5f29 |  | unread |  |
 | `auth login` |  |  | y | #1052 | 9acbd0535595 |  | unread |  |
 | `auth logout` |  |  | y | #1052 | d50045aa4b73 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `auth passkey` |  |  | n | #1052 | e8862d3e07b3 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
@@ -342,7 +342,7 @@ section between the markers.
 | `agent subscription` |  |  | n | #1053 | 82d1c0f15c9d |  | unread |  |
 | `agent subscription add` |  |  | y | #1053 | f38de57297e2 |  | unread |  |
 | `agent subscription list` | ls |  | y | #1053 | 143c5b26c1e9 |  | unread |  |
-| `agent subscription revoke` |  |  | y | #1053 | 6ba25eb24fe1 |  | unread |  |
+| `agent subscription revoke` |  |  | y | #1053 | 5ff877e6e476 |  | unread |  |
 | `agent tasks` |  |  | n | #1053 | 2964a5b55d04 |  | unread |  |
 | `agent tasks create` |  |  | y | #1053 | 8553223ea0e6 |  | unread |  |
 | `agent tasks lint` |  |  | y | #1053 | 33c9f9dbc362 |  | unread |  |
@@ -402,10 +402,10 @@ section between the markers.
 | `app key scope revoke` |  |  | y | #1053 | 40c98ad378f4 |  | unread |  |
 | `app leave` |  |  | y | #1053 | 0de2fb21f654 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app list` | ls |  | y | #1053 | 1b2036763249 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app member` | members |  | n | #1053 | 57f79c7ab15e | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app member add` |  |  | y | #1053 | 2094c7021d9d | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
+| `app member` | members |  | n | #1053 | 69244fd023fe |  | unread |  |
+| `app member add` |  |  | y | #1053 | 4892731e2845 |  | unread |  |
 | `app member list` | ls |  | y | #1053 | c6bdf5ccfb1b |  | unread |  |
-| `app member remove` | rm |  | y | #1053 | 637f7deaac70 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
+| `app member remove` | rm |  | y | #1053 | 3c4c8fb65894 |  | unread |  |
 | `app member roles` |  |  | y | #1053 | 99e874b1adaf |  | unread |  |
 | `app memories` |  |  | y | #1053 | c250462566f4 |  | unread |  |
 | `app model-group` | model-groups |  | n | #1053 | 1e8c553cce5f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
@@ -714,7 +714,7 @@ section between the markers.
 | `team worker compile` |  |  | y | #1054 | fc0a8d8d1ad2 |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | 0bbb81572a13 |  | unread |  |
 | `team worker get` |  |  | y | #1054 | 361c4c0fed0a |  | unread |  |
-| `team worker held` |  |  | y | #1054 | cd2ade92ecb8 |  | unread |  |
+| `team worker held` |  |  | y | #1054 | 10cd4b45feca |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | 91b665ba0db5 |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | dc812313efc9 |  | unread |  |
 | `team worker load` |  |  | y | #1054 | 55c32748ad6d |  | unread |  |
