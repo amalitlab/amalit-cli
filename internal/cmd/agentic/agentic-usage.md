@@ -4445,8 +4445,9 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   array of `{organization: {id, urn, name}, role}` in the server's order, **exactly
   as the server answered**, `[]` when it answered none. **An empty array is
   ambiguous**: the server shows the list only to the person themselves and to a
-  platform ADMIN/OWNER, and answers `[]` to everyone else and to every App key,
-  impersonation or worker session (cor:acl:070:01), so `[]` means "has none" only
+  platform ADMIN/OWNER, and answers `[]` to everyone else, and to an impersonation
+  or an App key (cor:acl:070:01); the command is a read sent as the person, never
+  as a worker session, so a worker's worktree reads as you, so `[]` means "has none" only
   when `id` is the caller's own (`auth whoami`) or the caller holds ADMIN/OWNER.
   The text line applies that rule: `organizations: none` where the list was
   visible, `organizations: not shown to you` where it was not (never a dash, which

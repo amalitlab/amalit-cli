@@ -69,11 +69,16 @@ platform roles and the organizations they belong to, each with their role there.
 than one user is refused (exit 2), never narrowed to one. A user the server does
 not show you exits 4.
 
-The server shows the organization list to the person themselves and to a platform
-admin, and answers an empty list to everyone else (and to every caller using an
-App key, an impersonation or a worker session), so an empty answer is ambiguous.
-The line therefore reads "organizations: none" only where you may see the list,
-that is when <user> is you or you are a platform ADMIN or OWNER, and
+This only reads, and it is sent as you, with your own token: never as a worker
+session, so a worker's worktree sees what you would.
+
+The server shows the organization list to the person themselves and to a user with
+the platform role ADMIN or OWNER (the roles amalit user set-roles changes), and
+answers an empty list to everyone else. It also answers an empty list when the
+request is an impersonation (a read-only token that acts as another user) or an App
+key (a credential issued to an App rather than a person), so an empty answer is
+ambiguous. The line therefore reads "organizations: none" only where you may see
+the list, that is when <user> is you or you hold platform ADMIN or OWNER, and
 "organizations: not shown to you" otherwise, which is not "has none". (Not a
 dash: on this screen a dash already means a field the user simply has no value for.)
 

@@ -148,8 +148,8 @@ func TestUserGetNeverCallsAHiddenListNone3921(t *testing.T) {
 	}
 }
 
-// A hidden list is not a platform admin's gift to a non-admin who shares the person's row: a non-empty answer is always
-// printed, whoever the caller is (the CLI prints what the server answers).
+// Rows the server returns are always printed, whoever the caller is: the CLI prints what the server answers and the
+// visibility rule only decides what an EMPTY answer is called.
 func TestUserGetPrintsWhatTheServerAnswersWhoeverAsks3921(t *testing.T) {
 	resp := map[string]string{"UserOrganizationMemberships": membershipsAnswer3921(acmeBeta3921, `{"id":"usr7","roles":["CONTRIBUTOR"]}`, false)}
 	_, out, err := runUserGet3921(t, resp, "ada")
