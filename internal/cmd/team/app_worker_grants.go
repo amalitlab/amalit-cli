@@ -18,9 +18,12 @@ import (
 //
 // TRANSITIONAL. hadron-server#6159 retires the AppGrant record, its enum and this
 // read. TODO(hadron-server#6159): delete this file, its query
-// (app_worker_grants_4119.graphql), its registration in grant.go and its help
-// and agentic-usage entries once the server has dropped it; until then a server
-// that no longer has the read is reported, never traced.
+// (app_worker_grants_4119.graphql), its registration in grant.go, internal/api/
+// app_worker_grants_error.go (and its test), the agentic-usage paragraph and surface
+// entry, the coverage-matrix row (appWorkerGrants), the help-inventory row, the
+// tests team_grant_appworker_4119_test.go and the plan doc's "done in cli#4119"
+// note, once the server has dropped it; until then a server that no longer has the
+// read is reported, never traced.
 
 // appWorkerGrantPage is the page size the read-to-the-end asks for (the server
 // clamps at 200).
@@ -42,13 +45,6 @@ type appWorkerGrantDTO struct {
 type appWorkerGrantPageDTO struct {
 	Items []appWorkerGrantDTO `json:"items"`
 	Total int                 `json:"total"`
-}
-
-// appWorkerReadGone is what the server answers when the read (or one of its two
-// types) is not there: the validator refusing exactly those names and nothing
-// else. A mixed envelope is a real failure and maps as MapError does.
-func appWorkerReadGone(err error) bool {
-	return api.IsGraphQLValidationOnlyFor(err, "appWorkerGrants", "AppGrantName", "AppGrantState")
 }
 
 func newCmdTeamGrantAppWorkerList(f *cmdutil.Factory) *cobra.Command {
@@ -91,7 +87,7 @@ such, with no error trace.`,
 			if ref == "" {
 				return exitcode.Newf(exitcode.Usage, "the App is required")
 			}
-			if limit < -1 || offset < 0 || offset > 2147483647 {
+			if limit < 0 || offset < 0 || offset > 2147483647 {
 				return exitcode.Newf(exitcode.Usage, "--limit takes 0 or more and --offset takes 0..2147483647")
 			}
 			byPage := cmd.Flags().Changed("limit")
@@ -99,7 +95,7 @@ such, with no error trace.`,
 				return exitcode.Newf(exitcode.Usage, "--offset needs --limit: without it every page is read from the start")
 			}
 			var nameArg *gen.AppGrantName
-			if name != "" {
+			if cmd.Flags().Changed("name") {
 				n := gen.AppGrantName(strings.ToUpper(strings.TrimSpace(name)))
 				if !appGrantNameKnown(n) {
 					return exitcode.Newf(exitcode.Usage, "--name %q is not an App grant name: use TICKER_SUBSCRIBE_WORKERS, WORKERS_STAFF or APP_MEMBERS", name)
@@ -107,7 +103,7 @@ such, with no error trace.`,
 				nameArg = &n
 			}
 			var stateArg *gen.AppGrantState
-			if state != "" {
+			if cmd.Flags().Changed("state") {
 				switch strings.ToLower(strings.TrimSpace(state)) {
 				case "live":
 					s := gen.AppGrantStateLive
@@ -126,7 +122,7 @@ such, with no error trace.`,
 			read := func(l, o int) (*gen.TeamAppWorkerGrantsResponse, error) {
 				resp, e := gen.TeamAppWorkerGrants(cmd.Context(), client, ref, &l, &o, nameArg, stateArg)
 				if e != nil {
-					if appWorkerReadGone(e) {
+					if api.IsAppWorkerGrantsReadGone(e) {
 						return nil, exitcode.Newf(exitcode.Error, "this server does not offer the App grant read (appWorkerGrants): it goes away with hadron-server#6159, which retires the App grant records; use 'amalit team grant app-list' for the signed Grants")
 					}
 					return nil, api.MapError(e)
@@ -181,7 +177,7 @@ such, with no error trace.`,
 		},
 	}
 	fl := cmd.Flags()
-	fl.IntVar(&limit, "limit", 20, "read one page of this size; 0 prints only the total (without it every page is read to the end)")
+	fl.IntVar(&limit, "limit", 0, "read one page of this size, 0 prints only the total; when omitted every page is read to the end")
 	fl.IntVar(&offset, "offset", 0, "with --limit, the page start, 0..2147483647")
 	fl.StringVar(&name, "name", "", "only this grant name: TICKER_SUBSCRIBE_WORKERS, WORKERS_STAFF or APP_MEMBERS")
 	fl.StringVar(&state, "state", "", "only live rows (no revokedAt) or revoked rows: live or revoked")

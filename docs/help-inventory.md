@@ -552,7 +552,7 @@ section between the markers.
 | `team grant actions` |  |  | y | #1054 | 0e602cb7ee7c |  | unread |  |
 | `team grant add` |  |  | y | #1054 | c64e1c4e1f74 |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | 674c87d78b24 |  | unread |  |
-| `team grant app-worker-list` |  |  | y | #1054 | 501c9e3ec0e6 |  | unread |  |
+| `team grant app-worker-list` |  |  | y | #1054 | 81cdb33c8c44 |  | unread |  |
 | `team grant create` |  |  | y | #1054 | e4ee61238d49 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 462d5148f54a |  | unread |  |
 | `team grant list` | ls |  | y | #1054 | eb8767f99ded |  | unread |  |

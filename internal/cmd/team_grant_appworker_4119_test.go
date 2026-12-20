@@ -200,7 +200,7 @@ func TestAppWorkerListFiltersAreSentAsGivenAndRefusedWhenUnknown4119(t *testing.
 	if s.pages[0]["name"] != "WORKERS_STAFF" || s.pages[0]["state"] != "LIVE" {
 		t.Fatalf("filters %v", s.pages[0])
 	}
-	for _, bad := range [][]string{{"--name", "workers_staff_typo"}, {"--state", "active"}, {"--state", "allowing"}} {
+	for _, bad := range [][]string{{"--name", "workers_staff_typo"}, {"--name", ""}, {"--state", "active"}, {"--state", "allowing"}, {"--state", ""}, {"--limit", "-1"}, {"--limit", "-5"}, {"--limit", "1", "--offset", "-1"}} {
 		s2 := &workerGrantsServer4119{rows: nil}
 		_, _, err := runWorkerGrants4119(t, s2, append([]string{"team", "grant", "app-worker-list", "acme.com:eng"}, bad...)...)
 		if err == nil || exitCodeFor(err) != exitcode.Usage {
@@ -276,6 +276,24 @@ func TestAppWorkerListOnAServerWithoutTheReadIsHandledWithNoTrace4119(t *testing
 				}
 			}
 		})
+	}
+}
+
+// A server that has the field but lacks an argument or an enum is a different mismatch: it is not
+// diagnosed as "does not offer the read" (Gil, #4155 F2).
+func TestAppWorkerListAServerMissingOnlyAnArgumentIsNotDiagnosedAsGone4119(t *testing.T) {
+	for _, body := range []string{
+		`{"errors":[{"message":"Unknown argument \"state\" on field \"Query.appWorkerGrants\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		`{"errors":[{"message":"Unknown type \"AppGrantState\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Unknown argument \"state\" on field \"Query.appWorkerGrants\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+	} {
+		s := &workerGrantsServer4119{raw: body}
+		_, errOut, err := runWorkerGrants4119(t, s, "team", "grant", "app-worker-list", "acme.com:eng")
+		if err == nil {
+			t.Fatal("no error")
+		}
+		if strings.Contains(err.Error()+errOut, "does not offer") {
+			t.Errorf("a server with the field must not be told it lacks it: %v", err)
+		}
 	}
 }
 
