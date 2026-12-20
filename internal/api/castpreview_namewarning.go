@@ -30,13 +30,22 @@ func (c nameWarningFallbackClient) MakeRequest(ctx context.Context, req *graphql
 	if strings.Count(req.Query, nameWarningSelection) != 1 {
 		return err
 	}
+	// Data must be a non-nil pointer to decode into; anything else is not a document this fallback knows.
+	if t := reflect.TypeOf(resp.Data); t == nil || t.Kind() != reflect.Pointer || reflect.ValueOf(resp.Data).IsNil() {
+		return err
+	}
+	// The refusal is a validation error: the server raised it before executing anything, so the retry cannot
+	// repeat an effect (an instructed preview records its claim event only once the operation runs).
 	legacy := *req
 	legacy.Query = strings.Replace(req.Query, nameWarningSelection, "", 1)
 	// A failed request may have populated partial data; never reuse it on the retry.
 	fresh := reflect.New(reflect.TypeOf(resp.Data).Elem())
-	if retryErr := c.Client.MakeRequest(ctx, &legacy, &graphql.Response{Data: fresh.Interface()}); retryErr != nil {
+	answer := &graphql.Response{Data: fresh.Interface()}
+	if retryErr := c.Client.MakeRequest(ctx, &legacy, answer); retryErr != nil {
 		return retryErr
 	}
 	reflect.ValueOf(resp.Data).Elem().Set(fresh.Elem())
+	// The first answer's refusal is not the answer: carry the retry's errors and extensions, not the refused ones.
+	resp.Errors, resp.Extensions = answer.Errors, answer.Extensions
 	return nil
 }

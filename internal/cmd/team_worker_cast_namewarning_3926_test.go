@@ -13,7 +13,7 @@ import (
 // server's `nameWarning`, and carries it in the --json shape. A server before the field refuses the selection; the
 // preview still works, with no warning.
 
-const nameWarningText3926 = "all lower case: the name is stored exactly as typed"
+const nameWarningText3926 = `This name is all lower case; it is stored exactly as typed ("steve") and is permanent.`
 
 const nameWarningRefusal3926 = `{"errors":[{"message":"Cannot query field \"nameWarning\" on type \"CastWorkerPreview\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 
@@ -29,6 +29,12 @@ func previewAnswer3926(name string, warning *string) string {
 
 // previewServer3926 answers CastWorkerPreview through respond(query) and records every query it was sent.
 func previewServer3926(t *testing.T, respond func(query string) string) (url string, queries func() []string) {
+	t.Helper()
+	return previewServerStatus3926(t, func(q string) (int, string) { return http.StatusOK, respond(q) })
+}
+
+// previewServerStatus3926 is previewServer3926 with the HTTP status of each answer under the test's control.
+func previewServerStatus3926(t *testing.T, respond func(query string) (int, string)) (url string, queries func() []string) {
 	t.Helper()
 	var mu sync.Mutex
 	var seen []string
@@ -51,7 +57,9 @@ func previewServer3926(t *testing.T, respond func(query string) string) (url str
 		mu.Lock()
 		seen = append(seen, body.Query)
 		mu.Unlock()
-		_, _ = w.Write([]byte(respond(body.Query)))
+		status, answer := respond(body.Query)
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(answer))
 	}))
 	t.Cleanup(srv.Close)
 	return srv.URL, func() []string { mu.Lock(); defer mu.Unlock(); return append([]string(nil), seen...) }
@@ -160,6 +168,41 @@ func TestCastDryRunDoesNotRetryAnotherRefusal3926(t *testing.T) {
 	}
 }
 
+// A real server may answer a validation refusal with HTTP 400, not 200: the fallback must read the envelope of a
+// non-200 answer the same way (blind P2, cli#3926).
+func TestCastDryRunAgainstAServerThatRefusesWith400_3926(t *testing.T) {
+	url, queries := previewServerStatus3926(t, func(q string) (int, string) {
+		if strings.Contains(q, "nameWarning") {
+			return http.StatusBadRequest, nameWarningRefusal3926
+		}
+		return http.StatusOK, `{"data":{"castWorkerPreview":{"name":"steve","role":null,"agentId":"agt1","agentName":"backend-engineer","prompt":null,"teamPlacement":"UNSET","reportsToWorkerId":null}}}`
+	})
+	out, err := dryRun3926(t, url, "steve")
+	if err != nil {
+		t.Fatalf("a 400 refusal of nameWarning must still fall back: %v", err)
+	}
+	if !strings.Contains(out, "would cast steve") || len(queries()) != 2 {
+		t.Errorf("want the preview after one retry (2 requests), got %d: %s", len(queries()), out)
+	}
+}
+
+// A blank warning is no warning: nothing printed and nothing in --json.
+func TestCastDryRunBlankWarningIsNoWarning3926(t *testing.T) {
+	blank := ""
+	url, _ := previewServer3926(t, func(string) string { return previewAnswer3926("steve", &blank) })
+	out, err := dryRun3926(t, url, "steve", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "nameWarning") {
+		t.Errorf("a blank warning must be absent: %s", out)
+	}
+	text, err := dryRun3926(t, url, "steve")
+	if err != nil || strings.Contains(text, "warning") {
+		t.Errorf("a blank warning prints nothing: %v %s", err, text)
+	}
+}
+
 // A refusal of nameWarning that comes with any other error is not the version refusal alone: no retry, the error is
 // the answer (review:a-compatibility-fallback-accepts-only-the-version-refusal).
 func TestCastDryRunDoesNotRetryAMixedRefusal3926(t *testing.T) {
@@ -177,9 +220,15 @@ func TestCastDryRunDoesNotRetryAMixedRefusal3926(t *testing.T) {
 // The instructed preview (--instruction) carries the warning too.
 func TestCastDryRunInstructedCarriesTheNameWarning3926(t *testing.T) {
 	resp := responses1594()
-	resp["CastWorkerPreviewInstructed"] = `{"data":{"castWorkerPreview":{"name":"Uma","role":"qa-engineer","agentId":"agt9","agentName":"QA","prompt":null,"teamPlacement":"NO_TEAM","reportsToWorkerId":null,"nameWarning":"` + nameWarningText3926 + `"}}}`
+	resp["CastWorkerPreviewInstructed"] = `{"data":{"castWorkerPreview":{"name":"Uma","role":"qa-engineer","agentId":"agt9","agentName":"QA","prompt":null,"teamPlacement":"NO_TEAM","reportsToWorkerId":null,"nameWarning":` + quoted3926(nameWarningText3926) + `}}}`
 	_, r := run1594(run1592{bound: true, response: resp}).exec(t, cmds1594[1].args(app1594, "--instruction", instrTask1592)...)
 	if r.err != nil || !strings.Contains(r.out, nameWarningText3926) {
 		t.Fatalf("instructed preview: err %v out %q", r.err, r.out)
 	}
+}
+
+// quoted3926 is s as a JSON string literal.
+func quoted3926(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
 }

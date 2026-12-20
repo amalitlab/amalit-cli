@@ -319,11 +319,11 @@ context).
 					Prompt:            p.Prompt,
 					TeamPlacement:     string(p.TeamPlacement),
 					ReportsToWorkerID: p.ReportsToWorkerId,
-					NameWarning:       p.NameWarning,
+					NameWarning:       nonEmpty(p.NameWarning),
 				}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 					fmt.Fprintf(w, "would cast %s%s — agent %s (%s)\n", dto.Name, roleSuffix(dto.Role), dto.AgentName, dto.AgentID)
-					if dto.NameWarning != nil && *dto.NameWarning != "" {
+					if dto.NameWarning != nil {
 						fmt.Fprintf(w, "warning: %s\n", *dto.NameWarning)
 					}
 					fmt.Fprintf(w, "%s\n", previewPlacementText(dto.TeamPlacement, dto.ReportsToWorkerID))
@@ -2588,4 +2588,12 @@ func placementText(placement *string, reportsToID *string) string {
 // RetireConfirmPrompt is the question `worker retire` asks before it acts.
 func RetireConfirmPrompt(name, id string) string {
 	return fmt.Sprintf("Retire worker %s (%s)? It stops working; it keeps its name. A never-used casting can be removed with `worker rm` instead.", name, id)
+}
+
+// nonEmpty is s, or nil when s is nil or empty: a blank warning is no warning, in the text and in --json alike.
+func nonEmpty(s *string) *string {
+	if s == nil || *s == "" {
+		return nil
+	}
+	return s
 }
