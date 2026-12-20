@@ -1897,6 +1897,10 @@ type AddMemoryToAgentResponse struct {
 	// of the Agent's org admits a cross-tenant link up to its level (READER read, CONTRIBUTOR read-write).
 	// The caller must hold that capability. Activation and license add no check beyond the memory read gate.
 	//
+	// #3951 (hrn:node:hadronmemory.com:specs:cor:dmo:050:09): retrieval sets or clears the item's retrieval mark under the
+	// same gate as the attach (which already requires read access to the memory). Omitted: false on a new item, unchanged on
+	// an existing one.
+	//
 	// Accepts the entity's ID or URN.
 	AddMemoryToAgent *AddMemoryToAgentAddMemoryToAgent `json:"addMemoryToAgent"`
 }
@@ -2056,8 +2060,9 @@ type AddOrgMemberResponse struct {
 	// are both on, adding a member with role OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	AddOrgMember *AddOrgMemberAddOrgMember `json:"addOrgMember"`
 }
@@ -31382,11 +31387,11 @@ type AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse stru
 	HostId string `json:"hostId"`
 	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by a host key (an App key that holds or held host:operate; any other key records nothing, and a failed write is logged and the call's answer stands), recorded by its outcome: an answered call leaves an mcp row (refusedCode null) only when no door of its own committed a row for it, admitted or refused; a refused call (including one the SDK refused for invalid arguments or an unknown tool) leaves an mcp row with its refusedCode unless a door committed a refusal for it, so a call whose door recorded an admitted use before the tool refused leaves two rows, the door's and the mcp refusal; an mcp row's count is always null.
 	Action string `json:"action"`
-	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed).
+	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed). #6234 (hrn:node:hadronmemory.com:specs:cor:agt:070:07, QEH A): a GraphQL request with several root fields is one use, and its count is the sum of the counts its fields recorded (3 tasks and 4 grants: 7), null only when none recorded a count.
 	Count *int `json:"count"`
-	// The operation a report was about.
+	// The operation a report was about. #6234: for a GraphQL request with several root fields, the first of operationIds.
 	OperationId *string `json:"operationId"`
-	// #1881 — the refusal code when the server refused this use (e.g. APP_KEY_SCOPE_REQUIRED); null for a use that succeeded. A refused use is recorded too (hrn:node:hadronmemory.com:specs:cor:agt:070:07: every use).
+	// #1881 — the refusal code when the server refused this use (e.g. APP_KEY_SCOPE_REQUIRED); null for a use that succeeded. A refused use is recorded too (hrn:node:hadronmemory.com:specs:cor:agt:070:07: every use). #6234 (QEI A): when one root field of a request is refused and others are answered, the request's one use carries the first refusal code in root-field order.
 	RefusedCode *string `json:"refusedCode"`
 	UsedAt      string  `json:"usedAt"`
 }
@@ -57475,8 +57480,10 @@ type CreateUserApiKeyResponse struct {
 	// are both on, the mint is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
+	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session never reaches this answer here: this door
+	// refuses it FORBIDDEN first, whether or not passkey confirmation is on. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	CreateUserApiKey *CreateUserApiKeyCreateUserApiKeyUserApiKeyCreateResult `json:"createUserApiKey"`
 }
@@ -57639,8 +57646,9 @@ type CreateUserInvitationResponse struct {
 	// are both on, an invitation with memberRole OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	CreateUserInvitation *CreateUserInvitationCreateUserInvitation `json:"createUserInvitation"`
 }
@@ -58795,8 +58803,9 @@ type DeleteUserResponse struct {
 	// are both on, the deletion is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	// The sole-owner block is judged again when the page completes.
 	DeleteUser bool `json:"deleteUser"`
@@ -94293,7 +94302,13 @@ type PublishAgentImportResponse struct {
 	// Authorization: ADMIN/OWNER of the parent Agent's owning org. The
 	// parent's owning org MUST hold an active AgentOrgGrant for the
 	// imported Agent — bundling requires the same kind of license that
-	// installation does.
+	// installation does. For an Agent of the parent's own org with no grant
+	// yet, publishing provisions that grant (#6970,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:07); an inactive grant
+	// (revoked, expired or never activated) is never reactivated and
+	// refuses. Another org's Agent needs an active subscription. Every
+	// licence refusal is MissingGrantError, and only a PUBLIC Agent of
+	// another org with no grant is answered with "Subscribe to it first".
 	//
 	// Accepts the entity's ID or URN for both Agent ids.
 	PublishAgentImport *PublishAgentImportPublishAgentImport `json:"publishAgentImport"`
@@ -107891,7 +107906,17 @@ type RunChatTurnOptionsResponse struct {
 	// After the user message is written, a failure is returned, not thrown: state FAILED (the provider refused, or the reply
 	// could not be applied; errorCode says which) or UNKNOWN (the call timed out: it may have been answered and is never
 	// re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
-	// Retrieval from knowledge memories is not run yet (#3951).
+	//
+	// #3951, retrieval (hrn:node:hadronmemory.com:specs:cor:cht:020:01, "Retrieval from memories"): before the user message
+	// is written the turn runs ONE node search (hrn:node:hadronmemory.com:specs:cor:api:090), in hybrid mode, over the chat's
+	// home memory (always) and the memories the chat's Agent marks for retrieval on its memory items (AgentMemoryItem.retrieval),
+	// each searched once, as the caller. A memory the caller cannot read gives nothing, exactly as a missing one. Nodes below
+	// this chat's own root are never hits; the root itself and other chats are. The query is retrievalQuery, else the first
+	// 512 characters of userMessage; an empty query runs no search, so a welcome (no userMessage) searches only with a
+	// retrievalQuery, and its hits go with the welcome's opening input to the model. At most 8 hits, 2,000 characters of
+	// text each and 8,000 in all, cut in rank order and never refused. The hits go to the model framed as untrusted data, each with its node URN
+	// and title, as a text part of the current user message of their own (never the system prompt, never stored).
+	// retrievalQuery: optional, at most 512 characters (BAD_USER_INPUT, before anything is written).
 	RunChatTurn *RunChatTurnOptionsRunChatTurnChatTurnResult `json:"runChatTurn"`
 }
 
@@ -108063,7 +108088,17 @@ type RunChatTurnResponse struct {
 	// After the user message is written, a failure is returned, not thrown: state FAILED (the provider refused, or the reply
 	// could not be applied; errorCode says which) or UNKNOWN (the call timed out: it may have been answered and is never
 	// re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
-	// Retrieval from knowledge memories is not run yet (#3951).
+	//
+	// #3951, retrieval (hrn:node:hadronmemory.com:specs:cor:cht:020:01, "Retrieval from memories"): before the user message
+	// is written the turn runs ONE node search (hrn:node:hadronmemory.com:specs:cor:api:090), in hybrid mode, over the chat's
+	// home memory (always) and the memories the chat's Agent marks for retrieval on its memory items (AgentMemoryItem.retrieval),
+	// each searched once, as the caller. A memory the caller cannot read gives nothing, exactly as a missing one. Nodes below
+	// this chat's own root are never hits; the root itself and other chats are. The query is retrievalQuery, else the first
+	// 512 characters of userMessage; an empty query runs no search, so a welcome (no userMessage) searches only with a
+	// retrievalQuery, and its hits go with the welcome's opening input to the model. At most 8 hits, 2,000 characters of
+	// text each and 8,000 in all, cut in rank order and never refused. The hits go to the model framed as untrusted data, each with its node URN
+	// and title, as a text part of the current user message of their own (never the system prompt, never stored).
+	// retrievalQuery: optional, at most 512 characters (BAD_USER_INPUT, before anything is written).
 	RunChatTurn *RunChatTurnRunChatTurnChatTurnResult `json:"runChatTurn"`
 }
 
@@ -112521,6 +112556,37 @@ func (v *SessionServedPromptsSessionServedPromptsServedPromptsPageItemsServedPro
 	retval.Provenance = v.ServedPromptRecord.Provenance
 	return &retval, nil
 }
+
+// Sortable fields of sessions and sessionsPage (#603, #7322). type orders by the declared order of session types: DEVELOPER, CHATBOT, AUTOMATION, EDGE. Left out: summary, worker, llmModel, duration and tokens (joined or computed).
+type SessionSortField string
+
+const (
+	SessionSortFieldEndedat    SessionSortField = "endedAt"
+	SessionSortFieldErrorcount SessionSortField = "errorCount"
+	SessionSortFieldStartedat  SessionSortField = "startedAt"
+	SessionSortFieldTurncount  SessionSortField = "turnCount"
+	SessionSortFieldType       SessionSortField = "type"
+)
+
+var AllSessionSortField = []SessionSortField{
+	SessionSortFieldEndedat,
+	SessionSortFieldErrorcount,
+	SessionSortFieldStartedat,
+	SessionSortFieldTurncount,
+	SessionSortFieldType,
+}
+
+// One key of a Session sort: the field, and asc (default) or desc.
+type SessionSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     SessionSortField        `json:"field"`
+}
+
+// GetDirection returns SessionSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *SessionSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns SessionSortInput.Field, and is useful for accessing the field via an interface.
+func (v *SessionSortInput) GetField() SessionSortField { return v.Field }
 
 // #2288: derived per-session state; ENDED means terminal, not necessarily an explicit end.
 type SessionState string
@@ -133634,7 +133700,7 @@ func (v *TeamSessionRestartRestartWorkerSessionRestartWorkerSessionResult) GetTa
 // TeamSessionsPageFilteredResponse is returned by TeamSessionsPageFiltered on success.
 type TeamSessionsPageFilteredResponse struct {
 	// #2212 - `sessions` as a page: the same session scope and filters (a blank or unresolvable workerRef is
-	// an empty page), newest first with an id tiebreak, with the real total. Sizes as `tickersPage`.
+	// an empty page), newest first with an id tiebreak unless sort says otherwise, with the real total. Sizes as `tickersPage`.
 	SessionsPage *TeamSessionsPageFilteredSessionsPageSessionPage `json:"sessionsPage"`
 }
 
@@ -133872,7 +133938,7 @@ func (v *TeamSessionsPageFilteredSessionsPageSessionPageItemsSession) __premarsh
 // TeamSessionsPageResponse is returned by TeamSessionsPage on success.
 type TeamSessionsPageResponse struct {
 	// #2212 - `sessions` as a page: the same session scope and filters (a blank or unresolvable workerRef is
-	// an empty page), newest first with an id tiebreak, with the real total. Sizes as `tickersPage`.
+	// an empty page), newest first with an id tiebreak unless sort says otherwise, with the real total. Sizes as `tickersPage`.
 	SessionsPage *TeamSessionsPageSessionsPageSessionPage `json:"sessionsPage"`
 }
 
@@ -134086,6 +134152,244 @@ func (v *TeamSessionsPageSessionsPageSessionPageItemsSession) MarshalJSON() ([]b
 
 func (v *TeamSessionsPageSessionsPageSessionPageItemsSession) __premarshalJSON() (*__premarshalTeamSessionsPageSessionsPageSessionPageItemsSession, error) {
 	var retval __premarshalTeamSessionsPageSessionsPageSessionPageItemsSession
+
+	retval.Id = v.TeamSessionFields.Id
+	retval.AgentId = v.TeamSessionFields.AgentId
+	retval.WorkerId = v.TeamSessionFields.WorkerId
+	retval.Role = v.TeamSessionFields.Role
+	retval.Worker = v.TeamSessionFields.Worker
+	retval.UserId = v.TeamSessionFields.UserId
+	retval.Type = v.TeamSessionFields.Type
+	retval.Repo = v.TeamSessionFields.Repo
+	retval.Branch = v.TeamSessionFields.Branch
+	retval.PrNumber = v.TeamSessionFields.PrNumber
+	retval.StartedAt = v.TeamSessionFields.StartedAt
+	retval.EndedAt = v.TeamSessionFields.EndedAt
+	retval.AutoExpiredAt = v.TeamSessionFields.AutoExpiredAt
+	retval.Host = v.TeamSessionFields.Host
+	retval.Tool = v.TeamSessionFields.Tool
+	retval.TranscriptPath = v.TeamSessionFields.TranscriptPath
+	retval.LlmModel = v.TeamSessionFields.LlmModel
+	return &retval, nil
+}
+
+// TeamSessionsPageSortedResponse is returned by TeamSessionsPageSorted on success.
+type TeamSessionsPageSortedResponse struct {
+	// #2212 - `sessions` as a page: the same session scope and filters (a blank or unresolvable workerRef is
+	// an empty page), newest first with an id tiebreak unless sort says otherwise, with the real total. Sizes as `tickersPage`.
+	SessionsPage *TeamSessionsPageSortedSessionsPageSessionPage `json:"sessionsPage"`
+}
+
+// GetSessionsPage returns TeamSessionsPageSortedResponse.SessionsPage, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedResponse) GetSessionsPage() *TeamSessionsPageSortedSessionsPageSessionPage {
+	return v.SessionsPage
+}
+
+// TeamSessionsPageSortedSessionsPageSessionPage includes the requested fields of the GraphQL type SessionPage.
+// The GraphQL type's documentation follows.
+//
+// #2212 — one page of sessions in the caller's session scope.
+type TeamSessionsPageSortedSessionsPageSessionPage struct {
+	Total   int                                                          `json:"total"`
+	HasMore bool                                                         `json:"hasMore"`
+	Items   []*TeamSessionsPageSortedSessionsPageSessionPageItemsSession `json:"items"`
+}
+
+// GetTotal returns TeamSessionsPageSortedSessionsPageSessionPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns TeamSessionsPageSortedSessionsPageSessionPage.HasMore, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns TeamSessionsPageSortedSessionsPageSessionPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPage) GetItems() []*TeamSessionsPageSortedSessionsPageSessionPageItemsSession {
+	return v.Items
+}
+
+// TeamSessionsPageSortedSessionsPageSessionPageItemsSession includes the requested fields of the GraphQL type Session.
+// The GraphQL type's documentation follows.
+//
+// A unit of work recorded against a user or App: the general row, and what the
+// bare word "session" means throughout this schema (#1034). `type` says which
+// kind — DEVELOPER, CHATBOT, AUTOMATION, EDGE — and `workerId` is optional.
+//
+// A **worker session** is the subtype with `workerId` set: a Worker (named
+// casting) bound to a driver, which is what makes work attributable to a
+// teammate and what a merged PR traces back through. Binding is optional, so a
+// list of these is not a staff view and may hold no worker sessions at all —
+// read `workerId` per row rather than assuming either way.
+//
+// A **chat session** is NOT one of these and has no row here: it is the
+// conversation a human is in — the Claude Desktop window, the Claude Code
+// session, the IDE chat. The two are independent and **ending one does not end
+// the other**: a chat session that closes leaves its worker session open
+// until endSession. Since #1114 nothing ends it for inactivity — silence is not
+// evidence of abandonment — but it stops reading as LIVE once nobody has driven
+// it inside its idle window, so the stale session stops blocking another bind
+// without being ended or losing its unwritten handoff. That changes no HOLD: a
+// human-held name stays held until explicit release, so only its holder can bind
+// it again. Do not use "chat session" for a Chat (the agent conversation entity)
+// — that is an **agent chat**, a third concept.
+type TeamSessionsPageSortedSessionsPageSessionPageItemsSession struct {
+	TeamSessionFields `json:"-"`
+}
+
+// GetId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Id, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetId() string {
+	return v.TeamSessionFields.Id
+}
+
+// GetAgentId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.AgentId, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetAgentId() *string {
+	return v.TeamSessionFields.AgentId
+}
+
+// GetWorkerId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetWorkerId() *string {
+	return v.TeamSessionFields.WorkerId
+}
+
+// GetRole returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Role, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetRole() *string {
+	return v.TeamSessionFields.Role
+}
+
+// GetWorker returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Worker, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetWorker() *TeamSessionFieldsWorker {
+	return v.TeamSessionFields.Worker
+}
+
+// GetUserId returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.UserId, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetUserId() *string {
+	return v.TeamSessionFields.UserId
+}
+
+// GetType returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Type, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetType() string {
+	return v.TeamSessionFields.Type
+}
+
+// GetRepo returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Repo, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetRepo() *string {
+	return v.TeamSessionFields.Repo
+}
+
+// GetBranch returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Branch, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetBranch() *string {
+	return v.TeamSessionFields.Branch
+}
+
+// GetPrNumber returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.PrNumber, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetPrNumber() *int {
+	return v.TeamSessionFields.PrNumber
+}
+
+// GetStartedAt returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.StartedAt, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetStartedAt() string {
+	return v.TeamSessionFields.StartedAt
+}
+
+// GetEndedAt returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.EndedAt, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetEndedAt() *string {
+	return v.TeamSessionFields.EndedAt
+}
+
+// GetAutoExpiredAt returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.AutoExpiredAt, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetAutoExpiredAt() *string {
+	return v.TeamSessionFields.AutoExpiredAt
+}
+
+// GetHost returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Host, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetHost() *string {
+	return v.TeamSessionFields.Host
+}
+
+// GetTool returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.Tool, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetTool() *string {
+	return v.TeamSessionFields.Tool
+}
+
+// GetTranscriptPath returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetTranscriptPath() *string {
+	return v.TeamSessionFields.TranscriptPath
+}
+
+// GetLlmModel returns TeamSessionsPageSortedSessionsPageSessionPageItemsSession.LlmModel, and is useful for accessing the field via an interface.
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) GetLlmModel() *string {
+	return v.TeamSessionFields.LlmModel
+}
+
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamSessionsPageSortedSessionsPageSessionPageItemsSession
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamSessionsPageSortedSessionsPageSessionPageItemsSession = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamSessionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamSessionsPageSortedSessionsPageSessionPageItemsSession struct {
+	Id string `json:"id"`
+
+	AgentId *string `json:"agentId"`
+
+	WorkerId *string `json:"workerId"`
+
+	Role *string `json:"role"`
+
+	Worker *TeamSessionFieldsWorker `json:"worker"`
+
+	UserId *string `json:"userId"`
+
+	Type string `json:"type"`
+
+	Repo *string `json:"repo"`
+
+	Branch *string `json:"branch"`
+
+	PrNumber *int `json:"prNumber"`
+
+	StartedAt string `json:"startedAt"`
+
+	EndedAt *string `json:"endedAt"`
+
+	AutoExpiredAt *string `json:"autoExpiredAt"`
+
+	Host *string `json:"host"`
+
+	Tool *string `json:"tool"`
+
+	TranscriptPath *string `json:"transcriptPath"`
+
+	LlmModel *string `json:"llmModel"`
+}
+
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamSessionsPageSortedSessionsPageSessionPageItemsSession) __premarshalJSON() (*__premarshalTeamSessionsPageSortedSessionsPageSessionPageItemsSession, error) {
+	var retval __premarshalTeamSessionsPageSortedSessionsPageSessionPageItemsSession
 
 	retval.Id = v.TeamSessionFields.Id
 	retval.AgentId = v.TeamSessionFields.AgentId
@@ -140722,6 +141026,9 @@ func (v *UnsubscribeTickerUnsubscribeWorkerSubscribeResultSubscriptionTickerSubs
 type UpdateAgentMemoryRoleResponse struct {
 	// Update an Agent's role on an attached Memory. #3253 (hrn:node:hadronmemory.com:specs:cor:dmo:050:09):
 	// the same subscription, caller-capability, class and PUBLIC-Agent gates apply as on addMemoryToAgent.
+	// #3951: retrieval sets or clears the item's retrieval mark under the same gate; omitted leaves it unchanged.
+	// role omitted keeps the item's role and judges the caller at read, the level the mark needs (hrn:node:hadronmemory.com:specs:cor:dmo:050:09);
+	// at least one of role and retrieval is required (BAD_USER_INPUT, after the gate).
 	//
 	// Accepts the entity's ID or URN.
 	UpdateAgentMemoryRole *UpdateAgentMemoryRoleUpdateAgentMemoryRoleAgent `json:"updateAgentMemoryRole"`
@@ -147623,8 +147930,9 @@ type UpdateOrgMemberResponse struct {
 	// are both on, making a member who is not an owner an OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session gets
-	// PASSKEY_CONFIRMATION_REQUIRED with no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
+	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	UpdateOrgMember *UpdateOrgMemberUpdateOrgMember `json:"updateOrgMember"`
 }
@@ -151271,10 +151579,39 @@ func (v *UsageEventInput) GetTokensOut() *int { return v.TokensOut }
 // GetType returns UsageEventInput.Type, and is useful for accessing the field via an interface.
 func (v *UsageEventInput) GetType() string { return v.Type }
 
+// Sortable fields of usageEvents and usageEventsPage (#603, #7322): the three a reader sees on every row, whoever recorded it. Left out: nodeLoc and
+// tokens (computed), and every identity field (userId, sessionId, organizationId, appId), which another principal's row
+// shows as null.
+type UsageEventSortField string
+
+const (
+	UsageEventSortFieldCreatedat UsageEventSortField = "createdAt"
+	UsageEventSortFieldModel     UsageEventSortField = "model"
+	UsageEventSortFieldType      UsageEventSortField = "type"
+)
+
+var AllUsageEventSortField = []UsageEventSortField{
+	UsageEventSortFieldCreatedat,
+	UsageEventSortFieldModel,
+	UsageEventSortFieldType,
+}
+
+// One key of a UsageEvent sort: the field, and asc (default) or desc.
+type UsageEventSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     UsageEventSortField     `json:"field"`
+}
+
+// GetDirection returns UsageEventSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *UsageEventSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns UsageEventSortInput.Field, and is useful for accessing the field via an interface.
+func (v *UsageEventSortInput) GetField() UsageEventSortField { return v.Field }
+
 // UsageEventsPageByAppKeyResponse is returned by UsageEventsPageByAppKey on success.
 type UsageEventsPageByAppKeyResponse struct {
 	// #2212 - `usageEvents` as a page: the same principal gate, the same loc/nodeRef rules and the same two scopes
-	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak, with the windowed total.
+	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak unless sort says otherwise, with the windowed total.
 	// since is inclusive and until is exclusive: since <= createdAt < until.
 	// Bounds must be ISO date-times with Z or an explicit offset.
 	// Either bound may be omitted; invalid bounds or since >= until are BAD_USER_INPUT.
@@ -151398,7 +151735,7 @@ func (v *UsageEventsPageByAppKeyUsageEventsPageUsageEventPageItemsUsageEvent) Ge
 // UsageEventsPageResponse is returned by UsageEventsPage on success.
 type UsageEventsPageResponse struct {
 	// #2212 - `usageEvents` as a page: the same principal gate, the same loc/nodeRef rules and the same two scopes
-	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak, with the windowed total.
+	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak unless sort says otherwise, with the windowed total.
 	// since is inclusive and until is exclusive: since <= createdAt < until.
 	// Bounds must be ISO date-times with Z or an explicit offset.
 	// Either bound may be omitted; invalid bounds or since >= until are BAD_USER_INPUT.
@@ -151410,6 +151747,130 @@ type UsageEventsPageResponse struct {
 // GetUsageEventsPage returns UsageEventsPageResponse.UsageEventsPage, and is useful for accessing the field via an interface.
 func (v *UsageEventsPageResponse) GetUsageEventsPage() *UsageEventsPageUsageEventsPageUsageEventPage {
 	return v.UsageEventsPage
+}
+
+// UsageEventsPageSortedResponse is returned by UsageEventsPageSorted on success.
+type UsageEventsPageSortedResponse struct {
+	// #2212 - `usageEvents` as a page: the same principal gate, the same loc/nodeRef rules and the same two scopes
+	// (own activity when no resource is named, #2817), ordered newest first with an id tiebreak unless sort says otherwise, with the windowed total.
+	// since is inclusive and until is exclusive: since <= createdAt < until.
+	// Bounds must be ISO date-times with Z or an explicit offset.
+	// Either bound may be omitted; invalid bounds or since >= until are BAD_USER_INPUT.
+	// hrn:node:hadronmemory.com:specs:cor:acl:090:01; paging: hrn:node:hadronmemory.com:specs:cor:api:120:04. Sizes as `tickersPage`.
+	// appKey filters by an App key exactly as on usageEvents (#2944), and the total counts the filtered rows.
+	UsageEventsPage *UsageEventsPageSortedUsageEventsPageUsageEventPage `json:"usageEventsPage"`
+}
+
+// GetUsageEventsPage returns UsageEventsPageSortedResponse.UsageEventsPage, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedResponse) GetUsageEventsPage() *UsageEventsPageSortedUsageEventsPageUsageEventPage {
+	return v.UsageEventsPage
+}
+
+// UsageEventsPageSortedUsageEventsPageUsageEventPage includes the requested fields of the GraphQL type UsageEventPage.
+// The GraphQL type's documentation follows.
+//
+// #2212 — one page of usage events in the caller's readable memories.
+type UsageEventsPageSortedUsageEventsPageUsageEventPage struct {
+	Total   int                                                                  `json:"total"`
+	HasMore bool                                                                 `json:"hasMore"`
+	Items   []*UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent `json:"items"`
+}
+
+// GetTotal returns UsageEventsPageSortedUsageEventsPageUsageEventPage.Total, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns UsageEventsPageSortedUsageEventsPageUsageEventPage.HasMore, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns UsageEventsPageSortedUsageEventsPageUsageEventPage.Items, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPage) GetItems() []*UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent {
+	return v.Items
+}
+
+// UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent includes the requested fields of the GraphQL type UsageEvent.
+type UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent struct {
+	Id        string `json:"id"`
+	Type      string `json:"type"`
+	CreatedAt string `json:"createdAt"`
+	// Memory the event is attributed to (#796). Stored at write time, so it
+	// outlives the node — null only for events written before the backfill
+	// whose node was already deleted, or paths with no memory in scope.
+	MemoryId *string `json:"memoryId"`
+	NodeLoc  *string `json:"nodeLoc"`
+	Provider *string `json:"provider"`
+	Model    *string `json:"model"`
+	// Owner level of the API key that served the call
+	// (HADRON_SERVER means platform-paid; anything else is BYOK).
+	KeyOwnerType *string `json:"keyOwnerType"`
+	TokensIn     *int    `json:"tokensIn"`
+	TokensOut    *int    `json:"tokensOut"`
+	// Provider cost snapshot in micro-cents (1e-8 USD), as a base-10
+	// integer string. Null when the (provider, model) pair is unpriced.
+	CostMicroCents *string `json:"costMicroCents"`
+	// The newest cost correction of this unit in micro-cents, as a base-10 integer string; null when the unit was never
+	// corrected (hrn:node:hadronmemory.com:specs:cor:dmo:170:06). costMicroCents stays the original: the two are shown side
+	// by side and never merged.
+	CorrectedCostMicroCents *string `json:"correctedCostMicroCents"`
+}
+
+// GetId returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Id, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetId() string {
+	return v.Id
+}
+
+// GetType returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Type, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetType() string {
+	return v.Type
+}
+
+// GetCreatedAt returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetMemoryId returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.MemoryId, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetMemoryId() *string {
+	return v.MemoryId
+}
+
+// GetNodeLoc returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.NodeLoc, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetNodeLoc() *string {
+	return v.NodeLoc
+}
+
+// GetProvider returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Provider, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetProvider() *string {
+	return v.Provider
+}
+
+// GetModel returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.Model, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetModel() *string {
+	return v.Model
+}
+
+// GetKeyOwnerType returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.KeyOwnerType, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetKeyOwnerType() *string {
+	return v.KeyOwnerType
+}
+
+// GetTokensIn returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.TokensIn, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetTokensIn() *int {
+	return v.TokensIn
+}
+
+// GetTokensOut returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.TokensOut, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetTokensOut() *int {
+	return v.TokensOut
+}
+
+// GetCostMicroCents returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.CostMicroCents, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetCostMicroCents() *string {
+	return v.CostMicroCents
+}
+
+// GetCorrectedCostMicroCents returns UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent.CorrectedCostMicroCents, and is useful for accessing the field via an interface.
+func (v *UsageEventsPageSortedUsageEventsPageUsageEventPageItemsUsageEvent) GetCorrectedCostMicroCents() *string {
+	return v.CorrectedCostMicroCents
 }
 
 // UsageEventsPageUsageEventsPageUsageEventPage includes the requested fields of the GraphQL type UsageEventPage.
@@ -169522,6 +169983,38 @@ func (v *__TeamSessionsPageInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __TeamSessionsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__TeamSessionsPageInput) GetOffset() *int { return v.Offset }
 
+// __TeamSessionsPageSortedInput is used internally by genqlient
+type __TeamSessionsPageSortedInput struct {
+	CustomerId  *string             `json:"customerId,omitempty"`
+	SessionType *string             `json:"sessionType,omitempty"`
+	Repo        *string             `json:"repo,omitempty"`
+	WorkerRef   *string             `json:"workerRef,omitempty"`
+	Limit       *int                `json:"limit,omitempty"`
+	Offset      *int                `json:"offset,omitempty"`
+	Sort        []*SessionSortInput `json:"sort,omitempty"`
+}
+
+// GetCustomerId returns __TeamSessionsPageSortedInput.CustomerId, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetCustomerId() *string { return v.CustomerId }
+
+// GetSessionType returns __TeamSessionsPageSortedInput.SessionType, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetSessionType() *string { return v.SessionType }
+
+// GetRepo returns __TeamSessionsPageSortedInput.Repo, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetRepo() *string { return v.Repo }
+
+// GetWorkerRef returns __TeamSessionsPageSortedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetWorkerRef() *string { return v.WorkerRef }
+
+// GetLimit returns __TeamSessionsPageSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamSessionsPageSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetOffset() *int { return v.Offset }
+
+// GetSort returns __TeamSessionsPageSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__TeamSessionsPageSortedInput) GetSort() []*SessionSortInput { return v.Sort }
+
 // __TeamStallScheduleInput is used internally by genqlient
 type __TeamStallScheduleInput struct {
 	AppRef string `json:"appRef"`
@@ -172761,6 +173254,50 @@ func (v *__UsageEventsPageInput) GetSince() *string { return v.Since }
 
 // GetUntil returns __UsageEventsPageInput.Until, and is useful for accessing the field via an interface.
 func (v *__UsageEventsPageInput) GetUntil() *string { return v.Until }
+
+// __UsageEventsPageSortedInput is used internally by genqlient
+type __UsageEventsPageSortedInput struct {
+	AppKey    *string                `json:"appKey,omitempty"`
+	MemoryId  *string                `json:"memoryId,omitempty"`
+	Loc       *string                `json:"loc,omitempty"`
+	NodeId    *string                `json:"nodeId,omitempty"`
+	EventType *string                `json:"eventType,omitempty"`
+	Limit     int                    `json:"limit"`
+	Offset    *int                   `json:"offset,omitempty"`
+	Since     *string                `json:"since,omitempty"`
+	Until     *string                `json:"until,omitempty"`
+	Sort      []*UsageEventSortInput `json:"sort,omitempty"`
+}
+
+// GetAppKey returns __UsageEventsPageSortedInput.AppKey, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetAppKey() *string { return v.AppKey }
+
+// GetMemoryId returns __UsageEventsPageSortedInput.MemoryId, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetMemoryId() *string { return v.MemoryId }
+
+// GetLoc returns __UsageEventsPageSortedInput.Loc, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetLoc() *string { return v.Loc }
+
+// GetNodeId returns __UsageEventsPageSortedInput.NodeId, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetNodeId() *string { return v.NodeId }
+
+// GetEventType returns __UsageEventsPageSortedInput.EventType, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetEventType() *string { return v.EventType }
+
+// GetLimit returns __UsageEventsPageSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __UsageEventsPageSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetOffset() *int { return v.Offset }
+
+// GetSince returns __UsageEventsPageSortedInput.Since, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetSince() *string { return v.Since }
+
+// GetUntil returns __UsageEventsPageSortedInput.Until, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetUntil() *string { return v.Until }
+
+// GetSort returns __UsageEventsPageSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__UsageEventsPageSortedInput) GetSort() []*UsageEventSortInput { return v.Sort }
 
 // __UserOrganizationMembershipsInput is used internally by genqlient
 type __UserOrganizationMembershipsInput struct {
@@ -224285,6 +224822,92 @@ func TeamSessionsPageFiltered(
 	return data_, err_
 }
 
+// The query executed by TeamSessionsPageSorted.
+const TeamSessionsPageSorted_Operation = `
+query TeamSessionsPageSorted ($customerId: String, $sessionType: String, $repo: String, $workerRef: String, $limit: Int, $offset: Int, $sort: [SessionSortInput!]!) {
+	sessionsPage(customerId: $customerId, type: $sessionType, repo: $repo, workerRef: $workerRef, limit: $limit, offset: $offset, sort: $sort) {
+		total
+		hasMore
+		items {
+			... TeamSessionFields
+		}
+	}
+}
+fragment TeamSessionFields on Session {
+	id
+	agentId
+	workerId
+	role
+	worker {
+		id
+		name
+		role
+		hasLiveSession
+		reportsTo {
+			... WorkerReportingRefFields
+		}
+		reportsToRetired
+	}
+	userId
+	type
+	repo
+	branch
+	prNumber
+	startedAt
+	endedAt
+	autoExpiredAt
+	host
+	tool
+	transcriptPath
+	llmModel
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	name
+	urn
+}
+`
+
+// cli#4126: TeamSessionsPageFiltered's twin with `sort` (hadron-server#7485), sent only
+// when --sort is given so the plain documents stay byte-identical for servers that
+// predate the argument. Every filter is optional here.
+func TeamSessionsPageSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	customerId *string,
+	sessionType *string,
+	repo *string,
+	workerRef *string,
+	limit *int,
+	offset *int,
+	sort []*SessionSortInput,
+) (data_ *TeamSessionsPageSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamSessionsPageSorted",
+		Query:  TeamSessionsPageSorted_Operation,
+		Variables: &__TeamSessionsPageSortedInput{
+			CustomerId:  customerId,
+			SessionType: sessionType,
+			Repo:        repo,
+			WorkerRef:   workerRef,
+			Limit:       limit,
+			Offset:      offset,
+			Sort:        sort,
+		},
+	}
+
+	data_ = &TeamSessionsPageSortedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by TeamStallSchedule.
 const TeamStallSchedule_Operation = `
 query TeamStallSchedule ($appRef: ID!) {
@@ -231239,6 +231862,77 @@ func UsageEventsPageByAppKey(
 	}
 
 	data_ = &UsageEventsPageByAppKeyResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by UsageEventsPageSorted.
+const UsageEventsPageSorted_Operation = `
+query UsageEventsPageSorted ($appKey: ID, $memoryId: ID, $loc: String, $nodeId: ID, $eventType: String, $limit: Int!, $offset: Int, $since: DateTime, $until: DateTime, $sort: [UsageEventSortInput!]!) {
+	usageEventsPage(appKey: $appKey, memoryRef: $memoryId, loc: $loc, nodeRef: $nodeId, type: $eventType, limit: $limit, offset: $offset, since: $since, until: $until, sort: $sort) {
+		total
+		hasMore
+		items {
+			id
+			type
+			createdAt
+			memoryId
+			nodeLoc
+			provider
+			model
+			keyOwnerType
+			tokensIn
+			tokensOut
+			costMicroCents
+			correctedCostMicroCents
+		}
+	}
+}
+`
+
+// cli#4126: the same page with `sort` (hadron-server#7485). A SEPARATE operation on
+// purpose, like UsageEventsPageByAppKey: a new argument in UsageEventsPage's document
+// would make every plain `usage events` fail against a server that predates it. It is
+// sent only when --sort is given; appKey is optional here so --app-key combines.
+func UsageEventsPageSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appKey *string,
+	memoryId *string,
+	loc *string,
+	nodeId *string,
+	eventType *string,
+	limit int,
+	offset *int,
+	since *string,
+	until *string,
+	sort []*UsageEventSortInput,
+) (data_ *UsageEventsPageSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UsageEventsPageSorted",
+		Query:  UsageEventsPageSorted_Operation,
+		Variables: &__UsageEventsPageSortedInput{
+			AppKey:    appKey,
+			MemoryId:  memoryId,
+			Loc:       loc,
+			NodeId:    nodeId,
+			EventType: eventType,
+			Limit:     limit,
+			Offset:    offset,
+			Since:     since,
+			Until:     until,
+			Sort:      sort,
+		},
+	}
+
+	data_ = &UsageEventsPageSortedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

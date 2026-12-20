@@ -632,7 +632,7 @@ section between the markers.
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 59a6ea37b3e0 |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 05940bf32205 |  | unread |  |
 | `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
@@ -894,7 +894,7 @@ section between the markers.
 | `quota set` |  |  | y | #1184 | 8fa9e4ffda6e |  | unread |  |
 | `usage` |  |  | y | #1184 | 033bd21ce828 |  | unread |  |
 | `usage activity` |  |  | y | #1184 | 9475f1bb3706 |  | unread |  |
-| `usage events` |  |  | y | #1184 | 8ffaf216f320 |  | unread |  |
+| `usage events` |  |  | y | #1184 | 4d174e14c9ce |  | unread |  |
 | `usage record` |  |  | y | #1184 | 9bd69e2f1672 |  | unread |  |
 <!-- group:1184 end -->
 
