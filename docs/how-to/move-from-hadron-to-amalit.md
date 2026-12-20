@@ -53,10 +53,17 @@ logout` removes both.
 
 The copy is skipped. If that directory holds only `.lock` files (left by an
 earlier run of this repo's test suite, for example) and you want hadron's
-settings, check what is in it, remove the directory, and run `amalit` again:
+settings, first look at what is in it:
 
 ```sh
-find ~/.config/amalit ~/.local/state/amalit -type f   # only .lock files? then:
+find ~/.config/amalit ~/.local/state/amalit -type f
+```
+
+If that lists only `.lock` files, remove the directory and run `amalit` again.
+If it lists anything else (an `auth.json`, a `config.yaml`), it is in use: do
+not remove it.
+
+```sh
 rm -r ~/.config/amalit
 ```
 
