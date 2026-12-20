@@ -185,6 +185,9 @@ type Event struct {
 
 // Poller is one host's loop.
 type Poller struct {
+	// deliveryOnly is why this host launches and ends nothing (hadron-cli#4142: a machine that is not Linux); "" on a
+	// host that does.
+	deliveryOnly string
 	// endTerm types the built-in end prompt on a platform host (hadron-cli#3948).
 	endTerm EndTerminals
 	// orcaFacts and orcaCreate serve a platform worktree.create (SetOrcaWorktrees, hadron-cli#3237).
@@ -739,4 +742,12 @@ func (p *Poller) workerRef(op Operation) (string, WorkerConfig, bool) {
 	}
 	w, ok := p.config().Worker(ref)
 	return ref, w, ok
+}
+
+// SetDeliveryOnly marks this host as one that only delivers messages: why is the sentence that names what it
+// cannot do and why (hadron-cli#4142).
+func (p *Poller) SetDeliveryOnly(why string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.deliveryOnly = why
 }

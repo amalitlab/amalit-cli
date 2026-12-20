@@ -18,6 +18,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"syscall"
@@ -61,6 +62,9 @@ type dupesResult struct {
 	Skips   []dupeSkip
 	applied int // fixes actually applied, for the one notification post
 }
+
+// dupesGOOS is the OS the duplicate sweep runs on; a variable only so a test can pose as another one (hadron-cli#4142).
+var dupesGOOS = runtime.GOOS
 
 // stopLease is the self-chosen window between the identity re-verification
 // and the SIGTERM: enough to cover the verification reads, short enough that

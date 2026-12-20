@@ -43,12 +43,16 @@ func occupied(path string) (string, error) { return scanOccupied(path, false) }
 // idleOrcaShell). Everything else still refuses.
 func occupiedForStart(path string) (string, error) { return scanOccupied(path, true) }
 
+// occupancyProcDir is where the process table is read from; a variable only so a test can point it at a directory that
+// does not exist (a machine without /proc).
+var occupancyProcDir = "/proc"
+
 func scanOccupied(path string, ignoreIdleShell bool) (string, error) {
 	root, err := filepath.EvalSymlinks(path)
 	if err != nil {
 		return "", err
 	}
-	entries, err := os.ReadDir("/proc")
+	entries, err := os.ReadDir(occupancyProcDir)
 	if errors.Is(err, os.ErrNotExist) {
 		return "", nil
 	}
@@ -61,7 +65,7 @@ func scanOccupied(path string, ignoreIdleShell bool) (string, error) {
 		if err != nil || pid == self {
 			continue
 		}
-		cwd, err := os.Readlink(filepath.Join("/proc", e.Name(), "cwd"))
+		cwd, err := os.Readlink(filepath.Join(occupancyProcDir, e.Name(), "cwd"))
 		if err != nil {
 			continue // gone, or not ours to inspect
 		}

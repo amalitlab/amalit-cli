@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -28,6 +29,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/upgrade"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -51,6 +53,13 @@ type platformDeps struct {
 	// worktreeRun is the runner a worktree.create's `orca worktree create` goes through; the poller closes it
 	// over that one call (orcaterm.WorktreeCreateGuard).
 	worktreeRun func(orcaBin string) orcaterm.Runner
+}
+
+// hostVersionCheck is the start-up version check of `team host run`, on both paths (hadron-cli#4142): production
+// asks GitHub for the latest release of a release build and nothing else. A variable so a test never reaches the
+// network.
+var hostVersionCheck = func(ctx context.Context) upgrade.VersionCheck {
+	return upgrade.Check(ctx, upgrade.DefaultEnv(&http.Client{}))
 }
 
 // worktreeCreateTimeout bounds one `orca worktree create`: a checkout of a large repository, not a terminal call.
