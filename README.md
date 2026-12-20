@@ -57,7 +57,7 @@ If you installed `hadron` with Homebrew, remove it and its tap, then install
 differs with when and from where you tapped it, so read it from that list.
 
 ```sh
-brew tap                       # lists your taps; the old one ends in /hadron-cli
+brew tap                       # lists the taps you have
 brew uninstall --cask hadron
 brew untap <the old tap from the list>
 ```
