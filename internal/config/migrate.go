@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/gofrs/flock"
 )
 
 // Moved is one directory MigrateFromLegacy copied: hadron's (From) to
@@ -94,7 +96,25 @@ func copyDirOnce(from, to string) (bool, []Skipped, error) {
 	if err := os.MkdirAll(parent, 0o700); err != nil {
 		return false, nil, err
 	}
-	tmp, err := os.MkdirTemp(parent, "."+Name+"-migrate-*")
+	// One first run copies at a time. A run killed mid-copy leaves its
+	// temporary directory, credential files and all, and the only run that may
+	// remove it is one that holds this lock: a live copy holds it too, so a
+	// directory seen under the lock is stale, never one being filled (#4143).
+	release, err := lockMigrate(parent)
+	if err != nil {
+		return false, nil, err
+	}
+	defer release()
+	if _, err := os.Lstat(to); err == nil {
+		return false, nil, nil // another amalit finished the copy while this one waited
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return false, nil, err
+	}
+	stale, _ := filepath.Glob(filepath.Join(parent, "."+Name+"-migrate-*"))
+	for _, d := range stale {
+		_ = os.RemoveAll(d)
+	}
+	tmp, err := makeMigrateTemp(parent)
 	if err != nil {
 		return false, nil, err
 	}
@@ -217,4 +237,29 @@ func copyFile(in io.Reader, dst string, perm fs.FileMode) (err error) {
 		return err
 	}
 	return out.Chmod(perm) // the umask may have narrowed the create mode; keep the source's bits exactly
+}
+
+// lockMigrate takes the first-run copy lock for the directory parent: a file in
+// parent, apart from the directories it guards. The OS releases it when the
+// process exits, so a killed run never leaves it held.
+func lockMigrate(parent string) (release func(), err error) {
+	l := flock.New(filepath.Join(parent, "."+Name+"-migrate.lock"))
+	if err := l.Lock(); err != nil {
+		return nil, err
+	}
+	return func() { _ = l.Unlock() }, nil
+}
+
+// makeMigrateTemp makes the temporary directory the copy is built in, 0700
+// whatever the umask: credential files sit in it until it is renamed into place.
+func makeMigrateTemp(parent string) (string, error) {
+	tmp, err := os.MkdirTemp(parent, "."+Name+"-migrate-*")
+	if err != nil {
+		return "", err
+	}
+	if err := os.Chmod(tmp, 0o700); err != nil {
+		_ = os.RemoveAll(tmp)
+		return "", err
+	}
+	return tmp, nil
 }
