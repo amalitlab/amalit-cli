@@ -29,16 +29,16 @@ func ParseSortFlag(values, allowed []string) ([]SortKey, error) {
 		for _, part := range strings.Split(v, ",") {
 			part = strings.TrimSpace(part)
 			if part == "" {
-				return nil, exitcode.Newf(exitcode.Usage, "--sort: an empty key in %q; give field or field:asc|desc", v)
+				return nil, exitcode.Newf(exitcode.Usage, "--sort: an empty key (the value given is not shown); give field or field:asc|desc")
 			}
 			field, dir, hasDir := strings.Cut(part, ":")
 			if !containsString(allowed, field) {
-				return nil, exitcode.Newf(exitcode.Usage, "--sort: unknown field %q; the fields are %s", field, strings.Join(allowed, ", "))
+				return nil, exitcode.Newf(exitcode.Usage, "--sort: unknown field (the value given is not shown); the fields are %s", strings.Join(allowed, ", "))
 			}
 			k := SortKey{Field: field}
 			if hasDir {
 				if dir != "asc" && dir != "desc" {
-					return nil, exitcode.Newf(exitcode.Usage, "--sort: direction of %q must be asc or desc, not %q", field, dir)
+					return nil, exitcode.Newf(exitcode.Usage, "--sort: a direction must be asc or desc (the value given is not shown)")
 				}
 				d := gqltypes.SortDirection(dir)
 				k.Direction = &d

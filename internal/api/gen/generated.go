@@ -16210,6 +16210,401 @@ func (v *AgentTaskListResponse) GetAgentTasksPage() *AgentTaskListAgentTasksPage
 	return v.AgentTasksPage
 }
 
+// AgentTaskListSortedAgentTasksPageAgentTaskPage includes the requested fields of the GraphQL type AgentTaskPage.
+// The GraphQL type's documentation follows.
+//
+// #2212 A3 — one page of an App's agent tasks, counted over the same filter and read gate.
+type AgentTaskListSortedAgentTasksPageAgentTaskPage struct {
+	Items   []*AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask `json:"items"`
+	Total   int                                                             `json:"total"`
+	HasMore bool                                                            `json:"hasMore"`
+}
+
+// GetItems returns AgentTaskListSortedAgentTasksPageAgentTaskPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPage) GetItems() []*AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask {
+	return v.Items
+}
+
+// GetTotal returns AgentTaskListSortedAgentTasksPageAgentTaskPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns AgentTaskListSortedAgentTasksPageAgentTaskPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPage) GetHasMore() bool { return v.HasMore }
+
+// AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask struct {
+	AgentTaskFields `json:"-"`
+}
+
+// GetPriority returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetPriority() int {
+	return v.AgentTaskFields.Priority
+}
+
+// GetBlocked returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetBlocked() bool {
+	return v.AgentTaskFields.Blocked
+}
+
+// GetBlockedBy returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetId() string {
+	return v.AgentTaskFields.Id
+}
+
+// GetHandle returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetHandle() string {
+	return v.AgentTaskFields.Handle
+}
+
+// GetTaskNumber returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetTaskNumber() string {
+	return v.AgentTaskFields.TaskNumber
+}
+
+// GetAppId returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetAppId() string {
+	return v.AgentTaskFields.AppId
+}
+
+// GetTitle returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetTitle() string {
+	return v.AgentTaskFields.Title
+}
+
+// GetDescription returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskFields.Status
+}
+
+// GetQueued returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetQueued() bool {
+	return v.AgentTaskFields.Queued
+}
+
+// GetWaitingOnChildren returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetIsProject() bool {
+	return v.AgentTaskFields.IsProject
+}
+
+// GetParentTaskId returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetTags() []string {
+	return v.AgentTaskFields.Tags
+}
+
+// GetSource returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetSource() *string {
+	return v.AgentTaskFields.Source
+}
+
+// GetExternalId returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetExternalId() *string {
+	return v.AgentTaskFields.ExternalId
+}
+
+// GetReferences returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetStartBy() *string {
+	return v.AgentTaskFields.StartBy
+}
+
+// GetFinishBy returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetFinishBy() *string {
+	return v.AgentTaskFields.FinishBy
+}
+
+// GetCreatedAt returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetCreatedAt() string {
+	return v.AgentTaskFields.CreatedAt
+}
+
+// GetUpdatedAt returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetUpdatedAt() *string {
+	return v.AgentTaskFields.UpdatedAt
+}
+
+// GetStartedAt returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetStartedAt() *string {
+	return v.AgentTaskFields.StartedAt
+}
+
+// GetFinishedAt returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetFinishedAt() *string {
+	return v.AgentTaskFields.FinishedAt
+}
+
+// GetCancelledAt returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask struct {
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) __premarshalJSON() (*__premarshalAgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask, error) {
+	var retval __premarshalAgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask
+
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskListSortedResponse is returned by AgentTaskListSorted on success.
+type AgentTaskListSortedResponse struct {
+	// #2212 A3 (hrn:node:hadronmemory.com:specs:cor:api:120:04): agentTasks as a page. The filters are agentTasks' own (one
+	// shared filter), and the order is the same (newest first, then id); only the paging differs, as below. total counts the tasks the same filter matches,
+	// never a task the caller cannot read: the App read gate (hrn:node:hadronmemory.com:specs:cor:agt:050:21) runs first, and
+	// an App you do not participate in answers APP_NOT_FOUND exactly like an absent one, never an empty page. hasMore is
+	// whether tasks remain past this page; pass offset + items length to continue. limit defaults to 20, 0 returns only total,
+	// and over 200 is served as 200. Unlike agentTasks, an externalIds batch with no limit is not widened to 200: it pages at
+	// 20 like any filter, and hasMore says whether more of the batch remains.
+	// items and total are read in one snapshot, so total and hasMore always describe the rows served.
+	AgentTasksPage *AgentTaskListSortedAgentTasksPageAgentTaskPage `json:"agentTasksPage"`
+}
+
+// GetAgentTasksPage returns AgentTaskListSortedResponse.AgentTasksPage, and is useful for accessing the field via an interface.
+func (v *AgentTaskListSortedResponse) GetAgentTasksPage() *AgentTaskListSortedAgentTasksPageAgentTaskPage {
+	return v.AgentTasksPage
+}
+
 // AgentTaskListTextAgentTasksPageAgentTaskPage includes the requested fields of the GraphQL type AgentTaskPage.
 // The GraphQL type's documentation follows.
 //
@@ -23430,6 +23825,39 @@ func (v *AgentTaskSetWaitingSetAgentTaskWaitingAgentTask) __premarshalJSON() (*_
 	retval.Properties = v.AgentTaskFields.Properties
 	return &retval, nil
 }
+
+// Sortable fields of agentTasks and agentTasksPage (#603). Left out: owner, assignee, tags, project and blocked (derived or joined, not stored on the task).
+type AgentTaskSortField string
+
+const (
+	AgentTaskSortFieldCreatedat AgentTaskSortField = "createdAt"
+	AgentTaskSortFieldFinishby  AgentTaskSortField = "finishBy"
+	AgentTaskSortFieldStartby   AgentTaskSortField = "startBy"
+	AgentTaskSortFieldStatus    AgentTaskSortField = "status"
+	AgentTaskSortFieldTitle     AgentTaskSortField = "title"
+	AgentTaskSortFieldUpdatedat AgentTaskSortField = "updatedAt"
+)
+
+var AllAgentTaskSortField = []AgentTaskSortField{
+	AgentTaskSortFieldCreatedat,
+	AgentTaskSortFieldFinishby,
+	AgentTaskSortFieldStartby,
+	AgentTaskSortFieldStatus,
+	AgentTaskSortFieldTitle,
+	AgentTaskSortFieldUpdatedat,
+}
+
+// One key of an AgentTask sort: the field, and asc (default) or desc.
+type AgentTaskSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     AgentTaskSortField      `json:"field"`
+}
+
+// GetDirection returns AgentTaskSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *AgentTaskSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns AgentTaskSortInput.Field, and is useful for accessing the field via an interface.
+func (v *AgentTaskSortInput) GetField() AgentTaskSortField { return v.Field }
 
 // An App's stall schedule (#864 over server #1706/#1707, #1863): the four
 // stall windows (cor:agt:050:14–:17), the host-registration lapse count
@@ -34862,6 +35290,38 @@ var AllAssetScanStatus = []AssetScanStatus{
 	AssetScanStatusClean,
 	AssetScanStatusPending,
 }
+
+// Sortable fields of assets and memoryAssets (#603). scanStatus orders by the status's declared order: PENDING, CLEAN,
+// BLOCKED. Left out: memory and uploader (parsed from a URN or joined).
+type AssetSortField string
+
+const (
+	AssetSortFieldFilename   AssetSortField = "filename"
+	AssetSortFieldMimetype   AssetSortField = "mimeType"
+	AssetSortFieldScanstatus AssetSortField = "scanStatus"
+	AssetSortFieldSizebytes  AssetSortField = "sizeBytes"
+	AssetSortFieldUploadedat AssetSortField = "uploadedAt"
+)
+
+var AllAssetSortField = []AssetSortField{
+	AssetSortFieldFilename,
+	AssetSortFieldMimetype,
+	AssetSortFieldScanstatus,
+	AssetSortFieldSizebytes,
+	AssetSortFieldUploadedat,
+}
+
+// One key of an Asset sort: the field, and asc (default) or desc.
+type AssetSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     AssetSortField          `json:"field"`
+}
+
+// GetDirection returns AssetSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *AssetSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns AssetSortInput.Field, and is useful for accessing the field via an interface.
+func (v *AssetSortInput) GetField() AssetSortField { return v.Field }
 
 type AssignHostWorkerInput struct {
 	// #4230 — the host-local account profile the launcher runs under, a profile token. Optional.
@@ -79130,6 +79590,166 @@ type ListAssetsResponse struct {
 // GetAssets returns ListAssetsResponse.Assets, and is useful for accessing the field via an interface.
 func (v *ListAssetsResponse) GetAssets() *ListAssetsAssetsAssetsPage { return v.Assets }
 
+// ListAssetsSortedAssetsAssetsPage includes the requested fields of the GraphQL type AssetsPage.
+// The GraphQL type's documentation follows.
+//
+// Uniform find-many envelope for assets (spec cor:api:120).
+type ListAssetsSortedAssetsAssetsPage struct {
+	Total int                                           `json:"total"`
+	Items []*ListAssetsSortedAssetsAssetsPageItemsAsset `json:"items"`
+}
+
+// GetTotal returns ListAssetsSortedAssetsAssetsPage.Total, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPage) GetTotal() int { return v.Total }
+
+// GetItems returns ListAssetsSortedAssetsAssetsPage.Items, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPage) GetItems() []*ListAssetsSortedAssetsAssetsPageItemsAsset {
+	return v.Items
+}
+
+// ListAssetsSortedAssetsAssetsPageItemsAsset includes the requested fields of the GraphQL type Asset.
+type ListAssetsSortedAssetsAssetsPageItemsAsset struct {
+	Id string `json:"id"`
+	// The asset's URN, grammar v2 (cor:urn:010:01): hrn:asset:<root>:<mem...>:assets:<asset.id>,
+	// emitted by emitAssetUrnV2 from the holding memory's STORED urn.
+	//
+	// <mem...> is one or more atoms, not always one. A per-user memory urn minted
+	// before the #697 Stage-3 flip is still compound (<root>:<agent>:app-user:<id>
+	// and friends), and each extra memory atom lengthens the asset URN with it —
+	// so the 'assets' marker is not at a fixed offset. A parser recovering the
+	// holding memory must take everything between the type word and that marker,
+	// never a fixed two-atom prefix. Prefer locating the LAST 'assets' atom and
+	// reading the id after it (assetIdFromRef does exactly this).
+	//
+	// Two degraded shapes a parser must tolerate, both of which really occur:
+	// * hrn:asset:unknown:assets:<asset.id> — the holding memory row could not
+	// be loaded. Carries no memory identity at all.
+	// * <memory.urn>:assets:<asset.id> — the pre-#697 shape, with NO hrn:asset:
+	// prefix, served when v2 emission throws (empty, over-length or
+	// charset-invalid atom in the stored memory urn). It interpolates the
+	// stored memory urn verbatim, which is normally bare (<root>:<slug>), so
+	// this shape usually looks like acme.com:docs:assets:<id>.
+	//
+	// A third oddity is reachable through the NORMAL branch, not a fallback: a
+	// legacy memories.urn row that predates the chk_memory_urn_not_prefixed
+	// guardrail can still hold a rendered hrn:mem:-prefixed value, and that
+	// composes into hrn:asset:hrn:mem:<root>:<slug>:assets:<id>. A prefix strip
+	// that assumes one leading type word will mis-read it.
+	Urn         string          `json:"urn"`
+	Filename    string          `json:"filename"`
+	MimeType    string          `json:"mimeType"`
+	SizeBytes   int             `json:"sizeBytes"`
+	Description *string         `json:"description"`
+	ScanStatus  AssetScanStatus `json:"scanStatus"`
+	// Engine signature name recorded when the scan verdict was BLOCKED (the row is kept as an audit tombstone; its bytes are deleted). Null otherwise.
+	ScanSignature *string `json:"scanSignature"`
+	UploadedAt    string  `json:"uploadedAt"`
+	// Uploader (User id). Null when the asset was created server-side by an app run (hadron_store_file).
+	UploadedBy *string `json:"uploadedBy"`
+	DeletedAt  *string `json:"deletedAt"`
+	MemoryId   string  `json:"memoryId"`
+	// Stable, UNAUTHENTICATED hotlink to the bytes (GET /assets/<id>).
+	//
+	// Anyone with this URL can fetch the file — there is no read gate on
+	// it. A deliberate, temporary posture; see src/api/assetPublic.ts. Do
+	// not present it in a UI as though it were access-controlled.
+	//
+	// Null unless the asset would be served right now: its per-asset
+	// switch (publicLinkEnabled) is on, the deployment switch is on, and it is
+	// CLEAN in a live unencrypted memory. Also null when the server has no
+	// BASE_URL configured (no canonical origin to build an absolute URL from)
+	// even though it would be served, so null is NEVER proof the switch is off.
+	PublicUrl *string `json:"publicUrl"`
+	// #1667 — the per-asset public-link opt-in. STORED POLICY, not
+	// proof of publication: the anonymous link also needs the deployment switch
+	// (publicLinkAvailable) and a live, CLEAN asset in an unencrypted memory.
+	// Every asset starts false. Reading it grants no Asset read right.
+	PublicLinkEnabled bool `json:"publicLinkEnabled"`
+	// Whether THE CALLER may switch this asset's public link right now: the
+	// memory's manager under the shared class-manager predicate, never a mere
+	// writer, and strictly the owner in a personal or private memory. False in a
+	// session's memory and in an encrypted memory. Not a download capability.
+	CanManagePublicLink bool `json:"canManagePublicLink"`
+	// Whether this deployment serves public links at all
+	// (ASSET_PUBLIC_HOTLINK_ENABLED). Independent of the stored opt-in, of who is
+	// asking, of the scan state and of whether a canonical origin is configured.
+	// Hide the switch when false; never infer this from publicUrl.
+	PublicLinkAvailable bool `json:"publicLinkAvailable"`
+}
+
+// GetId returns ListAssetsSortedAssetsAssetsPageItemsAsset.Id, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetId() string { return v.Id }
+
+// GetUrn returns ListAssetsSortedAssetsAssetsPageItemsAsset.Urn, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetUrn() string { return v.Urn }
+
+// GetFilename returns ListAssetsSortedAssetsAssetsPageItemsAsset.Filename, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetFilename() string { return v.Filename }
+
+// GetMimeType returns ListAssetsSortedAssetsAssetsPageItemsAsset.MimeType, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetMimeType() string { return v.MimeType }
+
+// GetSizeBytes returns ListAssetsSortedAssetsAssetsPageItemsAsset.SizeBytes, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetSizeBytes() int { return v.SizeBytes }
+
+// GetDescription returns ListAssetsSortedAssetsAssetsPageItemsAsset.Description, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetDescription() *string { return v.Description }
+
+// GetScanStatus returns ListAssetsSortedAssetsAssetsPageItemsAsset.ScanStatus, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetScanStatus() AssetScanStatus {
+	return v.ScanStatus
+}
+
+// GetScanSignature returns ListAssetsSortedAssetsAssetsPageItemsAsset.ScanSignature, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetScanSignature() *string {
+	return v.ScanSignature
+}
+
+// GetUploadedAt returns ListAssetsSortedAssetsAssetsPageItemsAsset.UploadedAt, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetUploadedAt() string { return v.UploadedAt }
+
+// GetUploadedBy returns ListAssetsSortedAssetsAssetsPageItemsAsset.UploadedBy, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetUploadedBy() *string { return v.UploadedBy }
+
+// GetDeletedAt returns ListAssetsSortedAssetsAssetsPageItemsAsset.DeletedAt, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetDeletedAt() *string { return v.DeletedAt }
+
+// GetMemoryId returns ListAssetsSortedAssetsAssetsPageItemsAsset.MemoryId, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetMemoryId() string { return v.MemoryId }
+
+// GetPublicUrl returns ListAssetsSortedAssetsAssetsPageItemsAsset.PublicUrl, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetPublicUrl() *string { return v.PublicUrl }
+
+// GetPublicLinkEnabled returns ListAssetsSortedAssetsAssetsPageItemsAsset.PublicLinkEnabled, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetPublicLinkEnabled() bool {
+	return v.PublicLinkEnabled
+}
+
+// GetCanManagePublicLink returns ListAssetsSortedAssetsAssetsPageItemsAsset.CanManagePublicLink, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetCanManagePublicLink() bool {
+	return v.CanManagePublicLink
+}
+
+// GetPublicLinkAvailable returns ListAssetsSortedAssetsAssetsPageItemsAsset.PublicLinkAvailable, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedAssetsAssetsPageItemsAsset) GetPublicLinkAvailable() bool {
+	return v.PublicLinkAvailable
+}
+
+// ListAssetsSortedResponse is returned by ListAssetsSorted on success.
+type ListAssetsSortedResponse struct {
+	// Cross-memory asset list (#891) — every file the caller can reach,
+	// which is every asset held by a memory they can read. The uniform
+	// find-many surface for assets (spec cor:api:120); memoryAssets stays
+	// as the per-memory one.
+	//
+	// The three tabs of a top-level Assets section are filters over this,
+	// not separate queries: mine: true, no filter, and orgRef respectively.
+	Assets *ListAssetsSortedAssetsAssetsPage `json:"assets"`
+}
+
+// GetAssets returns ListAssetsSortedResponse.Assets, and is useful for accessing the field via an interface.
+func (v *ListAssetsSortedResponse) GetAssets() *ListAssetsSortedAssetsAssetsPage { return v.Assets }
+
 // ListEdgesEdgesEdgesPage includes the requested fields of the GraphQL type EdgesPage.
 type ListEdgesEdgesEdgesPage struct {
 	Total int                                 `json:"total"`
@@ -81501,6 +82121,188 @@ type MemoryAssetsResponse struct {
 
 // GetMemoryAssets returns MemoryAssetsResponse.MemoryAssets, and is useful for accessing the field via an interface.
 func (v *MemoryAssetsResponse) GetMemoryAssets() *MemoryAssetsMemoryAssetsAssetListResult {
+	return v.MemoryAssets
+}
+
+// MemoryAssetsSortedMemoryAssetsAssetListResult includes the requested fields of the GraphQL type AssetListResult.
+type MemoryAssetsSortedMemoryAssetsAssetListResult struct {
+	Total   int                                                         `json:"total"`
+	HasMore bool                                                        `json:"hasMore"`
+	Assets  []*MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset `json:"assets"`
+}
+
+// GetTotal returns MemoryAssetsSortedMemoryAssetsAssetListResult.Total, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResult) GetTotal() int { return v.Total }
+
+// GetHasMore returns MemoryAssetsSortedMemoryAssetsAssetListResult.HasMore, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResult) GetHasMore() bool { return v.HasMore }
+
+// GetAssets returns MemoryAssetsSortedMemoryAssetsAssetListResult.Assets, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResult) GetAssets() []*MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset {
+	return v.Assets
+}
+
+// MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset includes the requested fields of the GraphQL type Asset.
+type MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset struct {
+	Id string `json:"id"`
+	// The asset's URN, grammar v2 (cor:urn:010:01): hrn:asset:<root>:<mem...>:assets:<asset.id>,
+	// emitted by emitAssetUrnV2 from the holding memory's STORED urn.
+	//
+	// <mem...> is one or more atoms, not always one. A per-user memory urn minted
+	// before the #697 Stage-3 flip is still compound (<root>:<agent>:app-user:<id>
+	// and friends), and each extra memory atom lengthens the asset URN with it —
+	// so the 'assets' marker is not at a fixed offset. A parser recovering the
+	// holding memory must take everything between the type word and that marker,
+	// never a fixed two-atom prefix. Prefer locating the LAST 'assets' atom and
+	// reading the id after it (assetIdFromRef does exactly this).
+	//
+	// Two degraded shapes a parser must tolerate, both of which really occur:
+	// * hrn:asset:unknown:assets:<asset.id> — the holding memory row could not
+	// be loaded. Carries no memory identity at all.
+	// * <memory.urn>:assets:<asset.id> — the pre-#697 shape, with NO hrn:asset:
+	// prefix, served when v2 emission throws (empty, over-length or
+	// charset-invalid atom in the stored memory urn). It interpolates the
+	// stored memory urn verbatim, which is normally bare (<root>:<slug>), so
+	// this shape usually looks like acme.com:docs:assets:<id>.
+	//
+	// A third oddity is reachable through the NORMAL branch, not a fallback: a
+	// legacy memories.urn row that predates the chk_memory_urn_not_prefixed
+	// guardrail can still hold a rendered hrn:mem:-prefixed value, and that
+	// composes into hrn:asset:hrn:mem:<root>:<slug>:assets:<id>. A prefix strip
+	// that assumes one leading type word will mis-read it.
+	Urn         string          `json:"urn"`
+	Filename    string          `json:"filename"`
+	MimeType    string          `json:"mimeType"`
+	SizeBytes   int             `json:"sizeBytes"`
+	Description *string         `json:"description"`
+	ScanStatus  AssetScanStatus `json:"scanStatus"`
+	// Engine signature name recorded when the scan verdict was BLOCKED (the row is kept as an audit tombstone; its bytes are deleted). Null otherwise.
+	ScanSignature *string `json:"scanSignature"`
+	UploadedAt    string  `json:"uploadedAt"`
+	// Uploader (User id). Null when the asset was created server-side by an app run (hadron_store_file).
+	UploadedBy *string `json:"uploadedBy"`
+	DeletedAt  *string `json:"deletedAt"`
+	MemoryId   string  `json:"memoryId"`
+	// Stable, UNAUTHENTICATED hotlink to the bytes (GET /assets/<id>).
+	//
+	// Anyone with this URL can fetch the file — there is no read gate on
+	// it. A deliberate, temporary posture; see src/api/assetPublic.ts. Do
+	// not present it in a UI as though it were access-controlled.
+	//
+	// Null unless the asset would be served right now: its per-asset
+	// switch (publicLinkEnabled) is on, the deployment switch is on, and it is
+	// CLEAN in a live unencrypted memory. Also null when the server has no
+	// BASE_URL configured (no canonical origin to build an absolute URL from)
+	// even though it would be served, so null is NEVER proof the switch is off.
+	PublicUrl *string `json:"publicUrl"`
+	// #1667 — the per-asset public-link opt-in. STORED POLICY, not
+	// proof of publication: the anonymous link also needs the deployment switch
+	// (publicLinkAvailable) and a live, CLEAN asset in an unencrypted memory.
+	// Every asset starts false. Reading it grants no Asset read right.
+	PublicLinkEnabled bool `json:"publicLinkEnabled"`
+	// Whether THE CALLER may switch this asset's public link right now: the
+	// memory's manager under the shared class-manager predicate, never a mere
+	// writer, and strictly the owner in a personal or private memory. False in a
+	// session's memory and in an encrypted memory. Not a download capability.
+	CanManagePublicLink bool `json:"canManagePublicLink"`
+	// Whether this deployment serves public links at all
+	// (ASSET_PUBLIC_HOTLINK_ENABLED). Independent of the stored opt-in, of who is
+	// asking, of the scan state and of whether a canonical origin is configured.
+	// Hide the switch when false; never infer this from publicUrl.
+	PublicLinkAvailable bool `json:"publicLinkAvailable"`
+}
+
+// GetId returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.Id, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetId() string { return v.Id }
+
+// GetUrn returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.Urn, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetUrn() string { return v.Urn }
+
+// GetFilename returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.Filename, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetFilename() string {
+	return v.Filename
+}
+
+// GetMimeType returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.MimeType, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetMimeType() string {
+	return v.MimeType
+}
+
+// GetSizeBytes returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.SizeBytes, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetSizeBytes() int {
+	return v.SizeBytes
+}
+
+// GetDescription returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.Description, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetDescription() *string {
+	return v.Description
+}
+
+// GetScanStatus returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.ScanStatus, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetScanStatus() AssetScanStatus {
+	return v.ScanStatus
+}
+
+// GetScanSignature returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.ScanSignature, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetScanSignature() *string {
+	return v.ScanSignature
+}
+
+// GetUploadedAt returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.UploadedAt, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetUploadedAt() string {
+	return v.UploadedAt
+}
+
+// GetUploadedBy returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.UploadedBy, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetUploadedBy() *string {
+	return v.UploadedBy
+}
+
+// GetDeletedAt returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.DeletedAt, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetDeletedAt() *string {
+	return v.DeletedAt
+}
+
+// GetMemoryId returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.MemoryId, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetMemoryId() string {
+	return v.MemoryId
+}
+
+// GetPublicUrl returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.PublicUrl, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetPublicUrl() *string {
+	return v.PublicUrl
+}
+
+// GetPublicLinkEnabled returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.PublicLinkEnabled, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetPublicLinkEnabled() bool {
+	return v.PublicLinkEnabled
+}
+
+// GetCanManagePublicLink returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.CanManagePublicLink, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetCanManagePublicLink() bool {
+	return v.CanManagePublicLink
+}
+
+// GetPublicLinkAvailable returns MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset.PublicLinkAvailable, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset) GetPublicLinkAvailable() bool {
+	return v.PublicLinkAvailable
+}
+
+// MemoryAssetsSortedResponse is returned by MemoryAssetsSorted on success.
+type MemoryAssetsSortedResponse struct {
+	// v2 (spec 006) — memory-addressed listing. Returns every asset
+	// attached to the memory; the gate is the memory's read access. The
+	// replacement for agentAssets in the v2 surface.
+	//
+	// Set mine: true to narrow to the caller's own uploads — a filter on
+	// top of the read gate, not a substitute for it.
+	//
+	// Accepts the entity's ID or URN.
+	MemoryAssets *MemoryAssetsSortedMemoryAssetsAssetListResult `json:"memoryAssets"`
+}
+
+// GetMemoryAssets returns MemoryAssetsSortedResponse.MemoryAssets, and is useful for accessing the field via an interface.
+func (v *MemoryAssetsSortedResponse) GetMemoryAssets() *MemoryAssetsSortedMemoryAssetsAssetListResult {
 	return v.MemoryAssets
 }
 
@@ -157671,6 +158473,122 @@ func (v *__AgentTaskListProjectInput) GetCreator() *AgentTaskPartyInput { return
 // GetProjectRef returns __AgentTaskListProjectInput.ProjectRef, and is useful for accessing the field via an interface.
 func (v *__AgentTaskListProjectInput) GetProjectRef() *string { return v.ProjectRef }
 
+// __AgentTaskListSortedInput is used internally by genqlient
+type __AgentTaskListSortedInput struct {
+	AppRef             string                    `json:"appRef"`
+	UnresolvedFindings *bool                     `json:"unresolvedFindings,omitempty"`
+	Assignee           *AgentTaskPartyInput      `json:"assignee,omitempty"`
+	CreatedAfter       *string                   `json:"createdAfter,omitempty"`
+	CreatedBefore      *string                   `json:"createdBefore,omitempty"`
+	FinishedAfter      *string                   `json:"finishedAfter,omitempty"`
+	FinishedBefore     *string                   `json:"finishedBefore,omitempty"`
+	MatchFailed        *bool                     `json:"matchFailed,omitempty"`
+	Limit              *int                      `json:"limit,omitempty"`
+	Offset             *int                      `json:"offset,omitempty"`
+	Overdue            *bool                     `json:"overdue,omitempty"`
+	Owner              *AgentTaskPartyInput      `json:"owner,omitempty"`
+	ParentTaskId       *string                   `json:"parentTaskId,omitempty"`
+	Queued             *bool                     `json:"queued,omitempty"`
+	RootsOnly          *bool                     `json:"rootsOnly,omitempty"`
+	Reference          *AgentTaskReferenceFilter `json:"reference,omitempty"`
+	Source             *string                   `json:"source,omitempty"`
+	ExternalId         *string                   `json:"externalId,omitempty"`
+	StartedAfter       *string                   `json:"startedAfter,omitempty"`
+	StartedBefore      *string                   `json:"startedBefore,omitempty"`
+	Status             []AgentTaskStatus         `json:"status,omitempty"`
+	Tag                *string                   `json:"tag,omitempty"`
+	TagsAll            []string                  `json:"tagsAll,omitempty"`
+	TagsAny            []string                  `json:"tagsAny,omitempty"`
+	Text               *string                   `json:"text,omitempty"`
+	Creator            *AgentTaskPartyInput      `json:"creator,omitempty"`
+	ProjectRef         *string                   `json:"projectRef,omitempty"`
+	Sort               []*AgentTaskSortInput     `json:"sort,omitempty"`
+}
+
+// GetAppRef returns __AgentTaskListSortedInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetAppRef() string { return v.AppRef }
+
+// GetUnresolvedFindings returns __AgentTaskListSortedInput.UnresolvedFindings, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetUnresolvedFindings() *bool { return v.UnresolvedFindings }
+
+// GetAssignee returns __AgentTaskListSortedInput.Assignee, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetAssignee() *AgentTaskPartyInput { return v.Assignee }
+
+// GetCreatedAfter returns __AgentTaskListSortedInput.CreatedAfter, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetCreatedAfter() *string { return v.CreatedAfter }
+
+// GetCreatedBefore returns __AgentTaskListSortedInput.CreatedBefore, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetCreatedBefore() *string { return v.CreatedBefore }
+
+// GetFinishedAfter returns __AgentTaskListSortedInput.FinishedAfter, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetFinishedAfter() *string { return v.FinishedAfter }
+
+// GetFinishedBefore returns __AgentTaskListSortedInput.FinishedBefore, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetFinishedBefore() *string { return v.FinishedBefore }
+
+// GetMatchFailed returns __AgentTaskListSortedInput.MatchFailed, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetMatchFailed() *bool { return v.MatchFailed }
+
+// GetLimit returns __AgentTaskListSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __AgentTaskListSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetOffset() *int { return v.Offset }
+
+// GetOverdue returns __AgentTaskListSortedInput.Overdue, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetOverdue() *bool { return v.Overdue }
+
+// GetOwner returns __AgentTaskListSortedInput.Owner, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetOwner() *AgentTaskPartyInput { return v.Owner }
+
+// GetParentTaskId returns __AgentTaskListSortedInput.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetParentTaskId() *string { return v.ParentTaskId }
+
+// GetQueued returns __AgentTaskListSortedInput.Queued, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetQueued() *bool { return v.Queued }
+
+// GetRootsOnly returns __AgentTaskListSortedInput.RootsOnly, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetRootsOnly() *bool { return v.RootsOnly }
+
+// GetReference returns __AgentTaskListSortedInput.Reference, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetReference() *AgentTaskReferenceFilter { return v.Reference }
+
+// GetSource returns __AgentTaskListSortedInput.Source, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetSource() *string { return v.Source }
+
+// GetExternalId returns __AgentTaskListSortedInput.ExternalId, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetExternalId() *string { return v.ExternalId }
+
+// GetStartedAfter returns __AgentTaskListSortedInput.StartedAfter, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetStartedAfter() *string { return v.StartedAfter }
+
+// GetStartedBefore returns __AgentTaskListSortedInput.StartedBefore, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetStartedBefore() *string { return v.StartedBefore }
+
+// GetStatus returns __AgentTaskListSortedInput.Status, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetStatus() []AgentTaskStatus { return v.Status }
+
+// GetTag returns __AgentTaskListSortedInput.Tag, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetTag() *string { return v.Tag }
+
+// GetTagsAll returns __AgentTaskListSortedInput.TagsAll, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetTagsAll() []string { return v.TagsAll }
+
+// GetTagsAny returns __AgentTaskListSortedInput.TagsAny, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetTagsAny() []string { return v.TagsAny }
+
+// GetText returns __AgentTaskListSortedInput.Text, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetText() *string { return v.Text }
+
+// GetCreator returns __AgentTaskListSortedInput.Creator, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetCreator() *AgentTaskPartyInput { return v.Creator }
+
+// GetProjectRef returns __AgentTaskListSortedInput.ProjectRef, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetProjectRef() *string { return v.ProjectRef }
+
+// GetSort returns __AgentTaskListSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__AgentTaskListSortedInput) GetSort() []*AgentTaskSortInput { return v.Sort }
+
 // __AgentTaskListTextCursorInput is used internally by genqlient
 type __AgentTaskListTextCursorInput struct {
 	AppRef       string               `json:"appRef"`
@@ -164923,6 +165841,30 @@ func (v *__ListAssetsInput) GetOffset() *int { return v.Offset }
 // GetOrgId returns __ListAssetsInput.OrgId, and is useful for accessing the field via an interface.
 func (v *__ListAssetsInput) GetOrgId() *string { return v.OrgId }
 
+// __ListAssetsSortedInput is used internally by genqlient
+type __ListAssetsSortedInput struct {
+	Filter *AssetFilter      `json:"filter,omitempty"`
+	Limit  *int              `json:"limit,omitempty"`
+	Offset *int              `json:"offset,omitempty"`
+	OrgId  *string           `json:"orgId,omitempty"`
+	Sort   []*AssetSortInput `json:"sort,omitempty"`
+}
+
+// GetFilter returns __ListAssetsSortedInput.Filter, and is useful for accessing the field via an interface.
+func (v *__ListAssetsSortedInput) GetFilter() *AssetFilter { return v.Filter }
+
+// GetLimit returns __ListAssetsSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ListAssetsSortedInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __ListAssetsSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__ListAssetsSortedInput) GetOffset() *int { return v.Offset }
+
+// GetOrgId returns __ListAssetsSortedInput.OrgId, and is useful for accessing the field via an interface.
+func (v *__ListAssetsSortedInput) GetOrgId() *string { return v.OrgId }
+
+// GetSort returns __ListAssetsSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__ListAssetsSortedInput) GetSort() []*AssetSortInput { return v.Sort }
+
 // __ListEdgesInput is used internally by genqlient
 type __ListEdgesInput struct {
 	Filter *EdgeFilter `json:"filter,omitempty"`
@@ -165178,6 +166120,38 @@ func (v *__MemoryAssetsInput) GetSkip() *int { return v.Skip }
 
 // GetCount returns __MemoryAssetsInput.Count, and is useful for accessing the field via an interface.
 func (v *__MemoryAssetsInput) GetCount() *int { return v.Count }
+
+// __MemoryAssetsSortedInput is used internally by genqlient
+type __MemoryAssetsSortedInput struct {
+	MemoryId       string            `json:"memoryId"`
+	MimeType       *string           `json:"mimeType,omitempty"`
+	Mine           *bool             `json:"mine,omitempty"`
+	IncludeDeleted *bool             `json:"includeDeleted,omitempty"`
+	Skip           *int              `json:"skip,omitempty"`
+	Count          *int              `json:"count,omitempty"`
+	Sort           []*AssetSortInput `json:"sort,omitempty"`
+}
+
+// GetMemoryId returns __MemoryAssetsSortedInput.MemoryId, and is useful for accessing the field via an interface.
+func (v *__MemoryAssetsSortedInput) GetMemoryId() string { return v.MemoryId }
+
+// GetMimeType returns __MemoryAssetsSortedInput.MimeType, and is useful for accessing the field via an interface.
+func (v *__MemoryAssetsSortedInput) GetMimeType() *string { return v.MimeType }
+
+// GetMine returns __MemoryAssetsSortedInput.Mine, and is useful for accessing the field via an interface.
+func (v *__MemoryAssetsSortedInput) GetMine() *bool { return v.Mine }
+
+// GetIncludeDeleted returns __MemoryAssetsSortedInput.IncludeDeleted, and is useful for accessing the field via an interface.
+func (v *__MemoryAssetsSortedInput) GetIncludeDeleted() *bool { return v.IncludeDeleted }
+
+// GetSkip returns __MemoryAssetsSortedInput.Skip, and is useful for accessing the field via an interface.
+func (v *__MemoryAssetsSortedInput) GetSkip() *int { return v.Skip }
+
+// GetCount returns __MemoryAssetsSortedInput.Count, and is useful for accessing the field via an interface.
+func (v *__MemoryAssetsSortedInput) GetCount() *int { return v.Count }
+
+// GetSort returns __MemoryAssetsSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__MemoryAssetsSortedInput) GetSort() []*AssetSortInput { return v.Sort }
 
 // __MemoryAttachmentsInput is used internally by genqlient
 type __MemoryAttachmentsInput struct {
@@ -179257,6 +180231,211 @@ func AgentTaskListProject(
 	}
 
 	data_ = &AgentTaskListProjectResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTaskListSorted.
+const AgentTaskListSorted_Operation = `
+query AgentTaskListSorted ($appRef: ID!, $unresolvedFindings: Boolean, $assignee: AgentTaskPartyInput, $createdAfter: DateTime, $createdBefore: DateTime, $finishedAfter: DateTime, $finishedBefore: DateTime, $matchFailed: Boolean, $limit: Int, $offset: Int, $overdue: Boolean, $owner: AgentTaskPartyInput, $parentTaskId: ID, $queued: Boolean, $rootsOnly: Boolean, $reference: AgentTaskReferenceFilter, $source: String, $externalId: String, $startedAfter: DateTime, $startedBefore: DateTime, $status: [AgentTaskStatus!], $tag: String, $tagsAll: [String!], $tagsAny: [String!], $text: String, $creator: AgentTaskPartyInput, $projectRef: ID, $sort: [AgentTaskSortInput!]) {
+	agentTasksPage(appRef: $appRef, creator: $creator, projectRef: $projectRef, sort: $sort, unresolvedFindings: $unresolvedFindings, assignee: $assignee, createdAfter: $createdAfter, createdBefore: $createdBefore, finishedAfter: $finishedAfter, finishedBefore: $finishedBefore, matchFailed: $matchFailed, limit: $limit, offset: $offset, overdue: $overdue, owner: $owner, parentTaskRef: $parentTaskId, queued: $queued, reference: $reference, rootsOnly: $rootsOnly, source: $source, externalId: $externalId, startedAfter: $startedAfter, startedBefore: $startedBefore, status: $status, tag: $tag, tagsAll: $tagsAll, tagsAny: $tagsAny, text: $text) {
+		items {
+			... AgentTaskFields
+		}
+		total
+		hasMore
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// AgentTaskListProject's filters, with `sort`, without `after`/`nextCursor`. projectRef is optional.
+// A key without a direction omits `direction` (the server's asc), never sends null.
+func AgentTaskListSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	unresolvedFindings *bool,
+	assignee *AgentTaskPartyInput,
+	createdAfter *string,
+	createdBefore *string,
+	finishedAfter *string,
+	finishedBefore *string,
+	matchFailed *bool,
+	limit *int,
+	offset *int,
+	overdue *bool,
+	owner *AgentTaskPartyInput,
+	parentTaskId *string,
+	queued *bool,
+	rootsOnly *bool,
+	reference *AgentTaskReferenceFilter,
+	source *string,
+	externalId *string,
+	startedAfter *string,
+	startedBefore *string,
+	status []AgentTaskStatus,
+	tag *string,
+	tagsAll []string,
+	tagsAny []string,
+	text *string,
+	creator *AgentTaskPartyInput,
+	projectRef *string,
+	sort []*AgentTaskSortInput,
+) (data_ *AgentTaskListSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskListSorted",
+		Query:  AgentTaskListSorted_Operation,
+		Variables: &__AgentTaskListSortedInput{
+			AppRef:             appRef,
+			UnresolvedFindings: unresolvedFindings,
+			Assignee:           assignee,
+			CreatedAfter:       createdAfter,
+			CreatedBefore:      createdBefore,
+			FinishedAfter:      finishedAfter,
+			FinishedBefore:     finishedBefore,
+			MatchFailed:        matchFailed,
+			Limit:              limit,
+			Offset:             offset,
+			Overdue:            overdue,
+			Owner:              owner,
+			ParentTaskId:       parentTaskId,
+			Queued:             queued,
+			RootsOnly:          rootsOnly,
+			Reference:          reference,
+			Source:             source,
+			ExternalId:         externalId,
+			StartedAfter:       startedAfter,
+			StartedBefore:      startedBefore,
+			Status:             status,
+			Tag:                tag,
+			TagsAll:            tagsAll,
+			TagsAny:            tagsAny,
+			Text:               text,
+			Creator:            creator,
+			ProjectRef:         projectRef,
+			Sort:               sort,
+		},
+	}
+
+	data_ = &AgentTaskListSortedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -204786,6 +205965,67 @@ func ListAssets(
 	return data_, err_
 }
 
+// The query executed by ListAssetsSorted.
+const ListAssetsSorted_Operation = `
+query ListAssetsSorted ($filter: AssetFilter, $limit: Int, $offset: Int, $orgId: ID, $sort: [AssetSortInput!]) {
+	assets(filter: $filter, limit: $limit, offset: $offset, orgRef: $orgId, sort: $sort) {
+		total
+		items {
+			id
+			urn
+			filename
+			mimeType
+			sizeBytes
+			description
+			scanStatus
+			scanSignature
+			uploadedAt
+			uploadedBy
+			deletedAt
+			memoryId
+			publicUrl
+			publicLinkEnabled
+			canManagePublicLink
+			publicLinkAvailable
+		}
+	}
+}
+`
+
+// ListAssets (the cross-memory list), with `sort`.
+func ListAssetsSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	filter *AssetFilter,
+	limit *int,
+	offset *int,
+	orgId *string,
+	sort []*AssetSortInput,
+) (data_ *ListAssetsSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ListAssetsSorted",
+		Query:  ListAssetsSorted_Operation,
+		Variables: &__ListAssetsSortedInput{
+			Filter: filter,
+			Limit:  limit,
+			Offset: offset,
+			OrgId:  orgId,
+			Sort:   sort,
+		},
+	}
+
+	data_ = &ListAssetsSortedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by ListEdges.
 const ListEdges_Operation = `
 query ListEdges ($filter: EdgeFilter, $limit: Int, $offset: Int, $orgId: ID) {
@@ -205779,6 +207019,72 @@ func MemoryAssets(
 	}
 
 	data_ = &MemoryAssetsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MemoryAssetsSorted.
+const MemoryAssetsSorted_Operation = `
+query MemoryAssetsSorted ($memoryId: ID!, $mimeType: String, $mine: Boolean, $includeDeleted: Boolean, $skip: Int, $count: Int, $sort: [AssetSortInput!]) {
+	memoryAssets(memoryRef: $memoryId, mimeType: $mimeType, mine: $mine, includeDeleted: $includeDeleted, skip: $skip, count: $count, sort: $sort) {
+		total
+		hasMore
+		assets {
+			id
+			urn
+			filename
+			mimeType
+			sizeBytes
+			description
+			scanStatus
+			scanSignature
+			uploadedAt
+			uploadedBy
+			deletedAt
+			memoryId
+			publicUrl
+			publicLinkEnabled
+			canManagePublicLink
+			publicLinkAvailable
+		}
+	}
+}
+`
+
+// MemoryAssets, with `sort`.
+func MemoryAssetsSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	memoryId string,
+	mimeType *string,
+	mine *bool,
+	includeDeleted *bool,
+	skip *int,
+	count *int,
+	sort []*AssetSortInput,
+) (data_ *MemoryAssetsSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryAssetsSorted",
+		Query:  MemoryAssetsSorted_Operation,
+		Variables: &__MemoryAssetsSortedInput{
+			MemoryId:       memoryId,
+			MimeType:       mimeType,
+			Mine:           mine,
+			IncludeDeleted: includeDeleted,
+			Skip:           skip,
+			Count:          count,
+			Sort:           sort,
+		},
+	}
+
+	data_ = &MemoryAssetsSortedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

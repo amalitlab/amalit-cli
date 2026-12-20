@@ -1,0 +1,204 @@
+# cli#4126 (hadron-server#603, #6967; cor:api:120:02 Sorting): the documents `--sort` reads through. A sorted list
+# has its own documents because an older server rejects a document that names `sort` on a field it does not
+# offer it on (the validation runs before anything is read, whether or not the variable is sent), so the
+# unsorted documents stay as they are and keep answering such a server. `sort` is `[<Entity>SortInput!]`:
+# the field is the list's own enum, the direction asc (the default) or desc, the order of the keys the order
+# of the sort. The server returns no cursor on a sorted page and refuses `after` with `sort`, so the sorted
+# task list pages by offset with hasMore, and this document carries neither `after` nor `nextCursor`.
+
+# AgentTaskListProject's filters, with `sort`, without `after`/`nextCursor`. projectRef is optional.
+# A key without a direction omits `direction` (the server's asc), never sends null.
+# @genqlient(for: "AgentTaskSortInput.direction", omitempty: true)
+# @genqlient(for: "AgentTaskReferenceFilter.kind", omitempty: true)
+query AgentTaskListSorted(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $unresolvedFindings: Boolean
+  # @genqlient(omitempty: true)
+  $assignee: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $createdAfter: DateTime
+  # @genqlient(omitempty: true)
+  $createdBefore: DateTime
+  # @genqlient(omitempty: true)
+  $finishedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $finishedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $matchFailed: Boolean
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $overdue: Boolean
+  # @genqlient(omitempty: true)
+  $owner: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $parentTaskId: ID
+  # @genqlient(omitempty: true)
+  $queued: Boolean
+  # @genqlient(omitempty: true)
+  $rootsOnly: Boolean
+  # @genqlient(omitempty: true)
+  $reference: AgentTaskReferenceFilter
+  # @genqlient(omitempty: true)
+  $source: String
+  # cli#1524 C1 (V46), cli#2264: the exact externalId. It can match several tasks. This variant is narrowed to one project, so it is not the live-holder lookup.
+  # @genqlient(omitempty: true)
+  $externalId: String
+  # @genqlient(omitempty: true)
+  $startedAfter: DateTime
+  # @genqlient(omitempty: true)
+  $startedBefore: DateTime
+  # @genqlient(omitempty: true)
+  $status: [AgentTaskStatus!]
+  # @genqlient(omitempty: true)
+  $tag: String
+  # @genqlient(omitempty: true)
+  $tagsAll: [String!]
+  # @genqlient(omitempty: true)
+  $tagsAny: [String!]
+  # @genqlient(omitempty: true)
+  $text: String
+  # @genqlient(omitempty: true)
+  $creator: AgentTaskPartyInput
+  # @genqlient(omitempty: true)
+  $projectRef: ID
+  # @genqlient(omitempty: true)
+  $sort: [AgentTaskSortInput!]
+) {
+  agentTasksPage(
+    appRef: $appRef
+    creator: $creator
+    projectRef: $projectRef
+    sort: $sort
+    unresolvedFindings: $unresolvedFindings
+    assignee: $assignee
+    createdAfter: $createdAfter
+    createdBefore: $createdBefore
+    finishedAfter: $finishedAfter
+    finishedBefore: $finishedBefore
+    matchFailed: $matchFailed
+    limit: $limit
+    offset: $offset
+    overdue: $overdue
+    owner: $owner
+    parentTaskRef: $parentTaskId
+    queued: $queued
+    reference: $reference
+    rootsOnly: $rootsOnly
+    source: $source
+    externalId: $externalId
+    startedAfter: $startedAfter
+    startedBefore: $startedBefore
+    status: $status
+    tag: $tag
+    tagsAll: $tagsAll
+    tagsAny: $tagsAny
+    text: $text
+  ) {
+    items {
+      ...AgentTaskFields
+    }
+    total
+    hasMore
+  }
+}
+
+# MemoryAssets, with `sort`.
+# @genqlient(for: "AssetSortInput.direction", omitempty: true)
+query MemoryAssetsSorted(
+  $memoryId: ID!
+  # @genqlient(omitempty: true)
+  $mimeType: String
+  # @genqlient(omitempty: true)
+  $mine: Boolean
+  # @genqlient(omitempty: true)
+  $includeDeleted: Boolean
+  # @genqlient(omitempty: true)
+  $skip: Int
+  # @genqlient(omitempty: true)
+  $count: Int
+  # @genqlient(omitempty: true)
+  $sort: [AssetSortInput!]
+) {
+  memoryAssets(
+    memoryRef: $memoryId
+    mimeType: $mimeType
+    mine: $mine
+    includeDeleted: $includeDeleted
+    skip: $skip
+    count: $count
+    sort: $sort
+  ) {
+    total
+    hasMore
+    assets {
+      id
+      urn
+      filename
+      mimeType
+      sizeBytes
+      description
+      scanStatus
+      # Recorded only on a BLOCKED row (#896): the engine signature that
+      # matched, kept as an audit record after the bytes are deleted. Null on
+      # every other row, so it is rendered only where scanStatus is BLOCKED.
+      scanSignature
+      uploadedAt
+      uploadedBy
+      deletedAt
+      memoryId
+      # The UNAUTHENTICATED hotlink. Null when the server has no BASE_URL, when
+      # the asset is not CLEAN, or when its memory is encrypted. Never build
+      # this client-side — a guessed URL is worse than an absent one.
+      publicUrl
+      publicLinkEnabled
+      canManagePublicLink
+      publicLinkAvailable
+    }
+  }
+}
+
+# ListAssets (the cross-memory list), with `sort`.
+# @genqlient(for: "AssetFilter.includeDeleted", omitempty: true)
+# @genqlient(for: "AssetFilter.memoryRefs", omitempty: true)
+# @genqlient(for: "AssetFilter.mimeType", omitempty: true)
+# @genqlient(for: "AssetFilter.mine", omitempty: true)
+# @genqlient(for: "AssetFilter.scanStatus", omitempty: true)
+# @genqlient(for: "AssetSortInput.direction", omitempty: true)
+query ListAssetsSorted(
+  # @genqlient(omitempty: true)
+  $filter: AssetFilter
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $orgId: ID
+  # @genqlient(omitempty: true)
+  $sort: [AssetSortInput!]
+) {
+  assets(filter: $filter, limit: $limit, offset: $offset, orgRef: $orgId, sort: $sort) {
+    total
+    items {
+      id
+      urn
+      filename
+      mimeType
+      sizeBytes
+      description
+      scanStatus
+      scanSignature
+      uploadedAt
+      uploadedBy
+      deletedAt
+      memoryId
+      publicUrl
+      publicLinkEnabled
+      canManagePublicLink
+      publicLinkAvailable
+    }
+  }
+}

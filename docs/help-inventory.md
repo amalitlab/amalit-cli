@@ -47,7 +47,7 @@ section between the markers.
 | `asset` | assets |  | y | #1051 | e9dd2cb3fc48 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
 | `asset get` | download |  | y | #1051 | 7716d4e17861 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
 | `asset link` |  |  | y | #1051 | 1fdd94677824 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset list` | ls |  | y | #1051 | 504c8c0d5b2b | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
+| `asset list` | ls |  | y | #1051 | 1896ba6b5158 |  | unread |  |
 | `asset public-link` |  |  | y | #1051 | 578f0ec30f3f |  | unread |  |
 | `asset restore` |  |  | y | #1051 | f7caed2baa49 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
 | `asset rm` | delete |  | y | #1051 | 5f3efefa6593 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
@@ -671,7 +671,7 @@ section between the markers.
 | `team task get` |  |  | y | #1054 | 2029a39600c1 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 2163e36a00e2 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task link-defect` |  |  | y | #1054 | 7d518e13ecb3 |  | unread |  |
-| `team task list` | ls |  | y | #1054 | da6948c024a1 |  | unread |  |
+| `team task list` | ls |  | y | #1054 | 54e08e2f5a26 |  | unread |  |
 | `team task mine` |  |  | y | #1054 | c01045c205de | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task park` |  |  | y | #1054 | 1a109a051ba5 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task progress` |  |  | y | #1054 | 7f741f0935e4 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
