@@ -1,7 +1,7 @@
 # Move a host from the attention router to the host poller
 
 The interim Orca attention router (`hadron-server` `scripts/orca-attention-router`,
-configured by `~/.config/amalit-orca-attention-router/config.json`) and the
+configured by `~/.config/hadron-orca-attention-router/config.json`) and the
 `ticker-wake` loop deliver chat into a host's Orca terminals today. The host
 poller, `amalit team host run --config <host.yaml>`, takes that over once chat
 delivery ships (hadron-cli#907, with #906's parity rows). This page maps one

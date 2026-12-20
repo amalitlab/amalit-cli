@@ -395,7 +395,7 @@ const previewMinServerCommit = "cac6c05c6"
 // says no signing change was sent, not that nothing was.
 const signingOlderServerMsg = "this server is older than this amalit build needs for the boot-prompt signing preview: " +
 	"it does not serve one or both of agentUrn and workerUrn (needs hadron-server at or after " + previewMinServerCommit + "). " +
-	"The preview was refused and no signing change was sent. Upgrade the server, or use an older amalit build"
+	"The preview was refused and no signing change was sent. Upgrade the server, or use an earlier release of this CLI"
 
 func fetchSigningPreviewPage(ctx context.Context, client graphql.Client, org string, first *int, after *string) (previewPage, error) {
 	resp, err := gen.OrgBootPromptSigningPreview(ctx, client, org, first, after)

@@ -183,7 +183,7 @@ func newer(path, entry, key string) *AccountsError {
 		where = fmt.Sprintf("entry %q: the key %q", entry, key)
 	}
 	return &AccountsError{Path: path, Entry: entry, Key: key, NeedsNewer: true,
-		Msg: where + " needs a newer amalit (this version does not know it yet): upgrade amalit"}
+		Msg: where + " needs a newer release (this version does not know it yet): upgrade amalit"}
 }
 
 func loadEntries(path string, n *yaml.Node, out *Accounts) error {

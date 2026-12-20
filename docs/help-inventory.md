@@ -575,14 +575,14 @@ section between the markers.
 | `team host` |  |  | n | #1054 | d8050f46b5aa |  | unread |  |
 | `team host assign` |  |  | y | #1054 | 693b79cfc6d7 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | d6d924d6540a |  | unread |  |
-| `team host doctor` |  |  | y | #1054 | 767cc6d39d6d |  | unread |  |
+| `team host doctor` |  |  | y | #1054 | 4407a1d85c5c |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 054436d4558d |  | unread |  |
 | `team host import` |  |  | y | #1054 | 2bc87da5d631 |  | unread |  |
 | `team host issue` |  |  | y | #1054 | 98b8b385af8f |  | unread |  |
 | `team host join` |  |  | y | #1054 | a0379c03890a |  | unread |  |
 | `team host leave` |  |  | y | #1054 | cd806c233ad2 |  | unread |  |
 | `team host list` | ls |  | y | #1054 | 510ef4d0432e |  | unread |  |
-| `team host move` |  |  | y | #1054 | 7a10d94fd9d9 |  | unread |  |
+| `team host move` |  |  | y | #1054 | 73f88c1cd3b4 |  | unread |  |
 | `team host ops` |  |  | y | #1054 | 75582140f5c8 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | ac9612672ffd |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 9b3da6d593dd | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
@@ -765,7 +765,7 @@ section between the markers.
 | `skill` | skills |  | n | #1055 | 2ba0c413bdc0 |  | unread |  |
 | `skill export` |  |  | y | #1055 | 9cf5e9378e50 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `skill lint` |  |  | y | #1055 | d9d5534150d7 |  | unread |  |
-| `skill plugin` |  |  | y | #1055 | 1995d5f81870 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `skill plugin` |  |  | y | #1055 | bdcc788a309c |  | unread |  |
 | `skill status` |  |  | y | #1055 | e99f82bbf482 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec` | specs |  | n | #1055 | 89311f0f1471 |  | unread |  |
 | `spec backlinks` |  |  | y | #1055 | 6271eb47a89b |  | unread |  |
@@ -860,7 +860,7 @@ section between the markers.
 | `drive export` |  |  | y | #1184 | c640ede649e3 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
 | `drive get` |  |  | y | #1184 | 75ab3b01ba69 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
 | `drive list` | ls |  | y | #1184 | 7967ac73c22a | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `email` |  |  | y | #1184 | 1edbea556003 |  | unread |  |
+| `email` |  |  | y | #1184 | 420502fd83c6 |  | unread |  |
 | `email categorize` |  |  | y | #1184 | e8e9fcf94ba6 |  | unread |  |
 | `email connections` |  |  | y | #1184 | b7f16ea3fbde |  | unread |  |
 | `email delete` |  |  | y | #1184 | 69c3cbb51a01 |  | unread |  |
@@ -889,7 +889,7 @@ section between the markers.
 | `marketplace orgs` | organizations |  | n | #1184 | 32adc33f8ba0 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2579#issuecomment-7001749241) |
 | `quota` | quotas |  | y | #1184 | 3c94673772aa |  | unread |  |
 | `quota list` | ls |  | y | #1184 | 9c549c875594 |  | unread |  |
-| `quota set` |  |  | y | #1184 | f466cf11fe22 |  | unread |  |
+| `quota set` |  |  | y | #1184 | 8fa9e4ffda6e |  | unread |  |
 | `usage` |  |  | y | #1184 | 033bd21ce828 |  | unread |  |
 | `usage activity` |  |  | y | #1184 | 9475f1bb3706 |  | unread |  |
 | `usage events` |  |  | y | #1184 | 8ffaf216f320 |  | unread |  |

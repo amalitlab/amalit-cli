@@ -53,7 +53,7 @@ func backHoldReason(from, sessionID string) string {
 	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
 }
 
-// oldHoldReason is what the source run of an older amalit wrote on a --config
+// oldHoldReason is what the source run of an older release wrote on a --config
 // host (hadron-cli#3826). No target run clears it, so a repeat of the same move
 // replaces it with its own.
 func (m *hostMover) oldHoldReason(sessionID string) string {

@@ -114,10 +114,10 @@ func TestSecretExecExitsWithTheChildsStatus2664(t *testing.T) {
 		script string
 		want   int
 	}{
-		"zero":                     {`exit 0`, 0},
-		"seven":                    {`exit 7`, 7},
-		"signalled":                {`kill -TERM $$`, 143},
-		"looks like a amalit code": {`exit 2`, 2},
+		"zero":                      {`exit 0`, 0},
+		"seven":                     {`exit 7`, 7},
+		"signalled":                 {`kill -TERM $$`, 143},
+		"looks like an amalit code": {`exit 2`, 2},
 	} {
 		t.Run(name, func(t *testing.T) {
 			srv, calls := attnServer(t, map[string]string{"RevealSecret": sentinelReveal2664})

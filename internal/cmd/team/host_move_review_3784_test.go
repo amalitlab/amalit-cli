@@ -119,7 +119,7 @@ func TestHostMoveBusyAgentChangesNothing3784(t *testing.T) {
 	}
 }
 
-// A source an older amalit's run unassigned can report no more, so the run is
+// A source an older release's run unassigned can report no more, so the run is
 // refused at once, whatever its agent does, and says how to restore it.
 func TestHostMoveRefusesAnUnassignedSource3903(t *testing.T) {
 	platform := movablePlatform()
@@ -146,7 +146,7 @@ func TestHostMoveRefusesAnUnassignedSource3903(t *testing.T) {
 	}
 }
 
-// An older amalit's receipt is refused at once with what to do, not waited on.
+// an older release's receipt is refused at once with what to do, not waited on.
 func TestHostMoveRefusesAnOldReceipt3903(t *testing.T) {
 	platform := takeoverPlatform()
 	platform.assigned["orca1"], platform.held, platform.heldReason = false, false, ""
@@ -156,7 +156,7 @@ func TestHostMoveRefusesAnOldReceipt3903(t *testing.T) {
 	if exitcode.FromError(err) != exitcode.Conflict || platform.reports != 0 || len(procs.launched) != 0 || len(platform.writes()) != 0 {
 		t.Fatalf("err %v, %d report reads, launched %d", err, platform.reports, len(procs.launched))
 	}
-	for _, say := range []string{"older amalit", "`amalit team host unassign wkr1 --host m1", "`amalit team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<its-family>'", "run the source step again"} {
+	for _, say := range []string{"older release", "`amalit team host unassign wkr1 --host m1", "`amalit team host assign wkr1 --host orca1 --workdir '<its-worktree-there>' --family '<its-family>'", "run the source step again"} {
 		if !strings.Contains(err.Error(), say) {
 			t.Errorf("the refusal does not say %q: %v", say, err)
 		}

@@ -98,7 +98,7 @@ func TestHostMoveRefusesWhileAnotherHostHoldsTheWorker3835(t *testing.T) {
 func TestHostMoveRefusalRestoresARemovedSource3835(t *testing.T) {
 	w := newBackWorld(t)
 	w.platform.joined, w.platform.others = false, []string{"m2"}
-	// As an older amalit's source run left it when it failed after the unassign.
+	// As an older release's source run left it when it failed after the unassign.
 	w.platform.assigned["orca1"], w.platform.assigned["m1"] = false, true
 	w.platform.held, w.platform.heldReason = true, "held by `team host move` off host orca1 to host m1 for session s1 (hadron-cli#3826); the source run clears it once the agent is stopped"
 	before := len(w.platform.writes())

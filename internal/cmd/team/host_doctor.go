@@ -662,7 +662,7 @@ names extra accounts a worker can run under:
       configDir: /abs/path      # optional
 
 It takes accounts only: a workers, worktrees, repos or host-settings key is refused. The ` + "`version`" + ` key is reserved
-for a newer amalit. Without ` + "`tool`" + `, claude, glm and kimi use Claude Code and codex uses Codex; another family must name
+for a newer release. Without ` + "`tool`" + `, claude, glm and kimi use Claude Code and codex uses Codex; another family must name
 a tool. The tool selects the fixed launcher and account directory variable. With no account named, claude,
 glm and kimi use ~/.claude and codex uses Orca's active managed Codex account. Only names ever leave this machine.
 

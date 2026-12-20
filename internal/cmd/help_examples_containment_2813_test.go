@@ -21,7 +21,7 @@ import (
 // t.Chdir into it. A path under that directory can only leave it through a symlink, and
 // nothing puts one there: the harness never creates one, a fresh directory holds none,
 // and no example runs against a directory another example touched. So the only way an
-// example could plant a link is a amalit command that creates symlinks.
+// example could plant a link is an amalit command that creates symlinks.
 //
 // This test pins that last premise, which is the one a future change could break:
 // no non-test code in the module calls Symlink. If a command ever creates symlinks,

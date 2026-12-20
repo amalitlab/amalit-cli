@@ -190,7 +190,7 @@ func TestDoctorANullReservedKeyIsAnsweredNeedsANewerHadron3286(t *testing.T) {
 	h := newDoctorHost3236(t, true, "claude")
 	h.accounts(t, "accounts:\n  work:\n    family: claude\n    version:\n", 0o600)
 	out, code, _ := doctor3236(t, nil)
-	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer amalit") {
+	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer release") {
 		t.Errorf("exit %d: a null `version:` is the reserved key, not a type error:\n%s", code, out)
 	}
 }

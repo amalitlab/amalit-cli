@@ -295,16 +295,16 @@ To load them in every new session, do one of the following once.
 Linux, for your user only (no root needed; bash-completion 2.11 or later):
 
 	mkdir -p ~/.local/share/bash-completion/completions
-	amalit completion bash > ~/.local/share/bash-completion/completions/hadron
+	amalit completion bash > ~/.local/share/bash-completion/completions/amalit
 
 Linux, for every user. Only root can write to /etc/bash_completion.d/, so a
 plain '>' redirect there is refused; write the file through sudo:
 
-	amalit completion bash | sudo tee /etc/bash_completion.d/hadron > /dev/null
+	amalit completion bash | sudo tee /etc/bash_completion.d/amalit > /dev/null
 
 macOS:
 
-	amalit completion bash > $(brew --prefix)/etc/bash_completion.d/hadron
+	amalit completion bash > $(brew --prefix)/etc/bash_completion.d/amalit
 
 With an older version of bash-completion, the per-user path is not searched:
 use the root-owned /etc line above, or add 'source <(amalit completion bash)'
@@ -338,18 +338,18 @@ Linux, for your user only (no root needed). Put the script in a directory of
 your own and add that directory to fpath in ~/.zshrc, before the compinit line:
 
 	mkdir -p ~/.zfunc
-	amalit completion zsh > ~/.zfunc/_hadron
+	amalit completion zsh > ~/.zfunc/_amalit
 	fpath=(~/.zfunc $fpath)
 
 Linux, for every user. The first fpath directory is often a system
 directory that usually needs root, so a plain '>' redirect there can be refused;
 write the file through sudo:
 
-	amalit completion zsh | sudo tee "${fpath[1]}/_hadron" > /dev/null
+	amalit completion zsh | sudo tee "${fpath[1]}/_amalit" > /dev/null
 
 macOS:
 
-	amalit completion zsh > $(brew --prefix)/share/zsh/site-functions/_hadron
+	amalit completion zsh > $(brew --prefix)/share/zsh/site-functions/_amalit
 
 Then start a new shell.`
 	}
@@ -360,16 +360,21 @@ func Execute() int {
 	f := cmdutil.NewFactory()
 	root := NewRootCmd(f)
 
-	// An old HADRON_* setting would otherwise be ignored without a word (#4130).
-	if err := legacyEnvRefusal(os.LookupEnv); err != nil {
-		f.JSON = argsWantJSON(os.Args[1:])
-		return renderError(f, err)
-	}
+	// Neither check runs for a command that reads no settings, so a person who is
+	// told to rename a variable, or whose copy failed, can still read --help,
+	// `version`, the contract and tab completion (#4130).
+	if readsSettings(os.Args[1:]) {
+		// An old HADRON_* setting would otherwise be ignored without a word (#4130).
+		if err := legacyEnvRefusal(os.LookupEnv); err != nil {
+			f.JSON = argsWantJSON(os.Args[1:])
+			return renderError(f, err)
+		}
 
-	// The first amalit run on a machine copies hadron's directories (#4130).
-	if err := migrateFromHadron(config.MigrateFromLegacy, f.IOStreams.ErrOut); err != nil {
-		f.JSON = argsWantJSON(os.Args[1:])
-		return renderError(f, err)
+		// The first amalit run on a machine copies hadron's directories (#4130).
+		if err := migrateFromHadron(config.MigrateFromLegacy, f.IOStreams.ErrOut); err != nil {
+			f.JSON = argsWantJSON(os.Args[1:])
+			return renderError(f, err)
+		}
 	}
 
 	// Catch an unknown subcommand before cobra dispatches — it would

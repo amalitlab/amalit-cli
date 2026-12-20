@@ -76,6 +76,31 @@ then trust the hook with `/hooks`), and delete the old `hadron team session
 record-pii-access` entry from `.claude/settings.local.json` or the Codex
 `hooks.json`. The command names the file when it finds an old entry.
 
+**Schedules.** A timer or cron entry made by `team health install`, `team usage
+install` or `team host sweep install` runs the absolute path of the `hadron`
+binary it was made with, and fails once that binary is gone. Run the same
+`install` again with `amalit`, then remove the old entry with the matching
+`uninstall` from `hadron` before you remove it. The unit and entry names keep
+`hadron-team-*`.
+
+**Hooks in existing worktrees.** The two hooks the poller adds to a worktree's
+`.claude/settings.local.json` (`team session sync-model --hook` and
+`record-pii-access`) were written with the `hadron` command. The poller adds the
+`amalit` ones beside them and leaves yours as they are; the old `Stop` entry then
+fails with "command not found" at the end of each turn. Delete both old entries.
+
+**Agents a `hadron` poller launched** hold `HADRON_LAUNCH_GRANT` and
+`HADRON_AGENT_PID`, which `amalit` does not read, so their `amalit` commands run
+without a launch grant. Start the `amalit` poller, then let it relaunch them.
+
+**Other things named `hadron`.** Delete a shell completion file installed under
+the old name (`completions/hadron`, `_hadron`) and install the new one
+(`amalit completion bash --help`). A Claude Code plugin installed from the
+`hadron-cli` marketplace stops updating, because the repository's plugin
+directory is now `plugins/amalit-cli`: add the new marketplace and install it
+again. Release checksums of v1.x are signed by the old release workflow, so the
+cosign command in the README, which pins `amalit-cli`, does not verify them.
+
 **Stop the `hadron` poller before you start `amalit team host run`.** Each
 keeps its own copy of the host state, so their run locks do not see each
 other and both would serve the host. `amalit team host doctor` still

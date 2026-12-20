@@ -67,7 +67,7 @@ func MapTickerSubscribeError(err error, shape *GraphQLErrorShape, verb string) e
 		return exitcode.Newf(exitcode.Usage,
 			"this server is too old for `amalit ticker %s`: it lacks the opt-out field the command reads "+
 				"(SubscribeResult.exclusion). The command needs %s or later; upgrade the server, "+
-				"or use an older amalit CLI against it", verb, TickerSubscribeMinServer)
+				"or use an earlier release of this CLI against it", verb, TickerSubscribeMinServer)
 	}
 	return MapError(err)
 }

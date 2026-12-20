@@ -220,7 +220,7 @@ A run that fails is safe to run again. A target run that failed after removing
 the source assignment is run again on the same machine, which kept the report
 it accepted. To give the move up instead, use ` + "`team host unassign <worker> --host <to>`" + `
 and only then ` + "`team worker leave-alone <worker> --off`" + `. A receipt from an
-older amalit, whose source run removed the source assignment itself, is
+older release, whose source run removed the source assignment itself, is
 refused, naming the steps to go on. A target run that launched the
 agent but saw no binding in time still prints its --json record
 ("launched": true) before it exits 5.
@@ -306,7 +306,7 @@ act on (agent busy or still running, session ended); 6 the prompt was declined, 
 	fl.StringVar(&o.to, "to", "", "id of the host the worker moves to (required)")
 	fl.StringVar(&o.config, "config", "", "this machine's host.yaml; leave it out on a host that runs without one")
 	fl.StringVar(&o.workdir, "workdir", "", "worktree name on the target (default: the one it already has there, else the name on the source)")
-	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, where an older amalit's source run removed its assignment")
+	fl.StringVar(&o.fromWorkdir, "from-workdir", "", "worktree name on the source, where an older release's source run removed its assignment")
 	fl.StringVar(&o.repo, "repo", "", "repo to create the target worktree from (source run)")
 	fl.StringVar(&o.baseBranch, "base-branch", "main", "branch the target worktree starts from (source run)")
 	fl.StringVar(&o.branch, "branch", "", "branch of the target worktree (source run; default <worker name>/<name>)")
@@ -947,7 +947,7 @@ func (m *hostMover) sourceReports(ctx context.Context) error {
 	return err
 }
 
-// sourceUnassigned refuses a source that does not have the worker. An older amalit's
+// sourceUnassigned refuses a source that does not have the worker. an older release's
 // source run removed the source's assignment before it stopped the agent, and a
 // host without the assignment reports the worker no more (hadron-cli#3903).
 func (m *hostMover) sourceUnassigned(code int) error {
@@ -955,7 +955,7 @@ func (m *hostMover) sourceUnassigned(code int) error {
 	if m.o.fromWorkdir != "" {
 		tree = m.o.fromWorkdir
 	}
-	return exitcode.Newf(code, "the worker has no assignment on the source host, which can then not report whether its agent still runs; nothing was changed. If the worker already runs on host %s there is nothing to do. If a source run of an older amalit stopped half way, leave the leave-alone mark in place, assign the worker to the source again with `amalit team host assign %s --host %s --workdir %s --family '<the-family-it-had-there>'%s` (with its model, effort and account profile), and run this again after that host's next check-in",
+	return exitcode.Newf(code, "the worker has no assignment on the source host, which can then not report whether its agent still runs; nothing was changed. If the worker already runs on host %s there is nothing to do. If a source run of an older release stopped half way, leave the leave-alone mark in place, assign the worker to the source again with `amalit team host assign %s --host %s --workdir %s --family '<the-family-it-had-there>'%s` (with its model, effort and account profile), and run this again after that host's next check-in",
 		m.o.to, m.row.Id, m.o.from, cmdutil.ShellQuote(output.SafeCell(tree)), m.scopeFlags())
 }
 

@@ -23,7 +23,7 @@ func TestHelpPolish2539(t *testing.T) {
 		// server; and "a test server" alone says nothing a reader can act on.
 		{[]string{"api", "--help"}, []string{"newer or older than that file", "data you can afford to lose", "amalit memory set", "amalit auth login --server <url>"}, []string{"a server newer than that file can have fields", "try a mutation on a test server first"}},
 		// /etc/bash_completion.d/ is root's: a plain redirect there fails.
-		{[]string{"completion", "bash", "--help"}, []string{"~/.local/share/bash-completion/completions/hadron", "sudo tee /etc/bash_completion.d/hadron", "source <(amalit completion bash)", "$(brew --prefix)/etc/bash_completion.d/hadron", "--no-descriptions"}, []string{"amalit completion bash > /etc/bash_completion.d/hadron"}},
+		{[]string{"completion", "bash", "--help"}, []string{"~/.local/share/bash-completion/completions/amalit", "sudo tee /etc/bash_completion.d/amalit", "source <(amalit completion bash)", "$(brew --prefix)/etc/bash_completion.d/amalit", "--no-descriptions"}, []string{"amalit completion bash > /etc/bash_completion.d/amalit"}},
 		// The per-user path is searched from bash-completion 2.11; "2 or
 		// later" overclaimed. Older versions keep the source line.
 		{[]string{"completion", "bash", "--help"}, []string{"bash-completion 2.11 or later", "older version"}, []string{"bash-completion 2 or later"}},

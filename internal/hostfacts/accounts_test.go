@@ -13,7 +13,7 @@ import (
 
 // cli#3236: the accounts file (hadron-server#5210's note): ~/.config/amalit/accounts.yaml, keys
 // family, program, configDir; accounts only (no workers, worktrees or host settings); `tool` and
-// `version` are RESERVED names a newer amalit will use; read at the moment of use.
+// `version` are RESERVED names a newer release will use; read at the moment of use.
 
 func writeAccounts(t *testing.T, body string, mode os.FileMode) string {
 	t.Helper()
@@ -95,8 +95,8 @@ func TestEveryRefusalNamesTheFileEntryAndKey(t *testing.T) {
 		{"worktrees key", "worktrees_root: /x\naccounts: {}\n", 0o600, []string{"worktrees_root", "accounts only"}, false},
 		{"host settings key", "repos: {}\n", 0o600, []string{"repos", "accounts only"}, false},
 		{"unknown entry key", "accounts:\n  w:\n    family: claude\n    color: red\n", 0o600, []string{"w", "color"}, false},
-		{"version is reserved (top)", "version: 2\naccounts: {}\n", 0o600, []string{"version", "needs a newer amalit"}, true},
-		{"version is reserved (entry)", "accounts:\n  w:\n    family: claude\n    version: 2\n", 0o600, []string{"w", "version", "needs a newer amalit"}, true},
+		{"version is reserved (top)", "version: 2\naccounts: {}\n", 0o600, []string{"version", "needs a newer release"}, true},
+		{"version is reserved (entry)", "accounts:\n  w:\n    family: claude\n    version: 2\n", 0o600, []string{"w", "version", "needs a newer release"}, true},
 		{"name must be lowercase token", "accounts:\n  Work:\n    family: claude\n", 0o600, []string{"Work"}, false},
 		{"name may not start with a dash", "accounts:\n  -x:\n    family: claude\n", 0o600, []string{"-x"}, false},
 		{"name at most 64 characters", "accounts:\n  " + strings.Repeat("a", 65) + ":\n    family: claude\n", 0o600, []string{strings.Repeat("a", 65)}, false},
@@ -131,7 +131,7 @@ func TestEveryRefusalNamesTheFileEntryAndKey(t *testing.T) {
 				t.Errorf("NeedsNewer = %v, want %v (%v)", ae != nil && ae.NeedsNewer, tc.newer, err)
 			}
 			if tc.newer && strings.Contains(strings.ToLower(err.Error()), "unknown key") {
-				t.Errorf("a reserved key is answered 'needs a newer amalit', never 'unknown key': %q", err)
+				t.Errorf("a reserved key is answered 'needs a newer release', never 'unknown key': %q", err)
 			}
 		})
 	}

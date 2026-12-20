@@ -56,6 +56,10 @@ const (
 	// pluginZipComment, followed by the host, marks a zip this command wrote,
 	// for the same rule (see zipComment).
 	pluginZipComment = "amalit skill plugin"
+	// legacyPluginProducer is the producer (and zip comment) of an artifact an
+	// earlier release wrote, as `hadron skill plugin`. It is still ours to
+	// replace; only the name written changed (hadron-cli#4130).
+	legacyPluginProducer = "hadron skill plugin"
 	// defaultPluginName is Holger's ruling (2026-09-24): "hadron", not
 	// "hadron-skills", because a plugin can carry more than skills.
 	defaultPluginName = "hadron"
@@ -204,7 +208,7 @@ UPDATE THE CLAUDE PLUGIN. Rebuild to the same --out and --name, then:
 
   claude plugin marketplace add ~/plugins/hadron     # first install only
   claude plugin install hadron@hadron                # first install only
-  claude plugin marketplace update amalit
+  claude plugin marketplace update hadron
   claude plugin update hadron@hadron
 
 The plugin version is a hash of its content, so any changed build is picked
@@ -1086,7 +1090,7 @@ func checkReplaceable(p string, isDir bool, host string) *exportReasonDTO {
 		return notOurs
 	}
 	defer func() { _ = zr.Close() }()
-	if zr.Comment != zipComment(host) {
+	if zr.Comment != zipComment(host) && zr.Comment != legacyPluginProducer+" "+host {
 		return notOurs
 	}
 	return nil
@@ -1138,7 +1142,7 @@ func hasPluginMarker(dir, host string) bool {
 		Producer string `json:"producer"`
 		Host     string `json:"host"`
 	}
-	return json.Unmarshal(b, &m) == nil && m.Producer == pluginProducer && m.Host == host
+	return json.Unmarshal(b, &m) == nil && (m.Producer == pluginProducer || m.Producer == legacyPluginProducer) && m.Host == host
 }
 
 // swapInto publishes the built tmp (a directory, or a zip when isDir is

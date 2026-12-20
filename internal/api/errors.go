@@ -512,7 +512,7 @@ const apolloContextFailurePrefix = "Context creation failed: "
 // only helps from a CLI that requests `account` (v0.15.0+), and a portal key
 // is the one route that needs no CLI upgrade.
 const MCPOnlyRemedy = "This key was issued for MCP clients only, and the CLI needs one with the `account` scope. " +
-	"Sign in again with `amalit auth logout && amalit auth login` (amalit v0.15.0 or later requests `account`), " +
+	"Sign in again with `amalit auth logout && amalit auth login` (amalit requests `account`, as hadron did from v0.15.0), " +
 	"or create a key on the portal's API keys page (/app/account/api-keys) and run `amalit auth login --with-token` with it. " +
 	"If the key comes from AMALIT_TOKEN, replace that variable instead."
 

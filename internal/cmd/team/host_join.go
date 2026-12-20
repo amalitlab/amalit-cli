@@ -282,8 +282,8 @@ key elsewhere), 7 answer lost, 8 not permitted.`,
 			if err := store.Put(hostcred.Entry{Server: server, AppID: appID, HostID: host.HostId, Key: resp.JoinAgentTeamHost.RawKey}); err != nil {
 				if errors.Is(err, hostcred.ErrBadEntry) {
 					// The answer itself is one this CLI cannot store: the same join gets the same answer, so a
-					// newer amalit comes first (blind review of #3283, P2 2).
-					return exitcode.Newf(exitcode.Error, "the server answered for host %s with a host id or key this version of amalit cannot store, so the key it minted is held by nobody, and the same join would get the same answer. Install a newer amalit, then run `amalit team host join --replace --host-id <that id>`, which revokes it", output.SafeCell(host.HostId))
+					// newer release comes first (blind review of #3283, P2 2).
+					return exitcode.Newf(exitcode.Error, "the server answered for host %s with a host id or key this version of amalit cannot store, so the key it minted is held by nobody, and the same join would get the same answer. Install a newer release, then run `amalit team host join --replace --host-id <that id>`, which revokes it", output.SafeCell(host.HostId))
 				}
 				return exitcode.Newf(exitcode.Error, "the key minted for host %s could not be stored, so nobody holds it (%s); fix that, then run %s, which revokes it", output.SafeCell(host.HostId), storeErr(err).Error(), rejoinHint(host.HostId, false))
 			}

@@ -45,7 +45,7 @@ func TestHostJoin3239LostAnswerRecoveryRepeatsTheLabel(t *testing.T) {
 }
 
 // The server answered with a host id this CLI cannot store: no circular
-// `join --replace` (only after a newer amalit), and nothing stored or printed.
+// `join --replace` (only after a newer release), and nothing stored or printed.
 func TestHostJoin3239UnstorableAnswerIsNotSentRoundAgain(t *testing.T) {
 	s := newSrv3239(t, func(op string, _ map[string]any) string {
 		if op == "JoinAgentTeamHost" {
@@ -59,7 +59,7 @@ func TestHostJoin3239UnstorableAnswerIsNotSentRoundAgain(t *testing.T) {
 		t.Fatalf("exit %d (%v), want 1", r.code, r.err)
 	}
 	msg := r.err.Error()
-	upgrade, rejoin := strings.Index(msg, "newer amalit"), strings.Index(msg, "join --replace")
+	upgrade, rejoin := strings.Index(msg, "newer release"), strings.Index(msg, "join --replace")
 	if upgrade < 0 {
 		t.Errorf("an unstorable answer does not say this CLI is the one to change: %v", msg)
 	}

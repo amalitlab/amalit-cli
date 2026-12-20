@@ -75,3 +75,30 @@ func argsWantJSON(args []string) bool {
 	}
 	return false
 }
+
+// readsSettings reports whether the invocation reads the person's settings, so
+// that the old-variable refusal and the first-run copy apply to it. Help, the
+// version, the contract and shell completion do not read them. The command is
+// the first argument that is not a flag; a flag's value in that place reads as a
+// command, which fails safe: the checks run.
+func readsSettings(args []string) bool {
+	for _, a := range args {
+		switch a {
+		case "--":
+			return true
+		case "--help", "-h", "--version":
+			return false
+		}
+	}
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
+			continue
+		}
+		switch a {
+		case "version", "help", "completion", "agentic-usage", "__complete", "__completeNoDesc":
+			return false
+		}
+		return true
+	}
+	return false
+}

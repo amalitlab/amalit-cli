@@ -1115,6 +1115,10 @@ func TestEmailGroupHelpSaysHowEachCommandTakesTheConnection198(t *testing.T) {
 	if !strings.Contains(help, "\"test\" and \"disconnect\" take it as an argument") {
 		t.Errorf("the group help does not say test and disconnect take the connection as an argument: %q", help)
 	}
+	// #4130: the rename once split "hadron\ncalendar" across a line break and missed it.
+	if !strings.Contains(help, `"amalit calendar" and "amalit drive" take it as --connection too`) || strings.Contains(help, "hadron") {
+		t.Errorf("the group help still names the old CLI, or lost the calendar and drive sentence: %q", help)
+	}
 	if strings.Contains(help, "the mail commands, \"amalit calendar\"") && !strings.Contains(help, "take it as an argument") {
 		t.Errorf("the group help claims every mail command takes --connection: %q", help)
 	}

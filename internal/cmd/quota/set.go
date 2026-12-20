@@ -54,7 +54,7 @@ person's App can run; until then setting it only stores the number. The server
 refuses other actions and out-of-range limits (exit 2).
 
 Prints the counter as it now stands; --json gives one counter, with the same
-fields as a amalit quota list row (scopeKind is org, app or user).`,
+fields as an amalit quota list row (scopeKind is org, app or user).`,
 		Example: `  amalit quota set --org acme.com --action run.execute --limit 500
   # stops every run launch for that App until you raise the limit
   amalit quota set --org acme.com --app hrn:app:acme.com:assistant --action llm.tokens --limit 0

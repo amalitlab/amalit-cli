@@ -501,7 +501,7 @@ func Target(ctx context.Context, m Move, r Receipt, d TargetDeps) (Result, error
 	// A version 1 receipt comes from a source run that unassigned its host, which
 	// can then report no more: waiting for it would only time out.
 	if !r.SourceAssigned {
-		return none, refuse(Conflict, "the receipt was written by an older amalit, whose source run removed the source's assignment, so the source host can no longer show that no agent runs there"+d.OldReceiptAdvice())
+		return none, refuse(Conflict, "the receipt was written by an older release, whose source run removed the source's assignment, so the source host can no longer show that no agent runs there"+d.OldReceiptAdvice())
 	}
 	n, err := d.Census(ctx, dir)
 	if err != nil {

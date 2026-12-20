@@ -65,7 +65,7 @@ func MapAppRunFieldsError(err error, shape *GraphQLErrorShape) error {
 	if (shape == nil || !shape.HadNullEntry()) && isAppRunFieldsRefusal(err) {
 		return exitcode.New(exitcode.Error, &serverError{
 			msg: "this server is older than the amalit CLI supports for runs: it lacks the run failure-reason and cost fields (" +
-				RunReadMinServer + "); upgrade the server, or use an older amalit CLI against it",
+				RunReadMinServer + "); upgrade the server, or use an earlier release of this CLI against it",
 			err: err,
 		})
 	}

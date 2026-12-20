@@ -91,11 +91,11 @@ func TestLegacyEnvRefusalFromTheBinary4130(t *testing.T) {
 		}
 		return stdout.String(), stderr.String(), code
 	}
-	_, stderr, code := run("version")
+	_, stderr, code := run("config", "list")
 	if code != exitcode.Usage || !strings.HasPrefix(stderr, "amalit: HADRON_TOKEN is set") || strings.Contains(stderr, "hdr_user_secret4130") {
 		t.Fatalf("exit %d, stderr %q", code, stderr)
 	}
-	stdout, stderr, code := run("version", "--json")
+	stdout, stderr, code := run("config", "list", "--json")
 	var doc struct {
 		Error struct {
 			Code    int    `json:"code"`
@@ -105,5 +105,38 @@ func TestLegacyEnvRefusalFromTheBinary4130(t *testing.T) {
 	raw := stdout + stderr
 	if code != exitcode.Usage || json.Unmarshal([]byte(strings.TrimSpace(raw)), &doc) != nil || !strings.Contains(doc.Error.Message, "AMALIT_TOKEN") {
 		t.Fatalf("exit %d, want the --json error shape: stdout %q stderr %q", code, stdout, stderr)
+	}
+	// A command that reads no settings still runs, so the person can read what to rename.
+	if stdout, stderr, code = run("version", "--json"); code != 0 || !json.Valid([]byte(stdout)) || stderr != "" {
+		t.Fatalf("version with HADRON_TOKEN set: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestReadsSettings4130(t *testing.T) {
+	for args, want := range map[string]bool{
+		"":                     false, // the bare root prints its help
+		"version":              false,
+		"version --json":       false,
+		"--help":               false,
+		"memory ls --help":     false,
+		"help memory":          false,
+		"completion bash":      false,
+		"__complete memory l":  false,
+		"agentic-usage":        false,
+		"memory ls":            true,
+		"auth login":           true,
+		"--json memory ls":     true,
+		"--server x memory ls": true,
+		"upgrade":              true,
+		"node get -- --help":   true,
+		"--server x version":   true, // a flag value reads as the command: fail safe
+	} {
+		var a []string
+		if args != "" {
+			a = strings.Fields(args)
+		}
+		if got := readsSettings(a); got != want {
+			t.Errorf("readsSettings(%q) = %v, want %v", args, got, want)
+		}
 	}
 }

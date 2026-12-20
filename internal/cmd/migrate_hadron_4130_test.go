@@ -81,7 +81,7 @@ func TestMigrateFromHadronFromTheBinary4130(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cfg, "hadron", "config.toml"), []byte("org = \"acme.com\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	stdout, stderr, code := run("version", "--json")
+	stdout, stderr, code := run("config", "list", "--json")
 	if code != 0 || !json.Valid([]byte(stdout)) || !strings.Contains(stderr, "amalit: copied hadron's configuration and sign-in from ") {
 		t.Fatalf("exit %d, stdout %q, stderr %q; want the copy on stderr and clean --json on stdout", code, stdout, stderr)
 	}
@@ -97,7 +97,7 @@ func TestMigrateFromHadronFromTheBinary4130(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(filepath.Join(state, "hadron"), 0o700) })
-	stdout, stderr, code = run("version", "--json")
+	stdout, stderr, code = run("config", "list", "--json")
 	var doc struct {
 		Error struct {
 			Message string `json:"message"`
@@ -105,6 +105,10 @@ func TestMigrateFromHadronFromTheBinary4130(t *testing.T) {
 	}
 	if code != exitcode.Error || json.Unmarshal([]byte(strings.TrimSpace(stdout+stderr)), &doc) != nil || !strings.Contains(doc.Error.Message, "Nothing was run") {
 		t.Fatalf("exit %d, want exit 1 in the --json error shape: stdout %q stderr %q", code, stdout, stderr)
+	}
+	// A command that reads no settings is not held up by the failed copy.
+	if vout, _, vcode := run("version", "--json"); vcode != 0 || !json.Valid([]byte(vout)) {
+		t.Fatalf("version after a failed copy: exit %d, stdout %q", vcode, vout)
 	}
 	if _, err := os.Lstat(filepath.Join(state, "amalit")); !os.IsNotExist(err) {
 		t.Fatalf("a failed copy left amalit's state directory (%v)", err)

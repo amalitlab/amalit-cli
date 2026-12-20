@@ -634,11 +634,13 @@ func TestInstalledPIIHookLineNeverDeniesTheCall3792(t *testing.T) {
 		}
 	}
 	run("no amalit on PATH")
-	// An older amalit names the unknown command and exits 2.
-	if err := os.WriteFile(filepath.Join(bin, "hadron"), []byte("#!"+sh+"\necho out\necho unknown command >&2\nexit 2\n"), 0o755); err != nil {
+	// An older release names the unknown command and exits 2. The stub is the
+	// binary the hook line runs, `amalit`: written as `hadron` it was never run,
+	// and this case passed as a copy of the one above (#4130 review).
+	if err := os.WriteFile(filepath.Join(bin, "amalit"), []byte("#!"+sh+"\necho out\necho unknown command >&2\nexit 2\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	run("an older amalit")
+	run("an older release")
 }
 
 // A session that belongs to another worktree than the terminal is refused by

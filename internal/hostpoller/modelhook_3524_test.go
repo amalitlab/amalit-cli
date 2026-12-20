@@ -477,3 +477,29 @@ func TestStartGoesOnWhenTheHookInstallTimesOut3524(t *testing.T) {
 		t.Fatalf("written after the deadline: %v", err)
 	}
 }
+
+// #4130 (blind review, part 10): a worktree whose settings still hold the
+// hooks as hadron installed them. The installer only adds, so the old entries
+// stay byte for byte (the file is the user's to change) and the amalit ones are
+// added beside them; the how-to says to delete the old ones.
+func TestStartKeepsPreRenameHooksAndAddsTheNewOnes4130(t *testing.T) {
+	const oldStop = `{"type":"command","command":"hadron team session sync-model --hook"}`
+	const oldPII = `{"type":"command","command":"hadron team session record-pii-access --tool claude >/dev/null 2>&1 || exit 0"}`
+	existing := `{"hooks":{"Stop":[{"hooks":[` + oldStop + `]}],"PreToolUse":[{"hooks":[` + oldPII + `]}]}}`
+	r, _, dir := hookStart(t, claudeProf, claudeAcct, nil, func(dir string) {
+		writeFile3524(t, claudeHookFile(dir), existing)
+	})
+	if r.outcome != Succeeded {
+		t.Fatalf("a hook must never block a start: %+v", r)
+	}
+	got := stopCommands(t, claudeHookFile(dir))
+	if !slices.Contains(got, "hadron team session sync-model --hook") || !slices.Contains(got, wantHookCommand) {
+		t.Fatalf("Stop commands = %q, want the old one kept and %q added", got, wantHookCommand)
+	}
+	if found, err := HasPIIHook("claude", dir); err != nil || !found {
+		t.Fatalf("the personal-data hook was not added beside the old one: %v", err)
+	}
+	if old, err := HasLegacyPIIHook("claude", dir); err != nil || !old {
+		t.Fatalf("the old personal-data hook entry is not reported: %v", err)
+	}
+}

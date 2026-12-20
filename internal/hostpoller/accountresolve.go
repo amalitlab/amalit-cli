@@ -79,7 +79,7 @@ func (l AccountLookup) Resolve(family, name string) (AccountProfile, error) {
 		var ae *hostfacts.AccountsError
 		if errors.As(err, &ae) {
 			if ae.NeedsNewer {
-				why = "it needs a newer amalit"
+				why = "it needs a newer release"
 			} else if ae.Key == "tool" {
 				why = fmt.Sprintf("account %q: fix the tool key", ae.Entry)
 			}

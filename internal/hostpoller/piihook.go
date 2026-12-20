@@ -24,7 +24,7 @@ const piiHookTimeout = 10
 // piiHook is the hook for a tool, "claude" or "codex".
 //
 // `|| exit 0`: exit code 2 from a pre-tool hook DENIES the tool call in both
-// tools, and it is also this CLI's usage error, which an older amalit on PATH
+// tools, and it is also this CLI's usage error, which an older release on PATH
 // gives for a command it does not know. That one also prints, so the line
 // discards all output itself. Codex trusts a hook by its exact
 // definition: a changed command, or only a changed timeout, holds every launch
