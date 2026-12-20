@@ -21,7 +21,9 @@ Every variable is now `AMALIT_*`: `AMALIT_TOKEN`, `AMALIT_SERVER`,
 as `HADRON_*` and its `AMALIT_*` name is unset, every command exits 2 before
 it runs and names the variables (never their values). Rename the variable in
 your shell profile, CI secrets mapping or service unit. With both set,
-`AMALIT_*` is read.
+`AMALIT_*` is read. A token you keep in `HADRON_TOKEN` to use several accounts
+becomes `AMALIT_TOKEN` (see [Several accounts](authentication.md#several-accounts));
+to use the browser login instead, unset it.
 
 ## 3. Run any command: your settings come along
 
