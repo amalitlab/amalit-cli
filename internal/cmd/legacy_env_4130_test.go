@@ -125,6 +125,8 @@ func TestLegacyEnvRefusalFromTheBinary4130(t *testing.T) {
 		{"--server", "version", "config", "list"},
 		{"--app", "-h", "config", "list"},
 		{"--server=version", "config", "list"},
+		// #4158: the value of a subcommand's own flag is not help either.
+		{"node", "create", "--name", "-h", "--content", "x"},
 	} {
 		if _, stderr, code := run(args...); code != exitcode.Usage || !strings.HasPrefix(stderr, "amalit: HADRON_TOKEN is set") {
 			t.Errorf("%v: exit %d, stderr %q; want the refusal", args, code, stderr)
@@ -161,9 +163,22 @@ func TestReadsSettings4130(t *testing.T) {
 		"--server=version memory ls": true,
 		"--unlock x memory ls":       true,
 		"--server x --json version":  false,
-		"--json version memory ls":   false,
-		"--server x -h":              false,
-		"--app a completion bash":    false,
+		// #4158: a SUBCOMMAND flag's value is never help or the command either.
+		"node create --name -h":        true,
+		"node create --name --help":    true,
+		"node create --name=-h":        true,
+		"node create -h":               false,
+		"node create --help":           false,
+		"memory create --name version": true,
+		// A subcommand's own SHORTHAND value, alone and in a group (#4158 LOCAL F1, F4).
+		"node create -c -h":        true,
+		"node create -c --help":    true,
+		"node create -c-h":         true,
+		"node rm -rm -h foo":       true,
+		"node rm -r -h":            false,
+		"--json version memory ls": false,
+		"--server x -h":            false,
+		"--app a completion bash":  false,
 	} {
 		var a []string
 		if args != "" {

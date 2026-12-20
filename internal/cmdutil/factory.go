@@ -216,7 +216,11 @@ func (f *Factory) Token() (string, auth.TokenSource, error) {
 	// AMALIT_TOKEN still wins above — an explicit env credential is never
 	// silently overridden. An expired stored token is deleted inside
 	// ResolveImpersonationToken and we fall through to the real credential.
-	if impToken := auth.ResolveImpersonationToken(f.TokenStore(), server); impToken != "" {
+	impToken, err := auth.ResolveImpersonationToken(f.TokenStore(), server)
+	if err != nil {
+		return "", auth.SourceNone, err // the lock timed out: do not guess it is not impersonating
+	}
+	if impToken != "" {
 		return impToken, auth.SourceImpersonation, nil
 	}
 	// A corrupt/unreadable store surfaces as an error here rather than a false
