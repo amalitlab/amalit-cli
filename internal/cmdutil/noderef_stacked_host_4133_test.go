@@ -38,8 +38,30 @@ func TestNodeRefRefusesStackedHostSuffix4133(t *testing.T) {
 		})
 	}
 
+	// CanonicalNodeURN (the headless entry-node surface) is the no-network
+	// gate, so it covers both spellings.
+	for _, tt := range []struct{ name, ref string }{
+		{"scheme-less, two host suffixes", control + "@x.com@y.com"},
+		{"prefixed, two host suffixes", "hrn:node:acme.com:mm:a@x.com@y.com"},
+		{"prefixed, three host suffixes", "hrn:node:acme.com:mm:a@x.com@y.com@z.com"},
+	} {
+		t.Run("CanonicalNodeURN/"+tt.name, func(t *testing.T) {
+			got, err := CanonicalNodeURN(tt.ref)
+			if err == nil {
+				t.Fatalf("CanonicalNodeURN(%q) = %q, want a usage error", tt.ref, got)
+			}
+			if code := exitcode.FromError(err); code != exitcode.Usage {
+				t.Errorf("exit code = %d, want %d (usage)", code, exitcode.Usage)
+			}
+		})
+	}
+	if _, err := CanonicalNodeURN(control); err != nil {
+		t.Fatalf("control %q must be accepted by CanonicalNodeURN, got %v", control, err)
+	}
+
 	// ResolveNodeURN refuses a scheme-less ref client-side, before any call, so
-	// no command or client is needed. (A prefixed ref goes to the server.)
+	// no command or client is needed. (A prefixed ref goes to the server, so a library bump there is caught by
+	// the server, not by this test; CanonicalNodeURN above pins the prefixed gate.)
 	t.Run("ResolveNodeURN/scheme-less, two host suffixes", func(t *testing.T) {
 		ref := control + "@x.com@y.com"
 		got, err := ResolveNodeURN(nil, nil, ref)
