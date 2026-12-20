@@ -81,7 +81,7 @@ appRun  command run get
 appRuns  command run list
 appSecurityReviewers  command app pii reviewers list
 appTickerSettings  command team ticker settings get
-appWorkerGrants  gap #4156
+appWorkerGrants  command team grant app-worker-list
 apps  command app list
 assetDownloadUrl  command asset get
 assets  command asset list
@@ -253,7 +253,7 @@ selectedSkillFilePlan  command skill export
 serverInfo  command server-info
 session  command team session end
 sessionBootPrompt  command team session boot-prompt
-sessions  excluded not-a-capability: superseded by its sessionsPage twin, which the same command reads (cli#1339); Proposed class unruled under #1334 (33-row review)
+sessions  excluded not-a-capability: superseded by its sessionsPage twin, which the same command reads (cli#1339); the twin takes no `sort` yet, so sorting these waits on hadron-server#7322 and is tracked in cli#4126; Proposed class unruled under #1334 (33-row review)
 sessionsPage  command team session list
 signingRequest  command node signing-request get
 skillPlan  command skill status
@@ -281,7 +281,7 @@ ticker  command ticker get
 tickers  command ticker list
 tickersPage  command ticker list
 usageActivity  command usage activity
-usageEvents  excluded not-a-capability: superseded by its usageEventsPage twin, which the same command reads (cli#1339); Proposed class unruled under #1334 (33-row review)
+usageEvents  excluded not-a-capability: superseded by its usageEventsPage twin, which the same command reads (cli#1339); the twin takes no `sort` yet, so sorting these waits on hadron-server#7322 and is tracked in cli#4126; Proposed class unruled under #1334 (33-row review)
 usageEventsPage  command usage events
 user  command team worker get
 users  command user search
@@ -736,14 +736,14 @@ Mutation.updateTicker(input.clearEventTag)  gap #3944
 Mutation.updateTicker(input.eventAssigneeRole)  gap #3944
 Mutation.updateTicker(input.eventReasons)  gap #3944
 Mutation.updateTicker(input.eventTag)  gap #3944
-Query.agentTasksPage(sort)  gap #4156
+Query.agentTasksPage(sort)  gap #4126
 Query.appKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
-Query.assets(sort)  gap #4156
+Query.assets(sort)  gap #4126
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
-Query.memoryAssets(sort)  gap #4156
+Query.memoryAssets(sort)  gap #4126
 Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
-Query.teamWorkItems(sort)  gap #4156
+Query.teamWorkItems(sort)  gap #4126
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
 [Filters] 78: 71 flag, 7 excluded

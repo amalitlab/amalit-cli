@@ -287,8 +287,9 @@ section between the markers.
 | `ticket` | tickets |  | y | #1052 | 87e20725f770 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `ticket list` | ls |  | y | #1052 | 833aabb9c72b | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `ticket mint` |  |  | y | #1052 | 82dae14623d9 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: make expiry timezone requirement explicit; count-cap P3 CLOSED |
-| `user` | users |  | y | #1052 | 99763874f5ca | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `user` | users |  | y | #1052 | 4cddd9660a4e |  | unread |  |
 | `user delete` |  |  | y | #1052 | c03eaf9f3c2b |  | unread |  |
+| `user get` |  |  | y | #1052 | a29517322a8f |  | unread |  |
 | `user invite` |  |  | y | #1052 | bb3a9c9a2c4a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `user merge` |  |  | y | #1052 | f09b29896f76 |  | unread |  |
 | `user search` | ls, list |  | y | #1052 | 67d20cfb1e46 |  | unread |  |
@@ -547,11 +548,12 @@ section between the markers.
 | `team events` |  |  | n | #1054 | 5bbadcc5beac |  | unread |  |
 | `team external-tasks` |  |  | n | #1054 | cc1a009911ec |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 50af6000c69d |  | unread |  |
-| `team grant` |  |  | n | #1054 | 1c045c278716 |  | unread |  |
+| `team grant` |  |  | n | #1054 | f306aae55555 |  | unread |  |
 | `team grant action` |  |  | y | #1054 | f7fa22807fbf |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 0e602cb7ee7c |  | unread |  |
-| `team grant add` |  |  | y | #1054 | c64e1c4e1f74 |  | unread |  |
+| `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | 674c87d78b24 |  | unread |  |
+| `team grant app-worker-list` |  |  | y | #1054 | 81cdb33c8c44 |  | unread |  |
 | `team grant create` |  |  | y | #1054 | e4ee61238d49 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 462d5148f54a |  | unread |  |
 | `team grant list` | ls |  | y | #1054 | eb8767f99ded |  | unread |  |
@@ -559,7 +561,7 @@ section between the markers.
 | `team grant request-selection-signature` |  |  | y | #1054 | a9668a19fe53 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 0a85400ddff7 |  | unread |  |
 | `team grant revoke` |  |  | y | #1054 | 4898d1efc576 |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | cd3c44873057 |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | 721217e7fb72 |  | unread |  |
 | `team grant signing-request` |  |  | n | #1054 | ac9b615772b8 |  | unread |  |
 | `team grant signing-request get` |  |  | y | #1054 | 8eb27a389b0a |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | 821ee7024f05 |  | unread |  |
@@ -586,7 +588,7 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | 75582140f5c8 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | ac9612672ffd |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 9b3da6d593dd | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
-| `team host run` |  |  | y | #1054 | 1d1a7d982dd7 |  | unread |  |
+| `team host run` |  |  | y | #1054 | 24b806724739 |  | unread |  |
 | `team host set` |  |  | y | #1054 | 38ddb17e0d62 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | d64a7c6d7d4b |  | unread |  |
 | `team host setup` |  |  | y | #1054 | 4b4dcf6e398d |  | unread |  |
@@ -709,7 +711,7 @@ section between the markers.
 | `team wakes due` |  |  | y | #1054 | 97c6b0ce7ac0 |  | unread |  |
 | `team worker` | workers, staff |  | n | #1054 | 68a870872248 |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | c61351175ff3 |  | unread |  |
-| `team worker cast` |  |  | y | #1054 | 208b08e93304 |  | unread |  |
+| `team worker cast` |  |  | y | #1054 | c0abec18fb5c |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 834af5c654bf |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | fc0a8d8d1ad2 |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | 0bbb81572a13 |  | unread |  |

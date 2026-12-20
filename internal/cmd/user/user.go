@@ -71,6 +71,7 @@ func NewCmdUser(f *cmdutil.Factory) *cobra.Command {
 		Long: `Find user accounts and, as a platform admin, change them.
 
   invite      create a platform invitation (server-authorized)
+  get         show one user and the organizations they belong to
   search      find users by handle, GitHub username or email (anyone)
   set-roles   replace a user's platform roles (platform admin)
   merge       fold a duplicate account into another (admin, irreversible)
@@ -79,9 +80,11 @@ func NewCmdUser(f *cmdutil.Factory) *cobra.Command {
 These act on platform accounts. Membership and roles inside one organization
 are amalit org member; your own name and handle are amalit profile set.`,
 		Example: `  amalit user search alice
+  amalit user get alice
   amalit user set-roles @jane --role contributor`,
 	}
 	cmd.AddCommand(newCmdInvite(f))
+	cmd.AddCommand(newCmdGet(f))
 	cmd.AddCommand(newCmdSearch(f))
 	cmd.AddCommand(newCmdSetRoles(f))
 	cmd.AddCommand(newCmdMerge(f))
