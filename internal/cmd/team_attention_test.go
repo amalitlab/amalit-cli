@@ -120,6 +120,10 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 		if !ok {
 			resp, ok = responses[body.OperationName]
 		}
+		// cli#4161: a server before a field refuses a document that selects it, whatever the operation's name.
+		if refusal, refuses := refusalForQuery4161(responses, rawOp, body.Query); refuses {
+			resp, ok = refusal, true
+		}
 		if !ok {
 			resp, ok = workerFromStaff(responses, body.OperationName, rawBody.Variables)
 		}
@@ -138,6 +142,25 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 	}))
 	t.Cleanup(srv.Close)
 	return srv, calls
+}
+
+// refuseFieldPrefix4161 keys a staged response that is chosen by the request's QUERY text, not its operation name: the
+// fake server answers by name, so it could not play a server that refuses a selection (cli#4161). Stage
+// responses[refuseFieldKey4161(op, field)] = the refusal, and a request of that operation whose query selects the
+// field gets it; the same operation without the field gets the ordinary staged answer.
+const refuseFieldPrefix4161 = "refuse-field:"
+
+func refuseFieldKey4161(op, field string) string { return refuseFieldPrefix4161 + op + ":" + field }
+
+// refusalForQuery4161 is the staged refusal for this request, if its operation has one for a field the query selects.
+func refusalForQuery4161(responses map[string]string, op, query string) (string, bool) {
+	prefix := refuseFieldPrefix4161 + op + ":"
+	for k, r := range responses {
+		if field, ok := strings.CutPrefix(k, prefix); ok && strings.Contains(query, field) {
+			return r, true
+		}
+	}
+	return "", false
 }
 
 func gqlErrorJSON(code string) string {
