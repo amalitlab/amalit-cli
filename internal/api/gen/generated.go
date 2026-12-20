@@ -150909,6 +150909,154 @@ func (v *UserFields) GetExternalAppId() *string { return v.ExternalAppId }
 // GetLinkedAt returns UserFields.LinkedAt, and is useful for accessing the field via an interface.
 func (v *UserFields) GetLinkedAt() *string { return v.LinkedAt }
 
+// UserOrganizationMembershipsAuthContext includes the requested fields of the GraphQL type AuthContext.
+// The GraphQL type's documentation follows.
+//
+// The resolved principal for the credential presented on THIS request
+// (issue #562). Exposes the AuthContext the server already resolves per
+// request (cor:aut:020:02) read-only, so any surface (CLI, portal) can
+// validate a token and name the exact credential without per-client hacks.
+//
+// Security posture (held deliberately):
+// - Current-request only. There is intentionally no query that takes an
+// arbitrary token as an argument — that would be a token oracle. The
+// caller must possess the credential, exactly as today.
+// - No reason-leak. A credential that does not resolve yields a null
+// authContext (Query field), identically for revoked / never-existed /
+// malformed. Once a credential HAS resolved (you authenticated as it),
+// surfacing active-vs-revoked via apiKey.revokedAt is fine.
+type UserOrganizationMembershipsAuthContext struct {
+	// Set when the credential is an impersonation token: this request runs
+	// READ-ONLY as the target user, scoped to one org. Null for every other
+	// credential. Portal and CLI read this to render the acting-as state.
+	Impersonation *UserOrganizationMembershipsAuthContextImpersonationImpersonationInfo `json:"impersonation"`
+}
+
+// GetImpersonation returns UserOrganizationMembershipsAuthContext.Impersonation, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsAuthContext) GetImpersonation() *UserOrganizationMembershipsAuthContextImpersonationImpersonationInfo {
+	return v.Impersonation
+}
+
+// UserOrganizationMembershipsAuthContextImpersonationImpersonationInfo includes the requested fields of the GraphQL type ImpersonationInfo.
+// The GraphQL type's documentation follows.
+//
+// Admin impersonation (read-only support sessions): the acting-as facts of
+// THIS request's credential, surfaced on AuthContext so whoami-style
+// consumers can name the real actor, the scope org, and the expiry.
+type UserOrganizationMembershipsAuthContextImpersonationImpersonationInfo struct {
+	SessionId string `json:"sessionId"`
+}
+
+// GetSessionId returns UserOrganizationMembershipsAuthContextImpersonationImpersonationInfo.SessionId, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsAuthContextImpersonationImpersonationInfo) GetSessionId() string {
+	return v.SessionId
+}
+
+// UserOrganizationMembershipsMeUser includes the requested fields of the GraphQL type User.
+type UserOrganizationMembershipsMeUser struct {
+	Id string `json:"id"`
+	// Platform roles; an empty list is returned to viewers without personal-field access.
+	Roles []Role `json:"roles"`
+}
+
+// GetId returns UserOrganizationMembershipsMeUser.Id, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsMeUser) GetId() string { return v.Id }
+
+// GetRoles returns UserOrganizationMembershipsMeUser.Roles, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsMeUser) GetRoles() []Role { return v.Roles }
+
+// UserOrganizationMembershipsResponse is returned by UserOrganizationMemberships on success.
+type UserOrganizationMembershipsResponse struct {
+	// The uniform single-user read (#473). 'ref' accepts a primary key or a
+	// `hrn:user:<handle>` URN. Resolves for the user themselves, a platform
+	// ADMIN/OWNER, or a caller sharing at least one organization with the
+	// target (the resolveUrn user gate); anyone else gets null — denied and
+	// missing are indistinguishable, preserving #384's anti-enumeration
+	// posture. PII fields (name/email) stay gated by the User field resolvers.
+	User *UserOrganizationMembershipsUser `json:"user"`
+	// Current authenticated user
+	Me *UserOrganizationMembershipsMeUser `json:"me"`
+	// The resolved principal for the credential on THIS request (issue #562).
+	// Credential-type-agnostic: works for personal API keys, JWT sessions, and
+	// App keys alike — unlike me, which is null for a valid App credential.
+	// Returns null when the presented credential does not resolve (identically
+	// for revoked / never-existed / malformed — never a token oracle). See the
+	// AuthContext type for the full security posture.
+	AuthContext *UserOrganizationMembershipsAuthContext `json:"authContext"`
+}
+
+// GetUser returns UserOrganizationMembershipsResponse.User, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsResponse) GetUser() *UserOrganizationMembershipsUser {
+	return v.User
+}
+
+// GetMe returns UserOrganizationMembershipsResponse.Me, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsResponse) GetMe() *UserOrganizationMembershipsMeUser { return v.Me }
+
+// GetAuthContext returns UserOrganizationMembershipsResponse.AuthContext, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsResponse) GetAuthContext() *UserOrganizationMembershipsAuthContext {
+	return v.AuthContext
+}
+
+// UserOrganizationMembershipsUser includes the requested fields of the GraphQL type User.
+type UserOrganizationMembershipsUser struct {
+	Id string `json:"id"`
+	// Live organization memberships, visible only to the person and platform admins. Empty under impersonation, App keys, runs and worker sessions. Unpaged, ordered by membership creation.
+	OrganizationMemberships []*UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership `json:"organizationMemberships"`
+}
+
+// GetId returns UserOrganizationMembershipsUser.Id, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsUser) GetId() string { return v.Id }
+
+// GetOrganizationMemberships returns UserOrganizationMembershipsUser.OrganizationMemberships, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsUser) GetOrganizationMemberships() []*UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership {
+	return v.OrganizationMemberships
+}
+
+// UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership includes the requested fields of the GraphQL type UserOrganizationMembership.
+// The GraphQL type's documentation follows.
+//
+// An organization and the user's role in it, returned by User.organizationMemberships.
+type UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership struct {
+	Role         Role                                                                                          `json:"role"`
+	Organization *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization `json:"organization"`
+}
+
+// GetRole returns UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership.Role, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership) GetRole() Role {
+	return v.Role
+}
+
+// GetOrganization returns UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership.Organization, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership) GetOrganization() *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization {
+	return v.Organization
+}
+
+// UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization includes the requested fields of the GraphQL type Organization.
+// The GraphQL type's documentation follows.
+//
+// A company or team that owns one or more Hadron memories.
+type UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization.Id, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization) GetId() string {
+	return v.Id
+}
+
+// GetUrn returns UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization.Urn, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization) GetUrn() string {
+	return v.Urn
+}
+
+// GetName returns UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization.Name, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization) GetName() string {
+	return v.Name
+}
+
 // ValidateMemoryResponse is returned by ValidateMemory on success.
 type ValidateMemoryResponse struct {
 	// Memory health audit (#819) — the GraphQL twin of hadron_validate, which was
@@ -171830,6 +171978,14 @@ func (v *__UsageEventsPageInput) GetSince() *string { return v.Since }
 
 // GetUntil returns __UsageEventsPageInput.Until, and is useful for accessing the field via an interface.
 func (v *__UsageEventsPageInput) GetUntil() *string { return v.Until }
+
+// __UserOrganizationMembershipsInput is used internally by genqlient
+type __UserOrganizationMembershipsInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __UserOrganizationMembershipsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__UserOrganizationMembershipsInput) GetRef() string { return v.Ref }
 
 // __ValidateMemoryInput is used internally by genqlient
 type __ValidateMemoryInput struct {
@@ -230056,6 +230212,72 @@ func UsageEventsPageByAppKey(
 	}
 
 	data_ = &UsageEventsPageByAppKeyResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by UserOrganizationMemberships.
+const UserOrganizationMemberships_Operation = `
+query UserOrganizationMemberships ($ref: ID!) {
+	user(ref: $ref) {
+		id
+		organizationMemberships {
+			role
+			organization {
+				id
+				urn
+				name
+			}
+		}
+	}
+	me {
+		id
+		roles
+	}
+	authContext {
+		impersonation {
+			sessionId
+		}
+	}
+}
+`
+
+// A person's organization memberships (hadron-cli#3921, hadron-server#840 / #6757, QJX = A).
+// Backs `amalit user get`.
+//
+// ONE operation requests the field, and it is NOT built on the shared UserFields fragment
+// (org.graphql): that fragment is selected by the org member listings, the access checks, profile
+// set and user search/set-roles/merge, so a field added there would make every one of them
+// refuse an older server and pay for nested organizations on every listed user. The command
+// resolves the ref first (cmdutil.ResolveUserExactly) and reads the list by the resolved id.
+//
+// The server answers `[]` both for "has none" and for "not shown to you" (cor:acl:070:01):
+// the list is visible to the person acting as themselves and to platform ADMIN/OWNER, and is
+// empty under impersonation, App keys, runs and worker sessions. So the same request also asks
+// who the caller is (`me`: id and platform roles; null for an App key) and whether the request
+// runs under impersonation (`authContext.impersonation`), which is all the command needs to
+// decide whether an empty list may be called "none".
+func UserOrganizationMemberships(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *UserOrganizationMembershipsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UserOrganizationMemberships",
+		Query:  UserOrganizationMemberships_Operation,
+		Variables: &__UserOrganizationMembershipsInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &UserOrganizationMembershipsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

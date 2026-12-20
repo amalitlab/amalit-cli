@@ -287,8 +287,9 @@ section between the markers.
 | `ticket` | tickets |  | y | #1052 | 87e20725f770 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `ticket list` | ls |  | y | #1052 | 833aabb9c72b | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `ticket mint` |  |  | y | #1052 | 82dae14623d9 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: make expiry timezone requirement explicit; count-cap P3 CLOSED |
-| `user` | users |  | y | #1052 | 99763874f5ca | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `user` | users |  | y | #1052 | 4cddd9660a4e |  | unread |  |
 | `user delete` |  |  | y | #1052 | c03eaf9f3c2b |  | unread |  |
+| `user get` |  |  | y | #1052 | 191ca8ec02da |  | unread |  |
 | `user invite` |  |  | y | #1052 | bb3a9c9a2c4a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `user merge` |  |  | y | #1052 | f09b29896f76 |  | unread |  |
 | `user search` | ls, list |  | y | #1052 | 67d20cfb1e46 |  | unread |  |

@@ -13,7 +13,7 @@ import (
 
 // hadron-cli#3921 (hadron-server#840, QJX = A): `user get` shows a person's organization memberships.
 // The server answers `[]` both for "has none" and for "not shown to you" (cor:acl:070:01), so the CLI prints
-// "none" only where it can tell the list was visible, and "—" otherwise; --json carries the server's answer as is.
+// "none" only where it can tell the list was visible, and "not shown to you" otherwise; --json carries the server's answer as is.
 
 const (
 	// the floor the issue asks the help to name: the UTC day hadron-server#6757 (User.organizationMemberships) merged to main.
@@ -129,8 +129,11 @@ func TestUserGetNeverCallsAHiddenListNone3921(t *testing.T) {
 			if tc.wantNone && !strings.Contains(out, "organizations: none") {
 				t.Errorf("a visible empty list is printed as none:\n%s", out)
 			}
-			if !tc.wantNone && (strings.Contains(out, "none") || !strings.Contains(out, "organizations: —")) {
-				t.Errorf("a list the caller may not see must read —, never none:\n%s", out)
+			if !tc.wantNone && strings.Contains(out, "organizations: —") {
+				t.Errorf("a dash already means an absent field on this screen (email: —); the hidden list must say so in words:\n%s", out)
+			}
+			if !tc.wantNone && (strings.Contains(out, "none") || !strings.Contains(out, "organizations: not shown to you")) {
+				t.Errorf("a list the caller may not see must read not-shown-to-you, never none:\n%s", out)
 			}
 			resp = map[string]string{"UserOrganizationMemberships": membershipsAnswer3921(`[]`, tc.me, tc.impersonating)}
 			_, out, err = runUserGet3921(t, resp, "ada", "--json")
@@ -195,7 +198,7 @@ func TestUserGetHelpNamesTheServerFloor3921(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Needs server " + memberships3921Floor + " or later", "none", "—"} {
+	for _, want := range []string{"Needs server " + memberships3921Floor + " or later", "organizations: none", "organizations: not shown to you"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("help lacks %q:\n%s", want, out.String())
 		}
@@ -271,5 +274,21 @@ func TestOtherUserReadsDoNotGainTheMembershipsKey3921(t *testing.T) {
 	}
 	if strings.Contains(out.String(), "organizationMemberships") {
 		t.Errorf("user search --json gained the key:\n%s", out.String())
+	}
+}
+
+// A ref that only partly matches a user is refused, never narrowed to that user: the command shows a person's
+// organizations, and "ad" must not silently show Ada's.
+func TestUserGetRefusesAPartialMatch3921(t *testing.T) {
+	captured, out, err := runUserGet3921(t, map[string]string{
+		"GetUser":                     `{"data":{"user":null}}`,
+		"SearchUsers":                 `{"data":{"users":{"total":1,"items":[` + adaUser3921 + `]}}}`,
+		"UserOrganizationMemberships": membershipsAnswer3921(acmeBeta3921, `{"id":"usr1","roles":["CONTRIBUTOR"]}`, false),
+	}, "ad")
+	if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "partially") {
+		t.Fatalf("want a usage refusal naming the partial match, got %v", err)
+	}
+	if _, asked := captured["UserOrganizationMemberships"]; asked || strings.Contains(out, "Acme") {
+		t.Errorf("the list must not be read or shown for a partial match (read=%v, out=%q)", asked, out)
 	}
 }
