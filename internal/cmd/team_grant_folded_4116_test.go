@@ -109,7 +109,7 @@ func TestGrantAddFoldedNotManagerHasNoAppTell4116(t *testing.T) {
 				if known.out != "" {
 					t.Fatalf("a text-mode refusal wrote to stdout: %q", known.out)
 				}
-				if want := "hadron: Only a person who manages the App can do that.\n"; known.errOut != want {
+				if want := "amalit: Only a person who manages the App can do that.\n"; known.errOut != want {
 					t.Fatalf("text-mode stderr %q, want %q", known.errOut, want)
 				}
 			}
