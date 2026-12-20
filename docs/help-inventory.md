@@ -628,7 +628,7 @@ section between the markers.
 | `team saturation-wake-roles` |  |  | n | #1054 | 7fc4558d6ae9 |  | unread |  |
 | `team saturation-wake-roles get` |  |  | n | #1054 | 6bd87f2dbf8d |  | unread |  |
 | `team saturation-wake-roles set` |  |  | y | #1054 | 4c05410dfc23 |  | unread |  |
-| `team session` | sessions |  | n | #1054 | 0c39dd086196 |  | unread |  |
+| `team session` | sessions |  | n | #1054 | 53f75064fc2e |  | unread |  |
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
@@ -637,7 +637,7 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | 214f5e8201c0 |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 412e9451eb5b |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 55eeb15c40a0 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | e6d06436503b |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 0636b7dd1d6d |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | 3258db13ce46 |  | unread |  |
@@ -908,7 +908,7 @@ section between the markers.
 | `orca host plan` |  |  | n | #1396 | b8860649de6e |  | unread |  |
 | `orca terminal` |  |  | n | #1396 | 9f86af7457ec |  | unread |  |
 | `orca terminal context` |  |  | y | #1396 | e72e795b9e2a |  | unread |  |
-| `orca terminal context reset` |  |  | y | #1396 | 665bce8e27a3 |  | unread |  |
+| `orca terminal context reset` |  |  | y | #1396 | de46de24c1f5 |  | unread |  |
 | `orca terminal input` |  |  | y | #1396 | c060211a4dc7 |  | unread |  |
 | `orca terminal last-turn` |  |  | y | #1396 | 2d8c6fac1527 |  | unread |  |
 | `orca terminal model-family` |  |  | y | #1396 | 548f7ded2969 |  | unread |  |

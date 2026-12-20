@@ -73,10 +73,10 @@ const recoveryPromptFile = "hadron-team-recovery-prompt.md"
 
 func newCmdSessionResetContext(f *cmdutil.Factory) *cobra.Command {
 	o := &shedOptions{resetContext: true}
-	var noTerminalCheck bool
+	var noTerminalCheck, clearHelper, showStatus bool
 	cmd := &cobra.Command{
 		Use:   "reset-context [--note-file <path>] [--transcript <path>] [--print-prompt] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]",
-		Short: "Reset your context: checkpoint, end this agent, and have the host relaunch it at once",
+		Short: "Reset your context: checkpoint, then end this agent for a host relaunch, or clear it in place",
 		Long: `Reset this worktree's worker context and come back at once, in the same
 session. In order:
 
@@ -87,11 +87,28 @@ session. In order:
      show; without --note-file the node says so and the recovery prompt names
      no checkpoint;
   2. the resume claim, last of the server writes;
+Then one of two paths, by who started this agent:
+
+  A host-launched agent (the pid proof below holds, or a host exit helper is
+  configured), as before:
   3. a relaunch stamp beside the session binding, naming this worker,
      session and checkpoint;
   4. the end of this agent: SIGTERM to exactly the pid the host's Orca launch
      exported as ` + AgentPIDEnv + `, and only while that pid is an
      ancestor of this command. Never a pattern, never another process.
+
+  An agent no host launched (a chat you started by hand, on a Mac or a Linux
+  developer machine) in an Orca terminal (` + OrcaTerminalHandleEnv + ` is set):
+  3. no stamp, and nothing is ended or signalled. The receipt says
+     "exit":"clear-pending" and "relaunch":"none", and a detached helper
+     starts after it. END YOUR TURN NOW and run nothing more: the helper
+     waits until this terminal is idle at an EMPTY prompt (not merely idle:
+     text in the box is never typed over), checks again on a fresh read of
+     the same terminal and process, types the agent's own clear command
+     (/clear for Claude Code, /new for Codex), waits again, and types one
+     line that runs ` + "`session boot-prompt`" + `, then ` + "`session take-checkpoint`" + `. A dialog
+     (a trust prompt, a menu) is never typed into. It gives up after 15
+     minutes. What became of it: ` + "`session reset-context --status`" + `.
 
 The host (team host run) sees the agent it launched exit, finds the fresh stamp for
 the same session, and starts a new agent in the same worktree through the
@@ -111,9 +128,11 @@ only this read, never the pid proof; use it only when sure nobody is there. A
 busy screen with an empty box is the ordinary self-reset and goes ahead. Limits:
 Claude Code draws a queued message as a hint in the box, which reads as a draft and
 refuses, so a queued message is covered there (other agents are not known to);
-a person present but silent is not detectable; and off Linux, or on
-the exit-helper path, no agent is pinned, so no check is made. The box is read once,
-before anything is written: text typed after that read, before the agent ends, is not seen.
+a person present but silent is not detectable; and on the exit-helper path no agent
+is pinned, so no check is made. The box is read once, before anything is written:
+text typed after that read, before the agent ends, is not seen (the clear path's
+helper checks the box again before it types). The clear path reads the same box and refuses the
+same way, and --no-terminal-check skips only that read.
 
 --print-prompt  print the recovery prompt this reset would hand on, and nothing
           else: no node, no claim, no stamp, no signal, no helper. The note file
@@ -124,7 +143,7 @@ the host is not running), nothing is started early and the host's ordinary relau
 brings the worker back. A failed checkpoint writes no stamp and ends nothing.
 
 --json prints {"status":"written|failed","node","claim":"written|failed|none",
-"relaunch":"pending|failed|none","exit":"signal-pending|helper-pending|exit-now|none","reason",
+"relaunch":"pending|failed|none","exit":"signal-pending|helper-pending|clear-pending|exit-now|none","reason",
 "handover":"registered|cleared|failed|none","promptFile":"written|failed|none"}.
 handover is the checkpoint hand-over:
 registered (the node is registered for ` + "`session take-checkpoint`" + `), cleared (no
@@ -140,6 +159,19 @@ outcome is not in this receipt. The agent's pid is proven and pinned, and
 SIGTERM goes to it right after this receipt is written. A receipt that
 cannot be written signals nothing. A signal that still fails says so on
 stderr ("exit it now").
+"clear-pending" is NOT success either, and READ STDERR before you end your turn: a helper that could not start says so there ("type /clear yourself"), while this receipt still says clear-pending. The checkpoint and claim are written, no stamp is,
+nothing is ended, and a detached helper clears this conversation after this
+receipt (above). The helper's outcome is the record
+hadron-team-reset-status.json beside the session binding (mode 0600; version 1;
+outcome cleared, blocked_dialog, clear_not_started, trigger_not_started,
+terminal_mismatch, timeout, draft or helper_not_started; the checkpoint and,
+when Orca refused a send, its error code; no screen or prompt text), which
+--status reads: ` + "`session reset-context --status [--json]`" + ` prints
+{"outcome":"none|pending|<an outcome above>","sessionId","checkpoint","startedAt",
+"finishedAt","orcaCode"} and writes and sends nothing ("pending": the helper
+runs, or died; it never outlives 15 minutes). A receipt that cannot be written
+starts no helper, and a helper that cannot start is said on stderr: type /clear
+yourself, then run ` + "`session boot-prompt`" + `. This path is not built for Windows.
 "helper-pending" is NOT success either: this host names an exit helper (below),
 it was validated, and it is run right after this receipt. Then end your turn now
 and run nothing more: the helper ends this AGENT once it is idle, never the
@@ -176,7 +208,9 @@ a directory only you can enter. A symlink on the way is followed, must be
 yours or root's, and the directory holding it is checked too. All of this is
 checked again just before the helper runs. A refused helper is not run:
 "exit-now" with the reason.
-Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5).`,
+Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5).
+
+--status  print what became of the last clear-based reset, and nothing else.`,
 		Example: `  # reset with your own narrative carried into the checkpoint
   amalit team session reset-context --note-file reset-notes.md --json`,
 		Args: func(cmd *cobra.Command, args []string) error {
@@ -187,7 +221,14 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			return err
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			defer func() { noTerminalCheck = false }() // the override is for this run only, never a reused instance's next
+			defer func() { noTerminalCheck = false }()                // the override is for this run only, never a reused instance's next
+			defer func() { clearHelper, showStatus = false, false }() // likewise for the two modes: one run, one mode
+			if clearHelper {
+				return runClearHelper(cmd.Context(), f)
+			}
+			if showStatus {
+				return printResetStatus(cmd.Context(), f)
+			}
 			o.transcriptEmpty = cmd.Flags().Changed("transcript") && strings.TrimSpace(o.transcript) == ""
 			if o.transcriptEmpty {
 				return exitcode.Newf(exitcode.Usage, "--transcript names a file but was empty (an unset variable?); omit it for no transcript tail")
@@ -221,6 +262,21 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 					}
 				}
 			}
+			// No pin and no configured exit helper: a hand-started chat in an Orca terminal resets by clearing it
+			// (hadron-cli#4142). The same terminal check runs first, and the override is the same flag.
+			o.clearHandle = ""
+			if o.pin == nil && clearSupported {
+				if handle := orcaHandle(); handle != "" {
+					if _, _, _, configured := lookupExitHelper(); !configured {
+						if !noTerminalCheck {
+							if reason := terminalRefusal(cmd.Context(), f, true); reason != "" {
+								return refuseResetContext(reason)
+							}
+						}
+						o.clearHandle = handle
+					}
+				}
+			}
 			return runResetContext(cmd.Context(), f, *o)
 		},
 	}
@@ -238,6 +294,9 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 	fl.BoolVar(&noTerminalCheck, "no-terminal-check", false, "skip the check that nobody is typing in this worker's terminal (use only when sure nobody is there)")
 	fl.StringVar(&o.transcript, "transcript", "", "append the tail of this host transcript file to the node (opt-in; NOT scrubbed)")
 	fl.StringVar(&o.noteFile, "note-file", "", "append this file's text (UTF-8, 64 KiB at most) to the node as ## Notes (NOT scrubbed)")
+	fl.BoolVar(&clearHelper, "clear-helper", false, "run the detached clear helper (started by this command; not for people)")
+	_ = fl.MarkHidden("clear-helper")
+	fl.BoolVar(&showStatus, "status", false, "print what became of the last clear-based reset (cleared, pending, blocked_dialog, ...) and nothing else")
 	fl.BoolVar(&o.printPrompt, "print-prompt", false, "print the recovery prompt only: no node, no claim, no stamp, nothing ended")
 	return cmd
 }
@@ -279,7 +338,12 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 	shed := runShed(ctx, f, o)
 	out := shed.dto
 	d := resetContextDTO{Status: out.Status, Node: out.Node, Claim: out.Claim, Relaunch: relaunchNone, Exit: agentNone, Reason: out.Reason, Handover: out.Handover, PromptFile: promptFileNone}
-	if out.Status == shedWritten && out.Node != nil {
+	clearing := o.clearHandle != "" && out.Status == shedWritten && out.Node != nil
+	if clearing {
+		// A clear ends nothing and asks no host to relaunch: no stamp (it would ask a Linux host to relaunch an agent
+		// that never exits).
+		d.Exit = agentClearPending
+	} else if out.Status == shedWritten && out.Node != nil {
 		if err := writeRelaunchStamp(ctx, *out.Node, o.now()); err != nil {
 			// No stamp: nothing is ended, so the agent does not wait on a
 			// relaunch that will not come early.
@@ -321,8 +385,9 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 	if agent == nil && o.pin != nil {
 		o.pin.close() // pinned but not used (no relaunch, or no end): never leak the handle
 	}
+	var receiptErr error
 	finishResetContext(f.IOStreams.ErrOut, agent, func() error {
-		return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
+		receiptErr = output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
 			if d.Status == shedFailed {
 				return nil
 			}
@@ -340,9 +405,16 @@ func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) err
 			if e == nil && d.Exit == agentHelperPending {
 				_, e = fmt.Fprintln(w, *d.Reason)
 			}
+			if e == nil && d.Exit == agentClearPending {
+				_, e = fmt.Fprintln(w, clearPendingText)
+			}
 			return e
 		})
+		return receiptErr
 	})
+	if clearing {
+		startClear(ctx, f, o, d, receiptErr)
+	}
 	return nil
 }
 
