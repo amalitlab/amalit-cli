@@ -3,6 +3,7 @@
 package hostpoller
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,7 +31,13 @@ func processAlive(pid int) bool {
 	return true
 }
 
-// occupied cannot tell on Windows; it reports none.
-func occupied(string) (string, error) { return "", nil }
+// occupied cannot tell on Windows, and says so: worktree.remove reads the error as a refusal rather than "nobody works
+// there" and removes nothing (hadron-cli#4166, approved by Holger for worktree.remove only). The reason goes to the
+// server and carries no local path.
+func occupied(string) (string, error) {
+	return "", errors.New("cannot tell which processes work in the tree: this host has no process scan on Windows")
+}
 
+// occupiedForStart still reports none: worker.start is not covered by that approval, and it keeps working on
+// Windows (hadron-cli#4166).
 func occupiedForStart(string) (string, error) { return "", nil }

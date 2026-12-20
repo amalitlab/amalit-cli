@@ -35,7 +35,7 @@ func processAlive(pid int) bool {
 // it by pid and argv (#1474: an operator must be able to tell WHICH process
 // holds the tree — the comm name alone cannot). Only processes this user may
 // inspect are seen, which covers agents the holder's user runs. Without /proc
-// (macOS) it reports none. worktree.remove uses this scan unchanged.
+// (macOS) it errors (hadron-cli#4142), and worktree.remove refuses on the error.
 func occupied(path string) (string, error) { return scanOccupied(path, false) }
 
 // occupiedForStart is occupied for worker.start (#3752): the same scan, but
