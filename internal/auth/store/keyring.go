@@ -4,6 +4,8 @@ import (
 	"errors"
 
 	"github.com/zalando/go-keyring"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
 const keyringService = "amalit-cli"
@@ -28,7 +30,15 @@ func (Keyring) Get(host string) (string, error) {
 }
 
 func (Keyring) Set(host, token string) error {
-	return keyring.Set(keyringService, host, token)
+	return setWithLock(keyringBackend{}, host, token)
+}
+
+// setWithLock stores the token under amalit's service while holding the config
+// lock the read-through (getWithLegacy) and the delete also hold, so a login
+// cannot be overwritten by a read-through that read hadron's entry before it
+// (#4143).
+func setWithLock(b backend, host, token string) error {
+	return config.WithLock(func() error { return b.set(keyringService, host, token) })
 }
 
 // Delete removes the host's token under both services: a token left under
@@ -72,22 +82,43 @@ func getWithLegacy(b backend, host string) (string, error) {
 	if !errors.Is(err, ErrNotFound) {
 		return token, err
 	}
-	old, oerr := b.get(legacyKeyringService, host)
-	if errors.Is(oerr, ErrNotFound) {
-		return "", ErrNotFound // nothing under hadron's service either
+	// Moving hadron's token across is a read of one entry and a write of
+	// another: under the lock a login and a logout also take, or a login that
+	// landed between the two would be overwritten, and a logout undone by
+	// bringing hadron's token back (#4143).
+	var result string
+	err = config.WithLock(func() error {
+		// A login may have stored amalit's own while this waited.
+		if t, err := b.get(keyringService, host); !errors.Is(err, ErrNotFound) {
+			result = t
+			return err
+		}
+		old, oerr := b.get(legacyKeyringService, host)
+		if errors.Is(oerr, ErrNotFound) {
+			return ErrNotFound // nothing under hadron's service either
+		}
+		if oerr != nil {
+			// hadron's entry cannot be read: say so rather than answer "not
+			// signed in" over a token that may be there (#125).
+			return oerr
+		}
+		// Best effort: an unwritable keychain still returns the token, and the
+		// next Get copies it again.
+		_ = b.set(keyringService, host, old)
+		result = old
+		return nil
+	})
+	if err != nil {
+		return "", err
 	}
-	if oerr != nil {
-		// hadron's entry cannot be read: say so rather than answer "not
-		// signed in" over a token that may be there (#125).
-		return "", oerr
-	}
-	// Best effort: an unwritable keychain still returns the token, and the
-	// next Get copies it again.
-	_ = b.set(keyringService, host, old)
-	return old, nil
+	return result, nil
 }
 
 func deleteWithLegacy(b backend, host string) error {
+	return config.WithLock(func() error { return deleteBoth(b, host) })
+}
+
+func deleteBoth(b backend, host string) error {
 	err := b.del(keyringService, host)
 	oerr := b.del(legacyKeyringService, host)
 	switch {
