@@ -66,6 +66,16 @@ service units and agent instructions. Until that is done, a shell alias
 (`alias hadron=amalit`) keeps interactive use working; a script does not see
 an alias.
 
+**Personal-data access hook.** A hook installed before the rename runs
+`hadron team session record-pii-access`. That command is gone and the hook
+discards its output, so it records nothing, with no error. The poller adds the
+new hook to the Claude Code workers it launches, but it leaves the old entry in
+place, and it never touches a Codex home or a hook you installed by hand. For
+each of those, run `amalit team session install-pii-hook` (Codex: `--tool codex`,
+then trust the hook with `/hooks`), and delete the old `hadron team session
+record-pii-access` entry from `.claude/settings.local.json` or the Codex
+`hooks.json`. The command names the file when it finds an old entry.
+
 **Stop the `hadron` poller before you start `amalit team host run`.** Each
 keeps its own copy of the host state, so their run locks do not see each
 other and both would serve the host. `amalit team host doctor` still

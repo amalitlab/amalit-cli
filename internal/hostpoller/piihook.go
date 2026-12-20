@@ -2,10 +2,12 @@ package hostpoller
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // The personal-data access hook (hadron-cli#3792): a pre-tool hook that posts
@@ -105,6 +107,51 @@ func hasPIIHook(t modelHookTarget, tool string) (bool, error) {
 	}
 	_, changed, err := mergeToolHook(old, piiHook(tool))
 	return err == nil && !changed, err
+}
+
+// legacyPIIHookCommand is the start of the command a hook installed before
+// v2.0.0 runs. That binary no longer exists, and the hook's `|| exit 0` keeps it
+// silent, so it records nothing (hadron-cli#4130).
+const legacyPIIHookCommand = "hadron team session record-pii-access"
+
+// HasLegacyPIIHook reports whether the tool's config under root still has the
+// hook as installed by `hadron`: an entry that runs a command which no longer
+// exists. Neither the poller nor install-pii-hook removes it; the file is the
+// person's to change.
+func HasLegacyPIIHook(tool, root string) (bool, error) {
+	t, err := piiHookTarget(tool, root)
+	if err != nil {
+		return false, err
+	}
+	r, err := os.OpenRoot(t.root)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = r.Close() }()
+	raw, _, exists, err := readHookConfig(r, t.rel)
+	if err != nil || !exists {
+		return false, err
+	}
+	var cfg struct {
+		Hooks map[string][]struct {
+			Hooks []struct {
+				Command string `json:"command"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		return false, err
+	}
+	for _, groups := range cfg.Hooks {
+		for _, g := range groups {
+			for _, h := range g.Hooks {
+				if strings.HasPrefix(strings.TrimSpace(h.Command), legacyPIIHookCommand) {
+					return true, nil
+				}
+			}
+		}
+	}
+	return false, nil
 }
 
 // InstallPIIHook adds the hook to the tool's config under root, for

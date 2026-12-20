@@ -335,6 +335,9 @@ the hook with /hooks straight after you run this.`,
 			if dto.Changed, err = hostpoller.InstallPIIHook(ctx, tool, root); err != nil {
 				return exitcode.Newf(exitcode.Error, "the hook was not installed in %s: %v", file, err)
 			}
+			if old, herr := hostpoller.HasLegacyPIIHook(tool, root); herr == nil && old {
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: %s still has the hook as hadron installed it (it runs `hadron team session record-pii-access`). That command no longer exists, so that entry records nothing: remove it by hand.\n", file)
+			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				text := "✓ added the personal-data access hook to " + file
 				if !dto.Changed {
