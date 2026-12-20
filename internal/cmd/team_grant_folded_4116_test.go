@@ -441,8 +441,14 @@ func TestGrantRmFoldedKeepsGoingPastARevokeThatDidNotTake4125(t *testing.T) {
 	if got := len(calls3695(run.Calls, "TeamPreFoldGrantRmWorkersStaff")); got != 1 {
 		t.Fatalf("the pre-fold row was tried %d times, want 1", got)
 	}
-	if e := errOut4116(t, run); !strings.Contains(e, "revoked before the failure: g1, g4") {
-		t.Fatalf("stderr does not name what was revoked: %q", e)
+	e := errOut4116(t, run)
+	// The earlier App grant (the fixture's pre-fold revoke succeeds as ag1) is revoked too, after
+	// the signed ones, so the note names it (blind P2 on #4140).
+	if !strings.Contains(e, "revoked before the failure: g1, g4, App grant ag1") {
+		t.Fatalf("stderr does not name what was revoked, the earlier App grant included: %q", e)
+	}
+	if !strings.Contains(e, "still live after its revoke: g2 came back ACTIVE, g3 came back PENDING") {
+		t.Fatalf("stderr does not name the grants still live: %q", e)
 	}
 }
 

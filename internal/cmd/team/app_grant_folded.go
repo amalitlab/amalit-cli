@@ -223,10 +223,15 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 	// the user is never left guessing what is still live (cli#4125 item 1).
 	var stillLive []string
 	failAfter := func(err error, notTried []string) error {
-		if len(dto.Grants) > 0 {
-			revoked := make([]string, 0, len(dto.Grants))
+		if len(dto.Grants) > 0 || dto.AppGrant != nil {
+			revoked := make([]string, 0, len(dto.Grants)+1)
 			for _, g := range dto.Grants {
 				revoked = append(revoked, output.SafeCell(g.ID))
+			}
+			// The earlier App grant is revoked after the signed ones: when the loop fails at
+			// its end, the note names it too, or the user would think it is still live.
+			if dto.AppGrant != nil {
+				revoked = append(revoked, "App grant "+output.SafeCell(dto.AppGrant.ID))
 			}
 			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: revoked before the failure: %s\n", strings.Join(revoked, ", "))
 		}
