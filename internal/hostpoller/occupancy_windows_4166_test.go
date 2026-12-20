@@ -4,7 +4,6 @@ package hostpoller
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,13 +13,6 @@ import (
 // on a host that runs under --config. It now refuses with the same kind of error the unix scan gives where there is
 // no process table (#4142). worker.start is out of scope (QSI B covers worktree.remove only): occupiedForStart keeps
 // answering none.
-
-// procHostWin is the fake host with the REAL occupancy scan, as the platform path wires it.
-type procHostWin struct{ *fakeHost }
-
-func (procHostWin) Occupied(ctx context.Context, path string) (string, error) {
-	return ExecHost{}.Occupied(ctx, path)
-}
 
 func TestOccupiedOnWindowsCannotTellAndLeaksNoPath4166(t *testing.T) {
 	dir := t.TempDir()
@@ -39,21 +31,12 @@ func TestOccupiedOnWindowsCannotTellAndLeaksNoPath4166(t *testing.T) {
 	}
 }
 
-func TestWorktreeRemoveOnWindowsIsFailedNotCarriedOut4166(t *testing.T) {
-	p, srv, host := testPoller(t)
-	tree := p.startCfg.WorktreePath("repo/iris")
-	if err := os.MkdirAll(tree, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	p.host = procHostWin{host}
-	srv.batches = [][]Operation{{removeOp()}}
-	step(t, p)
-	r := only(t, srv)
-	if r.outcome != Failed || !strings.Contains(r.reason, "could not tell whether a process is working in it") {
-		t.Fatalf("a worktree.remove on Windows is FAILED with the reason, never done: %+v", r)
-	}
-	if len(host.removed) != 0 {
-		t.Errorf("nothing may be removed: %v", host.removed)
+// The method the host calls (worktree.remove reads its error as a refusal: ops.go, pinned by the tests of that path,
+// which cannot build their poller on Windows: the fixture's paths are unix paths).
+func TestExecHostOccupiedOnWindowsErrorsSoWorktreeRemoveRefuses4166(t *testing.T) {
+	who, err := ExecHost{}.Occupied(context.Background(), t.TempDir())
+	if err == nil || who != "" {
+		t.Fatalf("ExecHost.Occupied = %q, %v: worktree.remove would read this as nobody working in the tree", who, err)
 	}
 }
 

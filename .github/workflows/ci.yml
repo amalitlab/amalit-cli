@@ -147,7 +147,7 @@ jobs:
         shell: bash
         run: |
           go test ./internal/hostpoller -run '4166' -count=1 -v | tee occupancy.log
-          for t in TestOccupiedOnWindowsCannotTellAndLeaksNoPath4166 TestWorktreeRemoveOnWindowsIsFailedNotCarriedOut4166 TestOccupiedForStartOnWindowsStillAnswersNone4166; do
+          for t in TestOccupiedOnWindowsCannotTellAndLeaksNoPath4166 TestExecHostOccupiedOnWindowsErrorsSoWorktreeRemoveRefuses4166 TestOccupiedForStartOnWindowsStillAnswersNone4166; do
             grep -q -- "--- PASS: $t" occupancy.log
           done
 
