@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // #2181: a poll cycle's `orca` process count must not grow with the number of

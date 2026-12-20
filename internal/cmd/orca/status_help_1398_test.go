@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // cli#1398: the help of `orca`, `orca terminal` and `orca terminal status`
@@ -47,7 +47,7 @@ func TestStatusHelpReachCheck(t *testing.T) {
 	long := statusLong(t)
 	mustContain(t, "status", long,
 		"Checking that Orca is reachable",
-		"hadron orca terminal status no-such-worker",
+		"amalit orca terminal status no-such-worker",
 		"before it looks anything else up",
 		"Exit 10 covers all of these",
 		"orca` is not on PATH",
@@ -286,7 +286,7 @@ func TestStatusHelpDefinesItsTerms(t *testing.T) {
 // the reach check.
 func TestOrcaGroupHelp(t *testing.T) {
 	root := NewCmdOrca(&cmdutil.Factory{})
-	mustContain(t, "orca", root.Long, "Orca is", "hadron orca terminal status no-such-worker")
+	mustContain(t, "orca", root.Long, "Orca is", "amalit orca terminal status no-such-worker")
 	var term string
 	for _, c := range root.Commands() {
 		if c.Name() == "terminal" {
@@ -343,7 +343,7 @@ func TestHelpNamesStatusAllAsTheReachCheck(t *testing.T) {
 	root := NewCmdOrca(&cmdutil.Factory{})
 	for where, long := range map[string]string{"orca": root.Long, "status": statusLong(t)} {
 		mustContain(t, where, long,
-			"hadron orca terminal status --all",
+			"amalit orca terminal status --all",
 			"reads every active worker's terminal",
 		)
 	}

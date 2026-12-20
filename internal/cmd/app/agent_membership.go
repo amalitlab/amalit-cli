@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // appAgentDTO is the stable --json shape of one AppAgent join row.
@@ -45,7 +45,7 @@ func newCmdAgentAdd(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Attach an existing Agent to an existing App",
 		Long: `Install an existing Agent into an existing App. Both refs take an ID or a URN.
 
-This is not ` + "`hadron app install`" + `, which creates a NEW App from an Agent. This
+This is not ` + "`amalit app install`" + `, which creates a NEW App from an Agent. This
 changes which Agents an App you already have can use: adding a role Agent to a
 second team App, putting back one that was uninstalled by mistake, or
 re-attaching an Agent to reach the memories that built up under it (the
@@ -81,8 +81,8 @@ pending grants, and removing it ends its own grants in this App, unless it
 stays installed here through another installed Agent's import, which happens
 only in an organization-owned App whose organization may still use it: then its
 grants stay and installing it again writes none.`,
-		Example: `  hadron app agent add hrn:app:acme.com:eng-team hrn:agent:acme.com:iris
-  hadron app agent add acme.com:eng-team hrn:agent:acme.com:iris --training-mode`,
+		Example: `  amalit app agent add hrn:app:acme.com:eng-team hrn:agent:acme.com:iris
+  amalit app agent add acme.com:eng-team hrn:agent:acme.com:iris --training-mode`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, err := cmdutil.CanonicalAppRef("<app>", args[0])
@@ -160,7 +160,7 @@ repeat run is not an error.
 
 Authorization is CONTRIBUTOR+ on the App's owning org, or ownership of a
 user-owned App.`,
-		Example: `  hadron app agent remove hrn:app:acme.com:eng-team hrn:agent:acme.com:iris --yes`,
+		Example: `  amalit app agent remove hrn:app:acme.com:eng-team hrn:agent:acme.com:iris --yes`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, err := cmdutil.CanonicalAppRef("<app>", args[0])

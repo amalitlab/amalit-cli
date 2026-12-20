@@ -1,0 +1,37 @@
+# A person's organization memberships (hadron-cli#3921, hadron-server#840 / #6757, QJX = A).
+# Backs `amalit user get`.
+#
+# ONE operation requests the field, and it is NOT built on the shared UserFields fragment
+# (org.graphql): that fragment is selected by the org member listings, the access checks, profile
+# set and user search/set-roles/merge, so a field added there would make every one of them
+# refuse an older server and pay for nested organizations on every listed user. The command
+# resolves the ref first (cmdutil.ResolveUserExactly) and reads the list by the resolved id.
+#
+# The server answers `[]` both for "has none" and for "not shown to you" (cor:acl:070:01):
+# the list is visible to the person acting as themselves and to platform ADMIN/OWNER, and is
+# empty under impersonation, App keys, runs and worker sessions. So the same request also asks
+# who the caller is (`me`: id and platform roles; null for an App key) and whether the request
+# runs under impersonation (`authContext.impersonation`), which is all the command needs to
+# decide whether an empty list may be called "none".
+query UserOrganizationMemberships($ref: ID!) {
+  user(ref: $ref) {
+    id
+    organizationMemberships {
+      role
+      organization {
+        id
+        urn
+        name
+      }
+    }
+  }
+  me {
+    id
+    roles
+  }
+  authContext {
+    impersonation {
+      sessionId
+    }
+  }
+}

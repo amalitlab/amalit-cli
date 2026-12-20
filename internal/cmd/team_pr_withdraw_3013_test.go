@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3013 (follow-up to #3006; cor:dmo:050:12, cor:api:240:02): `hadron coding pr withdraw --instruction
+// cli#3013 (follow-up to #3006; cor:dmo:050:12, cor:api:240:02): `amalit coding pr withdraw --instruction
 // <kind>:<ref>` carries a holder's instruction claim on the one withdrawReviewVerdict call, so a worker on
 // the App-manager arm can reach it. The CLI parses the claim and sends it; the server is the judge.
 

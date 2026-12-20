@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // detachDTO is the stable --json shape: the refs as sent and the server's answer.
@@ -55,9 +55,9 @@ an App key, a run or a worker session.
 It asks before it detaches on a terminal, and needs --yes otherwise. To undo
 it, attach it again with memory attach. Memory and App references accept an
 ID or a URN, with or without the hrn: prefix.`,
-		Example: `  hadron memory detach hrn:mem:acme.com:handbook --app hrn:app:acme.com:coach
-  hadron memory detach hrn:mem:acme.com:handbook --app acme.com:coach --yes --json
-  hadron memory detach hrn:mem:acme.com:handbook --handle <handle>`,
+		Example: `  amalit memory detach hrn:mem:acme.com:handbook --app hrn:app:acme.com:coach
+  amalit memory detach hrn:mem:acme.com:handbook --app acme.com:coach --yes --json
+  amalit memory detach hrn:mem:acme.com:handbook --handle <handle>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			byHandle := cmd.Flags().Changed("handle")
@@ -123,7 +123,7 @@ ID or a URN, with or without the hrn: prefix.`,
 					return nil
 				}
 				// One handle can cover several rows: what is left is the server's to say.
-				_, err := fmt.Fprintf(w, "See what remains: hadron memory attachments %s\n", wholeCell(memoryRef))
+				_, err := fmt.Fprintf(w, "See what remains: amalit memory attachments %s\n", wholeCell(memoryRef))
 				return err
 			})
 		},

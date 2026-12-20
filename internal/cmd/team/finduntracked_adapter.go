@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task find-untracked` on a task intake ADAPTER (hadron-cli#1961,
+// `amalit team task find-untracked` on a task intake ADAPTER (hadron-cli#1961,
 // cor:agt:120, cor:agt:120:04; plan docs/plans/1961-intake-adapter-runner.md).
 // The adapter is a local executable that knows the team's tracker; Hadron makes
 // no tracker call. The sequence (cor:agt:120, "The claim sequence"):
@@ -29,16 +29,16 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/intake"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/intake"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
-	adapterEnv          = "HADRON_INTAKE_ADAPTER"
+	adapterEnv          = "AMALIT_INTAKE_ADAPTER"
 	adapterDefaultList  = 20
 	adapterDefaultTrack = 1
 	adapterMaxLimit     = 100

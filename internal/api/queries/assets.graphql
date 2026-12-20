@@ -1,4 +1,4 @@
-# Asset surface (spec 006 / cor:dmo:060:10), wired for `hadron asset …` (#359).
+# Asset surface (spec 006 / cor:dmo:060:10), wired for `amalit asset …` (#359).
 
 # Memory-addressed asset listing (the v2 surface; the older agentAssets is
 # agent-scoped and not wired). Listing is gated on READ access to the holding

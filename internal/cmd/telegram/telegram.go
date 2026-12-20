@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -65,9 +65,9 @@ What the status means:
   shown here, and this CLI never requests it.
 
 To recover a connection that shows ERROR, an organization admin first removes
-it with "hadron telegram disconnect <connection-id>" and then registers the
-bot again with "hadron telegram connect": the server refuses to connect a bot
-that is still registered, whatever its status.`, Example: "  hadron telegram status\n  hadron telegram get <connection-id>\n  hadron telegram connect --app <ref> --bot-token-file <file>\n  hadron telegram disconnect <connection-id> --yes"}
+it with "amalit telegram disconnect <connection-id>" and then registers the
+bot again with "amalit telegram connect": the server refuses to connect a bot
+that is still registered, whatever its status.`, Example: "  amalit telegram status\n  amalit telegram get <connection-id>\n  amalit telegram connect --app <ref> --bot-token-file <file>\n  amalit telegram disconnect <connection-id> --yes"}
 	c.AddCommand(newStatus(f), newGet(f), newConnect(f), newDisconnect(f))
 	return c
 }
@@ -79,7 +79,7 @@ func newStatus(f *cmdutil.Factory) *cobra.Command {
 		Long: `This is the list of Telegram bot connections you can see, one page at a time
 (read-only; sign in first, or exit 3): for each one the ID, organization, App,
 status (ACTIVE or ERROR), bot display name, username and bot id. ACTIVE means
-registered, not proof the connection works; see "hadron telegram --help".
+registered, not proof the connection works; see "amalit telegram --help".
 Without --org the server returns every organization you are a member of; --org
 narrows to one organization (ID or hrn:org:<slug>) — a member sees that
 organization's connections, anyone else an empty page. --app does not apply,
@@ -99,7 +99,7 @@ Details:
   updatedAt. The bot token and the connection's last error are never requested.
   Exit 2 for a bad --limit, --offset or empty --org. An unrecognized status
   from the server is refused (exit 7).`,
-		Example: "  hadron telegram status\n  hadron telegram status --org hrn:org:acme.com --limit 20 --offset 20 --json",
+		Example: "  amalit telegram status\n  amalit telegram status --org hrn:org:acme.com --limit 20 --offset 20 --json",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if limit < 0 || limit > maxLimit || offset < 0 {
 				return exitcode.Newf(exitcode.Usage, "--limit must be 0 to %d and --offset must not be negative", maxLimit)
@@ -169,9 +169,9 @@ Details:
 
 func newGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{Use: "get <connection-id>", Short: "Show one Telegram bot connection (read-only)", Args: cobra.ExactArgs(1),
-		Long: `Show one Telegram bot connection by its ID (from "hadron telegram status").
+		Long: `Show one Telegram bot connection by its ID (from "amalit telegram status").
 Read-only; sign in first, or exit 3. ACTIVE means registered, not proof the
-connection works; see "hadron telegram --help". Exit 4 when no connection with
+connection works; see "amalit telegram --help". Exit 4 when no connection with
 that ID is visible to you; the server does not say whether it exists for
 someone else.
 
@@ -181,7 +181,7 @@ Details:
   --json is one object with id, organizationId, appId, provider, status
   (ACTIVE or ERROR), displayName, botId, botUsername, createdAt and updatedAt.
   The bot token and the last error are never requested.`,
-		Example: "  hadron telegram get 01a1...\n  hadron telegram get 01a1... --json",
+		Example: "  amalit telegram get 01a1...\n  amalit telegram get 01a1... --json",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
 			if ref == "" {

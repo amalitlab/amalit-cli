@@ -17,8 +17,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 var createArgs3214 = []string{"ai-config", "create", "--app", "acme.com:juno-app",
@@ -68,7 +68,7 @@ func TestAIConfigAPIKeyDashOnTerminalRefused3214(t *testing.T) {
 				defer srv.Close()
 				f, out, errOut := testFactoryTTY(t, pasted+"\n")
 				if !signedIn {
-					t.Setenv("HADRON_TOKEN", "")
+					t.Setenv("AMALIT_TOKEN", "")
 				}
 				root := NewRootCmd(f)
 				root.SetArgs(append(append([]string{}, c.args...), "--server", srv.URL))

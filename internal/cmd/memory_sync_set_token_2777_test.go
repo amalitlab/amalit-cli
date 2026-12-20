@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2777 (SEC10 P3 from cli#2714 round 5): the --json envelope JSON-ENCODES the
@@ -55,7 +55,7 @@ func TestSetTokenHumanPathUnchangedByTheEnvelopeFix2777(t *testing.T) {
 	if strings.Contains(stderr, reformedToken2777) {
 		t.Fatalf("stderr carries the token: %q", stderr)
 	}
-	if stderr != "hadron: bad value a\"b here\n" {
+	if stderr != "amalit: bad value a\"b here\n" {
 		t.Errorf("human stderr = %q, want the server's message unchanged", stderr)
 	}
 	if code != exitcode.Forbidden {

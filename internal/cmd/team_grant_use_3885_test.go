@@ -9,10 +9,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3885 (hadron-server#6405): `hadron team grant use`. Every answer here is a
+// cli#3885 (hadron-server#6405): `amalit team grant use`. Every answer here is a
 // fake: a test never records a use on a real grant.
 
 const op3885 = "TeamRecordGrantUse"
@@ -154,7 +154,7 @@ func TestGrantUse3885UnknownOutcome(t *testing.T) {
 					t.Fatalf("message invites a retry (%q): %v", part, err)
 				}
 			}
-			for _, part := range []string{"may already be recorded", "was not retried", "Do not run this again yet", "`hadron team grant get <grant-id>` (the id you passed)", "useCount"} {
+			for _, part := range []string{"may already be recorded", "was not retried", "Do not run this again yet", "`amalit team grant get <grant-id>` (the id you passed)", "useCount"} {
 				if !strings.Contains(err.Error(), part) {
 					t.Fatalf("message lacks %q: %v", part, err)
 				}

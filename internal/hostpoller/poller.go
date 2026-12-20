@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // The closed set of operation types a host carries out (cor:agt:070:03).
@@ -185,6 +185,9 @@ type Event struct {
 
 // Poller is one host's loop.
 type Poller struct {
+	// deliveryOnly is why this host launches and ends nothing (hadron-cli#4142: a machine that is not Linux); "" on a
+	// host that does.
+	deliveryOnly string
 	// endTerm types the built-in end prompt on a platform host (hadron-cli#3948).
 	endTerm EndTerminals
 	// orcaFacts and orcaCreate serve a platform worktree.create (SetOrcaWorktrees, hadron-cli#3237).
@@ -313,6 +316,9 @@ type Poller struct {
 	stallRetries  stallRetries
 	// budgetLogged is the UTC day an exhausted wake budget was last logged.
 	budgetLogged string
+	// wakeFailures and wakeFailingSince are the run of failed wake reads in a row (cli#4135), guarded by mu.
+	wakeFailures     int
+	wakeFailingSince time.Time
 	// accountHolds is guarded by mu: the workers whose held-for-account-tool episode was said (cli#3534).
 	accountHolds map[string]string // worker id -> its configured ref
 
@@ -579,7 +585,7 @@ func (p *Poller) reportRefused(refused []RefusedWorker) {
 		return
 	}
 	for _, r := range refused {
-		p.log("worker-refused", "", "", "", r.Worker+": "+r.Code+" (left out of the registration; the platform's assignments decide which workers this host runs, see `hadron team host setup`)")
+		p.log("worker-refused", "", "", "", r.Worker+": "+r.Code+" (left out of the registration; the platform's assignments decide which workers this host runs, see `amalit team host setup`)")
 	}
 }
 
@@ -663,8 +669,16 @@ func (p *Poller) carryOut(ctx context.Context, op Operation) {
 	case OpWorktreeRemove:
 		p.worktreeRemove(context.WithoutCancel(ctx), op)
 	case OpWorkerStart:
+		if why := p.deliveryOnlyWhy(); why != "" {
+			p.finish(ctx, op, Failed, "", DeliveryOnlyCode+" "+why+"; start the chat by hand in the worker's worktree and bind it")
+			return
+		}
 		p.workerStart(ctx, op)
 	case OpWorkerEnd:
+		if why := p.deliveryOnlyWhy(); why != "" {
+			p.finish(ctx, op, Failed, "", DeliveryOnlyCode+" "+why+"; end the chat by hand: nothing here was typed or stopped")
+			return
+		}
 		p.workerEnd(ctx, op)
 	case OpWorkerResetContext:
 		// The reset-context host handler was removed (hadron-cli#3017): no
@@ -739,4 +753,23 @@ func (p *Poller) workerRef(op Operation) (string, WorkerConfig, bool) {
 	}
 	w, ok := p.config().Worker(ref)
 	return ref, w, ok
+}
+
+// SetDeliveryOnly marks this host as one that only delivers messages: why is the sentence that names what it
+// cannot do and why (hadron-cli#4142).
+func (p *Poller) SetDeliveryOnly(why string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.deliveryOnly = why
+}
+
+// DeliveryOnlyCode leads the reason of a worker.start or worker.end a delivery-only host fails (hadron-cli#4142).
+// The server takes a failure reason as free text of 1 to 2000 characters, so a fixed leading code is safe and
+// lets a reader (or a person) tell this refusal from a launch that went wrong.
+const DeliveryOnlyCode = "HOST_DELIVERY_ONLY:"
+
+func (p *Poller) deliveryOnlyWhy() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.deliveryOnly
 }

@@ -3,13 +3,13 @@ package orca
 import (
 	"context"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
 // ReadWorkerInput reads the prompt box of the one terminal the worker (an id) has on this host, exactly as
-// `hadron orca terminal input <worker-id>` does, and returns the terminal-input@1 contract (hadron-cli#6368).
+// `amalit orca terminal input <worker-id>` does, and returns the terminal-input@1 contract (hadron-cli#6368).
 // Exported for `team session reset-context`, which reads its own worker's box before it resets. appID is the
 // worker's own App from its binding ("" when it names none): it decides the App, so no --app is needed on a host
 // whose terminals belong to several Apps.

@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
-// Command-level acceptance tests for `hadron skill export` (#621): the writer
+// Command-level acceptance tests for `amalit skill export` (#621): the writer
 // cases of the cross-host acceptance matrix
 // (internal/skilldoc/testdata/crosshost-acceptance.json), one subtest per
 // case, named by its id, plus the destination and dry-run cases from team chat

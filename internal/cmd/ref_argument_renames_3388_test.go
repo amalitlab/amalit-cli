@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // cli#3388 (hadron-server#5280, SDL 0.68.0, no alias): the server renamed the id-shaped

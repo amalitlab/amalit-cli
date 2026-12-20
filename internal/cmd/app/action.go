@@ -8,12 +8,12 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	urn "github.com/amalitlab/urn-lib-go"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 )
 
@@ -49,7 +49,7 @@ caller; a bare handle may need qualification when you belong to several Apps.
 --payload or --payload-file supplies one JSON object of at most 4 KiB.
 Payloads are readable by every participant of the App and by its key: put
 nothing secret in them. Omitted payload is not sent. There is one mutation and
-no retry: after an unknown transport outcome inspect "hadron team events"
+no retry: after an unknown transport outcome inspect "amalit team events"
 before recording again, because each successful call adds a new event.
 
 The register answer is what the server returns, never an authorization check:
@@ -59,12 +59,12 @@ The register answer is what the server returns, never an authorization check:
   UNMAPPED    no register entry matches this code; only the code comes back.
   WITHHELD    you have no Agent to ask as, so the server returns the code only,
               with no task and no register lookup.`,
-		Example: "  hadron app action record app.eng.design.approved --app acme.com:eng\n  hadron app action record app.eng.design.approved --task AT0.7 --payload '{\"review\":\"done\"}' --json",
+		Example: "  amalit app action record app.eng.design.approved --app acme.com:eng\n  amalit app action record app.eng.design.approved --task AT0.7 --payload '{\"review\":\"done\"}' --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			code := args[0]
-			if !appActionCode.MatchString(code) || len(code) > urn.MaxAtomLen || urn.ValidateAtomShape("code", code) != nil {
-				return exitcode.Newf(exitcode.Usage, "code must match app.<slug>.<name>, start and end with a letter or digit, and be at most %d bytes", urn.MaxAtomLen)
+			if !appActionCode.MatchString(code) || len(code) > urnlib.MaxAtomLen || urnlib.ValidateAtomShape("code", code) != nil {
+				return exitcode.Newf(exitcode.Usage, "code must match app.<slug>.<name>, start and end with a letter or digit, and be at most %d bytes", urnlib.MaxAtomLen)
 			}
 			if cmd.Flags().Changed("payload") && cmd.Flags().Changed("payload-file") {
 				return exitcode.Newf(exitcode.Usage, "choose --payload or --payload-file")

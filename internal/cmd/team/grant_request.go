@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -36,7 +36,7 @@ answered as an unknown id is. Only the account that asked may withdraw it.`
 
 const grantRequestHelp = `This command sends the worker session when this worktree is bound. Run unbound it
 still asks, without a worker session, and prints the server's answer (it makes
-no local refusal, except that 'hadron team grant request' with no holder id
+no local refusal, except that 'amalit team grant request' with no holder id
 refuses first); a stderr line says so. A binding on another server, or --app
 naming another App, is refused before anything is sent.
 
@@ -61,7 +61,7 @@ that was refused as ineligible, shown as a timestamp only. A dash (null in
 these best effort. It names no one and changes nothing about the request.
 It shows on request-signature, signing-request get and signing-request withdraw,
 which need a server from 2026-11-20 or later (an older server refuses them);
-'hadron team grant request' does not read it.`
+'amalit team grant request' does not read it.`
 
 const unboundNote = "no worker binding in this worktree; sent without a worker session"
 
@@ -150,29 +150,29 @@ func newCmdTeamGrantRequest(f *cmdutil.Factory) *cobra.Command {
 		Short: "Ask for a grant for this worker or its role agent",
 		Long: `Ask for a pending grant for this worker (--holder worker, the default) or its
 role agent (--holder agent), from a bound worker session that a person is
-driving: the server refuses any other caller, so bind first ('hadron team
+driving: the server refuses any other caller, so bind first ('amalit team
 session start'). The holder id comes from the binding; --holder-id overrides it.
 With no binding and no --holder-id the command refuses locally (exit 2,
 "pass --holder-id") and sends nothing. With --holder-id it sends, and the
 server still refuses a call that does not come from a bound, person-driven
 worker session.
 
---action is an action name from 'hadron team grant actions'. --values is the
+--action is an action name from 'amalit team grant actions'. --values is the
 JSON object of that action's parameters (or @file): the PARAMETERS column of
-'hadron team grant actions' (or 'hadron team grant action <name>') lists the
+'amalit team grant actions' (or 'amalit team grant action <name>') lists the
 names and kinds it needs; whether your values fit is the server's to judge.
 --reason is shown to the person who signs. --starts-at and --expires-at take a
 timestamp such as 2026-12-01T09:00:00Z (the server parses it); --max-uses is a
 count; leave them out to let the server apply its defaults.
 
-Prints the pending grant in its sixteen fields (see 'hadron team grant get').
+Prints the pending grant in its sixteen fields (see 'amalit team grant get').
 It needs a server released on or after 2026-11-30; some servers released on
 2026-11-29 also work.
-Next step: 'hadron team grant request-signature <id>', then give the URL to a
+Next step: 'amalit team grant request-signature <id>', then give the URL to a
 person.
 
 ` + grantRequestWorkerHelp + "\n\n" + grantRequestHelp,
-		Example: "  hadron team grant request --action bootprompt.source.edit --values '{\"sourceNode\":\"<node-id>\"}' --reason 'fix a typo in my prompt'",
+		Example: "  amalit team grant request --action bootprompt.source.edit --values '{\"sourceNode\":\"<node-id>\"}' --reason 'fix a typo in my prompt'",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -237,7 +237,7 @@ person.
 			}
 			dto := workerGrantFrom(resp.CreateGrant)
 			if !f.JSON {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "pending until a person signs it; next: hadron team grant request-signature %s\n", output.SafeCell(dto.ID))
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "pending until a person signs it; next: amalit team grant request-signature %s\n", output.SafeCell(dto.ID))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				names := workerGrantNames
@@ -294,8 +294,8 @@ func signingRequestVerb(f *cmdutil.Factory, use, short, what, example string, ca
 
 func newCmdTeamGrantRequestSignature(f *cmdutil.Factory) *cobra.Command {
 	return signingRequestVerb(f, "request-signature <grant-id>", "Ask for a pending grant to be signed",
-		"Ask the server for a signing request on a pending grant. It prints the\nrequest and its ceremonyUrl, the page where a person signs the grant.\n<grant-id> is the id that 'hadron team grant request' printed. Hand\nthe URL to that person as printed; it is never composed, shortened or rewritten\nhere. Text mode refuses a URL carrying control or format characters (exit 1);\n--json always carries it; the decoded JSON string is the URL exactly.",
-		"  hadron team grant request-signature <grant-id>",
+		"Ask the server for a signing request on a pending grant. It prints the\nrequest and its ceremonyUrl, the page where a person signs the grant.\n<grant-id> is the id that 'amalit team grant request' printed. Hand\nthe URL to that person as printed; it is never composed, shortened or rewritten\nhere. Text mode refuses a URL carrying control or format characters (exit 1);\n--json always carries it; the decoded JSON string is the URL exactly.",
+		"  amalit team grant request-signature <grant-id>",
 		func(ctx context.Context, c graphql.Client, id string) (*gen.TeamGrantSigningRequestFields, error) {
 			resp, err := gen.TeamRequestGrantSignature(ctx, c, id)
 			if err != nil {
@@ -309,10 +309,10 @@ func newCmdTeamGrantRequestSignature(f *cmdutil.Factory) *cobra.Command {
 }
 
 func newCmdTeamGrantSigningRequest(f *cmdutil.Factory) *cobra.Command {
-	group := &cobra.Command{Use: "signing-request <command>", Short: "Read or withdraw a grant signing request", Long: "Read or withdraw a grant signing request. 'get' and 'withdraw' take\na one-grant request; 'get-selection' and 'withdraw-selection' take a selection\nmade by 'hadron team grant request-selection-signature'.\n\n" + grantSigningRefusedHelp + "\n\n" + grantSigningCallersHelp + "\n\n" + grantRequestHelp}
+	group := &cobra.Command{Use: "signing-request <command>", Short: "Read or withdraw a grant signing request", Long: "Read or withdraw a grant signing request. 'get' and 'withdraw' take\na one-grant request; 'get-selection' and 'withdraw-selection' take a selection\nmade by 'amalit team grant request-selection-signature'.\n\n" + grantSigningRefusedHelp + "\n\n" + grantSigningCallersHelp + "\n\n" + grantRequestHelp}
 	get := signingRequestVerb(f, "get <request-id>", "Read a grant signing request",
-		"Shows whether the URL you handed over was signed. <request-id> is the id printed\nby 'hadron team grant request-signature'. state is the server's own word,\nprinted as sent:\n  OPEN       not signed yet: the person can still sign; ask them, or wait\n  COMPLETED  signed and recorded: read the grant with 'hadron team grant get\n             <grant-id>' (the id 'hadron team grant request' printed)\n  DECLINED   the signer turned it down: change the request or ask someone else\n  EXPIRED    its lifetime passed (24 hours by default): run\n             'hadron team grant request-signature <grant-id>' again\n  STALE      the grant was revoked, its holder went, or its terms changed:\n             request again\n  WITHDRAWN  the requester withdrew it: run request-signature again if still\n             wanted",
-		"  hadron team grant signing-request get <request-id> --json",
+		"Shows whether the URL you handed over was signed. <request-id> is the id printed\nby 'amalit team grant request-signature'. state is the server's own word,\nprinted as sent:\n  OPEN       not signed yet: the person can still sign; ask them, or wait\n  COMPLETED  signed and recorded: read the grant with 'amalit team grant get\n             <grant-id>' (the id 'amalit team grant request' printed)\n  DECLINED   the signer turned it down: change the request or ask someone else\n  EXPIRED    its lifetime passed (24 hours by default): run\n             'amalit team grant request-signature <grant-id>' again\n  STALE      the grant was revoked, its holder went, or its terms changed:\n             request again\n  WITHDRAWN  the requester withdrew it: run request-signature again if still\n             wanted",
+		"  amalit team grant signing-request get <request-id> --json",
 		func(ctx context.Context, c graphql.Client, id string) (*gen.TeamGrantSigningRequestFields, error) {
 			resp, err := gen.TeamGrantSigningRequest(ctx, c, id)
 			if err != nil || resp == nil || resp.GrantSigningRequest == nil {
@@ -322,7 +322,7 @@ func newCmdTeamGrantSigningRequest(f *cmdutil.Factory) *cobra.Command {
 		})
 	withdraw := signingRequestVerb(f, "withdraw <request-id>", "Withdraw an open grant signing request",
 		"Ends a signing request you asked for, so its URL can no longer be signed.\nIt withdraws the request, not the grant, and is not confirmed: it can be asked\nagain only as a new request.",
-		"  hadron team grant signing-request withdraw <request-id>",
+		"  amalit team grant signing-request withdraw <request-id>",
 		func(ctx context.Context, c graphql.Client, id string) (*gen.TeamGrantSigningRequestFields, error) {
 			resp, err := gen.TeamWithdrawGrantSigningRequest(ctx, c, id)
 			if err != nil {

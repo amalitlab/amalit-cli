@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd"
 )
 
 func main() {

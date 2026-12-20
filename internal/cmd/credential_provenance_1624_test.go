@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // hadron-cli#1624 (#941 §10 P3-1, Riana): the stored-credential remedy must
@@ -62,7 +62,7 @@ func refusingServer1624(t *testing.T, onPost func()) (*httptest.Server, func() [
 	return srv, func() []string { mu.Lock(); defer mu.Unlock(); return append([]string{}, bearers...) }
 }
 
-// withStoredLogin1624 drops HADRON_TOKEN and files a stored user token (plus
+// withStoredLogin1624 drops AMALIT_TOKEN and files a stored user token (plus
 // any extra entries) for srv.
 func withStoredLogin1624(t *testing.T, f *cmdutil.Factory, srvURL string, extra map[string]string) memStore {
 	t.Helper()
@@ -137,7 +137,7 @@ func TestCredentialProvenance1624NoRequestGetsNoStoredHint(t *testing.T) {
 	// Point key_file at nothing.
 	f, out := testFactory(t)
 	withStoredLogin1624(t, f, srv.URL, nil)
-	t.Setenv("HADRON_HOST_KEY", "")
+	t.Setenv("AMALIT_HOST_KEY", "")
 	missing := strings.Replace(mustRead1624(t, cfg), "host.key", "absent.key", 1)
 	writeFile1624(t, cfg, missing)
 	code, errText := run1624(t, f, []string{"team", "host", "run", "--once", "--config", cfg, "--server", srv.URL})
@@ -264,7 +264,7 @@ func TestCredentialProvenance1624LiveImpersonationGetsNoStoredHint(t *testing.T)
 }
 
 // #941 §10 P3-2 mutant 4: the dedupe. A stored login refused for its OAuth
-// scope already carries a remedy naming `hadron auth login`; a second, generic
+// scope already carries a remedy naming `amalit auth login`; a second, generic
 // remedy is not appended.
 func TestCredentialProvenance1624ExistingRemedyIsNotDuplicated(t *testing.T) {
 	for _, asJSON := range []bool{false, true} {
@@ -289,7 +289,7 @@ func TestCredentialProvenance1624ExistingRemedyIsNotDuplicated(t *testing.T) {
 				t.Fatalf("exit = %d, want AuthRequired", code)
 			}
 			all := outputs1624(out, errText)
-			if !strings.Contains(all, "hadron auth logout && hadron auth login") {
+			if !strings.Contains(all, "amalit auth logout && amalit auth login") {
 				t.Fatalf("the scope remedy is missing:\n%s", all)
 			}
 			if strings.Contains(all, storedHint1624) {
@@ -299,7 +299,7 @@ func TestCredentialProvenance1624ExistingRemedyIsNotDuplicated(t *testing.T) {
 	}
 }
 
-// `hadron api` sends its token through RawGraphQL, not the typed client; it
+// `amalit api` sends its token through RawGraphQL, not the typed client; it
 // records what it sent the same way, so a refused stored login keeps its one
 // remedy there too.
 func TestCredentialProvenance1624RawAPIStoredRefusalKeepsOneHint(t *testing.T) {

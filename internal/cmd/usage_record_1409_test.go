@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// usageRecordRun drives `hadron usage record` against a fake server that
+// usageRecordRun drives `amalit usage record` against a fake server that
 // counts every mutation request and keeps its variables (cli#1409).
 func usageRecordRun(t *testing.T, response string, args ...string) (stdout, stderr string, code int, vars []map[string]any) {
 	t.Helper()

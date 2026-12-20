@@ -4,9 +4,9 @@ import (
 	"errors"
 	"strings"
 
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const slugRule = "1-64 characters of [A-Za-z0-9._-], starting and ending with a letter or digit"
@@ -20,7 +20,7 @@ const slugRule = "1-64 characters of [A-Za-z0-9._-], starting and ending with a 
 // never a fragment of the input, and TestURNValidatorsNeverEchoTheValue2902 checks every segment of a
 // token-shaped value against the message, so a Reason that began to carry input would fail it.
 func urnUsageError(flag string, err error) error {
-	var pe *urn.ParseError
+	var pe *urnlib.ParseError
 	if errors.As(err, &pe) {
 		return exitcode.Newf(exitcode.Usage, "%s is not valid (the value given is not shown): %s", flag, pe.Reason)
 	}
@@ -30,7 +30,7 @@ func urnUsageError(flag string, err error) error {
 // ValidateURNSlug checks a single URN slug atom supplied on a create/rename
 // flag. The shared urn-lib owns the create-time slug policy.
 func ValidateURNSlug(flag, slug string) error {
-	if err := urn.ValidateUserSlug(slug); err != nil {
+	if err := urnlib.ValidateUserSlug(slug); err != nil {
 		return urnUsageError(flag, err)
 	}
 	return nil
@@ -43,7 +43,7 @@ func ValidateURNSlug(flag, slug string) error {
 // the policy, so the CLI fails fast with the same rule the server enforces
 // rather than surfacing a less actionable server error.
 func ValidateOrgSlug(flag, slug string) error {
-	if err := urn.ValidateOrgSlug(slug); err != nil {
+	if err := urnlib.ValidateOrgSlug(slug); err != nil {
 		return urnUsageError(flag, err)
 	}
 	return nil
@@ -53,7 +53,7 @@ func ValidateOrgSlug(flag, slug string) error {
 // handle follows the same root policy as an org (not reserved, not ID-shaped)
 // and must additionally be dot-free (#692). The shared urn-lib owns the policy.
 func ValidateUserHandle(flag, handle string) error {
-	if err := urn.ValidateUserHandle(handle); err != nil {
+	if err := urnlib.ValidateUserHandle(handle); err != nil {
 		return urnUsageError(flag, err)
 	}
 	return nil
@@ -66,7 +66,7 @@ func ValidateURNPath(flag, path string) error {
 		return exitcode.Newf(exitcode.Usage, "%s must not be empty", flag)
 	}
 	for i, atom := range strings.Split(path, ":") {
-		if err := urn.ValidateAtomShape(path, atom); err != nil {
+		if err := urnlib.ValidateAtomShape(path, atom); err != nil {
 			// The segment is named by position, never by text (cli#2902).
 			return exitcode.Newf(exitcode.Usage,
 				"%s is not valid (the value given is not shown): each colon-separated segment must be %s, and segment %d is not", flag, slugRule, i+1)
@@ -86,7 +86,7 @@ func ValidateAgentURNPath(flag, path string) error {
 	if strings.HasPrefix(check, "@") && !strings.Contains(check, ":") {
 		return exitcode.Newf(exitcode.Usage, "%s is not valid (the value given is not shown): handle owner context requires a slug", flag)
 	}
-	if _, err := urn.FormatCanonicalUrn("agent", check); err != nil {
+	if _, err := urnlib.FormatCanonicalUrn("agent", check); err != nil {
 		return urnUsageError(flag, err)
 	}
 	return nil
@@ -96,10 +96,10 @@ func ValidateAgentURNPath(flag, path string) error {
 // parser-canonical form. It is intentionally kept as a thin wrapper for the
 // spec-047 golden tests, which pin CLI parser parity to urn-lib-go.
 func CanonicalizeURN(flag, input string) (string, error) {
-	if !urn.HasSchemePrefix(input) {
+	if !urnlib.HasSchemePrefix(input) {
 		return "", exitcode.Newf(exitcode.Usage, "%s is not a valid URN (the value given is not shown): malformed grammar", flag)
 	}
-	canon, err := urn.ToParserCanonical(input)
+	canon, err := urnlib.ToParserCanonical(input)
 	if err != nil {
 		return "", urnUsageError(flag, err)
 	}

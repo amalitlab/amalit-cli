@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#4082: `hadron app pii deleted` over deletedAppsWithPiiAccessRecord. Fake
+// cli#4082: `amalit app pii deleted` over deletedAppsWithPiiAccessRecord. Fake
 // server only: these pins prove what the CLI sends and how it handles the answer.
 
 const piiDeletedOp4082 = "DeletedAppsWithPiiAccessRecord"
@@ -49,7 +49,7 @@ func TestAppPiiDeletedPagingReachesTheWire4082(t *testing.T) {
 	if len(*calls) != 1 || (*calls)[0].Session != "" || len((*calls)[0].Vars) != 0 {
 		t.Fatalf("one call, no session, no variables when the flags are omitted: %+v", *calls)
 	}
-	if !strings.Contains(stderr, "hadron app pii deleted --after cur1") {
+	if !strings.Contains(stderr, "amalit app pii deleted --after cur1") {
 		t.Fatalf("stderr must name the next page: %q", stderr)
 	}
 	calls, _, stderr, err = runPiiDeleted4082(t, piiDeleted4082(piiDeletedEmpty4082), "--limit", "200", "--after", "cur1")

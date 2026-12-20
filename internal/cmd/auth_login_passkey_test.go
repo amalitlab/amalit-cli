@@ -9,10 +9,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#875 (#1897 companion). The passkey step happens on the server's own
@@ -26,7 +26,7 @@ var passkeyHelpPhrases = []string{
 	"15 minutes",
 	// cli#875 gate (Xylon #73570): disclose that a first-passkey flow can
 	// outrun the whole-invocation cap, and how to recover.
-	"the server has you add a first passkey (with its second link), that can take longer than 15 minutes; if it does, the CLI stops and stores nothing: finish adding the passkey in the browser, then rerun `hadron auth login`.",
+	"the server has you add a first passkey (with its second link), that can take longer than 15 minutes; if it does, the CLI stops and stores nothing: finish adding the passkey in the browser, then rerun `amalit auth login`.",
 }
 
 // enrolmentPromiseVocabulary is a deliberately restricted vocabulary check,
@@ -123,7 +123,7 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 		t.Fatalf("exit = %d, want AuthRequired %d", code, exitcode.AuthRequired)
 	}
 	got := errOut()
-	if !strings.Contains(got, "your stored credential was refused; run `hadron auth login`") {
+	if !strings.Contains(got, "your stored credential was refused; run `amalit auth login`") {
 		t.Errorf("missing the stored-credential re-login hint: %q", got)
 	}
 	if strings.Contains(strings.ToLower(got), "cancel") {
@@ -138,14 +138,14 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 }
 
 // The hint names the STORED credential, so it must not appear when the
-// refused key came from HADRON_TOKEN: re-login would not replace it.
+// refused key came from AMALIT_TOKEN: re-login would not replace it.
 func TestEnvCredentialRefusalGetsNoStoredHint(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}))
 	defer srv.Close()
 
-	f, _ := testFactory(t) // HADRON_TOKEN is set
+	f, _ := testFactory(t) // AMALIT_TOKEN is set
 	errOut := captureErrOut(f)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"memory", "ls", "--server", srv.URL})

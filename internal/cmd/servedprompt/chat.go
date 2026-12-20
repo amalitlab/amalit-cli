@@ -7,12 +7,12 @@ import (
 	"math"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/lintwarn"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/lintwarn"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -51,9 +51,9 @@ one database snapshot. Requires a server released on or after
 2026-10-30; an older server refuses the query as schema skew.
 ` + historyLintHelp,
 		Example: `  # Replace the id with the chatbot chat's id from the application.
-  hadron chat served-prompts 01234567-89ab-4cde-8f01-23456789abcd --json
-  hadron chat served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 0
-  hadron chat served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 20 --offset 20`,
+  amalit chat served-prompts 01234567-89ab-4cde-8f01-23456789abcd --json
+  amalit chat served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 0
+  amalit chat served-prompts 01234567-89ab-4cde-8f01-23456789abcd --limit 20 --offset 20`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])

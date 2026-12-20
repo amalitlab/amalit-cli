@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/modelreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
 )
 
 // Host is everything the poller does to the machine: git worktrees and agent
@@ -90,8 +90,11 @@ type WorktreeState struct {
 // the poller's own host agent. An Orca launch sets its own.
 // LaunchedWorkerEnvVar and LaunchedServerEnvVar likewise name the poller's own
 // agent, never a child (#3785); a relaunch sets the child's.
-var scrubbedEnv = []string{HostKeyEnv, "HADRON_TOKEN", "HADRON_LAUNCH_GRANT", StartSettingsAppliedEnvVar, delivery.AgentPIDEnv, modelreport.RecordTranscriptEnv,
-	LaunchedWorkerEnvVar, LaunchedServerEnvVar, LaunchFamilyEnvVar}
+// The HADRON_ names are the same credentials as this CLI named them before
+// v2.0.0 (#4130): an environment that still carries one never passes it on.
+var scrubbedEnv = []string{HostKeyEnv, "AMALIT_TOKEN", "AMALIT_LAUNCH_GRANT", StartSettingsAppliedEnvVar, delivery.AgentPIDEnv, modelreport.RecordTranscriptEnv,
+	LaunchedWorkerEnvVar, LaunchedServerEnvVar, LaunchFamilyEnvVar, "HADRON_HOST_KEY", "HADRON_TOKEN", "HADRON_LAUNCH_GRANT",
+	"HADRON_START_SETTINGS_APPLIED", "HADRON_AGENT_PID", "HADRON_RECORD_TRANSCRIPT", "HADRON_LAUNCHED_WORKER", "HADRON_LAUNCHED_SERVER", "HADRON_LAUNCH_FAMILY"}
 
 // agentEnv builds a launched agent's environment from the poller's: every
 // variable but the scrubbed ones and any whose value carries the host key,

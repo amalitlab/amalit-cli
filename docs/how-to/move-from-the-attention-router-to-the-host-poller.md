@@ -3,7 +3,7 @@
 The interim Orca attention router (`hadron-server` `scripts/orca-attention-router`,
 configured by `~/.config/hadron-orca-attention-router/config.json`) and the
 `ticker-wake` loop deliver chat into a host's Orca terminals today. The host
-poller, `hadron team host run --config <host.yaml>`, takes that over once chat
+poller, `amalit team host run --config <host.yaml>`, takes that over once chat
 delivery ships (hadron-cli#907, with #906's parity rows). This page maps one
 configuration onto the other.
 
@@ -60,7 +60,7 @@ Changing a live host remains the host operator's separately authorized step.
 | `app` | `app` | Same App: an `hrn:app:` URN or an id. |
 | `channel` | none | The server picks the channels a batch carries. |
 | `hadronCli` | none | The poller is the CLI. |
-| none | `key_file` | **New.** The App key with `host:operate`, plus `attention:deliver` for delivery, at mode 0600 or tighter. Point at the file; never paste the key into the config, a ticket or chat. Mint it with `hadron app key create` (see [Mint the host key](#mint-the-host-key)). The router authenticated through `hadronCli`'s own login, so there is nothing to carry over. On a machine that ran `hadron team host join`, it may be left out: the stored key is used, by a process running as the user who joined, with the same config directory. A scheduled sweep carries `PATH` only, so keep `key_file` if that user joined under `XDG_CONFIG_HOME`. |
+| none | `key_file` | **New.** The App key with `host:operate`, plus `attention:deliver` for delivery, at mode 0600 or tighter. Point at the file; never paste the key into the config, a ticket or chat. Mint it with `amalit app key create` (see [Mint the host key](#mint-the-host-key)). The router authenticated through `hadronCli`'s own login, so there is nothing to carry over. On a machine that ran `amalit team host join`, it may be left out: the stored key is used, by a process running as the user who joined, with the same config directory. A scheduled sweep carries `PATH` only, so keep `key_file` if that user joined under `XDG_CONFIG_HOME`. |
 | `orcaCli` | `delivery.orca_bin` | Absolute path. |
 | `stateDir` | `state_file` (its directory) | Records, locks and the delivery status snapshot live beside the state file, under `delivery/`. Don't reuse the router's `stateDir`: the two must stay separate. |
 | `busyWaitMs` | none | Not ported. The server times deliveries (`deliverAfter`, `busyDeadline`), and C1 proves liveness from the screen. |
@@ -81,15 +81,15 @@ session and a bound worker's session. The raw key is shown once and never
 recoverable, so it is written to a new 0600 file and never printed:
 
 ```sh
-hadron app key create <app> --out /etc/hadron/host.key --label "orca1 host poller"
-hadron app key scope grant <key-id> host:operate --host-id <host>
-hadron app key scope grant <key-id> attention:deliver
+amalit app key create <app> --out /etc/hadron/host.key --label "orca1 host poller"
+amalit app key scope grant <key-id> host:operate --host-id <host>
+amalit app key scope grant <key-id> attention:deliver
 ```
 
 Then point `key_file` at that file. A new key holds no scope until granted, so
 the two `scope grant` lines are required. `--out` must not exist (add `--force`
 to replace it); if the answer to the mint is lost, nothing is retried: run
-`hadron app key list <app>` and revoke any unexpected key with that label.
+`amalit app key list <app>` and revoke any unexpected key with that label.
 
 `attention:deliver` does **not** limit the key to its own host's workers: today
 it reads every worker of its App (cor:agt:080:22 is not built;
@@ -108,8 +108,8 @@ hadron-server#2017). Don't rely on per-host scoping of delivery.
 ## Check it
 
 ```sh
-hadron team host status --config host.yaml          # config, registration, delivery block
-hadron team host status --config host.yaml --json
+amalit team host status --config host.yaml          # config, registration, delivery block
+amalit team host status --config host.yaml --json
 ```
 
 The delivery block is a **local snapshot** of what this host's poller last saw.
@@ -174,6 +174,29 @@ The run log's `delivery-failed` line names the code: `reading wakes
 failed: bad-deliver-after` (or `bad-busy-deadline`). Report it to the
 server owner.
 
+A wake read that fails again and again is reported once the run reaches 10
+in a row (about five minutes at the default 30-second poll): the run log gets
+one `wake-read-failing` line for that failing episode, however long it lasts,
+and `team host status` prints `WARNING: N wake reads in a row have failed since
+<time>` (JSON `wakeFailures`, `wakeFailingSince`, `wakeReadWarning`). A read
+that answers ends the run and clears the warning, and a later run is reported
+again. A read the server answered with `WAKE_BUDGET_EXHAUSTED`, one
+refused by scope, and one cut off because the poller was shutting down are
+not failed reads and are not counted. A scope refusal in the middle of a run
+neither counts nor ends it. Due wakes wait while it lasts, so look at the
+server's health, not the host's.
+
+The run is kept in the poller's memory, not in a file. A poller restart in the
+middle of an episode starts the count again from zero, and the warning leaves
+`team host status` as soon as the new poller writes its first step. If the
+outage is still going, the 10 failures that follow are said once more as a new
+episode, so you may see a second `wake-read-failing` line for what is really
+one outage. While no poller is running (stopped or crashed), the status file
+keeps the last warning it wrote, with its original time, so that warning is only
+as current as the poller's last step: read it with `lastStepAt` and `stale`
+(both in `team host status --json`), and treat a stale one as "the poller has
+stopped", not "the reads are still failing".
+
 A refused or unconfirmed send leaves no record that holds the worker's later
 wakes or chat. Each pass judges the terminal afresh. So a run that keeps
 growing points at the terminal (a composer that won't clear or submit), not
@@ -182,9 +205,9 @@ at a stuck record. That is the opposite of hadron-server#2746, where
 
 ## Cut over and roll back (hadron-cli#1178)
 
-**Precondition: the installed `hadron` includes hadron-cli#1178.** Earlier
+**Precondition: the installed `amalit` includes hadron-cli#1178.** Earlier
 releases deliver chat batches only and never read `dueWakes`. Check that
-`hadron team host run --help` says it reads due tick and task wakes. If it
+`amalit team host run --help` says it reads due tick and task wakes. If it
 doesn't, `ticker-wake` must stay on.
 
 The cutover is cold: no soak (Holger, 2026-10-29,
@@ -198,8 +221,8 @@ under `workers` in that host's config. That list is also the host's
 registration for operations, so narrowing it for a smoke check narrows
 operations too.
 
-1. **Before.** Run `hadron --version` and record it. Then run
-   `hadron team host status --config host.yaml` and check that the config
+1. **Before.** Run `amalit --version` and record it. Then run
+   `amalit team host status --config host.yaml` and check that the config
    loads, the registration shows, and the key has `host:operate` and
    `attention:deliver`. Without `attention:deliver` the first step reads
    `off-by-scope`.
@@ -207,7 +230,7 @@ operations too.
    for this host's workers, following the host runbook. Never run both: two
    deliverers can type the same line twice.
 3. **Switch on.** Set `delivery.enabled: true` and `delivery.orca_bin`, then
-   restart `hadron team host run --config host.yaml`.
+   restart `amalit team host run --config host.yaml`.
 4. **Verify within a few polls.**
    - `team host status` shows `delivery: enabled`, not `STALE`, and
      `wakes: read`.
@@ -231,7 +254,7 @@ again, it reconciles from them and never retypes a line it confirmed.
 
 ## Plain-directory workers
 
-A worker with no checkout (a plain directory, `hadron team session start` there) is never reported by Orca as a terminal's `worktreePath`, so the poller cannot find its terminal by path. Instead:
+A worker with no checkout (a plain directory, `amalit team session start` there) is never reported by Orca as a terminal's `worktreePath`, so the poller cannot find its terminal by path. Instead:
 
 - List the directory under the worker's `worktrees` in `host.yaml` (relative to `worktrees_root`). Only a registered directory is a recipient. The directory must be on disk: the poller leaves a missing one out of the registration and logs `worktree-absent`, or `worktree-unchecked` for one it could not check.
 - The worker's terminal records its own handle at every launch in `<dir>/.hadron-team/terminal.json` (`{"handle": ...}`, written by the worker's launcher). Nobody keeps it by hand. The poller only reads it.

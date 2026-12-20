@@ -63,8 +63,8 @@ func TestWorkerStartLaunchesThroughOrcaFromTheProfile2058(t *testing.T) {
 	if s.Dir != p.startCfg.WorktreePath("repo/iris") || s.Title != "iris" {
 		t.Fatalf("dir %q title %q", s.Dir, s.Title)
 	}
-	want := []string{"HADRON_LAUNCH_GRANT=hlg_grant", "TMPDIR=" + disk, "CLAUDE_CODE_TMPDIR=" + disk,
-		"NODE_COMPILE_CACHE=" + filepath.Join(disk, "node-compile-cache"), "CODEX_HOME=/acct/home", "HADRON_LAUNCH_FAMILY=codex", "HADRON_RECORD_TRANSCRIPT=codex"}
+	want := []string{"AMALIT_LAUNCH_GRANT=hlg_grant", "TMPDIR=" + disk, "CLAUDE_CODE_TMPDIR=" + disk,
+		"NODE_COMPILE_CACHE=" + filepath.Join(disk, "node-compile-cache"), "CODEX_HOME=/acct/home", "AMALIT_LAUNCH_FAMILY=codex", "AMALIT_RECORD_TRANSCRIPT=codex"}
 	if !reflect.DeepEqual(s.Env, want) {
 		t.Fatalf("env = %q", s.Env)
 	}
@@ -74,7 +74,7 @@ func TestWorkerStartLaunchesThroughOrcaFromTheProfile2058(t *testing.T) {
 			t.Fatalf("the host key reached the launch env: %q", kv)
 		}
 	}
-	if !strings.Contains(s.Prompt, "hadron team task start t1") || !strings.Contains(s.Prompt, "--tool codex") || strings.Contains(s.Prompt, "--resume") {
+	if !strings.Contains(s.Prompt, "amalit team task start t1") || !strings.Contains(s.Prompt, "--tool codex") || strings.Contains(s.Prompt, "--resume") {
 		t.Fatalf("prompt = %q", s.Prompt)
 	}
 	if _, ok := p.agentWorktree("id-iris"); !ok {
@@ -110,7 +110,7 @@ func TestWorkerStartThroughOrcaNeverFallsBack2058(t *testing.T) {
 // The first prompt is a template: a task id that is not a plain token is not
 // interpolated; a start with no task points at the briefing's routine.
 func TestFirstPrompt2058(t *testing.T) {
-	if p := FirstPrompt("iris", "claude", "AT0.75", true); !strings.Contains(p, "hadron team task start AT0.75") || !strings.Contains(p, "--tool claude-code") {
+	if p := FirstPrompt("iris", "claude", "AT0.75", true); !strings.Contains(p, "amalit team task start AT0.75") || !strings.Contains(p, "--tool claude-code") {
 		t.Fatalf("%q", p)
 	}
 	for _, bad := range []string{"", "x; rm -rf /", "a\nb", "$(id)"} {
@@ -119,7 +119,7 @@ func TestFirstPrompt2058(t *testing.T) {
 			t.Fatalf("task id %q was interpolated: %q", bad, p)
 		}
 		// With no usable task it is a relaunch: the recovery routine (C7), never a resume.
-		if !strings.Contains(p, "hadron team session recover") {
+		if !strings.Contains(p, "amalit team session recover") {
 			t.Fatalf("no-task prompt is not the recovery prompt: %q", p)
 		}
 	}
@@ -176,7 +176,7 @@ func TestOrcaLaunchSpecForARelaunch2058(t *testing.T) {
 			t.Fatalf("a relaunch carries a grant: %q", kv)
 		}
 	}
-	if strings.Contains(spec.Prompt, "session start") || !strings.Contains(spec.Prompt, "hadron team session recover") || !strings.Contains(spec.Prompt, "still open") {
+	if strings.Contains(spec.Prompt, "session start") || !strings.Contains(spec.Prompt, "amalit team session recover") || !strings.Contains(spec.Prompt, "still open") {
 		t.Fatalf("relaunch prompt %q", spec.Prompt)
 	}
 	// A grant-bearing start with no task binds first, then recovers (G2).

@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	urn "github.com/amalitlab/urn-lib-go"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 )
 
@@ -216,9 +216,9 @@ the reasons to read-team-channel, relevance to all, the anchor (the moment
 counting starts) to now, and enabled to true. The server decides who may
 create, edit or delete a ticker and who may read it.
 
-  hadron ticker create --name check-in --cadence-seconds 1800
-  hadron ticker list
-  hadron ticker subscribe <ticker-id> --worker <worker-urn>`}
+  amalit ticker create --name check-in --cadence-seconds 1800
+  amalit ticker list
+  amalit ticker subscribe <ticker-id> --worker <worker-urn>`}
 	c.AddCommand(newWrite(f, false), newWrite(f, true), newRead(f, false), newRead(f, true), newDelete(f), newSubscribe(f, false), newSubscribe(f, true), newApplyTemplates(f))
 	return c
 }
@@ -230,13 +230,13 @@ func qualifiedRef(value, kind string) (string, error) {
 	}
 	// Ticker and worker are v2-only types: the shared v1 compatibility
 	// parser deliberately rejects them. Keep this fix local to these commands.
-	parsed, err := urn.ParseUrnV2(v)
+	parsed, err := urnlib.ParseUrnV2(v)
 	if err == nil && parsed.Type == kind && parsed.Fragment == "" {
-		return urn.ComposeUrnV2(kind, parsed.Root, parsed.Segments...)
+		return urnlib.ComposeUrnV2(kind, parsed.Root, parsed.Segments...)
 	}
-	listing := "hadron ticker list"
+	listing := "amalit ticker list"
 	if kind == "worker" {
-		listing = "hadron team worker list"
+		listing = "amalit team worker list"
 	}
 	return "", exitcode.Newf(exitcode.Usage, "pass a %s id or fully-qualified hrn:%s: URN (names are not addresses); %s shows the refs", kind, kind, listing)
 }
@@ -280,13 +280,13 @@ func newRead(f *cmdutil.Factory, list bool) *cobra.Command {
 	}
 	readLong := `Read one ticker and its live subscribers: its name, URN, cadence, whether it is
 enabled, relevance, reasons, owner, quiet hours, next and last tick, and the
-workers subscribed. Get the ticker id from "hadron ticker list". The channels
+workers subscribed. Get the ticker id from "amalit ticker list". The channels
 shown are the ones you can read, not necessarily every channel it is set to
 watch.`
 	if list {
 		readLong = `List the tickers of the current App that you can read, one block each: name,
 URN, cadence, enabled or not, relevance, reasons, owner, next and last tick, and
-its subscribers. Use the URN or id with "hadron ticker get", "update",
+its subscribers. Use the URN or id with "amalit ticker get", "update",
 "delete", "subscribe" and "unsubscribe". The App is the global --app, else your
 App context, else the worktree's binding; the first line says which. The list is
 read to the end, and fails rather than print a partial one. The channels shown
@@ -399,11 +399,11 @@ context). Name and cadence are required. Left out, reasons are
 read-team-channel, relevance is all, the anchor is the moment of creation and
 the ticker is enabled. You become its owner; the owner and the slug (permanent,
 made from the name) cannot be supplied. It prints the new ticker; subscribe
-workers to it with "hadron ticker subscribe".`
+workers to it with "amalit ticker subscribe".`
 	if update {
 		long = `Update a ticker in one step: either every change you pass is applied or none
 is. Fields you leave out keep their current values, including enabled or
-disabled. Pass at least one field flag. Get the id from "hadron ticker list".
+disabled. Pass at least one field flag. Get the id from "amalit ticker list".
 Adding every-tick can be refused until the workers subscribed to it agree (it
 wakes them on every tick); the refusal rejects the whole edit. The server
 decides who may edit. The owner and the slug cannot be changed.`
@@ -412,7 +412,7 @@ decides who may edit. The owner and the slug cannot be changed.`
 
 --cadence-seconds is the time between ticks: at least the App's cadence floor
 (the fastest any ticker in the App may tick; 120 seconds unless the App changed
-it; "hadron team ticker settings get" shows it) and at most 86400 (one day);
+it; "amalit team ticker settings get" shows it) and at most 86400 (one day);
 the server refuses a value outside that.
 --anchor-at is the moment tick counting starts (RFC3339).
 
@@ -435,23 +435,23 @@ gives no one access to read it.
 --quiet-hours is a JSON object of weekly windows with no wakes, for example
 {"timezone":"UTC","windows":[{"days":[1],"from":"09:00","to":"10:00"}]}.
 
-If you do not know whether a write succeeded, read the ticker with "hadron
+If you do not know whether a write succeeded, read the ticker with "amalit
 ticker get" before trying again; this command never retries.`
 	c := &cobra.Command{Use: use, Short: short, Args: cobra.NoArgs, Long: long}
 	if update {
 		c.Args = cobra.ExactArgs(1)
 		c.Long += "\n\nUpdate keeps the alarm reasons when --alarm-reasons is left out; --clear-alarm-reasons removes them all, and an empty --alarm-reasons value is refused."
 		c.Example = `  # ask for a check every 15 minutes, keeping everything else
-  hadron ticker update hrn:ticker:acme.com:ops:check-in --cadence-seconds 900`
+  amalit ticker update hrn:ticker:acme.com:ops:check-in --cadence-seconds 900`
 	} else {
 		c.Example = `  # wake subscribed workers every 30 minutes when they have unread messages
-  hadron ticker create --name check-in --cadence-seconds 1800
+  amalit ticker create --name check-in --cadence-seconds 1800
 
   # wake them every hour whether or not anything is unread
-  hadron ticker create --name hourly --cadence-seconds 3600 --reasons every-tick
+  amalit ticker create --name hourly --cadence-seconds 3600 --reasons every-tick
 
   # also wake them when a worker has made no progress on a task
-  hadron ticker create --name stalls --cadence-seconds 600 --alarm-reasons alarm:stall.no-progress`
+  amalit ticker create --name stalls --cadence-seconds 600 --alarm-reasons alarm:stall.no-progress`
 	}
 	flags := c.Flags()
 	nameUsage, cadenceUsage := "Ticker name (required)", "Cadence in whole seconds (required; server validates limits)"
@@ -667,8 +667,8 @@ func newSubscribe(f *cmdutil.Factory, unsubscribe bool) *cobra.Command {
 		verb = "unsubscribe"
 	}
 	c := &cobra.Command{Use: verb + " <ticker-id-or-URN> --worker <id-or-URN>", Short: strings.ToUpper(verb[:1]) + verb[1:] + " a worker to a ticker", Args: cobra.ExactArgs(1), Long: `Subscribe a worker to a ticker: from now on, a tick of that ticker wakes the
-worker whenever one of the ticker's reasons holds (see "hadron ticker create").
-Get the ticker id from "hadron ticker list". The worker is named by id or by its
+worker whenever one of the ticker's reasons holds (see "amalit ticker create").
+Get the ticker id from "amalit ticker list". The worker is named by id or by its
 URN (hrn:worker:<root>:<app>:<name>). Who may do this: the worker's holder (the
 person whose terminal runs it), or someone who manages the App; the server
 refuses anyone else. A worker may also subscribe itself to any ticker of its own
@@ -676,19 +676,19 @@ App, at any cadence. Needs server 2026-12-03 or later: an older one
 lacks the answer's opt-out field, and the command refuses with an error that
 says the server is too old and names that minimum (exit 2). A worker that ended its own subscription to a
 role Agent's list ticker opted out of it; subscribing again clears that opt-out
-(see "hadron ticker unsubscribe"). A worker that is short-lived (started per task
+(see "amalit ticker unsubscribe"). A worker that is short-lived (started per task
 and ended when it finishes, rather than kept running) is woken by its tasks,
 not by tickers, so subscribing one is refused with TICKER_ON_SHORT_LIVED
 (exit 5).
 
 If the server tells the worker about the change and that notice fails, the
 subscription still stands; this command never retries.`,
-		Example: `  hadron ticker subscribe hrn:ticker:acme.com:ops:check-in --worker hrn:worker:acme.com:ops:iris`}
+		Example: `  amalit ticker subscribe hrn:ticker:acme.com:ops:check-in --worker hrn:worker:acme.com:ops:iris`}
 	if unsubscribe {
 		c.Short = "Unsubscribe a worker from a ticker"
 		c.Long = `Unsubscribe a worker from a ticker: its ticks stop waking the worker, unless its
 role Agent's list still names the ticker (see below). Get the ticker id from
-"hadron ticker list" and name the worker by id or URN
+"amalit ticker list" and name the worker by id or URN
 (hrn:worker:<root>:<app>:<name>). The worker's holder or someone who manages the
 App may do this; a worker may always unsubscribe itself, at any cadence.
 
@@ -703,7 +703,7 @@ worker, including a short-lived one. Needs server 2026-12-03 or later: an
 older one gets the same refusal naming that minimum (exit 2). If the server
 tells the worker about the change and
 that notice fails, the change still stands; this command never retries.`
-		c.Example = `  hadron ticker unsubscribe hrn:ticker:acme.com:ops:check-in --worker hrn:worker:acme.com:ops:iris`
+		c.Example = `  amalit ticker unsubscribe hrn:ticker:acme.com:ops:check-in --worker hrn:worker:acme.com:ops:iris`
 	}
 	c.Flags().StringVar(&worker, "worker", "", "Worker ID or fully-qualified worker URN (required)")
 	_ = c.MarkFlagRequired("worker")
@@ -899,7 +899,7 @@ func listAllTickers(ctx context.Context, client graphql.Client, app string) ([]g
 // readExample is the one worked example `ticker get` and `ticker list` carry.
 func readExample(list bool) string {
 	if list {
-		return "  hadron ticker list\n  hadron ticker list --json"
+		return "  amalit ticker list\n  amalit ticker list --json"
 	}
-	return "  hadron ticker get hrn:ticker:acme.com:ops:check-in"
+	return "  amalit ticker get hrn:ticker:acme.com:ops:check-in"
 }

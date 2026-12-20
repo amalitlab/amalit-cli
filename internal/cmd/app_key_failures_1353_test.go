@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/secretfile"
+	"github.com/amalitlab/amalit-cli/v2/internal/secretfile"
 )
 
 func TestAppKey1353RevokeLostAnswer(t *testing.T) {
@@ -54,7 +54,7 @@ func TestAppKey1353RevokeLostAnswer(t *testing.T) {
 				t.Fatalf("exit %d: %v", code, err)
 			}
 			msg := out.String() + f.IOStreams.ErrOut.(*strings.Builder).String()
-			for _, want := range []string{"may already be revoked", "hadron app key list <app-ref>", "not retried"} {
+			for _, want := range []string{"may already be revoked", "amalit app key list <app-ref>", "not retried"} {
 				if !strings.Contains(msg, want) {
 					t.Errorf("missing %q: %s", want, msg)
 				}
@@ -76,7 +76,7 @@ func TestAppKey1353RevokeLostAnswer(t *testing.T) {
 				if err := json.Unmarshal(env.Error["message"], &message); err != nil {
 					t.Fatal(err)
 				}
-				if !strings.Contains(message, "may already be revoked") || !strings.Contains(message, "hadron app key list <app-ref>") || !strings.Contains(message, "not retried") || f.IOStreams.ErrOut.(*strings.Builder).Len() != 0 {
+				if !strings.Contains(message, "may already be revoked") || !strings.Contains(message, "amalit app key list <app-ref>") || !strings.Contains(message, "not retried") || f.IOStreams.ErrOut.(*strings.Builder).Len() != 0 {
 					t.Fatalf("guidance must be in JSON message only: %s", msg)
 				}
 			}
@@ -190,7 +190,7 @@ func TestAppKey1353RotateCommitFailure(t *testing.T) {
 				t.Fatalf("want error after rotation: %v", r.err)
 			}
 			msg := r.all()
-			for _, want := range []string{"hadron app key list <app-ref>", "rotate again", "revoked"} {
+			for _, want := range []string{"amalit app key list <app-ref>", "rotate again", "revoked"} {
 				if !strings.Contains(msg, want) {
 					t.Errorf("missing %q: %s", want, msg)
 				}

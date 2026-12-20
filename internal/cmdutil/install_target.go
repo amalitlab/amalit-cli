@@ -5,11 +5,11 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // InstallRef accepts only the provider's id-or-fully-qualified-URN forms.
@@ -19,7 +19,7 @@ func InstallRef(ref, kind string) (string, error) {
 	if IsEntityID(ref) {
 		return ref, nil
 	}
-	normalized := urn.NormalizeScheme(ref)
+	normalized := urnlib.NormalizeScheme(ref)
 	prefix := "hrn:" + kind + ":"
 	if !strings.HasPrefix(normalized, prefix) {
 		return "", exitcode.Newf(exitcode.Usage, "%s must be an id or fully-qualified hrn:%s: URN", kind, kind)

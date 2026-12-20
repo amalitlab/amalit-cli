@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,14 +16,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -408,14 +408,14 @@ func newHostGraph(t *testing.T, answers map[string]string) (*httptest.Server, *h
 }
 
 // P4: through the real factory the host key is the only credential sent: no
-// session header, never HADRON_TOKEN or a stored token.
+// session header, never AMALIT_TOKEN or a stored token.
 func TestStatusConfigAuthenticatesWithTheHostKeyOnly(t *testing.T) {
 	srv, g := newHostGraph(t, map[string]string{
 		"Workers": `{"data":{"workers":{"total":1,"items":[{"id":"w_i","name":"Iris","retiredAt":null}]}}}`,
 	})
-	t.Setenv("HADRON_TOKEN", "ambient-token-NOT-THE-KEY")
+	t.Setenv("AMALIT_TOKEN", "ambient-token-NOT-THE-KEY")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_APP", "")
+	t.Setenv("AMALIT_APP", "")
 	io, _, _ := output.Test()
 	out, errs := &strings.Builder{}, &strings.Builder{}
 	io.Out, io.ErrOut = output.Tracked(out), errs
@@ -501,12 +501,12 @@ func TestStatusConfigRealExecHonorsOrcaBinAndKeepsKeyOut(t *testing.T) {
 	t.Setenv("PATH", t.TempDir()) // no orca anywhere on PATH
 	// The launching environment already carries credentials, one of them the
 	// host key itself: none may reach the Orca child.
-	t.Setenv("HADRON_TOKEN", "ambient-token-VALUE-7731")
-	t.Setenv("HADRON_HOST_KEY", sentinelKey)
+	t.Setenv("AMALIT_TOKEN", "ambient-token-VALUE-7731")
+	t.Setenv("AMALIT_HOST_KEY", sentinelKey)
 	t.Setenv("DUPLICATE_OF_THE_KEY", "prefix-"+sentinelKey)
 	t.Setenv("HARMLESS_VARIABLE", "kept-9921")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_APP", "")
+	t.Setenv("AMALIT_APP", "")
 	io, _, _ := output.Test()
 	out, errs := &strings.Builder{}, &strings.Builder{}
 	io.Out, io.ErrOut = output.Tracked(out), errs
@@ -528,7 +528,7 @@ func TestStatusConfigRealExecHonorsOrcaBinAndKeepsKeyOut(t *testing.T) {
 			t.Fatalf("key in %s:\n%s", name, s)
 		}
 	}
-	for _, banned := range []string{"HADRON_TOKEN", "ambient-token-VALUE-7731", "HADRON_HOST_KEY", "DUPLICATE_OF_THE_KEY"} {
+	for _, banned := range []string{"AMALIT_TOKEN", "ambient-token-VALUE-7731", "AMALIT_HOST_KEY", "DUPLICATE_OF_THE_KEY"} {
 		if strings.Contains(string(child), banned) {
 			t.Fatalf("%s reached the child:\n%s", banned, child)
 		}
@@ -627,7 +627,7 @@ func TestStatusConfigOrcaChildGetsNoStoredKey3781(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	t.Setenv("OTHER_HOSTS_KEY_COPY", "prefix-hk_OTHER_HOST_3781")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_APP", "")
+	t.Setenv("AMALIT_APP", "")
 	const app = "0123456789abcdef0123456789abcdef"
 	store, err := hostcred.Lock()
 	if err != nil {

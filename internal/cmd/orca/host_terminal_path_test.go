@@ -2,7 +2,7 @@ package orca
 
 import (
 	"context"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"path/filepath"
 	"strings"
 	"testing"

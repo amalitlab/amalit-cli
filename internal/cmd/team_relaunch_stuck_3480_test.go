@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func relaunchStuckEvent3480(t *testing.T, payload any, ack bool) string {

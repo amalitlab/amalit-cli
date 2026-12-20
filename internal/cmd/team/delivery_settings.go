@@ -7,12 +7,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Explicit DTO: schema regeneration must not change this JSON contract.
@@ -53,9 +53,9 @@ A worker expected to check the team channel has a check period (default 600
 seconds). After failed checks to overdue (default 2, minimum 1) missed periods,
 plus 5 minutes of slack, the server marks it OVERDUE; the server derives that
 status, these commands do not calculate it. A ticker is the schedule that wakes
-workers to check the chat ("hadron ticker --help"). When you change the check
+workers to check the chat ("amalit ticker --help"). When you change the check
 period, also set the team ticker's cadence to the same value, for example
-"hadron ticker update <ticker-id> --cadence-seconds <seconds>": this command does
+"amalit ticker update <ticker-id> --cadence-seconds <seconds>": this command does
 not edit tickers.
 
 A host alarm is the alert raised for a host that held a worker's due wake with
@@ -105,11 +105,11 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 	}
 	c := &cobra.Command{Use: use, Short: short, Long: help, Args: cobra.NoArgs}
 	if set {
-		c.Example = `  hadron team delivery-settings set --check-period-seconds 900
-  hadron ticker update <ticker-id> --cadence-seconds 900
-  hadron team delivery-settings set --dark-alarm-window-seconds 3600
-  hadron team delivery-settings set --host-alarm-window-seconds 900
-  hadron team delivery-settings set --wake-ceiling-alarm-seconds 7200`
+		c.Example = `  amalit team delivery-settings set --check-period-seconds 900
+  amalit ticker update <ticker-id> --cadence-seconds 900
+  amalit team delivery-settings set --dark-alarm-window-seconds 3600
+  amalit team delivery-settings set --host-alarm-window-seconds 900
+  amalit team delivery-settings set --wake-ceiling-alarm-seconds 7200`
 	}
 	var batch, busy, stuck, checkPeriod, failedChecks, darkWindow, hostWindow, wakeCeiling string
 	if set {

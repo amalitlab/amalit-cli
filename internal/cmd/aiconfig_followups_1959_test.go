@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1959: the follow-ups from the cli#1954 BLIND review. Both documents

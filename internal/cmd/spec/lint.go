@@ -10,11 +10,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type lintReadFindingDTO struct {
@@ -87,7 +87,7 @@ Names may be human-readable; they need not start with the citation.
 
 Governance requires a "spec" or "spec.*" role. A "spec" tag alone gets only
 warning "not-governed", with no spec-shape checks; JSON adds governed: false.
-Use hadron node update <node-urn> --role spec to enter governance. A node
+Use amalit node update <node-urn> --role spec to enter governance. A node
 that already has another governed role (review) is refused by that command
 (one governed kind at a time): the warning says so instead, and changing the
 existing role needs deliberate review. Lint never clears it.
@@ -160,11 +160,11 @@ fail a run unless --strict. The rest of the report is computed here, so one
 report mixes both. A server without Node.specLint cannot run these two; lint
 then says so in an info finding (spec-lint-unavailable) instead of reporting a
 clean result, and everything else still runs.`, abstractSoftMax, abstractHardMax, abstractTightHeadroom),
-		Example: `  hadron spec lint msg:010:02 -m hrn:mem:micromentor.org:platform-specs
-  hadron spec lint --prefix msg:010 -m hrn:mem:micromentor.org:platform-specs
-  hadron spec lint --module msg -m hrn:mem:micromentor.org:platform-specs
-  hadron spec lint --product cli -m hrn:mem:hadronmemory.com:platform-specs
-  hadron spec lint --all -m hrn:mem:micromentor.org:platform-specs --strict`,
+		Example: `  amalit spec lint msg:010:02 -m hrn:mem:micromentor.org:platform-specs
+  amalit spec lint --prefix msg:010 -m hrn:mem:micromentor.org:platform-specs
+  amalit spec lint --module msg -m hrn:mem:micromentor.org:platform-specs
+  amalit spec lint --product cli -m hrn:mem:hadronmemory.com:platform-specs
+  amalit spec lint --all -m hrn:mem:micromentor.org:platform-specs --strict`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Addresses are validated (and a prefix trimmed) before any
@@ -420,7 +420,7 @@ clean result, and everything else still runs.`, abstractSoftMax, abstractHardMax
 		},
 	}
 	cmd.Flags().BoolVar(&frame, "frame", false, "also check the platform authoring frame, reading type templates from specs-engineer-system (automatic for hadronmemory.com:specs)")
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&prefixFlag, "prefix", "", "lint every spec under this citation prefix (that node + its descendants, e.g. a feature: msg:010)")
 	cmd.Flags().StringVar(&product, "product", "", "lint every spec under this product")
 	cmd.Flags().StringVar(&module, "module", "", "lint every spec under this module (optionally within --product)")
@@ -575,7 +575,7 @@ func lintNode(n specNode, memURN string) []lintFindingDTO {
 	// The signal was already on the wire and thrown away: both GetNode and
 	// NodeBatch select abstractOriginHash, so every lint run already paid for
 	// it. (#306 has since put it in `node get --json` too, so a reader can
-	// check one node without dropping to `hadron api`.)
+	// check one node without dropping to `amalit api`.)
 	//
 	// WARNING, not error, and the ratio is the argument: 176 of 264 spec nodes
 	// were stale when this was measured. Stale means the body MOVED since the

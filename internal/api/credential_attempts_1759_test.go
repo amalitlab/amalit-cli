@@ -101,7 +101,7 @@ func TestCredentialLedger1759RecordsAttemptNotTransmission(t *testing.T) {
 	})
 }
 
-// Row 4, `hadron api`: RawGraphQL records the same attempt at the same point.
+// Row 4, `amalit api`: RawGraphQL records the same attempt at the same point.
 func TestCredentialLedger1759RawRecordsAttemptNotTransmission(t *testing.T) {
 	t.Run("rejecting-transport", func(t *testing.T) {
 		reject := roundTripFunc(func(r *http.Request) (*http.Response, error) {

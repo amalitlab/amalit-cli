@@ -6,7 +6,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 	"golang.org/x/sys/unix"
 )
 

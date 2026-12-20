@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type whoamiResult struct {
@@ -47,10 +47,10 @@ email, handle and platform roles (--json adds the user id, principal type and,
 during impersonation, the session).
 
 It asks the server, so it fails with exit 3 when you are not signed in or the
-credential is rejected; run hadron auth login. Use hadron auth status to ask
+credential is rejected; run amalit auth login. Use amalit auth status to ask
 whether this request's credential authenticates without returning a profile.`,
-		Example: `  hadron auth whoami
-  hadron auth whoami --json`,
+		Example: `  amalit auth whoami
+  amalit auth whoami --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -62,7 +62,7 @@ whether this request's credential authenticates without returning a profile.`,
 				return api.MapError(err)
 			}
 			if resp.AuthContext == nil {
-				return exitcode.Newf(exitcode.AuthRequired, "token was not accepted — run `hadron auth login`")
+				return exitcode.Newf(exitcode.AuthRequired, "token was not accepted — run `amalit auth login`")
 			}
 			ac := resp.AuthContext
 

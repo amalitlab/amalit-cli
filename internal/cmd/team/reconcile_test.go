@@ -14,8 +14,8 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/intake"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/intake"
 )
 
 // cli#1962: the reconcile pass across RUNS. T is the server's opaque cursor in

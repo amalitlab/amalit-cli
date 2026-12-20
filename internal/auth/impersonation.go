@@ -3,10 +3,12 @@ package auth
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
 // ImpersonationHostKey derives the store key an active impersonation token is
@@ -63,17 +65,25 @@ func decodeImpClaims(token string) (impJWTClaims, bool) {
 // ignored) so `Token()` can fall through to the real credential without the
 // caller re-checking. Treat the cleanup as opportunistic, not guaranteed —
 // correctness rests on the liveness check, not on the delete succeeding.
-func ResolveImpersonationToken(st store.Store, serverURL string) string {
+//
+// The one error it returns is a config-lock timeout: the read could not be made,
+// so whether an impersonation is in force is unknown, and carrying on with the
+// admin's own credential would drop the read-only session. Every other failure
+// reads as no token, as before.
+func ResolveImpersonationToken(st store.Store, serverURL string) (string, error) {
 	key := ImpersonationHostKey(serverURL)
 	token, err := st.Get(key)
+	if errors.Is(err, config.ErrLockTimeout) {
+		return "", err
+	}
 	if err != nil || token == "" {
-		return ""
+		return "", nil
 	}
 	if !ImpersonationTokenLive(token) {
 		// Best-effort cleanup across all backends; ignore errors — the caller
 		// just proceeds with the real credential.
 		_, _ = store.Purge(key)
-		return ""
+		return "", nil
 	}
-	return token
+	return token, nil
 }

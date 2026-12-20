@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/app"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/app"
 )
 
 func TestInstructionMinimumHelp1602(t *testing.T) {
@@ -52,7 +52,7 @@ func TestCredentialNilInstructionHook1602(t *testing.T) {
 			srv, calls := attnServer(t, map[string]string{tc.op + "Instructed": `{"data":` + tc.body + `}`})
 			f, _ := testFactory(t)
 			f.ServerFlag = srv.URL
-			t.Setenv("HADRON_TOKEN", "hdr_user_test")
+			t.Setenv("AMALIT_TOKEN", "hdr_user_test")
 			// Deliberately construct the App group with a bare factory, without root's hook.
 			c := app.NewCmdApp(f)
 			c.SetArgs(append(append([]string{}, tc.args[1:]...), "--instruction", "live-chat:client:7"))

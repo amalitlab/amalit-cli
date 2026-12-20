@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // #1811: the assignee-edit paragraph must name references (ruling 0233) and

@@ -86,7 +86,7 @@ func TestSessionListAmbientAppPrintsNoScopeLine(t *testing.T) {
 
 // The provenance form genuinely uses --app: green on main and after, no line.
 func TestSessionListProvenanceWithAppPrintsNoNotAppliedLine(t *testing.T) {
-	_, errOut := runSessionList1653(t, "--pr", "https://github.com/hadron-memory/urn-lib-js/pull/15", "--app", appScopeFlagRef)
+	_, errOut := runSessionList1653(t, "--pr", "https://github.com/amalitlab/urn-lib-js/pull/15", "--app", appScopeFlagRef)
 	if strings.Contains(errOut, "does not filter") {
 		t.Fatalf("--pr honours --app; it must not say it is not applied: %q", errOut)
 	}
@@ -96,7 +96,7 @@ func TestSessionListProvenanceWithAppPrintsNoNotAppliedLine(t *testing.T) {
 // --app to resolve the worker NAME) and --repo: it says the App is not a
 // filter, never that the flag is ignored outright.
 func TestSessionListExplicitAppWithAsAndRepoKeepsTheLineTrue(t *testing.T) {
-	_, errOut := runSessionList1653(t, "--app", appScopeFlagRef, "--repo", "hadron-memory/hadron-cli")
+	_, errOut := runSessionList1653(t, "--app", appScopeFlagRef, "--repo", "amalitlab/hadron-cli")
 	for _, want := range []string{"does not filter", "worker-name", "--repo", "without --as/--repo"} {
 		if !strings.Contains(errOut, want) {
 			t.Errorf("lacks %q: %q", want, errOut)

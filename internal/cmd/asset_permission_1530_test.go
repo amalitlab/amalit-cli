@@ -69,7 +69,7 @@ func TestAssetPermission1530Wire(t *testing.T) {
 							if tc.code == "INTERNAL_SERVER_ERROR" && !strings.Contains(errOut.String(), "req-1530") {
 								t.Fatalf("text refusal lost requestId: %q", errOut.String())
 							}
-							if out.Len() != 0 || !strings.HasPrefix(errOut.String(), "hadron: ") {
+							if out.Len() != 0 || !strings.HasPrefix(errOut.String(), "amalit: ") {
 								t.Fatalf("text refusal routing stdout=%q stderr=%q", out.String(), errOut.String())
 							}
 						}

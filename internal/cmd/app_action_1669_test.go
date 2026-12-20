@@ -4,13 +4,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	urn "github.com/amalitlab/urn-lib-go"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	urnlib "github.com/amalitlab/urn-lib-go"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func runAction1669(t *testing.T, response string, args ...string) (string, int, json.RawMessage, error) {
@@ -172,10 +173,10 @@ func TestEvents1669CodePrefix(t *testing.T) {
 }
 
 func TestAppAction1669BoundariesAndFile(t *testing.T) {
-	if urn.MaxAtomLen != 64 {
-		t.Fatalf("provider d8ec074f urn-lib-js0.0.18 MAX_ATOM_LEN64 no longer matches Go%d", urn.MaxAtomLen)
+	if urnlib.MaxAtomLen != 64 {
+		t.Fatalf("provider d8ec074f urn-lib-js0.0.18 MAX_ATOM_LEN64 no longer matches Go%d", urnlib.MaxAtomLen)
 	}
-	code := "app.x." + strings.Repeat("a", urn.MaxAtomLen-len("app.x."))
+	code := "app.x." + strings.Repeat("a", urnlib.MaxAtomLen-len("app.x."))
 	payload := `{"x":"` + strings.Repeat("x", 4088) + `"}`
 	path := filepath.Join(t.TempDir(), "payload.json")
 	if err := os.WriteFile(path, []byte(payload), 0600); err != nil {

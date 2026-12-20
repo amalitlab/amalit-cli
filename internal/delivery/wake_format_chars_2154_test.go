@@ -3,7 +3,7 @@ package delivery
 import (
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#2154: the typed wake line folded controls and whitespace but passed
@@ -37,7 +37,7 @@ func TestTheTypedWakeLineNeutralisesFormatCharactersInATitle2154(t *testing.T) {
 	for _, c := range formatCases {
 		t.Run(c.name, func(t *testing.T) {
 			got := RenderWake([]WakeReason{task("ev1", 0, c.in)})
-			want := "[hadron task] assigned: " + c.want + " (task-ev1)"
+			want := "[amalit task] assigned: " + c.want + " (task-ev1)"
 			if got != want {
 				t.Fatalf("title %q rendered %q, want %q", c.in, got, want)
 			}
@@ -51,9 +51,9 @@ func TestTheTypedWakeLineNeutralisesFormatCharactersInATickerName2154(t *testing
 			r := tick("tk1", tickAt)
 			r.TickerName = c.in
 			got := RenderWake([]WakeReason{r})
-			want := "[hadron tick] " + c.want + ": scheduled check-in. Read your team chat and tasks."
+			want := "[amalit tick] " + c.want + ": scheduled check-in. Read your team chat and tasks."
 			if c.want == "" {
-				want = "[hadron tick] : scheduled check-in. Read your team chat and tasks."
+				want = "[amalit tick] : scheduled check-in. Read your team chat and tasks."
 			}
 			if got != want {
 				t.Fatalf("ticker name %q rendered %q, want %q", c.in, got, want)
@@ -66,11 +66,11 @@ func TestTheTypedWakeLineNeutralisesFormatCharactersInATickerName2154(t *testing
 // label (an unknown future token), the handle, the id and a task-less alarm's type.
 func TestTheOtherTaskFieldsOfTheTypedLineAreNeutralisedToo2154(t *testing.T) {
 	r := WakeReason{Kind: WakeTask, Task: &TaskReason{EventID: "ev1", Event: "FUT\u202eURE", ID: "id\u200b-1", Handle: "AT\u2060.1", Title: "T"}}
-	if got, want := RenderWake([]WakeReason{r}), "[hadron task] FUT URE: T (AT .1, id -1)"; got != want {
+	if got, want := RenderWake([]WakeReason{r}), "[amalit task] FUT URE: T (AT .1, id -1)"; got != want {
 		t.Fatalf("rendered %q, want %q", got, want)
 	}
 	alarm := WakeReason{Kind: WakeTask, Task: &TaskReason{EventID: "ev2", Event: "alarm", AlarmType: "delivery\u202e.stuck"}}
-	if got, want := RenderWake([]WakeReason{alarm}), "[hadron task] alarm: delivery .stuck (no task)"; got != want {
+	if got, want := RenderWake([]WakeReason{alarm}), "[amalit task] alarm: delivery .stuck (no task)"; got != want {
 		t.Fatalf("alarm rendered %q, want %q", got, want)
 	}
 }
@@ -83,7 +83,7 @@ func TestTheComposerReceivesTheNeutralisedLine2154(t *testing.T) {
 	if o := h.deliverWake(h.wake(reason)); o.Kind != Delivered {
 		t.Fatalf("outcome %+v", o)
 	}
-	if len(h.orca.sends) != 1 || h.orca.sends[0].text != "[hadron task] assigned: Pay evil now (task-ev9)" {
+	if len(h.orca.sends) != 1 || h.orca.sends[0].text != "[amalit task] assigned: Pay evil now (task-ev9)" {
 		t.Fatalf("sends %+v", h.orca.sends)
 	}
 }

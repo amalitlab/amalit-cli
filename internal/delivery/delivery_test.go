@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // --- fakes ---------------------------------------------------------------
@@ -557,7 +557,7 @@ func TestMalformedBatchesAreNeitherTypedNorAckedNorHeld(t *testing.T) {
 func TestAWholeOversizedMessageIsTypedUnchanged(t *testing.T) {
 	h := newHarness(t)
 	b := h.batch()
-	b.Text = "[hadron chat] 1 for Joshua · #5 Ada: " + strings.Repeat("x", 9000) + " · reply: hadron team chat post"
+	b.Text = "[hadron chat] 1 for Joshua · #5 Ada: " + strings.Repeat("x", 9000) + " · reply: amalit team chat post"
 	o := h.deliver(b)
 	if o.Kind != Delivered {
 		t.Fatalf("outcome %+v", o)

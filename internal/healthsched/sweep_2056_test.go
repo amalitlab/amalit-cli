@@ -2,7 +2,7 @@ package healthsched
 
 import (
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,7 +12,7 @@ import (
 )
 
 func TestSweepUnitHasCrashLimitAndOneMinuteTimer2056(t *testing.T) {
-	s := Spec{Job: Job{Name: "hadron-team-sweep", Sub: []string{"team", "host", "sweep"}, Describes: "team sweep"}, Bin: "/usr/bin/hadron", Config: "/etc/hadron/host.yaml", Interval: time.Minute}
+	s := Spec{Job: Job{Name: "hadron-team-sweep", Sub: []string{"team", "host", "sweep"}, Describes: "team sweep"}, Bin: "/usr/bin/amalit", Config: "/etc/hadron/host.yaml", Interval: time.Minute}
 	unit := SystemdService(s)
 	for _, want := range []string{"StartLimitBurst=3", fmt.Sprintf("RestartPreventExitStatus=%d %d", exitcode.Usage, exitcode.Conflict), "StartLimitIntervalSec=60", "OnFailure=", "\"team\" \"host\" \"sweep\""} {
 		if !strings.Contains(unit, want) {
@@ -27,7 +27,7 @@ func TestSweepUnitHasCrashLimitAndOneMinuteTimer2056(t *testing.T) {
 func TestSweepUnitInstallUninstallRetainsHealth2056(t *testing.T) {
 	home := t.TempDir()
 	e := Env{Home: home, GOOS: "linux", UID: 1000, Job: Sweep, Which: func(n string) (string, error) { return "/usr/bin/" + n, nil }, Run: func([]string, string) ([]byte, error) { return nil, nil }}
-	s := Spec{Bin: "/usr/bin/hadron", Config: "/etc/hadron/host.yaml", Interval: time.Minute, Path: "/usr/bin"}
+	s := Spec{Bin: "/usr/bin/amalit", Config: "/etc/hadron/host.yaml", Interval: time.Minute, Path: "/usr/bin"}
 	health := e
 	health.Job = Health
 	if _, err := health.Install(s); err != nil {

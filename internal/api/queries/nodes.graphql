@@ -15,8 +15,8 @@
 # @genqlient(for: "NodeFilter.approvalState", omitempty: true)
 # @genqlient(for: "NodeFilter.memoryClasses", omitempty: true)
 # @genqlient(for: "NodeFilter.nodeType", omitempty: true)
-# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/hadron-cli/internal/api/gqltypes.NodeTypeList")
-# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/hadron-cli/internal/api/gqltypes.LocList")
+# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.NodeTypeList")
+# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.LocList")
 # @genqlient(for: "NodeFilter.objectType", omitempty: true)
 # @genqlient(for: "NodeFilter.tags", omitempty: true)
 # @genqlient(for: "NodeFilter.isRunnable", omitempty: true)
@@ -528,7 +528,7 @@ mutation CreateNode(
 # A door is named for what it writes and is exempt from its OWN kind only, so
 # holding one is no longer a skeleton key over every declared address. It stays
 # PURE ROUTING: it validates nothing `createNode` does not, and the authoring
-# rules stay in `hadron spec` / `hadron coding`, which are on the closed
+# rules stay in `amalit spec` / `amalit coding`, which are on the closed
 # exception list (cor:api:240:02) on the audience ground.
 #
 # THE GATE READS THE NODE'S KIND, not the request: a write needs the door of
@@ -903,7 +903,7 @@ mutation DeleteNode(
 # application/pdf the $content is raw base64. Every input field is optional, and
 # the server reads an *omitted* field differently from an explicit null — nil
 # pointers must be omitted from the wire, hence the per-field omitempty
-# annotations. Backs `hadron node import`'s content mode.
+# annotations. Backs `amalit node import`'s content mode.
 # @genqlient(for: "ImportNodeInput.memoryRef", omitempty: true)
 # @genqlient(for: "ImportNodeInput.loc", omitempty: true)
 # @genqlient(for: "ImportNodeInput.nodeUrn", omitempty: true)
@@ -939,7 +939,7 @@ mutation ImportNode(
 # memory and/or loc) or $targetMemoryRef (a memory id/URN; the node keeps its
 # loc, only its memory changes). The node keeps its id, so edge references stay
 # valid. Optional destination vars must be omitted (not sent as null) so the
-# server sees exactly one. Backs `hadron node move`.
+# server sees exactly one. Backs `amalit node move`.
 mutation MoveNode(
   $sourceRef: ID!
   # @genqlient(omitempty: true)
@@ -966,7 +966,7 @@ mutation MoveNode(
 # (#564). Same selector shape as MoveNode ($sourceRef + exactly one of
 # $targetUrn / $targetMemoryRef). Copies the node's own fields plus the outgoing
 # edges that naturally resolve at the destination; incoming edges are not
-# copied. Backs `hadron node clone`.
+# copied. Backs `amalit node clone`.
 mutation CloneNode(
   $sourceRef: ID!
   # @genqlient(omitempty: true)
@@ -1017,7 +1017,7 @@ mutation MergeNodes(
 # top-level keys overwrite existing ones; absent keys are preserved). Unlike
 # UpdateNode's `data`, which replaces the whole bag, this is a merge — the
 # server rejects a non-object patch with BAD_USER_INPUT. Backs the
-# `--data-merge`/`--data-merge-file` flags on `hadron node update`.
+# `--data-merge`/`--data-merge-file` flags on `amalit node update`.
 mutation UpdateNodeData(
   $nodeRef: ID!
   $data: JSON!
@@ -1184,7 +1184,7 @@ mutation SearchReplaceInNodes($input: SearchReplaceInNodesInput!) {
 }
 
 # Render one node to its canonical, round-trippable file via the SERVER's
-# renderer (#106) — so `hadron node export` emits byte-for-byte what the portal
+# renderer (#106) — so `amalit node export` emits byte-for-byte what the portal
 # and every other API client get from the one shared renderer. full: true is the
 # canonical form (all sections, importable); format selects MD or JSON.
 # cli#2899 (hadron-server#4763, #4139): the node is passed as `ref` (a PK or a node URN);

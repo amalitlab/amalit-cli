@@ -161,7 +161,7 @@ func TestNodeListLocsServerRefusal(t *testing.T) {
 					t.Errorf("a supplied value was echoed: out=%q err=%q", out.String(), errOut.String())
 				}
 				if !asJSON {
-					if got, want := errOut.String(), "hadron: "+c.message+"\n"; got != want {
+					if got, want := errOut.String(), "amalit: "+c.message+"\n"; got != want {
 						t.Errorf("stderr = %q, want %q", got, want)
 					}
 					if out.String() != "" {

@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // hadron-cli#831: `team host run|status` against a fake server. What is pinned
 // here is the wire: the host key is the only credential on every host call
-// (never HADRON_TOKEN), no session rides along, the workers list is always
+// (never AMALIT_TOKEN), no session rides along, the workers list is always
 // sent, and an operation outside the closed set is reported FAILED.
 
 type hostCall struct {
@@ -143,7 +143,7 @@ func TestTeamHostRunOnceUsesOnlyTheHostKey(t *testing.T) {
 		"CollectHostOperations": `{"data":{"collectHostOperations":[` + strings.Replace(polledOpJSON("o1", "shell.exec", "COLLECTED"), `"failureReason":null}`, `"failureReason":null,"launchGrant":null}`, 1) + `]}}`,
 		"ReportHostOperation":   `{"data":{"reportHostOperation":` + polledOpJSON("o1", "shell.exec", "FAILED") + `}}`,
 	})
-	f, out := testFactory(t) // sets HADRON_TOKEN to a person's token
+	f, out := testFactory(t) // sets AMALIT_TOKEN to a person's token
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "host", "run", "--once", "--config", cfg, "--server", srv.URL})
 	if err := root.Execute(); err != nil {
@@ -200,8 +200,8 @@ func TestTeamHostRunRefusesWithoutAHostKey(t *testing.T) {
 	if err := os.WriteFile(cfg, []byte(hostyaml.Supervised("app: a\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\n")), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_HOST_KEY", "")
-	f, _ := testFactory(t) // HADRON_TOKEN is set, and must not be used
+	t.Setenv("AMALIT_HOST_KEY", "")
+	f, _ := testFactory(t) // AMALIT_TOKEN is set, and must not be used
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "host", "run", "--once", "--config", cfg, "--server", "http://127.0.0.1:1"})
 	err := root.Execute()
@@ -244,8 +244,8 @@ func TestTeamHostRunRefusesABadConfig(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		want = exitcode.Usage // every worker launches through Orca, which needs Linux
 	}
-	if code := exitCodeFor(err); code != want || (want == exitcode.AuthRequired && !strings.Contains(err.Error(), "hadron team host join")) {
-		t.Errorf("no --config: exit = %d (%v), want %d naming `hadron team host join`", code, err, want)
+	if code := exitCodeFor(err); code != want || (want == exitcode.AuthRequired && !strings.Contains(err.Error(), "amalit team host join")) {
+		t.Errorf("no --config: exit = %d (%v), want %d naming `amalit team host join`", code, err, want)
 	}
 	f, _ = testFactory(t)
 	root = NewRootCmd(f)
@@ -535,7 +535,11 @@ type hostDeliveryStatus struct {
 		BudgetExhaustedAt *string `json:"budgetExhaustedAt"`
 		Dormant           int     `json:"dormant"`
 		Withheld          int     `json:"withheld"`
-		Workers           []struct {
+		// The run of failed wake reads (cli#4135).
+		WakeFailures     int     `json:"wakeFailures"`
+		WakeFailingSince *string `json:"wakeFailingSince"`
+		WakeReadWarning  bool    `json:"wakeReadWarning"`
+		Workers          []struct {
 			Worker           string  `json:"worker"`
 			WorkerID         string  `json:"workerId"`
 			LastKind         string  `json:"lastKind"`

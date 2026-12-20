@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
@@ -15,19 +15,19 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <memoryRef>",
 		Aliases: []string{"use"},
 		Short:   "Set the default memory for spec and coding commands",
-		Long: `Save a default memory in ~/.config/hadron/config.toml. Pass "" to clear it.
+		Long: `Save a default memory in ~/.config/amalit/config.toml. Pass "" to clear it.
 
 Only the spec and coding commands use it, and only when you leave out their
 -m/--memory and nothing closer is set: spec commands first take a memory set
-with hadron spec use, coding commands first take the repository's own coding
+with amalit spec use, coding commands first take the repository's own coding
 config. Other commands, such as node, edge and search, ignore it: give them -m
 or a full URN.
 
 To create a memory and make it the default: memory set --org <org> --name
 <name> prints the new URN; pass that URN here.`,
-		Example: `  hadron memory set-active hrn:mem:hadronmemory.com:dev
-  hadron memory set-active hrn:mem:acme.com:kb
-  hadron memory set-active ""  # clear the default`,
+		Example: `  amalit memory set-active hrn:mem:hadronmemory.com:dev
+  amalit memory set-active hrn:mem:acme.com:kb
+  amalit memory set-active ""  # clear the default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()

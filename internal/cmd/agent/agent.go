@@ -1,4 +1,4 @@
-// Package agent implements `hadron agent ...` — agent lifecycle management.
+// Package agent implements `amalit agent ...` — agent lifecycle management.
 package agent
 
 import (
@@ -13,13 +13,14 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
-	"github.com/amalitlab/hadron-cli/internal/cmd/bootcompile"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/bootcompile"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // agentBaseDTO is every field of the stable --json agent shape except
@@ -81,6 +82,11 @@ type agentDTO struct {
 	// WaitingTaskWeight (#3894) is present only when the server reported it (an older server
 	// does not have the field, and "unknown" is not a number).
 	WaitingTaskWeight *float64 `json:"waitingTaskWeight,omitempty"`
+	// ChatTurnLimits (#3709) holds the lower chat limits this Agent stores, by key, and is
+	// absent when none is set or the server predates #6103. ChatTurnLimitMaximums is the
+	// platform's, present on a read when the server reports it.
+	ChatTurnLimits        chatlimits.Limits `json:"chatTurnLimits,omitempty"`
+	ChatTurnLimitMaximums chatlimits.Limits `json:"chatTurnLimitMaximums,omitempty"`
 	// DefaultChatHome (#3335) is present only when the server reported it: a write
 	// that sent a default-chat-home flag. A string, or null when the Agent has none.
 	DefaultChatHome json.RawMessage `json:"defaultChatHome,omitempty"`
@@ -187,7 +193,7 @@ func ParseVisibility(s string) (*gen.AgentVisibility, error) {
 	}
 }
 
-// NewCmdAgent builds the `hadron agent` command group.
+// NewCmdAgent builds the `amalit agent` command group.
 func NewCmdAgent(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "agent <command>",
@@ -247,8 +253,8 @@ narrow it.
 
 --app does NOT narrow this listing: it is the persistent App-context flag,
 not a filter, so the same rows come back for any App. For the agents
-installed in one App, use ` + "`hadron app agent list <app-ref>`" + `, which reads
-the AppAgent join; for its workers, use ` + "`hadron team worker list --app <ref>`" + `.`,
+installed in one App, use ` + "`amalit app agent list <app-ref>`" + `, which reads
+the AppAgent join; for its workers, use ` + "`amalit team worker list --app <ref>`" + `.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f.NoteAppIsContextOnly("agents you can read")
@@ -470,6 +476,11 @@ type agentGetDTO struct {
 	// WaitingTaskWeight (#3894) is present only when the server reported it (an older server
 	// does not have the field, and "unknown" is not a number).
 	WaitingTaskWeight *float64 `json:"waitingTaskWeight,omitempty"`
+	// ChatTurnLimits (#3709) holds the lower chat limits this Agent stores, by key, and is
+	// absent when none is set or the server predates #6103. ChatTurnLimitMaximums is the
+	// platform's, present on a read when the server reports it.
+	ChatTurnLimits        chatlimits.Limits `json:"chatTurnLimits,omitempty"`
+	ChatTurnLimitMaximums chatlimits.Limits `json:"chatTurnLimitMaximums,omitempty"`
 	agentBaseDTO
 	ClonedFromAgentRef *string `json:"clonedFromAgentRef"`
 	// cor:dmo:050:19: null when the caller does not manage the Agent (cor:dmo:050:13); null is never read as ready.
@@ -503,7 +514,7 @@ anyone else it reads "not available to you".
 "Cloned from" appears only for a clone whose source you may read, and shows the
 source's current URN. No line does not say why: the Agent may not be a clone, or
 the source may be unreadable or deleted. The lifecycle line is the setting
-recorded by "hadron agent update --lifecycle" (LONG_LIVED or SHORT_LIVED); it
+recorded by "amalit agent update --lifecycle" (LONG_LIVED or SHORT_LIVED); it
 does not report a running process.
 
 --json prints the same fields, with clonedFromAgentRef (null when there is no
@@ -513,7 +524,7 @@ report the lifecycle: the line says unknown and --json lifecycle is null, while
 every other field still works. A server from before ` + mayEditAnyTaskSince + ` cannot report
 whether the workers may edit any task: that line and --json mayEditAnyTask are
 left out. Any other read failure is an error.`,
-		Example: `  hadron agent get hrn:agent:acme.com:support-bot --json`,
+		Example: `  amalit agent get hrn:agent:acme.com:support-bot --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -575,6 +586,18 @@ left out. Any other read failure is an error.`,
 				dto.WaitingTaskWeight = &weight
 			}
 
+			// #3709: the lower chat limits, in their own read so a server before #6103 still answers.
+			limitsResp, limitsErr := gen.GetAgentChatTurnLimits(cmd.Context(), client, resp.Agent.Id)
+			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits", "chatTurnLimitMaximums") {
+				return api.MapError(limitsErr)
+			}
+			if limitsErr == nil && limitsResp != nil && limitsResp.Agent != nil {
+				if limitsResp.Agent.ChatTurnLimits != nil {
+					dto.ChatTurnLimits = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *limitsResp.Agent.ChatTurnLimits)
+				}
+				dto.ChatTurnLimitMaximums = chatlimits.ParseOrNote(f.IOStreams.ErrOut, limitsResp.ChatTurnLimitMaximums)
+			}
+
 			// Read through the normal memory gate using the same client/credential.
 			// Never compose a URN from Agent metadata: unreadable and nonexistent
 			// must have the same id-only output. Even partial data with an error
@@ -620,6 +643,11 @@ left out. Any other read failure is an error.`,
 					weightLabel = strconv.FormatFloat(*dto.WaitingTaskWeight, 'f', -1, 64)
 				}
 				fmt.Fprintf(w, "  waiting task weight: %s\n", weightLabel)
+				if len(dto.ChatTurnLimits) > 0 {
+					if err := chatlimits.Write(w, dto.ChatTurnLimits, dto.ChatTurnLimitMaximums); err != nil {
+						return err
+					}
+				}
 				if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 					return err
 				}
@@ -646,7 +674,7 @@ left out. Any other read failure is an error.`,
 func refuseRetiredPersonaPromptFlags(cmd *cobra.Command) error {
 	if cmd.Flags().Changed("persona-prompt") || cmd.Flags().Changed("persona-prompt-file") {
 		return exitcode.Newf(exitcode.Usage,
-			"--persona-prompt and --persona-prompt-file were retired; write boot:source, then use hadron agent compile and hadron node approve")
+			"--persona-prompt and --persona-prompt-file were retired; write boot:source, then use amalit agent compile and amalit node approve")
 	}
 	return nil
 }
@@ -677,24 +705,24 @@ is PERSONAL and visible only to you, and the server refuses any other
 
 A new Agent has no prompt and is in no App yet:
   1. Give it a prompt: write boot:source (role boot-prompt) in the Agent's system
-     memory, then use "hadron agent compile" and "hadron node approve".
+     memory, then use "amalit agent compile" and "amalit node approve".
   2. Put it in an App so workers can be created from it: --install-into <app>
      does this in the same run, which is the common case when the Agent is a
      role Agent for a team you already have:
 
-  hadron agent create --org hrn:org:acme.com --name "DevOps Engineer" \
+  amalit agent create --org hrn:org:acme.com --name "DevOps Engineer" \
       --persona-role devops-engineer \
       --install-into hrn:app:acme.com:eng-team
 
 --install-into is deliberately not spelled --app: --app is the persistent App
-context flag, which never acts on an App ("hadron agent list --app" explains).
+context flag, which never acts on an App ("amalit agent list --app" explains).
 --install-into names a target and has an effect, so it has its own name.
 
 The two steps are not atomic. If the install fails the Agent still exists; the
-failure says so and prints the "hadron app agent add" command that finishes the
+failure says so and prints the "amalit app agent add" command that finishes the
 job. The Agent is never rolled back, because deleting an Agent you asked to
 create would be the more destructive repair. A lost connection is reported as
-unknown, not failed (exit 7): the install may have gone through, so check "hadron
+unknown, not failed (exit 7): the install may have gone through, so check "amalit
 app agent list" instead of retrying blind into a duplicate. Installing needs
 CONTRIBUTOR or higher on the App's owning organization (or ownership of a
 user-owned App), which is stricter than creating the Agent, so it can refuse
@@ -737,9 +765,9 @@ settings, so it needs a server from 2026-10-26 or later. Naming --lifecycle or
 ` + mayEditAnyTaskSince + ` or later; leaving them out keeps the older request. An older server
 rejects the create as a schema mismatch (exit 2): upgrade that server first,
 including self-hosted or staging ones.`,
-		Example: `  hadron agent create --owner-me --name "My Agent" --type ASSISTANT
-  hadron agent create --org hrn:org:acme.com --name "Support Bot" --type CHATBOT --visibility ORGANIZATION
-  hadron agent create --org hrn:org:acme.com --name "DevOps Engineer" --persona-role devops-engineer --install-into hrn:app:acme.com:eng-team`,
+		Example: `  amalit agent create --owner-me --name "My Agent" --type ASSISTANT
+  amalit agent create --org hrn:org:acme.com --name "Support Bot" --type CHATBOT --visibility ORGANIZATION
+  amalit agent create --org hrn:org:acme.com --name "DevOps Engineer" --persona-role devops-engineer --install-into hrn:app:acme.com:eng-team`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := refuseRetiredPersonaPromptFlags(cmd); err != nil {
@@ -1049,7 +1077,7 @@ including self-hosted or staging ones.`,
 	cmd.Flags().BoolVar(&createReset, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (server default false when left out). Recorded only. No host in this CLI resets a worker's context, so with these hosts the reset does not happen; the server records it as failed")
 	registerRetiredPersonaPromptFlags(cmd)
 	_ = cmd.MarkFlagRequired("name")
-	cmdutil.RetireFlags(cmd, "an Agent's boot prompt is now a node: write the source at boot:source in its system memory (role boot-prompt, hadron node update), compile it with `hadron agent compile <agent>`, then have the Agent's manager approve the compiled node with `hadron node approve <compiled-node-ref>`",
+	cmdutil.RetireFlags(cmd, "an Agent's boot prompt is now a node: write the source at boot:source in its system memory (role boot-prompt, amalit node update), compile it with `amalit agent compile <agent>`, then have the Agent's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",
 		cmdutil.RetiredFlag{Name: "system-prompt"}, cmdutil.RetiredFlag{Name: "system-prompt-file"}, cmdutil.RetiredFlag{Name: "clear-system-prompt", Bool: true})
 	return cmd
 }
@@ -1074,6 +1102,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var tasksIndex, processesIndex string
 	var updateContextCap, updateOpenTaskLimit int
 	var updateWaitingTaskWeight float64
+	var updateChatLimits chatlimits.Flags
 	var noContextCap bool
 	var defaultChatHome string
 	var clearDefaultChatHome, wrote bool
@@ -1097,8 +1126,8 @@ Identity and discovery:
   never changes, so use the ID where a reference has to survive a rename.
 
 The Agent's prompt: edit it by writing the source at boot:source (role
-boot-prompt) in the Agent's system memory, then use "hadron agent compile" and
-"hadron node approve". New Agents start without a prompt.
+boot-prompt) in the Agent's system memory, then use "amalit agent compile" and
+"amalit node approve". New Agents start without a prompt.
 
 How its workers run:
   --lifecycle LONG_LIVED keeps workers running; SHORT_LIVED runs them only while
@@ -1110,11 +1139,11 @@ How its workers run:
   cap has no effect. --no-context-cap removes the cap; omitted keeps the
   current cap; not both.
   --reset-context-after-task records that the Agent's workers should get a fresh
-  context after each task (default false; "hadron agent get" shows it).
+  context after each task (default false; "amalit agent get" shows it).
   It does not reset anything by itself: recorded only. No host in this CLI
   resets a worker's context, so with these hosts the reset does not happen; the
   server records it as failed. Turn it off with
-  --reset-context-after-task=false. "hadron agent create" takes the same flag,
+  --reset-context-after-task=false. "amalit agent create" takes the same flag,
   to set it at creation.
 
 ` + mayEditAnyTaskLong + `
@@ -1123,7 +1152,7 @@ How its workers run:
 
 Where it looks for its tasks and processes:
   --tasks-index and --processes-index point the Agent at the node that lists its
-  tasks, or its processes ("hadron agent tasks list" and "hadron agent processes
+  tasks, or its processes ("amalit agent tasks list" and "amalit agent processes
   list" read them). Each takes a node ref; an explicit empty value clears it.
   Re-pointing an index changes which tasks or processes the Agent's workers see
   from then on; it does not edit the nodes themselves.
@@ -1147,19 +1176,25 @@ Default home for new chats:
   a refusal of the other fields leaves the home already set. With
   --may-edit-any-task it goes in that flag's request instead.
 
+--chat-limit KEY=N and --clear-chat-limit KEY (repeatable), or --clear-chat-limits, set
+the lower chat limits this Agent stores. They are a separate request, sent before the
+other fields: the CLI reads the stored object, merges your change and writes it back (the
+server replaces all limits), so a refused value leaves every other field unsent. A write
+by someone else between the read and the write can be overwritten.
+
 Server compatibility: --lifecycle, --context-cap, --default-chat-home and
 --may-edit-any-task (a server from ` + mayEditAnyTaskSince + ` or later) need a newer server than
 the other flags. Against an older server the write is refused
 as a schema mismatch (exit 2) and every other agent command is unaffected.`,
-		Example: `  hadron agent update hrn:agent:acme.com:support-bot --name "Support Bot v2" --visibility PUBLIC
-  hadron agent update agt_123 --default-chat-home PERSONAL
-  hadron agent update agt_123 --clear-default-chat-home
-  hadron agent update agt_123 --description "…"
-  hadron agent update agt_123 --reset-context-after-task
-  hadron agent update agt_123 --may-edit-any-task
-  hadron agent update agt_123 --listed-on-marketplace
-  hadron agent update agt_123 --register-mention-only
-  hadron agent update agt_123 --clear-register-defaults`,
+		Example: `  amalit agent update hrn:agent:acme.com:support-bot --name "Support Bot v2" --visibility PUBLIC
+  amalit agent update agt_123 --default-chat-home PERSONAL
+  amalit agent update agt_123 --clear-default-chat-home
+  amalit agent update agt_123 --description "…"
+  amalit agent update agt_123 --reset-context-after-task
+  amalit agent update agt_123 --may-edit-any-task
+  amalit agent update agt_123 --listed-on-marketplace
+  amalit agent update agt_123 --register-mention-only
+  amalit agent update agt_123 --clear-register-defaults`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := refuseRetiredPersonaPromptFlags(cmd); err != nil {
@@ -1170,7 +1205,12 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			if err != nil {
 				return err
 			}
-			if !changed("name") && !changed("description") && !changed("type") && !changed("visibility") &&
+			// #3709: validated before anything is sent; nil when no chat-limit flag was given.
+			limitsPlan, err := updateChatLimits.Plan()
+			if err != nil {
+				return err
+			}
+			if limitsPlan == nil && !changed("name") && !changed("description") && !changed("type") && !changed("visibility") &&
 				!changed("system-memory") && !changed("surface") && !changed("urn") &&
 				!changed("lifecycle") && !changed("persona-role") && !changed("uses-tasks") && !changed("reset-context-after-task") &&
 				!changed("tasks-index") && !changed("processes-index") && !changed("member-roles") &&
@@ -1232,7 +1272,40 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			}
 			var updated *gen.AgentFields
 			var lifecycleValue *string
+			var chatLimitsOut chatlimits.Limits
 			var capValue, homeValue json.RawMessage
+			// #3709: the lower chat limits go first, as their own pair of requests (read the
+			// stored object, write it merged), so a value the server refuses leaves everything
+			// else in this command unsent.
+			if limitsPlan != nil {
+				cur, err := gen.GetAgentChatTurnLimits(cmd.Context(), client, args[0])
+				if err != nil {
+					return api.MapError(err)
+				}
+				if cur.Agent == nil {
+					return exitcode.Newf(exitcode.NotFound, "Agent not found")
+				}
+				var stored json.RawMessage
+				if cur.Agent.ChatTurnLimits != nil {
+					stored = *cur.Agent.ChatTurnLimits
+				}
+				merged, err := limitsPlan.Merge(stored)
+				if err != nil {
+					return err
+				}
+				resp, err := gen.SetAgentChatTurnLimits(cmd.Context(), client, args[0], &merged)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp.UpdateAgent == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no agent")
+				}
+				updated = &resp.UpdateAgent.AgentFields
+				if resp.UpdateAgent.ChatTurnLimits != nil {
+					chatLimitsOut = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *resp.UpdateAgent.ChatTurnLimits)
+				}
+				wrote = true
+			}
 			var limitValue *int
 			var mayValue *bool
 			var weightValue *float64
@@ -1423,8 +1496,17 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			dto.MayEditAnyTask = mayValue
 			dto.WaitingTaskWeight = weightValue
 			dto.DefaultChatHome = homeValue
+			dto.ChatTurnLimits = chatLimitsOut
 			wrote = false // everything asked for is written: a failure to print it is not a partial write
-			return emitAgent(f, dto, "✓ updated")
+			if err := emitAgent(f, dto, "✓ updated"); err != nil {
+				return err
+			}
+			// After the last limit is cleared emitAgent prints nothing and --json omits the key;
+			// say the empty state in text, as `app update` does.
+			if limitsPlan != nil && !f.JSON && len(dto.ChatTurnLimits) == 0 {
+				return chatlimits.Write(f.IOStreams.Out, dto.ChatTurnLimits, nil)
+			}
+			return nil
 		},
 	}
 	// One update can be several requests. When a later one fails, say that earlier changes were
@@ -1455,6 +1537,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 	cmd.Flags().IntVar(&updateContextCap, "context-cap", 0, contextCapFlagUsage+" (omitted keeps the current cap)")
 	cmd.Flags().IntVar(&updateOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
 	cmd.Flags().Float64Var(&updateWaitingTaskWeight, "waiting-task-weight", 0, waitingTaskWeightFlagUsage)
+	updateChatLimits.Register(cmd, "Agent")
 	cmd.Flags().BoolVar(&updateMayEdit, "may-edit-any-task", false, mayEditAnyTaskFlagUsage+" (=false turns it off; omitted keeps the current value)")
 	cmd.Flags().StringVar(&defaultChatHome, "default-chat-home", "", "default home for new chats: APP_SHARED, PERSONAL or PRIVATE (omitted keeps the current default; needs a newer server). Not with --clear-default-chat-home")
 	cmd.Flags().BoolVar(&clearDefaultChatHome, "clear-default-chat-home", false, "remove the Agent's default home for new chats (omitted keeps the current default). Not with --default-chat-home")
@@ -1463,7 +1546,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 	cmd.Flags().BoolVar(&registerMentionOnly, "register-mention-only", false, "set the Agent's register default mentionOnly to this value (=false sets false; omitted keeps the current defaults). Not with --clear-register-defaults")
 	cmd.Flags().BoolVar(&clearRegisterDefaults, "clear-register-defaults", false, "return the Agent's register defaults to the platform defaults (omitted keeps the current defaults). Not with --register-mention-only")
 	registerRetiredPersonaPromptFlags(cmd)
-	cmdutil.RetireFlags(cmd, "an Agent's boot prompt is now a node: write the source at boot:source in its system memory (role boot-prompt, hadron node update), compile it with `hadron agent compile <agent>`, then have the Agent's manager approve the compiled node with `hadron node approve <compiled-node-ref>`",
+	cmdutil.RetireFlags(cmd, "an Agent's boot prompt is now a node: write the source at boot:source in its system memory (role boot-prompt, amalit node update), compile it with `amalit agent compile <agent>`, then have the Agent's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",
 		cmdutil.RetiredFlag{Name: "system-prompt"}, cmdutil.RetiredFlag{Name: "system-prompt-file"}, cmdutil.RetiredFlag{Name: "clear-system-prompt", Bool: true})
 	return cmd
 }
@@ -1504,19 +1587,19 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 no command to bring the Agent back. <ref> is an Agent ID or URN.
 
 You need management access to the Agent. The server refuses while the Agent is
-still in use: an App has it installed (see "hadron app uninstall" and "hadron
+still in use: an App has it installed (see "amalit app uninstall" and "amalit
 app agent remove"), another Agent imports it, or another Agent extends it as its
-base. Memories attached to the Agent ("hadron agent memory add") do not block
+base. Memories attached to the Agent ("amalit agent memory add") do not block
 the delete, and only the attachment goes with the Agent. The delete is also
 refused (QUESTION_CONTAINED) while the Agent's system memory holds a decision or
 a decision log, and a server may add its own restrictions.
 
-This removes the whole Agent. To detach one Memory from it, use "hadron agent
-memory rm"; to take the Agent out of one App, use "hadron app agent remove".
+This removes the whole Agent. To detach one Memory from it, use "amalit agent
+memory rm"; to take the Agent out of one App, use "amalit app agent remove".
 
 Asks for confirmation on a terminal; a non-interactive caller must pass --yes.
 Prints the result; --json is {"id": <ref>, "status": "deleted"}.`,
-		Example: `  hadron agent rm hrn:agent:acme.com:support-bot --yes`,
+		Example: `  amalit agent rm hrn:agent:acme.com:support-bot --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -1563,6 +1646,11 @@ func emitAgent(f *cmdutil.Factory, dto agentDTO, verb string) error {
 		}
 		if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 			return err
+		}
+		if len(dto.ChatTurnLimits) > 0 {
+			if err := chatlimits.Write(w, dto.ChatTurnLimits, nil); err != nil {
+				return err
+			}
 		}
 		return writeDefaultChatHomeLine(w, dto.DefaultChatHome)
 	})
@@ -1752,7 +1840,7 @@ func installCreatedAgent(ctx context.Context, client graphql.Client, appRef, age
 			incomplete = exitcode.Newf(exitcode.FromError(mapped),
 				"agent was CREATED but NOT installed into the --install-into App (the ref given is not shown): %v\n"+
 					"The agent exists — do not re-run `agent create`, it would make a second one.\n"+
-					"Once the key is replaced, finish with: hadron app agent add <app-ref> %s",
+					"Once the key is replaced, finish with: amalit app agent add <app-ref> %s",
 				mapped, agentID)
 		}
 		return &agentInstallDTO{AppRef: appRef, Status: installStatusFor(mapped), Error: mapped.Error()}, incomplete
@@ -1792,14 +1880,14 @@ func installIncompleteError(cause error, agentID string) error {
 		return exitcode.Newf(exitcode.Unavailable,
 			"agent was CREATED; whether it was installed into the --install-into App (the ref given is not shown) is UNKNOWN: %v\n"+
 				"The agent exists — do not re-run `agent create`, it would make a second one.\n"+
-				"Check before retrying: hadron app agent list <app-ref>\n"+
-				"If it is not there: hadron app agent add <app-ref> %s",
+				"Check before retrying: amalit app agent list <app-ref>\n"+
+				"If it is not there: amalit app agent add <app-ref> %s",
 			cause, agentID)
 	}
 	return exitcode.Newf(exitcode.FromError(cause),
 		"agent was CREATED but NOT installed into the --install-into App (the ref given is not shown): %v\n"+
 			"The agent exists — do not re-run `agent create`, it would make a second one.\n"+
-			"Finish with: hadron app agent add <app-ref> %s",
+			"Finish with: amalit app agent add <app-ref> %s",
 		cause, agentID)
 }
 
@@ -1947,9 +2035,9 @@ func newCmdAgentTasksList(f *cmdutil.Factory) *cobra.Command {
 		Short:   "List the tasks the Agent's workers see (own list plus inherited)",
 		Long: `List the tasks the Agent's workers see: the tasks the Agent lists itself plus
 the ones it inherits from its base Agents (the Agents it extends, a chain of up
-to 10; see "hadron agent set-base"), with duplicates removed by the server.
+to 10; see "amalit agent set-base"), with duplicates removed by the server.
 The Agent lists its own tasks in its tasks index, a node in its system memory
-that you point it at with "hadron agent update --tasks-index".
+that you point it at with "amalit agent update --tasks-index".
 
 Columns: NAME and URN identify the task node. TRIGGER is the name of the entry in
 the tasks index that lists the task (blank when no entry does). INHERITED FROM
@@ -1961,7 +2049,7 @@ on the abstract against the phrase, up to 3 tasks by default, best first. It add
 a SCORE column (the vector similarity, higher is closer) and a MATCHED BY column
 (VECTOR, KEYWORD or BOTH). With no embedding available the server falls back to
 keyword matching and a task has no score: the column says "no score", never 0.
-To get the one task to follow, with its body, use "hadron agent instructions".
+To get the one task to follow, with its body, use "amalit agent instructions".
 --limit applies only with --phrase (without it the flag is ignored and the
 request is unchanged); the server owns its rules (default 3, at most 10, outside
 1 to 10 is refused) and the CLI sends the value as given.
@@ -1969,8 +2057,8 @@ request is unchanged); the server owns its rules (default 3, at most 10, outside
 --phrase replaces the experimental --symptom flag, which was removed, not
 aliased: --symptom is now an unknown flag. --phrase needs a server at 0.48.0 or later;
 an older server refuses it, and the plain list keeps working against any server.`,
-		Example: `  hadron agent tasks list hrn:agent:acme.com:support-bot
-  hadron agent tasks list hrn:agent:acme.com:support-bot --phrase "build fails on windows" --limit 2`,
+		Example: `  amalit agent tasks list hrn:agent:acme.com:support-bot
+  amalit agent tasks list hrn:agent:acme.com:support-bot --phrase "build fails on windows" --limit 2`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
@@ -2068,19 +2156,19 @@ func newCmdAgentProcessesList(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"ls"},
 		Short:   "List the processes the Agent's workers see (own list plus inherited)",
 		Long: `List the processes the Agent's workers see: the processes the Agent starts
-plus the ones it inherits from its base Agent (the Agent it extends; see "hadron
+plus the ones it inherits from its base Agent (the Agent it extends; see "amalit
 agent set-base"), with duplicates removed by the server. A process is a
 multi-step workflow written as nodes in a memory; the Agent lists the processes
 it starts in its processes index, a node in its system memory that you point it
-at with "hadron agent update --processes-index".
+at with "amalit agent update --processes-index".
 
 Columns: KIND says why the process is listed: STARTS (the Agent's processes index
 lists it, so this Agent starts it) or INVOLVED (one of the Agent's tasks is a
 step of the process, though the Agent does not start it). TRIGGER is the name of
 the index entry that lists the process (blank for INVOLVED rows). INHERITED FROM
 names the base Agent a row comes from, where it applies.`,
-		Example: `  hadron agent processes list hrn:agent:acme.com:support-bot
-  hadron agent processes list hrn:agent:acme.com:support-bot --json`,
+		Example: `  amalit agent processes list hrn:agent:acme.com:support-bot
+  amalit agent processes list hrn:agent:acme.com:support-bot --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
@@ -2195,7 +2283,7 @@ func applyAgentIndexRefChanges(ctx context.Context, client graphql.Client, ref s
 	return fields, nil
 }
 
-// newCmdAgentSetBase backs `hadron agent set-base` (#881, cor:dmo:050:14):
+// newCmdAgentSetBase backs `amalit agent set-base` (#881, cor:dmo:050:14):
 // a positional base sets the Agent's base; --clear removes it. Exactly one of
 // the two is required — the command is deliberately explicit, because
 // inheritance changes what every worker of the Agent sees.
@@ -2253,7 +2341,7 @@ manages the Agent may set its base.`,
 	return cmd
 }
 
-// newCmdAgentSetBootPrompt backs `hadron agent set-boot-prompt` (cli#916 C2,
+// newCmdAgentSetBootPrompt backs `amalit agent set-boot-prompt` (cli#916 C2,
 // #2045 S8): point the Agent at a compiled boot prompt in its own system
 // memory, or clear the pointer with --clear. One mutation, nodeRef always on
 // the wire (an explicit null clears). The manager acts as themselves (R23),
@@ -2277,9 +2365,9 @@ one (exit 8).
 Exit codes: 2 for a node that is not a compiled prompt, has the wrong role or
 is in the wrong memory; 4 when the node is missing or not readable (one answer
 for both); 8 when you may not manage the Agent.`,
-		Example: `  hadron agent set-boot-prompt hrn:agent:acme.com:iris hrn:node:acme.com:iris-system:boot:compiled
-  hadron agent set-boot-prompt hrn:agent:acme.com:iris boot:compiled -m hrn:mem:acme.com:iris-system
-  hadron agent set-boot-prompt hrn:agent:acme.com:iris --clear`,
+		Example: `  amalit agent set-boot-prompt hrn:agent:acme.com:iris hrn:node:acme.com:iris-system:boot:compiled
+  amalit agent set-boot-prompt hrn:agent:acme.com:iris boot:compiled -m hrn:mem:acme.com:iris-system
+  amalit agent set-boot-prompt hrn:agent:acme.com:iris --clear`,
 		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])

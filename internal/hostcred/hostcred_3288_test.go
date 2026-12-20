@@ -40,7 +40,7 @@ func TestLock3288WaitIsBounded(t *testing.T) {
 		if !errors.As(err, &se) || se.Path != filepath.Join(dir, LockName) || !strings.Contains(err.Error(), LockName) {
 			t.Fatalf("a held lock is refused naming the lock file: %v", err)
 		}
-		if !strings.Contains(err.Error(), "another hadron") {
+		if !strings.Contains(err.Error(), "another amalit") {
 			t.Errorf("the refusal says another process holds it: %v", err)
 		}
 	case <-time.After(5 * time.Second):

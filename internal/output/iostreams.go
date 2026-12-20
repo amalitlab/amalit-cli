@@ -132,7 +132,7 @@ func Test() (*IOStreams, *bytes.Buffer, *bytes.Buffer) {
 //   - One line PER READ, via lineReader rather than strings.NewReader. See
 //     lineReader for why; a command that prompts twice is the case.
 //   - Stdout stays non-terminal. Confirm reads stdin only, and interactive
-//     stdin with redirected stdout is a real process state (`hadron … | less`),
+//     stdin with redirected stdout is a real process state (`amalit … | less`),
 //     so this is an honest configuration rather than a test-only shape. Widen
 //     it when something needs the stdout branch, not before.
 func TestTTY(answers string) (*IOStreams, *bytes.Buffer, *bytes.Buffer) {

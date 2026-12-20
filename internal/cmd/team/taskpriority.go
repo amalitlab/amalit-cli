@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -218,11 +218,11 @@ retries it.`
 func dependencyWriteExample(verb string) string {
 	switch verb {
 	case "set-priority":
-		return "  hadron team task set-priority AT1.2 2"
+		return "  amalit team task set-priority AT1.2 2"
 	case "add-blocker":
-		return "  # AT1.3 waits for AT1.2\n  hadron team task add-blocker AT1.3 AT1.2"
+		return "  # AT1.3 waits for AT1.2\n  amalit team task add-blocker AT1.3 AT1.2"
 	}
-	return "  hadron team task remove-blocker AT1.3 AT1.2"
+	return "  amalit team task remove-blocker AT1.3 AT1.2"
 }
 
 func renderDependencyPage(w io.Writer, label string, p *taskDependencyPageDTO) error {
@@ -257,7 +257,7 @@ to more than one App (pass --app, an id or a qualified handle such as
 hrn:agenttask:example.com:team:AT1.2). Text prints each
 direction's page and counts; --json returns id, blockedBy and blocks with
 items/total/hasMore. A hidden or missing task exits 4. Reads write nothing.`,
-		Example: "  hadron team task dependencies AT1.3\n  hadron team task dependencies AT1.3 --limit 20 --offset 20 --json",
+		Example: "  amalit team task dependencies AT1.3\n  amalit team task dependencies AT1.3 --limit 20 --offset 20 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, a []string) error {
 			if err := checkTaskPage(limit, offset); err != nil {

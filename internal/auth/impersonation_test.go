@@ -3,10 +3,13 @@ package auth
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // makeImpToken builds an UNSIGNED JWT-shaped string (header.payload.sig) whose
@@ -77,13 +80,13 @@ func TestResolveImpersonationToken(t *testing.T) {
 	// A live token is returned as-is.
 	live := makeImpToken(t, time.Now().Add(time.Hour).Unix(), true)
 	st := &mutableStore{tokens: map[string]string{key: live}}
-	if got := ResolveImpersonationToken(st, server); got != live {
+	if got, _ := ResolveImpersonationToken(st, server); got != live {
 		t.Errorf("live token = %q, want it returned verbatim", got)
 	}
 
 	// No token filed → "".
 	empty := &mutableStore{tokens: map[string]string{}}
-	if got := ResolveImpersonationToken(empty, server); got != "" {
+	if got, _ := ResolveImpersonationToken(empty, server); got != "" {
 		t.Errorf("absent token = %q, want empty", got)
 	}
 
@@ -92,7 +95,7 @@ func TestResolveImpersonationToken(t *testing.T) {
 	expired := &mutableStore{
 		tokens: map[string]string{key: makeImpToken(t, time.Now().Add(-time.Hour).Unix(), true)},
 	}
-	if got := ResolveImpersonationToken(expired, server); got != "" {
+	if got, _ := ResolveImpersonationToken(expired, server); got != "" {
 		t.Errorf("expired token = %q, want empty", got)
 	}
 
@@ -100,7 +103,7 @@ func TestResolveImpersonationToken(t *testing.T) {
 	notImp := &mutableStore{
 		tokens: map[string]string{key: makeImpToken(t, time.Now().Add(time.Hour).Unix(), false)},
 	}
-	if got := ResolveImpersonationToken(notImp, server); got != "" {
+	if got, _ := ResolveImpersonationToken(notImp, server); got != "" {
 		t.Errorf("non-impersonation token = %q, want empty", got)
 	}
 }
@@ -111,3 +114,29 @@ func TestImpersonationHostKeyDistinctFromCredential(t *testing.T) {
 		t.Error("the impersonation key must not collide with the normal credential key")
 	}
 }
+
+// lockBusyStore answers every read as a config-lock timeout.
+type lockBusyStore struct{ mutableStore }
+
+func (lockBusyStore) Get(string) (string, error) {
+	return "", exitcode.Newf(exitcode.Conflict, "%w: held", config.ErrLockTimeout)
+}
+
+// #4158 (LOCAL F2): a read that timed out on the config lock does not say "not
+// impersonating". The caller gets the error, so a stored read-only session is
+// never dropped for the admin's own credential; any other read failure still
+// reads as no token, as before.
+func TestResolveImpersonationTokenReturnsALockTimeout4158(t *testing.T) {
+	got, err := ResolveImpersonationToken(&lockBusyStore{}, "https://s.example")
+	if got != "" || !errors.Is(err, config.ErrLockTimeout) {
+		t.Fatalf("got %q, %v; want the lock timeout", got, err)
+	}
+	other, err := ResolveImpersonationToken(&failingStore{}, "https://s.example")
+	if other != "" || err != nil {
+		t.Fatalf("a non-lock failure: got %q, %v; want no token, no error", other, err)
+	}
+}
+
+type failingStore struct{ mutableStore }
+
+func (failingStore) Get(string) (string, error) { return "", errors.New("corrupt") }

@@ -2,11 +2,11 @@ package team
 
 import (
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
 	"github.com/spf13/cobra"
 )
 
@@ -68,7 +68,7 @@ func castWorker(cmd *cobra.Command, client graphql.Client, appRef, agentRef, rol
 // the server then recorded one claim event.
 func castPreview(cmd *cobra.Command, client graphql.Client, appRef, agentRef, role, name string, reportsTo *string, noTeam *bool, claim *gen.ActInstructionInput, instructed InstructedWrite) (p *gen.CastWorkerPreviewCastWorkerPreview, claimed bool, err error) {
 	if claim == nil {
-		resp, err := gen.CastWorkerPreview(cmd.Context(), client, appRef, optStr(agentRef), optStr(role), optStr(name), reportsTo, noTeam)
+		resp, err := gen.CastWorkerPreview(cmd.Context(), api.WithNameWarningFallback(client), appRef, optStr(agentRef), optStr(role), optStr(name), reportsTo, noTeam)
 		if err != nil {
 			return nil, false, castChoiceRemedy(err)
 		}
@@ -81,7 +81,7 @@ func castPreview(cmd *cobra.Command, client graphql.Client, appRef, agentRef, ro
 	if err != nil {
 		return nil, false, err
 	}
-	resp, err := gen.CastWorkerPreviewInstructed(api.WithNoRedirect(ctx), client, appRef, optStr(agentRef), optStr(role), optStr(name), reportsTo, noTeam, claim)
+	resp, err := gen.CastWorkerPreviewInstructed(api.WithNoRedirect(ctx), api.WithNameWarningFallback(client), appRef, optStr(agentRef), optStr(role), optStr(name), reportsTo, noTeam, claim)
 	if err != nil {
 		if lost, ok := lostInstructedPreview(err); ok {
 			return nil, false, lost
@@ -94,7 +94,7 @@ func castPreview(cmd *cobra.Command, client graphql.Client, appRef, agentRef, ro
 	q := resp.CastWorkerPreview
 	return &gen.CastWorkerPreviewCastWorkerPreview{
 		Name: q.Name, Role: q.Role, AgentId: q.AgentId, AgentName: q.AgentName,
-		Prompt: q.Prompt, TeamPlacement: q.TeamPlacement, ReportsToWorkerId: q.ReportsToWorkerId,
+		Prompt: q.Prompt, TeamPlacement: q.TeamPlacement, ReportsToWorkerId: q.ReportsToWorkerId, NameWarning: q.NameWarning,
 	}, worker, nil
 }
 

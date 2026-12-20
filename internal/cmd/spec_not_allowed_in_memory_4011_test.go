@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#4011: hadron-server#6780 refuses a new spec in a memory that is part of an App, and
@@ -59,7 +59,7 @@ func TestSpecNotAllowedInMemoryIsUsage4011(t *testing.T) {
 					t.Errorf("exit %d, want %d (usage)\n%s", code, exitcode.Usage, stderr.String())
 				}
 				if !asJSON {
-					if want := "hadron: " + specNotAllowedInMemoryMsg4011 + tc.detail + "\n"; stderr.String() != want {
+					if want := "amalit: " + specNotAllowedInMemoryMsg4011 + tc.detail + "\n"; stderr.String() != want {
 						t.Errorf("stderr = %q, want %q", stderr.String(), want)
 					}
 					return

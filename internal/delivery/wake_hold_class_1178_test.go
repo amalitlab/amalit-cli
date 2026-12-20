@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // hadron-cli#1178 pins the hadron-server#2746 class. On orca1, ticker-wake
@@ -94,7 +94,7 @@ func TestAnAcceptedUnsubmittedWakeIsNeverRetypedAndDoesNotBlock(t *testing.T) {
 		if o := h.deliverWake(later); o.Kind != Delivered {
 			t.Fatalf("later wake: %+v", o)
 		}
-		want := tickLine + "; [hadron task] assigned: Fix the router (task-ev9)"
+		want := tickLine + "; [amalit task] assigned: Fix the router (task-ev9)"
 		if len(h.orca.sends) != 3 || !h.orca.sends[1].opts.NoEnter || h.orca.sends[2].text != want {
 			t.Fatalf("sends %+v, want a clear and then the new line", h.orca.sends)
 		}

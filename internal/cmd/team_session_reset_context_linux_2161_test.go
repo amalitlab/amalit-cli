@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 
-	"github.com/amalitlab/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
 // Wolfgang #109891 / Jibril's delta P2 on #2167, at the command level: an
@@ -40,7 +40,7 @@ func runResetContextToStdout(t *testing.T, url string) error {
 // TestResetContextStdoutHelper2161 is the child for the delivery test: the
 // receipt goes to the real stdout the bash "agent" reads.
 func TestResetContextStdoutHelper2161(t *testing.T) {
-	if os.Getenv("HADRON_TEST_RESET_STDOUT_2161") != "1" {
+	if os.Getenv("AMALIT_TEST_RESET_STDOUT_2161") != "1" {
 		t.Skip("helper process only")
 	}
 	bindWorktree(t)
@@ -68,7 +68,7 @@ exec 3< <("$0" -test.run='^TestResetContextStdoutHelper2161$' 2>/dev/null)
 trap 'buf=""; while IFS= read -r -t 0.2 l <&3; do buf+="$l"$'"'"'\n'"'"'; done; printf "%s" "$buf" > "$1"; trap - TERM; kill -TERM $$' TERM
 sleep 30 & wait`
 	cmd := exec.Command("bash", "-c", script, bin, out)
-	cmd.Env = append(os.Environ(), "HADRON_TEST_RESET_STDOUT_2161=1")
+	cmd.Env = append(os.Environ(), "AMALIT_TEST_RESET_STDOUT_2161=1")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ sleep 30 & wait`
 // TestResetContextHelper2161 is not a test on its own: the parent runs it as
 // the child of the bash "agent" and reads what it writes to RESULT.
 func TestResetContextHelper2161(t *testing.T) {
-	result := os.Getenv("HADRON_TEST_RESET_RESULT_2161")
+	result := os.Getenv("AMALIT_TEST_RESET_RESULT_2161")
 	if result == "" {
 		t.Skip("helper process only")
 	}
@@ -122,7 +122,7 @@ func TestResetContextEndsAnAgentThatDiesAtOnceAfterItsReceipt2161(t *testing.T) 
 	}
 	result := filepath.Join(t.TempDir(), "result.json")
 	cmd := exec.Command("bash", "-c", testagentpid.StandInExport+`; "$0" -test.run='^TestResetContextHelper2161$' >/dev/null 2>&1; sleep 30`, bin)
-	cmd.Env = append(os.Environ(), "HADRON_TEST_RESET_RESULT_2161="+result)
+	cmd.Env = append(os.Environ(), "AMALIT_TEST_RESET_RESULT_2161="+result)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

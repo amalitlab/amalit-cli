@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func TestRequireSecureURL(t *testing.T) {
@@ -13,7 +13,7 @@ func TestRequireSecureURL(t *testing.T) {
 		name    string
 		url     string
 		token   string
-		allow   bool // set HADRON_ALLOW_HTTP=1
+		allow   bool // set AMALIT_ALLOW_HTTP=1
 		wantErr bool
 	}{
 		{"https ok", "https://srv.hadronmemory.com", "hdr_user_x", false, false},
@@ -33,7 +33,7 @@ func TestRequireSecureURL(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			// Pin the override in EVERY subtest so an ambient HADRON_ALLOW_HTTP=1
+			// Pin the override in EVERY subtest so an ambient AMALIT_ALLOW_HTTP=1
 			// in the dev/CI env can't silently disable the rejection cases.
 			if tc.allow {
 				t.Setenv(EnvAllowHTTP, "1")

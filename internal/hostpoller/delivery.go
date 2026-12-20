@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // BatchSource reads this host's due batches with the host key.
@@ -101,9 +101,20 @@ func (p *Poller) wakeStep(ctx context.Context) string {
 	at := p.now().UTC()
 	if err != nil {
 		p.log("delivery-failed", "", "", "", "reading wakes failed: "+diagnostic(err))
-		p.wakeRead(delivery.WakeRead{At: at, Read: delivery.StepReadFailed})
+		var failures int
+		var since time.Time
+		if ctx.Err() != nil {
+			// The poller is shutting down and cut the read off: it neither failed nor answered, so the run is left as it
+			// was, and the status keeps reporting the run it found (cli#4160).
+			failures, since = p.wakeRun()
+		} else {
+			failures, since = p.noteWakeReadFailed(at, err)
+		}
+		p.wakeRead(delivery.WakeRead{At: at, Read: delivery.StepReadFailed, Failures: failures, FailingSince: since})
 		return delivery.StepReadFailed
 	}
+	// A read that answered, even with "budget exhausted", ends the run of failures.
+	p.endWakeFailures()
 	if page.BudgetExhausted {
 		p.wakeRead(delivery.WakeRead{At: at, Read: delivery.WakeBudgetExhausted, Dormant: page.Dormant, Withheld: page.Withheld})
 		day := at.Format(time.DateOnly)
@@ -137,6 +148,39 @@ func (p *Poller) wakeStep(ctx context.Context) string {
 	}
 	p.stallStep(ctx, page.Wakes)
 	return delivery.StepRead
+}
+
+// noteWakeReadFailed counts a failed wake read and, on the WakeFailureLimit-th in a row, says so once: one journal
+// line per failing episode, however long it runs (cli#4135). A read refused by scope never gets here, and one
+// answered "budget exhausted" is not a failure, and one cut off by the poller's own shutdown (a cancelled context)
+// never gets here either; none of those is counted.
+func (p *Poller) noteWakeReadFailed(at time.Time, err error) (int, time.Time) {
+	p.mu.Lock()
+	if p.wakeFailures == 0 {
+		p.wakeFailingSince = at
+	}
+	p.wakeFailures++
+	n, since := p.wakeFailures, p.wakeFailingSince
+	p.mu.Unlock()
+	if n == delivery.WakeFailureLimit {
+		p.log("wake-read-failing", "", "", "", fmt.Sprintf("%d wake reads in a row have failed since %s (last: %s): due wakes are waiting and nothing is typed",
+			n, since.UTC().Format(time.RFC3339), diagnostic(err)))
+	}
+	return n, since
+}
+
+// wakeRun is the run of failed wake reads as it stands, without changing it.
+func (p *Poller) wakeRun() (int, time.Time) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.wakeFailures, p.wakeFailingSince
+}
+
+// endWakeFailures ends the run of failed wake reads: a read that answered resets the count.
+func (p *Poller) endWakeFailures() {
+	p.mu.Lock()
+	p.wakeFailures, p.wakeFailingSince = 0, time.Time{}
+	p.mu.Unlock()
 }
 
 func (p *Poller) wakeRead(r delivery.WakeRead) {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 )
 
 // hadron-cli#3237 (C3 of hadron-server#5209) at the poller: a host that runs from the platform builds its
@@ -235,7 +235,7 @@ func TestEveryAccountRefusalIsCodedAndLaunchesNothing3237(t *testing.T) {
 			hostfacts.CodeAccountNotOnHost, []string{"does not exist"}},
 		"refused file": {iris3237(), func(fx *platformFixture3237) {
 			fx.acctErr = &hostfacts.AccountsError{Path: fx.accts.Path, Msg: "the accounts file is a symlink"}
-		}, hostfacts.CodeAccountNotOnHost, []string{"cannot be used", "hadron team host doctor"}},
+		}, hostfacts.CodeAccountNotOnHost, []string{"cannot be used", "amalit team host doctor"}},
 		"family mismatch": {iris3237(), func(fx *platformFixture3237) { fx.account("work", hostfacts.Entry{Family: "codex"}) },
 			hostfacts.CodeAccountNotOnHost, []string{"for family codex, not claude"}},
 		"glm entry for a claude launch": {iris3237(), func(fx *platformFixture3237) { fx.account("work", hostfacts.Entry{Family: "glm"}) },

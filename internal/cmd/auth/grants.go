@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // These DTOs are the personal read's public contract, independent of codegen.
@@ -56,14 +56,14 @@ holder in an App or organization. One page, across all your Apps and
 organizations, in every state, newest first. Grants you only issued or
 requested for someone else are not included.
 
-This is not "hadron grant list" (an org's action grants for its members) or
-"hadron team grant list" (the grants a worker holds); use those to see what a
+This is not "amalit grant list" (an org's action grants for its members) or
+"amalit team grant list" (the grants a worker holds); use those to see what a
 member or worker may do in an org.
 
 Uses the current credential, never this worktree's worker-session binding.
 The read is not App-scoped. An App key, run or impersonated credential can
 receive an empty page; empty output never proves you have no grants.
-Sign in with hadron auth login; use hadron auth whoami to inspect the
+Sign in with amalit auth login; use amalit auth whoami to inspect the
 current credential. Missing credentials exit 3. An older server that cannot
 list personal grants reports an API compatibility error (exit 2); no fallback
 claims an empty list.
@@ -88,7 +88,7 @@ This command only reads. Signing a grant requires the person's passkey on
 the server's browser ceremony page; the CLI does not activate grants.
 Manager revoke and withdrawal have separate authority and confirmation
 flows; this personal listing offers neither action.`,
-		Example: "  hadron auth grants\n  hadron auth grants --limit 20 --offset 20 --json\n  hadron auth grants --limit 0 --json",
+		Example: "  amalit auth grants\n  amalit auth grants --limit 20 --offset 20 --json\n  amalit auth grants --limit 0 --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 || int64(limit) > 2147483647 || offset < 0 || int64(offset) > 2147483647 {

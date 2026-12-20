@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 // hadron-cli#2201 C10 Ask 3: the sweep ends a SHORT_LIVED worker's open

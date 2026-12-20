@@ -8,10 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
@@ -34,13 +34,13 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		Long: `Replace a secret's value, its metadata, or both. Whatever you do not pass is
 kept. For an org or user secret a new value overwrites in place and the old
 one cannot be recovered; an App secret keeps every value as a version. The new
-value is never printed. To store a value, prefer hadron secret set: --value-file
+value is never printed. To store a value, prefer amalit secret set: --value-file
 here is the same operation, kept so existing scripts work.
 
 A secret's name, kind and owner cannot change. To rename one, create a new
 secret and delete the old one (runs and flows find a secret by its name).
 
-Name it by the id from hadron secret list, or by URN:
+Name it by the id from amalit secret list, or by URN:
 hrn:secret:<org or user handle>:<name> (an App secret by its id). You can update your own user secrets,
 and an org's if you are its ADMIN or OWNER (else exit 8). A secret you cannot
 see exits 4.
@@ -71,7 +71,7 @@ the no change, stage nothing, and the rest of the update applies (or
 nothing does) with the normal updated line. Without the flag no protected
 field is sent — a value or metadata update does not touch protection.
 Protection never changes without a signed request: update --protected stages
-its change for the ceremony above, and hadron secret protect changes
+its change for the ceremony above, and amalit secret protect changes
 protection and nothing else. The request names the protected argument, so
 --protected needs a server from 2026-11-21, when the argument reached server
 main; without the flag the request is unchanged from before the flag existed,
@@ -80,11 +80,11 @@ off still accepts the command, refusing only an explicit protection change.
 
 --delete-after-use / --no-delete-after-use (App secrets only) sets the option
 that lets a read client's --auto-delete mark delete a PROTECTED secret (see
-hadron secret client issue). Without either flag the option is left as it is;
+amalit secret client issue). Without either flag the option is left as it is;
 both together are refused (exit 2, nothing sent). On an unprotected secret any
 member may set it, it changes nothing by itself, and turning protection on
 clears it. On a protected secret the change is staged for a passkey ceremony
-(exit 5: the request id and ceremony URL print, and hadron never completes the
+(exit 5: the request id and ceremony URL print, and amalit never completes the
 ceremony), the server takes it only as the sole change in the call, and turning
 it on needs the secret's creator or whoever manages the App. Asking for the
 value it already has changes nothing. The server judges every one of these
@@ -96,13 +96,13 @@ The server checks the resulting value and metadata against the secret's kind;
 a mismatch (say, a plain value for a webfetch-auth secret) exits 2.
 
 Prints "✓ updated secret <name>  <kind>/<id>  owner <type> <id>"; --json gives
-the same fields as hadron secret get, with deleteAfterUse only when its flag
+the same fields as amalit secret get, with deleteAfterUse only when its flag
 was given.`,
-		Example: `  printf '%s' "$NEW_TOKEN" | hadron secret update hrn:secret:alice:github-token --value-file -
-  hadron secret update hrn:secret:alice:github-token --meta env=prod
-  hadron secret update 01a18cf643247d0fa261f320ec74d878 --delete-after-use
-  hadron secret update hrn:secret:acme.com:poll-auth --type bearer --value-file @token.txt
-  hadron secret update hrn:secret:acme.com:poll-auth --url-prefix https://api.example.com/v2/`,
+		Example: `  printf '%s' "$NEW_TOKEN" | amalit secret update hrn:secret:alice:github-token --value-file -
+  amalit secret update hrn:secret:alice:github-token --meta env=prod
+  amalit secret update 01a18cf643247d0fa261f320ec74d878 --delete-after-use
+  amalit secret update hrn:secret:acme.com:poll-auth --type bearer --value-file @token.txt
+  amalit secret update hrn:secret:acme.com:poll-auth --url-prefix https://api.example.com/v2/`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := refuseDetachedProtectedValue(cmd, args); err != nil {
 				return err
@@ -245,7 +245,7 @@ was given.`,
 			// the answer reports the state asked for either way.
 			if prot != nil && (*prot || fields.Protected) {
 				return exitcode.Newf(exitcode.Unavailable,
-					"the server answered with the secret instead of staging the protection change, which updateSecret(protected: …) does not do; it reports protected: %t. The outcome is not confirmed — any value or metadata sent alongside the flag may have been applied; the protection change was not: check it with: hadron secret get <id|urn> (the secret ref given is not shown)",
+					"the server answered with the secret instead of staging the protection change, which updateSecret(protected: …) does not do; it reports protected: %t. The outcome is not confirmed — any value or metadata sent alongside the flag may have been applied; the protection change was not: check it with: amalit secret get <id|urn> (the secret ref given is not shown)",
 					fields.Protected)
 			}
 			if option == nil {
@@ -258,7 +258,7 @@ was given.`,
 			// a staged change is the SECRET_PROTECTED_NEEDS_PASSKEY error above.
 			if reported == nil || *reported != *option {
 				return exitcode.Newf(exitcode.Unavailable,
-					"the server answered with the secret without the delete-after-use value asked for; it reports deleteAfterUse: %s. The outcome is not confirmed — any other change sent in this call may have been applied: check it with: hadron secret get <id|urn> (the secret ref given is not shown)",
+					"the server answered with the secret without the delete-after-use value asked for; it reports deleteAfterUse: %s. The outcome is not confirmed — any other change sent in this call may have been applied: check it with: amalit secret get <id|urn> (the secret ref given is not shown)",
 					optionCell(reported))
 			}
 			detail := secretDetailDTO{secretDTO: dto, DeleteAfterUse: reported}

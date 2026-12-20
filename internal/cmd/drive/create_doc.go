@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/spf13/cobra"
 )
 
@@ -44,7 +44,7 @@ is printed. "drive export" only reads a Drive file to local stdout and never
 calls this creation operation.
 
 ` + connectionHelp,
-		Example: "  hadron drive create-doc hrn:node:example.com:kb:notes --connection <connection-id> --yes --json\n  hadron drive create-doc <node-id> --connection <connection-id> --folder <folder-id> --title 'Meeting notes'",
+		Example: "  amalit drive create-doc hrn:node:example.com:kb:notes --connection <connection-id> --yes --json\n  amalit drive create-doc <node-id> --connection <connection-id> --folder <folder-id> --title 'Meeting notes'",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			if err := o.validate(); err != nil {

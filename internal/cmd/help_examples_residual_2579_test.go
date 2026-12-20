@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2579: every example in the help of the automation team-snapshot-grant,
@@ -59,12 +59,12 @@ func TestResidualHelpExamplesAreWired2579(t *testing.T) {
 	}
 	examples := 0
 	for _, page := range pages {
-		path := strings.TrimPrefix(page.CommandPath(), "hadron ")
+		path := strings.TrimPrefix(page.CommandPath(), "amalit ")
 		for _, line := range exampleLines(page.Example) {
 			segments := []string{}
 			for _, seg := range strings.Split(line, " | ") {
 				seg = strings.TrimSpace(seg)
-				if strings.HasPrefix(seg, "hadron ") {
+				if strings.HasPrefix(seg, "amalit ") {
 					segments = append(segments, seg)
 				}
 			}

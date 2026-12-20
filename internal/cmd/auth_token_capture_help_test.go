@@ -105,7 +105,7 @@ printf '{"rawKey":"synthetic-key"}\n'
 					t.Fatal(err)
 				}
 			}
-			if err := os.WriteFile(filepath.Join(tools, "hadron"), []byte(stub), 0o700); err != nil {
+			if err := os.WriteFile(filepath.Join(tools, "amalit"), []byte(stub), 0o700); err != nil {
 				t.Fatal(err)
 			}
 			dest := filepath.Join(dir, "ci-token")
@@ -243,7 +243,7 @@ func TestCaptureRecoveryGuidance1439(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := strings.Join(strings.Fields(out.String()), " ")
-		for _, want := range []string{"checks GNU ln -T before minting", "non-zero exit", "unexpected token by its label", "hadron auth token list", "hadron auth token revoke <id>"} {
+		for _, want := range []string{"checks GNU ln -T before minting", "non-zero exit", "unexpected token by its label", "amalit auth token list", "amalit auth token revoke <id>"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%v lacks %q", args, want)
 			}

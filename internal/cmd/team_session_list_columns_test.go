@@ -16,7 +16,7 @@ import (
 // wire carries it — so it must render as a dash rather than be inferred.
 const workerlessSessionJSON = `{"id":"s-bare","agentId":"agt1","workerId":null,
 	"worker":null,"userId":"u-holger","type":"DEVELOPER",
-	"repo":"hadron-memory/hadron-cli","branch":null,"prNumber":null,
+	"repo":"amalitlab/hadron-cli","branch":null,"prNumber":null,
 	"startedAt":"2026-08-11T09:00:00Z","endedAt":null,"host":"mac1","tool":"claude-code",
 	"transcriptPath":null,"llmModel":null}`
 
@@ -98,13 +98,13 @@ func TestSessionListProvenanceTableAlsoLeadsWithTheWorker(t *testing.T) {
 		"TeamMemoryApp": `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"TeamWorkItems": `{"data":{"teamWorkItems":{"items":[{"nodeId":"w1","sessionId":"s-old",
 			"workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr",
-			"ref":"hadron-memory/hadron-cli#371","action":"opened",
+			"ref":"amalitlab/hadron-cli#371","action":"opened",
 			"at":"2026-08-13T10:00:00Z","detail":null}],"total":1}}}`,
 		"GetTeamSession": `{"data":{"session":` + activeSessionJSON + `}}`,
 	}))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371",
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371",
 		"-m", "acme.com::eng-team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -399,7 +399,7 @@ func TestProvenanceRoleFallbackAndPrecedence(t *testing.T) {
 			}))
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371",
+			root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371",
 				"-m", "acme.com::eng-team", "--server", gql.URL})
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)

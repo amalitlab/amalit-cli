@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -66,9 +66,9 @@ reported as errors, exit 8. A value that is not an integer in range, or
 
 Text prints "Usage event recorded"; --json prints {"recorded": true}. Every
 example below records a real event.`,
-		Example: `  hadron usage record --type read --node-loc notes:ideas
-  hadron usage record --type "action run" --model claude-sonnet-5-5 --tokens-in 1200 --tokens-out 340
-  hadron usage record --type write --session 01abc --action-args '{"source":"import"}' --json`,
+		Example: `  amalit usage record --type read --node-loc notes:ideas
+  amalit usage record --type "action run" --model claude-sonnet-5-5 --tokens-in 1200 --tokens-out 340
+  amalit usage record --type write --session 01abc --action-args '{"source":"import"}' --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			event := &gen.UsageEventInput{Type: eventType}

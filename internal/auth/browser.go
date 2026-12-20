@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // loginTimeout bounds the whole browser dance. 15 minutes is a CLI engineering
@@ -42,7 +42,7 @@ const accountScope = "account"
 
 // withTokenHint is the remedy when the server cannot issue an `account` key
 // through the browser flow: a portal token is unscoped (cor:aut:010:02 rule 3).
-const withTokenHint = "sign in with a portal token instead: echo $TOKEN | hadron auth login --with-token"
+const withTokenHint = "sign in with a portal token instead: echo $TOKEN | amalit auth login --with-token"
 
 // BrowserStrategy signs in via authorization-code + PKCE with a
 // loopback redirect: discover endpoints, bind 127.0.0.1:<port>,

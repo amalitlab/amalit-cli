@@ -73,7 +73,7 @@ func TestAppMemories4050HelpNamesAttached(t *testing.T) {
 	}
 	long := strings.Join(strings.Fields(cmd.Long), " ")
 	for _, want := range []string{
-		`ATTACHED a memory attached to the App itself ("hadron memory attach")`,
+		`ATTACHED a memory attached to the App itself ("amalit memory attach")`,
 		"ATTACHED is shown only to a caller who can read the memory, and a memory in scope only because it is attached is listed only to them, so two members of one App can see different lists",
 		"Being listed gives no access",
 	} {
@@ -87,7 +87,7 @@ func TestAppMemories4050HelpNamesAttached(t *testing.T) {
 	}
 	line := ""
 	for _, l := range strings.Split(string(usage), "\n") {
-		if strings.HasPrefix(l, "hadron app memories ") {
+		if strings.HasPrefix(l, "amalit app memories ") {
 			line = l
 		}
 	}

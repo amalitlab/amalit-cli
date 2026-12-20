@@ -183,7 +183,7 @@ func TestHelpInventoryDigestFailurePreservesFile2479(t *testing.T) {
 			}
 			t.Setenv("DIGEST_MARKER", wrappedLog)
 			cmd := exec.Command("bash", filepath.Join("..", "..", "scripts", "write-if-produced.sh"), dest)
-			command := "HADRON_BIN=" + shellQuote1126(f.bin) + " HELP_INVENTORY_GROUPS=" + shellQuote1126(f.groups) + " HELP_INVENTORY_EXISTING=" + shellQuote1126(dest) + " bash " + shellQuote1126(generator)
+			command := "AMALIT_BIN=" + shellQuote1126(f.bin) + " HELP_INVENTORY_GROUPS=" + shellQuote1126(f.groups) + " HELP_INVENTORY_EXISTING=" + shellQuote1126(dest) + " bash " + shellQuote1126(generator)
 			cmd.Env = append(os.Environ(), "WRITE_IF_PRODUCED_CMD="+command)
 			wrapped := captureInventory1126(t, cmd)
 			if wrapped.code != 1 || wrapped.out != "" || !strings.Contains(wrapped.stderr, "generator failed") || !strings.Contains(wrapped.stderr, "synthetic digest failure") {

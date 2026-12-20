@@ -14,11 +14,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type wakeTickerDTO struct {
@@ -94,7 +94,7 @@ func wakeWorkerRef(v string) (string, error) {
 	ref := strings.TrimSpace(v)
 	if !workerRefIsSelfSufficient(ref) {
 		return "", exitcode.Newf(exitcode.Usage,
-			"pass a worker id or fully-qualified hrn:worker: URN (names are not addresses); `hadron team worker list` shows the refs; the value given is not shown")
+			"pass a worker id or fully-qualified hrn:worker: URN (names are not addresses); `amalit team worker list` shows the refs; the value given is not shown")
 	}
 	return ref, nil
 }
@@ -115,9 +115,9 @@ permission to subscribe other workers to tickers). Both take the worker's id or 
 
 Which one to use:
   team wake-settings: one worker's own mention setting and pause.
-  team pause: hold regular wakes for the whole App ("hadron team pause --help").
+  team pause: hold regular wakes for the whole App ("amalit team pause --help").
   team stop: stop signals for chosen workers at a level and scope.
-  team wakes: read which wakes are due now ("hadron team wakes due --preview").`,
+  team wakes: read which wakes are due now ("amalit team wakes due --preview").`,
 	}
 	cmd.AddCommand(newCmdTeamWakeSettingsGet(f), newCmdTeamWakeSettingsSet(f))
 	return cmd
@@ -132,8 +132,8 @@ func newCmdTeamWakeSettingsGet(f *cmdutil.Factory) *cobra.Command {
 mention setting (IMMEDIATE or OFF), the pause, the live ticker subscriptions
 and the effective cadence they give, and dormant. A
 worker with no stored settings shows the server's defaults.`,
-		Example: `  hadron team wake-settings get --worker hrn:worker:acme.com:ops:iris
-  hadron team wake-settings get --worker <worker-id> --json`,
+		Example: `  amalit team wake-settings get --worker hrn:worker:acme.com:ops:iris
+  amalit team wake-settings get --worker <worker-id> --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := wakeWorkerRef(worker)
@@ -180,9 +180,9 @@ worker's App here. A binding for another App is sent as it is, with no note,
 and the server accepts or refuses it. Who may change them is
 the server's rule: the worker itself, its holder or whoever
 manages the App.`,
-		Example: `  hadron team wake-settings set --worker hrn:worker:acme.com:ops:iris --mentions off
-  hadron team wake-settings set --worker <worker-id> --paused-until <future RFC 3339 time>
-  hadron team wake-settings set --worker <worker-id> --clear-pause`,
+		Example: `  amalit team wake-settings set --worker hrn:worker:acme.com:ops:iris --mentions off
+  amalit team wake-settings set --worker <worker-id> --paused-until <future RFC 3339 time>
+  amalit team wake-settings set --worker <worker-id> --clear-pause`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#2774: parse the claim first; the write names no App, so the

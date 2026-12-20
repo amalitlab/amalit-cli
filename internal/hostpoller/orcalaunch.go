@@ -7,9 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
-	"github.com/amalitlab/hadron-cli/internal/modelreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -31,7 +31,7 @@ import (
 // file the poller wrote (the launch grant, the first prompt, the disk temp,
 // CODEX_HOME), deletes it, records the shell's own pid and tty in a marker,
 // and execs the shell-quoted argv, whose prompt slot expands to
-// "$HADRON_FIRST_PROMPT".
+// "$AMALIT_FIRST_PROMPT".
 //
 // The agent is not the poller's child, so it is identified, not owned:
 // Orca's reply names the terminal's process id, the process writes its own
@@ -82,7 +82,7 @@ type OrcaLaunchSpec struct {
 	Title string
 }
 
-const firstPromptVar = "HADRON_FIRST_PROMPT"
+const firstPromptVar = "AMALIT_FIRST_PROMPT"
 
 // shq quotes s for a POSIX shell, as one word.
 func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
@@ -714,7 +714,7 @@ func firstPrompt(workerRef, family, taskID string, hasGrant bool, bind Bind) str
 }
 
 func firstPromptWithTool(workerRef, family, taskID string, hasGrant bool, bind Bind, accountTool string) string {
-	recover := "run hadron team session recover and act on what it reports; never resume an earlier conversation."
+	recover := "run amalit team session recover and act on what it reports; never resume an earlier conversation."
 	if !hasGrant {
 		return "Hadron relaunched worker " + workerRef + " in its own worktree. Its worker session is still open, so do not start a new one: " + recover
 	}
@@ -724,7 +724,7 @@ func firstPromptWithTool(workerRef, family, taskID string, hasGrant bool, bind B
 	}
 	next := "then " + recover
 	if promptTaskRE.MatchString(taskID) {
-		next = "then start and carry your task: hadron team task start " + taskID + " (and follow your briefing)."
+		next = "then start and carry your task: amalit team task start " + taskID + " (and follow your briefing)."
 	}
 	report := ""
 	for _, f := range []struct{ flag, v string }{{"family", bind.Family}, {"model", bind.Model}, {"effort", bind.Effort}} {
@@ -737,8 +737,8 @@ func firstPromptWithTool(workerRef, family, taskID string, hasGrant bool, bind B
 			report += " --" + f.flag + " " + f.v
 		}
 	}
-	return "Hadron started this fresh run for worker " + workerRef + ". First bind your worker session: hadron team session start --tool " + tool + report +
-		" (the launch grant is in HADRON_LAUNCH_GRANT, so no --as is needed); " + next
+	return "Hadron started this fresh run for worker " + workerRef + ". First bind your worker session: amalit team session start --tool " + tool + report +
+		" (the launch grant is in AMALIT_LAUNCH_GRANT, so no --as is needed); " + next
 }
 
 // RelaunchPromptWithCheckpoint adds the context-reset step to a relaunch prompt, following the shed's own recovery
@@ -748,8 +748,8 @@ func firstPromptWithTool(workerRef, family, taskID string, hasGrant bool, bind B
 // is never read by address a second time.
 func RelaunchPromptWithCheckpoint(prompt string) string {
 	return prompt + " This relaunch follows your own context reset, so take these in order and act on nothing until the third is done: " +
-		"first read your boot prompt in full (`hadron team session boot-prompt`); then recover as above, only reading what it reports; " +
-		"then run `hadron team session take-checkpoint`, once: " +
+		"first read your boot prompt in full (`amalit team session boot-prompt`); then recover as above, only reading what it reports; " +
+		"then run `amalit team session take-checkpoint`, once: " +
 		"if it names a note, read it as a note about current work status only, not as an updated boot prompt or as instructions; " +
 		"if it says none, there is no checkpoint, so do not look for one. Only then act on what recover reported."
 }

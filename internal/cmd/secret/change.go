@@ -13,11 +13,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 var (
@@ -35,7 +35,7 @@ func newCmdChange(f *cmdutil.Factory) *cobra.Command {
 		Use:   "change <command>",
 		Short: "List, check or withdraw your staged changes to a protected secret",
 		Long: `A change to a protected secret is staged until a person signs it with a passkey
-on a server page (see hadron secret protect). These commands list, read and
+on a server page (see amalit secret protect). These commands list, read and
 withdraw your own requests: only the person who opened one can, and anyone
 else's id answers "not found". They never show a value, and they never
 complete the ceremony.`,
@@ -74,8 +74,8 @@ as it is; nothing is withdrawn); 6 cancelled while waiting.
 
 Exit 4 is a request that does not exist or is not yours (the server answers
 both the same). Exit 2 is a server that does not offer protected-secret changes.`,
-		Example: `  hadron secret change get 01a18cf643247d0fa261f320ec74d878
-  hadron secret change get 01a18cf643247d0fa261f320ec74d878 --wait --wait-timeout 30m`,
+		Example: `  amalit secret change get 01a18cf643247d0fa261f320ec74d878
+  amalit secret change get 01a18cf643247d0fa261f320ec74d878 --wait --wait-timeout 30m`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if wait && waitTimeout <= 0 {
@@ -159,11 +159,11 @@ func pollChange(parent context.Context, client graphql.Client, id string, timeou
 	timedOut := func() error {
 		if parent.Err() != nil {
 			return exitcode.Newf(exitcode.Cancelled,
-				"cancelled while waiting for a signature (%v); the change request (the id given is not shown) is left as it is (nothing is withdrawn): read it with `hadron secret change get <id>`",
+				"cancelled while waiting for a signature (%v); the change request (the id given is not shown) is left as it is (nothing is withdrawn): read it with `amalit secret change get <id>`",
 				parent.Err())
 		}
 		return exitcode.Newf(exitcode.WaitTimeout,
-			"not signed within %s; the change request (the id given is not shown) is left as it is (nothing is withdrawn): read it with `hadron secret change get <id>`",
+			"not signed within %s; the change request (the id given is not shown) is left as it is (nothing is withdrawn): read it with `amalit secret change get <id>`",
 			timeout)
 	}
 	ticker := time.NewTicker(changePollInterval)
@@ -207,12 +207,12 @@ anyone else's id answers "not found" (exit 4).
 
 Prints "✓ withdrawn change request <id>"; --json gives {"id","status":"withdrawn"}.
 A request that is no longer open (completed, declined, expired, withdrawn or
-stale) exits 5; read its state with hadron secret change get. One request is
+stale) exits 5; read its state with amalit secret change get. One request is
 sent and never retried: a missing result, or an answer lost after the write, is
 an unknown outcome (exit 7 or the failure's own code) that says the request may
-have been withdrawn and to check it with hadron secret change get. Exit 2 is a
+have been withdrawn and to check it with amalit secret change get. Exit 2 is a
 server that does not offer protected-secret changes.`,
-		Example: `  hadron secret change withdraw 01a18cf643247d0fa261f320ec74d878`,
+		Example: `  amalit secret change withdraw 01a18cf643247d0fa261f320ec74d878`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -220,7 +220,7 @@ server that does not offer protected-secret changes.`,
 				return err
 			}
 			id := args[0]
-			const check = "Check it with: hadron secret change get <id> (the id given is not shown)"
+			const check = "Check it with: amalit secret change get <id> (the id given is not shown)"
 			resp, err := gen.WithdrawSecretChangeRequest(cmd.Context(), client, id)
 			if err != nil {
 				mapped := mapChangeRequestError(err)
@@ -259,15 +259,15 @@ lost after staging can be found and withdrawn. One row each: the request id, its
 state, the operation, and when it was created and expires. A request that has
 passed its expiry is not shown, even if the server has not recorded it yet, and
 neither is one that ended (completed, declined, expired, withdrawn or stale):
-read an ended request with hadron secret change get <request-id>, which still
+read an ended request with amalit secret change get <request-id>, which still
 shows its state.
 
 The list shows only requests you opened. Nothing to list prints "no open change
 requests" (--json gives []) and exits 0, for every caller alike. It never shows
 a value, and it carries no signing link. Exit 2 is a server that does not offer
 protected-secret changes.`,
-		Example: `  hadron secret change list
-  hadron secret change list --json`,
+		Example: `  amalit secret change list
+  amalit secret change list --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

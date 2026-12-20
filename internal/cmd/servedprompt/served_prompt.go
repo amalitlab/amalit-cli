@@ -11,12 +11,12 @@ import (
 	"math"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/lintwarn"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/lintwarn"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -114,21 +114,21 @@ func refHelp(worker bool) string {
 	if worker {
 		return ` The worker must be named by id or fully-qualified
 worker URN; names and ambient App/worktree selection are not used (see
-"hadron team worker get"). The server decides whether you may read it.`
+"amalit team worker get"). The server decides whether you may read it.`
 	}
 	return ` The run is named by its run id, which
-"hadron run list" prints (and "hadron run trigger" prints when it starts one).
+"amalit run list" prints (and "amalit run trigger" prints when it starts one).
 The server decides whether you may read it.`
 }
 
 func servedExample(worker bool) string {
 	if worker {
-		return `  hadron team worker served-prompt hrn:worker:acme.com:eng-team:iris
-  hadron team worker served-prompt hrn:worker:acme.com:eng-team:iris --limit 0   # counts only
-  hadron team worker served-prompt hrn:worker:acme.com:eng-team:iris --all --json`
+		return `  amalit team worker served-prompt hrn:worker:acme.com:eng-team:iris
+  amalit team worker served-prompt hrn:worker:acme.com:eng-team:iris --limit 0   # counts only
+  amalit team worker served-prompt hrn:worker:acme.com:eng-team:iris --all --json`
 	}
-	return `  hadron run served-prompt <run-id>
-  hadron run served-prompt <run-id> --json`
+	return `  amalit run served-prompt <run-id>
+  amalit run served-prompt <run-id> --json`
 }
 
 func newCommand(f *cmdutil.Factory, worker bool) *cobra.Command {

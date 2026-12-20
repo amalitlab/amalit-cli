@@ -1,4 +1,4 @@
-// Package scope implements `hadron scope` — named search scopes ("lenses")
+// Package scope implements `amalit scope` — named search scopes ("lenses")
 // over a set of memories (spec 049 Phase 2; hadron-cli#578).
 //
 // A scope is a LENS, never a grant: the server intersects its memories with
@@ -16,14 +16,14 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// NewCmdScope builds the `hadron scope` command group.
+// NewCmdScope builds the `amalit scope` command group.
 func NewCmdScope(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "scope <command>",
@@ -298,7 +298,7 @@ func resolveScopeID(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Clien
 	// precedence ladder itself stays server-side.
 	if appRef == "" {
 		return "", exitcode.Newf(exitcode.Usage,
-			"a scope name resolves in an App's context — pass --app <ref>, run `hadron app set-active <ref>`, or give the scope's id instead")
+			"a scope name resolves in an App's context — pass --app <ref>, run `amalit app set-active <ref>`, or give the scope's id instead")
 	}
 	namePtr, appPtr := &ref, &appRef
 	resp, err := gen.ScopeExplain(cmd.Context(), client, nil, namePtr, appPtr, nil)

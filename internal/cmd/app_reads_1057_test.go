@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -43,6 +43,11 @@ func TestAppReads1057(t *testing.T) {
 							}
 							w.Header().Set("Content-Type", "application/json")
 							fmt.Fprint(w, `{"data":{"app":{"selfJoin":null}}}`)
+							return
+						}
+						if req.OperationName == "GetAppChatTurnLimits" { // cli#3709: the limits are their own read
+							w.Header().Set("Content-Type", "application/json")
+							fmt.Fprint(w, `{"data":{"app":{"id":"app-id","chatTurnLimits":null},"chatTurnLimitMaximums":{}}}`)
 							return
 						}
 						if req.OperationName == "GetAppChatbotAiConfig" {

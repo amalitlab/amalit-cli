@@ -3,7 +3,7 @@ package cmdutil
 import (
 	"io"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ReadDocumentStdin reads a DOCUMENT-shaped value from stdin (a node body, a
@@ -20,7 +20,7 @@ import (
 // REFUSED rather than warned, because the damage is done before anything could
 // warn: the bytes are lost in the kernel before the CLI reads them, so there is
 // nothing to detect afterwards and no byte count here that would be
-// trustworthy. The documented form — `cat file | hadron …` — is a pipe, not a
+// trustworthy. The documented form — `cat file | amalit …` — is a pipe, not a
 // terminal, so this refuses only an undocumented use whose one outcome is
 // corruption.
 //
@@ -59,7 +59,7 @@ func RefuseDocumentStdinFromTerminal(stdinIsTerminal bool, flag, fileFlag string
 			"%s is reading from an interactive terminal, where the line discipline can "+
 				"truncate or reorder large input BEFORE the CLI sees it — the command would "+
 				"run on whatever survived, and a write would store corrupted content. Use %s "+
-				"<path>, or pipe it in (cat file | hadron ...), which is not a terminal", flag, fileFlag)
+				"<path>, or pipe it in (cat file | amalit ...), which is not a terminal", flag, fileFlag)
 	}
 	return nil
 }

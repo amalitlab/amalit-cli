@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #2527: `replace text` whose searchReplaceInNodes answers null or leaves the
@@ -35,7 +35,7 @@ func TestReplaceTextNullResult2527(t *testing.T) {
 		{"dry-run", []string{"--dry-run"}, true, []bool{true}, []string{"no result", "nothing was written"}},
 		{"applied-preview", []string{"--yes"}, true, []bool{true}, []string{"no result", "nothing was written"}},
 		// The preview (searchReplaceDryJSON) lists findings:flaky-ci: the error names it.
-		{"applied", []string{"--yes"}, false, []bool{true, false}, []string{"no result", "outcome is unknown", "hadron node revision list", "the preview listed 1 node(s): findings:flaky-ci"}},
+		{"applied", []string{"--yes"}, false, []bool{true, false}, []string{"no result", "outcome is unknown", "amalit node revision list", "the preview listed 1 node(s): findings:flaky-ci"}},
 	}
 	for shape, body := range shapes {
 		for _, c := range cases {

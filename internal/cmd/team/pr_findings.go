@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3901: a READY head can still carry seat findings nobody gave a disposition, and the delivery
@@ -107,6 +107,6 @@ func renderPRUndisposed(w io.Writer, d *prUndisposedDTO) error {
 	if *d.Count == 1 {
 		noun = "seat finding has"
 	}
-	_, err := fmt.Fprintf(w, "notice: %d %s no disposition, on %s (hadron team task dispose-finding)\n", *d.Count, noun, strings.Join(handles, ", "))
+	_, err := fmt.Fprintf(w, "notice: %d %s no disposition, on %s (amalit team task dispose-finding)\n", *d.Count, noun, strings.Join(handles, ", "))
 	return err
 }

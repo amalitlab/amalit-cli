@@ -12,7 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,13 +20,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // backWorld is a joined source (orca1) with no host.yaml and a host.yaml
@@ -42,10 +42,10 @@ type backWorld struct {
 
 func newBackWorld(t *testing.T) *backWorld {
 	t.Helper()
-	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "HADRON_CONFIG_DIR"} {
+	for _, env := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "AMALIT_CONFIG_DIR"} {
 		t.Setenv(env, t.TempDir())
 	}
-	t.Setenv("HADRON_TOKEN", "tok")
+	t.Setenv("AMALIT_TOKEN", "tok")
 	w := &backWorld{platform: &movePlatform{source: "SERVER", assigned: map[string]bool{"orca1": true}, live: true, joined: true, trees: []string{"repo/iris"}}}
 	w.url = w.platform.serve(t).URL
 	w.source, w.target = newMoveMachine(t), newMoveMachine(t)

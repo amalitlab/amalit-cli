@@ -19,7 +19,7 @@ func TestRenderArgvBoundsAndRedacts(t *testing.T) {
 	}{
 		"plain":             {[]string{"sleep", "30"}, "sleep 30"},
 		"assignment":        {[]string{"agent", "--token=hdr_secret_1"}, "agent --token=<redacted>"},
-		"env style":         {[]string{"agent", "HADRON_TOKEN=hdr_x"}, "agent HADRON_TOKEN=<redacted>"},
+		"env style":         {[]string{"agent", "AMALIT_TOKEN=hdr_x"}, "agent AMALIT_TOKEN=<redacted>"},
 		"bare flag":         {[]string{"agent", "--token", "hdr_secret_1", "--verbose"}, "agent --token <redacted> --verbose"},
 		"header":            {[]string{"curl", "-H", "Authorization: Bearer hdr_x"}, "curl -H Authorization: <redacted>"},
 		"cookie":            {[]string{"curl", "-H", "Cookie: session=hdr_x"}, "curl -H Cookie: <redacted>"},
@@ -167,8 +167,8 @@ func TestRenderArgvBoundsAndRedacts(t *testing.T) {
 		// <redacted> wherever it sits; the rest of the argument stays.
 		"env prefix token colon":    {[]string{"env", "UPSTREAM=ghp_" + tok36 + ":x-oauth-basic", "curl"}, `env UPSTREAM=<redacted>:x-oauth-basic curl`},
 		"unknown flag prefix token": {[]string{"curl", "--foo=ghp_" + tok36 + ":pass"}, `curl --foo=<redacted>:pass`},
-		"bare hadron user token":    {[]string{"agent", "hdr_user_" + tok36}, `agent <redacted>`},
-		"hadron app token after =":  {[]string{"agent", "X=hdr_app_" + tok36}, `agent X=<redacted>`},
+		"bare amalit user token":    {[]string{"agent", "hdr_user_" + tok36}, `agent <redacted>`},
+		"amalit app token after =":  {[]string{"agent", "X=hdr_app_" + tok36}, `agent X=<redacted>`},
 		"url-embedded prefix token": {[]string{"git", "clone", "https://host/x?k=glpat-" + tok36}, `git clone https://host/x?k=<redacted>`},
 		"slack token":               {[]string{"tool", "xoxb-1234567890-abcdef"}, `tool <redacted>`},
 		"stripe live key":           {[]string{"tool", "sk_live_" + tok36}, `tool <redacted>`},
@@ -233,7 +233,7 @@ func TestRenderArgvBoundsAndRedacts(t *testing.T) {
 	// This secret sits past the display cutoff, so it is cut whether or not
 	// redaction runs: it pins the bound only, not redaction (that is the
 	// visible-window case below).
-	long[len(long)-1] = "HADRON_TOKEN=hdr_secret_tail"
+	long[len(long)-1] = "AMALIT_TOKEN=hdr_secret_tail"
 	if rendered := renderArgv(long); strings.Contains(rendered, "hdr_secret_tail") {
 		t.Error("a secret past the cutoff must not survive truncation")
 	}
@@ -242,9 +242,9 @@ func TestRenderArgvBoundsAndRedacts(t *testing.T) {
 	// cut whether or not redaction runs, so the pin above cannot fail.
 	// 40 ten-byte arguments (~440 bytes) is comfortably past argvDisplayLimit
 	// (200), so the line must be truncated.
-	visible := append([]string{"agent", "HADRON_TOKEN=hdr_secret_visible"}, long[:40]...)
+	visible := append([]string{"agent", "AMALIT_TOKEN=hdr_secret_visible"}, long[:40]...)
 	rendered := renderArgv(visible)
-	if !strings.HasPrefix(rendered, "agent HADRON_TOKEN=<redacted> ") {
+	if !strings.HasPrefix(rendered, "agent AMALIT_TOKEN=<redacted> ") {
 		t.Errorf("the credential inside the visible window is redacted: %q", rendered)
 	}
 	if strings.Contains(rendered, "hdr_secret_visible") {

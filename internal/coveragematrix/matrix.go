@@ -59,7 +59,7 @@ type Entry struct {
 	Section string
 	Key     string // "agents", "Query.agents(filter.ownedByMe)"
 	Kind    Kind
-	Command string   // Command, Flag: the command path without "hadron"
+	Command string   // Command, Flag: the command path without "amalit"
 	Flags   []string // Flag: "--owned-by-me", or a positional "[query]"
 	Issue   int      // Gap
 	Class   string   // Excluded

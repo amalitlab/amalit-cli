@@ -7,12 +7,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // specDocumentDTO is the --json shape of `spec document` (cli#1692): the
@@ -66,9 +66,9 @@ The bytes depend on the caller's access (a spec you cannot read is not included)
 and on the server's portal origin, so two callers can get different documents.
 A feature over the server's spec cap is refused, never returned in part. A server
 without the assembled document answers exit 7.`,
-		Example: `  hadron spec document msg:010 -m hrn:mem:micromentor.org:platform-specs
-  hadron spec document msg:010 -m hrn:mem:micromentor.org:platform-specs -o feature.md
-  hadron spec document msg:010 -m hrn:mem:micromentor.org:platform-specs --json`,
+		Example: `  amalit spec document msg:010 -m hrn:mem:micromentor.org:platform-specs
+  amalit spec document msg:010 -m hrn:mem:micromentor.org:platform-specs -o feature.md
+  amalit spec document msg:010 -m hrn:mem:micromentor.org:platform-specs --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			loc, err := validateSpecLoc(args[0])

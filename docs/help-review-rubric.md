@@ -73,7 +73,7 @@ One assessment per page, saved where the child issue says, with:
   issue, not a wording patch.
 
 The page's flags are assessed inside the page's assessment. The `(root)` row
-covers `hadron --help` and the global flags (`--app`, `--json`, `--server`,
+covers `amalit --help` and the global flags (`--app`, `--json`, `--server`,
 `-v`) once; they are not repeated on every row.
 
 ## Results
@@ -91,7 +91,7 @@ The result column of the inventory is a closed vocabulary:
 The evaluator is not the author of the text under review, and is named by the
 coordinator at dispatch. The evaluator is handed only:
 
-1. the page's live output, `hadron <path> --help`, at the commit pinned in the
+1. the page's live output, `amalit <path> --help`, at the commit pinned in the
    inventory;
 2. the group's **goals list**: 5 to 10 lines of the form "a user who wants to X
    should find command Y and succeed", written by the coordinator from the

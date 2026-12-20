@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // `session end --handoff` is the #1029 continuity record (hadron-cli#505). The
@@ -334,7 +334,7 @@ func TestSessionEndRescuesAPipedHandoffWhenSignedOut(t *testing.T) {
 	bindWorktree(t)
 	gql, _ := captureGraphQL(t, endStubs())
 	f, _ := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "") // signed out: GraphQLClient() fails before any request
+	t.Setenv("AMALIT_TOKEN", "") // signed out: GraphQLClient() fails before any request
 
 	// A real OS pipe, not a strings.Reader: this is the shape the finding is
 	// about, and the one where "the producer still has it" is not a property
@@ -387,7 +387,7 @@ func TestSessionEndEmptyHandoffIsUsageEvenWhenSignedOut(t *testing.T) {
 	bindWorktree(t)
 	gql, _ := captureGraphQL(t, endStubs())
 	f, _ := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "") // signed out, and it must NOT be what we report
+	t.Setenv("AMALIT_TOKEN", "") // signed out, and it must NOT be what we report
 	errOut := captureErrOut(f)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "end", "--handoff", "", "--server", gql.URL})

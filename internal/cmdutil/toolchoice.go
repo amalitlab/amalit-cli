@@ -1,8 +1,8 @@
 package cmdutil
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ToolChoiceName is the server's tool-choice decision as it came back. The CLI
@@ -15,7 +15,7 @@ func ToolChoiceName(c gen.ChatToolChoice) (string, error) {
 			return string(c), nil
 		}
 	}
-	return "", exitcode.Newf(exitcode.Error, "the server answered an unknown tool choice %q; this hadron cannot interpret it, so it is not shown as a default", string(c))
+	return "", exitcode.Newf(exitcode.Error, "the server answered an unknown tool choice %q; this amalit cannot interpret it, so it is not shown as a default", string(c))
 }
 
 // ToolChoiceText is the one-line text form of a decision; nil means nothing

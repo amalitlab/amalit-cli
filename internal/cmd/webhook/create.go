@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -38,15 +38,15 @@ the entry node as arguments, merged with any --arg values stored here:
   curl -X POST -H 'Content-Type: application/json' -d '{"service":"api"}' \
     "https://<server-host><path>?hpt=<token>"
 
-A started run answers 202 with its run id; follow it with "hadron run get".
+A started run answers 202 with its run id; follow it with "amalit run get".
 --args-schema stores a JSON Schema for the body; it is kept but not yet checked
 on each call. --as-self runs on behalf of you (authenticated user only).
 
 --policy narrows what the webhook's runs may do: an allow-list such as
 {"allow":["run.execute","comm.outbound"]} naming actions. Left out, the webhook
 adds no restriction of its own; the org, user and App policy layers still apply.
-{"allow":[]} allows nothing. See "hadron policy" for the layers and
-"hadron policy explain" for which one denies an action.
+{"allow":[]} allows nothing. See "amalit policy" for the layers and
+"amalit policy explain" for which one denies an action.
 
 --scope sets a readable scope id/name in the App context, snapshotted onto
 each run; omitted means the App's attached memories.
@@ -54,7 +54,7 @@ each run; omitted means the App's attached memories.
 --budget-tokens / --budget-actions cap each run this webhook spawns (positive whole numbers;
 omitted = the platform default). A value above the platform default is refused
 by the server. Needs a server version that supports budgets.`,
-		Example: `  hadron webhook create --app acme.com:ops --name deploy-notify \
+		Example: `  amalit webhook create --app acme.com:ops --name deploy-notify \
     --entry hrn:node:acme.com:ops:tasks:on-deploy`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, cmdArgs []string) error {
@@ -133,9 +133,9 @@ by the server. Needs a server version that supports budgets.`,
 	cmd.Flags().StringVar(&entry, "entry", "", "fully-qualified entry node URN (required)")
 	cmd.Flags().BoolVar(&asSelf, "as-self", false, "run on behalf of you (authenticated user only)")
 	cmd.Flags().StringArrayVar(&args, "arg", nil, "static template arg key=value (repeatable; JSON or string)")
-	cmd.Flags().StringVar(&policy, "policy", "", `actions this webhook's runs may do, as JSON, e.g. '{"allow":["comm.outbound"]}' (default: no extra restriction; see "hadron policy")`)
+	cmd.Flags().StringVar(&policy, "policy", "", `actions this webhook's runs may do, as JSON, e.g. '{"allow":["comm.outbound"]}' (default: no extra restriction; see "amalit policy")`)
 	cmd.Flags().StringVar(&argsSchema, "args-schema", "", "JSON Schema for the POST body (stored, not yet checked on each call)")
-	cmd.Flags().StringVar(&aiConfig, "ai-config", "", "named AI config for the runs (see \"hadron ai-config\")")
+	cmd.Flags().StringVar(&aiConfig, "ai-config", "", "named AI config for the runs (see \"amalit ai-config\")")
 	cmd.Flags().StringVar(&agent, "agent", "", "specific installed Agent (ID or URN)")
 	cmd.Flags().BoolVar(&disabled, "disabled", false, "create the webhook disabled")
 	cmd.Flags().StringVar(&scope, "scope", "", "readable scope id or name in the App context")

@@ -1,6 +1,6 @@
 # Which help-audit child issue owns which top-level commands (#826 / #1050).
 # One line per child: <issue number>|<section title>|<top-level commands, space separated>.
-# "(root)" is the `hadron --help` page and the global flags. A top-level command
+# "(root)" is the `amalit --help` page and the global flags. A top-level command
 # named by no line lands in the generated "unassigned" section at the end of
 # docs/help-inventory.md, so a command that no child audits is visible, not lost.
 1051|content commands|node edge memory search find replace comment object asset question decision

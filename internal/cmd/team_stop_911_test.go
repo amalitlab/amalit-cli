@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #911 slice B1: `team stop list|set|lift` over server #2022/#2166.
@@ -482,7 +482,7 @@ func TestAgenticUsage2033StopLineIsTruthful(t *testing.T) {
 	}
 	var line string
 	for _, l := range strings.Split(out.String(), "\n") {
-		if strings.HasPrefix(l, "hadron team stop list") {
+		if strings.HasPrefix(l, "amalit team stop list") {
 			line = l
 		}
 	}

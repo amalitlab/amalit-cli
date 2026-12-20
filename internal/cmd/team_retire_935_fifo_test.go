@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // cli#935 — the stubs read no router config and no worktree binding at all,
@@ -40,7 +40,7 @@ func TestRetiredStubsOpenNoRouterConfig(t *testing.T) {
 			if err := syscall.Mkfifo(fifo, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			t.Setenv("HADRON_ROUTER_CONFIG", fifo)
+			t.Setenv("AMALIT_ROUTER_CONFIG", fifo)
 			t.Setenv("ORCA_ROUTER_CONFIG", fifo)
 			gitDir := t.TempDir()
 			binding := filepath.Join(gitDir, "hadron-team-session.json")

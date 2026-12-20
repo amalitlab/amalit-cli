@@ -36,7 +36,7 @@
 # nothing: a quiet empty disabled set would silently re-list every disabled tool.
 # Prints one tool name per line, sorted and de-duplicated, to stdout. The
 # Makefile `tools-manifest` target writes this to internal/cmd/spec/mcp-tools.txt
-# (embedded into `hadron spec check-tools`); `tools-manifest-check` diffs it for
+# (embedded into `amalit spec check-tools`); `tools-manifest-check` diffs it for
 # drift.
 set -euo pipefail
 
@@ -128,7 +128,7 @@ cat <<'HEADER'
 # registries (MCP server.tool() across src/mcp/ + runner RunToolDef), minus the MCP
 # tools the server disables through its offTeamTool switch (hadron-server#3082;
 # cli#1511). GENERATED, do not edit
-# by hand: run 'make tools-manifest'. Embedded into 'hadron spec check-tools',
+# by hand: run 'make tools-manifest'. Embedded into 'amalit spec check-tools',
 # which flags any hadron_* token in a spec that is neither in this list nor in
 # mcp-tools-ignore.txt. CI's tools-manifest-check fails if this drifts from
 # hadron-server (the drift that let h-* shorthand rot silently — issue #240).

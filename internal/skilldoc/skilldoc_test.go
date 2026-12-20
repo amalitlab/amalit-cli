@@ -11,7 +11,7 @@ import (
 
 func TestValidName(t *testing.T) {
 	ok := []string{"hadron-create-release-tag", "a", "a1-b2", strings.Repeat("a", MaxNameLen)}
-	bad := []string{"", "Hadron-Foo", "hadron--foo", "-hadron", "hadron-", "hadron_foo", "hadron foo", strings.Repeat("a", MaxNameLen+1)}
+	bad := []string{"", "Hadron-Foo", "hadron--foo", "-hadron", "hadron-", "hadron_foo", "amalit foo", strings.Repeat("a", MaxNameLen+1)}
 	for _, n := range ok {
 		if !ValidName(n) {
 			t.Errorf("ValidName(%q) = false, want true", n)

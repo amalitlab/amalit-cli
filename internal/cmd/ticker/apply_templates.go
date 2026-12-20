@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -75,8 +75,8 @@ nothing was created.
 
 --json prints the server's result: created (ticker, template,
 effectiveCadenceSeconds) and alreadyPresent (id, name).`,
-		Example: `  hadron ticker apply-templates --worker hrn:worker:acme.com:ops:iris
-  hadron ticker apply-templates --worker <worker-id> --json`,
+		Example: `  amalit ticker apply-templates --worker hrn:worker:acme.com:ops:iris
+  amalit ticker apply-templates --worker <worker-id> --json`,
 		Args: cobra.NoArgs,
 	}
 	c.Flags().StringVar(&worker, "worker", "", "Worker ID or fully-qualified worker URN (required)")

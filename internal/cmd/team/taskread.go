@@ -16,12 +16,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // taskStatusDoc is the one help-text spelling of the status set.
@@ -151,7 +151,7 @@ server)" and endConditions is null. See ` + "`task create --help`" + `.
 Text output neutralises terminal controls and bounds displayed values. Multiline
 values keep line breaks with indented continuations; --json carries complete,
 original values.`,
-		Example: "  hadron team task get AT0.7\n  hadron team task get AT0.7 --json\n  hadron team task get AT0.7 --clones-limit 50 --clones-offset 50",
+		Example: "  amalit team task get AT0.7\n  amalit team task get AT0.7 --json\n  amalit team task get AT0.7 --clones-limit 50 --clones-offset 50",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := checkTaskPage(clonesLimit, clonesOffset); err != nil {
@@ -679,10 +679,10 @@ lastEventId, pages}. Both markers are absent on a complete walk.
 staleOverSeconds, tasks}, each task the plain task plus ownerTeam/assigneeTeam
 (team|outside|unknown|user|null), match (party|descendant), ageSeconds and
 ageFrom; --tree changes text only.`,
-		Example: `  hadron team task list --app acme.com:eng-team --assignee worker:Iris --status PENDING --status STARTED
-  hadron team task list --app acme.com:eng-team --queued
-  hadron team task list --app acme.com:eng-team --text "release notes" --status PENDING
-  hadron team task list --app acme.com:eng-team --team=worker:Iris --tree --stale-over 1h`,
+		Example: `  amalit team task list --app acme.com:eng-team --assignee worker:Iris --status PENDING --status STARTED
+  amalit team task list --app acme.com:eng-team --queued
+  amalit team task list --app acme.com:eng-team --text "release notes" --status PENDING
+  amalit team task list --app acme.com:eng-team --team=worker:Iris --tree --stale-over 1h`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			var textArg *string
@@ -1400,11 +1400,11 @@ in the bound worker's App, with the same output. The filters are fixed.
 --limit/--offset page (default 20, cap 200); the server's hasMore says whether rows remain past the page, and the continuation names the exact --offset.
 
 It needs a worker session binding: without one, start a session with
-` + "`hadron team session start`" + ` (see its --help for resuming a session
+` + "`amalit team session start`" + ` (see its --help for resuming a session
 versus binding a worker for the first time). --app may name the bound App (by id, URN
 or <root>:<slug>) but no other: "mine" never means another App, and the
 binding's server must be the one this call targets.`,
-		Example: "  hadron team task mine\n  hadron team task mine --json",
+		Example: "  amalit team task mine\n  amalit team task mine --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -1416,10 +1416,10 @@ binding's server must be the one this call targets.`,
 				return err
 			}
 			if b == nil {
-				return exitcode.Newf(exitcode.Usage, "`task mine` lists the bound worker's tasks, and this worktree has no worker session — start one with `hadron team session start`")
+				return exitcode.Newf(exitcode.Usage, "`task mine` lists the bound worker's tasks, and this worktree has no worker session — start one with `amalit team session start`")
 			}
 			if b.SessionID == "" || b.WorkerID == "" || b.AppID == "" {
-				return exitcode.Newf(exitcode.Usage, "the worker session binding does not record its session, worker and App — re-run `hadron team session start`")
+				return exitcode.Newf(exitcode.Usage, "the worker session binding does not record its session, worker and App — re-run `amalit team session start`")
 			}
 			if !bindingServerMatches(f, b) {
 				return exitcode.Newf(exitcode.Usage, "the worker session is bound on %s, and this call targets another server (not shown) — `task mine` reads only the bound server", urlsec.Redact(b.Server))
@@ -1495,7 +1495,7 @@ openAlarmsIncomplete:true (a missing openAlarms then means unknown, not none).
 
 Text cells neutralise terminal controls and are bounded; --json carries
 complete, original values.`,
-		Example: "  hadron team task tree AT1",
+		Example: "  amalit team task tree AT1",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

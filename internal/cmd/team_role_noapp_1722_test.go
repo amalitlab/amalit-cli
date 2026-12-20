@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Every current role subcommand must ask for its App, without making a
@@ -69,7 +69,7 @@ func TestTeamRoleNoApp1722(t *testing.T) {
 					if requests.Load() != 0 {
 						t.Fatalf("missing App made %d requests", requests.Load())
 					}
-					message := strings.TrimSpace(strings.TrimPrefix(errOut(), "hadron: "))
+					message := strings.TrimSpace(strings.TrimPrefix(errOut(), "amalit: "))
 					if asJSON {
 						var envelope struct {
 							Error struct {

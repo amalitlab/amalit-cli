@@ -13,8 +13,8 @@ func TestPRPagesNameTheScheduleReads2611(t *testing.T) {
 		t.Run(page, func(t *testing.T) {
 			help := flatHelp1053S3(t, "coding", "pr", page)
 			for _, w := range []string{
-				"hadron team task get <build-task>", "review.schedule",
-				"hadron team events --task <build-task> --type review.scheduled",
+				"amalit team task get <build-task>", "review.schedule",
+				"amalit team events --task <build-task> --type review.scheduled",
 			} {
 				if !strings.Contains(help, w) {
 					t.Errorf("help lacks %q", w)

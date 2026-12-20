@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// cli#3465: follow-ups to the hadron orca terminal probes (#1390).
+// cli#3465: follow-ups to the amalit orca terminal probes (#1390).
 
 // Item 4: a banner whose model holds a family word only inside a longer word
 // answers family null, as a name on no list does (the Mystery 9 case).

@@ -5,8 +5,8 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 // hadron-cli#3948: the platform wiring gives worker.end the terminal client its built-in prompt types through;

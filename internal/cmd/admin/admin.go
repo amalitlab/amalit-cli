@@ -1,4 +1,4 @@
-// Package admin implements `hadron admin ...`: audit reads that organization
+// Package admin implements `amalit admin ...`: audit reads that organization
 // admins and platform admins use. The server decides who may read what
 // (cor:api:240:01); nothing here narrows or widens that.
 package admin
@@ -9,14 +9,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// NewCmdAdmin is the `hadron admin` group.
+// NewCmdAdmin is the `amalit admin` group.
 func NewCmdAdmin(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "admin <command>",
@@ -26,11 +26,11 @@ func NewCmdAdmin(f *cmdutil.Factory) *cobra.Command {
   impersonation     the audit record of admin-impersonation sessions
   purge-tombstones  permanently delete soft-deleted Agents (platform admin; dry run by default)
 
-Starting or stopping an impersonation is hadron auth impersonate; the
+Starting or stopping an impersonation is amalit auth impersonate; the
 impersonation commands only read the record of them. The server decides who may read what: an
 organization ADMIN/OWNER for that organization, a platform admin for any.`,
-		Example: `  hadron admin impersonation list --org acme.com
-  hadron admin impersonation get 01a18cf6400b7fcc8d2f51e7401c55c1`,
+		Example: `  amalit admin impersonation list --org acme.com
+  amalit admin impersonation get 01a18cf6400b7fcc8d2f51e7401c55c1`,
 	}
 	cmd.AddCommand(newCmdImpersonation(f))
 	cmd.AddCommand(newCmdPurgeTombstones(f))
@@ -132,8 +132,8 @@ By default this drains every page, so the listing is the whole slice. Passing
 --limit (server default 20, cap 200) or --offset returns exactly that page.
 --json is an array; each record has id, adminUser, targetUser, organization,
 reason, createdAt, expiresAt, endedAt, endedBy and isActive; empty is [].`,
-		Example: `  hadron admin impersonation list --org acme.com
-  hadron admin impersonation list --org acme.com --active --json`,
+		Example: `  amalit admin impersonation list --org acme.com
+  amalit admin impersonation list --org acme.com --active --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("org") && org == "" {
@@ -229,12 +229,12 @@ func newCmdImpersonationGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id>",
 		Short: "Show one impersonation session",
-		Long: `Show one admin-impersonation session by id (from hadron admin impersonation
+		Long: `Show one admin-impersonation session by id (from amalit admin impersonation
 list). It is readable by the admin who ran it, an ADMIN/OWNER of its
 organization, or a platform admin. For anyone else, and for an id that does not
 exist, the server answers the same way, so this exits 4 with one message that
 does not say which. --json is the record described under list.`,
-		Example: `  hadron admin impersonation get 01a18cf6400b7fcc8d2f51e7401c55c1`,
+		Example: `  amalit admin impersonation get 01a18cf6400b7fcc8d2f51e7401c55c1`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

@@ -21,9 +21,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const (
@@ -181,7 +181,7 @@ func exec3239(t *testing.T, s *srv3239, setup func(configDir string), args ...st
 	// so a factory that stops isolating it fails loudly instead of using the real one.
 	home := testConfigHome(t)
 	if setup != nil {
-		setup(filepath.Join(home, "hadron"))
+		setup(filepath.Join(home, "amalit"))
 	}
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"--server", s.url}, args...))
@@ -210,7 +210,7 @@ func (r run3239) assertNoKey(t *testing.T) {
 }
 
 func storePath3239() string {
-	return filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron", "host-credentials.json")
+	return filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit", "host-credentials.json")
 }
 
 // writeStore3239 writes a store holding one entry per (server, app, host, key).
@@ -310,7 +310,7 @@ func TestHostJoin3239StoresTheKeyAndNeverPrintsIt(t *testing.T) {
 			if got := jsonKeys3239(t, r.out); strings.Join(got, ",") != strings.Join(want, ",") {
 				t.Errorf("--json keys %v, want %v", got, want)
 			}
-		} else if !strings.Contains(r.out, "box1") || !strings.Contains(r.out, "hadron team host show box1") {
+		} else if !strings.Contains(r.out, "box1") || !strings.Contains(r.out, "amalit team host show box1") {
 			t.Errorf("human output lacks the host id or the next commands:\n%s", r.out)
 		}
 	}
@@ -425,7 +425,7 @@ func TestHostJoin3239RefusesBadFlagsAndNoSignInBeforeAnyCall(t *testing.T) {
 		})
 	}
 	s := newSrv3239(t, nil)
-	r := exec3239(t, s, func(string) { t.Setenv("HADRON_TOKEN", "") }, "team", "host", "join", "--app", "acme.com:eng")
+	r := exec3239(t, s, func(string) { t.Setenv("AMALIT_TOKEN", "") }, "team", "host", "join", "--app", "acme.com:eng")
 	if r.code != exitcode.AuthRequired || len(s.ops()) != 0 {
 		t.Fatalf("signed out: exit %d, calls %v; want 3 and none", r.code, s.ops())
 	}

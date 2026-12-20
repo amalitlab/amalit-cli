@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // The #2268 suite's own names for the shared task-render fixture (cli#2402 F6):
@@ -72,7 +72,7 @@ func TestTaskRenderRefusesMissingOrNullData2268(t *testing.T) {
 					t.Fatal("stderr cannot be inspected")
 				}
 				if !asJSON {
-					if out.Len() != 0 || stderr.String() != "hadron: "+refusal2268+"\n" {
+					if out.Len() != 0 || stderr.String() != "amalit: "+refusal2268+"\n" {
 						t.Fatalf("text mode: stdout must stay empty and stderr carry the message; stdout=%q stderr=%q", out.String(), stderr.String())
 					}
 					return

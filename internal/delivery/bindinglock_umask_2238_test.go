@@ -25,13 +25,13 @@ import (
 // exact whatever the umask; the process umask is never touched in production,
 // so the probe sets it in a subprocess.
 func TestLockBindingFileModeIgnoresTheUmask2238(t *testing.T) {
-	if mask := os.Getenv("HADRON_TEST_UMASK_PROBE_2238"); mask != "" {
+	if mask := os.Getenv("AMALIT_TEST_UMASK_PROBE_2238"); mask != "" {
 		var m int
 		if _, err := fmt.Sscanf(mask, "%o", &m); err != nil {
 			t.Fatal(err)
 		}
 		syscall.Umask(m)
-		d := os.Getenv("HADRON_TEST_UMASK_DIR")
+		d := os.Getenv("AMALIT_TEST_UMASK_DIR")
 		// A second opener arriving while the lock is being created must never
 		// see it in a mode it cannot open (the create-then-chmod window).
 		lockCreatedHook = func(path string) {
@@ -58,7 +58,7 @@ func TestLockBindingFileModeIgnoresTheUmask2238(t *testing.T) {
 		t.Run(mask, func(t *testing.T) {
 			d := gitTree(t)
 			cmd := exec.Command(os.Args[0], "-test.run=^TestLockBindingFileModeIgnoresTheUmask2238$")
-			cmd.Env = append(os.Environ(), "HADRON_TEST_UMASK_PROBE_2238="+mask, "HADRON_TEST_UMASK_DIR="+d)
+			cmd.Env = append(os.Environ(), "AMALIT_TEST_UMASK_PROBE_2238="+mask, "AMALIT_TEST_UMASK_DIR="+d)
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("two locks under umask %s: %v\n%s", mask, err, out)
 			}
@@ -157,7 +157,7 @@ func TestLockBindingCompetingCreators2238(t *testing.T) {
 }
 
 func TestLockBindingWithoutHardLinks2238(t *testing.T) {
-	if mask := os.Getenv("HADRON_TEST_UMASK_PROBE_2238_NOLINK"); mask != "" {
+	if mask := os.Getenv("AMALIT_TEST_UMASK_PROBE_2238_NOLINK"); mask != "" {
 		var m int
 		if _, err := fmt.Sscanf(mask, "%o", &m); err != nil {
 			t.Fatal(err)
@@ -165,7 +165,7 @@ func TestLockBindingWithoutHardLinks2238(t *testing.T) {
 		syscall.Umask(m)
 		lockLinkHook = func() error { return unix.ENOTSUP }
 		defer func() { lockLinkHook = nil }()
-		d := os.Getenv("HADRON_TEST_UMASK_DIR")
+		d := os.Getenv("AMALIT_TEST_UMASK_DIR")
 		for i := range 2 {
 			release, err := LockBinding(d, time.Second)
 			if err != nil {
@@ -177,7 +177,7 @@ func TestLockBindingWithoutHardLinks2238(t *testing.T) {
 	}
 	d := gitTree(t)
 	cmd := exec.Command(os.Args[0], "-test.run=^TestLockBindingWithoutHardLinks2238$")
-	cmd.Env = append(os.Environ(), "HADRON_TEST_UMASK_PROBE_2238_NOLINK=277", "HADRON_TEST_UMASK_DIR="+d)
+	cmd.Env = append(os.Environ(), "AMALIT_TEST_UMASK_PROBE_2238_NOLINK=277", "AMALIT_TEST_UMASK_DIR="+d)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("two locks without hard links: %v\n%s", err, out)
 	}

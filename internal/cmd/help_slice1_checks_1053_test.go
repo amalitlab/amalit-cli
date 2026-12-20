@@ -48,13 +48,13 @@ func TestInstructionRecordParagraphMatchesTheAct1053(t *testing.T) {
 	}
 }
 
-// Prose in the help that names another command or flag ("hadron app key list
+// Prose in the help that names another command or flag ("amalit app key list
 // --scopes") must name one that exists: a quoted reference that does not resolve
 // sends the reader nowhere. Checked for every app and agent page.
 func TestSlice1HelpCrossReferencesResolve1053(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	quoted := regexp.MustCompile("\"hadron ([^\"]+)\"|`hadron ([^`]+)`")
+	quoted := regexp.MustCompile("\"amalit ([^\"]+)\"|`amalit ([^`]+)`")
 	checked := 0
 	for _, page := range collectSlice1Pages(root) {
 		for _, m := range quoted.FindAllStringSubmatch(strings.Join(strings.Fields(page.Long), " "), -1) {

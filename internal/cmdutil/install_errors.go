@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // InstallForbiddenGuidance turns the server's bare FORBIDDEN on an
@@ -81,6 +81,6 @@ func unwrapMessage(err error) error {
 func (f *Factory) NoteAgentNotInstalled(agentRef string) {
 	fmt.Fprintf(f.IOStreams.ErrOut,
 		"note: not yet installed in any App, so it cannot be cast as a worker. "+
-			"Install it with `hadron app agent add <app> %s`, or pass --install-into <app> at create time.\n",
+			"Install it with `amalit app agent add <app> %s`, or pass --install-into <app> at create time.\n",
 		agentRef)
 }

@@ -4,7 +4,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // unreadPipeWait bounds the one-byte peek RefuseUnreadStdinPipe makes. A pipe
@@ -19,7 +19,7 @@ import (
 var unreadPipeWait = 250 * time.Millisecond
 
 // RefuseUnreadStdinPipe refuses a NON-EMPTY stdin that no flag was told to read
-// (#1450). `cat body.md | hadron node create …` with no `--content -` used to
+// (#1450). `cat body.md | amalit node create …` with no `--content -` used to
 // exit 0 with an empty body: the pipe was never read, the success line looked
 // the same, and a scripted caller lost its document. A warning would still
 // store the empty body, so only a refusal closes the trap.

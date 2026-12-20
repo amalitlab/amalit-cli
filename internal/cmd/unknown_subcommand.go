@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // checkUnknownSubcommand reports a usage error when args name a
@@ -17,8 +17,8 @@ import (
 // dispatches to children and has no Run of its own — is not Runnable,
 // and inside Command.execute both the --help branch and the !Runnable
 // branch return before ValidateArgs is reached. An Args validator on
-// the group therefore never runs, so `hadron spec update` prints the
-// `hadron spec` help and exits 0 as if it had worked (#232). Only the
+// the group therefore never runs, so `amalit spec update` prints the
+// `amalit spec` help and exits 0 as if it had worked (#232). Only the
 // root command is safe today, because cobra's legacyArgs special-cases
 // it.
 //
@@ -61,7 +61,7 @@ func checkUnknownSubcommand(args []string) (jsonOut bool, err error) {
 	}
 	positional := flags.Args()
 	if len(positional) == 0 {
-		// Bare `hadron spec` or `hadron spec --help`: printing the
+		// Bare `amalit spec` or `amalit spec --help`: printing the
 		// group's help and exiting 0 is the correct behaviour.
 		return false, nil
 	}

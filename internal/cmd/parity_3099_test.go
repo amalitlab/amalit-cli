@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 )
 
 // TestRunLsSortDurationIsSent_3099 pins that --sort duration is accepted and
@@ -57,13 +57,13 @@ func TestRunLsSortRefusalNamesDuration_3099(t *testing.T) {
 func TestAgenticUsageDocumentsAlarmNotAcknowledgeable_3099(t *testing.T) {
 	var entry string
 	for _, line := range strings.Split(agentic.Doc(), "\n") {
-		if strings.HasPrefix(line, "hadron team alarm ack ") {
+		if strings.HasPrefix(line, "amalit team alarm ack ") {
 			entry = line
 			break
 		}
 	}
 	if entry == "" {
-		t.Fatal("agentic-usage has no `hadron team alarm ack` entry")
+		t.Fatal("agentic-usage has no `amalit team alarm ack` entry")
 	}
 	for _, want := range []string{"ALARM_NOT_ACKNOWLEDGEABLE, exit 2", "team.dark"} {
 		if !strings.Contains(entry, want) {

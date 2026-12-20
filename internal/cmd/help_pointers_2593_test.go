@@ -27,9 +27,9 @@ func flat2593(t *testing.T, path ...string) (long string, flags map[string]strin
 func TestMarketplacePointsAtTheListingFlags2593(t *testing.T) {
 	long, _ := flat2593(t, "marketplace")
 	for _, want := range []string{
-		"hadron agent update --listed-on-marketplace",
-		"hadron org update --marketplace",
-		"hadron memory set --listed-on-marketplace",
+		"amalit agent update --listed-on-marketplace",
+		"amalit org update --marketplace",
+		"amalit memory set --listed-on-marketplace",
 		"=false to unlist",
 		"not access",
 	} {
@@ -51,10 +51,10 @@ func TestQuotaPagesSayWhatAnUnusedScopeShows2593(t *testing.T) {
 
 func TestUsageEventsAppKeyPointsAtTheKeyList2593(t *testing.T) {
 	long, flags := flat2593(t, "usage", "events")
-	if !strings.Contains(long, "the ID column of hadron app key list") {
+	if !strings.Contains(long, "the ID column of amalit app key list") {
 		t.Errorf("usage events must say where the App key id comes from: %q", long)
 	}
-	if !strings.Contains(flags["app-key"], "hadron app key list") {
-		t.Errorf("--app-key usage must point at hadron app key list: %q", flags["app-key"])
+	if !strings.Contains(flags["app-key"], "amalit app key list") {
+		t.Errorf("--app-key usage must point at amalit app key list: %q", flags["app-key"])
 	}
 }

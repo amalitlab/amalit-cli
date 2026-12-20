@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #3255 (replaces the #1138 pins): the register entry's second address is
@@ -279,7 +279,7 @@ func TestEventCodeURN3255HelpExample(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "hadron node get "+eventCodeURN3255) {
+	if !strings.Contains(out.String(), "amalit node get "+eventCodeURN3255) {
 		t.Error("missing event code URN example")
 	}
 	if strings.Contains(out.String(), "hrn:action") {

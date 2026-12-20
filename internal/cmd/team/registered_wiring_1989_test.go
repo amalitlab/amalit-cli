@@ -1,12 +1,12 @@
 package team
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 // Both deliverer constructors must hand delivery the registered directories:

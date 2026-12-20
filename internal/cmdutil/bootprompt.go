@@ -3,7 +3,7 @@ package cmdutil
 import (
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // BootPromptNodeRef turns the `set-boot-prompt` arguments (cli#916 C2, #2045

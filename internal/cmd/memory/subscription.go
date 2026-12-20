@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdSubscription(f *cmdutil.Factory) *cobra.Command {
@@ -30,8 +30,8 @@ every node) or contributor (also create, change and delete nodes). The server
 also accepts admin and owner.
 
 ` + accessHelp,
-		Example: `  hadron memory subscription create hrn:mem:acme.com:style-guide --org partnerco.com --role reader
-  hadron memory subscription list hrn:mem:acme.com:style-guide`,
+		Example: `  amalit memory subscription create hrn:mem:acme.com:style-guide --org partnerco.com --role reader
+  amalit memory subscription list hrn:mem:acme.com:style-guide`,
 	}
 	cmd.AddCommand(newCmdSubscriptionLs(f))
 	cmd.AddCommand(newCmdSubscriptionCreate(f))
@@ -52,8 +52,8 @@ An organization you may not see is still listed, with (hidden) in place of
 its id and no name or URN (--json: empty organization fields and
 organizationHidden: true). Changing such a subscription's role succeeds the
 same way: the confirmation names the --org you gave.`,
-		Example: `  hadron memory subscription list hrn:mem:acme.com:style-guide
-  hadron memory subscription list hrn:mem:acme.com:style-guide --json`,
+		Example: `  amalit memory subscription list hrn:mem:acme.com:style-guide
+  amalit memory subscription list hrn:mem:acme.com:style-guide --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -114,7 +114,7 @@ can also remove it.
 
 To change the role of an organization already subscribed, use subscription
 set-role; create does not change an existing subscription and fails.`,
-		Example: `  hadron memory subscription create hrn:mem:acme.com:style-guide --org partnerco.com --role reader`,
+		Example: `  amalit memory subscription create hrn:mem:acme.com:style-guide --org partnerco.com --role reader`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseSubscriptionRole(role)
@@ -162,7 +162,7 @@ func newCmdSubscriptionSetRole(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "set-role <memoryRef> --org <org> --role <owner|admin|contributor|reader>",
 		Short:   "Change an organization subscription's role",
-		Example: `  hadron memory subscription set-role hrn:mem:acme.com:style-guide --org partnerco.com --role contributor`,
+		Example: `  amalit memory subscription set-role hrn:mem:acme.com:style-guide --org partnerco.com --role contributor`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseSubscriptionRole(role)
@@ -206,7 +206,7 @@ func newCmdSubscriptionRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <memoryRef> --org <org>",
 		Aliases: []string{"delete", "unsubscribe"},
 		Short:   "Remove an organization's subscription to a memory",
-		Example: `  hadron memory subscription rm hrn:mem:acme.com:style-guide --org partnerco.com --yes`,
+		Example: `  amalit memory subscription rm hrn:mem:acme.com:style-guide --org partnerco.com --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

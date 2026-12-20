@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdSet(f *cmdutil.Factory) *cobra.Command {
@@ -54,11 +54,11 @@ person's App can run; until then setting it only stores the number. The server
 refuses other actions and out-of-range limits (exit 2).
 
 Prints the counter as it now stands; --json gives one counter, with the same
-fields as a hadron quota list row (scopeKind is org, app or user).`,
-		Example: `  hadron quota set --org acme.com --action run.execute --limit 500
+fields as an amalit quota list row (scopeKind is org, app or user).`,
+		Example: `  amalit quota set --org acme.com --action run.execute --limit 500
   # stops every run launch for that App until you raise the limit
-  hadron quota set --org acme.com --app hrn:app:acme.com:assistant --action llm.tokens --limit 0
-  hadron quota set --user <user-id> --action email.send --limit 20`,
+  amalit quota set --org acme.com --app hrn:app:acme.com:assistant --action llm.tokens --limit 0
+  amalit quota set --user <user-id> --action email.send --limit 20`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(action) == "" || !cmd.Flags().Changed("limit") {

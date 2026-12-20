@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Row is the entire public report. No screen, draft, argv or process path is

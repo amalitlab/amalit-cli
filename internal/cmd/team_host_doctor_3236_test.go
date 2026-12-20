@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3236 (host-file C2): `team host doctor [--host <id>] [--json]`. One line per fact, each accounts-file
@@ -130,7 +130,7 @@ func doctor3236(t *testing.T, responses map[string]string, args ...string) (stri
 	doctorStderr3236 = &strings.Builder{}
 	f.IOStreams.ErrOut = doctorStderr3236
 	for _, place := range doctorPending3236 {
-		place(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron"))
+		place(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"))
 	}
 	if os.Getenv("XDG_CONFIG_HOME") == "" {
 		t.Fatal("testFactory must have set XDG_CONFIG_HOME: the files are placed where the command looks")
@@ -292,8 +292,8 @@ func TestDoctorRefusesAnAccountsFileWithAWorkersKey(t *testing.T) {
 	h2 := newDoctorHost3236(t, true, "claude")
 	h2.accounts(t, "accounts:\n  w:\n    family: claude\n    version: 2\n", 0o600)
 	out, code, _ = doctor3236(t, nil)
-	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer hadron") || strings.Contains(strings.ToLower(out), "unknown key") {
-		t.Fatalf("a reserved key is answered 'needs a newer hadron' (exit %d):\n%s", code, out)
+	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer release") || strings.Contains(strings.ToLower(out), "unknown key") {
+		t.Fatalf("a reserved key is answered 'needs a newer release' (exit %d):\n%s", code, out)
 	}
 	h4 := newDoctorHost3236(t, true, "claude")
 	h4.accounts(t, "accounts:\n  w:\n    family: claude\n", 0o644)

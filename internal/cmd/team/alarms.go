@@ -17,11 +17,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // alarmRosterDTO is the assignee's roster entry exactly as the server returns
@@ -116,9 +116,9 @@ marker names the last event read (or that none was) and, on a page-limit stop,
 the cursor to resume from (lastEventId/resumeCursor). A cursor the walk has
 already used, repeated immediately or cycling, stops as a stall and offers no
 cursor — it is known not to make progress.`,
-		Example: `  hadron team alarms --team
-  hadron team alarms --team=worker:Eden --status STARTED
-  hadron team alarms --team --all --type stall.no-progress,stall.owner-unreactive --json`,
+		Example: `  amalit team alarms --team
+  amalit team alarms --team=worker:Eden --status STARTED
+  amalit team alarms --team --all --type stall.no-progress,stall.owner-unreactive --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

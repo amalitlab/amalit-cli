@@ -46,7 +46,7 @@ func queueActuator() *fakeActuator {
 }
 
 func setup(name string) Setup {
-	return Setup{Worktree: "hadron-cli/" + name, Repo: "hadron-memory/hadron-cli", Branch: name + "/work", Family: "claude"}
+	return Setup{Worktree: "hadron-cli/" + name, Repo: "amalitlab/hadron-cli", Branch: name + "/work", Family: "claude"}
 }
 
 func lines(items []Item) []string {
@@ -105,7 +105,7 @@ func TestPlanTable(t *testing.T) {
 		{"unknown reason", running("SOMETHING_NEW", ""), with(reg, false, 0), nil, "", "skipped", []string{"W  UNKNOWN_REASON"}},
 		{"no repo for a missing worktree", Worker{WorkerID: "w", Name: "W", Desired: Running, Reason: "LONG_LIVED", Setup: Setup{Worktree: "plain", Family: "claude"}}, with(reg, false, 0), nil, "", "skipped", []string{"W worktree.create NO_WORKTREE_SOURCE"}},
 		{"plain directory present", Worker{WorkerID: "w", Name: "W", Desired: Running, Reason: "LONG_LIVED", Setup: Setup{Worktree: "plain", Family: "claude"}}, with(reg, true, 0), nil, "", "planned", []string{"W worker.start NO_SESSION"}},
-		{"worktree not repo/label", Worker{WorkerID: "w", Name: "W", Desired: Running, Reason: "LONG_LIVED", Setup: Setup{Worktree: "other/w", Repo: "hadron-memory/hadron-cli", Branch: "b", Family: "claude"}}, with(reg, false, 0), nil, "", "skipped", []string{"W worktree.create SETUP_INVALID"}},
+		{"worktree not repo/label", Worker{WorkerID: "w", Name: "W", Desired: Running, Reason: "LONG_LIVED", Setup: Setup{Worktree: "other/w", Repo: "amalitlab/hadron-cli", Branch: "b", Family: "claude"}}, with(reg, false, 0), nil, "", "skipped", []string{"W worktree.create SETUP_INVALID"}},
 		{"no family", Worker{WorkerID: "w", Name: "W", Desired: Running, Reason: "LONG_LIVED", Setup: Setup{Worktree: "plain"}}, with(reg, true, 0), nil, "", "skipped", []string{"W  SETUP_INVALID"}},
 		{"actuator cannot", running("LONG_LIVED", ""), with(reg, true, 0), &fakeActuator{}, "", "skipped", []string{"W worker.start ACTION_UNAVAILABLE"}},
 		{"sweep observe", running("LONG_LIVED", ""), with(reg, true, 0), nil, "OBSERVE", "skipped", []string{"W worker.start SWEEP_NOT_APPLY"}},

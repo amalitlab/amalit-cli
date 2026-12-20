@@ -13,12 +13,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // saturationWakeRolesFloor is the server floor: the UTC day hadron-server's wake-roles
@@ -160,8 +160,8 @@ server decides admission. Only set accepts this flag; get stays a read.
 Needs server ` + saturationWakeRolesFloor + ` or later.
 
 ` + instructionHelpFor(saturationWakeRolesFloor),
-		Example: `  hadron team saturation-wake-roles set backend-engineer qa-engineer
-  hadron team saturation-wake-roles set --clear`,
+		Example: `  amalit team saturation-wake-roles set backend-engineer qa-engineer
+  amalit team saturation-wake-roles set --clear`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

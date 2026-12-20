@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/build"
+	"github.com/amalitlab/amalit-cli/v2/internal/build"
 )
 
 // #393: `--version` and `-v` are what a human reaches for first — and both were
@@ -13,7 +13,7 @@ import (
 // and the output must route through the factory streams (not os.Stdout) so it
 // is captured here.
 func TestVersionFlagSpellings(t *testing.T) {
-	want := "hadron " + build.Version + " (" + build.Commit + ", " + build.Date + ")"
+	want := "amalit " + build.Version + " (" + build.Commit + ", " + build.Date + ")"
 	for _, argv := range [][]string{{"--version"}, {"-v"}} {
 		f, out := testFactory(t)
 		root := NewRootCmd(f)

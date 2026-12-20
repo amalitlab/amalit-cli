@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // guardRecorder1759 stands in for the test loginWithGuard reports to: it keeps

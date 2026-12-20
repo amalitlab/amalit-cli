@@ -7,19 +7,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3785 (cor:agt:020:03, the expected-worker narrowing of hadron-server#3822/#5314): an
-// agent the host poller relaunched for a worker carries that worker's id in HADRON_LAUNCHED_WORKER
-// and the relaunch's server in HADRON_LAUNCHED_SERVER. A bare `session start` in a worktree with no
+// agent the host poller relaunched for a worker carries that worker's id in AMALIT_LAUNCHED_WORKER
+// and the relaunch's server in AMALIT_LAUNCHED_SERVER. A bare `session start` in a worktree with no
 // binding, against that same server, sends the worker as expectedWorkerRef, so the server binds
 // that worker's own claim or live session instead of listing every session on the account. A
 // person's hand start (no such variables) makes the plain call and still lists.
 
 const (
-	launchedWorkerEnv3785 = "HADRON_LAUNCHED_WORKER"
-	launchedServerEnv3785 = "HADRON_LAUNCHED_SERVER"
+	launchedWorkerEnv3785 = "AMALIT_LAUNCHED_WORKER"
+	launchedServerEnv3785 = "AMALIT_LAUNCHED_SERVER"
 )
 
 // launch3785 is the launch environment a test runs under: the launched worker, and the launched
@@ -36,7 +36,7 @@ func noServer3785(string) string        { return "" }
 // runBareStart3785 runs a bare start against a fake server; the CLI targets cliPath under it.
 func runBareStart3785(t *testing.T, stubs map[string]string, l launch3785, cliPath string, extra ...string) (map[string]json.RawMessage, error) {
 	t.Helper()
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, captured := captureGraphQL(t, stubs)
 	t.Setenv(launchedWorkerEnv3785, l.worker)
 	t.Setenv(launchedServerEnv3785, l.server(gql.URL))
@@ -100,7 +100,7 @@ func TestLaunchedWorkerMismatchBindsNothing3785(t *testing.T) {
 	if strings.Contains(msg, "last bound") {
 		t.Errorf("no binding exists here, so the refusal must not say the worktree was bound: %v", msg)
 	}
-	for _, want := range []string{"launched", "HADRON_LAUNCHED_WORKER", "Iris", "Greer", "untouched"} {
+	for _, want := range []string{"launched", "AMALIT_LAUNCHED_WORKER", "Iris", "Greer", "untouched"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("refusal must say %q: %v", want, msg)
 		}
@@ -169,7 +169,7 @@ func TestLaunchSignalForTheSameServerSpelledDifferently3785(t *testing.T) {
 // no letters, so both sides name it as localhost here, the launch upper-cased.
 func TestLaunchSignalHostCaseIsTheSameServer3785(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, captured := captureGraphQL(t, resumeStubs("RESUMED"))
 	local := strings.Replace(gql.URL, "127.0.0.1", "localhost", 1)
 	t.Setenv(launchedWorkerEnv3785, "wkr1")

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // unsubmitted is the screen after a send whose Enter did nothing: the line in an
@@ -89,7 +89,7 @@ func TestNoSecondEnterUnlessTheScreenShowsOurLineAtAnIdlePrompt4051(t *testing.T
 		"a busy agent":                        {Source: "screen", Tail: claudeBusy, Draft: tickLine},
 		"an idle state nothing proves":        {Source: "screen", Tail: claudeQuiet, Draft: tickLine},
 		"a person's text":                     screen(claudeDraft),
-		"a line of ours that is not this one": {Source: "screen", Tail: claudeIdle, Draft: "[hadron tick] Check-in tk2: scheduled check-in."},
+		"a line of ours that is not this one": {Source: "screen", Tail: claudeIdle, Draft: "[amalit tick] Check-in tk2: scheduled check-in."},
 		"text added after our line":           {Source: "screen", Tail: claudeIdle, Draft: tickLine + " and more"},
 		"an unread screen":                    nil,
 	}

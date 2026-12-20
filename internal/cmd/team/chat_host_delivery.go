@@ -90,7 +90,7 @@ func pushRecipients(mentions []string) []string {
 func reportPostHostPush(ctx context.Context, pass postHostPushPass, stderr io.Writer, seq int, recipients []string) []postPushResult {
 	res, err := pass.Push(ctx, recipients)
 	if err != nil {
-		fmt.Fprintf(stderr, "note: posted seq %d; push failed or is unconfirmed; do not repost; run hadron team host run --config <host.yaml> to recover\n", seq)
+		fmt.Fprintf(stderr, "note: posted seq %d; push failed or is unconfirmed; do not repost; run amalit team host run --config <host.yaml> to recover\n", seq)
 	}
 	return res
 }
@@ -121,7 +121,7 @@ type postHostDeliveryPreparer func(context.Context, string, postHostTarget) (pos
 func reportPostHostDelivery(ctx context.Context, pass postHostDeliveryPass, stderr io.Writer, seq int) {
 	summary, err := pass.Run(ctx)
 	if err != nil {
-		fmt.Fprintf(stderr, "note: posted seq %d; host delivery failed or is unconfirmed; do not repost; run hadron team host run --config <host.yaml> to recover\n", seq)
+		fmt.Fprintf(stderr, "note: posted seq %d; host delivery failed or is unconfirmed; do not repost; run amalit team host run --config <host.yaml> to recover\n", seq)
 		return
 	}
 	if summary.Delivered > 0 {
@@ -131,6 +131,6 @@ func reportPostHostDelivery(ctx context.Context, pass postHostDeliveryPass, stde
 		fmt.Fprintf(stderr, "note: posted seq %d; %d due batches are outside configured/registered worktrees; check the host configuration\n", seq, summary.Excluded)
 	}
 	if summary.Held != 0 || summary.Pending != 0 || summary.Failed != 0 {
-		fmt.Fprintf(stderr, "note: posted seq %d; host delivery held/pending/failed (%d held, %d pending, %d failed); do not repost; run hadron team host run --config <host.yaml> to recover\n", seq, summary.Held, summary.Pending, summary.Failed)
+		fmt.Fprintf(stderr, "note: posted seq %d; host delivery held/pending/failed (%d held, %d pending, %d failed); do not repost; run amalit team host run --config <host.yaml> to recover\n", seq, summary.Held, summary.Pending, summary.Failed)
 	}
 }

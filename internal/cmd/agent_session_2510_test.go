@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2510 (gap #58): agent session start|end. Each verb sends exactly one
@@ -58,7 +58,7 @@ func TestAgentLifecycleHelpStatesServerFacts(t *testing.T) {
 		want []string
 		not  []string
 	}{
-		{[]string{"session"}, []string{"hadron team session", "App key"}, nil},
+		{[]string{"session"}, []string{"amalit team session", "App key"}, nil},
 		// cli#2895 F5: the verb pages' own facts, not just the group page.
 		{[]string{"session", "start"}, []string{"must be positive", "implicit user creation", "usage error, not an anonymous session", "as typed",
 			// cli#3466: the long help and the flag usage each say a user-owned App refuses an anonymous session.

@@ -10,7 +10,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func gqlErr(code string) error {
@@ -764,7 +764,7 @@ func httpErrWithCode(status int, code string) error {
 }
 
 // #563: a non-200 that carries a typed envelope is classified by the code, not
-// the status — matching `hadron api`'s raw path. Without an envelope the status
+// the status — matching `amalit api`'s raw path. Without an envelope the status
 // still decides.
 func TestMapErrorPrefersEnvelopeCodeOverHTTPStatus(t *testing.T) {
 	cases := []struct {

@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#2997: the tests that need "a connection that never opened" now dial http://127.0.0.1:0, which no

@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ---- shared fixtures -------------------------------------------------------
@@ -906,7 +906,7 @@ func TestTeamRosterHelpCitesProposedStates2331(t *testing.T) {
 // never falsely flagged.
 func TestAgenticUsageRosterLineCitesProposedStates2366(t *testing.T) {
 	for _, line := range strings.Split(agentic.Doc(), "\n") {
-		if !strings.HasPrefix(line, "hadron team roster ") {
+		if !strings.HasPrefix(line, "amalit team roster ") {
 			continue
 		}
 		for _, want := range []string{
@@ -924,7 +924,7 @@ func TestAgenticUsageRosterLineCitesProposedStates2366(t *testing.T) {
 		}
 		return
 	}
-	t.Fatal("agentic-usage doc has no `hadron team roster` line")
+	t.Fatal("agentic-usage doc has no `amalit team roster` line")
 }
 
 func TestTeamRosterHeaderIsTimestampOnly2331(t *testing.T) {

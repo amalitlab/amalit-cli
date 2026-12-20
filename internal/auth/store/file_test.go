@@ -30,7 +30,7 @@ func TestFileStoreRoundTrip(t *testing.T) {
 		t.Fatalf("Get() = %q, %v", token, err)
 	}
 
-	info, err := os.Stat(filepath.Join(dir, "hadron", "auth.json"))
+	info, err := os.Stat(filepath.Join(dir, "amalit", "auth.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

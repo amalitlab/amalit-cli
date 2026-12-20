@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // cli#3299: `team session reset-context` finishes the reset through a HOST-CONFIGURED exit helper, so one command
@@ -39,7 +39,7 @@ func newHelperRig(t *testing.T) *helperRig {
 	if cfgBase == "" {
 		t.Fatal("testFactory must pin XDG_CONFIG_HOME")
 	}
-	dir := filepath.Join(cfgBase, "hadron")
+	dir := filepath.Join(cfgBase, "amalit")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}

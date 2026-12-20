@@ -4,11 +4,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -20,8 +20,8 @@ unless given, and --previous=false sends false. The result has the same full
 JSON/detail shape as run get, including its concrete run ID. No magic latest
 or previous run ID is constructed, and no run is started or changed.
 A null result exits 4: no readable run was returned, not proof that none exists.
-The server decides access; the CLI does not fall back to a different App.`, Example: `  hadron run latest acme.com:team --json
-  hadron run latest acme.com:team --previous`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+The server decides access; the CLI does not fall back to a different App.`, Example: `  amalit run latest acme.com:team --json
+  amalit run latest acme.com:team --previous`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if strings.TrimSpace(args[0]) == "" {
 			return exitcode.Newf(exitcode.Usage, "pass an App ID or qualified URN")
 		}

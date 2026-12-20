@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#198 Slice C: the mailbox effects. Fake HTTP only: no mailbox, no
@@ -27,7 +27,7 @@ import (
 
 const secretBody198 = "BODY-SECRET-<b>hi</b>"
 
-// runEffect198 runs one `hadron email` command with an optional stdin and
+// runEffect198 runs one `amalit email` command with an optional stdin and
 // returns output, the captured variables per operation, the HTTP request count
 // and the error.
 func runEffect198(t *testing.T, responses map[string]string, stdin string, args ...string) (string, map[string]json.RawMessage, int, error) {
@@ -169,8 +169,10 @@ func TestEmailEffectsErrors198(t *testing.T) {
 				if strings.Contains(all, "body-secret") {
 					t.Errorf("the message body was echoed: %s %v", out, err)
 				}
-				if tc.want == 7 && (strings.Contains(all, "sent") && !strings.Contains(all, "not")) {
-					t.Errorf("a false answer reads as success: %s %v", out, err)
+				// #4143 item 10: the old check, "sent" without "not", could not fail:
+				// every message of this kind says "did not confirm". Require that.
+				if tc.want == 7 && !strings.Contains(all, "did not confirm") {
+					t.Errorf("a false answer must say the server did not confirm it: %s %v", out, err)
 				}
 			})
 		}
@@ -1115,7 +1117,11 @@ func TestEmailGroupHelpSaysHowEachCommandTakesTheConnection198(t *testing.T) {
 	if !strings.Contains(help, "\"test\" and \"disconnect\" take it as an argument") {
 		t.Errorf("the group help does not say test and disconnect take the connection as an argument: %q", help)
 	}
-	if strings.Contains(help, "the mail commands, \"hadron calendar\"") && !strings.Contains(help, "take it as an argument") {
+	// #4130: the rename once split "hadron\ncalendar" across a line break and missed it.
+	if !strings.Contains(help, `"amalit calendar" and "amalit drive" take it as --connection too`) || strings.Contains(help, "hadron") {
+		t.Errorf("the group help still names the old CLI, or lost the calendar and drive sentence: %q", help)
+	}
+	if strings.Contains(help, "the mail commands, \"amalit calendar\"") && !strings.Contains(help, "take it as an argument") {
 		t.Errorf("the group help claims every mail command takes --connection: %q", help)
 	}
 }

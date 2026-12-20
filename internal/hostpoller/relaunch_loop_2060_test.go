@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 type loopSource2060 struct {
@@ -179,7 +179,7 @@ func TestPeriodicRelaunchUsesTwoSweepsFreshPromptAndTracksOpenSession2060(t *tes
 		t.Fatalf("unsafe prompt/argv: %+v", s)
 	}
 	for _, v := range s.Env {
-		if strings.HasPrefix(v, "HADRON_LAUNCH_GRANT=") {
+		if strings.HasPrefix(v, "AMALIT_LAUNCH_GRANT=") {
 			t.Fatal("relaunch got a grant")
 		}
 	}

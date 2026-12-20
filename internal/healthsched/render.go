@@ -1,5 +1,5 @@
 // Package healthsched renders and manages the user-level scheduler entry that
-// runs `hadron team health sweep` on a host: a systemd user timer, a crontab
+// runs `amalit team health sweep` on a host: a systemd user timer, a crontab
 // line or a launchd agent. It has no command wiring and no server access; the
 // scheduler calls go through an injected Runner so tests never exec systemctl,
 // crontab or launchctl.
@@ -19,7 +19,7 @@ const (
 	LaunchdLabel = "com.hadronmemory.team-health"
 )
 
-// Job is one scheduled hadron command the package manages: its unit name,
+// Job is one scheduled amalit command the package manages: its unit name,
 // launchd label and the argv between the binary and --config. The zero value
 // is the health sweep, so every pre-existing caller is unchanged (cli#1472
 // added the usage collector as a second job; one entry per job per user).
@@ -33,14 +33,14 @@ type Job struct {
 }
 
 // Health is the team health sweep job (the zero Job).
-var Health = Job{Name: Name, LaunchdLabel: LaunchdLabel, Sub: []string{"team", "health", "sweep"}, Args: []string{"--dry-run=false"}, Describes: "team health sweep", UninstallCmd: "hadron team health uninstall"}
+var Health = Job{Name: Name, LaunchdLabel: LaunchdLabel, Sub: []string{"team", "health", "sweep"}, Args: []string{"--dry-run=false"}, Describes: "team health sweep", UninstallCmd: "amalit team health uninstall"}
 
 // Sweep is C1's one-minute reconcile/report job. Systemd only: crash limits
 // and an OnFailure journal unit are part of its installation contract.
-var Sweep = Job{Name: "hadron-team-sweep", LaunchdLabel: "com.hadronmemory.team-sweep", Sub: []string{"team", "host", "sweep"}, Describes: "team sweep", UninstallCmd: "hadron team host sweep uninstall"}
+var Sweep = Job{Name: "hadron-team-sweep", LaunchdLabel: "com.hadronmemory.team-sweep", Sub: []string{"team", "host", "sweep"}, Describes: "team sweep", UninstallCmd: "amalit team host sweep uninstall"}
 
 // Usage is the account-usage collector job (cli#1472).
-var Usage = Job{Name: "hadron-team-usage", LaunchdLabel: "com.hadronmemory.team-usage", Sub: []string{"team", "usage", "collect"}, Describes: "team usage collection", UninstallCmd: "hadron team usage uninstall"}
+var Usage = Job{Name: "hadron-team-usage", LaunchdLabel: "com.hadronmemory.team-usage", Sub: []string{"team", "usage", "collect"}, Describes: "team usage collection", UninstallCmd: "amalit team usage uninstall"}
 
 func (j Job) orHealth() Job {
 	if j.Name == "" {
@@ -64,7 +64,7 @@ func usagef(format string, a ...any) error { return &UsageError{fmt.Sprintf(form
 // #2017/#2036 Job.Args mechanism this change adopts for #2027 too).
 type Spec struct {
 	Job      Job           // zero value is the health sweep
-	Bin      string        // absolute path of hadron
+	Bin      string        // absolute path of amalit
 	Config   string        // absolute path of the host config
 	Interval time.Duration // whole minutes, at least one
 	Logger   string        // resolved failure logger, sweep install only

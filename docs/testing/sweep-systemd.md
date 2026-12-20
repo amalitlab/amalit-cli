@@ -9,7 +9,7 @@ Wait until your fresh container’s system manager is running (`systemctl is-sys
 ```sh
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go test -c ./internal/healthsched -o /tmp/healthsched.test
 # Copy into your disposable container with your container tool, then inside it:
-HADRON_TEST_SYSTEMD=1 /tmp/healthsched.test -test.run '^TestSweepSystemdAcceptance2183$' -test.v -test.timeout 10m
+AMALIT_TEST_SYSTEMD=1 /tmp/healthsched.test -test.run '^TestSweepSystemdAcceptance2183$' -test.v -test.timeout 10m
 ```
 
 Match GOARCH to your container. Allow two to six minutes; timer waits include systemd’s actual accuracy and randomized-delay windows. The test runs the actual generated units with an effect-free fake CLI and logger. It verifies exit 2 and 5 stay stopped beyond the shipped 10-second restart delay, OnFailure runs, the one-minute timer retries a refusal, and SIGKILL triggers a restart. It uses systemd's recorded exit status and NRestarts as well as invocation logs. Cleanup is registered before writing units and runs on ordinary assertion failures. It is best-effort and does not run after a process kill or test timeout: always destroy your disposable container afterward. This is scheduler policy acceptance, not a live Hadron server or worker recovery test. It does not exhaust the three-starts-per-minute burst cap. Go panic/fatal exits use status 2 too: the service does not immediately restart those, and recovery waits for the next timer tick.

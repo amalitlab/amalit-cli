@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
@@ -57,7 +57,7 @@ func TestInboxReviewEmptyHumanAndModeSpecificRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 		} else {
-			if !strings.Contains(stderr.String(), "hadron team chat inbox again") {
+			if !strings.Contains(stderr.String(), "amalit team chat inbox again") {
 				t.Fatal("human recovery impossible")
 			}
 			if strings.Contains(out.String(), "PRIVATE-PROOF") {
@@ -70,7 +70,7 @@ func TestInboxReviewBoundIdentityGuards(t *testing.T) {
 	for _, mode := range []string{"server", "app"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			t.Setenv("HADRON_TOKEN", "synthetic")
+			t.Setenv("AMALIT_TOKEN", "synthetic")
 			dir := t.TempDir()
 			t.Setenv(GitDirEnv, dir)
 			calls := 0

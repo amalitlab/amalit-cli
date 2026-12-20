@@ -5,10 +5,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdLs(f *cmdutil.Factory) *cobra.Command {
@@ -53,10 +53,10 @@ applies once a person's App can run.
 
 --json gives an array of id, scopeKind (org, app or user), scopeId, action,
 window, used, limit and resetAt; an empty list is [].`,
-		Example: `  hadron quota list --org acme.com
-  hadron quota list --org acme.com --app hrn:app:acme.com:assistant --json
-  hadron quota list --app hrn:app:acme.com:assistant
-  hadron quota list --user <user-id>`,
+		Example: `  amalit quota list --org acme.com
+  amalit quota list --org acme.com --app hrn:app:acme.com:assistant --json
+  amalit quota list --app hrn:app:acme.com:assistant
+  amalit quota list --user <user-id>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			refs, err := readScope(cmd, org, app, user)

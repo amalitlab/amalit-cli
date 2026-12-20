@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	tp "github.com/amalitlab/hadron-cli/internal/terminalprobe"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
 // hadron-cli#6368: ReadWorkerInput is `orca terminal input <worker-id>` as a function: a busy screen with an empty

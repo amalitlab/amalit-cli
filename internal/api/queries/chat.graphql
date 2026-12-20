@@ -1,4 +1,4 @@
-# Team-chat reads (hadron chat read). Messages are chat-message nodes under a
+# Team-chat reads (amalit chat read). Messages are chat-message nodes under a
 # `messagesLoc` prefix — canonical shape (D-2026-08-07-001/-004): the body in
 # `content`, the envelope (author/timestamp/…) in `data`. `content` AND `data`
 # are selected so one findNodes call returns everything, and so the legacy
@@ -17,8 +17,8 @@
 # @genqlient(for: "NodeFilter.approvalState", omitempty: true)
 # @genqlient(for: "NodeFilter.memoryClasses", omitempty: true)
 # @genqlient(for: "NodeFilter.nodeType", omitempty: true)
-# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/hadron-cli/internal/api/gqltypes.NodeTypeList")
-# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/hadron-cli/internal/api/gqltypes.LocList")
+# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.NodeTypeList")
+# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.LocList")
 # @genqlient(for: "NodeFilter.objectType", omitempty: true)
 # @genqlient(for: "NodeFilter.tags", omitempty: true)
 # @genqlient(for: "NodeFilter.isRunnable", omitempty: true)

@@ -15,14 +15,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const (
-	retiredAttention  = `hadron team attention is retired (hadron-server#2027). It has no replacement unread or token view. Read your own chat with "hadron team chat read".`
+	retiredAttention  = `amalit team attention is retired (hadron-server#2027). It has no replacement unread or token view. Read your own chat with "amalit team chat read".`
 	retiredSwitchover = retiredAttention + ` No backlog was marked read.`
-	retiredRouter     = `hadron team router is retired (hadron-server#2027): the attention API it polled is being removed. Wakes come from tickers (hadron-server#2138). Nothing was polled or typed.`
+	retiredRouter     = `amalit team router is retired (hadron-server#2027): the attention API it polled is being removed. Wakes come from tickers (hadron-server#2138). Nothing was polled or typed.`
 )
 
 // retired is the RunE of every retired command: the fixed message, nothing
@@ -46,7 +46,7 @@ func newCmdAttention(_ *cmdutil.Factory) *cobra.Command {
 		Use:   "attention [--since <token>]",
 		Short: "Retired: exits 2 with a retirement notice",
 		Long: `This command is retired. It has no replacement unread
-or token view. Read your own chat with "hadron team chat read".` + retiredHelpTail,
+or token view. Read your own chat with "amalit team chat read".` + retiredHelpTail,
 		Args: cobra.NoArgs,
 		RunE: retired(retiredAttention),
 	}
@@ -92,10 +92,10 @@ func newCmdTeamRouter(_ *cmdutil.Factory) *cobra.Command {
 		Long: `The router is retired: the attention API it polled is
 being removed. Its poll, loop and status subcommands exit 2 and poll, type
 or read nothing. What replaced its work: the host poller keeps workers
-running and delivers their wakes (` + "`hadron team host run`" + `, whose host.yaml
-enables delivery); tickers schedule recurring wakes (` + "`hadron team ticker`" + `);
-see due and acknowledged wakes with ` + "`hadron team wakes`" + `, a worker's wake
-schedule with ` + "`hadron team wake-settings`" + `.`,
+running and delivers their wakes (` + "`amalit team host run`" + `, whose host.yaml
+enables delivery); tickers schedule recurring wakes (` + "`amalit team ticker`" + `);
+see due and acknowledged wakes with ` + "`amalit team wakes`" + `, a worker's wake
+schedule with ` + "`amalit team wake-settings`" + `.`,
 	}
 	for _, sub := range []struct{ use, short string }{
 		{"poll [--config <path>]", "Retired: exits 2, polls nothing"},
@@ -108,7 +108,7 @@ schedule with ` + "`hadron team wake-settings`" + `.`,
 			Use:   sub.use,
 			Short: sub.short,
 			Long: `This command is retired: the attention API it polled is
-being removed. Wakes come from tickers (see ` + "`hadron team ticker --help`" + `).
+being removed. Wakes come from tickers (see ` + "`amalit team ticker --help`" + `).
 Nothing is polled or typed.` + retiredHelpTail,
 			Args: cobra.NoArgs,
 			RunE: retired(retiredRouter),

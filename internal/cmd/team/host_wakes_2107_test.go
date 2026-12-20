@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 func TestTaskWakeEvents2107(t *testing.T) {
@@ -55,7 +55,7 @@ func TestTaskWakeEvents2107(t *testing.T) {
 			if err := delivery.CheckWake(wake); err != nil {
 				t.Fatal(err)
 			}
-			if got := delivery.RenderWake(wake.Reasons); got != "[hadron task] "+want+": Child (AT1.1.2, t2)" {
+			if got := delivery.RenderWake(wake.Reasons); got != "[amalit task] "+want+": Child (AT1.1.2, t2)" {
 				t.Fatalf("rendered %q", got)
 			}
 			if got := calls(); len(got) != 1 || got[0].op != "DueWakes" || got[0].session != "" {
@@ -98,7 +98,7 @@ func TestAnsweredWakeCarriesQuestionCode2762(t *testing.T) {
 		t.Fatalf("page=%+v err=%v", page, err)
 	}
 	got := delivery.RenderWake(page.Wakes[0].Reasons)
-	want := "[hadron task] AT1.1.2 a question this task asked was answered: QA3"
+	want := "[amalit task] AT1.1.2 a question this task asked was answered: QA3"
 	if got != want {
 		t.Fatalf("rendered %q, want %q", got, want)
 	}

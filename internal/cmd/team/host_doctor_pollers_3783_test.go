@@ -27,7 +27,7 @@ func TestRunningHostPollersReadsOnlyPollers3783(t *testing.T) {
 			}
 		}
 	}
-	write(2, "/usr/local/bin/hadron\x00--server\x00x\x00team\x00host\x00run\x00", "A=1\x00XDG_RUNTIME_DIR=/r\x00")
+	write(2, "/usr/local/bin/amalit\x00--server\x00x\x00team\x00host\x00run\x00", "A=1\x00XDG_RUNTIME_DIR=/r\x00")
 	write(3, "hadron\x00team\x00host\x00run\x00", "") // environment unreadable
 	write(4, "hadron\x00team\x00host\x00doctor\x00", "A=1\x00")
 	write(5, "vim\x00team\x00host\x00run\x00", "A=1\x00")

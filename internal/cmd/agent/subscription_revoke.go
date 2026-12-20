@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#2789: `agent subscription revoke`. One revokeAgentSubscription mutation; the
@@ -50,7 +50,7 @@ var definitiveSubscriptionRevokeRefusals = []string{
 // empty-memory deletion after it, may have happened, so it is never resent and the
 // caller is told where to look.
 func subscriptionRevokeNotConfirmed(why string) error {
-	return exitcode.Newf(exitcode.Unavailable, "revoke not confirmed (%s): the outcome is unknown, the subscription of the user to the Agent (the refs given are not shown) may have been revoked and its empty personal memory deleted. It is not resent: check with `hadron memory list` whether that user's memory for the Agent is still there (or `hadron agent subscription list --agent <agent>`, which shows whether the subscription is revoked), then decide whether to run it again", why)
+	return exitcode.Newf(exitcode.Unavailable, "revoke not confirmed (%s): the outcome is unknown, the subscription of the user to the Agent (the refs given are not shown) may have been revoked and its empty personal memory deleted. It is not resent: check with `amalit memory list` whether that user's memory for the Agent is still there (or `amalit agent subscription list --agent <agent>`, which shows whether the subscription is revoked), then decide whether to run it again", why)
 }
 
 func subscriptionRevokeError(err error) error {
@@ -96,7 +96,7 @@ It can also DELETE a memory. When the subscription ends, the server removes the
 user's personal memory for this Agent if that memory has no nodes, and keeps it
 if it has any. The server decides which, when the revoke runs; the CLI does not
 look first and cannot tell you beforehand. The answer does not say which happened:
-check afterwards with 'hadron memory list'. A deleted memory is gone for good.
+check afterwards with 'amalit memory list'. A deleted memory is gone for good.
 
 <agent> is the Agent's ID or URN. --user is the user's ID, email, handle or
 hrn:user:<handle> URN. Only an admin or owner of the Agent's organization can do
@@ -111,7 +111,7 @@ Exit codes: 0 the subscription reads as ended; 2 usage; 3 not signed in; 4 the
 Agent or user was not found; 7 the answer was lost, or did not show an ended
 subscription: the revoke may or may not have happened, and the empty-memory
 deletion after it may or may not have run. It is not resent: check with
-'hadron memory list' (or "hadron agent subscription list --agent <agent>", which shows whether the subscription is revoked)
+'amalit memory list' (or "amalit agent subscription list --agent <agent>", which shows whether the subscription is revoked)
 and decide; 8 not permitted.
 
 With --org <id|urn> (revokeAgentOrgGrant) it revokes the organization's subscription
@@ -121,13 +121,13 @@ subscribe), so treat it as one-way. Allowed for an admin of the subscribing
 organization or an admin of the Agent; the server may answer "not found" for
 something you cannot see. It asks on a terminal and needs --yes without one. The
 call is sent once; if its outcome cannot be known (exit 7) nothing is retried: check
-with "hadron agent subscription list --org <org>" first (readable only by an admin
+with "amalit agent subscription list --org <org>" first (readable only by an admin
 or owner of the organization; an Agent admin who is not one gets an empty list,
 which does not settle it). --json is the grant {agentId,orgId,isActive,createdAt,
 activatedAt,expiresAt,revokedAt}.`,
-		Example: `  hadron agent subscription revoke hrn:agent:acme.com:helper --user alice@acme.com
-  hadron agent subscription revoke hrn:agent:acme.com:helper --user hrn:user:alice --yes --json
-  hadron agent subscription revoke hrn:agent:acme.com:helper --org hrn:org:acme.com --yes`,
+		Example: `  amalit agent subscription revoke hrn:agent:acme.com:helper --user alice@acme.com
+  amalit agent subscription revoke hrn:agent:acme.com:helper --user hrn:user:alice --yes --json
+  amalit agent subscription revoke hrn:agent:acme.com:helper --org hrn:org:acme.com --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef := strings.TrimSpace(args[0])
@@ -170,7 +170,7 @@ activatedAt,expiresAt,revokedAt}.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
-				_, e := fmt.Fprintf(w, "subscription of user %s to Agent %s is revoked (revokedAt %s).\nIts empty personal memory is deleted by the server and a memory with nodes is kept; the server does not say which here. Check with `hadron memory list`.\n",
+				_, e := fmt.Fprintf(w, "subscription of user %s to Agent %s is revoked (revokedAt %s).\nIts empty personal memory is deleted by the server and a memory with nodes is kept; the server does not say which here. Check with `amalit memory list`.\n",
 					output.SafeCell(d.UserID), output.SafeCell(d.AgentID), output.SafeCell(output.Dash(d.RevokedAt)))
 				return e
 			})

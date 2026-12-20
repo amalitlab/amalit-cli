@@ -67,7 +67,7 @@ func TestAgenticUsageLinkDefectRefWording2371(t *testing.T) {
 	lines, _ := linkDefectParagraph2440(t)
 	para := strings.Join(strings.Fields(strings.Join(lines, " ")), " ")
 	for _, want := range []string{
-		"read the events of the task you named (`hadron team events --task <task>`) before retrying",
+		"read the events of the task you named (`amalit team events --task <task>`) before retrying",
 		"the message does not show the ref given",
 	} {
 		if !strings.Contains(para, want) {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3069 (found by QA on #3065, the sibling of #3004): `team chat inbox` reads the server URL FIRST, from
@@ -14,7 +14,7 @@ import (
 // step now names its stage and a fixed cause class, like the App-context stage, with the exit class the cause has
 // today and none of its text.
 
-const serverStageWant3069 = "could not read the server URL: a local configuration problem (`hadron config get server` shows what is set)"
+const serverStageWant3069 = "could not read the server URL: a local configuration problem (`amalit config get server` shows what is set)"
 
 func TestInboxServerResolutionFaultNamesItsStage3069(t *testing.T) {
 	const own = "parse /secret/path-3069/config.toml: " + inboxIdentityLeak3004
@@ -55,7 +55,7 @@ func TestInboxServerResolutionFaultNamesItsStage3069(t *testing.T) {
 // fail differently on the second read).
 func TestInboxServerResolutionFaultSaysReReadOnTheRecheck3069(t *testing.T) {
 	err := inboxIdentityFailure(&inboxIdentityStageError{stage: inboxStageServer, err: errors.New("read /secret/path-3069: " + inboxIdentityLeak3004)}, "cannot read inbox binding", true)
-	want := "could not re-read the server URL: a local configuration problem (`hadron config get server` shows what is set)"
+	want := "could not re-read the server URL: a local configuration problem (`amalit config get server` shows what is set)"
 	if err.Error() != want {
 		t.Fatalf("got %q, want %q", err.Error(), want)
 	}
@@ -74,7 +74,7 @@ func TestInboxConfigFaultWithServerFlagStillReachesTheAppStage3069(t *testing.T)
 	if run.err == nil {
 		t.Fatal("an unreadable config must fail")
 	}
-	const want = "could not read the App context: a local configuration problem (`hadron config get app` shows what is set)"
+	const want = "could not read the App context: a local configuration problem (`amalit config get app` shows what is set)"
 	if run.err.Error() != want {
 		t.Fatalf("got %q, want the App-stage message %q", run.err.Error(), want)
 	}

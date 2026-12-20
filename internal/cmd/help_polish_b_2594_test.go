@@ -22,7 +22,7 @@ func TestSliceBHelpPolish2594(t *testing.T) {
 	if !strings.Contains(billing["billing prices set"], "# 15 USD in and 75 USD out per million tokens") {
 		t.Error("billing prices set example must say what its rates mean")
 	}
-	if h := helpTree2508(t, "marketplace")["marketplace"]; !strings.Contains(h, "# count only: no rows, just the total\n  hadron marketplace orgs --limit 0") {
+	if h := helpTree2508(t, "marketplace")["marketplace"]; !strings.Contains(h, "# count only: no rows, just the total\n  amalit marketplace orgs --limit 0") {
 		t.Error("marketplace example --limit 0 must say it is count only")
 	}
 	quota := helpTree2508(t, "quota")

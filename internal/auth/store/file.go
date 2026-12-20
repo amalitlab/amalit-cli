@@ -3,11 +3,12 @@ package store
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 
-	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
-// File stores tokens in ~/.config/hadron/auth.json with 0600 perms.
+// File stores tokens in ~/.config/amalit/auth.json with 0600 perms.
 type File struct{}
 
 type authFile struct {
@@ -45,18 +46,70 @@ func (File) Set(host, token string) error {
 	})
 }
 
+// Delete removes the host's token from amalit's auth.json and from the
+// auth.json hadron kept before v2.0.0: a copy left there would keep a logged-out
+// credential on disk, as the keychain delete avoids by clearing both services
+// (#4130).
 func (File) Delete(host string) error {
 	return config.WithLock(func() error {
+		removed := false
 		data, err := readAuthFile()
 		if err != nil {
 			return err
 		}
-		if _, ok := data.Hosts[host]; !ok {
+		if _, ok := data.Hosts[host]; ok {
+			delete(data.Hosts, host)
+			if err := writeAuthFile(data); err != nil {
+				return err
+			}
+			removed = true
+		}
+		legacyRemoved, err := deleteLegacyAuthFileHost(host)
+		if err != nil {
+			return err
+		}
+		if !removed && !legacyRemoved {
 			return ErrNotFound
 		}
-		delete(data.Hosts, host)
-		return writeAuthFile(data)
+		return nil
 	})
+}
+
+// deleteLegacyAuthFileHost removes host from hadron's auth.json, if it has one
+// with that host. No such file or host is not an error; a file that cannot be
+// read or rewritten is, because the token would stay on disk.
+func deleteLegacyAuthFileHost(host string) (bool, error) {
+	dir, err := config.LegacyDir()
+	if err != nil {
+		return false, err
+	}
+	path := filepath.Join(dir, "auth.json")
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	data := &authFile{}
+	if err := json.Unmarshal(raw, data); err != nil {
+		return false, err
+	}
+	if _, ok := data.Hosts[host]; !ok {
+		return false, nil
+	}
+	delete(data.Hosts, host)
+	if data.Hosts == nil {
+		data.Hosts = map[string]hostAuth{}
+	}
+	out, err := json.MarshalIndent(data, "", "  ")
+	if err != nil {
+		return false, err
+	}
+	if err := config.WriteFileAtomic(path, append(out, '\n'), 0o600); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func readAuthFile() (*authFile, error) {

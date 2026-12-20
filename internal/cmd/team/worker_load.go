@@ -12,11 +12,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // workerLoadDTO is the stable --json shape. Field names are the server's (hasRoom keeps the
@@ -71,8 +71,8 @@ not read answers exactly like one that does not exist, APP_NOT_FOUND (exit
 
 Needs server ` + api.WaitingTaskWeightServerFloor + ` or later (the day it merged); an older server
 refuses the query as an unknown field (exit 2).`,
-		Example: `  hadron team worker load Iris --app acme.com:eng-team
-  hadron team worker load Iris --app acme.com:eng-team --json`,
+		Example: `  amalit team worker load Iris --app acme.com:eng-team
+  amalit team worker load Iris --app acme.com:eng-team --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

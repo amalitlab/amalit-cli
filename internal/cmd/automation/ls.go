@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // lsDTO is the stable --json shape of `automation ls`. Rows and Omitted are
@@ -42,14 +42,14 @@ may approve, with their stored approval state: "not approved" or
 
 "approved" means approved at some point, which is why the list adds "approval
 may be stale": it cannot tell whether an approved automation has changed since.
-Check one with ` + "`hadron automation approval <name>`" + `.
+Check one with ` + "`amalit automation approval <name>`" + `.
 Only someone the server allows to approve this App's automations (an "adopter")
 sees any row, so an empty list does not mean the App has none: you may simply not
 be an adopter, and the person who administers the App can tell you. Manual runs
 are not listed: each is approved from the run that
 needs it (--run).`,
-		Example: `  hadron automation ls
-  hadron automation ls --app hrn:app:acme.com:ops --json`,
+		Example: `  amalit automation ls
+  amalit automation ls --app hrn:app:acme.com:ops --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			app, _, err := cmdutil.TargetApp(cmd, f)
@@ -88,7 +88,7 @@ needs it (--run).`,
 						fmt.Fprintf(w, "%s triggers are not listed: %s\n", safeText(o.TriggerKind, maxName), safeText(o.Reason, maxLine))
 					}
 				}
-				fmt.Fprintln(w, "Approved means approved at some point; whether it changed since shows on `hadron automation approval <name>`.")
+				fmt.Fprintln(w, "Approved means approved at some point; whether it changed since shows on `amalit automation approval <name>`.")
 				return nil
 			})
 		},

@@ -21,19 +21,19 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
-	"github.com/amalitlab/hadron-cli/internal/hostkey"
-	"github.com/amalitlab/hadron-cli/internal/hostmove"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostkey"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostmove"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // Test seams: Orca's lists on a joined host (named by its id, as a test runs
@@ -53,7 +53,7 @@ func backHoldReason(from, sessionID string) string {
 	return fmt.Sprintf("held by `team host move` off host %s for session %s (hadron-cli#3790); the target run clears it", from, sessionID)
 }
 
-// oldHoldReason is what the source run of an older hadron wrote on a --config
+// oldHoldReason is what the source run of an older release wrote on a --config
 // host (hadron-cli#3826). No target run clears it, so a repeat of the same move
 // replaces it with its own.
 func (m *hostMover) oldHoldReason(sessionID string) string {
@@ -120,7 +120,7 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 	unassign := func(hosts []string) string {
 		cmds := make([]string, len(hosts))
 		for i, h := range hosts {
-			cmds[i] = fmt.Sprintf("`hadron team host unassign %s --host %s%s`", m.row.Id, h, scope)
+			cmds[i] = fmt.Sprintf("`amalit team host unassign %s --host %s%s`", m.row.Id, h, scope)
 		}
 		return strings.Join(cmds, " and ")
 	}
@@ -131,7 +131,7 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 			tree = m.o.fromWorkdir
 		}
 		from = " and --from-workdir " + cmdutil.ShellQuote(tree)
-		back = fmt.Sprintf(", assign it to host %s again with `hadron team host assign %s --host %s --workdir %s --family %s%s` (with its model, effort and account profile)",
+		back = fmt.Sprintf(", assign it to host %s again with `amalit team host assign %s --host %s --workdir %s --family %s%s` (with its model, effort and account profile)",
 			m.o.from, m.row.Id, m.o.from, cmdutil.ShellQuote(tree), cmdutil.ShellQuote("<the-family-it-had-there>"), scope)
 	}
 	finish, off := "", others
@@ -139,7 +139,7 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 		finish = "Finish that move by running it again with --to " + others[0] + from
 	} else {
 		// Each of them would refuse a move to another one.
-		finish = fmt.Sprintf("To finish on one of them, take the worker off every one but the one to finish on, with `hadron team host unassign %s --host %s%s` for each, and run this again with --to %s%s",
+		finish = fmt.Sprintf("To finish on one of them, take the worker off every one but the one to finish on, with `amalit team host unassign %s --host %s%s` for each, and run this again with --to %s%s",
 			m.row.Id, cmdutil.ShellQuote("<each-other-host>"), scope, cmdutil.ShellQuote("<the-one-to-finish-on>"), from)
 	}
 	// With --to assigned too, a move to another host would be refused as well.
@@ -151,7 +151,7 @@ func (m *hostMover) conflictingMove(ctx context.Context, marked bool, reason str
 	if len(others) > 1 {
 		named = "hosts " + strings.Join(others, ", ") + " still have"
 	}
-	return exitcode.Newf(exitcode.Conflict, "an unfinished `team host move` holds this worker leave-alone, and %s it assigned, so no assignment was changed. %s, or give the move up: take the worker off with %s%s, and only then `hadron team worker leave-alone %s --off%s`",
+	return exitcode.Newf(exitcode.Conflict, "an unfinished `team host move` holds this worker leave-alone, and %s it assigned, so no assignment was changed. %s, or give the move up: take the worker off with %s%s, and only then `amalit team worker leave-alone %s --off%s`",
 		named, finish, unassign(off), back, m.row.Id, scope)
 }
 
@@ -310,7 +310,7 @@ func (m *hostMover) setLeaveAlone(ctx context.Context, on bool, reason, expected
 		}
 		if expectedAt != nil && api.IsUnknownInputFieldOnly(err, "SetWorkerLeaveAloneInput", "expectedLeaveAloneAt") {
 			// No fallback to a plain clear: it would bring the window back.
-			return "", exitcode.Newf(exitcode.Error, "the server is too old to clear the leave-alone mark conditionally (hadron-server#6429), so the mark was not cleared: clear it yourself with `hadron team worker leave-alone %s --off%s` once nothing else has marked the worker", m.row.Id, m.scopeFlags())
+			return "", exitcode.Newf(exitcode.Error, "the server is too old to clear the leave-alone mark conditionally (hadron-server#6429), so the mark was not cleared: clear it yourself with `amalit team worker leave-alone %s --off%s` once nothing else has marked the worker", m.row.Id, m.scopeFlags())
 		}
 		return "", api.MapErrorKeepingCode(err)
 	}
@@ -401,7 +401,7 @@ func (m *hostMover) endedEarly(ctx context.Context, err error) error {
 		return exitcode.New(code, err)
 	}
 	scope := m.scopeFlags()
-	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `hadron team host unassign %s --host %s%s`, then `hadron team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)
+	return exitcode.Newf(code, "%w; the worker is marked leave-alone, so no host relaunches it: run this again, or give the worker back with `amalit team host unassign %s --host %s%s`, then `amalit team worker leave-alone %s --off%s` (leave a mark somebody else set)", err, m.row.Id, m.o.to, scope, m.row.Id, scope)
 }
 
 func (m *hostMover) unassignTarget(ctx context.Context) error {
@@ -427,7 +427,7 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 		return nil
 	}
 	if mark.reason != backHoldReason(m.o.from, sessionID) {
-		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker's leave-alone mark is not this move's, so it was left: no host relaunches the worker until it is cleared with `hadron team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
+		_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: the worker's leave-alone mark is not this move's, so it was left: no host relaunches the worker until it is cleared with `amalit team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
 		return nil
 	}
 	expected := mark.at
@@ -435,11 +435,11 @@ func (m *hostMover) release(ctx context.Context, sessionID string) error {
 		expected = m.markAt
 	}
 	if expected == "" {
-		return exitcode.Newf(exitcode.Error, "the server gave no time for the worker's leave-alone mark, so a clear naming it can not be sent and the mark was not cleared: clear it yourself with `hadron team worker leave-alone %s --off%s`", m.row.Id, m.scopeFlags())
+		return exitcode.Newf(exitcode.Error, "the server gave no time for the worker's leave-alone mark, so a clear naming it can not be sent and the mark was not cleared: clear it yourself with `amalit team worker leave-alone %s --off%s`", m.row.Id, m.scopeFlags())
 	}
 	if _, err := m.setLeaveAlone(ctx, false, nil, &expected); err != nil {
 		if errors.Is(err, errMarkChanged) {
-			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: a newer leave-alone mark was written after this move's, so it was left: no host relaunches the worker until it is cleared with `hadron team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
+			_, _ = fmt.Fprintf(m.f.IOStreams.ErrOut, "note: a newer leave-alone mark was written after this move's, so it was left: no host relaunches the worker until it is cleared with `amalit team worker leave-alone %s --off%s`\n", m.row.Id, m.scopeFlags())
 			return nil
 		}
 		return err

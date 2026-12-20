@@ -23,7 +23,7 @@ func TestRecoveryPromptNamesATranscriptOnlyCheckpoint3341(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			// hadron-cli#3341 item 6: named by its take.
-			if !strings.Contains(p, "`hadron team session take-checkpoint`") || strings.Contains(p, "Checkpoint: none") {
+			if !strings.Contains(p, "`amalit team session take-checkpoint`") || strings.Contains(p, "Checkpoint: none") {
 				t.Errorf("a transcript-only checkpoint is named, never denied:\n%s", p)
 			}
 		})
@@ -55,7 +55,7 @@ func TestWrittenShedPrintsTheRecoveryPrompt3341(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "✓ shed written") || !strings.Contains(out, "`hadron team session boot-prompt`") {
+	if !strings.Contains(out, "✓ shed written") || !strings.Contains(out, "`amalit team session boot-prompt`") {
 		t.Errorf("a written shed prints its receipt line and then the recovery prompt:\n%s", out)
 	}
 	url, _ = shedServer(t, nil)

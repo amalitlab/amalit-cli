@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
 // TestStateDirIsTheCredentialStoreRule pins that team host doctor reports the

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // cli#3090: Claude Code's 429 usage-limit screen on a z.ai worker, pinned on

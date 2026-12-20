@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 func seed(t *testing.T, entries ...hostcred.Entry) {
@@ -47,7 +47,7 @@ func TestEveryStoredKeyIsScrubbed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	environ := []string{"KEEP=1", "A=x-hk_mine", "B=hk_theirs", "HADRON_TOKEN=person"}
+	environ := []string{"KEEP=1", "A=x-hk_mine", "B=hk_theirs", "AMALIT_TOKEN=person"}
 	for name, keys := range map[string][]string{"resolved": k.Scrub, "child": child} {
 		if got := Scrubbed(environ, keys); !slices.Equal(got, []string{"KEEP=1"}) {
 			t.Errorf("%s: the child keeps %v", name, got)

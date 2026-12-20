@@ -15,12 +15,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/secretfile"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/secretfile"
 )
 
 type appKeyRevokedDTO struct {
@@ -53,21 +53,21 @@ func newCmdKeyRevoke(f *cmdutil.Factory) *cobra.Command {
 		Use:   "revoke <key-id> [--yes]",
 		Short: "Revoke an App key (irreversible)",
 		Long: `Revoke one App key. A revoked key is refused from its next call and cannot be
-restored: mint a new one with hadron app key create. Find the id with
-hadron app key list <app-ref>.
+restored: mint a new one with amalit app key create. Find the id with
+amalit app key list <app-ref>.
 
 It asks for confirmation on a terminal; scripts and agents pass --yes, and
 without it a non-interactive run exits 2 with nothing sent.
 
 The revoke is sent once and never retried. If its answer is lost (timeout,
 gateway error) or is not a definite refusal (an internal server error, an
-unreadable reply), the key may already be revoked: run hadron app key list
+unreadable reply), the key may already be revoked: run amalit app key list
 <app-ref> to see whether it is still active.
 
 An App manager may revoke as themselves, or their held worker may revoke with
 --instruction. App keys and impersonation are refused (exit 8).`,
-		Example: `  hadron app key revoke key_123
-  hadron app key revoke key_123 --yes --json`,
+		Example: `  amalit app key revoke key_123
+  amalit app key revoke key_123 --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			instr, err := credentialInstruction(cmd, f)
@@ -76,7 +76,7 @@ An App manager may revoke as themselves, or their held worker may revoke with
 			}
 			id := strings.TrimSpace(args[0])
 			if id == "" {
-				return exitcode.Newf(exitcode.Usage, "pass the key id (see `hadron app key list <app-ref>`)")
+				return exitcode.Newf(exitcode.Usage, "pass the key id (see `amalit app key list <app-ref>`)")
 			}
 			if err := cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf("Revoke App key %s? This cannot be undone.", id)); err != nil {
 				return err
@@ -90,19 +90,19 @@ An App manager may revoke as themselves, or their held worker may revoke with
 				mapped := api.MapError(err)
 				code := exitcode.FromError(mapped)
 				if code == exitcode.Unavailable && api.ServerCodeOf(err) == "" {
-					return exitcode.Newf(exitcode.Unavailable, "revokeAppKey may have been sent; the key may already be revoked. It was not retried. Run `hadron app key list <app-ref>` to see whether it is still active. Cause: %w", mapped)
+					return exitcode.Newf(exitcode.Unavailable, "revokeAppKey may have been sent; the key may already be revoked. It was not retried. Run `amalit app key list <app-ref>` to see whether it is still active. Cause: %w", mapped)
 				}
 				if code == exitcode.Error {
 					// cli#1441, as create treats it: an internal server error, an
 					// unreadable reply or an unrecognised error is not a definite
 					// refusal, so the revocation may have committed. Exit 1, the
 					// server code and the request id are kept.
-					return api.WithServerCode(exitcode.Newf(exitcode.Error, "revokeAppKey was sent but its answer was not a definite refusal; the key may already be revoked. It was not retried. Run `hadron app key list <app-ref>` to see whether it is still active. Cause: %w", mapped), err)
+					return api.WithServerCode(exitcode.Newf(exitcode.Error, "revokeAppKey was sent but its answer was not a definite refusal; the key may already be revoked. It was not retried. Run `amalit app key list <app-ref>` to see whether it is still active. Cause: %w", mapped), err)
 				}
 				return api.WithServerCode(mapped, err)
 			}
 			if resp == nil || !resp.RevokeAppKey {
-				return exitcode.Newf(exitcode.Error, "the server did not confirm the revocation of the key (the id given is not shown); run `hadron app key list <app-ref>` to see whether it is still active")
+				return exitcode.Newf(exitcode.Error, "the server did not confirm the revocation of the key (the id given is not shown); run `amalit app key list <app-ref>` to see whether it is still active")
 			}
 			dto := appKeyRevokedDTO{ID: id, Revoked: true}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -124,8 +124,8 @@ func newCmdKeyRotate(f *cmdutil.Factory) *cobra.Command {
 		Short: "Revoke EVERY active key of an App and mint one replacement",
 		Long: `Rotate an App's keys: the server revokes EVERY active key of the App and mints
 one replacement. The new key holds NO scopes, so every scope and host grant
-must be granted again ("hadron app key scope catalogue" lists the scopes):
-  hadron app key scope grant <key-id> <scope> [--host-id <host>]
+must be granted again ("amalit app key scope catalogue" lists the scopes):
+  amalit app key scope grant <key-id> <scope> [--host-id <host>]
 Anything still running on an old key stops working at its next call.
 
 The new raw key is shown by the server once, so it goes into --out under the
@@ -141,7 +141,7 @@ without it a non-interactive run exits 2 with nothing sent.
 
 regenerateAppKey is never retried. If its answer is lost (timeout, gateway
 error), the old keys may already be revoked and a new key may exist whose value
-nobody has: run hadron app key list <app-ref> to see what is active, and rotate
+nobody has: run amalit app key list <app-ref> to see what is active, and rotate
 again if you need a key you hold.
 
 On Windows, mode 0600 only clears the read-only attribute; keep key files under
@@ -149,8 +149,8 @@ your user profile (see app key create).
 
 Only a person who manages the App can rotate, as themselves: the server refuses
 an App key, an impersonated session and a bound worker's session (exit 8).`,
-		Example: `  hadron app key rotate acme.com:ops --out ./ops.key
-  hadron app key rotate acme.com:ops --out ./ops.key --yes --json`,
+		Example: `  amalit app key rotate acme.com:ops --out ./ops.key
+  amalit app key rotate acme.com:ops --out ./ops.key --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -196,15 +196,15 @@ an App key, an impersonated session and a bound worker's session (exit 8).`,
 				return withCleanup(rotateFailure(err), pending.Abort())
 			}
 			if resp == nil || resp.RegenerateAppKey == nil || resp.RegenerateAppKey.RawKey == "" {
-				return withCleanup(exitcode.Newf(exitcode.Error, "the server returned no key: every key of the App (the ref given is not shown) may already be revoked. Run `hadron app key list <app-ref>` to see what is active, and rotate again if you need a key you hold"), pending.Abort())
+				return withCleanup(exitcode.Newf(exitcode.Error, "the server returned no key: every key of the App (the ref given is not shown) may already be revoked. Run `amalit app key list <app-ref>` to see what is active, and rotate again if you need a key you hold"), pending.Abort())
 			}
 			rotated := resp.RegenerateAppKey
 			if err := pending.Commit([]byte(rotated.RawKey + "\n")); err != nil {
 				var lb *secretfile.LeftBehindError
 				if errors.As(err, &lb) {
-					return exitcode.Newf(exitcode.Error, "could not write the key file, and %v; every old key of the App (the ref given is not shown) is revoked and the new key's value may be partly on disk. Run `hadron app key list <app-ref>` to see what is active; rotate again for a key you hold", err)
+					return exitcode.Newf(exitcode.Error, "could not write the key file, and %v; every old key of the App (the ref given is not shown) is revoked and the new key's value may be partly on disk. Run `amalit app key list <app-ref>` to see what is active; rotate again for a key you hold", err)
 				}
-				return exitcode.Newf(exitcode.Error, "%v after the keys were rotated: every old key of the App (the ref given is not shown) is revoked and the new key's value is lost. Run `hadron app key list <app-ref>` to see what is active; rotate again for a key you hold", err)
+				return exitcode.Newf(exitcode.Error, "%v after the keys were rotated: every old key of the App (the ref given is not shown) is revoked and the new key's value is lost. Run `amalit app key list <app-ref>` to see what is active; rotate again for a key you hold", err)
 			}
 
 			// The SDL makes `app` non-null, but the key is already written and the
@@ -215,7 +215,7 @@ an App key, an impersonated session and a bound worker's session (exit 8).`,
 				dto.AppID, dto.AppURN = rotated.App.Id, rotated.App.Urn
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				if _, err := fmt.Fprintf(w, "✓ rotated the keys of %s: EVERY other active key is revoked\n  the new key holds no scopes: grant them again (hadron app key scope grant <key-id> <scope>)\n  written to %s (mode 0600)\n",
+				if _, err := fmt.Fprintf(w, "✓ rotated the keys of %s: EVERY other active key is revoked\n  the new key holds no scopes: grant them again (amalit app key scope grant <key-id> <scope>)\n  written to %s (mode 0600)\n",
 					output.SafeCell(dto.AppURN), output.SafeCell(abs)); err != nil {
 					return err
 				}
@@ -240,7 +240,7 @@ func rotateFailure(err error) error {
 	mapped := api.MapError(err)
 	code := exitcode.FromError(mapped)
 	if code == exitcode.Unavailable || code == exitcode.Error {
-		return exitcode.Newf(code, "regenerateAppKey was sent and its answer was lost, so EVERY key of the App (the ref given is not shown) may already be revoked and a new key may exist whose value nobody has. It was not retried and no file was kept. Run `hadron app key list <app-ref>` to see what is active; rotate again if you need a key you hold. Cause: %s",
+		return exitcode.Newf(code, "regenerateAppKey was sent and its answer was lost, so EVERY key of the App (the ref given is not shown) may already be revoked and a new key may exist whose value nobody has. It was not retried and no file was kept. Run `amalit app key list <app-ref>` to see what is active; rotate again if you need a key you hold. Cause: %s",
 			failureClass(code))
 	}
 	return api.WithServerCode(exitcode.Newf(code, "regenerateAppKey refused: %s; no key was rotated", failureClass(code)), err)

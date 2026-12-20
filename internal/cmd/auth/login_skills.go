@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmd/skill"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/skill"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 	"github.com/spf13/cobra"
 )
 
@@ -48,7 +48,7 @@ func loginInstallCommand(server string) string {
 	if !urlsec.IsPlain(server) {
 		server = "<the-server-URL-this-run-used>"
 	}
-	return "hadron auth login --install-skills --server " + cmdutil.ShellQuote(server)
+	return "amalit auth login --install-skills --server " + cmdutil.ShellQuote(server)
 }
 
 func installLoginSkills(cmd *cobra.Command, f *cmdutil.Factory, server, token string, install, noInstall bool) (*skill.InstallReport, error) {
@@ -80,7 +80,7 @@ func installLoginSkills(cmd *cobra.Command, f *cmdutil.Factory, server, token st
 		_, err := fmt.Fprintln(f.IOStreams.ErrOut, "To install skills for detected hosts: "+loginInstallCommand(server))
 		return nil, err
 	}
-	// Do not ask Factory for a client: HADRON_TOKEN/impersonation can name a
+	// Do not ask Factory for a client: AMALIT_TOKEN/impersonation can name a
 	// different account. All preflight and export reads use this login's token.
 	client, err := api.NewClient(server, token, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialExplicit), api.WithDeliveryPending(f.DeliveryPending))
 	if err != nil {

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // captureGraphQL is like fakeGraphQL but also records request bodies
@@ -2981,7 +2981,7 @@ func TestMemoryExtractAcceptsEverySpellingOfTargetURN(t *testing.T) {
 //
 // The flag exists so a governed node can be minted or backfilled from the CLI
 // at all: #614 shipped the dispatcher that READS `role` without a surface that
-// WRITES it, so the only route was a raw `hadron api` mutation.
+// WRITES it, so the only route was a raw `amalit api` mutation.
 
 // Setting a governed role must route the create through that kind's DOOR —
 // the generic createNode refuses it, so getting this wrong is not a style

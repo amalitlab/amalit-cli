@@ -1,18 +1,18 @@
-// Package memory implements `hadron memory ...`.
+// Package memory implements `amalit memory ...`.
 package memory
 
 import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/usage"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/usage"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // memoryDTO is the stable --json shape for a memory. Field changes
@@ -113,9 +113,9 @@ Encryption and Apps
   attachments   list the Apps a memory is attached to
   detach        remove an attachment (the memory is unchanged)
   link-user     move an anonymous App memory to a registered user`,
-		Example: `  hadron memory set --org acme.com --name "Project KB"
-  hadron memory set-active hrn:mem:acme.com:project-kb
-  hadron memory list`,
+		Example: `  amalit memory set --org acme.com --name "Project KB"
+  amalit memory set-active hrn:mem:acme.com:project-kb
+  amalit memory list`,
 	}
 	cmd.AddCommand(newCmdLs(f))
 	cmd.AddCommand(newCmdLocSegments(f))
@@ -237,8 +237,8 @@ func validateMemoryRef(ref string) error {
 	}
 	// ParseUrn recognizes a type but accepts partial paths such as hrn:mem:foo;
 	// qualification is a separate check in urn-lib-go.
-	if parsed, err := urn.ParseUrn(candidate); err == nil && parsed.Type == "memory" {
-		if urn.AssertFullyQualifiedUrn(candidate, "memory") == nil {
+	if parsed, err := urnlib.ParseUrn(candidate); err == nil && parsed.Type == "memory" {
+		if urnlib.AssertFullyQualifiedUrn(candidate, "memory") == nil {
 			return nil
 		}
 	}

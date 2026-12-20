@@ -11,13 +11,13 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2952 connect/disconnect. Fake HTTP only: no Telegram, no network.
 // Telegram differs from slack #206 in one shape decision: the connection is
 // App-owned, so connect takes NO --org (the organization comes from the App)
-// and the recovery pointer is the unfiltered `hadron telegram status`.
+// and the recovery pointer is the unfiltered `amalit telegram status`.
 
 const tgBotTok = "7654321:AAH-xqTEST-telegram-secretbot"
 
@@ -312,7 +312,7 @@ func TestTelegramConnectPassesServerRefusalsThrough(t *testing.T) {
 		if e == nil {
 			t.Fatal("the refusal must fail")
 		}
-		if strings.Contains(all, "outcome unknown") || strings.Contains(all, "hadron telegram status") {
+		if strings.Contains(all, "outcome unknown") || strings.Contains(all, "amalit telegram status") {
 			t.Fatalf("a definitive refusal is not an unknown outcome and needs no pointer:\n%s", all)
 		}
 	})
@@ -353,7 +353,7 @@ func TestTelegramConnectPassesServerRefusalsThrough(t *testing.T) {
 		if e == nil {
 			t.Fatal("must fail")
 		}
-		if !strings.Contains(all, "outcome unknown") || !strings.Contains(all, "hadron telegram status") {
+		if !strings.Contains(all, "outcome unknown") || !strings.Contains(all, "amalit telegram status") {
 			t.Fatalf("a below-field error keeps the unknown outcome and the pointer:\n%s", all)
 		}
 		if strings.Contains(all, "connect was refused") {
@@ -431,7 +431,7 @@ func TestTelegramConnectToolRefusalOnA5xxIsNotDefinitive(t *testing.T) {
 			if got := atomic.LoadInt32(&posts) - before; got != 1 {
 				t.Fatalf("sent once, never retried: requests=%d", got)
 			}
-			if !strings.Contains(all, "outcome unknown") || !strings.Contains(all, "hadron telegram status") {
+			if !strings.Contains(all, "outcome unknown") || !strings.Contains(all, "amalit telegram status") {
 				t.Fatalf("a 5xx envelope is an unknown outcome and keeps the pointer:\n%s", all)
 			}
 			if strings.Contains(all, "connect was refused") {
@@ -449,7 +449,7 @@ func TestTelegramConnectAmbiguousFailureIsSentOnceAndPointsAtStatus(t *testing.T
 	if e == nil || n != 1 {
 		t.Fatalf("sent once, never retried: err=%v requests=%d", e, n)
 	}
-	if !strings.Contains(e.Error(), "outcome unknown") || !strings.Contains(e.Error(), "hadron telegram status") {
+	if !strings.Contains(e.Error(), "outcome unknown") || !strings.Contains(e.Error(), "amalit telegram status") {
 		t.Errorf("must say the outcome is unknown and where to look: %v", e)
 	}
 	// connect takes no --org, so the pointer can never carry one.
@@ -501,7 +501,7 @@ func TestTelegramConnectScrubKeepsClassCodeAndRecoveryGuidance(t *testing.T) {
 	if e == nil {
 		t.Fatal("must fail")
 	}
-	for _, want := range []string{"outcome unknown", "not retried", "hadron telegram status", "--offset", redactedPlaceholder} {
+	for _, want := range []string{"outcome unknown", "not retried", "amalit telegram status", "--offset", redactedPlaceholder} {
 		if !strings.Contains(all, want) {
 			t.Errorf("an echoed token must not cost the recovery guidance, missing %q:\n%s", want, all)
 		}
@@ -524,7 +524,7 @@ func TestTelegramConnectWithholdsASuccessAnswerThatRepeatsTheToken(t *testing.T)
 					t.Fatalf("a repeated token is Unavailable, withheld: err=%v requests=%d", e, n)
 				}
 				noTelegramSecret(t, "the rendered output", all)
-				if !strings.Contains(all, "hadron telegram status") {
+				if !strings.Contains(all, "amalit telegram status") {
 					t.Errorf("must say where to look: %s", all)
 				}
 			})
@@ -544,7 +544,7 @@ func TestTelegramConnectValidatesTheSuccessAnswer(t *testing.T) {
 		t.Fatalf("an empty object is unconfirmed: %v", e)
 	}
 	_, _, e = runTelegramRendered(t, `{"data":{"createTelegramConnection":`+strings.Replace(telegramRow, `"ACTIVE"`, `"WAT"`, 1)+`}}`, false, telegramConnectArgs(t)...)
-	if e == nil || exitCodeFor(e) != exitcode.Unavailable || !strings.Contains(e.Error(), "hadron telegram disconnect -- t1") || strings.Contains(e.Error(), "hadron telegram get") {
+	if e == nil || exitCodeFor(e) != exitcode.Unavailable || !strings.Contains(e.Error(), "amalit telegram disconnect -- t1") || strings.Contains(e.Error(), "amalit telegram get") {
 		t.Fatalf("an unknown status is unconfirmed and ends in the one command that cannot loop (disconnect): %v", e)
 	}
 	all, _, e := runTelegramRendered(t, `{"data":{"createTelegramConnection":`+strings.Replace(telegramRow, `"ACTIVE"`, `"ERROR"`, 1)+`}}`, false, telegramConnectArgs(t)...)
@@ -562,12 +562,12 @@ func TestTelegramConnectValidatesTheSuccessAnswer(t *testing.T) {
 func TestTelegramConnectSuggestedCommandsAreShellSafe(t *testing.T) {
 	row := strings.Replace(strings.Replace(telegramRow, `"id":"t1"`, `"id":"t 1$(x)"`, 1), `"ACTIVE"`, `"WAT"`, 1)
 	_, _, e := runTelegramRendered(t, `{"data":{"createTelegramConnection":`+row+`}}`, false, telegramConnectArgs(t)...)
-	if e == nil || !strings.Contains(e.Error(), "hadron telegram disconnect -- 't 1$(x)'") || strings.Contains(e.Error(), "telegram get") || strings.Contains(e.Error(), "telegram status") {
+	if e == nil || !strings.Contains(e.Error(), "amalit telegram disconnect -- 't 1$(x)'") || strings.Contains(e.Error(), "telegram get") || strings.Contains(e.Error(), "telegram status") {
 		t.Fatalf("unknown status ends in one quoted disconnect, no looping get/status: %v", e)
 	}
 	row = strings.Replace(strings.Replace(telegramRow, `"id":"t1"`, `"id":"-x"`, 1), `"ACTIVE"`, `"WAT"`, 1)
 	_, _, e = runTelegramRendered(t, `{"data":{"createTelegramConnection":`+row+`}}`, false, telegramConnectArgs(t)...)
-	if e == nil || !strings.Contains(e.Error(), "hadron telegram disconnect -- -x") {
+	if e == nil || !strings.Contains(e.Error(), "amalit telegram disconnect -- -x") {
 		t.Fatalf("the suggested command must carry the -- terminator: %v", e)
 	}
 }
@@ -581,7 +581,7 @@ func TestTelegramConnectNeverPrintsAControlCharacterID(t *testing.T) {
 	all, _, e := runTelegramRendered(t, `{"data":{"createTelegramConnection":`+row+`}}`, false, telegramConnectArgs(t)...)
 	// The RAW error, not only the rendered stream: the renderer sanitizes its
 	// own output, so this is what pins the guard itself.
-	if e == nil || strings.ContainsAny(e.Error(), "\x1b\n") || strings.Contains(e.Error(), "hadron telegram") || !strings.Contains(e.Error(), "ask the server's administrator") {
+	if e == nil || strings.ContainsAny(e.Error(), "\x1b\n") || strings.Contains(e.Error(), "amalit telegram") || !strings.Contains(e.Error(), "ask the server's administrator") {
 		t.Fatalf("a control-character id is not printed and no command is suggested: %v\n%s", e, all)
 	}
 }
@@ -616,7 +616,7 @@ func TestTelegramConnectRecoveryCommandIsLastEvenWithAServerError(t *testing.T) 
 	} {
 		t.Run(name, func(t *testing.T) {
 			all, _, e := runTelegramRendered(t, wire, false, telegramConnectArgs(t)...)
-			if e == nil || !strings.HasSuffix(e.Error(), "Check with:\n  hadron telegram status") {
+			if e == nil || !strings.HasSuffix(e.Error(), "Check with:\n  amalit telegram status") {
 				t.Fatalf("the command must end the message:\n%v", e)
 			}
 			if name == "ambiguous" {
@@ -626,7 +626,7 @@ func TestTelegramConnectRecoveryCommandIsLastEvenWithAServerError(t *testing.T) 
 				}
 			}
 			lines := strings.Split(strings.TrimRight(all, "\n"), "\n")
-			if last := strings.TrimSpace(lines[len(lines)-1]); last != "hadron telegram status" {
+			if last := strings.TrimSpace(lines[len(lines)-1]); last != "amalit telegram status" {
 				t.Errorf("the final rendered line must be exactly the command, got %q\n%s", last, all)
 			}
 		})
@@ -635,7 +635,7 @@ func TestTelegramConnectRecoveryCommandIsLastEvenWithAServerError(t *testing.T) 
 
 func TestTelegramConnectHelpNamesNoTokenValue(t *testing.T) {
 	h := cmdHelp(t, "telegram", "connect")
-	for _, want := range []string{"--bot-token-file", "never retried", "hadron telegram status", "outcome is unknown"} {
+	for _, want := range []string{"--bot-token-file", "never retried", "amalit telegram status", "outcome is unknown"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("connect help missing %q: %s", want, h)
 		}
@@ -773,7 +773,7 @@ func TestTelegramDisconnectAsksOnATerminal(t *testing.T) {
 // the paged listing, alone on the last line, never an angle-bracket placeholder.
 func TestTelegramDisconnectSuggestionsEndWithTheCommandAloneOnTheLastLine(t *testing.T) {
 	_, _, n, e := runTelegramWrite(t, "DeleteTelegramConnection", `{"errors":[{"message":"boom","extensions":{"code":"SOMETHING_UNMAPPED"}}],"data":null}`, "", "disconnect", "--yes", "a b$(x)")
-	if e == nil || n != 1 || !strings.HasSuffix(e.Error(), "by listing connections with:\n  hadron telegram status") || strings.Contains(e.Error(), "a b$(x)") {
+	if e == nil || n != 1 || !strings.HasSuffix(e.Error(), "by listing connections with:\n  amalit telegram status") || strings.Contains(e.Error(), "a b$(x)") {
 		t.Fatalf("err=%v requests=%d", e, n)
 	}
 	for name, id := range map[string]string{
@@ -791,7 +791,7 @@ func TestTelegramDisconnectSuggestionsEndWithTheCommandAloneOnTheLastLine(t *tes
 			}
 			lines := strings.Split(strings.TrimRight(all, "\n"), "\n")
 			last := strings.TrimSpace(lines[len(lines)-1])
-			if last != "hadron telegram status" {
+			if last != "amalit telegram status" {
 				t.Errorf("rendered last line %q, want the unfiltered listing\n%s", last, all)
 			}
 			if !strings.Contains(all, "follow its --offset hint") {
@@ -828,7 +828,7 @@ func TestTelegramSuggestedIDCommandsSurviveADashPrefixedID(t *testing.T) {
 		if deleted == "true" && e != nil {
 			t.Fatalf("must succeed: %v", e)
 		}
-		if deleted == "false" && (e == nil || !strings.HasSuffix(e.Error(), "hadron telegram status")) {
+		if deleted == "false" && (e == nil || !strings.HasSuffix(e.Error(), "amalit telegram status")) {
 			t.Fatalf("disconnect's pointer is the runnable listing: %v", e)
 		}
 	}

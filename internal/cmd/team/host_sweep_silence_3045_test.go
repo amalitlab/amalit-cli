@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3045 item 4 (from the #3043 review): `host run` says a load warning once at start; the sweep timer
@@ -20,7 +20,7 @@ import (
 // pin lives with host run; this one pins the sweep's silence on a file that DOES carry a warning.
 func TestHostSweepSaysNothingOfALoadWarning3045(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "synthetic-manager-key")
+	t.Setenv("AMALIT_TOKEN", "synthetic-manager-key")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprint(w, `{"data":{"hostDesiredState":{"hostId":"h1","sweepMode":"OBSERVE","workers":[]},"hostSetup":{"source":"HOST","assignments":[]}}}`)

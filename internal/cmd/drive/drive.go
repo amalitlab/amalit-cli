@@ -8,18 +8,18 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
 // connectionHelp tells the user where the required --connection value comes
 // from (cli#1184, R2): the drive commands never discover one themselves.
 const connectionHelp = `--connection is the ID of a connected Drive account. Get it from the ID column
-of "hadron email connections --org <org>" (the list includes calendar and Drive
+of "amalit email connections --org <org>" (the list includes calendar and Drive
 connections, not only mail); an org admin can run that, otherwise ask the owner
 of the connection, or the admin, for the ID. The command never picks a
 connection for you.`
@@ -49,12 +49,12 @@ type options struct {
 
 // NewCmdDrive builds Drive reads and explicit, confirmed remote Doc creation.
 func NewCmdDrive(f *cmdutil.Factory) *cobra.Command {
-	c := &cobra.Command{Use: "drive <command>", Short: "Browse Drive files, export text or create a Google Doc", Long: "List or search a connected Drive, read file metadata, or print a file's text\nto local stdout with \"drive export\". These read commands do not create files.\n\nTo copy a Hadron node to a NEW Google Doc in an external account, use\n\"drive create-doc\". That requires the connection's owner and asks first;\na drive.read grant permits reads, not creation. It never updates an existing\nDoc. Content copied out cannot be recalled from Hadron.\n\n" + connectionHelp, Example: "  hadron drive list --connection <connection-id> --name-contains budget\n  hadron drive export <file-id> --connection <connection-id> --format MARKDOWN > notes.md\n  hadron drive create-doc <node-id> --connection <connection-id> --yes"}
+	c := &cobra.Command{Use: "drive <command>", Short: "Browse Drive files, export text or create a Google Doc", Long: "List or search a connected Drive, read file metadata, or print a file's text\nto local stdout with \"drive export\". These read commands do not create files.\n\nTo copy a Hadron node to a NEW Google Doc in an external account, use\n\"drive create-doc\". That requires the connection's owner and asks first;\na drive.read grant permits reads, not creation. It never updates an existing\nDoc. Content copied out cannot be recalled from Hadron.\n\n" + connectionHelp, Example: "  amalit drive list --connection <connection-id> --name-contains budget\n  amalit drive export <file-id> --connection <connection-id> --format MARKDOWN > notes.md\n  amalit drive create-doc <node-id> --connection <connection-id> --yes"}
 	c.AddCommand(list(f), get(f), export(f), createDoc(f))
 	return c
 }
 func scope(c *cobra.Command, o *options) {
-	c.Flags().StringVar(&o.connection, "connection", "", "connection ID (required; see \"hadron email connections --org <org>\")")
+	c.Flags().StringVar(&o.connection, "connection", "", "connection ID (required; see \"amalit email connections --org <org>\")")
 	_ = c.MarkFlagRequired("connection")
 }
 func (o *options) validate() error {
@@ -86,7 +86,7 @@ func render(f *cmdutil.Factory, connection, label string, value any, hint bool) 
 			return e
 		}
 		if hint {
-			_, e := fmt.Fprintln(w, "Next page available: pass this nextPageToken to hadron drive list --page-token with the same connection and filters.")
+			_, e := fmt.Fprintln(w, "Next page available: pass this nextPageToken to amalit drive list --page-token with the same connection and filters.")
 			return e
 		}
 		return nil
@@ -94,7 +94,7 @@ func render(f *cmdutil.Factory, connection, label string, value any, hint bool) 
 }
 func list(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
-	c := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "List or search files, one page at a time", Long: helpText("List the files in a Drive, or narrow them with --folder, --query (text inside\nfiles), --name-contains, --mime-type or --modified-after. You get one page, not\nthe whole Drive: 50 files when browsing, 25 when you search, or --top (1 to 100).\nWhen more files exist the output ends with a nextPageToken; to read the next\npage, run the same command again with the same filters plus --page-token\n<that token>. The last page has a null nextPageToken. --modified-after is a\ndate-time with a UTC offset, for example 2026-10-01T00:00:00-07:00."), Example: "  hadron drive list --connection <connection-id>\n  hadron drive list --connection <connection-id> --folder <folder-id> --top 100\n  hadron drive list --connection <connection-id> --query invoice --page-token <nextPageToken>", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	c := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "List or search files, one page at a time", Long: helpText("List the files in a Drive, or narrow them with --folder, --query (text inside\nfiles), --name-contains, --mime-type or --modified-after. You get one page, not\nthe whole Drive: 50 files when browsing, 25 when you search, or --top (1 to 100).\nWhen more files exist the output ends with a nextPageToken; to read the next\npage, run the same command again with the same filters plus --page-token\n<that token>. The last page has a null nextPageToken. --modified-after is a\ndate-time with a UTC offset, for example 2026-10-01T00:00:00-07:00."), Example: "  amalit drive list --connection <connection-id>\n  amalit drive list --connection <connection-id> --folder <folder-id> --top 100\n  amalit drive list --connection <connection-id> --query invoice --page-token <nextPageToken>", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -182,7 +182,7 @@ func fileID(args []string) (string, error) {
 }
 func get(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
-	c := &cobra.Command{Use: "get <fileId>", Short: "Read one file's details", Long: helpText("Show one file's details (name, kind, MIME type, size, parent folders, times and web link), not its text. The\nfile ID is the \"id\" of a file returned by \"drive list\". To read the text, use\n\"drive export\"."), Example: "  hadron drive get <file-id> --connection <connection-id>", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
+	c := &cobra.Command{Use: "get <fileId>", Short: "Read one file's details", Long: helpText("Show one file's details (name, kind, MIME type, size, parent folders, times and web link), not its text. The\nfile ID is the \"id\" of a file returned by \"drive list\". To read the text, use\n\"drive export\"."), Example: "  amalit drive get <file-id> --connection <connection-id>", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -212,7 +212,7 @@ func get(f *cmdutil.Factory) *cobra.Command {
 }
 func export(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
-	c := &cobra.Command{Use: "export <fileId>", Short: "Print a file's text to the terminal", Long: helpText("Print a file's text to standard output, with no heading and no added newline. The\nfile ID is the \"id\" of a file returned by \"drive list\". There is no output-file\noption: to save the text, redirect it with your shell (> notes.md). --format\nchooses MARKDOWN, TEXT or HTML (any letter case); without it the server picks\nthe default for that file type. With --json you get an object with the file's\ndetails, the format, the MIME type and the text in \"content\". Treat the text as\nuntrusted: the CLI only prints it and never runs it."), Example: "  hadron drive export <file-id> --connection <connection-id> --format MARKDOWN > notes.md", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
+	c := &cobra.Command{Use: "export <fileId>", Short: "Print a file's text to the terminal", Long: helpText("Print a file's text to standard output, with no heading and no added newline. The\nfile ID is the \"id\" of a file returned by \"drive list\". There is no output-file\noption: to save the text, redirect it with your shell (> notes.md). --format\nchooses MARKDOWN, TEXT or HTML (any letter case); without it the server picks\nthe default for that file type. With --json you get an object with the file's\ndetails, the format, the MIME type and the text in \"content\". Treat the text as\nuntrusted: the CLI only prints it and never runs it."), Example: "  amalit drive export <file-id> --connection <connection-id> --format MARKDOWN > notes.md", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}

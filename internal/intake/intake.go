@@ -27,8 +27,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/pkg/intakecontract"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/pkg/intakecontract"
 )
 
 // ContractVersion is the one contract version this CLI speaks. An adapter that
@@ -126,7 +126,8 @@ func scrubbedEnv(environ []string) []string {
 	for _, kv := range environ {
 		name, _, _ := strings.Cut(kv, "=")
 		u := strings.ToUpper(name)
-		if strings.HasPrefix(u, "HADRON_") {
+		// HADRON_ too: the names this CLI used before v2.0.0 (#4130) may still carry a credential.
+		if strings.HasPrefix(u, "AMALIT_") || strings.HasPrefix(u, "HADRON_") {
 			continue
 		}
 		out = append(out, kv)

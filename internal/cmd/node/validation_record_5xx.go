@@ -6,8 +6,8 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // recordMutationError maps a failure of the content-validation RECORD mutation
@@ -53,7 +53,7 @@ func recordMutationError(err error, hasRunID bool) error {
 		retry = "This run sent no --run-id, so a repeat sends no idempotency key and may record a second report; pass --run-id to make a repeat safe to compare."
 	}
 	return exitcode.New(exitcode.Unavailable, &recordUncertainError{
-		msg: fmt.Sprintf("the record request failed with %s: unknown outcome; the report may or may not have been recorded. Do not assume it failed: read the node's latest validation report (hadron node get <ref>; the ref given is not shown) before recording again. %s This command does not retry.",
+		msg: fmt.Sprintf("the record request failed with %s: unknown outcome; the report may or may not have been recorded. Do not assume it failed: read the node's latest validation report (amalit node get <ref>; the ref given is not shown) before recording again. %s This command does not retry.",
 			what, retry),
 		cause: mapped,
 	})

@@ -15,12 +15,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // cli#3822: a delivery line that `team push` erases and that does not reach the
@@ -98,7 +98,7 @@ type rig3822 struct {
 
 func newRig3822(t *testing.T) *rig3822 {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "hdr_user_FAKE")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_FAKE")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	testplatform.IsolateUserCache(t)
 	senderDir := t.TempDir()

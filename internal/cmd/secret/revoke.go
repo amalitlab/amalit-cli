@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#2680: `secret client revoke`. A read client is one grant (cor:sec:060), so
@@ -76,7 +76,7 @@ func newCmdClientRevoke(f *cmdutil.Factory) *cobra.Command {
 read the secret. This cannot be undone: a new client needs a new issue and a
 person's signature.
 
-<client-id> is the id 'hadron secret client list' prints. The command looks it
+<client-id> is the id 'amalit secret client list' prints. The command looks it
 up among the clients you issued or hold, then sends one revoke on its grant. A
 client you do not see there (unknown, or someone else's) is a not-found (exit 4)
 and nothing is sent. The instructed lookup can find only clients the bound
@@ -107,21 +107,21 @@ changed (the first end stands): the command prints its state and exits 0. One
 revoked earlier reads REVOKED exactly as one revoked now; one that ended another
 way (withdrawn, expired, spent, its holder gone) says it was already ended.
 For an instructed revoke, check its outcome with
-'hadron secret client list --all --as-worker' so the lookup uses the same worker.
+'amalit secret client list --all --as-worker' so the lookup uses the same worker.
 
 On a terminal it asks first; off one it needs --yes and sends nothing without it.
 
 Exit codes: 0 the grant is REVOKED, or had already ended; 2 usage; 3 not signed in; 4 client not
 found; 7 the answer was lost or did not confirm a revoke: the revoke is not
-resent, so run 'hadron secret client list --all' (an instructed revoke:
-'hadron secret client list --all --as-worker'; the grant id is in the error;
+resent, so run 'amalit secret client list --all' (an instructed revoke:
+'amalit secret client list --all --as-worker'; the grant id is in the error;
 --all stops with an error after 1000 pages, and --limit with --offset goes past
 that) to see whether the client ended (this includes a grant answered in a
 state that is not an end, or one that still allows reads); 8 not permitted.`,
 
-		Example: `  hadron secret client revoke cl_123 --yes
-  hadron secret client revoke cl_123 --yes --json
-  hadron secret client revoke cl_123 --yes --instruction task:<task-URN>`,
+		Example: `  amalit secret client revoke cl_123 --yes
+  amalit secret client revoke cl_123 --yes --json
+  amalit secret client revoke cl_123 --yes --instruction task:<task-URN>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
@@ -153,7 +153,7 @@ state that is not an end, or one that still allows reads); 8 not permitted.`,
 				return err
 			}
 			if c == nil {
-				return exitcode.Newf(exitcode.NotFound, "no read client with the id given (it is not shown) among the clients you issued or hold (a client you neither issued nor hold lists only by its prefix, which this exact-id lookup does not match, even where the server would let you revoke its grant as the App's manager); see `hadron secret client list --all` (--all stops with an error after 1000 pages; --limit with --offset goes past that)")
+				return exitcode.Newf(exitcode.NotFound, "no read client with the id given (it is not shown) among the clients you issued or hold (a client you neither issued nor hold lists only by its prefix, which this exact-id lookup does not match, even where the server would let you revoke its grant as the App's manager); see `amalit secret client list --all` (--all stops with an error after 1000 pages; --limit with --offset goes past that)")
 			}
 			if strings.TrimSpace(c.GrantID) == "" {
 				return exitcode.Newf(exitcode.Error, "the server returned read client %s with no grant id, so it cannot be revoked; nothing was sent", output.SafeCell(*c.ClientID))
@@ -225,7 +225,7 @@ var definitiveRevokeRefusals = []string{
 // notConfirmed is the unknown-outcome error: the revoke may have ended the grant,
 // so it is never resent, and the caller is told where to look.
 func notConfirmed(grantID, why string, instructed bool) error {
-	recovery := "hadron secret client list --all"
+	recovery := "amalit secret client list --all"
 	if instructed {
 		recovery += " --as-worker"
 	}

@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/amalitlab/hadron-cli/internal/helpinventory"
+	"github.com/amalitlab/amalit-cli/v2/internal/helpinventory"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -50,7 +50,7 @@ func scratchTree2310(t *testing.T) string {
 	if err := os.MkdirAll(filepath.Join(dir, "bin"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "bin", "hadron"), []byte(fakeHadron), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "bin", "amalit"), []byte(fakeHadron), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -62,7 +62,7 @@ func generate2310(t *testing.T, dir string) string {
 	t.Helper()
 	cmd := exec.Command("bash", "scripts/gen-help-inventory.sh")
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "HADRON_BIN=bin/hadron", "HELP_INVENTORY_EXISTING=docs/help-inventory.md")
+	cmd.Env = append(os.Environ(), "AMALIT_BIN=bin/amalit", "HELP_INVENTORY_EXISTING=docs/help-inventory.md")
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("generator failed: %v", err)

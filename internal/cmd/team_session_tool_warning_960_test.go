@@ -25,7 +25,7 @@ type bindRun struct {
 func runBind(t *testing.T, stubs map[string]string, args ...string) bindRun {
 	t.Helper()
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, captured := captureGraphQL(t, stubs)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)

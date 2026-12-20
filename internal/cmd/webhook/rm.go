@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRm(f *cmdutil.Factory) *cobra.Command {
@@ -19,7 +19,7 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <id>",
 		Aliases: []string{"delete"},
 		Short:   "Delete a webhook",
-		Example: `  hadron webhook rm wh_123 --yes`,
+		Example: `  amalit webhook rm wh_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, fmt.Sprintf("webhook %s", args[0])); err != nil {

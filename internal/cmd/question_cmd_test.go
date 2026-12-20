@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2465: the `question` group wraps the #1641 operations at the S1-S4 shape.
@@ -666,7 +666,7 @@ func TestQuestionRefusalsMapAndDoNothingElse(t *testing.T) {
 
 // --- the retired decision group ---
 
-// Acceptance 8: any spelling of hadron decision prints the retirement sentence,
+// Acceptance 8: any spelling of amalit decision prints the retirement sentence,
 // exits 2 and sends nothing.
 func TestDecisionIsRetiredAndSendsNothing(t *testing.T) {
 	for _, args := range [][]string{
@@ -678,7 +678,7 @@ func TestDecisionIsRetiredAndSendsNothing(t *testing.T) {
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			c, out, err := runQuestionRoot(t, args...)
-			if exitCodeFor(err) != exitcode.Usage || err == nil || err.Error() != "hadron decision was renamed to hadron question. Nothing was sent." {
+			if exitCodeFor(err) != exitcode.Usage || err == nil || err.Error() != "amalit decision was renamed to amalit question. Nothing was sent." {
 				t.Fatalf("want the retirement sentence at exit 2: %v (%d)", err, exitCodeFor(err))
 			}
 			if len(c.ops) != 0 || out != "" {
@@ -831,7 +831,7 @@ func TestQuestionAnswerAndRetractRefuseAnInconsistentReply(t *testing.T) {
 	}
 }
 
-// Beckett's P3: `hadron decision --help` is the one thing the stub shows besides the
+// Beckett's P3: `amalit decision --help` is the one thing the stub shows besides the
 // sentence; the fake server address is NOT configured for decision (flag parsing is off)
 // and the harness fails the test on any attempt to reach a real host, so the retirement
 // test above proves no request is sent.
@@ -842,7 +842,7 @@ func TestDecisionHelpShowsTheRetirementPage(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("--help must show the page: %v", err)
 	}
-	if !strings.Contains(strings.Join(strings.Fields(out.String()), " "), "was renamed to hadron question") {
+	if !strings.Contains(strings.Join(strings.Fields(out.String()), " "), "was renamed to amalit question") {
 		t.Fatalf("the page must name the rename: %q", out.String())
 	}
 }
@@ -1127,7 +1127,7 @@ func TestQuestionAnswerAndRetractErrorsBelowTheMutationAreUnknown(t *testing.T) 
 			}
 			if r.exit == exitcode.Unavailable {
 				m := err.Error()
-				if !strings.Contains(m, "not confirmed") || !strings.Contains(m, "not resent") || !strings.Contains(m, "hadron question get <question>") || out != "" {
+				if !strings.Contains(m, "not confirmed") || !strings.Contains(m, "not resent") || !strings.Contains(m, "amalit question get <question>") || out != "" {
 					t.Errorf("%s %s: an unknown outcome says so, is not resent and names question get: %v out=%q", c.args[0], name, err, out)
 				}
 			}
@@ -1195,7 +1195,7 @@ func TestQuestionWriteTransportShapesAreRefusalOrUnknownAccordingly(t *testing.T
 		} {
 			for _, asJSON := range []bool{false, true} {
 				f, out := testFactory(t)
-				srv, own := serve(t, tc.h) // after testFactory: it sets this leg's HADRON_TOKEN over the default
+				srv, own := serve(t, tc.h) // after testFactory: it sets this leg's AMALIT_TOKEN over the default
 				args := append([]string{"question"}, verb...)
 				if asJSON {
 					args = append(args, "--json")

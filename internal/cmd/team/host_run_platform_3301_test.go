@@ -17,16 +17,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostcred"
-	"github.com/amalitlab/hadron-cli/internal/hostfacts"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func TestHostRunPlatformRefusesASecondHostWithTheSameHostID3301(t *testing.T) {
@@ -60,7 +60,7 @@ func TestHostRunPlatformScrubsTheKeysOfHostsItDoesNotServe3301(t *testing.T) {
 		{Server: srv1.URL, AppID: "app-1", HostID: "host-1", Key: key1},
 		{Server: "https://other.example", AppID: "app-2", HostID: "host-2", Key: key2},
 	})
-	t.Setenv("HADRON_TOKEN", "hdr_person_must_not_be_used")
+	t.Setenv("AMALIT_TOKEN", "hdr_person_must_not_be_used")
 	io, _, _ := output.Test()
 	out, errOut := &strings.Builder{}, &strings.Builder{}
 	io.Out, io.ErrOut = output.Tracked(out), errOut

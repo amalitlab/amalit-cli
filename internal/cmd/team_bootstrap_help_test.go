@@ -6,7 +6,7 @@ import (
 )
 
 // #402: the bootstrap sequence is order-dependent, and two of its steps are
-// not in the `team` group at all — so `hadron team --help` must carry the
+// not in the `team` group at all — so `amalit team --help` must carry the
 // order, or the next person rediscovers it from the spec. Re-keyed to the
 // Worker model in #428: dressing on the agent, then the App, then the cast.
 func TestTeamHelpCarriesTheBootstrapOrder(t *testing.T) {
@@ -25,11 +25,11 @@ func TestTeamHelpCarriesTheBootstrapOrder(t *testing.T) {
 	// position — checking only init-after-cast would let App-before-Agent or
 	// cast-before-dressing pass (PR #421 review).
 	steps := []string{
-		"hadron agent create",
-		"hadron app install",
-		"hadron team worker cast",
-		"hadron team session start",
-		"hadron team init",
+		"amalit agent create",
+		"amalit app install",
+		"amalit team worker cast",
+		"amalit team session start",
+		"amalit team init",
 	}
 	prev := -1
 	for _, want := range steps {
@@ -43,7 +43,7 @@ func TestTeamHelpCarriesTheBootstrapOrder(t *testing.T) {
 		prev = i
 	}
 	// New Agents need an explicit source, compile and approval workflow.
-	if !strings.Contains(help, "boot:source") || !strings.Contains(help, "hadron agent compile") || !strings.Contains(help, "hadron node approve") {
+	if !strings.Contains(help, "boot:source") || !strings.Contains(help, "amalit agent compile") || !strings.Contains(help, "amalit node approve") {
 		t.Errorf("the source step must show compile and approval:\n%s", help)
 	}
 	if !strings.Contains(help, "optional") {

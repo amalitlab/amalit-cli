@@ -6,8 +6,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2964: follow-ups to the cli#2896 reviews. The help and the agent contract name the server
@@ -33,7 +33,7 @@ func utilHelpLong2964(t *testing.T) string {
 func utilContractEntry2964(t *testing.T) string {
 	t.Helper()
 	for _, l := range strings.Split(string(readContract(t)), "\n") {
-		if strings.HasPrefix(l, "hadron team utilization (--all") {
+		if strings.HasPrefix(l, "amalit team utilization (--all") {
 			return flat(l)
 		}
 	}

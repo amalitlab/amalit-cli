@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // cli#3236 (host-file C2): a host's facts are detected when needed, never read from a file.
@@ -178,14 +178,14 @@ func TestGuardAllowsOnlyTheThreeReads(t *testing.T) {
 }
 
 func TestScrubbedEnvKeepsWhatOrcaNeedsAndNothingOfHadron(t *testing.T) {
-	got := ScrubbedEnv([]string{"PATH=/bin", "HOME=/home/u", "HADRON_TOKEN=sekrit", "HADRON_HOST_KEY=k", "ANTHROPIC_API_KEY=a", "XDG_CONFIG_HOME=/c", "USER=u", "OPENAI_API_KEY=o"})
+	got := ScrubbedEnv([]string{"PATH=/bin", "HOME=/home/u", "AMALIT_TOKEN=sekrit", "AMALIT_HOST_KEY=k", "ANTHROPIC_API_KEY=a", "XDG_CONFIG_HOME=/c", "USER=u", "OPENAI_API_KEY=o"})
 	joined := strings.Join(got, "\n")
 	for _, keep := range []string{"PATH=/bin", "HOME=/home/u", "XDG_CONFIG_HOME=/c", "USER=u"} {
 		if !strings.Contains(joined, keep) {
 			t.Errorf("%s must be kept: %v", keep, got)
 		}
 	}
-	for _, drop := range []string{"HADRON_TOKEN", "HADRON_HOST_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "sekrit"} {
+	for _, drop := range []string{"AMALIT_TOKEN", "AMALIT_HOST_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "sekrit"} {
 		if strings.Contains(joined, drop) {
 			t.Errorf("%s must not reach Orca: %v", drop, got)
 		}
@@ -229,11 +229,11 @@ func TestStateDirOnDisk(t *testing.T) {
 		want   string
 		ok     bool
 	}{
-		{"XDG_STATE_HOME on ext4", map[string]string{"XDG_STATE_HOME": "/var/state"}, "ext4", "/var/state/hadron", true},
-		{"default under HOME", nil, "ext4", "/home/u/.local/state/hadron", true},
-		{"tmpfs is not durable", nil, "tmpfs", "/home/u/.local/state/hadron", false},
-		{"ramfs is not durable", nil, "ramfs", "/home/u/.local/state/hadron", false},
-		{"unknown filesystem is found", nil, "", "/home/u/.local/state/hadron", true},
+		{"XDG_STATE_HOME on ext4", map[string]string{"XDG_STATE_HOME": "/var/state"}, "ext4", "/var/state/amalit", true},
+		{"default under HOME", nil, "ext4", "/home/u/.local/state/amalit", true},
+		{"tmpfs is not durable", nil, "tmpfs", "/home/u/.local/state/amalit", false},
+		{"ramfs is not durable", nil, "ramfs", "/home/u/.local/state/amalit", false},
+		{"unknown filesystem is found", nil, "", "/home/u/.local/state/amalit", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFacts(nil)

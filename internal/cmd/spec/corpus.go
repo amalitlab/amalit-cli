@@ -9,11 +9,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The spec corpus operations (hadron-server#1447, cli#777): reserve a citation,
@@ -21,7 +21,7 @@ import (
 // The server owns each operation's state checks and refuses incompatible writes
 // with typed errors (exit 5).
 
-const memoryFlagHelp = "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)"
+const memoryFlagHelp = "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)"
 
 // referenceDTO is one reference to a spec in a corpus (the --json shape
 // shared by `spec backlinks` and `spec unresolved`).
@@ -108,8 +108,8 @@ Writing the spec — ` + "`spec edit <citation>`" + ` with real content — turn
 placeholder into a real spec at the same citation.
 
 A citation that already holds a live node is refused (exit 5).`,
-		Example: `  hadron spec reserve pas:010:04 -m hrn:mem:micromentor.org:specs-draft
-  hadron spec reserve pas:010:04 --name "Vacation mode can end by itself" --json`,
+		Example: `  amalit spec reserve pas:010:04 -m hrn:mem:micromentor.org:specs-draft
+  amalit spec reserve pas:010:04 --name "Vacation mode can end by itself" --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			loc, err := validateSpecLoc(args[0])
@@ -145,7 +145,7 @@ A citation that already holds a live node is refused (exit 5).`,
 				dto.Role = *n.Role
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ reserved %s as a placeholder (%s)\n  write it with `hadron spec edit %s`\n", dto.Loc, dto.Name, dto.Loc)
+				_, err := fmt.Fprintf(w, "✓ reserved %s as a placeholder (%s)\n  write it with `amalit spec edit %s`\n", dto.Loc, dto.Name, dto.Loc)
 				return err
 			})
 		},
@@ -181,8 +181,8 @@ Results are read to completion in pages of 20 before output; a failed page
 fails the command. A server too old to serve these pages fails it too, as a
 version mismatch (exit 2); the CLI never reads the whole list in one call.
 Pages are not a cross-request snapshot.`,
-		Example: `  hadron spec backlinks pas:010:01 -m hrn:mem:micromentor.org:specs-draft
-  hadron spec backlinks pas:010:01 --json`,
+		Example: `  amalit spec backlinks pas:010:01 -m hrn:mem:micromentor.org:specs-draft
+  amalit spec backlinks pas:010:01 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			loc, err := validateSpecLoc(args[0])
@@ -242,8 +242,8 @@ Results are read to completion in pages of 20 before output; a failed page
 fails the command. A server too old to serve these pages fails it too, as a
 version mismatch (exit 2); the CLI never reads the whole list in one call.
 Pages are not a cross-request snapshot.`,
-		Example: `  hadron spec unresolved -m hrn:mem:micromentor.org:specs-draft
-  hadron spec unresolved --json`,
+		Example: `  amalit spec unresolved -m hrn:mem:micromentor.org:specs-draft
+  amalit spec unresolved --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -336,11 +336,11 @@ clean success. --dry-run shows the plan and writes nothing.
 
 After exit 1 the spec is already at its new citation; running the command
 again does not undo it. Recover by hand: the report names each FAILED node, so
-open it (` + "`hadron spec get <citation>`" + `), fix the old citation in its text with
-` + "`hadron spec edit`" + `, and use ` + "`hadron spec unresolved`" + ` and ` + "`hadron spec backlinks <new-citation>`" + `
+open it (` + "`amalit spec get <citation>`" + `), fix the old citation in its text with
+` + "`amalit spec edit`" + `, and use ` + "`amalit spec unresolved`" + ` and ` + "`amalit spec backlinks <new-citation>`" + `
 to confirm nothing still points at the old one.`,
-		Example: `  hadron spec renumber pas:010:04 pas:010:02 -m hrn:mem:micromentor.org:specs-draft --dry-run
-  hadron spec renumber pas:010:04 pas:010:02 --json`,
+		Example: `  amalit spec renumber pas:010:04 pas:010:02 -m hrn:mem:micromentor.org:specs-draft --dry-run
+  amalit spec renumber pas:010:04 pas:010:02 --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			from, err := validateSpecLoc(args[0])
@@ -569,7 +569,7 @@ func unresolvedFindings(ctx context.Context, client graphql.Client, memRef strin
 // lint` and `spec get` alike.
 func placeholderFinding(loc string) lintFindingDTO {
 	return lintFindingDTO{Citation: loc, Rule: "placeholder", Severity: sevWarning,
-		Message: fmt.Sprintf("reserved placeholder, not yet written — write it with `hadron spec edit %s`", loc)}
+		Message: fmt.Sprintf("reserved placeholder, not yet written — write it with `amalit spec edit %s`", loc)}
 }
 
 // placeholderLabel is a list row's NAME, marked when the spec is a placeholder.

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// bindingLockFileName is the lock `hadron team session start` (and every other
+// bindingLockFileName is the lock `amalit team session start` (and every other
 // binding writer) holds while it changes a worktree's binding: the same file
 // internal/cmd/team locks, beside the binding, never the binding itself (a
 // rename would replace the locked inode).
@@ -249,4 +249,4 @@ func refusesAttributes(attrs uint32) error {
 // may be removed only while every user of the lock stays stopped for the whole
 // deletion, since a user that locked the old inode would not exclude one that
 // locks a new file (#2327).
-const LockUsersHint = "every lock user (the hadron team session commands, hadron task use, chat reads, watermarks and mark-read that check or write the binding, the host poller's stop and relaunch paths, and team host move's stop) stays stopped for the whole deletion"
+const LockUsersHint = "every lock user (the amalit team session commands, amalit task use, chat reads, watermarks and mark-read that check or write the binding, the host poller's stop and relaunch paths, and team host move's stop) stays stopped for the whole deletion"

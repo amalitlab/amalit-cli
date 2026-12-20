@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#815 (server #2307, cor:agt:020:13): `whoami --check` shows the server's

@@ -2,10 +2,12 @@ package hostpoller
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // The personal-data access hook (hadron-cli#3792): a pre-tool hook that posts
@@ -13,7 +15,7 @@ import (
 // hook's files and its add-only installer.
 
 // LaunchFamilyEnvVar tells a launched agent's hook which harness family it is.
-const LaunchFamilyEnvVar = "HADRON_LAUNCH_FAMILY"
+const LaunchFamilyEnvVar = "AMALIT_LAUNCH_FAMILY"
 
 // piiHookTimeout is the hook's own bound, in seconds. It is longer than the
 // bound `record-pii-access` keeps itself to.
@@ -22,18 +24,18 @@ const piiHookTimeout = 10
 // piiHook is the hook for a tool, "claude" or "codex".
 //
 // `|| exit 0`: exit code 2 from a pre-tool hook DENIES the tool call in both
-// tools, and it is also this CLI's usage error, which an older hadron on PATH
+// tools, and it is also this CLI's usage error, which an older release on PATH
 // gives for a command it does not know. That one also prints, so the line
 // discards all output itself. Codex trusts a hook by its exact
 // definition: a changed command, or only a changed timeout, holds every launch
 // until a person trusts it again (measured, codex-cli 0.174.0). So the whole
 // hook is pinned by a test and must not change between releases.
 func piiHook(tool string) toolHook {
-	return toolHook{event: "PreToolUse", command: "hadron team session record-pii-access --tool " + tool + " >/dev/null 2>&1 || exit 0", timeout: piiHookTimeout}
+	return toolHook{event: "PreToolUse", command: "amalit team session record-pii-access --tool " + tool + " >/dev/null 2>&1 || exit 0", timeout: piiHookTimeout}
 }
 
 // piiHookCodexSkip is why the poller does not touch a Codex home.
-const piiHookCodexSkip = "Codex workers on this account record no personal-data access until a person runs `hadron team session install-pii-hook --tool codex` and trusts the hook with /hooks; " +
+const piiHookCodexSkip = "Codex workers on this account record no personal-data access until a person runs `amalit team session install-pii-hook --tool codex` and trusts the hook with /hooks; " +
 	"the poller does not add it, because an untrusted hook holds every Codex launch at a dialog"
 
 // writePIIHook installs the hook for the Claude family and logs what happened.
@@ -107,8 +109,53 @@ func hasPIIHook(t modelHookTarget, tool string) (bool, error) {
 	return err == nil && !changed, err
 }
 
+// legacyPIIHookCommand is the start of the command a hook installed before
+// v2.0.0 runs. That binary no longer exists, and the hook's `|| exit 0` keeps it
+// silent, so it records nothing (hadron-cli#4130).
+const legacyPIIHookCommand = "hadron team session record-pii-access"
+
+// HasLegacyPIIHook reports whether the tool's config under root still has the
+// hook as installed by `hadron`: an entry that runs a command which no longer
+// exists. Neither the poller nor install-pii-hook removes it; the file is the
+// person's to change.
+func HasLegacyPIIHook(tool, root string) (bool, error) {
+	t, err := piiHookTarget(tool, root)
+	if err != nil {
+		return false, err
+	}
+	r, err := os.OpenRoot(t.root)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = r.Close() }()
+	raw, _, exists, err := readHookConfig(r, t.rel)
+	if err != nil || !exists {
+		return false, err
+	}
+	var cfg struct {
+		Hooks map[string][]struct {
+			Hooks []struct {
+				Command string `json:"command"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		return false, err
+	}
+	for _, groups := range cfg.Hooks {
+		for _, g := range groups {
+			for _, h := range g.Hooks {
+				if strings.HasPrefix(strings.TrimSpace(h.Command), legacyPIIHookCommand) {
+					return true, nil
+				}
+			}
+		}
+	}
+	return false, nil
+}
+
 // InstallPIIHook adds the hook to the tool's config under root, for
-// `hadron team session install-pii-hook`. wrote is false when it is there.
+// `amalit team session install-pii-hook`. wrote is false when it is there.
 func InstallPIIHook(ctx context.Context, tool, root string) (wrote bool, err error) {
 	t, err := piiHookTarget(tool, root)
 	if err != nil {
@@ -144,7 +191,7 @@ func (c *Config) PIIHookState(ref string) (state, detail string) {
 				return PIIHookInstalled, "it records only if the hook is trusted, which is not known here: check /hooks in codex"
 			}
 		}
-		return PIIHookNeedsSetup, "run `hadron team session install-pii-hook --tool codex` once for its Codex home, then trust the hook with /hooks in codex"
+		return PIIHookNeedsSetup, "run `amalit team session install-pii-hook --tool codex` once for its Codex home, then trust the hook with /hooks in codex"
 	}
 	return PIIHookNotCovered, "no pre-tool hook is known for this family"
 }

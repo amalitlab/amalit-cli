@@ -5,7 +5,7 @@
 > script's section list in [[authoring:common:scripts:speccheck|speccheck]] with it.
 
 **Name:** `Rule: <plain title> [<citation>]`. **Role** `spec.rule`, no tags. Pass the whole name to
-`hadron spec new --title`, with `--role spec.rule`.
+`amalit spec new --title`, with `--role spec.rule`.
 
 **Built line:** required, clause by clause (rule 12 of the [[authoring:common:general-instructions|general instructions]]).
 

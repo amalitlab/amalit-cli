@@ -3,7 +3,7 @@ package team
 import (
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/accountusage"
+	"github.com/amalitlab/amalit-cli/v2/internal/accountusage"
 )
 
 func win(at string, before bool) accountusage.WindowView {

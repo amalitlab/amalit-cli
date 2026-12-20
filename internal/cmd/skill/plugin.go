@@ -21,15 +21,15 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
-// `hadron skill plugin` — the plugin producer (#653, docs/plans/plugin-export.md).
+// `amalit skill plugin` — the plugin producer (#653, docs/plans/plugin-export.md).
 //
 // It is NOT a mode of `skill export`: under B8 (Holger, team chat #1108) the
 // plugin is its own producer, writing to an explicit --out with no git
@@ -52,10 +52,14 @@ const (
 	// carries one (plan §7 Q5, mirroring #694's "never replace a file it did
 	// not write"); anything else at that path is refused and left alone.
 	pluginMarker   = ".hadron-plugin"
-	pluginProducer = "hadron skill plugin"
+	pluginProducer = "amalit skill plugin"
 	// pluginZipComment, followed by the host, marks a zip this command wrote,
 	// for the same rule (see zipComment).
-	pluginZipComment = "hadron skill plugin"
+	pluginZipComment = "amalit skill plugin"
+	// legacyPluginProducer is the producer (and zip comment) of an artifact an
+	// earlier release wrote, as `hadron skill plugin`. It is still ours to
+	// replace; only the name written changed (hadron-cli#4130).
+	legacyPluginProducer = "hadron skill plugin"
 	// defaultPluginName is Holger's ruling (2026-09-24): "hadron", not
 	// "hadron-skills", because a plugin can carry more than skills.
 	defaultPluginName = "hadron"
@@ -170,13 +174,13 @@ func newCmdPlugin(f *cmdutil.Factory) *cobra.Command {
 task you can read, one artifact per host, written under --out. Use it to
 install or UPDATE a set of Hadron skills for Claude or Codex. (To keep
 individual skill files in ~/.claude/skills or ~/.agents/skills current in
-place, with stale-skill detection, use "hadron skill export" instead.)
+place, with stale-skill detection, use "amalit skill export" instead.)
 
 PICK WHAT TO INCLUDE. Without --scope, every enabled task you can read is
 included, from every memory you can read (customer and personal ones too). To
 include only one set — say, your Hadron platform tasks — pass --scope with a
-scope that lists those memories. "hadron scope list" shows the scopes you
-have; "hadron scope explain <scope>" shows which memories one covers.
+scope that lists those memories. "amalit scope list" shows the scopes you
+have; "amalit scope explain <scope>" shows which memories one covers.
 
 CHECK BEFORE INSTALLING. Run with --dry-run first and read the report: every
 task is listed as included, skipped, refused or failed. Install only after a
@@ -186,8 +190,8 @@ from the artifact; the report says why.
 UPDATE CODEX SKILLS (~/.agents/skills). Build OUTSIDE any skills directory
 (this command refuses one), then copy each skill folder in:
 
-  hadron skill plugin --out ~/plugins --scope <scope> --dry-run
-  hadron skill plugin --out ~/plugins --scope <scope>
+  amalit skill plugin --out ~/plugins --scope <scope> --dry-run
+  amalit skill plugin --out ~/plugins --scope <scope>
   mkdir -p ~/.agents/skills
   for d in ~/plugins/hadron-codex/*/; do cp -R "${d%/}" ~/.agents/skills/; done
 
@@ -249,9 +253,9 @@ Exit codes: 0 when every item was included or skipped. 5 after the full report
 when any item was refused or failed, or a host's artifact could not be written.
 2 for a bad flag, an unusable --out or an empty scope. A run that cannot start
 (not signed in, server unreachable) exits with that error's code.`,
-		Example: `  hadron skill plugin --out ~/plugins --dry-run
-  hadron skill plugin --out ~/plugins --zip
-  hadron skill plugin --out ./dist --scope research --name research-skills --json`,
+		Example: `  amalit skill plugin --out ~/plugins --dry-run
+  amalit skill plugin --out ~/plugins --zip
+  amalit skill plugin --out ./dist --scope research --name research-skills --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runPlugin(cmd, f, opts)
@@ -546,7 +550,7 @@ func resolvePluginScope(cmd *cobra.Command, f *cmdutil.Factory, ref string) (*pl
 		}
 		if appRef == "" {
 			return nil, nil, exitcode.Newf(exitcode.Usage,
-				"a scope name resolves in an App's context — pass --app <ref>, run `hadron app set-active <ref>`, or give the scope's id instead")
+				"a scope name resolves in an App's context — pass --app <ref>, run `amalit app set-active <ref>`, or give the scope's id instead")
 		}
 		name, appPtr = &ref, &appRef
 		from := "the App context"
@@ -1064,7 +1068,7 @@ func checkReplaceable(p string, isDir bool, host string) *exportReasonDTO {
 			Message: fmt.Sprintf("%s is a symbolic link, so nothing was written through it", p), Origin: originClient}
 	}
 	notOurs := &exportReasonDTO{Code: reasonArtifactNotOurs,
-		Message: fmt.Sprintf("%s exists and was not written by `hadron skill plugin`, so it was left alone; move it or choose another --out or --name", p), Origin: originClient}
+		Message: fmt.Sprintf("%s exists and was not written by `amalit skill plugin`, so it was left alone; move it or choose another --out or --name", p), Origin: originClient}
 	if isDir {
 		if !fi.IsDir() || !hasPluginMarker(p, host) {
 			return notOurs
@@ -1086,7 +1090,7 @@ func checkReplaceable(p string, isDir bool, host string) *exportReasonDTO {
 		return notOurs
 	}
 	defer func() { _ = zr.Close() }()
-	if zr.Comment != zipComment(host) {
+	if zr.Comment != zipComment(host) && zr.Comment != legacyPluginProducer+" "+host {
 		return notOurs
 	}
 	return nil
@@ -1138,7 +1142,7 @@ func hasPluginMarker(dir, host string) bool {
 		Producer string `json:"producer"`
 		Host     string `json:"host"`
 	}
-	return json.Unmarshal(b, &m) == nil && m.Producer == pluginProducer && m.Host == host
+	return json.Unmarshal(b, &m) == nil && (m.Producer == pluginProducer || m.Producer == legacyPluginProducer) && m.Host == host
 }
 
 // swapInto publishes the built tmp (a directory, or a zip when isDir is

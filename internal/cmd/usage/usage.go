@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -71,7 +71,7 @@ type summaryDTO struct {
 }
 
 func NewCmdUsage(f *cmdutil.Factory) *cobra.Command {
-	cmd := &cobra.Command{Use: "usage <command>", Short: "Read activity counts and AI usage events, or record one (not billing balances)", Long: "Look at read/write activity counts with \"usage activity\", or AI-call events\n(model, tokens and recorded cost) with \"usage events\". To record one usage\nevent, use \"usage record\".\n\nFor organization credit, use \"hadron billing balance\". For a model\nsubscription account's 5h/7d allowance, use \"hadron team usage\".", Example: "  hadron usage events --memory hrn:mem:acme.com:notes --limit 50"}
+	cmd := &cobra.Command{Use: "usage <command>", Short: "Read activity counts and AI usage events, or record one (not billing balances)", Long: "Look at read/write activity counts with \"usage activity\", or AI-call events\n(model, tokens and recorded cost) with \"usage events\". To record one usage\nevent, use \"usage record\".\n\nFor organization credit, use \"amalit billing balance\". For a model\nsubscription account's 5h/7d allowance, use \"amalit team usage\".", Example: "  amalit usage events --memory hrn:mem:acme.com:notes --limit 50"}
 	cmd.AddCommand(newEvents(f), newActivity(f), newRecord(f))
 	return cmd
 }
@@ -113,12 +113,12 @@ and window) and, when more exist, "more: --offset N". There is no cost sum.
 may be left out. Each is an ISO date-time WITH a "Z" or an explicit offset (for
 example 2026-10-22T00:00:00Z or 2026-10-22T09:00:00+02:00); a date alone or a
 time without an offset is refused, and so is a window where --since is not
-before --until. Note that "hadron team events --since" is the opposite: it is
+before --until. Note that "amalit team events --since" is the opposite: it is
 EXCLUSIVE ("strictly after"). Windowing narrows by time only; it does not widen what you
 may see. To answer "what happened last week", give both
 bounds and page with --offset.
 
---app-key takes an App key's id: the ID column of hadron app key list <app-ref>.
+--app-key takes an App key's id: the ID column of amalit app key list <app-ref>.
 It is passed to the server unchanged (it is never looked up here, and no key secret is ever shown). The result is the server's
 rows; events made before keys were recorded, or without a key, are never
 returned by this filter. Rows do not name their key.
@@ -133,11 +133,11 @@ event type. Leave a flag out for no filter; an empty value is refused.
 string (an arbitrary-size integer, null when unpriced), correctedCostMicroCents
 the same (null when never corrected) and token counts are null when unknown. If the server returns a malformed row, the command fails before
 printing any rows. Nothing is recorded and no model or provider is called.`,
-		Example: `  hadron usage events
-  hadron usage events --memory hrn:mem:acme.com:notes --limit 100
-  hadron usage events --since 2026-10-22T00:00:00Z --until 2026-10-23T00:00:00Z
-  hadron usage events --app-key <key-id> --since 2026-10-01T00:00:00Z --until 2026-11-01T00:00:00Z
-  hadron usage events --type <event-type> --offset 20 --json`,
+		Example: `  amalit usage events
+  amalit usage events --memory hrn:mem:acme.com:notes --limit 100
+  amalit usage events --since 2026-10-22T00:00:00Z --until 2026-10-23T00:00:00Z
+  amalit usage events --app-key <key-id> --since 2026-10-01T00:00:00Z --until 2026-11-01T00:00:00Z
+  amalit usage events --type <event-type> --offset 20 --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if limit < 0 || limit > 200 {
@@ -259,7 +259,7 @@ printing any rows. Nothing is recorded and no model or provider is called.`,
 	cmd.Flags().StringVar(&eventType, "type", "", "exact event type to filter")
 	cmd.Flags().StringVar(&since, "since", "", "ISO date-time with Z or an offset; events at or after it (inclusive)")
 	cmd.Flags().StringVar(&until, "until", "", "ISO date-time with Z or an offset; events before it (exclusive)")
-	cmd.Flags().StringVar(&appKey, "app-key", "", "an App key id (the ID column of hadron app key list <app-ref>): that key's events (only for its App's manager or the key itself); passed to the server unchanged")
+	cmd.Flags().StringVar(&appKey, "app-key", "", "an App key id (the ID column of amalit app key list <app-ref>): that key's events (only for its App's manager or the key itself); passed to the server unchanged")
 	cmd.Flags().IntVar(&limit, "limit", 20, "page size (0-200; 0 counts only)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "rows to skip (nonnegative)")
 	return cmd
@@ -302,11 +302,11 @@ func NewCmdMemoryUsage(f *cmdutil.Factory) *cobra.Command {
 loc and kind (read or write), with the number of times, as the server
 recorded them. Counts stay after a node is deleted. Use it to see which notes
 are used and which are not. It is not a cost or billing figure; AI calls and
-their cost are in hadron usage events.
+their cost are in amalit usage events.
 
 You need read access to the memory. Old activity that was recorded without a
 node may be missing. --json prints an array of {nodeLoc,type,count}, [] when
-there is none.`, Example: `  hadron memory usage hrn:mem:acme.com:kb`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+there is none.`, Example: `  amalit memory usage hrn:mem:acme.com:kb`, Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if strings.TrimSpace(args[0]) == "" {
 			return exitcode.Newf(exitcode.Usage, "memory reference must not be empty")
 		}

@@ -1,4 +1,4 @@
-// Package ha implements `hadron ha ...` — the Home Assistant instance registry
+// Package ha implements `amalit ha ...` — the Home Assistant instance registry
 // (hadrontool-home-assistant; hadron-server#640). Org-owned instance rows whose
 // ops headless runs invoke as `ha__<slug>__<op>` in a node's `data.tools`.
 //
@@ -15,8 +15,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // NewCmdHa builds the `ha` command group.
@@ -39,9 +39,9 @@ Details:
   Registering an instance grants nothing by itself: a run must still be allowed
   tool.ha__<slug>__<op> by the policy chain (the rules that decide what a run
   may use). The registry is the hadrontool-home-assistant tool's.`,
-		Example: `  hadron ha list --org hrn:org:acme.com
-  hadron ha ops <instance-id>
-  printf '%s' "$HA_TOKEN" | hadron ha create --org hrn:org:acme.com --slug home \
+		Example: `  amalit ha list --org hrn:org:acme.com
+  amalit ha ops <instance-id>
+  printf '%s' "$HA_TOKEN" | amalit ha create --org hrn:org:acme.com --slug home \
     --name Home --url https://ha.example.com --token-file -`,
 	}
 	cmd.AddCommand(newCmdList(f))

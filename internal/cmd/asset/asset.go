@@ -1,4 +1,4 @@
-// Package asset implements `hadron asset …` — the CLI surface for uploaded
+// Package asset implements `amalit asset …` — the CLI surface for uploaded
 // files (spec 006 / cor:dmo:060:10, server #359).
 //
 // An asset is bytes held against a memory, distinct from a node: nodes carry
@@ -12,10 +12,10 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // NewCmdAsset wires the `asset` command group.
@@ -24,11 +24,11 @@ func NewCmdAsset(f *cmdutil.Factory) *cobra.Command {
 		Use:     "asset <command>",
 		Aliases: []string{"assets"},
 		Short:   "Upload, list, download, link, and delete files",
-		Example: `  hadron asset upload ./report.pdf -m hrn:mem:acme.com:kb
-  hadron asset public-link hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --on --yes
-  hadron asset url hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09
-  hadron asset rm hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --yes
-  hadron asset restore hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09`,
+		Example: `  amalit asset upload ./report.pdf -m hrn:mem:acme.com:kb
+  amalit asset public-link hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --on --yes
+  amalit asset url hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09
+  amalit asset rm hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09 --yes
+  amalit asset restore hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09`,
 		Long: `Store files (PDFs, images, spreadsheets, text) in a memory, share them, and
 download them. A note is text the graph reads; an asset is a file it points at.
 Everyone who can read the memory can list and download its assets.

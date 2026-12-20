@@ -391,7 +391,7 @@ func TestTargetDoesNotWaitOnAnOldReceipt3903(t *testing.T) {
 	w := newWorld()
 	w.agents, w.assigned["orca1"] = 0, false
 	_, err := Target(context.Background(), move, old, w.target())
-	if err == nil || !strings.Contains(err.Error(), "older hadron") || !strings.Contains(err.Error(), "start over") || w.waits != 0 || joined(w) != "" {
+	if err == nil || !strings.Contains(err.Error(), "older release") || !strings.Contains(err.Error(), "start over") || w.waits != 0 || joined(w) != "" {
 		t.Fatalf("err %v, %d waits, did %q", err, w.waits, joined(w))
 	}
 	w = newWorld()

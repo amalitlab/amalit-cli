@@ -8,10 +8,10 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The App lifecycle (cli#1917, hadron-server#3774, cor:dmo:050:21; Holger's
@@ -91,9 +91,9 @@ func runAppLifecycle(cmd *cobra.Command, f *cmdutil.Factory, raw string, opts li
 // is taken, a URN names the App holding it, not this one.
 func reinstallHint(ref string) string {
 	if cmdutil.IsAppID(ref) {
-		return "hadron app reinstall " + ref
+		return "amalit app reinstall " + ref
 	}
-	return "hadron app reinstall <its id>"
+	return "amalit app reinstall <its id>"
 }
 
 func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
@@ -105,20 +105,20 @@ func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
 		Long: `Delete an App. It stops serving requests and is kept, with its install
 memories, as history. There is no undelete. Its handle (the App's name as a URN,
 hrn:app:<org>:<slug>) can later be taken by a new App. To stop an App being
-written to and keep the way back, use "hadron app uninstall" instead.
+written to and keep the way back, use "amalit app uninstall" instead.
 
 Name the App by ID, by URN, or as org:slug. A URN names only the installed App
 that holds it at that moment, so to delete an App that is already uninstalled,
 name it by its id: its old URN may by now name a different App, and a delete by
 that URN would delete that one. So delete by id from the start (find it with
-"hadron app get"), never by URN. The server decides who
+"amalit app get"), never by URN. The server decides who
 may delete. A missing App and a caller without the right get the same refusal
 (exit 8); a repeat delete by ID is refused APP_DELETED (exit 5).
 
 Asks for confirmation on a terminal; a script passes --yes. Prints "✓ App
 <ref> is deleted: ..."; --json is {"app": <ref>, "status": "deleted"}.`,
-		Example: `  hadron app delete capp100000000000000000000 --yes
-  hadron app rm hrn:app:acme.com:support --yes`,
+		Example: `  amalit app delete capp100000000000000000000 --yes
+  amalit app rm hrn:app:acme.com:support --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runAppLifecycle(cmd, f, args[0], lifecycleOptions{
@@ -153,9 +153,9 @@ func newCmdUninstall(f *cmdutil.Factory) *cobra.Command {
 every write through it is refused (APP_UNINSTALLED). Its handle (the App's name
 as a URN, hrn:app:<org>:<slug>) is freed, so another App may take it, and its
 workers' open dark-worker alarms (raised when a worker leaves a wake-up call
-unacknowledged too long) end. Undo this with "hadron app reinstall". To remove
-the App for good, use "hadron app delete". Uninstall no longer deletes (it did
-in older releases): deleting is "hadron app delete", alias "rm".
+unacknowledged too long) end. Undo this with "amalit app reinstall". To remove
+the App for good, use "amalit app delete". Uninstall no longer deletes (it did
+in older releases): deleting is "amalit app delete", alias "rm".
 
 Name the App by ID, by URN, or as org:slug. A URN names the installed App that
 holds it, else the one uninstalled App that has it. Whoever may delete the App
@@ -165,13 +165,13 @@ refusal. A deleted App is refused (APP_DELETED).
 Asks for confirmation on a terminal; a script passes --yes. Prints "✓ App
 <ref> is uninstalled: ..."; --json is {"app": <ref>, "status":
 "uninstalled"}. A repeat changes nothing and prints the same.`,
-		Example: `  hadron app uninstall capp100000000000000000000 --yes`,
+		Example: `  amalit app uninstall capp100000000000000000000 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runAppLifecycle(cmd, f, args[0], lifecycleOptions{
 				confirm: func(ref string) error {
 					return cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf(
-						"Uninstall App %s? It stays, read-only (writes refused), and its handle is freed; undo with hadron app reinstall.", ref))
+						"Uninstall App %s? It stays, read-only (writes refused), and its handle is freed; undo with amalit app reinstall.", ref))
 				},
 				call: func(ctx context.Context, c graphql.Client, ref string) (*cmdutil.GrantReportOutcome, error) {
 					_, err := gen.UninstallApp(ctx, c, ref)
@@ -211,7 +211,7 @@ report is filled only for a person acting as themselves who manages the App;
 App keys, runs, impersonated sessions, worker sessions and anyone who does not
 manage it get empty lists, so an empty report does not mean nothing was written.
 The server keeps no copy: the report cannot be fetched again. The pending grants
-are still listed by "hadron team grant app-list <app-ref>".
+are still listed by "amalit team grant app-list <app-ref>".
 
 Prints "✓ App <ref> is installed" and then the report. --json is {"app": <ref>,
 "status": "installed", "grantRequestsStatus": "reported", "grantRequests":
@@ -219,7 +219,7 @@ Prints "✓ App <ref> is installed" and then the report. --json is {"app": <ref>
 report gives grantRequestsStatus "unavailable", and "missing" means the server
 sent none; neither has grantRequests. A repeat on an installed App changes
 nothing and reports nothing.`,
-		Example: `  hadron app reinstall capp100000000000000000000`,
+		Example: `  amalit app reinstall capp100000000000000000000`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runAppLifecycle(cmd, f, args[0], lifecycleOptions{

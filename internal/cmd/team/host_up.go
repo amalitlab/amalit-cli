@@ -15,16 +15,16 @@ import (
 	"time"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/hostrelaunch"
-	"github.com/amalitlab/hadron-cli/internal/hostup"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/teamrouter"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/teamrouter"
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )
@@ -81,7 +81,7 @@ func requireAppSweepApply(ctx context.Context, client graphql.Client, appRef str
 				mode = "not reported"
 			}
 		}
-		return exitcode.Newf(exitcode.Conflict, "the App's sweep mode is %s, so --apply is refused and nothing issued: a desired-state file does not override it; set it with `hadron team app sweep-mode APPLY`, or run without --apply", mode)
+		return exitcode.Newf(exitcode.Conflict, "the App's sweep mode is %s, so --apply is refused and nothing issued: a desired-state file does not override it; set it with `amalit team app sweep-mode APPLY`, or run without --apply", mode)
 	}
 	return nil
 }
@@ -270,7 +270,7 @@ cannot be read, --apply refuses too and issues nothing. The dry run reads no
 mode of its own: it plans from the desired state, where the server's answer
 carries the App's mode and a file names its own sweepMode. Nothing is planned
 unless that is APPLY (an OFF or OBSERVE App plans nothing, and workers read
-SWEEP_NOT_APPLY). The App's mode is set with ` + "`hadron team app sweep-mode`" + `.
+SWEEP_NOT_APPLY). The App's mode is set with ` + "`amalit team app sweep-mode`" + `.
 --dry-run is the default and --apply is its opposite: pass one or neither,
 never both.
 
@@ -279,11 +279,11 @@ reachable here; 3 your credential was refused as not accepted (the run
 stops); 4 --worker names a worker this host should not run; 5 another run
 holds the lock; 8 you are authenticated but not permitted (the run stops).`,
 		Example: `  # Normal use: desired state from the server. Dry run first, then apply.
-  hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees
-  hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --apply
+  amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees
+  amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --apply
   # Offline or test: desired state from a file
-  hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json
-  hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json --worker Iris --apply`,
+  amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json
+  amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json --worker Iris --apply`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return runHostUp(cmd, f, o) },
 	}

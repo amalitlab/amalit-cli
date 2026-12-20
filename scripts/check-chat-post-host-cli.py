@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as scratch:
     (root / "key").chmod(0o600)
     (root / "state.json").write_text('{"hostId":"own"}')
     (root / "host.yaml").write_text(f"server: {url}\napp: hrn:app:test:team\nkey_file: key\nstate_file: state.json\nworktrees_root: {root}\nworkers:\n  worker:\n    family: claude\n    launch: [fake]\n    worktrees: [tree]\ndelivery:\n  enabled: true\n  orca_bin: /bin/false\n")
-    env = dict(os.environ, HADRON_TEAM_GIT_DIR=scratch, XDG_CONFIG_HOME=scratch, HADRON_TOKEN="synthetic-post", HADRON_SERVER=url)
+    env = dict(os.environ, AMALIT_TEAM_GIT_DIR=scratch, XDG_CONFIG_HOME=scratch, AMALIT_TOKEN="synthetic-post", AMALIT_SERVER=url)
     try:
         for mode in ("absent", "empty", "success", "preflight-refused", "after-refused", "http502", "http401", "not-live", "unregistered"):
             (root / "state.json").write_text(json.dumps({"hostId": "" if mode == "unregistered" else "own"}))
@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory() as scratch:
                     assert "HostRegistrations" not in calls and "DeliveryBatches" not in calls
                 if mode == "after-refused":
                     assert "do not repost" in run.stderr
-                    assert "hadron team host run --config" in run.stderr
+                    assert "amalit team host run --config" in run.stderr
             print(f"PASS {mode}")
     finally:
         server.shutdown()

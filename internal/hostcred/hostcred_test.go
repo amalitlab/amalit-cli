@@ -16,7 +16,7 @@ func tempConfig(t *testing.T) string {
 	t.Helper()
 	base := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", base)
-	return filepath.Join(base, "hadron")
+	return filepath.Join(base, "amalit")
 }
 
 func entry(app string) Entry {

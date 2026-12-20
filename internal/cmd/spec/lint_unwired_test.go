@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 func wired(loc, name string, edges ...specEdge) specNode {
@@ -34,13 +34,13 @@ func findingTargets(t *testing.T, fs []lintFindingDTO) []string {
 		if f.Rule != "unwired" || f.Severity != sevInfo {
 			t.Errorf("unexpected finding %+v", f)
 		}
-		if i := strings.Index(f.Message, "`hadron spec link "); i >= 0 {
-			parts := strings.Fields(f.Message[i+len("`hadron spec link "):])
+		if i := strings.Index(f.Message, "`amalit spec link "); i >= 0 {
+			parts := strings.Fields(f.Message[i+len("`amalit spec link "):])
 			out = append(out, parts[0]+"→"+parts[1])
 			continue
 		}
-		i := strings.Index(f.Message, "`hadron edge create ")
-		parts := strings.Fields(f.Message[i+len("`hadron edge create "):])
+		i := strings.Index(f.Message, "`amalit edge create ")
+		parts := strings.Fields(f.Message[i+len("`amalit edge create "):])
 		out = append(out, parts[3]+"→"+parts[5]+" (edge create)")
 	}
 	return out
@@ -168,7 +168,7 @@ func TestUnwiredForeignSameLocEdgeIsNotLocalWiring(t *testing.T) {
 
 func TestUnwiredNonSpecTargetRemedyIsEdgeCreate(t *testing.T) {
 	fs, _ := unwiredFindings([]specNode{wired("msg:010:02", "msg:010:02 — Win back")}, lintMem, existsIn("!msg:010"))
-	want := "`hadron edge create -m " + lintMem + " --from msg:010:02 --to msg:010 --name 'Win back'`"
+	want := "`amalit edge create -m " + lintMem + " --from msg:010:02 --to msg:010 --name 'Win back'`"
 	if len(fs) != 1 || !strings.Contains(fs[0].Message, want) {
 		t.Errorf("a non-spec target is wired with edge create, as spec link refuses it: want %s in %+v", want, fs)
 	}

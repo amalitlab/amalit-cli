@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -41,7 +41,7 @@ func TestPostHostProductionPreparationAndFreshDuePass(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			t.Setenv(GitDirEnv, t.TempDir())
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			t.Setenv("HADRON_TOKEN", "synthetic-post")
+			t.Setenv("AMALIT_TOKEN", "synthetic-post")
 			dir := t.TempDir()
 			posts, hostReads, pages := 0, 0, 0
 			streams, out, stderr := output.Test()

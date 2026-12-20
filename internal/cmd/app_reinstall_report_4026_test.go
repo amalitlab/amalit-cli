@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#4026 (hadron-server#5547): `app reinstall` calls
@@ -153,7 +153,7 @@ func TestAppReinstall4041MissingReport(t *testing.T) {
 			}
 			want := "✓ App " + lifecycleID + " is installed: the same App, with its id, keys, members and memories.\n" +
 				"grant requests: the server sent no report (a contract break, not an empty report) and it cannot be fetched again; " +
-				"check the pending grants of each App concerned with \"hadron team grant app-list <app-ref>\"\n"
+				"check the pending grants of each App concerned with \"amalit team grant app-list <app-ref>\"\n"
 			if out != want {
 				t.Errorf("text %q, want %q", out, want)
 			}
@@ -210,7 +210,7 @@ func TestAppReinstall4026HelpSaysWhoGetsTheReportAndThatItIsOnce(t *testing.T) {
 	help := strings.Join(strings.Fields(command.Long), " ")
 	for _, w := range []string{"a person acting as themselves who manages the App",
 		"App keys, runs, impersonated sessions, worker sessions", "does not mean nothing was written",
-		"cannot be fetched again", "hadron team grant app-list", "grantRequestsStatus"} {
+		"cannot be fetched again", "amalit team grant app-list", "grantRequestsStatus"} {
 		if !strings.Contains(help, w) {
 			t.Errorf("help lacks %q:\n%s", w, help)
 		}

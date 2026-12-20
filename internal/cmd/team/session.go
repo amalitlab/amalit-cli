@@ -17,13 +17,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/servedprompt"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/servedprompt"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // newSessionID is a seam for tests; startSession takes a client-minted id.
@@ -728,7 +728,7 @@ func warnRepoAffinity(ctx context.Context, f *cmdutil.Factory, client graphql.Cl
 	if name := soleWorkerForRepo(ctx, client, w, repo); name != "" {
 		fmt.Fprintf(f.IOStreams.ErrOut, "  bind %s if that is what you meant.\n", name)
 	}
-	fmt.Fprintf(f.IOStreams.ErrOut, "  `hadron team worker list` shows the roster. The session started; this is a nudge, not a refusal.\n")
+	fmt.Fprintf(f.IOStreams.ErrOut, "  `amalit team worker list` shows the roster. The session started; this is a nudge, not a refusal.\n")
 }
 
 // soleWorkerForRepo returns the name of the ONE non-retired worker in this
@@ -797,7 +797,7 @@ func heldRefusal(workerID, holder string, heldAt *string) error {
 	}
 	return exitcode.Newf(exitcode.Conflict,
 		"the name (not shown) is held by %s%s — a HELD name is not a TAKEN one: no session ending, idle window, expiry or reap frees it, and --force does NOT apply (cor:agt:020:09). "+
-			"Cast your own worker for the role (`hadron team worker cast --app <app> --name <n> --role <role>`), or ask the holder — or an App/org admin — to run `hadron team worker release %s`",
+			"Cast your own worker for the role (`amalit team worker cast --app <app> --name <n> --role <role>`), or ask the holder — or an App/org admin — to run `amalit team worker release %s`",
 		who, since, workerID)
 }
 
@@ -811,12 +811,12 @@ func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
 		Long: `Start a worker session: bind this worktree to a worker and print its briefing.
 
 BEFORE YOU START:
-  1. Sign in (` + "`hadron auth login`" + `, or HADRON_TOKEN) and work in a git worktree of
+  1. Sign in (` + "`amalit auth login`" + `, or AMALIT_TOKEN) and work in a git worktree of
      your own — one worktree per worker (below). A worker that writes no code
      may use a plain directory of its own instead: the binding is cached in
      its .hadron-team/, and another worker's start there is refused.
   2. Ask the server whether this worktree is already bound:
-     ` + "`hadron team session whoami --check`" + `.
+     ` + "`amalit team session whoami --check`" + `.
        server: still open   you are already that worker, even after a
                 context reset: keep the session (` + "`team worker get <name>`" + `
                 re-prints the briefing); do not start again.
@@ -837,8 +837,8 @@ BEFORE YOU START:
        no binding and no open session (exit 4): go on.
      If the check cannot answer, do not assume the session ended and do not
      reach for --force: retry it.
-  3. Pick a worker that EXISTS: ` + "`hadron team worker list --app <app>`" + `. If
-     none fits, cast one first (` + "`hadron team worker cast --help`" + `).
+  3. Pick a worker that EXISTS: ` + "`amalit team worker list --app <app>`" + `. If
+     none fits, cast one first (` + "`amalit team worker cast --help`" + `).
   4. Start: ` + "`--as <worker> --tool <tool>`" + `, plus --repo owner/repo and --branch
      if you want ` + "`session log`" + ` to accept bare refs (a bare number, a sha, a branch name).
      Neither is guessed from git: omitted, nothing is recorded.
@@ -941,7 +941,7 @@ replaces a live one. Either way the rule above ends your old session. It
 never separates two live agents working in one tree.
 
 A LAUNCH THAT RECORDS ITS TRANSCRIPT. The host poller sets
-HADRON_RECORD_TRANSCRIPT=claude or codex in the agent it launches. With it
+AMALIT_RECORD_TRANSCRIPT=claude or codex in the agent it launches. With it
 set and no --transcript, a start (or its resume) records the file named by
 that tool's own session id: Claude Code's
 $CLAUDE_CONFIG_DIR/projects/<project>/<CLAUDE_CODE_SESSION_ID>.jsonl, or
@@ -951,14 +951,14 @@ note, no transcript, and the bind goes on. ` + "`sync-model`" + ` reads that fil
 
 A LAUNCHED AGENT binds with --launch-grant instead. The host poller
 (` + "`team host run`" + `) hands the agent it starts
-a single-use grant in HADRON_LAUNCH_GRANT, and this command reads it from
+a single-use grant in AMALIT_LAUNCH_GRANT, and this command reads it from
 there when neither --launch-grant nor --as is given. The grant names the
 worker, so --as is not needed with it; --as with --launch-grant has the
 server check both name the same worker. A plain ` + "`start --as <worker>`" + ` ignores
 the variable, so a spent grant left in the environment never gets in the
 way of an ordinary bind later. When the host could not apply the run
 settings its start named (for example a worker whose command is fixed), it
-also sets HADRON_START_SETTINGS_APPLIED=false; with a grant, this command then
+also sets AMALIT_START_SETTINGS_APPLIED=false; with a grant, this command then
 tells the server (startSettingsApplied: false) so the bind records none of
 those settings as run, and it does not send --model either, since that may
 name the model the start asked for. Any other value sends nothing. Redeem
@@ -997,8 +997,8 @@ is untouched, no binding is written; run start in that worker's own worktree,
 or start --as <worker>. Any other refused resume (exit 5, RESUME_REFUSED) has
 spent its claim. With no binding file, an agent the host poller relaunched
 sends the worker it was relaunched for instead: a relaunch under an open
-session sets that worker's id in HADRON_LAUNCHED_WORKER and its server in
-HADRON_LAUNCHED_SERVER, so a relaunched or moved worker binds its own claim
+session sets that worker's id in AMALIT_LAUNCHED_WORKER and its server in
+AMALIT_LAUNCHED_SERVER, so a relaunched or moved worker binds its own claim
 or live session rather than listing yours. The pair counts only against that
 server; against any other it is ignored. A session quiet past its liveness
 window with no claim is not found that way. A person's own shell has no such
@@ -1014,13 +1014,13 @@ A plain (non-git) directory resumes and caches the binding in .hadron-team/.
 A failure after the server answered never
 ends the recovered session: run start again to pick it up.`,
 		Example: `  # ordinary start, recording the repo and branch for ` + "`session log`" + `
-  hadron team session start --as Iris --app acme.com:eng-team --tool claude-code \
+  amalit team session start --as Iris --app acme.com:eng-team --tool claude-code \
       --repo acme/widgets --branch iris/work \
       --transcript ~/.claude/projects/x/transcript.jsonl
 
   # after a context reset, in a context with NO binding (a resume claim or
   # your one live session is recovered; nothing new is bound)
-  hadron team session start --tool claude-code`,
+  amalit team session start --tool claude-code`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -1437,7 +1437,7 @@ ends the recovered session: run start again to pick it up.`,
 				w, err = launchedWorker(ctx, client, s)
 				if err != nil {
 					if _, endErr := gen.EndTeamSession(ctx, client, s.Id, nil, nil); endErr != nil {
-						return fmt.Errorf("%w; additionally, rolling back launched session %s failed (%v) — end it with `hadron team session end --session %s`", err, s.Id, endErr, s.Id)
+						return fmt.Errorf("%w; additionally, rolling back launched session %s failed (%v) — end it with `amalit team session end --session %s`", err, s.Id, endErr, s.Id)
 					}
 					return fmt.Errorf("%w (launched session %s was rolled back)", err, s.Id)
 				}
@@ -1450,7 +1450,7 @@ ends the recovered session: run start again to pick it up.`,
 				if bw := resp.StartSession.BoundWorker; bw != nil && bw.Prompt != nil {
 					w.Prompt = bw.Prompt
 				} else {
-					fmt.Fprintf(f.IOStreams.ErrOut, "note: the briefing below was read before this bind and may show the previous session's model; `hadron team worker get %s` shows the current one\n", w.Name)
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: the briefing below was read before this bind and may show the previous session's model; `amalit team worker get %s` shows the current one\n", w.Name)
 				}
 			}
 			server, _ := f.Server()
@@ -1484,7 +1484,7 @@ ends the recovered session: run start again to pick it up.`,
 				// its handoff unwritable. Compensating here is mandatory,
 				// not tidy.
 				if _, endErr := gen.EndTeamSession(ctx, client, s.Id, nil, nil); endErr != nil {
-					return fmt.Errorf("%w; additionally, rolling back session %s failed (%v) — end it with `hadron team session end --session %s`", err, s.Id, endErr, s.Id)
+					return fmt.Errorf("%w; additionally, rolling back session %s failed (%v) — end it with `amalit team session end --session %s`", err, s.Id, endErr, s.Id)
 				}
 				// NOT "is not held": ending a session never clears a hold
 				// (cor:agt:020:09), so the rollback frees the SESSION and
@@ -1517,7 +1517,7 @@ ends the recovered session: run start again to pick it up.`,
 				// it states what is certain — the SESSION is gone, a hold is
 				// not — and leaves the remedy to a caller who knows.
 				return fmt.Errorf("%w (session %s was rolled back. Ending a session never clears a name HOLD, "+
-					"so if this bind claimed one it is still yours — `hadron team worker get %s` shows the "+
+					"so if this bind claimed one it is still yours — `amalit team worker get %s` shows the "+
 					"current holder, and `worker release` gives the name up if that is what you want.)",
 					err, s.Id, w.Name)
 			}
@@ -1708,8 +1708,8 @@ func warnNoTool(f *cmdutil.Factory, tool string) {
 	if strings.TrimSpace(tool) != "" {
 		return
 	}
-	_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "warning: this binding has no tool recorded, so `hadron team session log` will ask for one. "+
-		"The first `hadron team session log --tool <name>` fills this binding and later milestones reuse it "+
+	_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "warning: this binding has no tool recorded, so `amalit team session log` will ask for one. "+
+		"The first `amalit team session log --tool <name>` fills this binding and later milestones reuse it "+
 		"(a provenance label, never authorization), or pass --tool when you start a session that will log work. "+
 		"On a binding that writes no worklog row (no App and no team memory recorded) there is nothing to label and --tool is refused. "+
 		"This session is already bound and was left unchanged.")
@@ -1796,9 +1796,9 @@ func livenessLine(d whoamiDTO) string {
 		ended = *d.EndedAt
 	}
 	if d.AutoExpiredAt != nil {
-		return fmt.Sprintf("ENDED %s — auto-expired by the server, not closed by anyone; rebind with `hadron team session start --as %s`", ended, d.WorkerName)
+		return fmt.Sprintf("ENDED %s — auto-expired by the server, not closed by anyone; rebind with `amalit team session start --as %s`", ended, d.WorkerName)
 	}
-	return fmt.Sprintf("ENDED %s — this binding is stale; rebind with `hadron team session start --as %s`", ended, d.WorkerName)
+	return fmt.Sprintf("ENDED %s — this binding is stale; rebind with `amalit team session start --as %s`", ended, d.WorkerName)
 }
 
 // livenessResult is what --check learned about the bound session.
@@ -1872,7 +1872,7 @@ func openWorkerSessionsForCaller(ctx context.Context, client graphql.Client) ([]
 	// style preference. `me` answers null for a valid App key AND for a
 	// rejected credential alike, so classifying on it reports "nothing to
 	// recover" to someone whose token was simply not accepted. Measured on PR
-	// #625: a bogus HADRON_TOKEN produced exactly that, while `auth whoami` —
+	// #625: a bogus AMALIT_TOKEN produced exactly that, while `auth whoami` —
 	// which reads authContext — correctly said the token was not accepted.
 	// authContext is the credential-type-agnostic read that separates them
 	// (it is populated for an App key, and null only when the credential does
@@ -1882,7 +1882,7 @@ func openWorkerSessionsForCaller(ctx context.Context, client graphql.Client) ([]
 		return nil, api.MapError(err)
 	}
 	if ac == nil || ac.AuthContext == nil {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "token was not accepted — run `hadron auth login`")
+		return nil, exitcode.Newf(exitcode.AuthRequired, "token was not accepted — run `amalit auth login`")
 	}
 	if ac.AuthContext.User == nil || ac.AuthContext.User.Id == "" {
 		// A VALID credential carrying no user identity — an App key. NOT
@@ -2017,9 +2017,9 @@ func whoamiFromServer(cmd *cobra.Command, f *cmdutil.Factory, inWorktree, check 
 		// it is simply the one that needed the id the lost file was holding.
 		fmt.Fprintln(w)
 		if inWorktree {
-			fmt.Fprintf(w, "To keep working here: `hadron team session start --as <name>` rebinds this worktree.\n")
+			fmt.Fprintf(w, "To keep working here: `amalit team session start --as <name>` rebinds this worktree.\n")
 		}
-		fmt.Fprintf(w, "To end one without a binding: `hadron team session end --session <id> --handoff <text>`.\n")
+		fmt.Fprintf(w, "To end one without a binding: `amalit team session end --session <id> --handoff <text>`.\n")
 		return nil
 	})
 }
@@ -2029,7 +2029,7 @@ func whoamiFromServer(cmd *cobra.Command, f *cmdutil.Factory, inWorktree, check 
 // must refuse with exactly what `whoami --check` says here (cli#1525).
 func noOpenWorkerSessionErr(inWorktree bool) error {
 	return exitcode.Newf(exitcode.NotFound,
-		"%s, and you have no open worker session on the server — `hadron team session start --as <name>` opens one",
+		"%s, and you have no open worker session on the server — `amalit team session start --as <name>` opens one",
 		noBindingReason(inWorktree))
 }
 
@@ -2045,7 +2045,7 @@ type renderedTrailerDTO struct {
 
 // whoamiSigning answers `whoami --signature` / `--trailer` (cli#1525): the
 // bound worker's signature or trailer exactly as the server renders it
-// (hadron-server#2969), on one line, so `$(hadron team session whoami
+// (hadron-server#2969), on one line, so `$(amalit team session whoami
 // --signature)` can be used in a script. The CLI fills no variable itself.
 //
 // The worker is found the way whoami finds it: this worktree's binding, else
@@ -2076,7 +2076,7 @@ func whoamiSigning(cmd *cobra.Command, f *cmdutil.Factory, trailer bool) error {
 	if b != nil {
 		if b.WorkerID == "" {
 			return exitcode.Newf(exitcode.NotFound,
-				"this worktree's binding predates the Worker model, so it names no worker to read the %s of — end it with `hadron team session end` and start a new worker session", what)
+				"this worktree's binding predates the Worker model, so it names no worker to read the %s of — end it with `amalit team session end` and start a new worker session", what)
 		}
 		// A binding from another deployment names a worker and session this
 		// server does not have: refuse, as every session read here does.
@@ -2096,7 +2096,7 @@ func whoamiSigning(cmd *cobra.Command, f *cmdutil.Factory, trailer bool) error {
 			workerID, sessionID = strOrEmpty(mine[0].WorkerID), mine[0].ID
 		default:
 			return exitcode.Newf(exitcode.NotFound,
-				"%s, and %d open worker sessions are yours, so there is no single worker to read the %s of — run this from the bound worktree, or see `hadron team session whoami`",
+				"%s, and %d open worker sessions are yours, so there is no single worker to read the %s of — run this from the bound worktree, or see `amalit team session whoami`",
 				noBindingReason(inWorktree), len(mine), what)
 		}
 	}
@@ -2106,7 +2106,7 @@ func whoamiSigning(cmd *cobra.Command, f *cmdutil.Factory, trailer bool) error {
 	}
 	if !supported {
 		return exitcode.Newf(exitcode.Error,
-			"this server predates the rendered %s (hadron-server#2969); `hadron team worker get <name>` shows the template", what)
+			"this server predates the rendered %s (hadron-server#2969); `amalit team worker get <name>` shows the template", what)
 	}
 	value := sig
 	if trailer {
@@ -2210,7 +2210,7 @@ binds a worker holds its name until ` + "`worker release`" + `.
 
 --signature and --trailer print ONLY the bound worker's signature or trailer,
 as the server renders it from the worker's templates, on
-one line with no label: ` + "`$(hadron team session whoami --signature)`" + ` is the
+one line with no label: ` + "`$(amalit team session whoami --signature)`" + ` is the
 signature to put under anything you publish. The CLI fills in no variable
 itself. --json gives {"renderedSignature": "…"} or {"renderedTrailer": "…"}.
 The worker is the one whoami would answer for: this worktree's binding, else
@@ -2220,8 +2220,8 @@ refuses exactly as --check does (exit 4); several open sessions and no binding
 also exit 4 rather than picking one; a binding made against another server
 exits 2. A value the server withholds exits 8 and prints nothing; a server that
 predates the field exits 1. The three flags exclude each other (exit 2).`,
-		Example: `  hadron team session whoami --check
-  git commit -m "fix: …" -m "$(hadron team session whoami --trailer)"`,
+		Example: `  amalit team session whoami --check
+  git commit -m "fix: …" -m "$(amalit team session whoami --trailer)"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if signature || trailer {
@@ -2274,7 +2274,7 @@ predates the field exits 1. The three flags exclude each other (exit 2).`,
 					// A binding written by a pre-Worker CLI: the session id is
 					// still good (and `session end` is the recovery), but the
 					// worker fields are unknown.
-					fmt.Fprintf(w, "(binding predates the Worker model — end it with `hadron team session end` and start a new worker session)\n")
+					fmt.Fprintf(w, "(binding predates the Worker model — end it with `amalit team session end` and start a new worker session)\n")
 				}
 				fmt.Fprintf(w, "%s%s\n  worker session: %s (started %s)\n  worker: %s\n", b.WorkerName, roleSuffix(optStr(b.WorkerRole)), b.SessionID, b.StartedAt, b.WorkerID)
 				fmt.Fprintf(w, "  reports to: %s\n", reportsToLabel(result.ReportsTo, result.ReportsToRetired, result.ReportingKnown))
@@ -2386,7 +2386,7 @@ func noteUnreadTeamChat(ctx context.Context, f *cmdutil.Factory, b *binding) {
 	if !known {
 		fmt.Fprintf(f.IOStreams.ErrOut,
 			"note: session log includes this reminder because team chat carries decisions; it cannot read your server-side team-chat read position, so it states no unread count; "+
-				"`hadron team chat read --all` reads the chat from the oldest page, and the portal shows what is unread\n")
+				"`amalit team chat read --all` reads the chat from the oldest page, and the portal shows what is unread\n")
 		return
 	}
 	one := 1
@@ -2428,7 +2428,7 @@ func noteUnreadTeamChat(ctx context.Context, f *cmdutil.Factory, b *binding) {
 		detail = " (" + pluralMentions(mentions) + ")"
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut,
-		"note: %s in the team chat since you last read%s — `hadron team chat read --since %d`\n",
+		"note: %s in the team chat since you last read%s — `amalit team chat read --since %d`\n",
 		pluralMessages(total), detail, seen)
 }
 
@@ -2538,13 +2538,13 @@ its local binding: the tool rides the milestone's worklog row as always,
 with no separate server write for the repair. A binding that writes no
 worklog row at all — no recorded App or team memory, and no -m — has nothing
 to label, so --tool is refused there rather than silently dropped.`,
-		Example: `  hadron team session log --pr acme/widgets#7 --action merged
+		Example: `  amalit team session log --pr acme/widgets#7 --action merged
   # bare refs need the repo recorded at ` + "`session start --repo acme/widgets`" + `
-  hadron team session log --pr 371
+  amalit team session log --pr 371
   # a binding with no tool: the first --tool fills it for good
-  hadron team session log --pr 371 --tool claude-code
-  hadron team session log --commit 1234567 --action pushed
-  hadron team session log --branch team-chat --action pushed`,
+  amalit team session log --pr 371 --tool claude-code
+  amalit team session log --commit 1234567 --action pushed
+  amalit team session log --branch team-chat --action pushed`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -2640,7 +2640,7 @@ to label, so --tool is refused there rather than silently dropped.`,
 			}
 			if appRef == "" && kind != "pr" && kind != "branch" {
 				return exitcode.Newf(exitcode.Usage,
-					"an %s milestone lives only in the team worklog, and this binding predates the App-recording CLI — pass -m <team-memory> here, or `hadron team session end` and start a fresh session", kind)
+					"an %s milestone lives only in the team worklog, and this binding predates the App-recording CLI — pass -m <team-memory> here, or `amalit team session end` and start a fresh session", kind)
 			}
 			if appRef == "" && cmd.Flags().Changed("model") {
 				return exitcode.Newf(exitcode.Usage, "--model requires a team worklog record, but this binding predates App recording — pass -m <team-memory> or start a new worker session")
@@ -2711,7 +2711,7 @@ to label, so --tool is refused there rather than silently dropped.`,
 						// about whether the update landed.
 						definitiveRefusal := isDefinitiveRefusal(err)
 						if !definitiveRefusal {
-							fmt.Fprintf(f.IOStreams.ErrOut, "note: the worklog row WAS recorded, but the session pointer (PR/branch/liveness) update could NOT be confirmed and may have been applied: %v — check `hadron team session list --active` before touching it; do not re-run this log, it would duplicate the row\n", err)
+							fmt.Fprintf(f.IOStreams.ErrOut, "note: the worklog row WAS recorded, but the session pointer (PR/branch/liveness) update could NOT be confirmed and may have been applied: %v — check `amalit team session list --active` before touching it; do not re-run this log, it would duplicate the row\n", err)
 						} else {
 							fmt.Fprintf(f.IOStreams.ErrOut, "note: the worklog row WAS recorded, but the session pointer (PR/branch/liveness) was NOT updated: %v\n", err)
 						}
@@ -2750,7 +2750,7 @@ to label, so --tool is refused there rather than silently dropped.`,
 					if isDefinitiveRefusal(e) {
 						return
 					}
-					fmt.Fprintf(f.IOStreams.ErrOut, "note: the answer to the worklog record could NOT be confirmed, so the row may or may not have been recorded (the session pointer was not touched): %v — check `hadron team session list --%s %s` for it before re-running; a re-run may duplicate the row\n", e, kind, canonical)
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: the answer to the worklog record could NOT be confirmed, so the row may or may not have been recorded (the session pointer was not touched): %v — check `amalit team session list --%s %s` for it before re-running; a re-run may duplicate the row\n", e, kind, canonical)
 				}
 				logged, rerr := gen.RecordTeamWork(
 					ctx, client, appRef, b.SessionID, effectiveTool, kind, canonical, action, detailArg, modelArg,
@@ -2789,7 +2789,7 @@ to label, so --tool is refused there rather than silently dropped.`,
 						// remedy still applies there.
 						if b.WorkerID == "" {
 							return exitcode.Newf(exitcode.Usage,
-								"session %s is not a session of this App and this binding predates the Worker model, so it may never have been App-bound — nothing can bind it afterwards; `hadron team session end`, then `session start --as <worker>`",
+								"session %s is not a session of this App and this binding predates the Worker model, so it may never have been App-bound — nothing can bind it afterwards; `amalit team session end`, then `session start --as <worker>`",
 								b.SessionID)
 						}
 						return exitcode.Newf(exitcode.Usage,
@@ -2861,11 +2861,11 @@ to label, so --tool is refused there rather than silently dropped.`,
 					fmt.Fprintf(f.IOStreams.ErrOut,
 						"note: this milestone went only to the Session field — not the worklog. "+
 							"This binding predates the Worker model, so its session may not be App-bound at all; if `-m <team-memory>` "+
-							"fails SESSION_NOT_IN_APP, run `hadron team session end`, then `session start --as <worker>`.\n")
+							"fails SESSION_NOT_IN_APP, run `amalit team session end`, then `session start --as <worker>`.\n")
 				} else {
 					fmt.Fprintf(f.IOStreams.ErrOut,
 						"note: this milestone went only to the Session field — not the worklog. "+
-							"This binding predates the App-recording CLI: pass `-m <team-memory>` here, or `hadron team session end` "+
+							"This binding predates the App-recording CLI: pass `-m <team-memory>` here, or `amalit team session end` "+
 							"and start a fresh session (new bindings need no -m).\n")
 				}
 			}
@@ -3185,18 +3185,18 @@ session is still open.
 
 --resume-claim is for a ROTATION: the server
 writes a resume claim after the handoff and before the end, so the fresh
-context that follows recovers this worker by running ` + "`hadron team session start`" + `
+context that follows recovers this worker by running ` + "`amalit team session start`" + `
 with no worker named, within 60 seconds. That start begins the worker's
 next session. The claim is redeemable only with your own token, and carries
 nothing to keep. If the server cannot write it, the end is refused and
 nothing ends. For a SHED, which keeps the session open, use
 ` + "`team session resume-claim`" + ` instead.`,
 		Example: `  # stop being this worker: write the handoff first, then end
-  hadron team session end --handoff-file handoff.md
+  amalit team session end --handoff-file handoff.md
 
   # the worktree (and its binding) is gone but the session is open
-  hadron team session whoami                 # falls back to the server; prints the id
-  hadron team session end --session <id> --handoff-file handoff.md`,
+  amalit team session whoami                 # falls back to the server; prints the id
+  amalit team session end --session <id> --handoff-file handoff.md`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -3374,7 +3374,7 @@ nothing ends. For a SHED, which keeps the session open, use
 					}
 				}
 				if resumeClaim {
-					_, err := fmt.Fprintln(w, "  resume claim written: within 60 seconds, `hadron team session start` with no worker named starts this worker's next session")
+					_, err := fmt.Fprintln(w, "  resume claim written: within 60 seconds, `amalit team session start` with no worker named starts this worker's next session")
 					return err
 				}
 				return nil
@@ -3434,11 +3434,11 @@ dropped. The provenance JSON includes each matching worklog milestone with
 its reported event-time model; the human output prints those milestones below
 the session table. SESSION MODEL is the session's initial model and may differ
 from a later milestone's REPORTED MODEL.`,
-		Example: `  hadron team session list --active --as Iris --app acme.com:eng-team
-  hadron team session list --repo acme/widgets
+		Example: `  amalit team session list --active --as Iris --app acme.com:eng-team
+  amalit team session list --repo acme/widgets
   # which sessions produced a PR or commit (refs as ` + "`session log`" + ` recorded them)
-  hadron team session list --pr acme/widgets#371 --app acme.com:eng-team
-  hadron team session list --commit acme/widgets@1234567 --app acme.com:eng-team`,
+  amalit team session list --pr acme/widgets#371 --app acme.com:eng-team
+  amalit team session list --commit acme/widgets@1234567 --app acme.com:eng-team`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -4099,7 +4099,7 @@ func retryLine(f *cmdutil.Factory, r handoffRescue, path string) string {
 		session = shellQuote(r.sessionID)
 	}
 	if runtime.GOOS == "windows" {
-		out := "retry `hadron team session end` with:"
+		out := "retry `amalit team session end` with:"
 		if server != "" {
 			out += "\n            --server        " + server
 		}
@@ -4120,7 +4120,7 @@ func retryLine(f *cmdutil.Factory, r handoffRescue, path string) string {
 		}
 		return out
 	}
-	args := "hadron team session end"
+	args := "amalit team session end"
 	if server != "" {
 		args += " --server " + shellQuote(server)
 	}

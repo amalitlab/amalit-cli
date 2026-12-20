@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdInvite(f *cmdutil.Factory) *cobra.Command {
@@ -21,16 +21,16 @@ func newCmdInvite(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Create, inspect, and accept organization invitations",
 		Long: `Invite people to an organization with a link they accept themselves.
 
-  1. An ADMIN or OWNER runs hadron org invite create; it prints a slug.
+  1. An ADMIN or OWNER runs amalit org invite create; it prints a slug.
   2. You send the slug to the invitee yourself. Hadron sends no email.
-  3. The invitee runs hadron org invite show <slug> to see what it is, then
-     hadron org invite accept <slug> while signed in.
+  3. The invitee runs amalit org invite show <slug> to see what it is, then
+     amalit org invite accept <slug> while signed in.
 
 The slug is the key: anyone signed in who has it can accept, so share it only
-with the invitee. To add an existing user directly, use hadron org member add.`,
-		Example: `  hadron org invite create alice@partner.com --org acme.com --role CONTRIBUTOR
-  hadron org invite show <slug>
-  hadron org invite accept <slug>`,
+with the invitee. To add an existing user directly, use amalit org member add.`,
+		Example: `  amalit org invite create alice@partner.com --org acme.com --role CONTRIBUTOR
+  amalit org invite show <slug>
+  amalit org invite accept <slug>`,
 	}
 	cmd.AddCommand(newCmdInviteCreate(f))
 	cmd.AddCommand(newCmdInviteAccept(f))
@@ -45,7 +45,7 @@ func newCmdInviteCreate(f *cmdutil.Factory) *cobra.Command {
 		Use:   "create <email> --org <org> --role <role>",
 		Short: "Invite a user to an organization",
 		Long: `Create an invitation to an organization and print its slug, which the
-invitee accepts with hadron org invite accept <slug>. Needs ADMIN or OWNER in
+invitee accepts with amalit org invite accept <slug>. Needs ADMIN or OWNER in
 the org; inviting someone as OWNER needs an OWNER (or a platform admin), and
 an ADMIN who offers OWNER is refused (exit 8) with no invitation created.
 
@@ -58,19 +58,19 @@ Use --expires-days 1-10 (server default 10 days) and
 omitted; the server applies its defaults and enforces these ranges. Values
 such as 0 or a single activation are refused with BAD_USER_INPUT (exit 2).
 
-Prints "✓ invited <email> as <role>" and "accept with: hadron org invite accept
+Prints "✓ invited <email> as <role>" and "accept with: amalit org invite accept
 <slug>"; --json gives the invitation, including slug, maxActivations and
 expiresAt. Its id is internal: the slug is what the other commands take.
 
 Inviting someone as OWNER: where the server's passkey confirmation is on, no
 invitation exists yet. The command prints a link and says
 it is pending, exits 5 and prints no slug; open the link and approve with your
-passkey, and the page shows the slug once (hadron cannot fetch it afterwards).
+passkey, and the page shows the slug once (amalit cannot fetch it afterwards).
 With no passkey registered it says to register one first (exit 8); a worker
 session, an App key, a run or an impersonation cannot confirm (exit 2).
 --json errors carry serverCode, requestId and ceremonyUrl.`,
-		Example: `  hadron org invite create alice@partner.com --org acme.com --role CONTRIBUTOR
-  hadron org invite create team@partner.com --org acme.com --role READER --max-activations 5 --expires-days 7`,
+		Example: `  amalit org invite create alice@partner.com --org acme.com --role CONTRIBUTOR
+  amalit org invite create team@partner.com --org acme.com --role READER --max-activations 5 --expires-days 7`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseRole(role)
@@ -100,7 +100,7 @@ session, an App key, a run or an impersonation cannot confirm (exit 2).
 			}
 			resp, err := gen.CreateUserInvitation(cmd.Context(), client, org, r, &email, namePtr, githubPtr, expPtr, maxPtr)
 			if err != nil {
-				return ownerGrantError(err, "inviting the person to the organization as OWNER", "The invitation does not exist yet; the page shows its slug once, when you complete it, and hadron cannot fetch it afterwards.")
+				return ownerGrantError(err, "inviting the person to the organization as OWNER", "The invitation does not exist yet; the page shows its slug once, when you complete it, and amalit cannot fetch it afterwards.")
 			}
 			if resp.CreateUserInvitation == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no invitation")
@@ -125,9 +125,9 @@ func newCmdInviteAccept(f *cmdutil.Factory) *cobra.Command {
 		Short: "Accept an invitation (org invitations add membership)",
 		Long: `Accept an organization or platform invitation. An organization invitation
 joins you to its organization with the role it carries. A platform invitation
-from hadron user invite records acceptance without organization membership.
+from amalit user invite records acceptance without organization membership.
 <slug> is the code the inviter sent you (the 16-character value printed by
-invite create), not the invitation id; check it first with hadron org invite
+invite create), not the invitation id; check it first with amalit org invite
 show <slug>.
 
 You must be signed in, as the account that should join: the invitation is not
@@ -140,8 +140,8 @@ invitation is refused. An organization invitation is revoked when its sender
 leaves the org or stops being an ADMIN or OWNER. An invitation to the OWNER
 role is refused as soon as its sender is no longer an OWNER (or a platform
 admin), even if they are still an ADMIN.`,
-		Example: `  hadron org invite show <slug>
-  hadron org invite accept <slug>`,
+		Example: `  amalit org invite show <slug>
+  amalit org invite accept <slug>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -177,8 +177,8 @@ func newCmdInviteShow(f *cmdutil.Factory) *cobra.Command {
 The result contains the role, activation limit, expiry, sender display, and
 organization name. It does not expose the invitee's identity. The slug is
 the acceptance token; treat it as a secret. An unknown or revoked slug exits 4.`,
-		Example: `  hadron org invite show <slug>
-  hadron org invite show <slug> --json`,
+		Example: `  amalit org invite show <slug>
+  amalit org invite show <slug> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -242,7 +242,7 @@ func emitPublicInvitation(f *cmdutil.Factory, dto publicInvitationDTO) error {
 			max = fmt.Sprint(*dto.MaxActivations)
 		}
 		_, err := fmt.Fprintf(w,
-			"invitation %s\n  organization: %s\n  sent by: %s\n  role: %s\n  activations: %d / %s\n  expires: %s\n  accept with: hadron org invite accept %s\n",
+			"invitation %s\n  organization: %s\n  sent by: %s\n  role: %s\n  activations: %d / %s\n  expires: %s\n  accept with: amalit org invite accept %s\n",
 			output.SafeCell(dto.Slug), output.SafeCell(orgName), output.SafeCell(publicInviteSenderLabel(dto.Sender)), output.SafeCell(dto.MemberRole),
 			dto.ActivationCount, max, output.SafeCell(output.Dash(dto.ExpiresAt)), output.SafeCell(dto.Slug))
 		return err
@@ -281,7 +281,7 @@ func emitInvitation(f *cmdutil.Factory, dto invitationDTO, verb string) error {
 		} else {
 			fmt.Fprintf(w, "invitation %s\n  invitee: %s\n  role: %s\n", output.SafeCell(dto.Slug), output.SafeCell(who), output.SafeCell(dto.MemberRole))
 		}
-		fmt.Fprintf(w, "  accept with: hadron org invite accept %s\n", output.SafeCell(dto.Slug))
+		fmt.Fprintf(w, "  accept with: amalit org invite accept %s\n", output.SafeCell(dto.Slug))
 		return nil
 	})
 }

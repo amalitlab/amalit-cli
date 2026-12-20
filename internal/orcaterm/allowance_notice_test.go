@@ -3,7 +3,7 @@ package orcaterm
 import (
 	"testing"
 
-	ts "github.com/amalitlab/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // cli#3767: Codex draws a low-allowance notice on the line above the `›` prompt

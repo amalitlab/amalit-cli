@@ -14,14 +14,14 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gqltypes"
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // WorkerWriteContext checks the captured binding immediately before a write.
@@ -81,7 +81,7 @@ type Factory struct {
 	// binding did not change while a confirmation prompt waited.
 	BindingSnapshot func(ctx context.Context) (string, error)
 
-	// TaskUseClaim is installed by the root (cli#3749): the claim `hadron task use`
+	// TaskUseClaim is installed by the root (cli#3749): the claim `amalit task use`
 	// recorded for this worktree's worker session, nil when there is none.
 	TaskUseClaim func(ctx context.Context) *gqltypes.AuthoredWithInput
 
@@ -138,7 +138,7 @@ func (f *Factory) Config() (*config.Config, error) {
 }
 
 // Server resolves the server base URL: --server flag, then
-// HADRON_SERVER env, then config, then the hosted default.
+// AMALIT_SERVER env, then config, then the hosted default.
 func (f *Factory) Server() (string, error) {
 	if f.ServerFlag != "" {
 		return f.ServerFlag, nil
@@ -163,13 +163,13 @@ func (f *Factory) App() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// `hadron app set-active` refuses a malformed value at write time, so
+	// `amalit app set-active` refuses a malformed value at write time, so
 	// this catches only a hand-edited config — but it catches it with the
 	// remedy, where the server's refusal would name a GraphQL field the user
 	// never saw (#540).
 	app, err := CanonicalAppRef("the configured App context", cfg.App())
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Usage, "%v (`hadron config get app` shows the configured value; `hadron app set-active <ref>` replaces it)", err)
+		return "", exitcode.Newf(exitcode.Usage, "%v (`amalit config get app` shows the configured value; `amalit app set-active <ref>` replaces it)", err)
 	}
 	return app, nil
 }
@@ -189,7 +189,7 @@ func (f *Factory) NoteAppIsContextOnly(scope string) {
 		return
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut,
-		"note: --app sets the App context and does NOT scope this listing — these are %s, not the App's roster. Use `hadron app agent list %s` for the installed agents, or `hadron team worker list --app %s` for the staff.\n",
+		"note: --app sets the App context and does NOT scope this listing — these are %s, not the App's roster. Use `amalit app agent list %s` for the installed agents, or `amalit team worker list --app %s` for the staff.\n",
 		scope, f.AppFlag, f.AppFlag)
 }
 
@@ -201,7 +201,7 @@ func (f *Factory) TokenStore() store.Store {
 }
 
 // Token returns the active token and its source for the resolved
-// server ("" source when unauthenticated). HADRON_TOKEN is checked
+// server ("" source when unauthenticated). AMALIT_TOKEN is checked
 // before the token store so CI never triggers a keyring probe.
 func (f *Factory) Token() (string, auth.TokenSource, error) {
 	if env := os.Getenv(store.EnvToken); env != "" {
@@ -213,10 +213,14 @@ func (f *Factory) Token() (string, auth.TokenSource, error) {
 	}
 	// Admin impersonation: a LIVE stored impersonation token supersedes the
 	// admin's own credential (so every command runs read-only as the target).
-	// HADRON_TOKEN still wins above — an explicit env credential is never
+	// AMALIT_TOKEN still wins above — an explicit env credential is never
 	// silently overridden. An expired stored token is deleted inside
 	// ResolveImpersonationToken and we fall through to the real credential.
-	if impToken := auth.ResolveImpersonationToken(f.TokenStore(), server); impToken != "" {
+	impToken, err := auth.ResolveImpersonationToken(f.TokenStore(), server)
+	if err != nil {
+		return "", auth.SourceNone, err // the lock timed out: do not guess it is not impersonating
+	}
+	if impToken != "" {
 		return impToken, auth.SourceImpersonation, nil
 	}
 	// A corrupt/unreadable store surfaces as an error here rather than a false
@@ -286,7 +290,7 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 		return nil, err
 	}
 	if source == auth.SourceNone {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `hadron auth login` or set %s", urlsec.Redact(server), store.EnvToken)
+		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s", urlsec.Redact(server), store.EnvToken)
 	}
 	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
 		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))

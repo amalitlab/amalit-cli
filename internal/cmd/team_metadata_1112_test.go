@@ -98,7 +98,7 @@ func TestTeamMetadata1112(t *testing.T) {
 					}
 					switch site.name {
 					case "role-reverse-role":
-						if strings.Contains(out, "create one with `hadron team role create") {
+						if strings.Contains(out, "create one with `amalit team role create") {
 							t.Error("altered role offered as a command")
 						}
 					case "host-cursor":
@@ -219,7 +219,7 @@ func TestTeamMetadataCopyQuoting1112(t *testing.T) {
 			value := "role; echo NEVER"
 			responses["TeamRoles"] = teamRolesJSON
 			responses["AppAgentRoster"] = engTeamRosterJSON
-			want := "create one with `hadron team role create -- 'role; echo NEVER'`"
+			want := "create one with `amalit team role create -- 'role; echo NEVER'`"
 			switch kind {
 			case "role":
 				responses["AppAgentRoster"] = replaceMetadataLeaf1112(t, responses["AppAgentRoster"], "data/app/agents/1/personaRole", value)

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1202: for an automation whose entry node no longer resolves, the server
@@ -118,7 +118,7 @@ func TestStaleEntryApproveRefusesWithoutWriting1202(t *testing.T) {
 				shown += r.err.Error()
 			}
 			if !strings.Contains(shown, staleLimit) || !strings.Contains(shown, "nothing was approved") ||
-				!strings.Contains(shown, "hadron automation approval") {
+				!strings.Contains(shown, "amalit automation approval") {
 				t.Errorf("summary and the next step must be shown:\n%s", shown)
 			}
 			if strings.Contains(r.errOut, "Approve ") && strings.Contains(r.errOut, "as shown above?") {
@@ -217,7 +217,7 @@ func TestStaleEntryOversizedSentenceStillExits5(t *testing.T) {
 		if r.code != exitcode.Conflict || s.count("ApproveAutomation") != 0 || r.out != "" {
 			t.Fatalf("%v: want exit 5, zero approvals, empty stdout: code=%d err=%v", args, r.code, r.err)
 		}
-		if !strings.Contains(shown, "nothing was approved") || !strings.Contains(shown, "hadron automation approval") ||
+		if !strings.Contains(shown, "nothing was approved") || !strings.Contains(shown, "amalit automation approval") ||
 			strings.Contains(shown, "too large to show") {
 			t.Errorf("%v: want the repair step, not the too-large refusal:\n%s", args, shown)
 		}
@@ -237,7 +237,7 @@ func TestStaleEntryLongNameStillExits5(t *testing.T) {
 	if r.err != nil {
 		shown += r.err.Error()
 	}
-	if r.code != exitcode.Conflict || s.count("ApproveAutomation") != 0 || !strings.Contains(shown, "hadron automation approval") ||
+	if r.code != exitcode.Conflict || s.count("ApproveAutomation") != 0 || !strings.Contains(shown, "amalit automation approval") ||
 		strings.Contains(shown, "too large to show") {
 		t.Fatalf("a long stale name must exit 5 with the repair step: code=%d\n%s", r.code, shown)
 	}

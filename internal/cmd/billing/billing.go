@@ -15,11 +15,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // NewCmdBilling builds the `billing` command group.
@@ -46,17 +46,17 @@ also for the billing role.
 Details:
   Amounts are base-10 integers exactly as the server keeps them, signed on the
   ledger, never rounded.`,
-		Example: `  hadron billing prices --provider anthropic
-  hadron billing prices get <id>
-  hadron billing balance hrn:org:acme.com
-  hadron billing spend hrn:org:acme.com --from 2026-11-01 --to 2026-12-01 --group-by day
-  hadron billing ledger hrn:org:acme.com --limit 20
-  hadron billing balance --user @ann
-  hadron billing limits hrn:org:acme.com
-  hadron billing prices set --provider anthropic --model claude-opus-5-5 --input 1500000000 --output 7500000000 --yes
-  hadron billing grant hrn:org:acme.com --amount 500000000 --source-type trial --source-id t-1 --yes
-  hadron billing adjust hrn:org:acme.com --amount -300 --source-type refund --source-id r-1 --note "refund r-1" --yes
-  hadron billing correct-costs --wrong <price-row-id> --corrected <price-row-id> --reason "mistyped input rate" --yes`,
+		Example: `  amalit billing prices --provider anthropic
+  amalit billing prices get <id>
+  amalit billing balance hrn:org:acme.com
+  amalit billing spend hrn:org:acme.com --from 2026-11-01 --to 2026-12-01 --group-by day
+  amalit billing ledger hrn:org:acme.com --limit 20
+  amalit billing balance --user @ann
+  amalit billing limits hrn:org:acme.com
+  amalit billing prices set --provider anthropic --model claude-opus-5-5 --input 1500000000 --output 7500000000 --yes
+  amalit billing grant hrn:org:acme.com --amount 500000000 --source-type trial --source-id t-1 --yes
+  amalit billing adjust hrn:org:acme.com --amount -300 --source-type refund --source-id r-1 --note "refund r-1" --yes
+  amalit billing correct-costs --wrong <price-row-id> --corrected <price-row-id> --reason "mistyped input rate" --yes`,
 	}
 	cmd.AddCommand(newCmdPrices(f))
 	cmd.AddCommand(newCmdBalance(f))
@@ -164,10 +164,10 @@ markup added on top of the rate, in hundredths of a percent (100 = 1%); when it
 is null this row sets no markup of its own and the server's default markup
 applies (the default's value is not shown here).
 
-The first column is each row's id; "hadron billing prices get <id>" reads
+The first column is each row's id; "amalit billing prices get <id>" reads
 that one row.`,
-		Example: `  hadron billing prices
-  hadron billing prices --provider anthropic --json`,
+		Example: `  amalit billing prices
+  amalit billing prices --provider anthropic --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			lim, off, err := page.pointers(cmd)
@@ -266,11 +266,11 @@ func newCmdPricesGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "get <id>",
 		Short: "Show one provider rate row",
-		Long: `Show one rate row by its id, the ID column of "hadron billing prices" (the
+		Long: `Show one rate row by its id, the ID column of "amalit billing prices" (the
 "id" field with --json).
 Any signed-in caller can read rates.
 
-It shows the columns of the "hadron billing prices" table, plus who created
+It shows the columns of the "amalit billing prices" table, plus who created
 the row and when. Rates are micro-cents per million tokens
 (100000000 micro-cents = 1 USD); a markup of "default" means the row sets none of its
 own and the server's default applies.
@@ -278,10 +278,10 @@ own and the server's default applies.
 If the server returns no row, the command exits 4 with "not found or not
 visible": the server answers the same way for an id that does not exist and
 one you cannot see, so the CLI cannot tell them apart. Check the id against
-"hadron billing prices".`,
-		Example: `  # <id> is the ID column of "hadron billing prices"
-  hadron billing prices get <id>
-  hadron billing prices get <id> --json`,
+"amalit billing prices".`,
+		Example: `  # <id> is the ID column of "amalit billing prices"
+  amalit billing prices get <id>
+  amalit billing prices get <id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if args[0] == "" {
@@ -333,14 +333,14 @@ email, matched exactly; --owner-me is your own. The first line is the balance,
 for example "250000000 micro-cents (organization <id>)" or "(user <id>)", which is 2.50 USD. Then
 comes one line per expiring grant with something left, soonest first. These are
 part of the balance, not added to it. Credit that has expired is never in the
-balance. To see what made up the number, run "hadron billing ledger".
+balance. To see what made up the number, run "amalit billing ledger".
 
 Reading the balance can make the server write the ledger entries that settle
 grants which have already expired.`,
-		Example: `  hadron billing balance hrn:org:acme.com
-  hadron billing balance hrn:org:acme.com --json
-  hadron billing balance --user @ann
-  hadron billing balance --owner-me`,
+		Example: `  amalit billing balance hrn:org:acme.com
+  amalit billing balance hrn:org:acme.com --json
+  amalit billing balance --user @ann
+  amalit billing balance --owner-me`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := who.check(cmd, args); err != nil {
@@ -407,9 +407,9 @@ org ADMIN; the server decides who may read a person's. Without
 <org> is an organization ID or its URN, hrn:org:<root> (for example
 hrn:org:acme.com). --user names a person by id, @handle, hrn:user: URN or
 email, matched exactly; --owner-me is your own.`,
-		Example: `  hadron billing ledger hrn:org:acme.com --limit 20
-  hadron billing ledger hrn:org:acme.com --limit 20 --offset 20
-  hadron billing ledger --user @ann --json`,
+		Example: `  amalit billing ledger hrn:org:acme.com --limit 20
+  amalit billing ledger hrn:org:acme.com --limit 20 --offset 20
+  amalit billing ledger --user @ann --json`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := who.check(cmd, args); err != nil {

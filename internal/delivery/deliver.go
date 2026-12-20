@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // AckTimeout bounds one acknowledgement or hold report, which is sent even
@@ -982,7 +982,7 @@ func canonical(p string) string {
 	return filepath.Clean(p)
 }
 
-// bindingFileName is the worktree session binding `hadron team session
+// bindingFileName is the worktree session binding `amalit team session
 // start` writes into the worktree's git directory.
 const bindingFileName = "hadron-team-session.json"
 

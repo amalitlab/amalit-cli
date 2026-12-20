@@ -18,12 +18,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/orcaterm"
-	"github.com/amalitlab/hadron-cli/internal/output"
-	"github.com/amalitlab/hadron-cli/internal/testplatform"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // The command's limits are far longer than a run of this test takes, so load
@@ -40,7 +40,7 @@ const (
 func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 	for _, mode := range []string{"sent", "output-failure", "locked", "unknown", "busy", "unconfirmed", "wrong-tool", "ended", "foreign-app", "missing-server", "sender-ended", "server-error", "other-worker-only", "two-recipient-terminals", "lapsed-sender", "lapsed-recipient", "missing-liveness", "unknown-liveness", "sender-lapses-before-input", "sender-lapses-while-busy", "unsupported-draft"} {
 		t.Run(mode, func(t *testing.T) {
-			t.Setenv("HADRON_TOKEN", "hdr_user_FAKE_PRIVATE_KEY")
+			t.Setenv("AMALIT_TOKEN", "hdr_user_FAKE_PRIVATE_KEY")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 			cache := testplatform.IsolateUserCache(t)
 			senderDir := t.TempDir()
@@ -204,7 +204,7 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 				done := make(chan error, 1)
 				sum := sha256.Sum256([]byte("terminal"))
 				go func() {
-					done <- delivery.WithWorkerLock(filepath.Join(cache, "hadron", "team-push"), hex.EncodeToString(sum[:]), func(func() bool) error { close(held); <-release; return nil })
+					done <- delivery.WithWorkerLock(filepath.Join(cache, "amalit", "team-push"), hex.EncodeToString(sum[:]), func(func() bool) error { close(held); <-release; return nil })
 				}()
 				<-held
 				defer func() {

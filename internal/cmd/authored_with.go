@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -35,7 +35,7 @@ var claimCommands = map[string]bool{
 
 type authoredCommandError struct {
 	error
-	fromTaskUse bool // the claim was `hadron task use`'s, not typed on this command
+	fromTaskUse bool // the claim was `amalit task use`'s, not typed on this command
 }
 
 func (e *authoredCommandError) Unwrap() error { return e.error }
@@ -79,7 +79,7 @@ func authoredRefusalText(err error) (string, bool) {
 	text, ok := claimRefusalText(err)
 	var flags *authoredCommandError
 	if ok && errors.As(err, &flags) && flags.fromTaskUse {
-		text += "\nThe task sent was the one set with `hadron task use`. Set it again after reading the task, or remove it with `hadron task use --clear`."
+		text += "\nThe task sent was the one set with `amalit task use`. Set it again after reading the task, or remove it with `amalit task use --clear`."
 	}
 	return text, ok
 }
@@ -124,8 +124,8 @@ func claimRefusalText(err error) (string, bool) {
 func taskUsedRefusalText(err error) (string, bool) {
 	code := api.ClaimRefusalCode(err)
 	next := map[string]string{
-		"TASK_USED_REQUIRED":          "Pass --authored-with <task> --authored-revision <n>, or --authored-with none --authored-reason <text>. `hadron agent tasks list <agent>` lists your Agent's tasks.",
-		"TASK_USED_NOT_IN_LIST":       "--authored-with must name a task on your Agent's list (`hadron agent tasks list <agent>`) or, outside a worker session, a runnable task you can read.",
+		"TASK_USED_REQUIRED":          "Pass --authored-with <task> --authored-revision <n>, or --authored-with none --authored-reason <text>. `amalit agent tasks list <agent>` lists your Agent's tasks.",
+		"TASK_USED_NOT_IN_LIST":       "--authored-with must name a task on your Agent's list (`amalit agent tasks list <agent>`) or, outside a worker session, a runnable task you can read.",
 		"TASK_USED_NONE_NEEDS_REASON": "Add --authored-reason <text>.",
 	}[code]
 	if next == "" {

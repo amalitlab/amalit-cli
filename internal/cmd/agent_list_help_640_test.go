@@ -18,8 +18,8 @@ func TestAgentListHelpPointsAtAppAgentList(t *testing.T) {
 		t.Fatal(err)
 	}
 	help := strings.Join(strings.Fields(out.String()), " ")
-	if !strings.Contains(help, "hadron app agent list <app-ref>") {
-		t.Errorf("agent list --help must name `hadron app agent list <app-ref>` for an App's installed agents:\n%s", out.String())
+	if !strings.Contains(help, "amalit app agent list <app-ref>") {
+		t.Errorf("agent list --help must name `amalit app agent list <app-ref>` for an App's installed agents:\n%s", out.String())
 	}
 	if strings.Contains(help, "team roster") {
 		t.Errorf("agent list --help must not send readers to `team roster` (it lists workers):\n%s", out.String())

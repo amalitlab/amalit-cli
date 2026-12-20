@@ -1,6 +1,6 @@
 package cmd
 
-// cli#4068: `hadron node update-batch` over updateNodes.
+// cli#4068: `amalit node update-batch` over updateNodes.
 
 import (
 	"encoding/json"
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const (

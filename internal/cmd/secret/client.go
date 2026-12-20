@@ -11,11 +11,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#2631 slice 1: `secret client issue` and `secret client ls`. A read client
@@ -151,7 +151,7 @@ CLI does not check that itself: the refusal comes back as the server wrote it).
 Only whoever manages the App, or the writer of the secret's current version, may
 set it; on a secret that does not exist or that you cannot see the refusal is the
 same "not permitted" (exit 8), never "not found". A PROTECTED secret also
-needs its delete-after-use option on (hadron secret update <id|urn>
+needs its delete-after-use option on (amalit secret update <id|urn>
 --delete-after-use, signed with a passkey): without it the server refuses the
 mark with the same answer (exit 8), so the CLI names both causes and picks
 neither. The mark is one of
@@ -183,16 +183,16 @@ has too many live clients; 7 the answer to the issue was lost; 8 not permitted
 (including --auto-delete on a secret you neither manage nor wrote the current
 version of, or on a protected secret whose delete-after-use option is off); 13 --wait timed out. A timeout leaves the grant and the request as they are;
 nothing is withdrawn. A signer the server refuses leaves the request OPEN, so
-that wait ends by timeout: the request's lastRefusedAt, in 'hadron team grant
+that wait ends by timeout: the request's lastRefusedAt, in 'amalit team grant
 signing-request get <request-id>', may show it.
 
 A lost answer to the issue is never resent: a pending read client may exist, so
-check 'hadron secret client list' before issuing again. --json signingRequest is
+check 'amalit secret client list' before issuing again. --json signingRequest is
 null when no signing request was received (the server refused it, or its answer
 was lost: the error says which, and how to ask again).`,
-		Example: `  hadron secret client issue <secret-id> --reason "deploy window" --max-reads 1
-  hadron secret client issue <secret-id> --worker <worker-id> --reason "nightly job" --wait
-  hadron secret client issue <secret-id> --mode USE --agent <agent-id> --binding-prefix https://api.example.com/v1/ --binding-header X-Api-Key --reason "nightly sync"`,
+		Example: `  amalit secret client issue <secret-id> --reason "deploy window" --max-reads 1
+  amalit secret client issue <secret-id> --worker <worker-id> --reason "nightly job" --wait
+  amalit secret client issue <secret-id> --mode USE --agent <agent-id> --binding-prefix https://api.example.com/v1/ --binding-header X-Api-Key --reason "nightly sync"`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -258,11 +258,11 @@ was lost: the error says which, and how to ask again).`,
 				return autoDeleteHint(issueError(err), err, autoDelete)
 			}
 			if resp == nil || resp.IssueSecretReadClient == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no read client; a pending read client may exist: check `hadron secret client list` before issuing again")
+				return exitcode.Newf(exitcode.Error, "server returned no read client; a pending read client may exist: check `amalit secret client list` before issuing again")
 			}
 			issued := resp.IssueSecretReadClient
 			if strings.TrimSpace(issued.ClientId) == "" || strings.TrimSpace(issued.GrantId) == "" {
-				return exitcode.Newf(exitcode.Error, "server returned an unusable read client (no client or grant id); no signing request was made, and a pending read client may exist: check `hadron secret client list`")
+				return exitcode.Newf(exitcode.Error, "server returned an unusable read client (no client or grant id); no signing request was made, and a pending read client may exist: check `amalit secret client list`")
 			}
 			dto := issueDTO{ClientID: issued.ClientId, GrantID: issued.GrantId, SecretName: issued.SecretName, SelfIssued: issued.SelfIssued}
 			if autoDelete {
@@ -276,7 +276,7 @@ was lost: the error says which, and how to ask again).`,
 				if fl.Changed("expires-at") {
 					effect = "revoking the client will not stop it (the window is a signed deadline)"
 				}
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: --auto-delete was sent: once a person signs this grant, the secret %s is deleted at this client's last read or when its window ends; %s; read the mark back with `hadron secret client list`\n", output.SafeCell(issued.SecretName), effect)
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: --auto-delete was sent: once a person signs this grant, the secret %s is deleted at this client's last read or when its window ends; %s; read the mark back with `amalit secret client list`\n", output.SafeCell(issued.SecretName), effect)
 			}
 
 			sr, err := gen.TeamRequestGrantSignature(ctx, client, issued.GrantId)
@@ -315,7 +315,7 @@ was lost: the error says which, and how to ask again).`,
 				if err := renderIssue(f, dto); err != nil {
 					return err
 				}
-				return exitcode.Newf(exitcode.Error, "not waiting: the ceremony URL contains control or format characters and cannot be shown while waiting; the signing request %s stays open (read it with `hadron team grant signing-request get %s`)",
+				return exitcode.Newf(exitcode.Error, "not waiting: the ceremony URL contains control or format characters and cannot be shown while waiting; the signing request %s stays open (read it with `amalit team grant signing-request get %s`)",
 					output.SafeCell(dto.SigningRequest.ID), output.SafeCell(dto.SigningRequest.ID))
 			}
 			if _, werr := fmt.Fprintf(f.IOStreams.ErrOut, "waiting for a signature at %s\n", dto.SigningRequest.CeremonyURL); werr != nil {
@@ -325,7 +325,7 @@ was lost: the error says which, and how to ask again).`,
 				if err := renderIssue(f, dto); err != nil {
 					return err
 				}
-				return exitcode.Newf(exitcode.Error, "not waiting: the ceremony URL could not be written to stderr (%v); the signing request %s stays open (read it with `hadron team grant signing-request get %s`)",
+				return exitcode.Newf(exitcode.Error, "not waiting: the ceremony URL could not be written to stderr (%v); the signing request %s stays open (read it with `amalit team grant signing-request get %s`)",
 					werr, output.SafeCell(dto.SigningRequest.ID), output.SafeCell(dto.SigningRequest.ID))
 			}
 			last, werr := pollSigning(ctx, client, req.Id, issued.ClientId, waitTimeout)
@@ -403,7 +403,7 @@ func checkUseFlags(changed func(string) bool, mode, agent string, appHolder bool
 func issueError(err error) error {
 	mapped := api.MapErrorKeepingCode(err)
 	if exitcode.FromError(mapped) == exitcode.Unavailable {
-		msg := mapped.Error() + "; a pending read client may exist: check `hadron secret client list` before issuing again"
+		msg := mapped.Error() + "; a pending read client may exist: check `amalit secret client list` before issuing again"
 		return api.WithServerCode(exitcode.Newf(exitcode.Unavailable, "%s", msg), err)
 	}
 	return mapped
@@ -420,7 +420,7 @@ func autoDeleteHint(mapped, raw error, autoDelete bool) error {
 	if !autoDelete || !api.HasErrorCode(raw, codeAutoDeleteNotAllowed) {
 		return mapped
 	}
-	return &withheld{mapped.Error() + "\nThe server refuses the mark with this one answer for either cause: you neither manage the App nor wrote the secret's current version (or the secret is not one you can see), or the secret is protected and its delete-after-use option is off. For the second, the secret's creator or an App manager turns it on with: hadron secret update <id|urn> --delete-after-use (staged for a passkey on a protected secret)", mapped}
+	return &withheld{mapped.Error() + "\nThe server refuses the mark with this one answer for either cause: you neither manage the App nor wrote the secret's current version (or the secret is not one you can see), or the secret is protected and its delete-after-use option is off. For the second, the secret's creator or an App manager turns it on with: amalit secret update <id|urn> --delete-after-use (staged for a passkey on a protected secret)", mapped}
 }
 
 // withoutClientID projects a mapped signing error so the issued client's id never
@@ -449,7 +449,7 @@ func signingStepError(err error, grantID, clientID string) error {
 	if exitcode.FromError(mapped) == exitcode.Unavailable || errors.Is(err, cmdutil.ErrNoSigningRequest) {
 		// The answer was lost or empty: a signing request may or may not exist.
 		// Asking again is safe for a pending grant, so name that, never resend.
-		msg += fmt.Sprintf("; a signing request may exist: run `hadron team grant request-signature %s` to ask again", output.SafeCell(grantID))
+		msg += fmt.Sprintf("; a signing request may exist: run `amalit team grant request-signature %s` to ask again", output.SafeCell(grantID))
 	}
 	return withoutClientID(api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s", msg), err), err, clientID)
 }
@@ -468,11 +468,11 @@ func pollSigning(parent context.Context, client graphql.Client, id, clientID str
 		// own wait: say what happened, and leave everything as it is.
 		if parent.Err() != nil {
 			return exitcode.Newf(exitcode.Cancelled,
-				"cancelled while waiting for a signature (%v); the grant and its signing request %s are left as they are (nothing is withdrawn): read it with `hadron team grant signing-request get %s`",
+				"cancelled while waiting for a signature (%v); the grant and its signing request %s are left as they are (nothing is withdrawn): read it with `amalit team grant signing-request get %s`",
 				parent.Err(), output.SafeCell(id), output.SafeCell(id))
 		}
 		return exitcode.Newf(exitcode.WaitTimeout,
-			"not signed within %s; the grant and its signing request %s are left as they are (nothing is withdrawn): read it with `hadron team grant signing-request get %s`",
+			"not signed within %s; the grant and its signing request %s are left as they are (nothing is withdrawn): read it with `amalit team grant signing-request get %s`",
 			timeout, output.SafeCell(id), output.SafeCell(id))
 	}
 	ticker := time.NewTicker(signPollInterval)
@@ -754,8 +754,8 @@ empty list from the server, not an error, so an empty list is not proof that no
 client exists. The server pages the list; --limit and --offset pass straight
 through and --all walks every page (it stops with an error after 1000 pages;
 use --limit and --offset beyond that).`,
-		Example: `  hadron secret client list
-  hadron secret client list --as-worker --json`,
+		Example: `  amalit secret client list
+  amalit secret client list --as-worker --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()

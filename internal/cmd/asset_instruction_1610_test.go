@@ -3,16 +3,16 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/auth"
-	"github.com/amalitlab/hadron-cli/internal/auth/store"
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func TestAssetInstruction1610Wire(t *testing.T) {
@@ -210,7 +210,7 @@ func TestAssetInstruction1610RebindDuringClientSetup(t *testing.T) {
 	defer srv.Close()
 	writeTeamBindingIn(t, os.Getenv(team.GitDirEnv), srv.URL)
 	f, _ := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	f.TokenStoreFn = func() store.Store {
 		rewriteBinding1592(t, func(b map[string]any) { b["sessionId"] = "successor" })
 		return memStore{auth.Host(srv.URL): "hdr_user_test"}

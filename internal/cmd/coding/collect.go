@@ -81,7 +81,7 @@ func collectReview(ctx context.Context, client graphql.Client, mem codingMemory,
 		// and the listing deliberately includes a check with no inbound edge
 		// at all, which is the highest-severity finding this linter has. If
 		// such a node is also unreadable, there is no trigger edge, so
-		// promising "the edge is left dangling: hadron edge rm" would send the
+		// promising "the edge is left dangling: amalit edge rm" would send the
 		// reader after something that does not exist.
 		//
 		// No edge id, no remedy — so it stays the indeterminate classification,

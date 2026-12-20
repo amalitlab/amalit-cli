@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdCancel(f *cmdutil.Factory) *cobra.Command {
@@ -32,7 +32,7 @@ a fresh cancel without a read first, so it prints "✓ cancelled run <id>
 If a live status ever came back, the command would exit 1 with "run <id> is
 still <STATUS>; the cancel did not take effect" and print no JSON under --json;
 cancelAppRun is synchronous, so a real server never returns that.`,
-		Example: `  hadron run cancel run_123 --yes`,
+		Example: `  amalit run cancel run_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf("Cancel run %s?", args[0])); err != nil {

@@ -3,7 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/amalitlab/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,9 +19,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/agentic"
-	"github.com/amalitlab/hadron-cli/internal/config"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1054 slice A (team host, team router, team ticker): every example in the
@@ -66,9 +66,9 @@ var minExamplesPerPageSliceA = map[string]int{
 // path exists and every flag parses — which is the wiring claim the harness
 // can honestly make about them.
 var notRunSliceA = map[string]string{
-	"hadron team host sweep install ":   "installs a systemd --user timer on this host (healthsched/install.go); parse-checked, not executed",
-	"hadron team host sweep uninstall ": "disables and removes a systemd --user timer on this host (healthsched/install.go); parse-checked, not executed",
-	"hadron team host run ":             "the poller: launches real worker processes from the host.yaml launch lines; parse-checked, not executed",
+	"amalit team host sweep install ":   "installs a systemd --user timer on this host (healthsched/install.go); parse-checked, not executed",
+	"amalit team host sweep uninstall ": "disables and removes a systemd --user timer on this host (healthsched/install.go); parse-checked, not executed",
+	"amalit team host run ":             "the poller: launches real worker processes from the host.yaml launch lines; parse-checked, not executed",
 }
 
 // localOnlySliceA are commands that legitimately make no request: their work
@@ -77,8 +77,8 @@ var notRunSliceA = map[string]string{
 // host's state directory, and the harness's empty host has none — "--dry-run
 // posts nothing", and with no records neither does a real run).
 var localOnlySliceA = []string{
-	"hadron team host sweep status ",
-	"hadron team host report-stops ",
+	"amalit team host sweep status ",
+	"amalit team host report-stops ",
 }
 
 // expectedRefusalsSliceA are examples whose documented outcome IS a refusal
@@ -91,18 +91,18 @@ var localOnlySliceA = []string{
 // #2578, Wolfgang's stop, hadron-cli
 // findings:host-command-help-harness-must-sandbox).
 var expectedRefusalsSliceA = map[string]string{
-	"hadron team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3784)",
-	"hadron team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3790)",
-	"hadron team host move Jonas --from orca1 --to m1 --receipt jonas-move.json":                        "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3903)",
-	"hadron team host settings-check --config /etc/hadron/host.yaml":                                    "reports drift on a machine with no Claude Code settings; the page documents it in its exit codes (5 drift)",
-	"hadron team host settings-check --config host.yaml --json":                                         "reports drift on a machine with no Claude Code settings; the page documents it in its exit codes (5 drift)",
-	"hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees":         "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
-	"hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --apply": "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
-	"hadron team host doctor":                               "without --host it makes no request, and the sandbox's stub orca refuses on every host, so it exits 10 as the page documents (\"Exit 10: Orca is not on this machine or did not answer\"); cli#3236",
-	"hadron team host doctor --json":                        "the same exit 10 with the whole report on stdout, as the page documents (--json prints the report at exit 0, 5 and 10); cli#3236",
-	"hadron team host sweep --config /etc/hadron/host.yaml": "refuses before any request when the host has no saved registration; the page documents it in its exit codes (5: no saved registration, start the host poller first)",
-	"hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json":                       "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
-	"hadron team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json --worker Iris --apply": "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
+	"amalit team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3784)",
+	"amalit team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3790)",
+	"amalit team host move Jonas --from orca1 --to m1 --receipt jonas-move.json":                        "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3903)",
+	"amalit team host settings-check --config /etc/hadron/host.yaml":                                    "reports drift on a machine with no Claude Code settings; the page documents it in its exit codes (5 drift)",
+	"amalit team host settings-check --config host.yaml --json":                                         "reports drift on a machine with no Claude Code settings; the page documents it in its exit codes (5 drift)",
+	"amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees":         "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
+	"amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --apply": "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
+	"amalit team host doctor":                               "without --host it makes no request, and the sandbox's stub orca refuses on every host, so it exits 10 as the page documents (\"Exit 10: Orca is not on this machine or did not answer\"); cli#3236",
+	"amalit team host doctor --json":                        "the same exit 10 with the whole report on stdout, as the page documents (--json prints the report at exit 0, 5 and 10); cli#3236",
+	"amalit team host sweep --config /etc/hadron/host.yaml": "refuses before any request when the host has no saved registration; the page documents it in its exit codes (5: no saved registration, start the host poller first)",
+	"amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json":                       "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
+	"amalit team host up --app acme.com:eng --host orca1 --worktrees-root /home/orca/worktrees --desired-state-file desired.json --worker Iris --apply": "Orca-hosted workers only (exit 2 before any request), documented in the page's exit-code list: 'Orca is not reachable here'",
 }
 
 // knownPanicsSliceA lists commands that panic on a reply with no data, each
@@ -188,7 +188,7 @@ func sandboxSliceA(t *testing.T) string {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
 	// config.Dir() honours $XDG_CONFIG_HOME before HOME (internal/config/
 	// paths.go), so a host or CI runner that exports it would otherwise
-	// still reach the REAL hadron config dir (Jonas's BLIND delta P2 on
+	// still reach the REAL amalit config dir (Jonas's BLIND delta P2 on
 	// #2578: unset on orca, set elsewhere). Seal it into the temp home too.
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	stubDir := t.TempDir()
@@ -203,7 +203,7 @@ func sandboxSliceA(t *testing.T) string {
 }
 
 // realHostRootsSliceA names the real (pre-sandbox) trees an unsandboxed host
-// command would write: the hadron config dir (hostup locks, saved
+// command would write: the amalit config dir (hostup locks, saved
 // registrations) and the user service-manager unit dirs (systemd user units,
 // launchd agents). Resolve them BEFORE sandboxSliceA overrides any env —
 // re-resolving afterwards would point at the sandbox and read as "removed".
@@ -319,7 +319,7 @@ func TestSliceAHelpExamplesAreWired1054(t *testing.T) {
 	used := map[string]bool{}
 	var results []exampleResult
 	for _, page := range pages {
-		path := strings.TrimPrefix(page.CommandPath(), "hadron ")
+		path := strings.TrimPrefix(page.CommandPath(), "amalit ")
 		for _, line := range exampleLines(page.Example) {
 			var segments []string
 			for _, seg := range strings.Split(line, " | ") {
@@ -327,7 +327,7 @@ func TestSliceAHelpExamplesAreWired1054(t *testing.T) {
 				if i := strings.LastIndex(seg, " > "); i > 0 {
 					seg = strings.TrimSpace(seg[:i])
 				}
-				if strings.HasPrefix(seg, "hadron ") {
+				if strings.HasPrefix(seg, "amalit ") {
 					segments = append(segments, seg)
 				}
 			}
@@ -471,7 +471,7 @@ func TestSliceAHelpExamplesAreWired1054(t *testing.T) {
 						res.Outcome = "PANIC on an empty fixture reply: " + panicked
 						known := false
 						for cmdPath := range knownPanicsSliceA {
-							if strings.Contains(ex, "hadron "+cmdPath+" ") {
+							if strings.Contains(ex, "amalit "+cmdPath+" ") {
 								known = true
 								used["panic "+cmdPath] = true
 							}
@@ -518,7 +518,7 @@ func TestSliceAHelpExamplesAreWired1054(t *testing.T) {
 							res.Outcome = fmt.Sprintf("reached the server (%s); then: %s", strings.Join(sent, ", "), msg)
 						case strings.Contains(msg, "without --yes"):
 							res.Outcome = "asks for confirmation (refused without a terminal, as documented)"
-						case runtime.GOOS != "linux" && strings.HasPrefix(ex, "hadron team host move ") && strings.Contains(msg, "team host move needs Linux"):
+						case runtime.GOOS != "linux" && strings.HasPrefix(ex, "amalit team host move ") && strings.Contains(msg, "team host move needs Linux"):
 							// The page's "Needs: Linux" line documents this refusal; off Linux it comes before any
 							// other outcome (the macOS test boundary, cli#3848).
 							if expected {

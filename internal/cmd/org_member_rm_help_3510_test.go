@@ -19,7 +19,7 @@ func TestOrgMemberRmHelpGrantConsequences3510(t *testing.T) {
 	help := strings.Join(strings.Fields(out.String()), " ")
 	for name, want := range map[string]string{
 		"app grants end for good":              "App grants they hold in the org's Apps are ended for good: re-adding them does not bring those back.",
-		"organization action grants come back": "Their organization action grants (`hadron grant`) also stop applying, but apply again if they are re-added while the grant is unrevoked and unexpired.",
+		"organization action grants come back": "Their organization action grants (`amalit grant`) also stop applying, but apply again if they are re-added while the grant is unrevoked and unexpired.",
 	} {
 		if !strings.Contains(help, want) {
 			t.Errorf("%s: help lacks %q:\n%s", name, want, out.String())

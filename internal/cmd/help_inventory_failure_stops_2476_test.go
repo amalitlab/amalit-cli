@@ -49,7 +49,7 @@ func runInventoryStop2476(t *testing.T, f inventoryFixture1126, existingBody, pa
 			t.Fatal(err)
 		}
 	}
-	env := append(os.Environ(), "HADRON_BIN="+f.bin, "HELP_INVENTORY_GROUPS="+f.groups, "HELP_INVENTORY_EXISTING="+existing)
+	env := append(os.Environ(), "AMALIT_BIN="+f.bin, "HELP_INVENTORY_GROUPS="+f.groups, "HELP_INVENTORY_EXISTING="+existing)
 	if path != "" {
 		env = append(env, "PATH="+path)
 	}
@@ -62,7 +62,7 @@ func runInventoryStop2476(t *testing.T, f inventoryFixture1126, existingBody, pa
 	direct = captureInventory1126(t, d)
 
 	w := exec.Command("bash", filepath.Join("..", "..", "scripts", "write-if-produced.sh"), dest)
-	command := "HADRON_BIN=" + shellQuote1126(f.bin) + " HELP_INVENTORY_GROUPS=" + shellQuote1126(f.groups) +
+	command := "AMALIT_BIN=" + shellQuote1126(f.bin) + " HELP_INVENTORY_GROUPS=" + shellQuote1126(f.groups) +
 		" HELP_INVENTORY_EXISTING=" + shellQuote1126(existing) + " bash " + shellQuote1126(generator)
 	w.Env = append(env, "WRITE_IF_PRODUCED_CMD="+command)
 	wrapped = captureInventory1126(t, w)

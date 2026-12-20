@@ -17,14 +17,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/delivery"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#1747: command-level pins for the normal (non-dry-run) output of
 // report-stops. The repo pins already covered --dry-run; these drive the real
-// command path — a binding under GitDirEnv, HADRON_TOKEN, --server at a fake
+// command path — a binding under GitDirEnv, AMALIT_TOKEN, --server at a fake
 // GraphQL server — and pin the recorded mismatch/not-found lines, the default
 // error arm's SafeLine sanitisation and 1024-rune bound, the status-file
 // diagnostic suffixes, control-byte safety, and the no-repost marker rule.
@@ -128,7 +128,7 @@ func write1747(t *testing.T, dir, name, content string) {
 func stopFixture1747(t *testing.T, worker string, handlers map[string]func(vars map[string]json.RawMessage) string) (cfg, outboxDir string, fake *reportStopsFake1747) {
 	t.Helper()
 	t.Setenv(GitDirEnv, t.TempDir())
-	t.Setenv("HADRON_TOKEN", "tok-1747")
+	t.Setenv("AMALIT_TOKEN", "tok-1747")
 	cfg = hostConfig(t, "")
 	outboxDir = delivery.StopOutboxDir(filepath.Dir(cfg))
 	box := &delivery.StopOutbox{Dir: outboxDir}

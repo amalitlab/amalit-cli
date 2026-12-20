@@ -147,7 +147,7 @@ func TestDeletedAssessedRowForASurvivingCommandIsNamed2699(t *testing.T) {
 	base := doc(row("node get", "aaa111", "Gil", "pass", "[x](u)"), row("node ls", "bbb222", "Gem", "fail", "[y](v)"))
 	head := doc(row("node ls", "bbb222", "Gem", "fail", "[y](v)"))
 	got := checkLive(base, head, map[string]bool{"node get": true, "node ls": true})
-	if len(got) != 1 || !strings.Contains(got[0], "`node get`") || !strings.Contains(got[0], "hadron node get") || !strings.Contains(got[0], "deleted") || !strings.Contains(got[0], "aaa111") {
+	if len(got) != 1 || !strings.Contains(got[0], "`node get`") || !strings.Contains(got[0], "amalit node get") || !strings.Contains(got[0], "deleted") || !strings.Contains(got[0], "aaa111") {
 		t.Fatalf("want one deletion naming the row and the command: %v", got)
 	}
 	// A fail row is assessed work too.
@@ -177,11 +177,11 @@ func TestDeletedUnreadRowIsNotNamed2699(t *testing.T) {
 	}
 }
 
-// The root page's row is "(root)" and its command is `hadron`.
+// The root page's row is "(root)" and its command is `amalit`.
 func TestDeletedRootRowNamesTheRootCommand2699(t *testing.T) {
 	got := checkLive(doc(row("(root)", "ccc333", "Gil", "pass", "[x](u)"), row("a", "h", "", "unread", "")), doc(row("a", "h", "", "unread", "")), map[string]bool{"(root)": true})
-	if len(got) != 1 || !strings.Contains(got[0], "`(root)`") || !strings.Contains(got[0], "`hadron`") {
-		t.Fatalf("want the root row named with the `hadron` command: %v", got)
+	if len(got) != 1 || !strings.Contains(got[0], "`(root)`") || !strings.Contains(got[0], "`amalit`") {
+		t.Fatalf("want the root row named with the `amalit` command: %v", got)
 	}
 }
 
@@ -189,7 +189,7 @@ func TestDeletedRootRowNamesTheRootCommand2699(t *testing.T) {
 // canonical name, the root as "(root)", help and completion as generated pages; a hidden or
 // deprecated command, a non-runnable group with nothing listed and an alias are not pages.
 func TestLivePathsSpellingMatchesTheInventory2699(t *testing.T) {
-	root := &cobra.Command{Use: "hadron"}
+	root := &cobra.Command{Use: "amalit"}
 	grp := &cobra.Command{Use: "grp", Short: "g"}
 	grp.AddCommand(&cobra.Command{Use: "sub", Aliases: []string{"s", "ls"}, Short: "s", Run: func(*cobra.Command, []string) {}})
 	grp.AddCommand(&cobra.Command{Use: "gone", Short: "gone", Hidden: true, Run: func(*cobra.Command, []string) {}})

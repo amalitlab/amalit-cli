@@ -21,12 +21,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/hostid"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostid"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The server's shapes (hadron-server src/lib/hostOperations, #4241), checked
@@ -61,7 +61,7 @@ App key's: a key is refused.
 With --instruction <kind>:<ref> the write claims a named holder's
 instruction instead. The instruction forms, the server revision they need
 and their refusal codes are one shared contract, documented once:
-` + "`hadron agentic-usage`" + `, "App-manager writes with an instruction".`
+` + "`amalit agentic-usage`" + `, "App-manager writes with an instruction".`
 
 type hostAssignmentDTO struct {
 	ID         string  `json:"id"`
@@ -177,9 +177,9 @@ HOST_ASSIGNMENT_NOT_PERMITTED (8). A refusal writes nothing. On success the
 assignment prints as one line (or as an object with --json).
 
 ` + hostSetupWriteHelp,
-		Example: `  hadron team host assign Jonas --host orca1 --workdir jonas-3 --family claude --model opus-5.5
-  hadron team host assign Jonas --host orca1 --workdir jonas-3 --family codex --model gpt-5 --effort high --account-profile team-a
-  hadron team host assign Jonas --host orca1 --workdir jonas-4 --family claude --model opus-5.5 --replace`,
+		Example: `  amalit team host assign Jonas --host orca1 --workdir jonas-3 --family claude --model opus-5.5
+  amalit team host assign Jonas --host orca1 --workdir jonas-3 --family codex --model gpt-5 --effort high --account-profile team-a
+  amalit team host assign Jonas --host orca1 --workdir jonas-4 --family claude --model opus-5.5 --replace`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			worker := strings.TrimSpace(args[0])
@@ -289,12 +289,12 @@ assignment prints as one line (or as an object with --json).
 					// profile fields cannot be named as the cause: they are this
 					// request's only skew-prone part, so say what is known
 					// (cli#3352). Coercion runs before any write.
-					return exitcode.Newf(exitcode.Usage, "the server refused this assignment's input as invalid, naming no field. %s --effort and --account-profile need a server with the S1b launcher profile (hadron-server#4230), the likely cause if this server predates it. Nothing was written. Assign without them, or upgrade `hadron` or the server so they agree", versionSkewClause())
+					return exitcode.Newf(exitcode.Usage, "the server refused this assignment's input as invalid, naming no field. %s --effort and --account-profile need a server with the S1b launcher profile (hadron-server#4230), the likely cause if this server predates it. Nothing was written. Assign without them, or upgrade `amalit` or the server so they agree", versionSkewClause())
 				}
 				return api.MapErrorKeepingCode(callErr)
 			}
 			if a == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no assignment; outcome unknown, run `hadron team host setup` before retrying")
+				return exitcode.Newf(exitcode.Error, "server returned no assignment; outcome unknown, run `amalit team host setup` before retrying")
 			}
 			d := hostAssignmentDTOFrom(a)
 			d.Effort, d.AccountProfile = effortOut, accountOut
@@ -335,7 +335,7 @@ was none": neither is an error, so a repeat is safe. A retired worker's
 assignment is removable. --json prints {appRef, hostId, worker, removed}.
 
 ` + hostSetupWriteHelp,
-		Example: "  hadron team host unassign Jonas --host orca1",
+		Example: "  amalit team host unassign Jonas --host orca1",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			worker, hostID := strings.TrimSpace(args[0]), strings.TrimSpace(hostID)
@@ -367,7 +367,7 @@ assignment is removable. --json prints {appRef, hostId, worker, removed}.
 				// A missing or null answer is not "there was none": the
 				// outcome is unknown (hadron-cli#2090).
 				if resp == nil || resp.UnassignHostWorker == nil {
-					return exitcode.Newf(exitcode.Error, "server returned no answer; outcome unknown, run `hadron team host setup` before retrying")
+					return exitcode.Newf(exitcode.Error, "server returned no answer; outcome unknown, run `amalit team host setup` before retrying")
 				}
 				removed = *resp.UnassignHostWorker
 			} else {
@@ -382,7 +382,7 @@ assignment is removable. --json prints {appRef, hostId, worker, removed}.
 				// A missing or null answer is not "there was none": the
 				// outcome is unknown (hadron-cli#2090).
 				if resp == nil || resp.UnassignHostWorker == nil {
-					return exitcode.Newf(exitcode.Error, "server returned no answer; outcome unknown, run `hadron team host setup` before retrying")
+					return exitcode.Newf(exitcode.Error, "server returned no answer; outcome unknown, run `amalit team host setup` before retrying")
 				}
 				removed = *resp.UnassignHostWorker
 			}
@@ -438,9 +438,9 @@ empty assignment list leaves every worker unstarted. --json prints
 {appRef, source}.
 
 ` + hostSetupWriteHelp,
-		Example: `  hadron team host setup
-  hadron team host setup --host orca1 --json
-  hadron team host setup --source SERVER`,
+		Example: `  amalit team host setup
+  amalit team host setup --host orca1 --json
+  amalit team host setup --source SERVER`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			hostID = strings.TrimSpace(hostID)
@@ -477,7 +477,7 @@ empty assignment list leaves every worker unstarted. --json prints
 					return api.MapErrorKeepingCode(err)
 				}
 				if resp == nil || resp.SetHostSetupSource == "" {
-					return exitcode.Newf(exitcode.Error, "server returned no switch; outcome unknown, run `hadron team host setup` before retrying")
+					return exitcode.Newf(exitcode.Error, "server returned no switch; outcome unknown, run `amalit team host setup` before retrying")
 				}
 				got = resp.SetHostSetupSource
 			} else {
@@ -490,7 +490,7 @@ empty assignment list leaves every worker unstarted. --json prints
 					return api.MapErrorKeepingCode(err)
 				}
 				if resp == nil || resp.SetHostSetupSource == "" {
-					return exitcode.Newf(exitcode.Error, "server returned no switch; outcome unknown, run `hadron team host setup` before retrying")
+					return exitcode.Newf(exitcode.Error, "server returned no switch; outcome unknown, run `amalit team host setup` before retrying")
 				}
 				got = resp.SetHostSetupSource
 			}

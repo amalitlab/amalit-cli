@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2914: `host run` refuses a config that still names the removed exec launch path, before any server
@@ -83,8 +83,8 @@ func TestOrcaLaunchNeedsLinux2914(t *testing.T) {
 	}
 	for _, goos := range []string{"darwin", "windows", "freebsd"} {
 		err := team.OrcaLaunchPlatformError(goos)
-		if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "needs Linux") || !strings.Contains(err.Error(), "cannot run workers") {
-			t.Errorf("%s: want a usage refusal naming Linux and that the host cannot run workers, got %v", goos, err)
+		if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "needs Linux") || strings.Contains(err.Error(), "cannot run workers") {
+			t.Errorf("%s: want a usage refusal naming Linux, and not claiming the host cannot run (a macOS host delivers, #4142), got %v", goos, err)
 		}
 	}
 }

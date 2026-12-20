@@ -1,4 +1,4 @@
-// Package edge implements `hadron edge ...` — directed, labeled
+// Package edge implements `amalit edge ...` — directed, labeled
 // connections between two nodes.
 package edge
 
@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // edgeDTO is the stable --json shape for an edge (spec 037 — first-class
@@ -72,8 +72,8 @@ shows in its EDGE-ID column.
 An edge can also carry settings that only automation reads (flows and
 runnable tasks): runnable, priority, condition and data. An ordinary link
 needs none of them; edge create --help explains each.`,
-		Example: `  hadron edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
-  hadron edge list start-here -m hrn:mem:acme.com:kb`,
+		Example: `  amalit edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
+  amalit edge list start-here -m hrn:mem:acme.com:kb`,
 	}
 	cmd.AddCommand(newCmdLs(f))
 	cmd.AddCommand(newCmdGet(f))

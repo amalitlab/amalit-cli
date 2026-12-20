@@ -14,11 +14,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmd/team"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Severity levels, spelled as `spec lint` spells them so the two linters'
@@ -97,7 +97,7 @@ func (e graphEdge) endpointName() string {
 	return "(unreadable target of edge " + e.ID + ")"
 }
 
-// NewCmdCoding builds the `hadron coding` group.
+// NewCmdCoding builds the `amalit coding` group.
 func NewCmdCoding(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "coding <command>",
@@ -124,7 +124,7 @@ exit 5, and --strict promotes warnings to errors.
 
 ` + "`pr`" + ` records a pull request's review on team tasks (schedule, freeze, seat,
 verdict, withdraw, readiness, ready); it takes no -m/--memory, and
-` + "`hadron coding pr --help`" + ` describes it. The rest of this page is about ` + "`review`" + `
+` + "`amalit coding pr --help`" + ` describes it. The rest of this page is about ` + "`review`" + `
 and ` + "`preflight`" + `.
 
 Every ` + "`review`" + ` and ` + "`preflight`" + ` subcommand takes -m/--memory, and none requires it: run from a
@@ -133,7 +133,7 @@ checkout and the memory is resolved from the repository, in this order —
   1. -m/--memory
   2. ` + "`memory`" + ` (or ` + "`coding.memory`" + `) in .hadron/config.json, searched
      upward from the working directory
-  3. the configured memory (` + "`hadron config set memory …`" + `)
+  3. the configured memory (` + "`amalit config set memory …`" + `)
   4. the git remote's repository name, matched against the memories you can
      read — exactly, never fuzzily, and an ambiguous match lists the
      candidates rather than picking one

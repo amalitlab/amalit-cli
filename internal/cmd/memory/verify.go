@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // verifyProblemDTO is one node that is not INTACT (the node verify shape).
@@ -53,8 +53,8 @@ verify does for one node. Each node is one of:
 It prints the counts and every node that is not INTACT, ordered by loc. It
 exits 5 when any node is TAMPERED, after printing; NOT_APPROVED and SUPERSEDED
 nodes alone exit 0.`,
-		Example: `  hadron memory verify acme.com:kb
-  hadron memory verify hrn:mem:acme.com:kb --json`,
+		Example: `  amalit memory verify acme.com:kb
+  amalit memory verify hrn:mem:acme.com:kb --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateMemoryRef(args[0]); err != nil {

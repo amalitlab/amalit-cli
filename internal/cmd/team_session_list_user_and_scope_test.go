@@ -17,7 +17,7 @@ import (
 
 const provenanceWorklog = `{"data":{"teamWorkItems":{"total":1,"items":[
 	{"nodeId":"w1","sessionId":"s-old","workerId":"wkr1","workerName":"Iris","tool":"github",
-	 "kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"opened",
+	 "kind":"pr","ref":"amalitlab/hadron-cli#371","action":"opened",
 	 "at":"2026-08-13T10:00:00Z","detail":null}]}}}`
 
 const emptyWorklog = `{"data":{"teamWorkItems":{"total":0,"items":[]}}}`
@@ -128,7 +128,7 @@ func TestProvenanceEmptyResultExplainsItself(t *testing.T) {
 	}))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "https://github.com/hadron-memory/urn-lib-js/pull/15",
+	root.SetArgs([]string{"team", "session", "list", "--pr", "https://github.com/amalitlab/urn-lib-js/pull/15",
 		"-m", "acme.com::eng-team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("an empty provenance result is not an error: %v", err)
@@ -151,7 +151,7 @@ func TestProvenanceEmptyResultExplainsItself(t *testing.T) {
 	// 4. It echoes the CANONICAL ref, not what was typed — the user pasted a
 	//    URL, and seeing the normalized form is how a wrong repo or number
 	//    becomes self-diagnosable.
-	if !strings.Contains(got, "hadron-memory/urn-lib-js#15") {
+	if !strings.Contains(got, "amalitlab/urn-lib-js#15") {
 		t.Errorf("the normalized ref must be echoed:\n%s", got)
 	}
 	if strings.Contains(got, "https://github.com") {
@@ -180,7 +180,7 @@ func TestProvenanceNamesTheScopeSource(t *testing.T) {
 			}))
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			args := append([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371"}, tc.args...)
+			args := append([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371"}, tc.args...)
 			root.SetArgs(append(args, "--server", gql.URL))
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)
@@ -204,7 +204,7 @@ func TestProvenanceScopeLinePrecedesTheTable(t *testing.T) {
 	}))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371",
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371",
 		"-m", "acme.com::eng-team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -230,7 +230,7 @@ func TestProvenanceJSONShapeUnchanged(t *testing.T) {
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371",
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371",
 		"-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -257,7 +257,7 @@ func TestProvenanceEmptyJSONIsAnEmptyArray(t *testing.T) {
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371",
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371",
 		"-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)

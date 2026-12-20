@@ -1,5 +1,5 @@
 // Package api wraps the Hadron GraphQL endpoint: a genqlient client
-// for typed operations, a raw escape hatch for `hadron api`, and the
+// for typed operations, a raw escape hatch for `amalit api`, and the
 // mapping from transport/GraphQL errors to exit codes.
 package api
 
@@ -21,8 +21,8 @@ import (
 	"github.com/vektah/gqlparser/v2/gqlerror"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 const graphqlPath = "/graphql"
@@ -35,7 +35,7 @@ const EnvAllowHTTP = urlsec.EnvAllowHTTP
 // server URL — cleartext credentials are trivially captured by an on-path
 // attacker on the shared CI/dev machines this CLI runs on (#114). Carve-outs:
 // a loopback host (local dev, incl. the test httptest servers) and
-// HADRON_ALLOW_HTTP=1 (a trusted self-hosted backend). An empty token means no
+// AMALIT_ALLOW_HTTP=1 (a trusted self-hosted backend). An empty token means no
 // credential rides, so the check is a no-op — anonymous http is allowed.
 func RequireSecureURL(serverURL, token string) error {
 	if token == "" {
@@ -66,7 +66,7 @@ func RequireSecureURL(serverURL, token string) error {
 func URLIsSecure(u *url.URL) bool { return schemeIsSecure(u) }
 
 // schemeIsSecure reports whether the bearer token may ride on u: https, an http
-// loopback host, or — via the HADRON_ALLOW_HTTP escape hatch — cleartext http.
+// loopback host, or — via the AMALIT_ALLOW_HTTP escape hatch — cleartext http.
 // The scheme is allow-listed explicitly: a loopback host must NOT green-light a
 // token on ftp/ssh/vscode/other non-HTTP schemes (which url.Hostname() would
 // still report as "localhost").
@@ -457,7 +457,7 @@ func selectionHasSessionRef(selections ast.SelectionSet) bool {
 // Every practical gateway 5xx was reported as a refusal: exit 1, no
 // idempotency caveat, on the failure class #394 exists to separate.
 //
-// Asking the body directly also makes this path agree with `hadron api`'s
+// Asking the body directly also makes this path agree with `amalit api`'s
 // (`transportStatus`), which has always classified an HTML 502 correctly. That
 // divergence is what hid the bug: the same question was answered two ways, and
 // only the answer nobody tested was wrong.

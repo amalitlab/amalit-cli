@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type scopeListItem = gen.ScopesScopesScopesPageItemsScope
@@ -42,10 +42,10 @@ combines with the other filters.
 The MEMORIES column counts what the scope lists in total. When some of those
 are not readable by you, the count of hidden entries is reported below the
 table — by count only, never by name.`,
-		Example: `  hadron scope list
-  hadron scope list --owner-org acme.com
-  hadron scope list --owner-app hrn:app:acme.com:dev-team
-  hadron scope list --app-context hrn:app:acme.com:dev-team`,
+		Example: `  amalit scope list
+  amalit scope list --owner-org acme.com
+  amalit scope list --owner-app hrn:app:acme.com:dev-team
+  amalit scope list --app-context hrn:app:acme.com:dev-team`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Local flag validation runs BEFORE the client: resolving it

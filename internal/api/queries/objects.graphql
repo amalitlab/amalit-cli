@@ -6,7 +6,7 @@
 # (json.RawMessage), so these ops carry raw JSON in and out — the CLI validates
 # well-formedness and passes through; the server owns schema conformance,
 # reserved-field, and grammar validation (surfaced verbatim via api.MapError).
-# Backs the `hadron object` command group.
+# Backs the `amalit object` command group.
 
 # Create an object; returns the flat record. key/name are optional, so a nil
 # pointer must be omitted (not sent as null) — hence the per-var omitempty.

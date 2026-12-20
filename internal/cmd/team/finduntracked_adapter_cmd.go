@@ -10,9 +10,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/intake"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/intake"
 )
 
 // adapterFlagUse is the flag values the adapter selection judges.
@@ -48,7 +48,7 @@ func errFlagRetired(name string) error {
 // selectAdapter names the intake adapter a find-untracked call runs and
 // refuses an incomplete call, before any request or binding read.
 //
-// The adapter is named by --adapter, else $HADRON_INTAKE_ADAPTER. Nothing is
+// The adapter is named by --adapter, else $AMALIT_INTAKE_ADAPTER. Nothing is
 // chosen silently: a call with neither is a usage error.
 func selectAdapter(cmd *cobra.Command, adapterFlag string, u adapterFlagUse) (string, error) {
 	fl := cmd.Flags()

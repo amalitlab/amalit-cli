@@ -13,12 +13,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/instruction"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type dueWake = gen.DueWakesPageFieldsWakesDueWake
@@ -199,11 +199,11 @@ different server or App, or it changed while the command ran) sends the
 read out as the signed-in person with the claim still sent, and a note on
 stderr says why; a binding too broken to even name the App is refused
 before any request. Needs server
-2026-11-04 or later. More: "hadron agentic-usage".`,
-		Example: `  hadron team wakes due --preview --worker Iris
-  hadron team wakes due --worker Iris
-  hadron team wakes due --app acme.com:eng-team --json
-  hadron team wakes due --first 50 --after <endCursor>`,
+2026-11-04 or later. More: "amalit agentic-usage".`,
+		Example: `  amalit team wakes due --preview --worker Iris
+  amalit team wakes due --worker Iris
+  amalit team wakes due --app acme.com:eng-team --json
+  amalit team wakes due --first 50 --after <endCursor>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#2774: parse the claim and snapshot the binding before the
@@ -465,8 +465,8 @@ Refusals keep the server's code: WAKE_PROOF_REQUESTER_MISMATCH (someone else
 read it, exit 8), WAKE_PROOF_STALE (read again, exit 5), WAKE_PROOF_INVALID
 (not a proof, exit 2), and WAKE_ACK_FORBIDDEN (exit 8) for a worker's session,
 which this command never sends: you acknowledge as yourself.`,
-		Example: `  hadron team wakes due --worker Iris --json
-  hadron team wakes ack <proof>`,
+		Example: `  amalit team wakes due --worker Iris --json
+  amalit team wakes ack <proof>`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return exitcode.Newf(exitcode.Usage, "pass at least one proof from team wakes due")

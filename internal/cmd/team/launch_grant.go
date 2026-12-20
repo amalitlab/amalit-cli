@@ -8,8 +8,8 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // launchGrantEnv is where the host poller (`team host run`) puts the
@@ -17,11 +17,11 @@ import (
 // cor:agt:070:08). It is the ONLY Hadron credential the poller passes on:
 // the host key never reaches the agent, which binds on its holder's own
 // token.
-const launchGrantEnv = "HADRON_LAUNCH_GRANT"
+const launchGrantEnv = "AMALIT_LAUNCH_GRANT"
 
 // launchGrantFrom returns the launch grant for `session start`: the flag
 // when given; else the environment, but ONLY when --as is absent too. The
-// poller sets HADRON_LAUNCH_GRANT for the agent's whole process tree and
+// poller sets AMALIT_LAUNCH_GRANT for the agent's whole process tree and
 // nothing clears it once redeemed, so a later `session start --as …` in the
 // same terminal (a rotation, a shed) must not pick the spent grant up — it
 // would be refused LAUNCH_GRANT_INVALID, and --force refused with it. An

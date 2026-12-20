@@ -1,6 +1,6 @@
 package cmdutil
 
-import "github.com/amalitlab/hadron-cli/internal/output"
+import "github.com/amalitlab/amalit-cli/v2/internal/output"
 
 // Attribution is the stable --json shape of a node's or edge's author
 // (hadron-cli#1513, hadron-server#3092): the provider's {handle, urn}

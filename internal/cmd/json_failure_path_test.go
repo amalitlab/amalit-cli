@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // #334 — `--json` must mean "stdout is always valid JSON", success or failure.
@@ -123,7 +123,7 @@ func TestFlagErrorStillRendersJSON(t *testing.T) {
 	}
 	// cli#3029 (#2898 policy): the envelope says the flag is unknown and points at --help; it no longer
 	// echoes the typed flag (was: "must name the offending flag").
-	if !strings.Contains(msg, "unknown flag") || !strings.Contains(msg, "hadron node get --help") || strings.Contains(msg, "nosuchflag") {
+	if !strings.Contains(msg, "unknown flag") || !strings.Contains(msg, "amalit node get --help") || strings.Contains(msg, "nosuchflag") {
 		t.Errorf("the envelope says the flag is unknown without echoing it: %q", msg)
 	}
 }
@@ -216,7 +216,7 @@ func TestPlainTextErrorStillGoesToStderr(t *testing.T) {
 	if out.String() != "" {
 		t.Errorf("plain-text mode must leave stdout alone, got %q", out.String())
 	}
-	if !strings.Contains(errOut(), "hadron: nope") {
+	if !strings.Contains(errOut(), "amalit: nope") {
 		t.Errorf("plain text belongs on stderr, got %q", errOut())
 	}
 }

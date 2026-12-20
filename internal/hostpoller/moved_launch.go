@@ -7,7 +7,7 @@ import "fmt"
 // `session recover` alone has nothing to read.
 func movedPrompt(ref string) string {
 	return "Hadron moved worker " + ref + " to this host. Its worker session is still open: do not start a new one and do not pass --as. " +
-		"First run hadron team session start, which resumes it; then run hadron team session recover and act on what it reports; never resume an earlier conversation."
+		"First run amalit team session start, which resumes it; then run amalit team session recover and act on what it reports; never resume an earlier conversation."
 }
 
 // MovedLaunchSpec is the Orca launch of a moved worker in dir: the host's own

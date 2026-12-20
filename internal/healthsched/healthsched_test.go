@@ -15,7 +15,7 @@ import (
 var update = flag.Bool("update", false, "rewrite the golden files")
 
 // A config path with a space and a percent sign exercises every quoting rule.
-var spec = Spec{Bin: "/usr/local/bin/hadron", Config: "/home/u/my hosts/host 100%.yaml", Interval: 5 * time.Minute, Path: "/usr/bin:/home/u/bin"}
+var spec = Spec{Bin: "/usr/local/bin/amalit", Config: "/home/u/my hosts/host 100%.yaml", Interval: 5 * time.Minute, Path: "/usr/bin:/home/u/bin"}
 
 func golden(t *testing.T, name, got string) {
 	t.Helper()
@@ -49,7 +49,7 @@ func TestGoldens(t *testing.T) {
 // makes the scheduled sweep apply tab titles (cli#2017): a manual sweep is a
 // dry run, the entry is not.
 func TestArgvIsTheSweepWithConfig(t *testing.T) {
-	want := []string{"/usr/local/bin/hadron", "team", "health", "sweep", "--config", spec.Config, "--dry-run=false"}
+	want := []string{"/usr/local/bin/amalit", "team", "health", "sweep", "--config", spec.Config, "--dry-run=false"}
 	if got := spec.Argv(); strings.Join(got, "\x00") != strings.Join(want, "\x00") {
 		t.Fatalf("argv = %q", got)
 	}
@@ -989,7 +989,7 @@ func TestCleanPathIsExported(t *testing.T) {
 // cli#1472: the usage collector is a second job. Its lines, units and labels
 // are its own, and neither job's matcher claims the other's crontab line.
 func TestUsageJobHasItsOwnIdentity(t *testing.T) {
-	hs := Spec{Bin: "/usr/local/bin/hadron", Config: "/etc/h.yaml", Interval: 15 * time.Minute, Path: "/usr/bin"}
+	hs := Spec{Bin: "/usr/local/bin/amalit", Config: "/etc/h.yaml", Interval: 15 * time.Minute, Path: "/usr/bin"}
 	us := hs
 	us.Job = Usage
 	hl, err := CronLine(hs)
@@ -1009,7 +1009,7 @@ func TestUsageJobHasItsOwnIdentity(t *testing.T) {
 	if !strings.Contains(ul, `'team' 'usage' 'collect' '--config'`) || !strings.Contains(ul, "# hadron-team-usage config=") {
 		t.Errorf("usage line: %s", ul)
 	}
-	if strings.Join(us.Argv(), " ") != "/usr/local/bin/hadron team usage collect --config /etc/h.yaml" {
+	if strings.Join(us.Argv(), " ") != "/usr/local/bin/amalit team usage collect --config /etc/h.yaml" {
 		t.Errorf("argv: %v", us.Argv())
 	}
 	if !strings.Contains(Plist(us), "com.hadronmemory.team-usage") || !strings.Contains(SystemdTimer(us), "Unit=hadron-team-usage.service") {
@@ -1025,11 +1025,11 @@ func TestUsageJobHasItsOwnIdentity(t *testing.T) {
 func TestOwnedCronLineClaimsOldAndNewEntries(t *testing.T) {
 	legacy := Health
 	legacy.Args = nil // the pre-#2017 shape an older CLI installed
-	ol, err := CronLine(Spec{Job: legacy, Bin: "/usr/local/bin/hadron", Config: "/etc/h.yaml", Interval: 15 * time.Minute, Path: "/usr/bin"})
+	ol, err := CronLine(Spec{Job: legacy, Bin: "/usr/local/bin/amalit", Config: "/etc/h.yaml", Interval: 15 * time.Minute, Path: "/usr/bin"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	nl, err := CronLine(Spec{Bin: "/usr/local/bin/hadron", Config: "/etc/h.yaml", Interval: 15 * time.Minute, Path: "/usr/bin"})
+	nl, err := CronLine(Spec{Bin: "/usr/local/bin/amalit", Config: "/etc/h.yaml", Interval: 15 * time.Minute, Path: "/usr/bin"})
 	if err != nil {
 		t.Fatal(err)
 	}

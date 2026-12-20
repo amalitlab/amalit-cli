@@ -7,10 +7,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#809 (split A, Vera 2026-10-31): retire a spec WITHOUT a successor.
@@ -70,7 +70,7 @@ reads the spec for its revision, then sends one retireSpec request. In one
 transaction the server tags it "superseded", writes the banner and the abstract,
 and ends its approval. The server composes that text; the CLI sends only --reason
 and --summary. No edge is written: a spec retired in favour of another one uses
-` + "`hadron spec supersede`" + `. Nothing is allocated or re-linked, and
+` + "`amalit spec supersede`" + `. Nothing is allocated or re-linked, and
 the specs that cite this one are not rewritten (that is a corpus task).
 
 --reason and --summary are required; there is no inferred "in force" status, so say
@@ -84,15 +84,15 @@ successor but not retired also exits 5: it needs manual review, and the CLI make
 no automatic repair. After such a refusal, or a request that got no usable answer
 (its outcome is unknown, and it is not resent), the command reads the spec once and
 reports what it currently shows, which is not proof of what this request did.
-An unknown outcome exits 7 (no answer) or 1: check ` + "`hadron spec get`" + ` first and
+An unknown outcome exits 7 (no answer) or 1: check ` + "`amalit spec get`" + ` first and
 rerun only if the spec is not retired. Success prints the server's statement and
 the tags; --json adds the request's outcome and the re-read.
 
 A server without retireSpec is refused; there is no fallback to separate writes.
 --dry-run reads only and prints what would be sent: the spec, form, reason, summary
 and revision.`,
-		Example: `  hadron spec rescind msg:010:02 -m hrn:mem:micromentor.org:platform-specs --reason "ruling 0099 A" --summary "Placeholders were once confined to drafts." --yes
-  hadron spec rescind msg:010:09 -m hrn:mem:acme.com:specs --withdrawn --reason "draft dropped" --summary-file why.md --dry-run`,
+		Example: `  amalit spec rescind msg:010:02 -m hrn:mem:micromentor.org:platform-specs --reason "ruling 0099 A" --summary "Placeholders were once confined to drafts." --yes
+  amalit spec rescind msg:010:09 -m hrn:mem:acme.com:specs --withdrawn --reason "draft dropped" --summary-file why.md --dry-run`,
 		SuggestFor: []string{"retire", "withdraw", "deprecate"},
 		Args:       cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -170,13 +170,13 @@ and revision.`,
 			}
 			if werr := output.Write(f.IOStreams, f.JSON, result, render); werr != nil {
 				// The server answered success: a failed stdout must not read as a failed rescind (or a clean one).
-				return exitcode.Newf(exitcode.Error, "the spec (the citation given is not shown) was rescinded (the server answered at revision %d), but its result could not be written to the output: %v; check `hadron spec get <citation> -m <memory>`",
+				return exitcode.Newf(exitcode.Error, "the spec (the citation given is not shown) was rescinded (the server answered at revision %d), but its result could not be written to the output: %v; check `amalit spec get <citation> -m <memory>`",
 					retired.Node.Revision, werr)
 			}
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&reason, "reason", "", "why it is retired, and the ruling for an in-force Decided spec (required)")
 	cmd.Flags().StringVar(&summary, "summary", "", "one line of what the spec used to say, kept in the abstract (required); \"-\" reads stdin")
 	cmd.Flags().StringVar(&summaryFile, "summary-file", "", "read --summary from this file")

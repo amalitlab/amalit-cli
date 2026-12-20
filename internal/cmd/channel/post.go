@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdPost(f *cmdutil.Factory) *cobra.Command {
@@ -33,20 +33,20 @@ treats the session as OPTIONAL and omitting it silently records the human as
 the author with no error — the wrong authorship, indistinguishable from success.
 Refusing here is the only place that can be caught.
 
-Your worker session id is printed by "hadron team session whoami". Get the
-<address> from "hadron channel list". Everyone who can read the Channel's host
+Your worker session id is printed by "amalit team session whoami". Get the
+<address> from "amalit channel list". Everyone who can read the Channel's host
 memory sees the message. The output prints the seq the message was given
 ("posted #N as <author>"); --reply-to takes that seq to answer a message, and
 the reply is linked to it (the message carries replyToSeq in --json).
-For your own team chat, "hadron team chat post --reply-to <seq>" needs no
+For your own team chat, "amalit team chat post --reply-to <seq>" needs no
 address or session id.
 
 If the server refuses a post with TEAM_CHAT_DUPLICATE or
 TEAM_CHAT_POST_RATE_LIMITED, exit 5 keeps the server's message; --json adds
 error.serverCode beside numeric error.code. Read that message for the earlier
 seq or reset time before trying again. The CLI never retries these refusals.`,
-		Example: `  hadron channel post <address> "shipped the fix" --session 01a0a78c…
-  hadron channel post <address> - --as-me < note.md`,
+		Example: `  amalit channel post <address> "shipped the fix" --session 01a0a78c…
+  amalit channel post <address> - --as-me < note.md`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Authorship arity, checked before anything else: this is the
@@ -67,7 +67,7 @@ seq or reset time before trying again. The CLI never retries these refusals.`,
 				// through IOStreams, not os.Stdin, so the terminal check and
 				// tests see the same stream the read does.
 				if err := cmdutil.RefuseDocumentStdinFromTerminal(f.IOStreams.IsInputTerminal(),
-					`"hadron channel post <address> -"`, "hadron channel post <address> - <"); err != nil {
+					`"amalit channel post <address> -"`, "amalit channel post <address> - <"); err != nil {
 					return err
 				}
 				b, err := io.ReadAll(f.IOStreams.In)

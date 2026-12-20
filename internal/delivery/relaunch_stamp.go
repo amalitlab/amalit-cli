@@ -19,7 +19,7 @@ const RelaunchStampFile = "hadron-team-relaunch.json"
 // exports the launching shell's $$, which the exec keeps, so it is the pid
 // the launcher pinned. `team session reset-context` ends exactly that
 // process, and only when it is the command's own ancestor.
-const AgentPIDEnv = "HADRON_AGENT_PID"
+const AgentPIDEnv = "AMALIT_AGENT_PID"
 
 // RelaunchStamp is the stamp's whole shape (version 1).
 type RelaunchStamp struct {

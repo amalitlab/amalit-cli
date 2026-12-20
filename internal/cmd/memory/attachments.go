@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // attachmentsDTO is the stable --json shape of memory attachments. A withheld
@@ -78,8 +78,8 @@ list: a handle can stop working.
 the total alone) and --offset the first row. With --json: {memory, withheld,
 total, limit, offset, items}; limit is the page size after that cap, a withheld
 list has total and items null, and an App you may not see is "app": null.`,
-		Example: `  hadron memory attachments hrn:mem:acme.com:handbook
-  hadron memory attachments hrn:mem:acme.com:handbook --limit 50 --offset 50 --json`,
+		Example: `  amalit memory attachments hrn:mem:acme.com:handbook
+  amalit memory attachments hrn:mem:acme.com:handbook --limit 50 --offset 50 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 || int64(limit) > math.MaxInt32 || offset < 0 || int64(offset) > math.MaxInt32 {

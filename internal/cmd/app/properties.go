@@ -1,6 +1,6 @@
 package app
 
-// `hadron app properties get|set|clear` (hadron-cli#1524 C2, hadron-server#3125
+// `amalit app properties get|set|clear` (hadron-cli#1524 C2, hadron-server#3125
 // S1, cor:dmo:050:02, cor:dmo:050:20): the App's own JSON object. The platform
 // reads no key of it: every key is the team's (the taskIntegrations key it once
 // read retired with the server's task integrations, cli#1964). The CLI is a thin
@@ -21,11 +21,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // appPropertiesDTO is the --json shape of every `app properties` verb. Both
@@ -70,8 +70,8 @@ characters inside strings are written as \uXXXX escapes, the same value.
 ` + "`set --expected-revision`" + ` checks against.
 
 Pass an App ID, hrn:app:<root>:<slug>, or the <root>:<slug> short form.`,
-		Example: `  hadron app properties get acme.com:eng-team > props.json
-  hadron app properties get acme.com:eng-team --json`,
+		Example: `  amalit app properties get acme.com:eng-team > props.json
+  amalit app properties get acme.com:eng-team --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -102,15 +102,15 @@ func newCmdPropertiesSet(f *cmdutil.Factory) *cobra.Command {
 		Long: `Replace the App's whole properties object with the one you give, in one call.
 Properties are one JSON object the App carries for its team: the platform reads
 no key of it and keeps every key as written (it cannot
-store a key named __proto__: PROPERTIES_KEY_RESERVED; see "hadron app properties
+store a key named __proto__: PROPERTIES_KEY_RESERVED; see "amalit app properties
 --help"). A minimal object is {"team": {"note": "hello"}}. Give
 a JSON object, @file to read one from a file, or - to read it from stdin. The
 CLI checks only that it is JSON and not null; whether it is an object and how
 large it is are the server's to judge. An empty object {} clears the
-properties, like "hadron app properties clear". Prints the object as stored.
+properties, like "amalit app properties clear". Prints the object as stored.
 
 Nothing is merged: whatever you send replaces what is there, so read the
-current object first ("hadron app properties get"), change it and send it back.
+current object first ("amalit app properties get"), change it and send it back.
 --expected-revision <n> refuses the write (APP_PROPERTIES_CONFLICT, exit 5)
 when the properties have changed since revision n; the revision is the one
 "properties get --json" prints. It is independent of --instruction. Without it
@@ -122,8 +122,8 @@ Refusals and exit codes: FORBIDDEN (exit 8) when you do not manage the App, or
 you are a worker session without an admitted instruction, or you use an App key;
 PROPERTIES_NOT_AN_OBJECT, PROPERTIES_TOO_LARGE and PROPERTIES_KEY_RESERVED (exit
 2); APP_PROPERTIES_CONFLICT (exit 5).`,
-		Example: `  hadron app properties set acme.com:eng-team @props.json --expected-revision 3
-  hadron app properties get acme.com:eng-team | jq '.team.x = 1' | hadron app properties set acme.com:eng-team -`,
+		Example: `  amalit app properties set acme.com:eng-team @props.json --expected-revision 3
+  amalit app properties get acme.com:eng-team | jq '.team.x = 1' | amalit app properties set acme.com:eng-team -`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := memberInstruction(cmd, f)
@@ -134,7 +134,7 @@ PROPERTIES_NOT_AN_OBJECT, PROPERTIES_TOO_LARGE and PROPERTIES_KEY_RESERVED (exit
 			if err != nil {
 				return err
 			}
-			spelling := cmdutil.JSONValueSpelling{Name: "the properties value", FileExample: "@props.json", Clear: "`hadron app properties clear`"}
+			spelling := cmdutil.JSONValueSpelling{Name: "the properties value", FileExample: "@props.json", Clear: "`amalit app properties clear`"}
 			value := args[1]
 			if value == "-" {
 				text, err := cmdutil.ReadDocumentStdin(f.IOStreams.In, f.IOStreams.IsInputTerminal(), "-", "@file")
@@ -171,7 +171,7 @@ func newCmdPropertiesClear(f *cmdutil.Factory) *cobra.Command {
 		Long: `Remove the App's whole properties object. Prompts on a terminal;
 non-interactively --yes is required. Takes
 --expected-revision like ` + "`set`" + `, and is refused the same way.`,
-		Example: `  hadron app properties clear acme.com:eng-team --yes --expected-revision 4`,
+		Example: `  amalit app properties clear acme.com:eng-team --yes --expected-revision 4`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])

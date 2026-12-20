@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/amalitlab/hadron-cli/internal/api"
-	"github.com/amalitlab/hadron-cli/internal/api/gen"
-	"github.com/amalitlab/hadron-cli/internal/cmdutil"
-	"github.com/amalitlab/hadron-cli/internal/exitcode"
-	"github.com/amalitlab/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#61 first cut: `agent revision create` and `agent lock acquire|release`;
@@ -47,7 +47,7 @@ memory, named by its location (a "revision-loc" such as revisions:rev-7).
 Use the loc that "list" or "create" prints with publish, restore and rm. An
 Agent can save a limited number of revisions, ever: slot numbers are never
 reused, so deleting a revision does not free one. This is not node history: a
-single node's earlier versions live under "hadron node revision".
+single node's earlier versions live under "amalit node revision".
 Every verb can also be refused, before any write, with
 AGENT_HAS_NO_SYSTEM_MEMORY (exit 5): the Agent has no system memory at all — a
 broken state on the server, not something an argument fixes — so there is
@@ -74,7 +74,7 @@ func newCmdAgentRevisionCreate(f *cmdutil.Factory) *cobra.Command {
 returned. An Agent with no system memory at all is refused before any write
 (AGENT_HAS_NO_SYSTEM_MEMORY, exit 5). Needs ADMIN on the Agent; the server
 decides.`,
-		Example: `  hadron agent revision create hrn:agent:acme.com:bot --description "before launch"`,
+		Example: `  amalit agent revision create hrn:agent:acme.com:bot --description "before launch"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])
@@ -125,7 +125,7 @@ func newCmdAgentRevisionPublish(f *cmdutil.Factory) *cobra.Command {
 		Short: "Publish a revision of an Agent's system memory",
 		Long: `Publish a saved revision of the Agent's system memory: the Agent then serves
 that revision, so new chats load their system memory from it. Give the
-revision's loc as "hadron agent revision list" or "create" printed it. An
+revision's loc as "amalit agent revision list" or "create" printed it. An
 Agent with no system memory at all is refused before any write
 (AGENT_HAS_NO_SYSTEM_MEMORY, exit 5). Needs ADMIN on the Agent; the server
 decides.
@@ -134,7 +134,7 @@ decides.
 label, and an explicit empty label stores an empty one. Prints "✓ published
 revision <loc> (label <label>, published: <true|false>)"; --json is
 {"revisionLoc", "label", "published", "createdAt"}.`,
-		Example: `  hadron agent revision publish hrn:agent:acme.com:bot revisions:rev-7 --version-label launch`,
+		Example: `  amalit agent revision publish hrn:agent:acme.com:bot revisions:rev-7 --version-label launch`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])
@@ -182,15 +182,15 @@ replaces the live system memory: the server first saves its present state as a
 new revision of its own, then rebuilds the memory from the revision you name.
 That automatic save can be refused when the Agent's revision slots are full
 (REVISION_SLOTS_EXHAUSTED); the refusal is printed as the server gives it.
-"hadron agent revision list" shows how many saves are left. Deleting a revision
-with "hadron agent revision rm" does not bring a save back: slot numbers are
+"amalit agent revision list" shows how many saves are left. Deleting a revision
+with "amalit agent revision rm" does not bring a save back: slot numbers are
 never reused. An Agent with no system memory at all is refused before any
 write (AGENT_HAS_NO_SYSTEM_MEMORY, exit 5). Give the revision's loc as "list"
 or "create" printed it. Needs ADMIN on the Agent; the server decides.
 
 Prints "✓ restored revision <loc> (label <label>, published: <true|false>)";
 --json is {"revisionLoc", "label", "published", "createdAt"}.`,
-		Example: `  hadron agent revision restore hrn:agent:acme.com:bot revisions:rev-5`,
+		Example: `  amalit agent revision restore hrn:agent:acme.com:bot revisions:rev-5`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])
@@ -235,15 +235,15 @@ who is editing it. While someone holds it, anyone else who asks for it is told
 When you need it: only when you want to tell others you are editing this
 Agent's system memory. The lock is advisory: a coordination signal, not a
 guard. An edit from someone who does not hold it is not refused, by this CLI
-or by the server, and no other hadron command takes, checks or waits for the
+or by the server, and no other amalit command takes, checks or waits for the
 lock.
 
 A lock does not last forever: "lock acquire" prints the time it runs out
 ("until <time>"), asking again while you hold it renews it, and "lock release"
 gives it up early. A lock nobody releases ends at that time.
 
-The usual order is: "hadron agent lock acquire <agent>", make your edits,
-"hadron agent lock release <agent>". The server owns who may take the lock and
+The usual order is: "amalit agent lock acquire <agent>", make your edits,
+"amalit agent lock release <agent>". The server owns who may take the lock and
 how long it lasts; the CLI never retries, forces, renews or releases on your
 behalf.`,
 	}
@@ -272,7 +272,7 @@ Prints "✓ lock acquired until <time>" on success ("✓ lock acquired" when the
 server gives no expiry), or "✗ lock not acquired (held by <who>) until <time>"
 when someone else has it; --json is {"locked": bool, "lockedBy": <who or null>,
 "expiresAt": <time or null>}.`,
-		Example: `  hadron agent lock acquire hrn:agent:acme.com:bot`,
+		Example: `  amalit agent lock acquire hrn:agent:acme.com:bot`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])
@@ -337,7 +337,7 @@ advisory: an edit from someone who does not hold it is not refused, so
 releasing only clears the "someone is editing" signal. A "false" answer is
 printed as not released and exits 5 (conflict); the CLI makes no claim about
 who held the lock.`,
-		Example: `  hadron agent lock release hrn:agent:acme.com:bot`,
+		Example: `  amalit agent lock release hrn:agent:acme.com:bot`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := nonBlankAgentRef(args[0])

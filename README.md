@@ -1,6 +1,6 @@
-# hadron-cli
+# amalit-cli
 
-`hadron` is the command-line interface to the [Hadron](https://hadronmemory.com)
+`amalit` is the command-line interface to the [Hadron](https://hadronmemory.com)
 AI-memory platform, for humans working in a terminal and AI agents
 shelling out to it.
 
@@ -33,43 +33,40 @@ produce; nothing requires it. See
 ### Homebrew (macOS)
 
 ```sh
-brew tap amalitlab/hadron-cli
-brew trust --cask amalitlab/hadron-cli/hadron
-brew install --cask hadron
+brew tap amalitlab/amalit-cli
+brew trust --cask amalitlab/amalit-cli/amalit
+brew install --cask amalitlab/amalit-cli/amalit
 ```
 
-The GitHub org was renamed from `hadron-memory` to `amalitlab` on 2026-12-19,
-and the tap moved with it. If `brew tap` lists `hadron-memory/hadron-cli`, move
-to the new tap once:
+On Homebrew older than 5.1.15, which has no `brew trust`, leave out the
+`brew trust` line. Homebrew 7.0 and later refuses to load a cask from a
+non-official tap until you trust it, so there a `brew upgrade` that stops with
+`Refusing to load cask amalitlab/amalit-cli/amalit from untrusted tap` needs
+the `brew trust` line once.
+
+### Moving from `hadron`
+
+This CLI was called `hadron` until v2.0.0, which renamed it to `amalit`: the
+binary, the cask and tap, the release archives and the `HADRON_*` environment
+variables (now `AMALIT_*`). The first `amalit` command you run copies your
+`hadron` configuration, sign-in and state, so you stay signed in; see
+[docs/how-to/move-from-hadron-to-amalit.md](docs/how-to/move-from-hadron-to-amalit.md).
+
+If you installed `hadron` with Homebrew, remove it and its tap, then install
+`amalit` as above. Untap the tap that `brew tap` lists for `hadron`: the name
+differs with when and from where you tapped it, so read it from that list.
 
 ```sh
+brew tap                       # lists the taps you have
 brew uninstall --cask hadron
-brew untap hadron-memory/hadron-cli
-brew tap amalitlab/hadron-cli
-brew trust --cask amalitlab/hadron-cli/hadron    # leave out on Homebrew older than 5.1.15
-brew install --cask amalitlab/hadron-cli/hadron
+brew untap <the old tap from the list>
 ```
-
-Run them one at a time, in this order. If one fails, nothing but the `hadron`
-binary is lost: fix the cause and go on from that command. The old tap is
-removed before `brew tap` because `brew tap` first updates every tap you have,
-and `brew uninstall` reads the cask from the tap it was installed from: with
-the old tap gone first, neither reads from the old location again.
-
-Your configuration and sign-in are kept: they live in your home directory, not
-in the cask.
-
-Homebrew 7.0 and later refuses to load a cask from a non-official tap until you
-trust it with `brew trust`. If you tapped before that, your next `brew upgrade`
-stops with `Refusing to load cask amalitlab/hadron-cli/hadron from untrusted
-tap`. Run the `brew trust` line above once, then upgrade again. Homebrew older than 5.1.15
-has no `brew trust` command, so skip that line there.
 
 ### Release archives (macOS, Linux, Windows)
 
 Download the archive for your platform from the
-[latest release](https://github.com/amalitlab/hadron-cli/releases/latest),
-verify it, and put `hadron` on your PATH.
+[latest release](https://github.com/amalitlab/amalit-cli/releases/latest),
+verify it, and put `amalit` on your PATH.
 
 `checksums.txt` is signed with [cosign](https://docs.sigstore.dev/) keyless, so
 you can confirm it came from this repo's release pipeline before trusting the
@@ -81,7 +78,7 @@ checksums in it. Download `checksums.txt` and `checksums.txt.sigstore.json`
 cosign verify-blob \
   --bundle checksums.txt.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/(amalitlab/hadron-cli/\.github/workflows/release\.yml@refs/tags/v|hadron-memory/hadron-cli/\.github/workflows/release\.yml@refs/tags/v(0\.|1\.[0-5]\.))' \
+  --certificate-identity-regexp '^https://github\.com/amalitlab/amalit-cli/\.github/workflows/release\.yml@refs/tags/v' \
   checksums.txt
 
 # 2. Only once that prints "Verified OK", check your archive against it.
@@ -93,9 +90,8 @@ The `--certificate-identity-regexp` pins the signer to the release workflow on a
 GitHub identity. Verifying the signature first is what makes the checksum
 meaningful: the manifest is co-hosted with the archives, so checking an archive
 against an unsigned `checksums.txt` only proves they agree with each other.
-The regexp names both org names: releases cut before the 2026-12-19 rename
-(v1.5.0 and earlier) are signed as `hadron-memory/hadron-cli`, later ones as
-`amalitlab/hadron-cli`. The old name is accepted only for those versions.
+The regexp names this repo only: `amalit` releases (v2.0.0 and later) are all
+signed from `amalitlab/amalit-cli`.
 
 On Windows, run the above from WSL or Git Bash, or use the native
 [`cosign.exe`](https://docs.sigstore.dev/system_config/installation/) with
@@ -106,27 +102,22 @@ Suggested commands: suggested commands are POSIX shell syntax; on Windows run th
 ### Go
 
 ```sh
-go install github.com/amalitlab/hadron-cli/cmd/hadron@latest
+go install github.com/amalitlab/amalit-cli/v2/cmd/amalit@latest
 ```
 
-The module path moved with the org rename. Releases before the rename declare
-`github.com/hadron-memory/hadron-cli`, so the `amalitlab` path resolves only
-from the first release cut after it; until then, `go install` fails with
-"module declares its path as …".
-
-(`go install` builds without the version stamp — `hadron version` reports `dev`.)
+(`go install` builds without the version stamp — `amalit version` reports `dev`.)
 
 ### From source
 
 ```sh
-make build        # produces bin/hadron, version-stamped
+make build        # produces bin/amalit, version-stamped
 ```
 
 Requires Go (see `go.mod` for the version).
 
 ### Upgrading
 
-`hadron upgrade` prints the steps for how your copy was installed (Homebrew,
+`amalit upgrade` prints the steps for how your copy was installed (Homebrew,
 `go install` or a release archive) and the latest release. It only prints:
 nothing is downloaded or replaced. For a release archive it prints commands
 that check the checksum before replacing the binary; verify the signature with
@@ -135,22 +126,22 @@ the cosign step above.
 ## Quick start
 
 ```sh
-hadron auth login                         # browser OAuth (the server's first configured provider)
-hadron auth login --provider github       # browser OAuth via GitHub
-hadron auth login --provider google       # browser OAuth via Google
-hadron auth whoami
-hadron memory list --json
-hadron api 'query { me { id email } }'
+amalit auth login                         # browser OAuth (the server's first configured provider)
+amalit auth login --provider github       # browser OAuth via GitHub
+amalit auth login --provider google       # browser OAuth via Google
+amalit auth whoami
+amalit memory list --json
+amalit api 'query { me { id email } }'
 ```
 
-For CI/scripting, mint a token with `hadron auth token create`, then set
-`HADRON_TOKEN` or pipe it to `hadron auth login --with-token`. None of the
+For CI/scripting, mint a token with `amalit auth token create`, then set
+`AMALIT_TOKEN` or pipe it to `amalit auth login --with-token`. None of the
 ways to authenticate require the web portal — a self-hosted `hadron-server`
 is enough; see [Authentication](docs/how-to/authentication.md).
 
 ## For AI agents
 
-Run `hadron agentic-usage` — it prints the full output contract,
+Run `amalit agentic-usage` — it prints the full output contract,
 stable exit codes, and recipes in one document. Every command
 supports `--json` with stable field names.
 
@@ -159,18 +150,18 @@ supports `--json` with stable field names.
 This repo is also a Claude Code plugin marketplace. In Claude Code:
 
 ```
-/plugin marketplace add amalitlab/hadron-cli
-/plugin install hadron-cli@hadron-cli
+/plugin marketplace add amalitlab/amalit-cli
+/plugin install amalit-cli@amalit-cli
 ```
 
-The `hadron-cli` plugin ships a `use-hadron-cli` skill that teaches
+The `amalit-cli` plugin ships a `use-amalit-cli` skill that teaches
 the agent the CLI contract (auth checks, `--json`, `--yes` on
 destructive commands, fully-qualified node URNs) and defers to
-`hadron agentic-usage` as the runtime source of truth.
+`amalit agentic-usage` as the runtime source of truth.
 
 ## Driving headless runs
 
-`hadron` is the open-source counterpart to the closed-source portal: the
+`amalit` is the open-source counterpart to the closed-source portal: the
 spec-040 headless-run surface (`cor:agt:010`) is fully drivable from the CLI, so
 a self-hosted deployment needs no portal to schedule and operate agent runs. A
 *run* executes an entry (prompt) node under an App's identity, off any
@@ -181,41 +172,41 @@ End to end — pick the model, name the work, schedule it, watch the runs:
 
 ```sh
 # 1. AI config the runs will use (App→Agent→Org→Host walk; innermost wins).
-printf '%s' "$ANTHROPIC_KEY" | hadron ai-config create --app acme.com:ops \
+printf '%s' "$ANTHROPIC_KEY" | amalit ai-config create --app acme.com:ops \
   --name default --provider anthropic --model claude-opus-4-8 --api-key -
 
 # 2. The entry node — an ordinary prompt/task node in one of the App's memories.
-hadron node add -m hrn:mem:acme.com:ops --loc tasks:nightly-digest --type task \
+amalit node add -m hrn:mem:acme.com:ops --loc tasks:nightly-digest --type task \
   --name 'Nightly digest' --content 'Summarize today's incidents and email the team.'
 
 # 3. Schedule it. --as-self runs on behalf of you, so it can reach your
 #    personal memories (an App-key caller cannot use --as-self).
-hadron schedule create --app acme.com:ops --name nightly-digest \
+amalit schedule create --app acme.com:ops --name nightly-digest \
   --cron '0 6 * * *' --tz America/New_York \
   --entry hrn:node:acme.com:ops:tasks:nightly-digest --as-self
 
 # 4. Mint the outbound-comms budget the runs consume (org ADMIN).
-hadron ticket mint --org acme.com --action comm.outbound --count 100 \
+amalit ticket mint --org acme.com --action comm.outbound --count 100 \
   --note 'nightly digest sends'
 
 # 5. Trigger one now to test, waiting for the terminal status; then audit.
-hadron run trigger --app acme.com:ops \
+amalit run trigger --app acme.com:ops \
   --entry hrn:node:acme.com:ops:tasks:nightly-digest --as-self --wait --json
-hadron run list --app acme.com:ops --status FAILED --json
-hadron run get <run-id> --json          # budgets, policy, failure payload
+amalit run list --app acme.com:ops --status FAILED --json
+amalit run get <run-id> --json          # budgets, policy, failure payload
 ```
 
-Webhooks are the push variant: `hadron webhook create --app <ref> --name <n> --entry <node-urn>`
+Webhooks are the push variant: `amalit webhook create --app <ref> --name <n> --entry <node-urn>`
 prints a URL path and platform token **once** (POST to fire the run) — capture
-them then, as the secret is never queryable again. `hadron webhook rotate <id>`
-reissues it (person-only). Full flag reference: `hadron agentic-usage`.
+them then, as the secret is never queryable again. `amalit webhook rotate <id>`
+reissues it (person-only). Full flag reference: `amalit agentic-usage`.
 
 ### CLI coverage and deliberate exclusions
 
-Everything the platform can do is meant to be drivable from `hadron`. The
+Everything the platform can do is meant to be drivable from `amalit`. The
 headless-run surface above closes the spec-040 gap. Some server GraphQL
 operations have no dedicated command **by design**. Active operations are
-reachable through the `hadron api` raw-GraphQL escape hatch when needed:
+reachable through the `amalit api` raw-GraphQL escape hatch when needed:
 
 - **Interactive / portal-only flows** — the chatbot chat lifecycle
   (`startChat`, `sendChatMessage`, …), the system-memory editor
@@ -226,11 +217,11 @@ reachable through the `hadron api` raw-GraphQL escape hatch when needed:
   `pushMemoryToGit`/`syncMemory`, `setMemorySourceToken`, `encryptMemory`. These
   are server↔git machinery; the CLI's `memory export`/`node import` cover the
   end-user round-trip.
-  (Coding-session lifecycle moved out of this bucket: `hadron team session`
+  (Coding-session lifecycle moved out of this bucket: `amalit team session`
   drives `startSession`/`endSession` for persona sessions, #369.)
 - **Retired field** — `replaceSubtree` remains deprecated in the server SDL so
   existing clients receive `REPLACE_SUBTREE_RETIRED` after the memory access
-  check. It writes nothing, including through `hadron api`; use the canonical
+  check. It writes nothing, including through `amalit api`; use the canonical
   node write mutations instead. Full SDL removal is separate server work.
 - **Not-yet-built, tracked as follow-ups** — the remaining Agent surface
   (subscriptions, imports); one-time
@@ -273,7 +264,7 @@ Build and test locally first, then cut the release by pushing a semver tag:
 ```sh
 git checkout main && git pull        # release from a green main
 make build && make test              # verify the build works
-./bin/hadron --help                  # sanity check
+./bin/amalit --help                  # sanity check
 git tag -a v0.3.0 -m "v0.3.0"        # bump per semver
 git push origin v0.3.0
 ```
@@ -292,8 +283,8 @@ which runs [goreleaser](https://goreleaser.com) ([`.goreleaser.yaml`](.gorelease
   otherwise skipped and the release ships unsigned;
 - publish a GitHub Release with those assets and an auto-generated changelog;
 - push the Homebrew cask bump to
-  [homebrew-hadron-cli](https://github.com/amalitlab/homebrew-hadron-cli),
-  so `brew upgrade --cask hadron` picks it up.
+  [homebrew-amalit-cli](https://github.com/amalitlab/homebrew-amalit-cli),
+  so `brew upgrade --cask amalit` picks it up.
 
 The cask push uses the `HOMEBREW_TAP_TOKEN` repo secret (a token with write
 access to the tap). If a release fails at the cask step, that token has expired
@@ -307,7 +298,7 @@ via [quill](https://github.com/anchore/quill), which runs on the Linux runner �
 no macOS runner needed. It's **gated on the signing secrets being present**, so
 releases keep working unsigned until they're configured. Until then the Homebrew
 cask strips the Gatekeeper quarantine flag on install; once notarized releases
-are verified, that strip is removed ([#158](https://github.com/amalitlab/hadron-cli/issues/158)).
+are verified, that strip is removed ([#158](https://github.com/amalitlab/amalit-cli/issues/158)).
 
 To enable it, you set up **five repository secrets** — two from a signing
 certificate, three from a notary API key. One-time setup (an Apple Developer
@@ -384,7 +375,7 @@ starts failing when it lapses, so renew and re-export the `.p12` then. Windows
 codesigning (a separate EV-cert lift) is out of scope.
 
 Verify from the Actions run, the new
-[release](https://github.com/amalitlab/hadron-cli/releases/latest), and the
+[release](https://github.com/amalitlab/amalit-cli/releases/latest), and the
 `goreleaserbot` cask commit in the tap.
 
 ## Architecture notes
@@ -395,14 +386,14 @@ Verify from the Actions run, the new
   via dynamic client registration. The resulting token is a
   long-lived `hdr_user_*` personal access token (no refresh tokens in
   v1). Stored in the OS keychain, falling back to
-  `~/.config/hadron/auth.json` (0600). A device-flow strategy can
+  `~/.config/amalit/auth.json` (0600). A device-flow strategy can
   slot in behind `internal/auth.Strategy` once the server supports
   RFC 8628.
 - **Output:** commands marshal explicit DTOs, never generated
   GraphQL structs, so `--json` shapes stay stable across schema
   regenerations.
 - **Exit codes** are documented contract — see
-  `hadron agentic-usage`.
+  `amalit agentic-usage`.
 
 ## Hadron slash commands (separate plugin)
 

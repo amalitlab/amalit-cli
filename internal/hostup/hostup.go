@@ -1,4 +1,4 @@
-// Package hostup is the reconcile engine behind `hadron team host up`
+// Package hostup is the reconcile engine behind `amalit team host up`
 // (hadron-cli#1389, epic hadron-server#4229): compare what a host SHOULD run
 // with what it DOES run, plan the missing steps, and, on apply, carry them
 // out through an Actuator.
