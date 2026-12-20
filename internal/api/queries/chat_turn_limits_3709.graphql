@@ -1,0 +1,37 @@
+# cli#3709 (hadron-server#6103, cor:cht:020:01): the lower chat turn and judge limits an
+# Agent and an App may store. The value is one JSON object that REPLACES all stored
+# limits (null clears it), so every write reads the stored object first and sends the
+# merged result. These documents are the only ones that name chatTurnLimits, so every
+# other agent and App document stays valid on a server older than #6103.
+
+query GetAgentChatTurnLimits($ref: ID!) {
+  agent(ref: $ref) { id chatTurnLimits }
+  chatTurnLimitMaximums
+}
+
+# chatTurnLimits is null on an App both when none is set and when the member projection
+# withholds it, so the two cannot be told apart here. A member's write is refused by the
+# server before it changes anything, so the command reads null as unset (pinned in
+# TestAppUpdateNullStoredLimits3709).
+query GetAppChatTurnLimits($ref: ID!) {
+  app(ref: $ref) { id chatTurnLimits }
+  chatTurnLimitMaximums
+}
+
+mutation SetAgentChatTurnLimits(
+  $ref: ID!
+  # THREE states: omitted preserves, an object replaces, null clears. A json.RawMessage
+  # of `null` is sent as null; nil is omitted. Never default it.
+  # @genqlient(omitempty: true)
+  $chatTurnLimits: JSON
+) {
+  updateAgent(ref: $ref, chatTurnLimits: $chatTurnLimits) { ...AgentFields chatTurnLimits }
+}
+
+mutation SetAppChatTurnLimits(
+  $ref: ID!
+  # @genqlient(omitempty: true)
+  $chatTurnLimits: JSON
+) {
+  updateApp(ref: $ref, chatTurnLimits: $chatTurnLimits) { id urn name sessionTimeoutSeconds chatTurnLimits }
+}
