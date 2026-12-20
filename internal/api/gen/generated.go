@@ -198141,8 +198141,10 @@ query GetAppChatTurnLimits ($ref: ID!) {
 }
 `
 
-// chatTurnLimits is null on an App when the member projection withholds it: that is
-// not "unset", and a write never goes out on it (the command refuses).
+// chatTurnLimits is null on an App both when none is set and when the member projection
+// withholds it, so the two cannot be told apart here. A member's write is refused by the
+// server before it changes anything, so the command reads null as unset (pinned in
+// TestAppUpdateNullStoredLimits3709).
 func GetAppChatTurnLimits(
 	ctx_ context.Context,
 	client_ graphql.Client,

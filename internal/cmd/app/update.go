@@ -203,6 +203,15 @@ before trying again.`,
 			// rest of this command unsent.
 			var limitsOut chatlimits.Limits
 			var limitsApp *gen.SetAppChatTurnLimitsUpdateApp
+			limitsWritten := false
+			// One update can be two requests. When the later one fails, say the limits were
+			// already written, so a failed command is not read as "nothing changed".
+			fail := func(e error) error {
+				if limitsWritten {
+					fmt.Fprintln(f.IOStreams.ErrOut, "note: the chat turn limits were already written before this failure; the remaining changes may not have been applied")
+				}
+				return e
+			}
 			if limitsPlan != nil {
 				cur, err := gen.GetAppChatTurnLimits(cmd.Context(), client, appRef)
 				if err != nil {
@@ -229,9 +238,10 @@ before trying again.`,
 					return exitcode.Newf(exitcode.Error, "server returned no App")
 				}
 				if resp.UpdateApp.ChatTurnLimits != nil {
-					limitsOut, _ = chatlimits.Parse(*resp.UpdateApp.ChatTurnLimits)
+					limitsOut = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *resp.UpdateApp.ChatTurnLimits)
 				}
 				limitsApp = resp.UpdateApp
+				limitsWritten = true
 			}
 			var dto updateAppDTO
 			dto.ChatTurnLimits = limitsOut
@@ -288,14 +298,14 @@ before trying again.`,
 			if errors.Is(err, errNoUpdatedApp) {
 				// The request was sent and answered without an error but with no
 				// App: whether it applied is unknown, so nothing is claimed.
-				return exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", err))
+				return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", err)))
 			}
 			if err != nil {
 				mapped := api.MapError(err)
 				if exitcode.FromError(mapped) == exitcode.Unavailable {
-					return exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped))
+					return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped)))
 				}
-				return mapped
+				return fail(mapped)
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "✓ Updated App %s (%s)\n", appRef, strings.Join(changed, ", ")); err != nil {

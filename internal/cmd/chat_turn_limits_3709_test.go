@@ -202,3 +202,107 @@ func TestAWriteWithoutALimitFlagSendsNoLimit3709(t *testing.T) {
 		}
 	}
 }
+
+// BLIND F1: an App whose stored limits read null is treated as unset (the server answers null
+// for none set AND for a member's projection, which cannot write at all). Pins that reading.
+// Kills: a null read that fails, or one that invents keys.
+func TestANullStoredLimitsReadIsTreatedAsUnset3709(t *testing.T) {
+	for _, tg := range targets3709() {
+		t.Run(tg.name, func(t *testing.T) {
+			calls, _, err := runTeamTask(t, responses3709(tg, `null`, `{"requestMs":42}`), append(append([]string{}, tg.argv...), "--chat-limit", "requestMs=42")...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := wireLimits3709(t, findCall(t, calls, tg.set)); got != `{"requestMs":42}` {
+				t.Fatalf("sent %s", got)
+			}
+		})
+	}
+}
+
+// BLIND F3: a limit flag next to another setting writes both, once each, and the receipt
+// carries both. Kills: otherChanges arithmetic that skips the other write, a later write that
+// overwrites the limits in the receipt.
+func TestALimitFlagBesideAnotherSettingWritesBoth3709(t *testing.T) {
+	cases := []struct {
+		tg     target3709
+		extra  []string
+		other  string
+		reply  string
+		nameIn string
+	}{
+		{targets3709()[0], []string{"--name", "Renamed"}, "UpdateAgent", "", ""},
+		{targets3709()[1], []string{"--name", "Renamed"}, "UpdateApp", `{"data":{"updateApp":{"id":"app1","urn":"hrn:app:acme.com:support","name":"Renamed","sessionTimeoutSeconds":3600}}}`, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.tg.name, func(t *testing.T) {
+			resp := responses3709(c.tg, `{"requestMs":900}`, `{"requestMs":42}`)
+			if c.reply != "" {
+				resp[c.other] = c.reply
+			}
+			if c.tg.name == "agent" {
+				resp[c.other] = `{"data":{"updateAgent":` + agentWithLimits3709(`null`) + `}}`
+			}
+			argv := append(append([]string{}, c.tg.argv...), "--chat-limit", "requestMs=42")
+			argv = append(argv, c.extra...)
+			argv = append(argv, "--json")
+			calls, out, err := runTeamTask(t, resp, argv...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := wireLimits3709(t, findCall(t, calls, c.tg.set)); got != `{"requestMs":42}` {
+				t.Fatalf("limits sent %s", got)
+			}
+			if findCall(t, calls, c.other).Op != c.other {
+				t.Fatalf("the other setting was not written")
+			}
+			var dto struct {
+				ChatTurnLimits map[string]int64 `json:"chatTurnLimits"`
+			}
+			if err := json.Unmarshal([]byte(out), &dto); err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+			if dto.ChatTurnLimits["requestMs"] != 42 {
+				t.Fatalf("the receipt lost the written limits after the second write:\n%s", out)
+			}
+		})
+	}
+}
+
+// BLIND F2: when the App's other write fails after the limits were written, say so.
+// Kills: a plain error that reads as "nothing changed".
+func TestAnAppUpdateThatFailsAfterTheLimitsSaysTheyWereWritten3709(t *testing.T) {
+	tg := targets3709()[1]
+	resp := responses3709(tg, `{"requestMs":900}`, `{"requestMs":42}`)
+	resp["UpdateApp"] = `{"errors":[{"message":"name taken","extensions":{"code":"BAD_USER_INPUT"}}]}`
+	argv := append(append([]string{}, tg.argv...), "--chat-limit", "requestMs=42", "--name", "Renamed")
+	_, _, stderr, err := runTeamTaskAll1524(t, resp, argv...)
+	if err == nil {
+		t.Fatal("want the failure")
+	}
+	if !strings.Contains(stderr, "chat turn limits were already written") {
+		t.Fatalf("no partial-write note on stderr:\n%s", stderr)
+	}
+}
+
+// BLIND F4 and F6: `app get` shows the stored limits and the maxima, and a reply the CLI cannot
+// read is said, not shown as "none set".
+func TestAppGetShowsTheLimitsAndSaysAnUnreadableReply3709(t *testing.T) {
+	base := func(stored string) map[string]string {
+		return map[string]string{
+			"GetApp":                `{"data":{"app":{"id":"app1","urn":"hrn:app:acme.com:support","name":"Support","appType":"TEAM","description":null}}}`,
+			"GetAppSelfJoin":        `{"data":{"app":{"selfJoin":{"state":"CLOSED","role":null}}}}`,
+			"GetAppMetadata":        cb1913Meta,
+			"GetAppChatbotAiConfig": cb1913Pinned(""),
+			"GetAppChatTurnLimits":  `{"data":{"app":{"id":"app1","chatTurnLimits":` + stored + `},"chatTurnLimitMaximums":` + maxima3709 + `}}`,
+		}
+	}
+	_, out, _, err := runTeamTaskAll1524(t, base(`{"inputChars":5}`), "app", "get", "hrn:app:acme.com:support")
+	if err != nil || !strings.Contains(out, "inputChars: 5 (platform maximum 8000)") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	_, _, stderr, _ := runTeamTaskAll1524(t, base(`{"requestMs":5.5}`), "app", "get", "hrn:app:acme.com:support")
+	if !strings.Contains(stderr, "could not be read") {
+		t.Fatalf("an unreadable stored object must be said on stderr, got:\n%s", stderr)
+	}
+}

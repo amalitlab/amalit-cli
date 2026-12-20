@@ -593,9 +593,9 @@ left out. Any other read failure is an error.`,
 			}
 			if limitsErr == nil && limitsResp != nil && limitsResp.Agent != nil {
 				if limitsResp.Agent.ChatTurnLimits != nil {
-					dto.ChatTurnLimits, _ = chatlimits.Parse(*limitsResp.Agent.ChatTurnLimits)
+					dto.ChatTurnLimits = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *limitsResp.Agent.ChatTurnLimits)
 				}
-				dto.ChatTurnLimitMaximums, _ = chatlimits.Parse(limitsResp.ChatTurnLimitMaximums)
+				dto.ChatTurnLimitMaximums = chatlimits.ParseOrNote(f.IOStreams.ErrOut, limitsResp.ChatTurnLimitMaximums)
 			}
 
 			// Read through the normal memory gate using the same client/credential.
@@ -1296,7 +1296,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 				}
 				updated = &resp.UpdateAgent.AgentFields
 				if resp.UpdateAgent.ChatTurnLimits != nil {
-					chatLimitsOut, _ = chatlimits.Parse(*resp.UpdateAgent.ChatTurnLimits)
+					chatLimitsOut = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *resp.UpdateAgent.ChatTurnLimits)
 				}
 				wrote = true
 			}

@@ -188,3 +188,13 @@ func Write(w io.Writer, stored Limits, maxima Limits) error {
 	}
 	return nil
 }
+
+// ParseOrNote reads a stored object the server answered with. A reply this CLI cannot read is
+// said on errOut, so "none set" is never printed over a value that exists (cli#3709).
+func ParseOrNote(errOut io.Writer, stored json.RawMessage) Limits {
+	l, err := Parse(stored)
+	if err != nil {
+		fmt.Fprintf(errOut, "note: the chat turn limits in the server's reply could not be read (%v); they are not shown\n", err)
+	}
+	return l
+}

@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	"io"
 
 	"github.com/Khan/genqlient/graphql"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -107,9 +107,9 @@ guarantee a join: capacity is not disclosed.`,
 			var storedLimits, maxLimits chatlimits.Limits
 			if limitsErr == nil && limitsResp != nil && limitsResp.App != nil {
 				if limitsResp.App.ChatTurnLimits != nil {
-					storedLimits, _ = chatlimits.Parse(*limitsResp.App.ChatTurnLimits)
+					storedLimits = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *limitsResp.App.ChatTurnLimits)
 				}
-				maxLimits, _ = chatlimits.Parse(limitsResp.ChatTurnLimitMaximums)
+				maxLimits = chatlimits.ParseOrNote(f.IOStreams.ErrOut, limitsResp.ChatTurnLimitMaximums)
 			}
 			dto := appGetDTO{ChatTurnLimits: storedLimits, ChatTurnLimitMaximums: maxLimits, SelfJoin: selfJoin, ID: a.Id, URN: a.Urn, Name: a.Name, AppType: string(a.AppType), Description: a.Description,
 				ChatbotAiConfigID: pin.ID, ChatbotAiConfigName: pin.Name, ChatbotAiConfigListed: pin.Listed}
