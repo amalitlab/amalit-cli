@@ -204,6 +204,7 @@ before trying again.`,
 			var limitsOut chatlimits.Limits
 			var limitsApp *gen.SetAppChatTurnLimitsUpdateApp
 			limitsWritten := false
+			limitsHidden := false // the reply held limits this CLI cannot show: no "none set" over them (#4172)
 			// One update can be two requests. When the later one fails, say the limits were
 			// already written, so a failed command is not read as "nothing changed".
 			fail := func(e error) error {
@@ -239,6 +240,7 @@ before trying again.`,
 				}
 				if resp.UpdateApp.ChatTurnLimits != nil {
 					limitsOut = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *resp.UpdateApp.ChatTurnLimits)
+					limitsHidden = chatlimits.Hidden(*resp.UpdateApp.ChatTurnLimits)
 				}
 				limitsApp = resp.UpdateApp
 				limitsWritten = true
@@ -311,7 +313,7 @@ before trying again.`,
 				if _, err := fmt.Fprintf(w, "✓ Updated App %s (%s)\n", appRef, strings.Join(changed, ", ")); err != nil {
 					return err
 				}
-				if limitsPlan == nil {
+				if limitsPlan == nil || limitsHidden {
 					return nil
 				}
 				return chatlimits.Write(w, dto.ChatTurnLimits, nil)
