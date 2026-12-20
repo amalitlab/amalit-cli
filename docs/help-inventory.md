@@ -710,7 +710,7 @@ section between the markers.
 | `team wakes due` |  |  | y | #1054 | 97c6b0ce7ac0 |  | unread |  |
 | `team worker` | workers, staff |  | n | #1054 | 68a870872248 |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | c61351175ff3 |  | unread |  |
-| `team worker cast` |  |  | y | #1054 | 208b08e93304 |  | unread |  |
+| `team worker cast` |  |  | y | #1054 | c0abec18fb5c |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 834af5c654bf |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | fc0a8d8d1ad2 |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | 0bbb81572a13 |  | unread |  |
