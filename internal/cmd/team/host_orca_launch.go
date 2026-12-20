@@ -36,7 +36,7 @@ func configLaunchRefusal(cfg *hostpoller.Config, platform error) error {
 		names = append(names, fmt.Sprintf("%q", n))
 	}
 	sort.Strings(names)
-	return exitcode.Newf(exitcode.Usage, "%v. This host file asks for it for worker %s (launch_via). On a machine that is not Linux run without --config instead: the host delivers chat messages and task wakes and launches no agent (see `amalit team host run --help`)", platform, strings.Join(names, ", "))
+	return exitcode.Newf(exitcode.Usage, "%v. This host file starts worker %s through Orca (launch_via: orca, the default when unset). On a Mac run without --config instead, once the machine is a host (`amalit team host join`): it delivers chat messages and task wakes and launches no agent (see `amalit team host run --help`)", platform, strings.Join(names, ", "))
 }
 
 // wireOrcaLaunch lets worker.start launch the config's workers through Orca (hadron-cli#2058 C3).

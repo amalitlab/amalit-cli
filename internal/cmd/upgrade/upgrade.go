@@ -45,9 +45,11 @@ const (
 	// older tap to move from.
 	brewTapCask = "amalitlab/amalit-cli/amalit"
 
-	lookupTimeout = 5 * time.Second
 	maxLookupBody = 1 << 20
 )
+
+// lookupTimeout bounds the latest-release lookup; a variable only so a test can shorten it.
+var lookupTimeout = 5 * time.Second
 
 // ReleaseAPIURL is GitHub's latest-release endpoint for this repository. A
 // variable only so tests can point the lookup at a fake server.

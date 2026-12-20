@@ -3,7 +3,10 @@ package upgrade
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 // cli#4142: `team host run` reports at start whether this build is out of date. Check is the one comparison,
@@ -66,5 +69,32 @@ func TestCheckAgreesWithThePlanOfUpgrade4142(t *testing.T) {
 		if upToDate == nil || (*upToDate && got != CheckCurrent) || (!*upToDate && got != CheckOutdated) {
 			t.Errorf("%s vs %s: upgrade says upToDate=%v, Check says %q", tc.version, tc.latest, upToDate, got)
 		}
+	}
+}
+
+// The start-up check runs before any host polls, so a stalled GitHub must not hold it: the lookup is bounded by
+// its own timeout and the check answers unknown.
+func TestLatestReleaseLookupIsBoundedAndCheckAnswersUnknown4142(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer srv.Close()
+	defer close(release)
+	oldURL, oldTimeout := ReleaseAPIURL, lookupTimeout
+	ReleaseAPIURL, lookupTimeout = srv.URL, 100*time.Millisecond
+	defer func() { ReleaseAPIURL, lookupTimeout = oldURL, oldTimeout }()
+	env := fakeEnv("2.0.0", "/x/amalit", "9.9.9")
+	env.LatestRelease = func(ctx context.Context) (string, error) { return lookupLatestRelease(ctx, srv.Client()) }
+	start := time.Now()
+	got := Check(context.Background(), env)
+	if elapsed := time.Since(start); elapsed > 3*time.Second {
+		t.Errorf("a stalled GitHub held the check for %v", elapsed)
+	}
+	if got.Outcome != CheckUnknown || got.Err == "" {
+		t.Errorf("a lookup that times out is unknown with a phrase: %+v", got)
 	}
 }

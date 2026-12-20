@@ -105,6 +105,11 @@ func (h platformHost) who() string {
 
 func runPlatformHosts(cmd *cobra.Command, f *cmdutil.Factory, once bool) error {
 	deps := platformDepsFor()
+	if !deliveryOnlyHost(deps.goos) {
+		if err := OrcaLaunchPlatformError(deps.goos); err != nil {
+			return err
+		}
+	}
 	entries, err := deps.credentials()
 	if err != nil {
 		// The store's own refusal names the file and the fix (a loose mode, a symlink); it never holds a key.

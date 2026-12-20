@@ -9,7 +9,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
-// A machine that is not Linux runs `team host run` as a delivery-only host (hadron-cli#4142): it delivers chat
+// A macOS machine runs `team host run` as a delivery-only host (hadron-cli#4142): it delivers chat
 // messages and task wakes, and carries out nothing that needs a Linux process table or pidfd.
 
 // deliveryOnlyWhy is the sentence a delivery-only poller puts in the reason of a worker.start or worker.end it
@@ -17,19 +17,20 @@ import (
 const deliveryOnlyWhy = "this host does not launch or end agents (that needs Linux)"
 
 // deliveryOnlyDetail is what `host run` says once at start on such a machine: each thing that is not done here.
-const deliveryOnlyDetail = "this machine is not Linux, so this host delivers chat messages and task wakes but does not launch, relaunch or stop agents, does not detect duplicate chats, and `host move` is refused (each needs Linux); " +
+const deliveryOnlyDetail = "this machine is macOS, not Linux, so this host delivers chat messages and task wakes but does not launch, relaunch or stop agents, does not detect duplicate chats, and `host move` is refused (each needs Linux); " +
 	"worker.start and worker.end are reported FAILED with " + hostpoller.DeliveryOnlyCode + "; start each worker's chat by hand in its worktree and bind it"
 
-// deliveryOnlyHost reports whether a host on this OS only delivers.
-func deliveryOnlyHost(goos string) bool { return goos != "linux" }
+// deliveryOnlyHost reports whether a host on this OS only delivers: macOS. Any other OS that is not Linux keeps
+// the refusal (OrcaLaunchPlatformError): its occupancy scan and census have not been made to fail closed.
+func deliveryOnlyHost(goos string) bool { return goos == "darwin" }
 
 func emitDeliveryOnly(emit func(hostpoller.Event)) {
 	emit(hostpoller.Event{Time: time.Now(), Kind: "delivery-only", Outcome: "delivery-only", Detail: deliveryOnlyDetail})
 }
 
 // emitVersionCheck reports once, at start, whether this build is out of date (hadron-cli#4142). It is advice:
-// whatever the lookup finds, nothing here fails, and a lookup that cannot be answered says "unknown" with a short
-// fixed phrase, never a response body.
+// whatever the lookup finds, nothing here fails, and a lookup that cannot be answered says "unknown" with one of
+// the lookup's own fixed phrases (upgrade.lookupLatestRelease), never a response body.
 func emitVersionCheck(ctx context.Context, emit func(hostpoller.Event)) {
 	c := hostVersionCheck(ctx)
 	var detail string
