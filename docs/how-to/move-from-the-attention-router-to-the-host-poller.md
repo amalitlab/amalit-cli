@@ -174,6 +174,16 @@ The run log's `delivery-failed` line names the code: `reading wakes
 failed: bad-deliver-after` (or `bad-busy-deadline`). Report it to the
 server owner.
 
+A wake read that fails again and again is reported once the run reaches 10
+in a row (about five minutes at the default 30-second poll): the run log gets
+one `wake-read-failing` line for that failing episode, however long it lasts,
+and `team host status` prints `WARNING: N wake reads in a row have failed since
+<time>` (JSON `wakeFailures`, `wakeFailingSince`, `wakeReadWarning`). A read
+that answers ends the run and clears the warning, and a later run is reported
+again. A read the server answered with `WAKE_BUDGET_EXHAUSTED`, and one
+refused by scope, are not failed reads and are not counted. Due wakes wait
+while it lasts, so look at the server's health, not the host's.
+
 A refused or unconfirmed send leaves no record that holds the worker's later
 wakes or chat. Each pass judges the terminal afresh. So a run that keeps
 growing points at the terminal (a composer that won't clear or submit), not

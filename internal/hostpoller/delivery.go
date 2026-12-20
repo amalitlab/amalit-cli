@@ -101,9 +101,12 @@ func (p *Poller) wakeStep(ctx context.Context) string {
 	at := p.now().UTC()
 	if err != nil {
 		p.log("delivery-failed", "", "", "", "reading wakes failed: "+diagnostic(err))
-		p.wakeRead(delivery.WakeRead{At: at, Read: delivery.StepReadFailed})
+		failures, since := p.noteWakeReadFailed(at, err)
+		p.wakeRead(delivery.WakeRead{At: at, Read: delivery.StepReadFailed, Failures: failures, FailingSince: since})
 		return delivery.StepReadFailed
 	}
+	// A read that answered, even with "budget exhausted", ends the run of failures.
+	p.endWakeFailures()
 	if page.BudgetExhausted {
 		p.wakeRead(delivery.WakeRead{At: at, Read: delivery.WakeBudgetExhausted, Dormant: page.Dormant, Withheld: page.Withheld})
 		day := at.Format(time.DateOnly)
@@ -137,6 +140,31 @@ func (p *Poller) wakeStep(ctx context.Context) string {
 	}
 	p.stallStep(ctx, page.Wakes)
 	return delivery.StepRead
+}
+
+// noteWakeReadFailed counts a failed wake read and, on the WakeFailureLimit-th in a row, says so once: one journal
+// line per failing episode, however long it runs (cli#4135). A read refused by scope never gets here, and one
+// answered "budget exhausted" is not a failure; neither is counted.
+func (p *Poller) noteWakeReadFailed(at time.Time, err error) (int, time.Time) {
+	p.mu.Lock()
+	if p.wakeFailures == 0 {
+		p.wakeFailingSince = at
+	}
+	p.wakeFailures++
+	n, since := p.wakeFailures, p.wakeFailingSince
+	p.mu.Unlock()
+	if n == delivery.WakeFailureLimit {
+		p.log("wake-read-failing", "", "", "", fmt.Sprintf("%d wake reads in a row have failed since %s (last: %s): due wakes are waiting and nothing is typed",
+			n, since.UTC().Format(time.RFC3339), diagnostic(err)))
+	}
+	return n, since
+}
+
+// endWakeFailures ends the run of failed wake reads: a read that answered resets the count.
+func (p *Poller) endWakeFailures() {
+	p.mu.Lock()
+	p.wakeFailures, p.wakeFailingSince = 0, time.Time{}
+	p.mu.Unlock()
 }
 
 func (p *Poller) wakeRead(r delivery.WakeRead) {

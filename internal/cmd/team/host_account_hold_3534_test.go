@@ -220,7 +220,7 @@ func (h *accountsHoldHost3534) acks() int {
 }
 
 const batch3534 = `{"data":{"deliveryBatches":{"batches":[{"id":"PROOF-3534-SECRET","worker":{"id":"wkr-judy"},
- "text":"[amalit chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
+ "text":"[hadron chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
  "interrupt":false,"overflow":0,"ranges":[{"channel":{"id":"ch1"},"incarnation":2,"fromSeq":4,"throughSeq":5,"seqs":[5]}]}],
  "pageInfo":{"hasNextPage":false,"endCursor":"c1"}}}}`
 
@@ -243,7 +243,7 @@ func TestAccountReadFailureHoldsDeliveryEndToEnd3534(t *testing.T) {
 	})
 
 	h.poll(t)
-	if sent := h.orca.sends(); len(sent) != 1 || sent[0] != "[amalit chat #5] Ada: hi" {
+	if sent := h.orca.sends(); len(sent) != 1 || sent[0] != "[hadron chat #5] Ada: hi" {
 		t.Fatalf("a valid codex account delivers the batch; sent %q, events %+v", sent, h.events())
 	}
 	if h.acks() != 1 {

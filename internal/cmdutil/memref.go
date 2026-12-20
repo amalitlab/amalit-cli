@@ -3,7 +3,7 @@ package cmdutil
 import (
 	"strings"
 
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 )
 
 const (
@@ -15,7 +15,7 @@ const (
 // the grammar-v2 "mem" type word — and reports whether one was present. urn:
 // normalizes to hrn: first, so both legacy and canonical spellings are handled.
 func stripMemoryPrefix(ref string) (body string, prefixed bool) {
-	normalized := urn.NormalizeScheme(ref)
+	normalized := urnlib.NormalizeScheme(ref)
 	for _, p := range []string{memoryPrefixV1, memoryPrefixV2} {
 		if strings.HasPrefix(normalized, p) {
 			return strings.TrimPrefix(normalized, p), true
@@ -36,7 +36,7 @@ func MemoryParts(ref string) (root, slug string, ok bool) {
 		return "", "", false
 	}
 	body, prefixed := stripMemoryPrefix(ref)
-	if !prefixed && urn.HasSchemePrefix(ref) {
+	if !prefixed && urnlib.HasSchemePrefix(ref) {
 		return "", "", false // a non-memory URN (hrn:node:…): not ours to split
 	}
 	return pairAtoms(body)
@@ -56,7 +56,7 @@ func pairAtoms(body string) (root, slug string, ok bool) {
 		return "", "", false
 	}
 	root, slug = atoms[0], atoms[1]
-	if urn.ValidateAtomShape(root, root) != nil || urn.ValidateAtomShape(slug, slug) != nil {
+	if urnlib.ValidateAtomShape(root, root) != nil || urnlib.ValidateAtomShape(slug, slug) != nil {
 		return "", "", false
 	}
 	return root, slug, true
@@ -70,7 +70,7 @@ func pairAtoms(body string) (root, slug string, ok bool) {
 func CanonicalMemoryRef(ref string) string {
 	ref = strings.TrimSpace(ref)
 	if root, slug, ok := MemoryParts(ref); ok {
-		if u, err := urn.ComposeUrnV2("mem", root, slug); err == nil {
+		if u, err := urnlib.ComposeUrnV2("mem", root, slug); err == nil {
 			return u
 		}
 	}
@@ -94,7 +94,7 @@ func NodeURN(memory, loc string) string {
 		return ""
 	}
 	segments := append([]string{slug}, strings.Split(loc, ":")...)
-	nodeURN, err := urn.ComposeUrnV2("node", root, segments...)
+	nodeURN, err := urnlib.ComposeUrnV2("node", root, segments...)
 	if err != nil {
 		return ""
 	}

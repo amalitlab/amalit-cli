@@ -19,6 +19,10 @@ const (
 	WakeBudgetExhausted = "budget-exhausted"
 )
 
+// WakeFailureLimit is how many wake reads in a row may fail before the poller reports it (cli#4135): about five
+// minutes at the default 30-second poll interval. A fixed number, not a setting.
+const WakeFailureLimit = 10
+
 // knownCodes is the delivery diagnostic vocabulary: the only codes a
 // delivery error may carry into a log, status line or receipt. S1's and the
 // auth refusals (server main ad7f1c2, 2026-10-19), and the adapter's fixed classes and
@@ -46,6 +50,10 @@ type WakeRead struct {
 	Read     string
 	Dormant  int
 	Withheld int
+	// Failures is how many wake reads in a row have failed, this one included; zero after any read that answered
+	// (cli#4135). FailingSince is when the run began, zero when Failures is.
+	Failures     int
+	FailingSince time.Time
 }
 
 // WorkerStatus is a worker's newest delivery event: codes only.
@@ -101,6 +109,10 @@ type Status struct {
 	BudgetExhaustedAt *time.Time `json:"budgetExhaustedAt,omitempty"`
 	Dormant           int        `json:"dormant"`
 	Withheld          int        `json:"withheld"`
+	// WakeFailures counts the wake reads in a row that failed, and WakeFailingSince is when the run began (cli#4135).
+	// Both are cleared by a wake read that answered.
+	WakeFailures     int        `json:"wakeFailures,omitempty"`
+	WakeFailingSince *time.Time `json:"wakeFailingSince,omitempty"`
 }
 
 // ObserveWakes records a step's wake read. It writes nothing: Step does.
@@ -110,6 +122,11 @@ func (b *StatusBook) ObserveWakes(r WakeRead) {
 	defer b.mu.Unlock()
 	b.st.WakeRead, b.st.Dormant, b.st.Withheld = r.Read, r.Dormant, r.Withheld
 	b.st.BudgetExhaustedAt = nil
+	b.st.WakeFailures, b.st.WakeFailingSince = r.Failures, nil
+	if r.Failures > 0 && !r.FailingSince.IsZero() {
+		since := r.FailingSince.UTC()
+		b.st.WakeFailingSince = &since
+	}
 	if r.Read == WakeBudgetExhausted {
 		at := r.At.UTC()
 		b.st.BudgetExhaustedAt = &at

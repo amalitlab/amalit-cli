@@ -662,7 +662,7 @@ section between the markers.
 | `team task create` |  |  | y | #1054 | 68f1196e1d3f |  | unread |  |
 | `team task dependencies` |  |  | y | #1054 | 81bbd397db1f | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task dispose-finding` |  |  | y | #1054 | 9dcc9ebfbd25 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task find-untracked` |  |  | y | #1054 | 9b511a29f00b |  | unread |  |
+| `team task find-untracked` |  |  | y | #1054 | bbcc805babdd |  | unread |  |
 | `team task finding-dispositions` |  |  | y | #1054 | 8e91a82d7e31 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task findings` |  |  | y | #1054 | b02f00a436b2 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7007106334) |
 | `team task finish` |  |  | y | #1054 | 6668e5311b6e |  | unread |  |

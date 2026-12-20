@@ -707,12 +707,12 @@ Mutation.createAppWithGrantReport(aiApiKey)  excluded deprecated: legacy shim; a
 Mutation.createAppWithGrantReport(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(role)  excluded deprecated: @deprecated: Deprecated (#4464): App.role is a constant READER and the role input is accepted and ignored; the field and the input will be removed no earlier than 2026-12-21.
-Mutation.createEdge(type)  gap #4156
+Mutation.createEdge(type)  gap #4150
 Mutation.createMemory(draftCorpus)  excluded deprecated: @deprecated: Accepted and ignored.
-Mutation.createNode(input.edges.type)  gap #4156
-Mutation.createReviewNode(input.edges.type)  gap #4156
-Mutation.createSpecNode(input.edges.type)  gap #4156
-Mutation.createTaskNode(input.edges.type)  gap #4156
+Mutation.createNode(input.edges.type)  gap #4150
+Mutation.createReviewNode(input.edges.type)  gap #4150
+Mutation.createSpecNode(input.edges.type)  gap #4150
+Mutation.createTaskNode(input.edges.type)  gap #4150
 Mutation.createTicker(input.eventAssigneeRole)  gap #3944
 Mutation.createTicker(input.eventReasons)  gap #3944
 Mutation.createTicker(input.eventTag)  gap #3944
@@ -724,13 +724,13 @@ Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(role)  excluded deprecated: the App's own role was removed (cli#2515, ruled in cli#2497); the server still accepts and ignores it until its notice period ends, so the CLI refuses the flag locally (exit 2, cli#2515) and never puts a role on the wire
 Mutation.updateApp(teamDarkWindowSeconds)  gap #3912
-Mutation.updateEdge(type)  gap #4156
+Mutation.updateEdge(type)  gap #4150
 Mutation.updateMemory(orgRef)  excluded not-a-capability: updateMemory accepts only the memory's current organization and refuses any other with USE_TRANSFER_MEMORY_OWNERSHIP; moving a memory is `memory transfer` (transferMemoryOwnership); Proposed class unruled under #1334 (33-row review)
-Mutation.updateNode(input.edges.type)  gap #4156
-Mutation.updateNodes(input.authoredWith)  gap #4156
-Mutation.updateReviewNode(input.edges.type)  gap #4156
-Mutation.updateSpecNode(input.edges.type)  gap #4156
-Mutation.updateTaskNode(input.edges.type)  gap #4156
+Mutation.updateNode(input.edges.type)  gap #4150
+Mutation.updateNodes(input.authoredWith)  gap #4129
+Mutation.updateReviewNode(input.edges.type)  gap #4150
+Mutation.updateSpecNode(input.edges.type)  gap #4150
+Mutation.updateTaskNode(input.edges.type)  gap #4150
 Mutation.updateTicker(input.clearEventAssigneeRole)  gap #3944
 Mutation.updateTicker(input.clearEventTag)  gap #3944
 Mutation.updateTicker(input.eventAssigneeRole)  gap #3944
