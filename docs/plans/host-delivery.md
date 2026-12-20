@@ -447,7 +447,9 @@ adds the GraphQL adapter (`internal/cmd/team/host_wakes.go`) and wires it in
   - Recovery is always ack-only: after a lost ack, a stale proof or a
     restart, the next read finds the keys recorded.
 - **Status:** the wake read's code, `dormant`/`withheld`,
-  `budgetExhaustedAt` (shown only while the budget is spent), and per worker
+  `budgetExhaustedAt` (shown only while the budget is spent), the run of
+  failed wake reads (`wakeFailures`, `wakeFailingSince`, and `wakeReadWarning`
+  from the 10th in a row; cli#4135), and per worker
   `lastFor` (batch or wake) and `ticksUnacked`, `tasksUnacked` and
   `stopsUnacked`: the `typed` records of each kind, read from the key's prefix
   (cli#3779; before it `ticksUnacked` counted all of them). A record store that
