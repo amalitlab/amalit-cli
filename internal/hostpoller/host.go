@@ -24,12 +24,14 @@ type Host interface {
 	// Prompt runs a short command (worker.end's prompt) to completion.
 	Prompt(ctx context.Context, argv []string, dir string, env []string) error
 	// Occupied names a process (other than the poller) working inside path,
-	// or "" when none is seen. Where the host cannot tell (no /proc), it
-	// reports none, and worktree.remove leans on the recorded agents alone.
+	// or "" when none is seen. Where the host cannot tell (no /proc, or
+	// Windows) it returns an error, and worktree.remove refuses on it
+	// (hadron-cli#4142, #4166).
 	Occupied(ctx context.Context, path string) (string, error)
 	// OccupiedForStart is Occupied for worker.start (#3752): the same scan,
 	// except the idle shell Orca opens beside a worktree is not an occupant.
-	// worktree.remove keeps using Occupied.
+	// worktree.remove keeps using Occupied. Where Occupied errors (no /proc, or Windows), this is not the same: on
+	// Windows it still reports none, so worker.start keeps working there (hadron-cli#4166).
 	OccupiedForStart(ctx context.Context, path string) (string, error)
 	// Alive reports whether a process id is still running.
 	Alive(pid int) bool
