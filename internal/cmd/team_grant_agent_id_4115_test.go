@@ -78,7 +78,10 @@ func TestGrantAgentRefNotFoundHint4115(t *testing.T) {
 				if n := len(calls3695(calls, "TeamGrantHolderAgent")); n != 1 {
 					t.Fatalf("agent lookups = %d", n)
 				}
-				return strings.ReplaceAll(err.Error(), ref, "<ref>")
+				if strings.Contains(err.Error(), ref) {
+					t.Fatalf("the error echoes the ref: %q", err)
+				}
+				return err.Error()
 			}
 			gone := run("hrn:agent:acme.com:ghost", "AGENT_NOT_FOUND")
 			hidden := run("hrn:agent:acme.com:private", "NOT_FOUND")
@@ -104,8 +107,9 @@ func TestGrantAgentRefNotFoundHint4115(t *testing.T) {
 	}
 }
 
-// Only the exact stored shape is an id: uppercase, the wrong length and a
-// padded value go through the lookup as any other ref.
+// Only the exact stored shape is an id: uppercase, the wrong length and a URN
+// that embeds one go through the lookup as any other ref. (Surrounding spaces
+// are trimmed before the shape is judged, so a padded id is an id.)
 func TestGrantAgentIDShapeIsExact4115(t *testing.T) {
 	for _, ref := range []string{strings.ToUpper(agentID4115), agentID4115[:31], agentID4115 + "0", "hrn:agent:acme.com:" + agentID4115} {
 		calls, _, _ := runTeamTask(t, privateAgent4115(), "team", "grant", "add", ref, "APP_MEMBERS", "--holder", "agent", "--reason", "r")
@@ -121,8 +125,36 @@ func TestGrantAddAgentByStoredIDRefusedKeepsServerExit4115(t *testing.T) {
 	r := privateAgent4115()
 	r["TeamCreateGrant"] = `{"errors":[{"message":"No.","path":["createGrant"],"extensions":{"code":"GRANT_HOLDER_NOT_ALLOWED"}}]}`
 	calls, _, err := runTeamTask(t, r, "team", "grant", "add", agentID4115, "APP_MEMBERS", "--holder", "agent", "--reason", "r")
-	if err == nil {
-		t.Fatal("want a refusal")
+	if got := exitCodeFor(err); got != exitcode.Forbidden {
+		t.Fatalf("exit %d, want %d (err %v)", got, exitcode.Forbidden, err)
+	}
+	if n := len(calls3695(calls, "TeamGrantHolderAgent")); n != 0 {
+		t.Fatalf("agent lookups = %d", n)
+	}
+	if n := len(calls3695(calls, "TeamCreateGrant")); n != 1 {
+		t.Fatalf("createGrant calls = %d, want 1", n)
+	}
+}
+
+// rm with an id that holds no grant in the App skips the lookup and then fails
+// loudly: not found (exit 4), nothing revoked, as for any holder with nothing held.
+func TestGrantRmAgentByStoredIDHoldingNothingIsNotFound4115(t *testing.T) {
+	r := privateAgent4115()
+	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "app.members", "AGENT", "0123456789abcdef0123456789abcdef", "ACTIVE") + `]}}}`
+	calls, _, err := runTeamTask(t, r, "team", "grant", "rm", agentID4115, "APP_MEMBERS", "--holder", "agent", "--yes")
+	if got := exitCodeFor(err); got != exitcode.NotFound {
+		t.Fatalf("exit %d, want %d (err %v)", got, exitcode.NotFound, err)
+	}
+	if n := len(calls3695(calls, "TeamRevokeGrant")); n != 0 {
+		t.Fatalf("revokeGrant calls = %d, want 0", n)
+	}
+}
+
+// A padded stored id is an id: no lookup.
+func TestGrantAddAgentByPaddedStoredIDMakesNoLookup4115(t *testing.T) {
+	calls, _, err := runTeamTask(t, privateAgent4115(), "team", "grant", "add", "  "+agentID4115+" ", "APP_MEMBERS", "--holder", "agent", "--reason", "r")
+	if err != nil {
+		t.Fatal(err)
 	}
 	if n := len(calls3695(calls, "TeamGrantHolderAgent")); n != 0 {
 		t.Fatalf("agent lookups = %d", n)

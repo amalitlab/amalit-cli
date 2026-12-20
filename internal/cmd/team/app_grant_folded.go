@@ -101,7 +101,7 @@ func foldedHolderID(ctx context.Context, client graphql.Client, appRef, holder, 
 // add the CLI cannot list it, so it comes from whoever manages the Agent.
 func agentIDHint(remove bool) string {
 	if remove {
-		return "an Agent you cannot read can be named by its id: the holder id in the App's grant list ('amalit team grant app-list')"
+		return "an Agent you cannot read can be named by its id: the holder id in the App's grant list ('amalit team grant app-list <app>')"
 	}
 	return "an Agent you cannot read can be named by its id: ask whoever manages that Agent for it"
 }
