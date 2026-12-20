@@ -64679,6 +64679,46 @@ func (v *GetAgentAgentOfferReadinessReasonsAgentOfferReasonSubjectsAgentOfferSub
 	return v.Name
 }
 
+// GetAgentChatTurnLimitsAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type GetAgentChatTurnLimitsAgent struct {
+	Id string `json:"id"`
+	// #6103 (hrn:node:hadronmemory.com:specs:cor:cht:020:01): optional live chat limits. The object replaces all settings; null clears it. Keys inputChars, historyMessages, historyChars, outputTokens, judgeOutputTokens, modelCallMs and requestMs are positive whole numbers no greater than chatTurnLimitMaximums. Unset keys use the platform ceiling; the lower of Agent and App applies.
+	ChatTurnLimits *json.RawMessage `json:"chatTurnLimits"`
+}
+
+// GetId returns GetAgentChatTurnLimitsAgent.Id, and is useful for accessing the field via an interface.
+func (v *GetAgentChatTurnLimitsAgent) GetId() string { return v.Id }
+
+// GetChatTurnLimits returns GetAgentChatTurnLimitsAgent.ChatTurnLimits, and is useful for accessing the field via an interface.
+func (v *GetAgentChatTurnLimitsAgent) GetChatTurnLimits() *json.RawMessage { return v.ChatTurnLimits }
+
+// GetAgentChatTurnLimitsResponse is returned by GetAgentChatTurnLimits on success.
+type GetAgentChatTurnLimitsResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *GetAgentChatTurnLimitsAgent `json:"agent"`
+	// #6103: platform maximums for the seven configurable Agent and App chat limits.
+	ChatTurnLimitMaximums json.RawMessage `json:"chatTurnLimitMaximums"`
+}
+
+// GetAgent returns GetAgentChatTurnLimitsResponse.Agent, and is useful for accessing the field via an interface.
+func (v *GetAgentChatTurnLimitsResponse) GetAgent() *GetAgentChatTurnLimitsAgent { return v.Agent }
+
+// GetChatTurnLimitMaximums returns GetAgentChatTurnLimitsResponse.ChatTurnLimitMaximums, and is useful for accessing the field via an interface.
+func (v *GetAgentChatTurnLimitsResponse) GetChatTurnLimitMaximums() json.RawMessage {
+	return v.ChatTurnLimitMaximums
+}
+
 // GetAgentContextCapAgent includes the requested fields of the GraphQL type Agent.
 // The GraphQL type's documentation follows.
 //
@@ -64870,6 +64910,54 @@ type GetAgentWaitingTaskWeightResponse struct {
 // GetAgent returns GetAgentWaitingTaskWeightResponse.Agent, and is useful for accessing the field via an interface.
 func (v *GetAgentWaitingTaskWeightResponse) GetAgent() *GetAgentWaitingTaskWeightAgent {
 	return v.Agent
+}
+
+// GetAppChatTurnLimitsApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type GetAppChatTurnLimitsApp struct {
+	Id string `json:"id"`
+	// #6103 (hrn:node:hadronmemory.com:specs:cor:cht:020:01): optional live chat limits. The object replaces all settings; null clears it. Keys inputChars, historyMessages, historyChars, outputTokens, judgeOutputTokens, modelCallMs and requestMs are positive whole numbers no greater than chatTurnLimitMaximums. Unset keys use the platform ceiling; the lower of Agent and App applies. Null when the App member projection withholds it.
+	ChatTurnLimits *json.RawMessage `json:"chatTurnLimits"`
+}
+
+// GetId returns GetAppChatTurnLimitsApp.Id, and is useful for accessing the field via an interface.
+func (v *GetAppChatTurnLimitsApp) GetId() string { return v.Id }
+
+// GetChatTurnLimits returns GetAppChatTurnLimitsApp.ChatTurnLimits, and is useful for accessing the field via an interface.
+func (v *GetAppChatTurnLimitsApp) GetChatTurnLimits() *json.RawMessage { return v.ChatTurnLimits }
+
+// GetAppChatTurnLimitsResponse is returned by GetAppChatTurnLimits on success.
+type GetAppChatTurnLimitsResponse struct {
+	// Fetch an App (member of the App's org, or platform ADMIN — the myApps
+	// exposure bar; #473 relaxed this from org ADMIN for read parity with the
+	// list).
+	//
+	// 'ref' accepts the entity's ID or URN.
+	App *GetAppChatTurnLimitsApp `json:"app"`
+	// #6103: platform maximums for the seven configurable Agent and App chat limits.
+	ChatTurnLimitMaximums json.RawMessage `json:"chatTurnLimitMaximums"`
+}
+
+// GetApp returns GetAppChatTurnLimitsResponse.App, and is useful for accessing the field via an interface.
+func (v *GetAppChatTurnLimitsResponse) GetApp() *GetAppChatTurnLimitsApp { return v.App }
+
+// GetChatTurnLimitMaximums returns GetAppChatTurnLimitsResponse.ChatTurnLimitMaximums, and is useful for accessing the field via an interface.
+func (v *GetAppChatTurnLimitsResponse) GetChatTurnLimitMaximums() json.RawMessage {
+	return v.ChatTurnLimitMaximums
 }
 
 // GetAppChatbotAiConfigApp includes the requested fields of the GraphQL type App.
@@ -113036,6 +113124,258 @@ func (v *SetAgentBootPromptSetAgentBootPromptAgent) __premarshalJSON() (*__prema
 	return &retval, nil
 }
 
+// SetAgentChatTurnLimitsResponse is returned by SetAgentChatTurnLimits on success.
+type SetAgentChatTurnLimitsResponse struct {
+	// Update an Agent.
+	//
+	// urn renames the slug (org-owned agents only). personaRole is normalized
+	// (explicit null or blank clears, omitted preserves). Worker castings
+	// referencing this agent are unaffected —
+	// the named identity lives on the Worker.
+	//
+	// Accepts the entity's ID or URN.
+	UpdateAgent *SetAgentChatTurnLimitsUpdateAgent `json:"updateAgent"`
+}
+
+// GetUpdateAgent returns SetAgentChatTurnLimitsResponse.UpdateAgent, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsResponse) GetUpdateAgent() *SetAgentChatTurnLimitsUpdateAgent {
+	return v.UpdateAgent
+}
+
+// SetAgentChatTurnLimitsUpdateAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type SetAgentChatTurnLimitsUpdateAgent struct {
+	AgentFields `json:"-"`
+	// #6103 (hrn:node:hadronmemory.com:specs:cor:cht:020:01): optional live chat limits. The object replaces all settings; null clears it. Keys inputChars, historyMessages, historyChars, outputTokens, judgeOutputTokens, modelCallMs and requestMs are positive whole numbers no greater than chatTurnLimitMaximums. Unset keys use the platform ceiling; the lower of Agent and App applies.
+	ChatTurnLimits *json.RawMessage `json:"chatTurnLimits"`
+}
+
+// GetChatTurnLimits returns SetAgentChatTurnLimitsUpdateAgent.ChatTurnLimits, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetChatTurnLimits() *json.RawMessage {
+	return v.ChatTurnLimits
+}
+
+// GetId returns SetAgentChatTurnLimitsUpdateAgent.Id, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetId() string { return v.AgentFields.Id }
+
+// GetUrn returns SetAgentChatTurnLimitsUpdateAgent.Urn, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetUrn() string { return v.AgentFields.Urn }
+
+// GetName returns SetAgentChatTurnLimitsUpdateAgent.Name, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetName() string { return v.AgentFields.Name }
+
+// GetDescription returns SetAgentChatTurnLimitsUpdateAgent.Description, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetDescription() *string {
+	return v.AgentFields.Description
+}
+
+// GetType returns SetAgentChatTurnLimitsUpdateAgent.Type, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetType() AgentType { return v.AgentFields.Type }
+
+// GetVisibility returns SetAgentChatTurnLimitsUpdateAgent.Visibility, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetVisibility() AgentVisibility {
+	return v.AgentFields.Visibility
+}
+
+// GetOrganizationId returns SetAgentChatTurnLimitsUpdateAgent.OrganizationId, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetOrganizationId() *string {
+	return v.AgentFields.OrganizationId
+}
+
+// GetSurfaces returns SetAgentChatTurnLimitsUpdateAgent.Surfaces, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetSurfaces() []string { return v.AgentFields.Surfaces }
+
+// GetSystemMemoryId returns SetAgentChatTurnLimitsUpdateAgent.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetSystemMemoryId() *string {
+	return v.AgentFields.SystemMemoryId
+}
+
+// GetTasksIndexRef returns SetAgentChatTurnLimitsUpdateAgent.TasksIndexRef, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetTasksIndexRef() *string {
+	return v.AgentFields.TasksIndexRef
+}
+
+// GetProcessesIndexRef returns SetAgentChatTurnLimitsUpdateAgent.ProcessesIndexRef, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetProcessesIndexRef() *string {
+	return v.AgentFields.ProcessesIndexRef
+}
+
+// GetExtendsAgentId returns SetAgentChatTurnLimitsUpdateAgent.ExtendsAgentId, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetExtendsAgentId() *string {
+	return v.AgentFields.ExtendsAgentId
+}
+
+// GetBootPromptRef returns SetAgentChatTurnLimitsUpdateAgent.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetBootPromptRef() *string {
+	return v.AgentFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns SetAgentChatTurnLimitsUpdateAgent.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetBootPromptTargetDeleted() *bool {
+	return v.AgentFields.BootPromptTargetDeleted
+}
+
+// GetAiProvider returns SetAgentChatTurnLimitsUpdateAgent.AiProvider, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetAiProvider() *string { return v.AgentFields.AiProvider }
+
+// GetAiModel returns SetAgentChatTurnLimitsUpdateAgent.AiModel, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetAiModel() *string { return v.AgentFields.AiModel }
+
+// GetHasAiApiKey returns SetAgentChatTurnLimitsUpdateAgent.HasAiApiKey, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetHasAiApiKey() bool { return v.AgentFields.HasAiApiKey }
+
+// GetPersonaRole returns SetAgentChatTurnLimitsUpdateAgent.PersonaRole, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetPersonaRole() *string {
+	return v.AgentFields.PersonaRole
+}
+
+// GetUsesTasks returns SetAgentChatTurnLimitsUpdateAgent.UsesTasks, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetUsesTasks() bool { return v.AgentFields.UsesTasks }
+
+// GetResetContextAfterTask returns SetAgentChatTurnLimitsUpdateAgent.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetResetContextAfterTask() bool {
+	return v.AgentFields.ResetContextAfterTask
+}
+
+// GetListedOnMarketplace returns SetAgentChatTurnLimitsUpdateAgent.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetListedOnMarketplace() bool {
+	return v.AgentFields.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns SetAgentChatTurnLimitsUpdateAgent.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetRegisterDefaults() *AgentFieldsRegisterDefaults {
+	return v.AgentFields.RegisterDefaults
+}
+
+// GetInstallationPolicy returns SetAgentChatTurnLimitsUpdateAgent.InstallationPolicy, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetInstallationPolicy() *AgentFieldsInstallationPolicy {
+	return v.AgentFields.InstallationPolicy
+}
+
+// GetCreatedAt returns SetAgentChatTurnLimitsUpdateAgent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *SetAgentChatTurnLimitsUpdateAgent) GetCreatedAt() string { return v.AgentFields.CreatedAt }
+
+func (v *SetAgentChatTurnLimitsUpdateAgent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*SetAgentChatTurnLimitsUpdateAgent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.SetAgentChatTurnLimitsUpdateAgent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalSetAgentChatTurnLimitsUpdateAgent struct {
+	ChatTurnLimits *json.RawMessage `json:"chatTurnLimits"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Description *string `json:"description"`
+
+	Type AgentType `json:"type"`
+
+	Visibility AgentVisibility `json:"visibility"`
+
+	OrganizationId *string `json:"organizationId"`
+
+	Surfaces []string `json:"surfaces"`
+
+	SystemMemoryId *string `json:"systemMemoryId"`
+
+	TasksIndexRef *string `json:"tasksIndexRef"`
+
+	ProcessesIndexRef *string `json:"processesIndexRef"`
+
+	ExtendsAgentId *string `json:"extendsAgentId"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	AiProvider *string `json:"aiProvider"`
+
+	AiModel *string `json:"aiModel"`
+
+	HasAiApiKey bool `json:"hasAiApiKey"`
+
+	PersonaRole *string `json:"personaRole"`
+
+	UsesTasks bool `json:"usesTasks"`
+
+	ResetContextAfterTask bool `json:"resetContextAfterTask"`
+
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+
+	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
+
+	CreatedAt string `json:"createdAt"`
+}
+
+func (v *SetAgentChatTurnLimitsUpdateAgent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *SetAgentChatTurnLimitsUpdateAgent) __premarshalJSON() (*__premarshalSetAgentChatTurnLimitsUpdateAgent, error) {
+	var retval __premarshalSetAgentChatTurnLimitsUpdateAgent
+
+	retval.ChatTurnLimits = v.ChatTurnLimits
+	retval.Id = v.AgentFields.Id
+	retval.Urn = v.AgentFields.Urn
+	retval.Name = v.AgentFields.Name
+	retval.Description = v.AgentFields.Description
+	retval.Type = v.AgentFields.Type
+	retval.Visibility = v.AgentFields.Visibility
+	retval.OrganizationId = v.AgentFields.OrganizationId
+	retval.Surfaces = v.AgentFields.Surfaces
+	retval.SystemMemoryId = v.AgentFields.SystemMemoryId
+	retval.TasksIndexRef = v.AgentFields.TasksIndexRef
+	retval.ProcessesIndexRef = v.AgentFields.ProcessesIndexRef
+	retval.ExtendsAgentId = v.AgentFields.ExtendsAgentId
+	retval.BootPromptRef = v.AgentFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.AgentFields.BootPromptTargetDeleted
+	retval.AiProvider = v.AgentFields.AiProvider
+	retval.AiModel = v.AgentFields.AiModel
+	retval.HasAiApiKey = v.AgentFields.HasAiApiKey
+	retval.PersonaRole = v.AgentFields.PersonaRole
+	retval.UsesTasks = v.AgentFields.UsesTasks
+	retval.ResetContextAfterTask = v.AgentFields.ResetContextAfterTask
+	retval.ListedOnMarketplace = v.AgentFields.ListedOnMarketplace
+	retval.RegisterDefaults = v.AgentFields.RegisterDefaults
+	retval.InstallationPolicy = v.AgentFields.InstallationPolicy
+	retval.CreatedAt = v.AgentFields.CreatedAt
+	return &retval, nil
+}
+
 // SetAgentDefaultChatHomeResponse is returned by SetAgentDefaultChatHome on success.
 type SetAgentDefaultChatHomeResponse struct {
 	// Update an Agent.
@@ -113845,6 +114185,67 @@ func (v *SetAppAgentBootPromptSetAppAgentBootPromptAppAgentApp) GetUrn() string 
 
 // GetName returns SetAppAgentBootPromptSetAppAgentBootPromptAppAgentApp.Name, and is useful for accessing the field via an interface.
 func (v *SetAppAgentBootPromptSetAppAgentBootPromptAppAgentApp) GetName() string { return v.Name }
+
+// SetAppChatTurnLimitsResponse is returned by SetAppChatTurnLimits on success.
+type SetAppChatTurnLimitsResponse struct {
+	// Update an App.
+	//
+	// Accepts the entity's ID or URN. An uninstalled App is kept read-only
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21): this refuses it with
+	// APP_UNINSTALLED, for every field, after the access gate, writing nothing.
+	//
+	// Auth: ADMIN on the owning organization, the person who owns the App, or a platform ADMIN/OWNER. On a person's App the
+	// AI arguments (aiProvider, aiModel, aiApiKey) are its owner's alone: a platform admin is refused them and clears with
+	// clearAppAIConfig (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
+	UpdateApp *SetAppChatTurnLimitsUpdateApp `json:"updateApp"`
+}
+
+// GetUpdateApp returns SetAppChatTurnLimitsResponse.UpdateApp, and is useful for accessing the field via an interface.
+func (v *SetAppChatTurnLimitsResponse) GetUpdateApp() *SetAppChatTurnLimitsUpdateApp {
+	return v.UpdateApp
+}
+
+// SetAppChatTurnLimitsUpdateApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type SetAppChatTurnLimitsUpdateApp struct {
+	Id                    string `json:"id"`
+	Urn                   string `json:"urn"`
+	Name                  string `json:"name"`
+	SessionTimeoutSeconds *int   `json:"sessionTimeoutSeconds"`
+	// #6103 (hrn:node:hadronmemory.com:specs:cor:cht:020:01): optional live chat limits. The object replaces all settings; null clears it. Keys inputChars, historyMessages, historyChars, outputTokens, judgeOutputTokens, modelCallMs and requestMs are positive whole numbers no greater than chatTurnLimitMaximums. Unset keys use the platform ceiling; the lower of Agent and App applies. Null when the App member projection withholds it.
+	ChatTurnLimits *json.RawMessage `json:"chatTurnLimits"`
+}
+
+// GetId returns SetAppChatTurnLimitsUpdateApp.Id, and is useful for accessing the field via an interface.
+func (v *SetAppChatTurnLimitsUpdateApp) GetId() string { return v.Id }
+
+// GetUrn returns SetAppChatTurnLimitsUpdateApp.Urn, and is useful for accessing the field via an interface.
+func (v *SetAppChatTurnLimitsUpdateApp) GetUrn() string { return v.Urn }
+
+// GetName returns SetAppChatTurnLimitsUpdateApp.Name, and is useful for accessing the field via an interface.
+func (v *SetAppChatTurnLimitsUpdateApp) GetName() string { return v.Name }
+
+// GetSessionTimeoutSeconds returns SetAppChatTurnLimitsUpdateApp.SessionTimeoutSeconds, and is useful for accessing the field via an interface.
+func (v *SetAppChatTurnLimitsUpdateApp) GetSessionTimeoutSeconds() *int {
+	return v.SessionTimeoutSeconds
+}
+
+// GetChatTurnLimits returns SetAppChatTurnLimitsUpdateApp.ChatTurnLimits, and is useful for accessing the field via an interface.
+func (v *SetAppChatTurnLimitsUpdateApp) GetChatTurnLimits() *json.RawMessage { return v.ChatTurnLimits }
 
 // SetAppChatbotAiConfigResponse is returned by SetAppChatbotAiConfig on success.
 type SetAppChatbotAiConfigResponse struct {
@@ -162747,6 +163148,14 @@ func (v *__FindObjectsWithNoticeInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __FindObjectsWithNoticeInput.Offset, and is useful for accessing the field via an interface.
 func (v *__FindObjectsWithNoticeInput) GetOffset() *int { return v.Offset }
 
+// __GetAgentChatTurnLimitsInput is used internally by genqlient
+type __GetAgentChatTurnLimitsInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetAgentChatTurnLimitsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetAgentChatTurnLimitsInput) GetRef() string { return v.Ref }
+
 // __GetAgentContextCapInput is used internally by genqlient
 type __GetAgentContextCapInput struct {
 	Ref string `json:"ref"`
@@ -162794,6 +163203,14 @@ type __GetAgentWaitingTaskWeightInput struct {
 
 // GetRef returns __GetAgentWaitingTaskWeightInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetAgentWaitingTaskWeightInput) GetRef() string { return v.Ref }
+
+// __GetAppChatTurnLimitsInput is used internally by genqlient
+type __GetAppChatTurnLimitsInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetAppChatTurnLimitsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetAppChatTurnLimitsInput) GetRef() string { return v.Ref }
 
 // __GetAppChatbotAiConfigInput is used internally by genqlient
 type __GetAppChatbotAiConfigInput struct {
@@ -166915,6 +167332,18 @@ func (v *__SetAgentBootPromptInput) GetAgentRef() string { return v.AgentRef }
 // GetNodeRef returns __SetAgentBootPromptInput.NodeRef, and is useful for accessing the field via an interface.
 func (v *__SetAgentBootPromptInput) GetNodeRef() *string { return v.NodeRef }
 
+// __SetAgentChatTurnLimitsInput is used internally by genqlient
+type __SetAgentChatTurnLimitsInput struct {
+	Ref            string           `json:"ref"`
+	ChatTurnLimits *json.RawMessage `json:"chatTurnLimits,omitempty"`
+}
+
+// GetRef returns __SetAgentChatTurnLimitsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SetAgentChatTurnLimitsInput) GetRef() string { return v.Ref }
+
+// GetChatTurnLimits returns __SetAgentChatTurnLimitsInput.ChatTurnLimits, and is useful for accessing the field via an interface.
+func (v *__SetAgentChatTurnLimitsInput) GetChatTurnLimits() *json.RawMessage { return v.ChatTurnLimits }
+
 // __SetAgentDefaultChatHomeInput is used internally by genqlient
 type __SetAgentDefaultChatHomeInput struct {
 	Ref             string                  `json:"ref"`
@@ -166984,6 +167413,18 @@ func (v *__SetAppAgentBootPromptInput) GetAgentRef() string { return v.AgentRef 
 
 // GetNodeRef returns __SetAppAgentBootPromptInput.NodeRef, and is useful for accessing the field via an interface.
 func (v *__SetAppAgentBootPromptInput) GetNodeRef() *string { return v.NodeRef }
+
+// __SetAppChatTurnLimitsInput is used internally by genqlient
+type __SetAppChatTurnLimitsInput struct {
+	Ref            string           `json:"ref"`
+	ChatTurnLimits *json.RawMessage `json:"chatTurnLimits,omitempty"`
+}
+
+// GetRef returns __SetAppChatTurnLimitsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SetAppChatTurnLimitsInput) GetRef() string { return v.Ref }
+
+// GetChatTurnLimits returns __SetAppChatTurnLimitsInput.ChatTurnLimits, and is useful for accessing the field via an interface.
+func (v *__SetAppChatTurnLimitsInput) GetChatTurnLimits() *json.RawMessage { return v.ChatTurnLimits }
 
 // __SetAppChatbotAiConfigInput is used internally by genqlient
 type __SetAppChatbotAiConfigInput struct {
@@ -197785,6 +198226,42 @@ func GetAgent(
 	return data_, err_
 }
 
+// The query executed by GetAgentChatTurnLimits.
+const GetAgentChatTurnLimits_Operation = `
+query GetAgentChatTurnLimits ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		chatTurnLimits
+	}
+	chatTurnLimitMaximums
+}
+`
+
+func GetAgentChatTurnLimits(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetAgentChatTurnLimitsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetAgentChatTurnLimits",
+		Query:  GetAgentChatTurnLimits_Operation,
+		Variables: &__GetAgentChatTurnLimitsInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetAgentChatTurnLimitsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by GetAgentContextCap.
 const GetAgentContextCap_Operation = `
 query GetAgentContextCap ($ref: ID!) {
@@ -197958,6 +198435,46 @@ func GetAgentWaitingTaskWeight(
 	}
 
 	data_ = &GetAgentWaitingTaskWeightResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetAppChatTurnLimits.
+const GetAppChatTurnLimits_Operation = `
+query GetAppChatTurnLimits ($ref: ID!) {
+	app(ref: $ref) {
+		id
+		chatTurnLimits
+	}
+	chatTurnLimitMaximums
+}
+`
+
+// chatTurnLimits is null on an App both when none is set and when the member projection
+// withholds it, so the two cannot be told apart here. A member's write is refused by the
+// server before it changes anything, so the command reads null as unset (pinned in
+// TestAppUpdateNullStoredLimits3709).
+func GetAppChatTurnLimits(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetAppChatTurnLimitsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetAppChatTurnLimits",
+		Query:  GetAppChatTurnLimits_Operation,
+		Variables: &__GetAppChatTurnLimitsInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetAppChatTurnLimitsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -215999,6 +216516,73 @@ func SetAgentBootPrompt(
 	return data_, err_
 }
 
+// The mutation executed by SetAgentChatTurnLimits.
+const SetAgentChatTurnLimits_Operation = `
+mutation SetAgentChatTurnLimits ($ref: ID!, $chatTurnLimits: JSON) {
+	updateAgent(ref: $ref, chatTurnLimits: $chatTurnLimits) {
+		... AgentFields
+		chatTurnLimits
+	}
+}
+fragment AgentFields on Agent {
+	id
+	urn
+	name
+	description
+	type
+	visibility
+	organizationId
+	surfaces
+	systemMemoryId
+	tasksIndexRef
+	processesIndexRef
+	extendsAgentId
+	bootPromptRef
+	bootPromptTargetDeleted
+	aiProvider
+	aiModel
+	hasAiApiKey
+	personaRole
+	usesTasks
+	resetContextAfterTask
+	listedOnMarketplace
+	registerDefaults {
+		mentionOnly
+	}
+	installationPolicy {
+		memberRoles
+	}
+	createdAt
+}
+`
+
+func SetAgentChatTurnLimits(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	chatTurnLimits *json.RawMessage,
+) (data_ *SetAgentChatTurnLimitsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAgentChatTurnLimits",
+		Query:  SetAgentChatTurnLimits_Operation,
+		Variables: &__SetAgentChatTurnLimitsInput{
+			Ref:            ref,
+			ChatTurnLimits: chatTurnLimits,
+		},
+	}
+
+	data_ = &SetAgentChatTurnLimitsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by SetAgentDefaultChatHome.
 const SetAgentDefaultChatHome_Operation = `
 mutation SetAgentDefaultChatHome ($ref: ID!, $defaultChatHome: ChatHome) {
@@ -216277,6 +216861,46 @@ func SetAppAgentBootPrompt(
 	}
 
 	data_ = &SetAppAgentBootPromptResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetAppChatTurnLimits.
+const SetAppChatTurnLimits_Operation = `
+mutation SetAppChatTurnLimits ($ref: ID!, $chatTurnLimits: JSON) {
+	updateApp(ref: $ref, chatTurnLimits: $chatTurnLimits) {
+		id
+		urn
+		name
+		sessionTimeoutSeconds
+		chatTurnLimits
+	}
+}
+`
+
+func SetAppChatTurnLimits(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	chatTurnLimits *json.RawMessage,
+) (data_ *SetAppChatTurnLimitsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppChatTurnLimits",
+		Query:  SetAppChatTurnLimits_Operation,
+		Variables: &__SetAppChatTurnLimitsInput{
+			Ref:            ref,
+			ChatTurnLimits: chatTurnLimits,
+		},
+	}
+
+	data_ = &SetAppChatTurnLimitsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
