@@ -141,6 +141,15 @@ jobs:
           go-version-file: go.mod
       - name: Native config path resolution through load and reload (2716)
         run: go test ./internal/hostpoller -run 'TestLoadConfigNativeWindowsPaths2716' -count=1 -v
+      # cli#4166: the occupancy scan answers "cannot tell" on Windows, so worktree.remove refuses there. The PASS lines are
+      # required, so a rename or a build tag that drops a pin fails here instead of passing as "no tests to run".
+      - name: Windows occupancy scan refuses worktree.remove (4166)
+        shell: bash
+        run: |
+          go test ./internal/hostpoller -run '4166' -count=1 -v | tee occupancy.log
+          for t in TestOccupiedOnWindowsCannotTellAndLeaksNoPath4166 TestWorktreeRemoveOnWindowsIsFailedNotCarriedOut4166 TestOccupiedForStartOnWindowsStillAnswersNone4166; do
+            grep -q -- "--- PASS: $t" occupancy.log
+          done
 
   windows-binding-lock:
     runs-on: windows-latest
