@@ -53,11 +53,23 @@ logout` removes both.
 
 The copy is skipped. If that directory holds only `.lock` files (left by an
 earlier run of this repo's test suite, for example) and you want hadron's
-settings, remove it and run `amalit` again:
+settings, check what is in it, remove the directory, and run `amalit` again:
 
 ```sh
-find ~/.config/amalit ~/.local/state/amalit -type f
+find ~/.config/amalit ~/.local/state/amalit -type f   # only .lock files? then:
+rm -r ~/.config/amalit
 ```
+
+Do the same for `~/.local/state/amalit` if you want hadron's host state too.
+The two copies are separate, so each directory is skipped on its own.
+
+### If a copy fails part-way
+
+The settings copy and the state copy are separate. When one fails, the other
+may already be done, and `amalit` keeps that one: a directory is only put in
+place whole, so nothing is left half-copied. Fix the cause the message names
+and run `amalit` again. The second run skips each directory that is already
+there and copies the one that is not.
 
 ## 4. Scripts and hosts
 

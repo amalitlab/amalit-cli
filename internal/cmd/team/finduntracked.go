@@ -47,7 +47,8 @@ INTAKE ADAPTER (--adapter <executable> [--for <worker>] [--track] [--assignee
 executable that knows its tracker and holds the tracker credential; Hadron
 never calls the tracker. The CLI runs it as ` + "`<executable> <call>`" + ` (describe,
 list-untracked, mark-tracked, untrack, report), a JSON request on stdin and one JSON answer on
-stdout. Every AMALIT_* environment variable is removed before invocation;
+stdout. Every AMALIT_* and HADRON_* environment variable (the names before
+v2.0.0) is removed before invocation;
 configure the tracker credential under its own name. Its output is untrusted:
 capped, parsed strictly, printed terminal-safe.
 An adapter that speaks another contract version exits 15 before it is asked

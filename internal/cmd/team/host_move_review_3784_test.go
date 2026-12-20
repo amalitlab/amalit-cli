@@ -146,7 +146,7 @@ func TestHostMoveRefusesAnUnassignedSource3903(t *testing.T) {
 	}
 }
 
-// an older release's receipt is refused at once with what to do, not waited on.
+// An older release's receipt is refused at once with what to do, not waited on.
 func TestHostMoveRefusesAnOldReceipt3903(t *testing.T) {
 	platform := takeoverPlatform()
 	platform.assigned["orca1"], platform.held, platform.heldReason = false, false, ""
