@@ -100,11 +100,25 @@ func argsWantJSON(args []string) bool {
 // version, the contract and shell completion do not read them.
 //
 // The command is the first argument that is neither a flag nor a flag's value.
-// A flag of the root that takes a value (--server, --app, --unlock) is skipped
-// together with that value, so `--server version memory ls` is `memory ls` and
-// reads settings, and `--app -h memory ls` is not a request for help. A flag
-// not known to the root is read as taking no value (#4143).
+// A flag that takes a value is skipped together with that value, so
+// `--server version memory ls` is `memory ls` and reads settings, and
+// `--app -h memory ls` or `node create --name -h` is not a request for help.
+// Which flags take a value is read from the command cobra itself resolves for
+// the arguments: its own flags and the root's persistent ones, so a flag of a
+// subcommand counts as well as --server. A flag cobra does not know is read as
+// taking no value (#4143, #4158).
 func readsSettings(root *cobra.Command, args []string) bool {
+	leaf, _, err := root.Find(args)
+	if err != nil || leaf == nil {
+		leaf = root
+	}
+	locals, inherited := leaf.LocalFlags(), leaf.InheritedFlags()
+	takesValue := func(name string, short bool) bool {
+		if short {
+			return flagTakesValue(locals.ShorthandLookup(name)) || flagTakesValue(inherited.ShorthandLookup(name))
+		}
+		return flagTakesValue(locals.Lookup(name)) || flagTakesValue(inherited.Lookup(name))
+	}
 	command := false
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -114,11 +128,11 @@ func readsSettings(root *cobra.Command, args []string) bool {
 		case a == "--help" || a == "-h" || a == "--version":
 			return false
 		case strings.HasPrefix(a, "--"):
-			if name, _, joined := strings.Cut(a[2:], "="); !joined && flagTakesValue(root.PersistentFlags().Lookup(name)) {
+			if name, _, joined := strings.Cut(a[2:], "="); !joined && takesValue(name, false) {
 				i++ // its value, whatever it spells
 			}
 		case strings.HasPrefix(a, "-") && len(a) > 1:
-			if len(a) == 2 && flagTakesValue(root.PersistentFlags().ShorthandLookup(a[1:])) {
+			if len(a) == 2 && takesValue(a[1:], true) {
 				i++
 			}
 		case !command:
