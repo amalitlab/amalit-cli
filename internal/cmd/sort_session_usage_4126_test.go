@@ -1,0 +1,242 @@
+package cmd
+
+import (
+	"encoding/json"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+)
+
+// cli#4126 slice 2: --sort on `team session list` and `usage events`.
+
+func sort4126Run(t *testing.T, respond func(op string) string, args ...string) (out, stderr string, code int, calls map[string]json.RawMessage, ops []string) {
+	t.Helper()
+	var mu sync.Mutex
+	srv, calls := captureGraphQLFunc(t, func(op string) string {
+		mu.Lock()
+		ops = append(ops, op)
+		mu.Unlock()
+		return respond(op)
+	})
+	f, o := testFactory(t)
+	e := &strings.Builder{}
+	f.IOStreams.ErrOut = e
+	root := NewRootCmd(f)
+	root.SetArgs(append(args, "--server", srv.URL))
+	err := root.Execute()
+	if err != nil {
+		code = renderError(f, err)
+	}
+	return o.String(), e.String(), code, calls, ops
+}
+
+func sort4126Vars(t *testing.T, calls map[string]json.RawMessage, op string) map[string]any {
+	t.Helper()
+	raw, ok := calls[op]
+	if !ok {
+		t.Fatalf("%s was not sent; sent %v", op, keys4126(calls))
+	}
+	var v map[string]any
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func keys4126(m map[string]json.RawMessage) []string {
+	var k []string
+	for x := range m {
+		k = append(k, x)
+	}
+	return k
+}
+
+const (
+	sessions4126Empty = `{"data":{"sessionsPage":{"total":0,"hasMore":false,"items":[]}}}`
+	usage4126Empty    = `{"data":{"usageEventsPage":{"total":0,"hasMore":false,"items":[]}}}`
+)
+
+func TestSessionListSortWire4126(t *testing.T) {
+	_, stderr, code, calls, _ := sort4126Run(t, func(string) string { return sessions4126Empty },
+		"team", "session", "list", "--sort", "turnCount:desc,type", "--sort", "startedAt:asc", "--customer", "c-1", "--repo", "acme/w", "--limit", "5", "--json")
+	if code != 0 {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	v := sort4126Vars(t, calls, "TeamSessionsPageSorted")
+	want := []any{
+		map[string]any{"field": "turnCount", "direction": "desc"},
+		map[string]any{"field": "type"}, // no direction: omitted, never null
+		map[string]any{"field": "startedAt", "direction": "asc"},
+	}
+	if got, _ := json.Marshal(v["sort"]); string(got) != mustJSON4126(want) {
+		t.Errorf("sort = %s, want %s", got, mustJSON4126(want))
+	}
+	if v["customerId"] != "c-1" || v["repo"] != "acme/w" || v["limit"] != float64(5) {
+		t.Errorf("filters must ride with the sort: %#v", v)
+	}
+}
+
+func mustJSON4126(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+// No flag, no sort: the plain documents are sent, unchanged, and carry no sort.
+func TestSessionListNoSortSendsPlainDocument4126(t *testing.T) {
+	_, stderr, code, calls, ops := sort4126Run(t, func(string) string { return sessions4126Empty }, "team", "session", "list", "--json")
+	if code != 0 {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	for _, op := range ops {
+		if strings.Contains(op, "Sorted") {
+			t.Errorf("no --sort must not send %s", op)
+		}
+	}
+	if _, has := sort4126Vars(t, calls, "TeamSessionsPage")["sort"]; has {
+		t.Error("sort present without the flag")
+	}
+}
+
+// A key the generated enum does not define, a bad direction and an empty key are
+// usage errors with nothing sent; the message names the enum's keys.
+func TestSessionListSortRefusedBeforeAnyCall4126(t *testing.T) {
+	for _, arg := range []string{"worker", "summary", "startedat", "startedAt:up", "startedAt:", ",type", "type,", ":asc"} {
+		_, stderr, code, _, ops := sort4126Run(t, func(string) string { return sessions4126Empty }, "team", "session", "list", "--sort", arg)
+		if code != exitcode.Usage || len(ops) != 0 {
+			t.Errorf("--sort %q: code %d, calls %v, stderr %s", arg, code, ops, stderr)
+		}
+		if arg == "worker" && !strings.Contains(stderr, "endedAt, errorCount, startedAt, turnCount, type") {
+			t.Errorf("the refusal must list the enum: %s", stderr)
+		}
+	}
+	_, _, code, _, ops := sort4126Run(t, func(string) string { return sessions4126Empty }, "team", "session", "list", "--pr", "acme/w#1", "--sort", "type")
+	if code != exitcode.Usage || len(ops) != 0 {
+		t.Errorf("--pr with --sort: code %d, calls %v", code, ops)
+	}
+}
+
+// The server's refusal of a repeated field is shown, not swallowed.
+func TestSessionListSortServerRefusalShown4126(t *testing.T) {
+	_, stderr, code, _, _ := sort4126Run(t, func(string) string {
+		return `{"errors":[{"message":"sort names type twice","extensions":{"code":"BAD_USER_INPUT"}}],"data":null}`
+	}, "team", "session", "list", "--sort", "type,type:desc")
+	if code == 0 || !strings.Contains(stderr, "sort names type twice") {
+		t.Errorf("code %d, stderr %s", code, stderr)
+	}
+}
+
+func session4126(id, startedAt string) string {
+	return `{"id":"` + id + `","agentId":"agt1","workerId":"wkr1","worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"},"userId":"u1","type":"DEVELOPER","repo":"acme/w","branch":null,"prNumber":null,"startedAt":"` + startedAt + `","endedAt":null,"host":"h","tool":"t","transcriptPath":null,"llmModel":null}`
+}
+
+// With --sort the rows keep the server's order even when a concurrent insert
+// forced the scan to restart (which re-sorts newest first without --sort).
+func TestSessionListSortKeepsServerOrderAfterRestart4126(t *testing.T) {
+	older, newer := session4126("s-a", "2026-08-01T00:00:00Z"), session4126("s-b", "2026-08-02T00:00:00Z")
+	run := func(args ...string) []string {
+		var n int
+		var mu sync.Mutex
+		out, stderr, code, _, _ := sort4126Run(t, func(string) string {
+			mu.Lock()
+			defer mu.Unlock()
+			n++
+			switch n {
+			case 1: // pass one: one of the two rows, more claimed
+				return `{"data":{"sessionsPage":{"total":2,"hasMore":true,"items":[` + older + `]}}}`
+			case 2: // nothing new while the total is unmet: restart
+				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[]}}}`
+			default: // the restarted pass, in the order the server was asked for: oldest first
+				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[` + older + `,` + newer + `]}}}`
+			}
+		}, append([]string{"team", "session", "list", "--json"}, args...)...)
+		if code != 0 {
+			t.Fatalf("%d %s", code, stderr)
+		}
+		var rows []struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal([]byte(out), &rows); err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, r := range rows {
+			ids = append(ids, r.ID)
+		}
+		return ids
+	}
+	if got := strings.Join(run("--sort", "startedAt:asc"), ","); got != "s-a,s-b" {
+		t.Errorf("--sort startedAt:asc: %s, want the server's order s-a,s-b", got)
+	}
+	if got := strings.Join(run(), ","); got != "s-b,s-a" {
+		t.Errorf("no --sort keeps the newest-first recovery: %s", got)
+	}
+}
+
+func TestUsageEventsSortWire4126(t *testing.T) {
+	_, stderr, code, calls, _ := sort4126Run(t, func(string) string { return usage4126Empty },
+		"usage", "events", "--sort", "type,createdAt:desc", "--app-key", "k1", "--memory", "acme.com:kb", "--json")
+	if code != 0 {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	v := sort4126Vars(t, calls, "UsageEventsPageSorted")
+	if got := mustJSON4126(v["sort"]); got != `[{"field":"type"},{"direction":"desc","field":"createdAt"}]` {
+		t.Errorf("sort = %s", got)
+	}
+	if v["appKey"] != "k1" || v["memoryId"] != "hrn:mem:acme.com:kb" {
+		t.Errorf("filters must ride with the sort: %#v", v)
+	}
+	// App key absent: omitted, never null.
+	_, _, _, calls, _ = sort4126Run(t, func(string) string { return usage4126Empty }, "usage", "events", "--sort", "model", "--json")
+	if _, has := sort4126Vars(t, calls, "UsageEventsPageSorted")["appKey"]; has {
+		t.Error("appKey must be omitted when not given")
+	}
+}
+
+func TestUsageEventsNoSortSendsPlainDocument4126(t *testing.T) {
+	_, stderr, code, calls, ops := sort4126Run(t, func(string) string { return usage4126Empty }, "usage", "events", "--json")
+	if code != 0 {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	if len(ops) != 1 || ops[0] != "UsageEventsPage" {
+		t.Errorf("ops = %v", ops)
+	}
+	if _, has := sort4126Vars(t, calls, "UsageEventsPage")["sort"]; has {
+		t.Error("sort present without the flag")
+	}
+}
+
+func TestUsageEventsSortRefusedBeforeAnyCall4126(t *testing.T) {
+	for _, arg := range []string{"cost", "tokensIn", "type:sideways", "createdAt,,type"} {
+		_, stderr, code, _, ops := sort4126Run(t, func(string) string { return usage4126Empty }, "usage", "events", "--sort", arg)
+		if code != exitcode.Usage || len(ops) != 0 {
+			t.Errorf("--sort %q: code %d, calls %v, stderr %s", arg, code, ops, stderr)
+		}
+		if arg == "cost" && !strings.Contains(stderr, "createdAt, model, type") {
+			t.Errorf("the refusal must list the enum: %s", stderr)
+		}
+	}
+}
+
+// Rows keep the order the server sent: nothing re-sorts the page.
+func TestUsageEventsSortKeepsServerOrder4126(t *testing.T) {
+	ev := func(id, at string) string {
+		return `{"id":"` + id + `","type":"read","createdAt":"` + at + `","memoryId":null,"nodeLoc":null,"provider":null,"model":"m","keyOwnerType":null,"tokensIn":null,"tokensOut":null,"costMicroCents":null,"correctedCostMicroCents":null}`
+	}
+	out, stderr, code, _, _ := sort4126Run(t, func(string) string {
+		return `{"data":{"usageEventsPage":{"total":2,"hasMore":false,"items":[` + ev("e-old", "2026-01-01T00:00:00Z") + `,` + ev("e-new", "2026-02-01T00:00:00Z") + `]}}}`
+	}, "usage", "events", "--sort", "createdAt:asc", "--json")
+	if code != 0 {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	if strings.Index(out, "e-old") > strings.Index(out, "e-new") || !strings.Contains(out, "e-old") {
+		t.Errorf("order changed: %s", out)
+	}
+}
+
+func TestUsageEventsSortServerRefusalShown4126(t *testing.T) {
+	_, stderr, code, _, _ := sort4126Run(t, func(string) string {
+		return `{"errors":[{"message":"sort names type twice","extensions":{"code":"BAD_USER_INPUT"}}],"data":null}`
+	}, "usage", "events", "--sort", "type,type")
+	if code == 0 || !strings.Contains(stderr, "sort names type twice") {
+		t.Errorf("code %d, stderr %s", code, stderr)
+	}
+}

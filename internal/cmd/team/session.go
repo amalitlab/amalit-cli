@@ -253,15 +253,19 @@ const sessionScanRestarts = 3
 // fail-closed (cor:api:120:04) — when the restarts run out the read fails and
 // never reports a partial list as complete, or as "unbound".
 func scanSessions(ctx context.Context, client graphql.Client, repo, workerRef *string, visit func(gen.TeamSessionFields) bool) error {
-	return scanSessionsFiltered(ctx, client, repo, workerRef, nil, nil, visit)
+	return scanSessionsFiltered(ctx, client, repo, workerRef, nil, nil, nil, visit)
 }
-func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, workerRef, customer, typ *string, visit func(gen.TeamSessionFields) bool) error {
+
+// sort (cli#4126, --sort) is the caller's order and the server's to apply: the
+// restart recovery below then leaves the rows as read and never re-sorts them
+// newest first, which would override the order that was asked for.
+func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, workerRef, customer, typ *string, sort []*gen.SessionSortInput, visit func(gen.TeamSessionFields) bool) error {
 	limit := sessionPageSize
 	seen := map[string]bool{}
 	var rows []gen.TeamSessionFields
 	restarts, readAtRestart := 0, -1
 	finish := func() error {
-		if restarts > 0 {
+		if restarts > 0 && len(sort) == 0 {
 			sortNewestFirst(rows)
 		}
 		for _, r := range rows {
@@ -273,7 +277,7 @@ func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, work
 	}
 	for offset := 0; ; {
 		off := offset
-		resp, err := sessionPage1337(ctx, client, repo, workerRef, customer, typ, &limit, &off)
+		resp, err := sessionPage1337(ctx, client, repo, workerRef, customer, typ, &limit, &off, sort)
 		if err != nil {
 			return api.MapError(err)
 		}
@@ -3399,11 +3403,12 @@ func newCmdSessionList(f *cmdutil.Factory) *cobra.Command {
 	var customer, sessionType string
 	var active bool
 	var limit, offset int
+	var sortFlag []string
 	cmd := &cobra.Command{
 		Use:     "list [--active] [--as <worker>] [--repo <r>] | (--pr | --issue | --commit | --branch) <ref> [-m <team-memory>]",
 		Aliases: []string{"ls"},
 		Short:   "List worker sessions — open sessions and provenance",
-		Long: `List sessions, newest first, with each session's worker joined in.
+		Long: `List sessions, newest first unless --sort says otherwise, with each session's worker joined in.
 
 WHOSE SESSIONS: every session the server lets you SEE, not only yours — the
 sessions of Apps in any org you belong to, of Apps you own, and the ones
@@ -3422,6 +3427,13 @@ worker's sessions (server-side, via the worker binding on the session).
 --active narrows client-side over the full list; plain listings page
 server-side.
 
+--sort field[:asc|desc] orders the sessions by endedAt, errorCount, startedAt, turnCount
+or type (asc is the default direction); repeat the flag or separate keys with commas to
+break ties, in the order given (for example --sort type,startedAt:desc). The server does the
+ordering and the list is shown as it returned it. A field named twice is refused by the
+server and its answer is shown. It needs a server that has the sort argument; an older one
+refuses it. Without --sort no sort is sent. It does not combine with --pr/--issue/--commit/--branch.
+
 --pr <ref> is THE provenance query: which sessions produced this PR? It
 looks the normalized ref up in the team worklog (` + "`session log`" + ` writes it)
 and resolves each recorded session — several rows per PR are expected and
@@ -3436,6 +3448,7 @@ the session table. SESSION MODEL is the session's initial model and may differ
 from a later milestone's REPORTED MODEL.`,
 		Example: `  amalit team session list --active --as Iris --app acme.com:eng-team
   amalit team session list --repo acme/widgets
+  amalit team session list --sort turnCount:desc --limit 10
   # which sessions produced a PR or commit (refs as ` + "`session log`" + ` recorded them)
   amalit team session list --pr acme/widgets#371 --app acme.com:eng-team
   amalit team session list --commit acme/widgets@1234567 --app acme.com:eng-team`,
@@ -3453,6 +3466,11 @@ from a later milestone's REPORTED MODEL.`,
 			if limit < 0 || offset < 0 {
 				return exitcode.Newf(exitcode.Usage, "--limit and --offset must be non-negative")
 			}
+			sortKeys, err := cmdutil.ParseSortFlag(sortFlag, sessionSortFields())
+			if err != nil {
+				return err
+			}
+			sortInputs := sessionSortInputs(sortKeys)
 			kind, ref := "", ""
 			switch {
 			case pr != "":
@@ -3465,8 +3483,8 @@ from a later milestone's REPORTED MODEL.`,
 				kind, ref = "branch", branch
 			}
 			if ref != "" && (active || as != "" || repo != "" ||
-				cmd.Flags().Changed("limit") || cmd.Flags().Changed("offset") || cmd.Flags().Changed("customer") || cmd.Flags().Changed("type")) {
-				return exitcode.Newf(exitcode.Usage, "--%s is the worklog provenance query — it does not combine with --active/--as/--repo/--customer/--type/--limit/--offset", kind)
+				cmd.Flags().Changed("limit") || cmd.Flags().Changed("offset") || cmd.Flags().Changed("customer") || cmd.Flags().Changed("type") || cmd.Flags().Changed("sort")) {
+				return exitcode.Newf(exitcode.Usage, "--%s is the worklog provenance query — it does not combine with --active/--as/--repo/--customer/--type/--sort/--limit/--offset", kind)
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -3506,7 +3524,7 @@ from a later milestone's REPORTED MODEL.`,
 			if active {
 				// The active filter is client-side and needs the whole list;
 				// --limit/--offset then slice the filtered result.
-				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), func(s gen.TeamSessionFields) bool {
+				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), sortInputs, func(s gen.TeamSessionFields) bool {
 					if s.EndedAt != nil {
 						return true
 					}
@@ -3529,7 +3547,7 @@ from a later milestone's REPORTED MODEL.`,
 			} else if !cmd.Flags().Changed("limit") && !cmd.Flags().Changed("offset") {
 				// No --limit/--offset: the whole list, not one server page
 				// (cli#967).
-				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), func(s gen.TeamSessionFields) bool {
+				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), sortInputs, func(s gen.TeamSessionFields) bool {
 					sessions = append(sessions, sessionDTOFromFields(s, nil))
 					return true
 				})
@@ -3544,7 +3562,7 @@ from a later milestone's REPORTED MODEL.`,
 				if cmd.Flags().Changed("offset") {
 					off = &offset
 				}
-				resp, err := sessionPage1337(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), lim, off)
+				resp, err := sessionPage1337(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), lim, off, sortInputs)
 				if err != nil {
 					return api.MapError(err)
 				}
@@ -3618,6 +3636,7 @@ from a later milestone's REPORTED MODEL.`,
 	cmd.MarkFlagsMutuallyExclusive("pr", "issue", "commit", "branch")
 	cmd.Flags().IntVar(&limit, "limit", 0, "max results (one page of that size); unset lists everything")
 	cmd.Flags().IntVar(&offset, "offset", 0, "results to skip (one page, like --limit)")
+	cmd.Flags().StringSliceVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(sessionSortFields(), ", ")+" (unset: newest first)")
 	return cmd
 }
 

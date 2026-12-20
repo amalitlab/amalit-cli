@@ -5922,7 +5922,7 @@ not report which refs contributed. Text names the requested scope and flags,
 not the resolved window. JSON is [{date,reads,writes}] in returned order.
 
 ```text
-amalit usage events [--memory <ref>] [--loc <loc> | --node <PK-or-URN>] [--type <type>] [--since <iso>] [--until <iso>] [--app-key <id>] [--limit N] [--offset N]
+amalit usage events [--memory <ref>] [--loc <loc> | --node <PK-or-URN>] [--type <type>] [--since <iso>] [--until <iso>] [--app-key <id>] [--sort <field[:asc|desc]>]... [--limit N] [--offset N]
 ```
 The events command returns one newest-first page (default20, local0-200 where 0 counts only, offset>=0), with access
 owned by the server. JSON is an array; empty is []. Filter flags are optional;
@@ -7122,6 +7122,7 @@ Older servers answer GRAPHQL_VALIDATION_FAILED (schema skew, exit 2).
 - `team session start` with no worker resumes: `--description` supplies a plan only if redemption starts a new session; `--family` also refreshes an open resumed session. Start-only flags are refused before redemption.
 - `team session end` accepts `--input-tokens`, `--output-tokens`, `--turns`, `--errors`; explicit zero is preserved. These record counters, not permission. Ending remains an explicit session lifecycle action.
 - `team session list --customer <id> --type <type>` filters server-side, including when `--active` scans all matching pages. These filters do not combine with artifact provenance flags.
+- `--sort field[:asc|desc]` (cli#4126, repeatable or comma-separated, keys in the order given) on `team session list` (fields `endedAt`, `errorCount`, `startedAt`, `turnCount`, `type`) and `usage events` (`createdAt`, `model`, `type`): the fields are the server's enum, and an unknown field, a direction other than asc/desc or an empty key exits 2 with nothing sent. Without the flag no `sort` is sent and the plain request is unchanged. With it the server orders and the CLI never re-sorts (a `team session list` scan restarted by a concurrent insert keeps the server's order instead of newest-first). A field named twice is the server's BAD_USER_INPUT, shown as it came. Needs hadron-server 0.112.0 (#7485): an older server refuses the argument. `team session list --sort` does not combine with the provenance flags (`--pr` etc.).
 - `team session work-items --worker <name|id|URN> --app <app> [--limit <n>] [--offset <n>]` reads one server page, JSON `{total, items}`. Retired names resolve server-side; a ref resolving to nothing readable gives an empty page, not an existence error. Default limit 50; zero counts. Refusals never retry without the worker filter.
 - `team host run --config <file>` forwards the config's explicit `capabilities` list on each refresh; missing/empty declares none. This poller has no `worker.reset-context` handler and never had one to advertise: the config refuses the capability when the file loads (cli#3017). A declaration adds no implementation; this runner warns on stderr before registering each unimplemented declaration.
 - `team host availability <worker> --config <file> --reason OUT_OF_TOKENS|HOST_DOWN [--until <RFC3339>]` marks unavailable; `--clear` clears this host's own mark. Uses only that config's host key/App, no worker session or ambient token. Another setter's mark (including a stall) refuses `AVAILABILITY_NOT_PERMITTED`, exit 8. No automatic marking policy.
