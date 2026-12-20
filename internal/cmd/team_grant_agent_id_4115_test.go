@@ -100,6 +100,9 @@ func TestGrantAgentRefNotFoundHint4115(t *testing.T) {
 			if verb == "rm" {
 				want = "the holder id in the App's grant list"
 			}
+			if verb == "rm" && !strings.Contains(gone, "amalit team grant app-list <app>") {
+				t.Fatalf("the rm hint does not name the full command: %q", gone)
+			}
 			if !strings.Contains(gone, want) {
 				t.Fatalf("the hint does not say where the id comes from (%q): %q", want, gone)
 			}
@@ -158,5 +161,12 @@ func TestGrantAddAgentByPaddedStoredIDMakesNoLookup4115(t *testing.T) {
 	}
 	if n := len(calls3695(calls, "TeamGrantHolderAgent")); n != 0 {
 		t.Fatalf("agent lookups = %d", n)
+	}
+	cg := calls3695(calls, "TeamCreateGrant")
+	if len(cg) != 1 {
+		t.Fatalf("createGrant calls = %d", len(cg))
+	}
+	if in, _ := cg[0].Vars["input"].(map[string]any); in["holderRef"] != agentID4115 {
+		t.Fatalf("holderRef = %q, want the id trimmed", in["holderRef"])
 	}
 }
