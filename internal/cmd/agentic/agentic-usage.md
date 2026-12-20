@@ -4455,8 +4455,8 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   ambiguous**: the server shows the list only to the person themselves and to a
   platform ADMIN/OWNER, and answers `[]` to everyone else, and to an impersonation
   or an App key (cor:acl:070:01); the command is a read sent as the person, never
-  as a worker session, so a worker's worktree reads as you, so `[]` means "has none" only
-  when `id` is the caller's own (`auth whoami`) or the caller holds ADMIN/OWNER.
+  as a worker session, so a worker's worktree reads as you. So `[]` means "has none"
+  only when `id` is the caller's own (`auth whoami`) or the caller holds ADMIN/OWNER.
   The text line applies that rule: `organizations: none` where the list was
   visible, `organizations: not shown to you` where it was not (never a dash, which
   elsewhere on the same output means an absent field). Only `user get` carries the key;

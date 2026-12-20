@@ -1,15 +1,16 @@
 package cmd
 
 import (
-	"os"
-
 	"fmt"
-	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // hadron-cli#3921, local seat F1. The server withholds organizationMemberships from a request that carries a worker
@@ -28,13 +29,12 @@ func TestUserGetFromABoundWorktreeSendsNoWorkerSession3921(t *testing.T) {
 			fmt.Fprint(w, `{"capabilities":[]}`)
 			return
 		}
-		body := make([]byte, 4096)
-		n, _ := r.Body.Read(body)
+		body, _ := io.ReadAll(r.Body)
 		mu.Lock()
 		seen = append(seen, fmt.Sprintf("session=%q auth=%t", r.Header.Get("X-Hadron-Session"), r.Header.Get("Authorization") != ""))
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		if strings.Contains(string(body[:n]), "UserOrganizationMemberships") {
+		if strings.Contains(string(body), "UserOrganizationMemberships") {
 			fmt.Fprint(w, membershipsAnswer3921(acmeBeta3921, `{"id":"usr1","roles":["CONTRIBUTOR"]}`, false))
 			return
 		}
