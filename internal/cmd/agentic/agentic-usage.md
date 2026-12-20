@@ -3360,7 +3360,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   EXACT resolution — same arguments, same typed refusals — up to but not
   including the writes, and shows what would be created: the
   name, the resolved agent (ids in `--json`), the composed boot
-  prompt. A refusal
+  prompt. A name that is all lower case or all upper case carries the
+  server's warning (`warning: ...` in the text; `nameWarning` in `--json`,
+  absent when there is none and on a server before hadron-server#1620; the name
+  is still stored as typed, cli#3926). A refusal
   on the dry run IS the answer that the real cast would refuse the same
   way. The preview RESERVES NOTHING (no lease exists): a previewed name may
   be gone at cast time — the cast's uniqueness constraint stays the only

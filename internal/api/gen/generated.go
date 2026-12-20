@@ -38999,6 +38999,8 @@ type CastWorkerPreviewCastWorkerPreview struct {
 	Prompt            *string             `json:"prompt"`
 	TeamPlacement     WorkerTeamPlacement `json:"teamPlacement"`
 	ReportsToWorkerId *string             `json:"reportsToWorkerId"`
+	// #1620 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): set when the name is all lower case or all upper case; the name is still stored exactly as typed. Null otherwise. Wording is Tunable.
+	NameWarning *string `json:"nameWarning"`
 }
 
 // GetName returns CastWorkerPreviewCastWorkerPreview.Name, and is useful for accessing the field via an interface.
@@ -39026,6 +39028,9 @@ func (v *CastWorkerPreviewCastWorkerPreview) GetReportsToWorkerId() *string {
 	return v.ReportsToWorkerId
 }
 
+// GetNameWarning returns CastWorkerPreviewCastWorkerPreview.NameWarning, and is useful for accessing the field via an interface.
+func (v *CastWorkerPreviewCastWorkerPreview) GetNameWarning() *string { return v.NameWarning }
+
 // CastWorkerPreviewInstructedCastWorkerPreview includes the requested fields of the GraphQL type CastWorkerPreview.
 // The GraphQL type's documentation follows.
 //
@@ -39047,6 +39052,8 @@ type CastWorkerPreviewInstructedCastWorkerPreview struct {
 	Prompt            *string             `json:"prompt"`
 	TeamPlacement     WorkerTeamPlacement `json:"teamPlacement"`
 	ReportsToWorkerId *string             `json:"reportsToWorkerId"`
+	// #1620 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): set when the name is all lower case or all upper case; the name is still stored exactly as typed. Null otherwise. Wording is Tunable.
+	NameWarning *string `json:"nameWarning"`
 }
 
 // GetName returns CastWorkerPreviewInstructedCastWorkerPreview.Name, and is useful for accessing the field via an interface.
@@ -39073,6 +39080,9 @@ func (v *CastWorkerPreviewInstructedCastWorkerPreview) GetTeamPlacement() Worker
 func (v *CastWorkerPreviewInstructedCastWorkerPreview) GetReportsToWorkerId() *string {
 	return v.ReportsToWorkerId
 }
+
+// GetNameWarning returns CastWorkerPreviewInstructedCastWorkerPreview.NameWarning, and is useful for accessing the field via an interface.
+func (v *CastWorkerPreviewInstructedCastWorkerPreview) GetNameWarning() *string { return v.NameWarning }
 
 // CastWorkerPreviewInstructedResponse is returned by CastWorkerPreviewInstructed on success.
 type CastWorkerPreviewInstructedResponse struct {
@@ -186320,6 +186330,7 @@ query CastWorkerPreview ($appRef: ID!, $agentRef: ID, $role: String, $name: Stri
 		prompt
 		teamPlacement
 		reportsToWorkerId
+		nameWarning
 	}
 }
 `
@@ -186377,6 +186388,7 @@ query CastWorkerPreviewInstructed ($appRef: ID!, $agentRef: ID, $role: String, $
 		prompt
 		teamPlacement
 		reportsToWorkerId
+		nameWarning
 	}
 }
 `

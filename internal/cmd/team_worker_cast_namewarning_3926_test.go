@@ -160,6 +160,20 @@ func TestCastDryRunDoesNotRetryAnotherRefusal3926(t *testing.T) {
 	}
 }
 
+// A refusal of nameWarning that comes with any other error is not the version refusal alone: no retry, the error is
+// the answer (review:a-compatibility-fallback-accepts-only-the-version-refusal).
+func TestCastDryRunDoesNotRetryAMixedRefusal3926(t *testing.T) {
+	url, queries := previewServer3926(t, func(string) string {
+		return `{"errors":[{"message":"Cannot query field \"nameWarning\" on type \"CastWorkerPreview\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Forbidden","extensions":{"code":"FORBIDDEN"}}]}`
+	})
+	if _, err := dryRun3926(t, url, "steve"); err == nil {
+		t.Fatal("want the error back")
+	}
+	if n := len(queries()); n != 1 {
+		t.Errorf("made %d requests, want 1", n)
+	}
+}
+
 // The instructed preview (--instruction) carries the warning too.
 func TestCastDryRunInstructedCarriesTheNameWarning3926(t *testing.T) {
 	resp := responses1594()
