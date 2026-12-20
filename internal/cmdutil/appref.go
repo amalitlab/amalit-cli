@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	urn "github.com/amalitlab/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -46,9 +46,9 @@ func AppParts(ref string) (root, slug string, ok bool) {
 		return "", "", false
 	}
 	body := ref
-	if normalized := urn.NormalizeScheme(ref); strings.HasPrefix(normalized, appPrefix) {
+	if normalized := urnlib.NormalizeScheme(ref); strings.HasPrefix(normalized, appPrefix) {
 		body = strings.TrimPrefix(normalized, appPrefix)
-	} else if urn.HasSchemePrefix(ref) {
+	} else if urnlib.HasSchemePrefix(ref) {
 		return "", "", false // a non-App URN: not ours to split
 	}
 	return pairAtoms(body)
@@ -109,7 +109,7 @@ func CanonicalAppRef(what, ref string) (string, error) {
 		return ref, nil
 	}
 	if root, slug, ok := AppParts(ref); ok {
-		if u, err := urn.ComposeUrnV2("app", root, slug); err == nil {
+		if u, err := urnlib.ComposeUrnV2("app", root, slug); err == nil {
 			return u, nil
 		}
 	}
@@ -146,13 +146,13 @@ func CanonicalAppRef(what, ref string) (string, error) {
 // no App here, so "@<instance>" on it is not a federated App ref but the same
 // malformed ref it was without the suffix.
 func isFederatedAppURN(ref string) bool {
-	normalized := urn.NormalizeScheme(ref)
+	normalized := urnlib.NormalizeScheme(ref)
 	if !strings.HasPrefix(normalized, appPrefix) {
 		return false
 	}
-	_, err := urn.ParseUrn(normalized)
-	var pe *urn.ParseError
-	if !errors.As(err, &pe) || pe.Reason != urn.ReasonFederationNotSupported {
+	_, err := urnlib.ParseUrn(normalized)
+	var pe *urnlib.ParseError
+	if !errors.As(err, &pe) || pe.Reason != urnlib.ReasonFederationNotSupported {
 		return false
 	}
 	core := strings.TrimSuffix(normalized, pe.OffendingSegment)
@@ -160,6 +160,6 @@ func isFederatedAppURN(ref string) bool {
 	if !ok {
 		return false
 	}
-	_, err = urn.ComposeUrnV2("app", root, slug)
+	_, err = urnlib.ComposeUrnV2("app", root, slug)
 	return err == nil
 }
