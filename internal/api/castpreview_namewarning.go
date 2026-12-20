@@ -19,7 +19,7 @@ const nameWarningSelection = "\n\t\tnameWarning"
 // a refusal of any other field, comes back as it was.
 //
 // Removal: delete this wrapper, its two call sites in internal/cmd/team/staffing_instruction.go and its tests once no
-// supported server predates hadron-server#1620 (the server version that carries nameWarning is v0.107.0).
+// supported server predates hadron-server#1620.
 func WithNameWarningFallback(c graphql.Client) graphql.Client { return nameWarningFallbackClient{c} }
 
 type nameWarningFallbackClient struct{ graphql.Client }
