@@ -60,7 +60,7 @@ find ~/.config/amalit ~/.local/state/amalit -type f
 ```
 
 If that lists only `.lock` files, remove the directory and run `amalit` again.
-If it lists anything else (an `auth.json`, a `config.yaml`), it is in use: do
+If it lists anything else (an `auth.json`, a `config.toml`), it is in use: do
 not remove it.
 
 ```sh

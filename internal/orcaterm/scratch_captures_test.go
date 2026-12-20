@@ -143,7 +143,7 @@ func TestSendWaitsOnlyWhereOrcaAllows(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := &recorder{replies: []string{`{"ok":false,"error":{"code":"transport","requestId":"req-9"}}`, accepted}}
-			NewClient(r.run).Send(context.Background(), "term_1", "[amalit chat #1] x", c.opts)
+			NewClient(r.run).Send(context.Background(), "term_1", "[hadron chat #1] x", c.opts)
 			if got := slices.Contains(r.first(t), "--wait-submit"); got != c.wait {
 				t.Fatalf("--wait-submit=%v, want %v: %v", got, c.wait, r.calls[0])
 			}
