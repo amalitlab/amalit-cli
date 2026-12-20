@@ -15,7 +15,7 @@ maps every Query and Mutation field to one of:
 - `excluded <class>: <reason>`: deliberately left out. The classes are the
   scanner's five accepted labels: `internal`, `host-protocol`, `deprecated`,
   `not-a-capability` and `graphical`. Graphical exceptions excuse only the view.
-  The [Open Questions in cor:api:240:02](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:api:240:02)
+  The [Open Questions in cor:api:240:02](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:api:240:02)
   (read at revision 14) leave acceptance of the non-graphical classes to Holger;
   a syntactically accepted label is not a ruling.
 

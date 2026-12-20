@@ -227,7 +227,7 @@ func TestSpecDocumentRefusalsMapToTheirExit(t *testing.T) {
 // a deleted spec reads the same as a never-written one.
 func TestSpecDocumentUnreadableAndMissingMemoryAreIdentical(t *testing.T) {
 	body := `{"errors":[{"message":"Memory not found","extensions":{"code":"MEMORY_NOT_FOUND"}}]}`
-	for _, ref := range []string{"mem1", "hrn:mem:hadronmemory.com:platform-specs"} {
+	for _, ref := range []string{"mem1", "hrn:mem:us.amalit.ai:platform-specs"} {
 		a := runDocument1692(t, body, "cor:spc:030", "-m", ref)
 		b := runDocument1692(t, body, "cor:spc:030", "-m", ref)
 		if a.code != exitcode.NotFound || a.stdout != b.stdout || a.stderr != b.stderr || a.code != b.code {

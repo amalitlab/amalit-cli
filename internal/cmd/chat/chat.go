@@ -249,7 +249,7 @@ type Message struct {
 //
 // hadron-portal has read the envelope first all along; the CLI was the only
 // reader starting from the address. The loc fallback stays LAST rather than
-// being deleted — the retired academy rows in `hadronmemory.com:experiments`
+// being deleted — the retired academy rows in `us.amalit.ai:experiments`
 // genuinely carry no envelope author, and that is what it is for.
 func parseMessage(loc string, seq *int, content *string, data *json.RawMessage) Message {
 	m := Message{Seq: seq, Loc: loc}

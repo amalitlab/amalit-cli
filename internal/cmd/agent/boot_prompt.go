@@ -15,7 +15,7 @@ import (
 )
 
 // cli#1853: `agent boot-prompt` reads Query.agentServedBootPrompt
-// (hadron-server#3846, hrn:node:hadronmemory.com:specs:cor:agt:040:05/:10).
+// (hadron-server#3846, hrn:node:us.amalit.ai:specs:cor:agt:040:05/:10).
 // One provider call; the text is printed exactly as returned.
 
 // bootPromptDecisionDTO is the served revision's identity, a stable public shape.

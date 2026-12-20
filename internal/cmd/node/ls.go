@@ -201,12 +201,12 @@ or rejecting the feedback, rather than deleting it, so grooming history stays.
 Details:
 
 ` + installReadDetails() + ``,
-		Example: `  amalit node list --memory hrn:mem:hadronmemory.com:dev
-  amalit node list -m hrn:mem:hadronmemory.com:dev --prefix findings: --json
-  amalit node list -m hrn:mem:hadronmemory.com:dev --children-of findings
-  amalit node list -m hrn:mem:hadronmemory.com:dev --children-of ""
-  amalit node list -m hrn:mem:hadronmemory.com:dev --locs preflight,instructions
-  amalit node list -m hrn:mem:hadronmemory.com:dev --seq-gt 42 --sort-seq asc
+		Example: `  amalit node list --memory hrn:mem:us.amalit.ai:dev
+  amalit node list -m hrn:mem:us.amalit.ai:dev --prefix findings: --json
+  amalit node list -m hrn:mem:us.amalit.ai:dev --children-of findings
+  amalit node list -m hrn:mem:us.amalit.ai:dev --children-of ""
+  amalit node list -m hrn:mem:us.amalit.ai:dev --locs preflight,instructions
+  amalit node list -m hrn:mem:us.amalit.ai:dev --seq-gt 42 --sort-seq asc
   amalit node list -m hrn:mem:acme.com:kb --object-type insight --where '{"path":["source"],"eq":"substack"}'
   amalit node list -m hrn:mem:acme.com:team --where '{"field":"data","path":["authorName"],"exists":true}' --with-data
   # groom unresolved feedback on system boot prompts

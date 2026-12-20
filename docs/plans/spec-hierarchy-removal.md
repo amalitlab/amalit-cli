@@ -56,7 +56,7 @@ Without the shape filter, something else has to say which nodes are specs.
 
 It was measured read-only on 2026-09-24 against both production spec corpora:
 
-| | hadronmemory.com:specs | micromentor.org:specs |
+| | us.amalit.ai:specs | micromentor.org:specs |
 |---|---|---|
 | nodes | 369 | 229 |
 | citation-shaped | 365 | 219 |

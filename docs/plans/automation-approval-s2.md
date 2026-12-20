@@ -1,7 +1,7 @@
 # `hadron automation` — owner approval of schedules and webhooks (cli#1071, S2)
 
 Design-as-built for slice S2 of the automation-adoption plan (approved r4:
-`hrn:node:hadronmemory.com:hadron-dev-team-shared:plans:automation-adoption-approval`).
+`hrn:node:us.amalit.ai:hadron-dev-team-shared:plans:automation-adoption-approval`).
 Server contract: hadron-server#2441 (S1, merged `aef8e83b`) and #2434 (`36d2c9b9`).
 The snapshot was refreshed from `36d2c9b98` (== origin/main). Every sentence, state and hash is the server's;
 the CLI binds `automationApprovals`, `automationApproval`, `approveAutomation`

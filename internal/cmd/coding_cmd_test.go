@@ -566,7 +566,7 @@ func TestCodingReviewCreateWiresParentEdge(t *testing.T) {
 // must be resolved verbatim, not composed into the check's memory, where it
 // would resolve to nothing (Codex review on #346).
 func TestCodingReviewCreateCrossMemoryLink(t *testing.T) {
-	const linkURN = "hrn:node:hadronmemory.com:dev:conventions:output-contract"
+	const linkURN = "hrn:node:us.amalit.ai:dev:conventions:output-contract"
 	newNode := `{"id":"n_new","memoryId":"mem1","loc":"review:linked","name":"linked",
 		"nodeType":"info","tags":["review","review-criteria"],"seq":null,"isRunnable":false,
 		"updatedAt":"2026-08-04T00:00:00Z"}`
@@ -688,7 +688,7 @@ func codingRouterWithBody(content string) string {
 		"outgoingEdges":[],"incomingEdges":[]}}}`
 }
 
-// flatRouterBody is the hadronmemory.com::hadron-cli shape: one bullet list,
+// flatRouterBody is the us.amalit.ai::hadron-cli shape: one bullet list,
 // so the routing line's home is unambiguous.
 const flatRouterBody = "# Preflight\n\nRead this node, then follow the link that matches your task.\n\n" +
 	"- **\"How is the code organized?\"** → [[architecture]] — layering and the command anatomy.\n\n" +

@@ -75,8 +75,8 @@ skipped"); a live spec is always checked.
 Exits 5 when any unregistered token is found (like ` + "`spec lint`" + `), so it can
 gate CI; ` + "`--json`" + ` emits the findings. A clean corpus prints a one-line OK and
 exits 0.`,
-		Example: `  amalit spec check-tools -m hrn:mem:hadronmemory.com:specs
-  amalit spec check-tools -m hrn:mem:hadronmemory.com:specs --prefix cor:api --json`,
+		Example: `  amalit spec check-tools -m hrn:mem:us.amalit.ai:specs
+  amalit spec check-tools -m hrn:mem:us.amalit.ai:specs --prefix cor:api --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix, err := validateSpecPrefix(prefix, cmd.Flags().Changed("prefix"))

@@ -1,6 +1,6 @@
 # amalit-cli
 
-`amalit` is the command-line interface to the [Hadron](https://hadronmemory.com)
+`amalit` is the command-line interface to the [Hadron](https://us.amalit.ai)
 AI-memory platform, for humans working in a terminal and AI agents
 shelling out to it.
 

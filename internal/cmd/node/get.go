@@ -33,7 +33,7 @@ A register entry also has an event code URN,
 hrn:eventcode:<root>:<agent-slug>:<code>, which names the same node and is
 accepted anywhere a node URN is (it needs no -m):
 
-  amalit node get hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children
+  amalit node get hrn:eventcode:us.amalit.ai:team-agent:task.finish.open-children
 
 A node URN is hrn:node:<root>:<memory>:<loc>. The hrn:node: prefix is required
 because a loc has colons of its own. The legacy <org>::<memory>::<loc> form is
@@ -105,12 +105,12 @@ you add --unlock <memory-ref> (a global flag; see amalit memory encrypt), which
 asks for that memory's passphrase for this one invocation.
 
 ` + installReadDetails() + ``,
-		Example: `  amalit node get hrn:node:hadronmemory.com:dev:start-here
-  amalit node get start-here -m hrn:mem:hadronmemory.com:dev --json
-  amalit node get start-here preflight instructions -m hrn:mem:hadronmemory.com:dev --json
-  amalit node get --prefix findings: -m hrn:mem:hadronmemory.com:dev --json
-  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --raw --json
-  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --body-only > body.md`,
+		Example: `  amalit node get hrn:node:us.amalit.ai:dev:start-here
+  amalit node get start-here -m hrn:mem:us.amalit.ai:dev --json
+  amalit node get start-here preflight instructions -m hrn:mem:us.amalit.ai:dev --json
+  amalit node get --prefix findings: -m hrn:mem:us.amalit.ai:dev --json
+  amalit node get tasks:start-worker-session -m hrn:mem:us.amalit.ai:core --raw --json
+  amalit node get tasks:start-worker-session -m hrn:mem:us.amalit.ai:core --body-only > body.md`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if bodyOnly && wantsLintWarnings(cmd) {
 				return exitcode.Newf(exitcode.Usage, "--lint-warnings cannot be combined with --body-only")

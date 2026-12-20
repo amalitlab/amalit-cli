@@ -27,7 +27,7 @@ the router (or to an area parent), labelled `to <action>`.
   area bodies are a follow-up.
 - Incoming edges whose source the server redacts are not counted; lint prints
   `N incoming edges visible to this caller` and never claims completeness.
-- Every incoming edge is a route. On hadronmemory.com:dev that is 129 edges, 40
+- Every incoming edge is a route. On us.amalit.ai:dev that is 129 edges, 40
   of them not `to <action>` (`routed-from`, `Applies when`, ...), which lint
   reports as `route-label-phrasing`. Filtering by label would hide exactly the
   defect that rule exists for; whether those edges belong on the router at all

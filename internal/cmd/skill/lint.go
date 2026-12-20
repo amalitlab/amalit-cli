@@ -86,9 +86,9 @@ Errors exit 5; warnings alone exit 0 unless --strict promotes them to errors.
 shared with you, and other orgs' PUBLIC memories, every class. A per-user
 agent memory (an agent's working memory for one user) is excluded from that
 listing by the server; lint it by naming it with -m.`,
-		Example: `  amalit skill lint -m hrn:mem:hadronmemory.com:core
+		Example: `  amalit skill lint -m hrn:mem:us.amalit.ai:core
   amalit skill lint --all --json
-  amalit skill lint --node hrn:node:hadronmemory.com:core:tasks:create-release-tag --strict`,
+  amalit skill lint --node hrn:node:us.amalit.ai:core:tasks:create-release-tag --strict`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := sel.validate(); err != nil {

@@ -523,8 +523,8 @@ reads "unmapped": a line is never guessed.
 "missing" lists the roster workers the file has no entry for. Read the copy of
 the file, not the one a live host reads. The cutover and rollback steps are in
 the runbook node
-hrn:node:hadronmemory.com:hadron-dev-team-shared:coordination:team-on-orca-cutover-runbook
-(https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:coordination:team-on-orca-cutover-runbook).
+hrn:node:us.amalit.ai:hadron-dev-team-shared:coordination:team-on-orca-cutover-runbook
+(https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:coordination:team-on-orca-cutover-runbook).
 
 --apply writes the "create" entries, one worker at a time: the worker is marked
 leave-alone FIRST — the sweep then leaves it alone until that mark is turned

@@ -10,7 +10,7 @@ import (
 
 // The decision ledger (cli#662): a read-only cross-check of the hadron-concept
 // decision registry against the spec corpus. The grammar is Vera's
-// (hrn:node:hadronmemory.com:hadron-dev-team-shared:designs:decision-ledger-grammar);
+// (hrn:node:us.amalit.ai:hadron-dev-team-shared:designs:decision-ledger-grammar);
 // this file is the pure half — no I/O — so the fixtures drive it directly.
 //
 // It reads ONLY registry IDs of the form D-YYYY-MM-DD-<NNN|X>. Platform decision

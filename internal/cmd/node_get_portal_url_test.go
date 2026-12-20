@@ -39,7 +39,7 @@ func nodeGetJSON(portalURL string) string {
 
 const (
 	testNodeURN = "hrn:node:acme.com:kb:findings:flaky"
-	testNodeURL = "https://hadronmemory.com/app/u/hrn:node:acme.com:kb:findings:flaky"
+	testNodeURL = "https://us.amalit.ai/app/u/hrn:node:acme.com:kb:findings:flaky"
 )
 
 // nodeGetStubs pairs the node payload with the ResolveUrn hop a URN-shaped ref

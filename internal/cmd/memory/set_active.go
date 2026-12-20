@@ -25,7 +25,7 @@ or a full URN.
 
 To create a memory and make it the default: memory set --org <org> --name
 <name> prints the new URN; pass that URN here.`,
-		Example: `  amalit memory set-active hrn:mem:hadronmemory.com:dev
+		Example: `  amalit memory set-active hrn:mem:us.amalit.ai:dev
   amalit memory set-active hrn:mem:acme.com:kb
   amalit memory set-active ""  # clear the default`,
 		Args: cobra.ExactArgs(1),

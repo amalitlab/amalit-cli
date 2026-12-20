@@ -82,7 +82,7 @@ func TestValidateURNPath(t *testing.T) {
 func TestValidateAgentURNPathAcceptsUserAuthorContext(t *testing.T) {
 	valid := []string{
 		"triage",
-		"hadronmemory.com:triage",
+		"us.amalit.ai:triage",
 		"@holger:triage",
 		"agent:@holger:triage",
 	}
@@ -187,7 +187,7 @@ func TestCanonicalizeURNSpec047GoldenSet(t *testing.T) {
 // change in that contract instead of hiding it.
 func TestCanonicalizeURNRejectsV2OnlyTypes(t *testing.T) {
 	for _, input := range []string{
-		"hrn:worker:hadronmemory.com:hadron-dev-team:jonas",
+		"hrn:worker:us.amalit.ai:hadron-dev-team:jonas",
 		"hrn:apprun:acme.com:app:run1",
 	} {
 		t.Run(input, func(t *testing.T) {
@@ -205,9 +205,9 @@ func TestCanonicalizeURNRejectsV2OnlyTypes(t *testing.T) {
 func TestCanonicalizeURNRejectsIllegalHandleNamespace(t *testing.T) {
 	tests := []string{
 		"hrn:user:@holger",
-		"hrn:app:hadronmemory.com::@foo",
+		"hrn:app:us.amalit.ai::@foo",
 		"hrn:app:@::gmail-app",
-		"hrn:node:hadronmemory.com::gmail-app::inbox-triage::system::@foo:bar",
+		"hrn:node:us.amalit.ai::gmail-app::inbox-triage::system::@foo:bar",
 	}
 	for _, input := range tests {
 		t.Run(input, func(t *testing.T) {

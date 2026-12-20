@@ -38,12 +38,12 @@ settled here.
 
 | Contract | What it fixes for this command |
 |---|---|
-| [`cor:agt:030:00`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:00) | Node is authoritative, file derived, nothing flows back. **Run to the end:** an item is one skill for one host; one failing never stops the others; the end-of-run report names every failure and every declaration nothing could export. **No prompting** mid-run. |
-| [`cor:agt:030:01`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:01) | The rendered file is derived from the node; provenance header. |
-| [`cor:agt:030:02`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:02) | User-level destinations, one per host, every known host unconditionally; **no repo-level destination; never dependent on the working directory or a checkout.** These govern **individual skill export** (#621). The plugin is a **separate producer** with an explicit output directory, and `:02` needs no change for it (Holger, B8, team chat #1108; §7 Q1). |
-| [`cor:agt:030:03`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:03) | A plugin is one installable unit carrying many skills. **Selection:** every enabled task the caller can read, for every target; no visibility filter; **narrowed only by a scope** (never by memory picks or named nodes). **Format, layout and manifest are deliberately outside the contract** — so §3 of this document is implementation and may change without superseding anything. |
-| [`cor:agt:030:05`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:05) | A skill over its host's limit is out of export (an item failure, reported). |
-| [`cor:agt:030:06`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:06) | Only an enabled declaration exports; name collisions are item failures. |
+| [`cor:agt:030:00`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:00) | Node is authoritative, file derived, nothing flows back. **Run to the end:** an item is one skill for one host; one failing never stops the others; the end-of-run report names every failure and every declaration nothing could export. **No prompting** mid-run. |
+| [`cor:agt:030:01`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:01) | The rendered file is derived from the node; provenance header. |
+| [`cor:agt:030:02`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:02) | User-level destinations, one per host, every known host unconditionally; **no repo-level destination; never dependent on the working directory or a checkout.** These govern **individual skill export** (#621). The plugin is a **separate producer** with an explicit output directory, and `:02` needs no change for it (Holger, B8, team chat #1108; §7 Q1). |
+| [`cor:agt:030:03`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:03) | A plugin is one installable unit carrying many skills. **Selection:** every enabled task the caller can read, for every target; no visibility filter; **narrowed only by a scope** (never by memory picks or named nodes). **Format, layout and manifest are deliberately outside the contract** — so §3 of this document is implementation and may change without superseding anything. |
+| [`cor:agt:030:05`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:05) | A skill over its host's limit is out of export (an item failure, reported). |
+| [`cor:agt:030:06`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:06) | Only an enabled declaration exports; name collisions are item failures. |
 
 Rulings already made and not reopened here *(ruled)*:
 
@@ -69,9 +69,9 @@ checked against the installed Claude Code 2.1.143 and codex-cli 0.156.1. The fac
 contract, so this section may be corrected without superseding anything.
 **UNCONFIRMED** marks a claim no official source states. The portal's earlier
 check (2026-09-23) is
-[`hadron-portal:findings:skill-download-artifact-shape-per-host`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-portal:findings:skill-download-artifact-shape-per-host);
+[`hadron-portal:findings:skill-download-artifact-shape-per-host`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-portal:findings:skill-download-artifact-shape-per-host);
 where this section adds to it, it says so. The additions are also recorded as
-[`hadron-cli:findings:plugin-hosts-have-user-level-locations-and-version-gates-updates`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-cli:findings:plugin-hosts-have-user-level-locations-and-version-gates-updates).
+[`hadron-cli:findings:plugin-hosts-have-user-level-locations-and-version-gates-updates`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-cli:findings:plugin-hosts-have-user-level-locations-and-version-gates-updates).
 
 ### 3.1 Claude Code
 

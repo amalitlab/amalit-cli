@@ -14,7 +14,7 @@ import (
 // host's proof that no agent process runs in a short-lived worker's worktree.
 // A worker.end FAILED report whose reason LEADS with it asks the server to end
 // the session itself; endAgentlessSession is the same proof by mutation
-// (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed).
+// (hrn:node:us.amalit.ai:specs:cor:agt:050:10, Proposed).
 const AgentAbsent = "AGENT_ABSENT"
 
 // absenceProof is what the strict census says about one worker's worktrees.

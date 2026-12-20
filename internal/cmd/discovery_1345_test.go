@@ -436,7 +436,7 @@ func TestFindOlderServerRejectsHandle1897(t *testing.T) {
 // GlobalSearch is stubbed: any other operation would fail the run).
 func TestFindAgentTaskNoHitIndistinguishable1897(t *testing.T) {
 	empty := `{"data":{"globalSearch":{"hits":[],"total":0,"degraded":[],"scope":null}}}`
-	for _, q := range []string{"AT0.404404", "hrn:agenttask:hadronmemory.com:hadron-dev-team:at0.8313", "nonexistent handle"} {
+	for _, q := range []string{"AT0.404404", "hrn:agenttask:us.amalit.ai:hadron-dev-team:at0.8313", "nonexistent handle"} {
 		js, errOut, v := findAgentTask(t, q, empty, "--json")
 		want, _ := json.Marshal(q)
 		if string(v["query"]) != string(want) {

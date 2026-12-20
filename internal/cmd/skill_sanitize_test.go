@@ -21,7 +21,7 @@ func sanSkillNode(id, urn, loc string, props string) string {
 }
 
 func TestSkillLintSanitizesCellsInText(t *testing.T) {
-	const p = "hrn:node:hadronmemory.com:core:tasks:"
+	const p = "hrn:node:us.amalit.ai:core:tasks:"
 	props := `{"claudeSkill":{"name":"hadron-a","description":"Use when a.","enable":true}}`
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1", "n2"),
@@ -38,7 +38,7 @@ func TestSkillLintSanitizesCellsInText(t *testing.T) {
 			skillLintEntry("n2",
 				skillLintFinding(p+longCellText, "mem1", "skill-not-runnable", "error", "node declares a skill but isRunnable is not true — a skill is a runnable task; set it (`amalit node update <urn> --runnable`) or drop the declaration"),
 				skillLintFinding(p+longCellText, "mem1", "skill-legacy-key", "warning", "declared under properties.claudeSkill — move it to properties.exports.claudeSkill (D12: an object keyed by host, carrying {name, description, enable}); the old key is read as an alias only"))),
-	}, "-m", "hrn:mem:hadronmemory.com:core")
+	}, "-m", "hrn:mem:us.amalit.ai:core")
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("not-runnable nodes are errors: exit = %d, want %d; err=%v\n%s", got, exitcode.Conflict, err, out)
 	}
@@ -62,14 +62,14 @@ func TestSkillStatusSanitizesPlanCellsInText(t *testing.T) {
 	root := t.TempDir()
 	writeUnparseableSkill(t, root, "example")
 	out, _, err := runSkillStatus(t, map[string]string{
-		"SkillPlan": skillPlanRespSan(hostileCellLabel, "hrn:node:hadronmemory.com:core:"+longCellText),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root)
+		"SkillPlan": skillPlanRespSan(hostileCellLabel, "hrn:node:us.amalit.ai:core:"+longCellText),
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root)
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}
 	assertSafeTableText(t, out, -1, 0)
 	assertDetailLineCount(t, out, 6)
-	assertCut(t, out, "hrn:node:hadronmemory.com:core:", 1)
+	assertCut(t, out, "hrn:node:us.amalit.ai:core:", 1)
 	assertNoRawHostile(t, out)
 }
 

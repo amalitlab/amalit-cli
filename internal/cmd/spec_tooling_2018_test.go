@@ -93,7 +93,7 @@ func TestSpecLintFrameCommand2018(t *testing.T) {
 		name, memory  string
 		flag, tagOnly bool
 	}{
-		{"platform-default", "hrn:mem:hadronmemory.com:specs", false, false},
+		{"platform-default", "hrn:mem:us.amalit.ai:specs", false, false},
 		{"explicit-framework", specMem, true, false},
 		{"tag-only-frame", specMem, true, true},
 	} {

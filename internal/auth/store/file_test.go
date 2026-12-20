@@ -18,14 +18,14 @@ func TestFileStoreRoundTrip(t *testing.T) {
 	dir := setupConfigDir(t)
 	st := File{}
 
-	if _, err := st.Get("hadronmemory.com"); !errors.Is(err, ErrNotFound) {
+	if _, err := st.Get("us.amalit.ai"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected ErrNotFound, got %v", err)
 	}
 
-	if err := st.Set("hadronmemory.com", "hdr_user_abc"); err != nil {
+	if err := st.Set("us.amalit.ai", "hdr_user_abc"); err != nil {
 		t.Fatal(err)
 	}
-	token, err := st.Get("hadronmemory.com")
+	token, err := st.Get("us.amalit.ai")
 	if err != nil || token != "hdr_user_abc" {
 		t.Fatalf("Get() = %q, %v", token, err)
 	}
@@ -38,10 +38,10 @@ func TestFileStoreRoundTrip(t *testing.T) {
 		t.Errorf("auth.json perms = %o, want 0600", perm)
 	}
 
-	if err := st.Delete("hadronmemory.com"); err != nil {
+	if err := st.Delete("us.amalit.ai"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.Get("hadronmemory.com"); !errors.Is(err, ErrNotFound) {
+	if _, err := st.Get("us.amalit.ai"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected ErrNotFound after delete, got %v", err)
 	}
 }

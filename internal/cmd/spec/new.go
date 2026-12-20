@@ -133,9 +133,9 @@ roots, their general-provisions contract), so a fresh module + feature + rule
 is one call instead of four.`, abstractSoftMax),
 		Example: `  amalit spec new -m hrn:mem:micromentor.org:specs app:onb:mentor:screens:settings --title "Settings screen"
   amalit spec new -m hrn:mem:micromentor.org:platform-specs --module msg --feature 010 --title "W4 — 7d check-in"
-  amalit spec new -m hrn:mem:hadronmemory.com:platform-specs --new-product --product cli --title "Hadron CLI"
-  amalit spec new -m hrn:mem:hadronmemory.com:platform-specs --product cli --new-module --module cha --title "chat command group"
-  amalit spec new -m hrn:mem:hadronmemory.com:platform-specs cli:cha:010:01 --new-path --title "send a message"`,
+  amalit spec new -m hrn:mem:us.amalit.ai:platform-specs --new-product --product cli --title "Hadron CLI"
+  amalit spec new -m hrn:mem:us.amalit.ai:platform-specs --product cli --new-module --module cha --title "chat command group"
+  amalit spec new -m hrn:mem:us.amalit.ai:platform-specs cli:cha:010:01 --new-path --title "send a message"`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if product != "" && !reModule.MatchString(product) {

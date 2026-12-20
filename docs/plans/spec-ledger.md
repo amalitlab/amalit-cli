@@ -2,7 +2,7 @@
 
 A read-only cross-check of the hadron-concept decision registry against the spec
 corpus. The grammar is Vera's
-([designs:decision-ledger-grammar](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:designs:decision-ledger-grammar));
+([designs:decision-ledger-grammar](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:designs:decision-ledger-grammar));
 this document records how the command applies it and where it goes one step further.
 It is tooling, not platform law.
 
@@ -55,7 +55,7 @@ and R-codes are never unregistered decisions; `TestLedgerBoundaryNegativeControl
 
 ## Evidence
 
-Against hadron-concept `bbc9f526` and `hrn:mem:hadronmemory.com:specs` (2026-11-04) the
+Against hadron-concept `bbc9f526` and `hrn:mem:us.amalit.ai:specs` (2026-11-04) the
 command reports category 1: 0; category 2: 0 unresolved and 6 citing a superseded spec;
 category 3: 0; category 4: 34, matching the grammar node's real run. That is evidence, not
 a golden: no test pins today's counts.

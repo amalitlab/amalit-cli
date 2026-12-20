@@ -24,7 +24,7 @@ It globally consolidates a duplicate **source** user into a surviving **target**
 the source is soft-deleted and loses its unique login identifiers; identities,
 memberships, owned data, credentials, grants, connections, and relevant audit
 references move to the target. Canonical contract:
-[`cor:api:010:02`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com::specs::cor:api:010:02).
+[`cor:api:010:02`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai::specs::cor:api:010:02).
 
 Authorization is server-enforced (platform `ADMIN`/`OWNER`, or a live org
 `ADMIN`/`OWNER` when source and target are both live members of an org the caller

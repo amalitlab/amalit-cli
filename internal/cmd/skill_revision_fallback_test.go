@@ -78,7 +78,7 @@ func TestSkillStatusRetriesWithoutRevisionsOnAnOlderServer(t *testing.T) {
 	srv, calls := olderServer(t, "SkillPlan", skillPlanResp(`"current"`, "false", ""), revisionRefusal)
 	f, out := testFactory(t)
 	cmd := NewRootCmd(f)
-	cmd.SetArgs([]string{"skill", "status", "--server", srv.URL, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json"})
+	cmd.SetArgs([]string{"skill", "status", "--server", srv.URL, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("an older server must not fail the run: %v\n%s", err, out.String())
 	}
@@ -95,7 +95,7 @@ func TestSkillStatusDoesNotRetryOtherInputErrors(t *testing.T) {
 	srv, calls := olderServer(t, "SkillPlan", skillPlanResp(`"current"`, "false", ""), other)
 	f, _ := testFactory(t)
 	cmd := NewRootCmd(f)
-	cmd.SetArgs([]string{"skill", "status", "--server", srv.URL, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json"})
+	cmd.SetArgs([]string{"skill", "status", "--server", srv.URL, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json"})
 	if err := cmd.Execute(); err == nil {
 		t.Error("a different input error must fail the run")
 	}

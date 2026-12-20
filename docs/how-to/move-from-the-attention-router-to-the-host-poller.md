@@ -211,9 +211,9 @@ releases deliver chat batches only and never read `dueWakes`. Check that
 doesn't, `ticker-wake` must stay on.
 
 The cutover is cold: no soak (Holger, 2026-10-29,
-`hrn:node:hadronmemory.com:hadron-business:decisions:wake-delivery-cli-cold-cutover`).
+`hrn:node:us.amalit.ai:hadron-business:decisions:wake-delivery-cli-cold-cutover`).
 Hugo runs it on the host
-(`hrn:node:hadronmemory.com:dev:ops:baragaun-orca:router-retirement-runbook`).
+(`hrn:node:us.amalit.ai:dev:ops:baragaun-orca:router-retirement-runbook`).
 This section is the CLI's side.
 
 `delivery.enabled` is per host. A worker receives delivery when it is listed

@@ -89,7 +89,7 @@ Nothing is classified: a spec is valid at any loc, at any depth, and no
 tier is assigned to a depth. A memory no longer has a flat or product-rooted
 "scheme"; one still stored in the memory's data by the retired --declare is
 shown as retired and ignored.`,
-		Example: `  amalit spec describe -m hrn:mem:hadronmemory.com:specs
+		Example: `  amalit spec describe -m hrn:mem:us.amalit.ai:specs
   amalit spec describe -m hrn:mem:micromentor.org:specs --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

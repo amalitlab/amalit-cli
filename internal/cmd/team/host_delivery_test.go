@@ -75,7 +75,7 @@ func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func()
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &hostServer{client: client, app: "hrn:app:hadronmemory.com:team", now: func() time.Time { return deliveryNow }}
+	s := &hostServer{client: client, app: "hrn:app:us.amalit.ai:team", now: func() time.Time { return deliveryNow }}
 	return s, func() []deliveryCall { mu.Lock(); defer mu.Unlock(); return append([]deliveryCall{}, calls...) }
 }
 
@@ -130,7 +130,7 @@ func TestBatchesPageToExhaustionWithTheHostKeyAndNoSession(t *testing.T) {
 		if c.auth != "Bearer hk_host_key" || c.session != "" {
 			t.Fatalf("call %d: auth %q session %q: the host key, never a session", i, c.auth, c.session)
 		}
-		if string(c.vars["first"]) != "200" || string(c.vars["appRef"]) != `"hrn:app:hadronmemory.com:team"` {
+		if string(c.vars["first"]) != "200" || string(c.vars["appRef"]) != `"hrn:app:us.amalit.ai:team"` {
 			t.Fatalf("call %d vars %v", i, c.vars)
 		}
 		if _, named := c.vars["workerRefs"]; named {

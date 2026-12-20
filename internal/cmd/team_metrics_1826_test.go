@@ -25,7 +25,7 @@ const metricsFull = `{
  "startedOwned":{
   "all":{"total":3,"ids":["t1","t2","t3"],"named":[{"id":"t1","name":"Ship the metrics command"},{"id":"t2","name":null},{"id":"t3","name":"Roster polish"}],"truncated":false},
   "byOwner":[
-   {"owner":{"id":"w1","kind":"WORKER","name":"Eden","urn":"hrn:worker:hadronmemory.com:hadron-dev-team:eden"},
+   {"owner":{"id":"w1","kind":"WORKER","name":"Eden","urn":"hrn:worker:us.amalit.ai:hadron-dev-team:eden"},
     "tasks":{"total":2,"ids":["t1","t2"],"named":[{"id":"t1","name":"Ship the metrics command"},{"id":"t2","name":null}],"truncated":false},
     "byProject":[
      {"project":{"handle":"AT12","noProject":false,"taskId":"p12","title":"Metrics epic"},"tasks":{"total":1,"ids":["t1"],"named":[{"id":"t1","name":"Ship the metrics command"}],"truncated":false}},

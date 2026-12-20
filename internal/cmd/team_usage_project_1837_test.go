@@ -128,13 +128,13 @@ func TestUsageProjectWhatIfAddWorkersSentAndPrintedUnmodified(t *testing.T) {
 func TestUsageProjectMoveSendsBothHalvesAndPrintsTarget(t *testing.T) {
 	tgt := `{"account":"team-holger","baseline":[` + projWinNoRunOut + `],"adjusted":[` + projWinProjected + `]}`
 	resp := map[string]string{"AccountUsageProjection": projResponse("team-rupali", projWinNoRunOut, `{"adjusted":[`+projWinNoRunOut+`],"target":`+tgt+`}`)}
-	calls, out, err := runProject(t, resp, "--account", "team-rupali", "--move-worker", "hrn:worker:hadronmemory.com:hadron-dev-team:ruth", "--to-account", "team-holger", "--to-host", "orca2")
+	calls, out, err := runProject(t, resp, "--account", "team-rupali", "--move-worker", "hrn:worker:us.amalit.ai:hadron-dev-team:ruth", "--to-account", "team-holger", "--to-host", "orca2")
 	if err != nil {
 		t.Fatal(err)
 	}
 	wi, _ := projCalls(calls)[0].Vars["whatIf"].(map[string]any)
 	mv, _ := wi["moveWorker"].(map[string]any)
-	if mv["worker"] != "hrn:worker:hadronmemory.com:hadron-dev-team:ruth" || mv["toAccount"] != "team-holger" || mv["toHost"] != "orca2" {
+	if mv["worker"] != "hrn:worker:us.amalit.ai:hadron-dev-team:ruth" || mv["toAccount"] != "team-holger" || mv["toHost"] != "orca2" {
 		t.Fatalf("moveWorker %v", wi)
 	}
 	if _, has := mv["toFamily"]; has {

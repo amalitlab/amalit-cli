@@ -60,7 +60,7 @@ routes are the edges INTO the router, one row per leaf with a model column:
 ` + "`leaf`" + ` for a leaf-owned edge, ` + "`legacy`" + ` for a route only the router owns. A
 node with both is one ` + "`leaf`" + ` row. The default, mirrored, lists the router's
 outgoing routes as before.`,
-		Example: `  amalit coding preflight list -m hrn:mem:hadronmemory.com:dev
+		Example: `  amalit coding preflight list -m hrn:mem:us.amalit.ai:dev
   amalit coding preflight list -m hrn:mem:micromentor.org:mmdata --broken --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

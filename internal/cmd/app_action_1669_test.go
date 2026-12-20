@@ -58,13 +58,13 @@ func TestAppAction1669WireAndStates(t *testing.T) {
 			t.Fatalf("dto %s %v", out, err)
 		}
 	}
-	_, n, v, err := runAction1669(t, response1669("MAPPED"), "app.x.design.approved", "--task", "hrn:agenttask:hadronmemory.com:team:AT0.7", "--payload", `{"ok":true}`)
+	_, n, v, err := runAction1669(t, response1669("MAPPED"), "app.x.design.approved", "--task", "hrn:agenttask:us.amalit.ai:team:AT0.7", "--payload", `{"ok":true}`)
 	if err != nil || n != 1 {
 		t.Fatalf("%v %d", err, n)
 	}
 	var m map[string]any
 	_ = json.Unmarshal(v, &m)
-	if m["taskRef"] != "hrn:agenttask:hadronmemory.com:team:AT0.7" || m["payload"].(map[string]any)["ok"] != true {
+	if m["taskRef"] != "hrn:agenttask:us.amalit.ai:team:AT0.7" || m["payload"].(map[string]any)["ok"] != true {
 		t.Fatal(string(v))
 	}
 }

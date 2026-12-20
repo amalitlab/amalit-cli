@@ -34,19 +34,19 @@ func TestAccessCheckEmitsCanonicalResourceURN(t *testing.T) {
 		name, kind, serverUrn, want string
 	}{
 		// --- pre-#966 server: the shim restores the round trip ---
-		{"memory/legacy-bare", "memory", "hadronmemory.com:dev", "hrn:mem:hadronmemory.com:dev"},
-		{"agent/legacy-bare", "agent", "hadronmemory.com:ada", "hrn:agent:hadronmemory.com:ada"},
+		{"memory/legacy-bare", "memory", "us.amalit.ai:dev", "hrn:mem:us.amalit.ai:dev"},
+		{"agent/legacy-bare", "agent", "us.amalit.ai:ada", "hrn:agent:us.amalit.ai:ada"},
 		// --- current server: emitted prefixed, must pass through UNMODIFIED ---
-		{"memory/current", "memory", "hrn:mem:hadronmemory.com:dev", "hrn:mem:hadronmemory.com:dev"},
-		{"agent/current", "agent", "hrn:agent:hadronmemory.com:ada", "hrn:agent:hadronmemory.com:ada"},
-		{"app/current", "app", "hrn:app:hadronmemory.com:hadron-dev-team", "hrn:app:hadronmemory.com:hadron-dev-team"},
+		{"memory/current", "memory", "hrn:mem:us.amalit.ai:dev", "hrn:mem:us.amalit.ai:dev"},
+		{"agent/current", "agent", "hrn:agent:us.amalit.ai:ada", "hrn:agent:us.amalit.ai:ada"},
+		{"app/current", "app", "hrn:app:us.amalit.ai:hadron-dev-team", "hrn:app:us.amalit.ai:hadron-dev-team"},
 		// --- unknown-kind verbatim pass-through (NOT the prefixed branch) ---
 		// organization is absent from urnTypeWordForKind, so this exits at the
 		// !ok check and is returned verbatim — it does NOT exercise scheme
 		// normalization, and must not be read as covering it (@codex, #601).
 		// Asserted anyway because verbatim is the right ANSWER here: a current
 		// server emits organization already canonical.
-		{"org/verbatim", "organization", "hrn:org:hadronmemory.com", "hrn:org:hadronmemory.com"},
+		{"org/verbatim", "organization", "hrn:org:us.amalit.ai", "hrn:org:us.amalit.ai"},
 		// And the limit stated out loud: a BARE organization from a pre-#966
 		// server is NOT repaired — the shim does nothing at all for this kind
 		// (@copilot, #601).
@@ -55,9 +55,9 @@ func TestAccessCheckEmitsCanonicalResourceURN(t *testing.T) {
 		// urnTypeWordForKind is a no-op for a realistic value — an org body is a
 		// single atom, so it fails the len(atoms) < 2 guard and returns raw by
 		// the other route. Measured, not assumed: that mutation fails nothing.
-		{"org/bare-not-repaired", "organization", "hadronmemory.com", "hadronmemory.com"},
+		{"org/bare-not-repaired", "organization", "us.amalit.ai", "us.amalit.ai"},
 		// The node branch always emitted prefixed — it must not be touched.
-		{"node", "node", "hrn:node:hadronmemory.com:dev:preflight", "hrn:node:hadronmemory.com:dev:preflight"},
+		{"node", "node", "hrn:node:us.amalit.ai:dev:preflight", "hrn:node:us.amalit.ai:dev:preflight"},
 		// An AiServiceConfig has no URN: the field carries its id, verbatim.
 		{"config", "aiServiceConfig", "cfg_123", "cfg_123"},
 	}

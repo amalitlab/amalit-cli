@@ -9,11 +9,11 @@ not implemented: this slice reads and reports findings, never auto-rewrites spec
 
 ## Frame source and behavior
 
-For `hadronmemory.com:specs`, `spec lint` also checks the platform frame.
+For `us.amalit.ai:specs`, `spec lint` also checks the platform frame.
 `--frame` opts another explicit corpus into that same authoring framework
 (and can be used when addressing the platform memory by id). Each needed
 `spec.<type>` reads its raw `authoring:<type>:template` node from
-`hrn:mem:hadronmemory.com:specs-engineer-system` once per invocation. Section
+`hrn:mem:us.amalit.ai:specs-engineer-system` once per invocation. Section
 order, required/optional sections, Built-line presence, defining caps and
 below-line sections come from that template, not per-type lists in Go.
 This is a live read dependency: unavailable, denied or unrecognized template

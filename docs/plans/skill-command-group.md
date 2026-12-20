@@ -12,7 +12,7 @@
 Hadron has 50+ runnable task nodes across 15 memories in 5 orgs, and no coherent
 skill surface: 37 skills on disk in three naming families, no index, and an
 export that is a *procedure an agent runs by hand*
-(`hrn:node:hadronmemory.com:core:export-task-as-claude-skill`). Every generated
+(`hrn:node:us.amalit.ai:core:export-task-as-claude-skill`). Every generated
 file carries `<!-- Edit the source node and re-export -->` and nothing enforces
 it. #580 asks for a real export command; Holger ruled the exported prefix is
 **`hadron-`, with a hyphen**, applied at export and never stored in the corpus;
@@ -65,7 +65,7 @@ Four facts fall out of that table and shape the design:
    so a rename is observed rather than inferred.
 3. **A file on disk can point at a node that no longer exists.** My own
    `start-worker-session-desktop` skill carries
-   `Generated from hrn:node:hadronmemory.com:hadron-cli:tasks:start-worker-session-desktop`,
+   `Generated from hrn:node:us.amalit.ai:hadron-cli:tasks:start-worker-session-desktop`,
    and that URN resolves to nothing (exit 4): the node was moved to `core`
    after the export, and the header kept the old address. (The first draft of
    this plan called that a fork in two memories; it is not — verified by
@@ -77,7 +77,7 @@ Four facts fall out of that table and shape the design:
    `marketrailz:market-railz-server` and `micromentor.org:mmdata`, and only
    the per-org prefix (D7) keeps them apart — which is why the collision rule
    runs on the prefixed name and skips nodes whose org has none.
-4. **Sources span three roots** (`hadronmemory.com`, `micromentor.org`, `holger`),
+4. **Sources span three roots** (`us.amalit.ai`, `micromentor.org`, `holger`),
    which is Bo's point 1 arriving as data: `hadron-mm-briefing` for a node owned
    by the `holger` root would name the wrong owner.
 
@@ -87,7 +87,7 @@ skill-declaring nodes; **63 findings** — 6 descriptions over the limit (the
 same six as the disk table), 15 hand-set names that disagree with the derived
 one, 27 declarations still under the legacy `claudeSkill` key, 3 declaring
 nodes not marked runnable, 1 with an empty body, and 6 memories whose org has
-no prefix (every org except `hadronmemory.com`). The first run reported fewer
+no prefix (every org except `us.amalit.ai`). The first run reported fewer
 (54 across 12) because `--all` then read only own-org and shared memories; the
 PUBLIC listing was added in review. That first run also produced two false
 classes the fakes could not have shown — a prefix-missing finding on 46
@@ -257,14 +257,14 @@ Two corrections to the thread, measured on this machine:
   Holger ruled it 2026-09-15; Dara shipped it the same evening as
   [hadron-server#1164](https://github.com/hadron-memory/hadron-server/pull/1164)
   (merged `1491106`, migration `20260915200000_org_skill_prefix`; **deployed** —
-  `organization(ref:"hadronmemory.com"){ skillPrefix }` returns `"hadron-"` on
+  `organization(ref:"us.amalit.ai"){ skillPrefix }` returns `"hadron-"` on
   production, seq #609). As built:
   `Organization.skillPrefix: String` (nullable, `@unique` — a duplicate refuses
   `SKILL_PREFIX_TAKEN`), validated `^[a-z][a-z0-9]*-$` so the stored value IS
   the literal prefix (`hadron-`, `mm-`), org-ADMIN writable on
   `updateOrganization` (explicit `null` clears, omitted preserves — the
   omitempty discipline applies if the CLI ever writes it), readable wherever
-  the org is; `hadronmemory.com` is set to `hadron-` by the migration (mirrored
+  the org is; `us.amalit.ai` is set to `hadron-` by the migration (mirrored
   in `post-push.sql`). GraphQL only — no MCP surface. Two cases:
   1. **Task in an org-owned memory → `Memory.organization.skillPrefix`.** If
      that is null the org has not chosen one: `export` **refuses** (`exit 2`,
@@ -427,7 +427,7 @@ hadron skill lint    (-m <memory>... | --all | --node <ref>...)                 
 ```
 
 > **SUPERSEDED FOR `export` 2026-09-23 — this surface is now LAW, not plan.**
-> `export` lost `--to` and `--host` to [`cor:agt:030:02`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:02),
+> `export` lost `--to` and `--host` to [`cor:agt:030:02`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:02),
 > ruled by Holger (B8). The earlier line read
 > `export … [--host <host>] [--to user|project|plugin|<dir>]` and **each of those
 > flags is now something the spec's "what invalidates this" section names**:
@@ -445,7 +445,7 @@ hadron skill lint    (-m <memory>... | --all | --node <ref>...)                 
 >
 > So **export writes user-level, every known host, unconditionally.** `--scope`
 > replaces `--to` as the only narrowing knob, per the amended
-> [`cor:agt:030:03`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:03):
+> [`cor:agt:030:03`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:03):
 > a scope narrows and never widens.
 >
 > **`status` keeps `--to`** — it writes nothing, so `:02` (a rule about where an
@@ -466,7 +466,7 @@ hadron skill lint    (-m <memory>... | --all | --node <ref>...)                 
 > linted for shape — a malformed entry is reported — and **each entry is judged
 > against its OWN host's caps**: 64/1024 for both `claudeSkill` and `codexSkill`
 > today, Codex measured on codex-cli 0.153.0
-> (`hrn:node:hadronmemory.com:hadron-cli:reference:codex-skill-host`). *(Amended
+> (`hrn:node:us.amalit.ai:hadron-cli:reference:codex-skill-host`). *(Amended
 > 2026-09-23: this used to say the 64/1024 caps were Claude-specific and applied
 > to the `claudeSkill` entry only, which read as "Codex has no limits".)* The
 > server judges per host since hadron-server#1283 (`skillPlan(host:)`), and so
@@ -697,7 +697,7 @@ name: <properties.exports.<host>.name (D12) — STORED, not derived from the loc
 description: <properties.exports.<host>.description (D12) — after NormalizeDescription>
 ---
 
-<!-- hadron-skill id=019d4811ff23757da5ba8f8cff6f281f source=hrn:node:hadronmemory.com:core:tasks:create-release-tag hash=3f9a1c02b7e4d5a6 -->
+<!-- hadron-skill id=019d4811ff23757da5ba8f8cff6f281f source=hrn:node:us.amalit.ai:core:tasks:create-release-tag hash=3f9a1c02b7e4d5a6 -->
 <!-- Generated by `hadron skill export`. Edit the source node and re-export; do not edit this file. -->
 
 <node content after NormalizeBody: CRLF folded, surrounding newlines trimmed, inner content untouched>
@@ -899,7 +899,7 @@ migration:
 ## 6. The plugin target (Bo's point 4)
 
 > **SUPERSEDED 2026-09-23 (B8).** The paragraph below describes `export --to
-> plugin` writing into the current checkout. [`cor:agt:030:02`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:02)
+> plugin` writing into the current checkout. [`cor:agt:030:02`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:02)
 > forbids exactly that — a repo-level destination, and a destination that depends
 > on being inside a checkout. **The plugin is now its OWN producer (cli#653),
 > writing to an explicit output directory with no git anchor**, and building
@@ -945,7 +945,7 @@ Drift gate: a `skill-drift` workflow (nightly, like `schema-drift`) runs
 plugin — **`-m`, not `--all`**, for the reason below; the memories are named in
 the workflow file.
 The repo already holds a Hadron read token — `secrets.HADRON_TOKEN`, used by
-`memory-hygiene.yml` to read `hadronmemory.com::hadron-cli` — so no new secret
+`memory-hygiene.yml` to read `us.amalit.ai::hadron-cli` — so no new secret
 is needed.
 
 **But D9's reversal changes what that token DECIDES, and the gate must say so
@@ -1021,7 +1021,7 @@ set changes (existing rule).
    `--prune`, `--force` for `locally-edited`.
 
    **Build against the SPECS, not this list** (minted 2026-09-23, so they outrank
-   the plan): [`cor:agt:030:06`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:agt:030:06)
+   the plan): [`cor:agt:030:06`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:agt:030:06)
    is the one to hold in mind — a not-enabled declaration means export **removes
    the file it previously wrote**, and that composes three ways:
 

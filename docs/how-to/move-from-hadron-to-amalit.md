@@ -2,7 +2,7 @@
 
 The CLI was called `hadron` until v2.0.0, which renamed it to `amalit`. No
 `hadron` command ships with it. The platform keeps its names: Hadron, the
-`hrn:` URNs, `hadronmemory.com` and the `hadron_*` MCP tools.
+`hrn:` URNs, `us.amalit.ai` and the `hadron_*` MCP tools.
 
 ## 1. Install `amalit`
 

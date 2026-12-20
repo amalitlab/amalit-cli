@@ -11,7 +11,7 @@ import (
 // cli#3006 (companion to hadron-server#4869, #4441): `amalit coding pr withdraw <seat-task> --head <sha>
 // [--receipt <url>]` makes one withdrawReviewVerdict call and prints the receipt the other pr verbs print.
 
-const prWithdrawTask3006 = "hrn:agenttask:hadronmemory.com:team:AT0.7.1"
+const prWithdrawTask3006 = "hrn:agenttask:us.amalit.ai:team:AT0.7.1"
 
 const prWithdrawReply3006 = `{"data":{"withdrawReviewVerdict":{"task":{"id":"t1","handle":"AT0.7.1","status":"FINISHED"},"action":{"code":"review.verdict.withdrawn","state":"UNMAPPED","taskLoc":null,"taskUrn":null}}}}`
 

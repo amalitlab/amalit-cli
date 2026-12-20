@@ -63,7 +63,7 @@ neither (#709). To replace a spec you `supersede` it.
 ### See what a memory holds
 
 ```sh
-amalit spec describe -m hrn:mem:hadronmemory.com:specs
+amalit spec describe -m hrn:mem:us.amalit.ai:specs
 ```
 
 `describe` is a neutral inventory. It reports:
@@ -117,7 +117,7 @@ its general-provisions contract. Use `--dry-run` to preview any step without
 writing.
 
 ```sh
-M=hrn:mem:hadronmemory.com:platform-specs
+M=hrn:mem:us.amalit.ai:platform-specs
 
 amalit spec new -m $M cli:cha:010:01 --new-path --title "backpressure"
 ```
@@ -186,7 +186,7 @@ amalit spec new -m hrn:mem:micromentor.org:platform-specs --module msg --feature
 enforces none of them** (#708): the sections a spec needs depend on its type,
 so no one rubric fits every spec. Use the sections your spec type calls for
 (the corpus's authoring framework checks them — for the Hadron platform
-corpus, `hrn:mem:hadronmemory.com:specs-engineer-system`); this scaffold is a starting point,
+corpus, `hrn:mem:us.amalit.ai:specs-engineer-system`); this scaffold is a starting point,
 and the two *optional* sections are deleted when they add nothing.
 
 1. **Definition** — one line: what this spec governs.
@@ -226,8 +226,8 @@ the 2000-char cap. Cite in the body.
 Three spellings of a body entry are in live use:
 
 ```markdown
-- [`cor:acl:010`](hrn:node:hadronmemory.com:specs:cor:acl:010) — full citation
-- **[010 Memory access](hrn:node:hadronmemory.com:specs:cor:acl:010)** — full citation in the link target
+- [`cor:acl:010`](hrn:node:us.amalit.ai:specs:cor:acl:010) — full citation
+- **[010 Memory access](hrn:node:us.amalit.ai:specs:cor:acl:010)** — full citation in the link target
 - **`:01` Who may impersonate** — colon-leaf, once the node's own citation sets the prefix
 ```
 
@@ -235,7 +235,7 @@ Record a superseded child **struck** rather than dropping it, so the withdrawal
 stays visible:
 
 ```markdown
-- ~~[`cor:agt:020:06`](hrn:node:hadronmemory.com:specs:cor:agt:020:06)~~ — **superseded** (rescinded 2026-08-14, no successor)
+- ~~[`cor:agt:020:06`](hrn:node:us.amalit.ai:specs:cor:agt:020:06)~~ — **superseded** (rescinded 2026-08-14, no successor)
 ```
 
 ## Navigating and validating

@@ -910,7 +910,7 @@ func TestAgenticUsageRosterLineCitesProposedStates2366(t *testing.T) {
 			continue
 		}
 		for _, want := range []string{
-			"hrn:node:hadronmemory.com:specs:cor:agt:050:22",
+			"hrn:node:us.amalit.ai:specs:cor:agt:050:22",
 			"Proposed", "the server's first-that-holds order",
 		} {
 			if !strings.Contains(line, want) {
