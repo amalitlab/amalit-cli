@@ -17802,7 +17802,6 @@ func (v *AgentTaskListUnresolvedResponse) GetAgentTasksPage() *AgentTaskListUnre
 }
 
 // Why a failed match skipped a candidate (#3816, V21). Closed and additive: values are added, never renamed.
-// FAMILY_UNAVAILABLE: none of the worker's families that the task allows is available in the App (all of its families, when the task allows none of them).
 // STOP_SIGNAL names a matcher condition V21 lacked. There is no value for a bound, quiet worker: hadron-server#3815 removes that exclusion.
 // NO_LONGER_FREE (#3855, V59) is a candidate the snapshot found free that the final assignment check refused; it carries no other value.
 // TAKEN_IN_BATCH (#6431) appears only in previewAgentTaskMatch with distinctAssignees: another task of the same call has the worker.
@@ -58346,10 +58345,6 @@ type DeleteMemoryResponse struct {
 	// #1734 (hrn:node:hadronmemory.com:specs:cor:acl:010:01): a platform ADMIN/OWNER, as themselves, may also delete a memory
 	// a person owns, without reading it; never a personal or private one, nor a per-user chat's.
 	//
-	// #7052 (hrn:node:hadronmemory.com:specs:cor:api:260:01): an Agent's system memory is never deleted directly, whoever asks; the refusal is BAD_USER_INPUT
-	// ("Cannot delete an agent system memory directly. Delete the owning agent instead."). It comes after the authorization,
-	// so a caller who cannot open the memory gets MEMORY_NOT_FOUND. An install memory is not affected.
-	//
 	// Accepts the entity's ID or URN.
 	DeleteMemory bool `json:"deleteMemory"`
 }
@@ -58909,9 +58904,8 @@ func (v *DeletedAppsWithPiiAccessRecordDeletedAppsWithPiiAccessRecordDeletedApps
 
 // DeletedAppsWithPiiAccessRecordResponse is returned by DeletedAppsWithPiiAccessRecord on success.
 type DeletedAppsWithPiiAccessRecordResponse struct {
-	// The caller's deleted Apps that still have a personal-data access record: those of the organizations they are an ADMIN or
-	// OWNER of now, and those they owned themselves. The latest deletion comes first, in the order the server stored them, so
-	// the deletedAt of two Apps whose deletions overlapped can be the other way round. Read each record with piiAccessRecords
+	// The caller's deleted Apps that still have a personal-data access record, the latest deletion first: those of the
+	// organizations they are an ADMIN or OWNER of now, and those they owned themselves. Read each record with piiAccessRecords
 	// and the appId. An App leaves the list when the last row of its record is deleted, 13 months after it was written. For a
 	// person; a worker session, an App key, a run and an impersonated session get APP_NOT_FOUND. Anyone else gets an empty page.
 	// Default 20, at most 200; pass endCursor as after for the next page.
@@ -73000,8 +72994,8 @@ type HostAlarmWindowResponse struct {
 	// (ids are unique), and the name form is at most one because a worker's name is unique per App,
 	// case-insensitively (workers_app_name_uniq, a functional unique on (app_id, lower(name)) that Prisma's schema
 	// cannot express — prisma/post-push.sql and migration 20260814130000); the name match itself is exact-case, so
-	// a differently-cased selector selects nothing. Worker names are stored trimmed (a cast and a rename both trim a name
-	// before storing it) and a non-empty selector is trimmed the same way, so an exact name
+	// a differently-cased selector selects nothing. Worker names are stored trimmed (the cast path trims a name
+	// before storing it; there is no rename) and a non-empty selector is trimmed the same way, so an exact name
 	// comparison always reaches a stored name. A null, empty or whitespace-only worker is treated as omitted — the
 	// full host list returns. An exact id match takes precedence over a name match, so a worker whose name equals
 	// another listed worker's id selects the id's row alone. A worker this host does not run — another host's, a
@@ -73172,8 +73166,8 @@ type HostDesiredStateResponse struct {
 	// (ids are unique), and the name form is at most one because a worker's name is unique per App,
 	// case-insensitively (workers_app_name_uniq, a functional unique on (app_id, lower(name)) that Prisma's schema
 	// cannot express — prisma/post-push.sql and migration 20260814130000); the name match itself is exact-case, so
-	// a differently-cased selector selects nothing. Worker names are stored trimmed (a cast and a rename both trim a name
-	// before storing it) and a non-empty selector is trimmed the same way, so an exact name
+	// a differently-cased selector selects nothing. Worker names are stored trimmed (the cast path trims a name
+	// before storing it; there is no rename) and a non-empty selector is trimmed the same way, so an exact name
 	// comparison always reaches a stored name. A null, empty or whitespace-only worker is treated as omitted — the
 	// full host list returns. An exact id match takes precedence over a name match, so a worker whose name equals
 	// another listed worker's id selects the id's row alone. A worker this host does not run — another host's, a
@@ -74554,8 +74548,8 @@ type HostRelaunchSnapshotResponse struct {
 	// (ids are unique), and the name form is at most one because a worker's name is unique per App,
 	// case-insensitively (workers_app_name_uniq, a functional unique on (app_id, lower(name)) that Prisma's schema
 	// cannot express — prisma/post-push.sql and migration 20260814130000); the name match itself is exact-case, so
-	// a differently-cased selector selects nothing. Worker names are stored trimmed (a cast and a rename both trim a name
-	// before storing it) and a non-empty selector is trimmed the same way, so an exact name
+	// a differently-cased selector selects nothing. Worker names are stored trimmed (the cast path trims a name
+	// before storing it; there is no rename) and a non-empty selector is trimmed the same way, so an exact name
 	// comparison always reaches a stored name. A null, empty or whitespace-only worker is treated as omitted — the
 	// full host list returns. An exact id match takes precedence over a name match, so a worker whose name equals
 	// another listed worker's id selects the id's row alone. A worker this host does not run — another host's, a
@@ -74774,8 +74768,8 @@ type HostRelaunchWorkerResponse struct {
 	// (ids are unique), and the name form is at most one because a worker's name is unique per App,
 	// case-insensitively (workers_app_name_uniq, a functional unique on (app_id, lower(name)) that Prisma's schema
 	// cannot express — prisma/post-push.sql and migration 20260814130000); the name match itself is exact-case, so
-	// a differently-cased selector selects nothing. Worker names are stored trimmed (a cast and a rename both trim a name
-	// before storing it) and a non-empty selector is trimmed the same way, so an exact name
+	// a differently-cased selector selects nothing. Worker names are stored trimmed (the cast path trims a name
+	// before storing it; there is no rename) and a non-empty selector is trimmed the same way, so an exact name
 	// comparison always reaches a stored name. A null, empty or whitespace-only worker is treated as omitted — the
 	// full host list returns. An exact id match takes precedence over a name match, so a worker whose name equals
 	// another listed worker's id selects the id's row alone. A worker this host does not run — another host's, a
@@ -75133,8 +75127,8 @@ type HostStallStandingResponse struct {
 	// (ids are unique), and the name form is at most one because a worker's name is unique per App,
 	// case-insensitively (workers_app_name_uniq, a functional unique on (app_id, lower(name)) that Prisma's schema
 	// cannot express — prisma/post-push.sql and migration 20260814130000); the name match itself is exact-case, so
-	// a differently-cased selector selects nothing. Worker names are stored trimmed (a cast and a rename both trim a name
-	// before storing it) and a non-empty selector is trimmed the same way, so an exact name
+	// a differently-cased selector selects nothing. Worker names are stored trimmed (the cast path trims a name
+	// before storing it; there is no rename) and a non-empty selector is trimmed the same way, so an exact name
 	// comparison always reaches a stored name. A null, empty or whitespace-only worker is treated as omitted — the
 	// full host list returns. An exact id match takes precedence over a name match, so a worker whose name equals
 	// another listed worker's id selects the id's row alone. A worker this host does not run — another host's, a
@@ -75231,8 +75225,8 @@ type HostSweepIdentityResponse struct {
 	// (ids are unique), and the name form is at most one because a worker's name is unique per App,
 	// case-insensitively (workers_app_name_uniq, a functional unique on (app_id, lower(name)) that Prisma's schema
 	// cannot express — prisma/post-push.sql and migration 20260814130000); the name match itself is exact-case, so
-	// a differently-cased selector selects nothing. Worker names are stored trimmed (a cast and a rename both trim a name
-	// before storing it) and a non-empty selector is trimmed the same way, so an exact name
+	// a differently-cased selector selects nothing. Worker names are stored trimmed (the cast path trims a name
+	// before storing it; there is no rename) and a non-empty selector is trimmed the same way, so an exact name
 	// comparison always reaches a stored name. A null, empty or whitespace-only worker is treated as omitted — the
 	// full host list returns. An exact id match takes precedence over a name match, so a worker whose name equals
 	// another listed worker's id selects the id's row alone. A worker this host does not run — another host's, a
@@ -78680,11 +78674,6 @@ type LinkMemoryToUserResponse struct {
 	// per request; a second is BAD_UNLOCK_INPUT. After a committed claim,
 	// interrupted completion allows the strict owner or owning App key to call
 	// encryptMemory with the existing key. A registered holding cannot be linked again.
-	//
-	// Under createUserPermission DENY, an externalUserId this App has no end user
-	// for is refused USER_NOT_FOUND (#6607), with the same message as
-	// startAgentSession gives under DENY, and nothing is written. Under EXPLICIT
-	// and IMPLICIT the missing user is created, as before.
 	//
 	// An encrypted promotion refuses WHOLE when a chat-engine state's envelope
 	// fails authentication: ENCRYPTION_INCOMPLETE with operation
@@ -92431,8 +92420,7 @@ type PasskeyRevokeUrlResponse struct {
 	// version, bumped when the tool/query surface changes in a caller-visible
 	// way. It is intentionally NOT the repo's package.json release version.
 	//
-	// Public — no authentication required, except `commit`, which is null
-	// for an anonymous caller (#5961). Does NOT expose the DATABASE_URL
+	// Public — no authentication required. Does NOT expose the DATABASE_URL
 	// (it may carry credentials).
 	ServerInfo *PasskeyRevokeUrlServerInfo `json:"serverInfo"`
 }
@@ -92469,7 +92457,7 @@ var AllPiiAccessActorKind = []PiiAccessActorKind{
 type PiiAccessEntryInput struct {
 	// GAP: required. The first time of the gap.
 	GapFirstAt *string `json:"gapFirstAt,omitempty"`
-	// GAP: required. The last time of the gap. One more than 5 minutes ahead of the database clock (a fast host clock) is stored lowered to the database's time, and gapFirstAt with it when it would lie after; the row is not refused.
+	// GAP: required. The last time of the gap.
 	GapLastAt *string `json:"gapLastAt,omitempty"`
 	// The agent harness, for example claude or codex. Required for ACCESS, at most 32 characters.
 	Harness *string            `json:"harness,omitempty"`
@@ -94515,12 +94503,6 @@ type PushMemoryToGitResponse struct {
 	// Refuses GIT_TWO_ROOT_PAGES, before anything is written or pushed, while the memory has two live root pages: a
 	// legacy root at the empty loc and a node at the memory's slug loc. Both belong in README.md, which the legacy root
 	// owns. The message names both nodes; move the one at the slug loc, or delete it if it is redundant.
-	//
-	// Refuses GIT_ROOT_README_OWNED_BY_REPOSITORY, likewise before anything is written or pushed, while the repository's own
-	// root README.md (or .hadron/README.md) stands beside a node at the slug loc that it does not name by id and that did not
-	// come from this repository: the repository's root page wins the slug over a node made through the API
-	// (hrn:node:hadronmemory.com:specs:cor:int:010:01). The README.md the push wrote itself, unedited, may be replaced. The
-	// message names the node and the repair: give README.md front matter with that node's id and sync, or move or delete the node.
 	//
 	// Accepts the entity's ID or URN.
 	PushMemoryToGit bool `json:"pushMemoryToGit"`
@@ -107724,15 +107706,11 @@ type RunChatTurnOptionsResponse struct {
 	// characters; at most 2,048 output tokens; a 45 s model call inside a 60 s request.
 	//
 	// Refusals, judged before the user message is written, so the same key may be sent again:
-	// - CHAT_TURN_BUSY with extensions.retryable: true: another turn of this chat is in flight (one at a time per chat), or the
-	// chat kept changing (a new message, or a move to another stage) across three attempts to prepare the turn.
+	// - CHAT_TURN_BUSY with extensions.retryable: true: another turn of this chat is in flight (one at a time per chat).
 	// - RATE_LIMITED with extensions.retryAfterSeconds: more than 10 turns in a minute by this user in this App
 	// (hrn:node:hadronmemory.com:specs:cor:api:260:02).
 	// - QUOTA_EXCEEDED: the App's or the organization's daily llm.tokens counter has no room for this turn
 	// (hrn:node:hadronmemory.com:specs:cor:acl:050:04); tokens are reserved before the call and settled to actual use.
-	// A turn whose compiled request needs more tokens than the first reservation reserves the rest before any write; if that
-	// top-up is refused the turn returns FAILED with errorCode QUOTA_EXCEEDED, no message is written, and the clientKey is spent
-	// (the same key replays this outcome).
 	// After the user message is written, a failure is returned, not thrown: state FAILED (the provider refused, or the reply
 	// could not be applied; errorCode says which) or UNKNOWN (the call timed out: it may have been answered and is never
 	// re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
@@ -107896,15 +107874,11 @@ type RunChatTurnResponse struct {
 	// characters; at most 2,048 output tokens; a 45 s model call inside a 60 s request.
 	//
 	// Refusals, judged before the user message is written, so the same key may be sent again:
-	// - CHAT_TURN_BUSY with extensions.retryable: true: another turn of this chat is in flight (one at a time per chat), or the
-	// chat kept changing (a new message, or a move to another stage) across three attempts to prepare the turn.
+	// - CHAT_TURN_BUSY with extensions.retryable: true: another turn of this chat is in flight (one at a time per chat).
 	// - RATE_LIMITED with extensions.retryAfterSeconds: more than 10 turns in a minute by this user in this App
 	// (hrn:node:hadronmemory.com:specs:cor:api:260:02).
 	// - QUOTA_EXCEEDED: the App's or the organization's daily llm.tokens counter has no room for this turn
 	// (hrn:node:hadronmemory.com:specs:cor:acl:050:04); tokens are reserved before the call and settled to actual use.
-	// A turn whose compiled request needs more tokens than the first reservation reserves the rest before any write; if that
-	// top-up is refused the turn returns FAILED with errorCode QUOTA_EXCEEDED, no message is written, and the clientKey is spent
-	// (the same key replays this outcome).
 	// After the user message is written, a failure is returned, not thrown: state FAILED (the provider refused, or the reply
 	// could not be applied; errorCode says which) or UNKNOWN (the call timed out: it may have been answered and is never
 	// re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
@@ -111320,8 +111294,7 @@ type ServerInfoResponse struct {
 	// version, bumped when the tool/query surface changes in a caller-visible
 	// way. It is intentionally NOT the repo's package.json release version.
 	//
-	// Public — no authentication required, except `commit`, which is null
-	// for an anonymous caller (#5961). Does NOT expose the DATABASE_URL
+	// Public — no authentication required. Does NOT expose the DATABASE_URL
 	// (it may carry credentials).
 	ServerInfo *ServerInfoServerInfo `json:"serverInfo"`
 }
@@ -118607,14 +118580,6 @@ type StartAgentSessionResponse struct {
 	// BAD_USER_INPUT, its own door's existing shape code.
 	// A user-owned App has no anonymous sessions: a call there with no
 	// externalUserId is refused BAD_USER_INPUT and writes nothing.
-	// An externalUserId this App has no end user for, while its createUserPermission
-	// is not IMPLICIT, is refused USER_NOT_FOUND (#6607): one code and one message
-	// per policy for every kind of miss (never used, deleted, another App's, a
-	// Hadron account's id, handle or email), never quoting the value sent. Under
-	// EXPLICIT the message advises createAppUser first or allowing implicit
-	// creation; under DENY it says this App does not create users. The App Key,
-	// Agent and operation-key checks answer first, and a refused call writes nothing
-	// (hrn:node:hadronmemory.com:specs:cor:api:260:01).
 	StartAgentSession *StartAgentSessionStartAgentSession `json:"startAgentSession"`
 }
 
@@ -138635,11 +138600,6 @@ type TransferMemoryOwnershipResponse struct {
 	// the caller as its first owner-member. A memory that holds a spec (a node
 	// tagged `spec`, or with the role `spec` or `spec.*`) cannot become a personal
 	// or private one: SPEC_NOT_ALLOWED_IN_MEMORY (#6248), also listed as a blocker by dryRun.
-	// A platform ADMIN or OWNER never lets themselves in (#7046, hrn:node:hadronmemory.com:specs:cor:acl:010:01): when the
-	// platform role is the caller's only claim to move the memory (they are not its owner, nor an ADMIN of the owning
-	// organization), a move to themselves, to an organization they are a current member of at any role, or one that leaves
-	// it a group memory (including a group memory moved with no targetClass) is refused FORBIDDEN, also by dryRun. Moving a
-	// memory for someone else works as before.
 	TransferMemoryOwnership *TransferMemoryOwnershipTransferMemoryOwnershipMemoryOwnerTransferPreview `json:"transferMemoryOwnership"`
 }
 
@@ -146900,12 +146860,6 @@ func (v *UpdateNodeUpdateNode) GetUpdatedAt() string { return v.UpdatedAt }
 // #332 — input for updateNodes: an explicit list of nodes (hrn:node:... URNs or PKs, as UpdateNodeInput.ref takes), one
 // shared patch, one shared reason, an optional dry run. At most 50 nodes (NODE_BATCH_TOO_LARGE names max and count).
 type UpdateNodesInput struct {
-	// #7040 — the role task this batch followed: ONE claim for the whole call, taken as every node's own claim (as for
-	// updateNode). A worker session names one of its Agent's tasks, or "none" with a reason. Judged once, before any node is
-	// read: a claim naming a task the worker does not list refuses the call whole under every TASK_USED_ENFORCEMENT, and
-	// so does a call with no claim under refuse. A node whose role rule names an author task passes only when that is the
-	// claimed task; every other such node is SKIPPED. See AuthoredWithInput.
-	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	// Run every gate for every node and report what would change, writing nothing.
 	DryRun *bool                             `json:"dryRun,omitempty"`
 	Nodes  []string                          `json:"nodes"`
@@ -146913,9 +146867,6 @@ type UpdateNodesInput struct {
 	// Recorded as the revision label of every node it changes (the single update's reason).
 	Reason string `json:"reason"`
 }
-
-// GetAuthoredWith returns UpdateNodesInput.AuthoredWith, and is useful for accessing the field via an interface.
-func (v *UpdateNodesInput) GetAuthoredWith() *gqltypes.AuthoredWithInput { return v.AuthoredWith }
 
 // GetDryRun returns UpdateNodesInput.DryRun, and is useful for accessing the field via an interface.
 func (v *UpdateNodesInput) GetDryRun() *bool { return v.DryRun }
@@ -146934,13 +146885,10 @@ type UpdateNodesResponse struct {
 	// #332 — apply ONE shared classification patch (nodeType, tags, objectType, seq) to an explicit list of at most 50
 	// nodes, with one shared reason and an optional dry run. Every gate of updateNode applies per node; a refused node is
 	// SKIPPED (with that gate's code) and never fails the batch. Not all-or-nothing. A node that is missing, deleted or not
-	// visible to the caller is UNAVAILABLE (one answer). One authoredWith claim covers the whole batch (see
-	// UpdateNodesInput.authoredWith): a node whose role rule names an author task passes only when that is the claimed task,
-	// otherwise it is SKIPPED, and a changed ungoverned node's authorship stamp reads unknown, as on a single MCP update (a
-	// seq-only change keeps the stamp: seq is ordering, not authored content). A server fault on one node fails the call with
-	// an error rather than reporting that node as SKIPPED; the nodes handled before the fault stay written (each node is its
-	// own transaction) and the error does not list them. Run with dryRun: true first to see each node's outcome before
-	// writing; a dry run cannot rule such a fault out (#6972).
+	// visible to the caller is UNAVAILABLE (one answer). No authoredWith claim: a node whose role rule names an author task
+	// is SKIPPED, and a changed ungoverned node's authorship stamp reads unknown, as on a single MCP update (a seq-only change keeps the
+	// stamp: seq is ordering, not authored content). A server fault on one node fails the call with an error rather than
+	// reporting that node as SKIPPED.
 	UpdateNodes *UpdateNodesUpdateNodesUpdateNodesResult `json:"updateNodes"`
 }
 
