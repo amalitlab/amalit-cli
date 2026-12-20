@@ -168,3 +168,79 @@ func TestTheStatusFileSaysWhatThePollerCounted4160(t *testing.T) {
 		t.Fatalf("a clean step is recorded as read: %q", st.LastRead)
 	}
 }
+
+// What the how-to says about a restart, proved rather than reasoned: the run lives in the poller's memory, so a restarted
+// poller starts from zero, and its first step writes the status file without the old run (NewStatusBook restores the
+// workers, not the wake run). Until then, while no poller is running, the file keeps the last warning and its time.
+func TestARestartedPollerStartsTheRunAgainAndItsFirstStepDropsTheOldWarning4160(t *testing.T) {
+	dir := t.TempDir()
+	p, _, ws, _ := wakePoller(t)
+	book := delivery.NewStatusBook(dir)
+	p.WakeStep = book.ObserveWakes
+	p.DeliveryStep = func(at time.Time, read string) {
+		if err := book.Step(at, read); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ws.err = errors.New("unavailable")
+	stepN(t, p, delivery.WakeFailureLimit+3)
+	st, err := delivery.ReadStatus(dir)
+	if err != nil || st.WakeFailures != delivery.WakeFailureLimit+3 || st.WakeFailingSince == nil {
+		t.Fatalf("before the restart: %+v (%v)", st, err)
+	}
+
+	// The process is gone: the file keeps the last warning, with the time of the step that wrote it.
+	if kept, err := delivery.ReadStatus(dir); err != nil || kept.WakeFailures != delivery.WakeFailureLimit+3 || kept.LastStepAt.IsZero() {
+		t.Fatalf("while no poller runs the file keeps the warning and its step time: %+v (%v)", kept, err)
+	}
+
+	// A new process on the same state directory: its count starts at zero, and the first step it writes drops the old run.
+	p2, _, ws2, _ := wakePoller(t)
+	book2 := delivery.NewStatusBook(dir)
+	p2.WakeStep = book2.ObserveWakes
+	p2.DeliveryStep = func(at time.Time, read string) {
+		if err := book2.Step(at, read); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events := recordEvents(p2)
+	ws2.err = errors.New("unavailable")
+	step(t, p2)
+	st, err = delivery.ReadStatus(dir)
+	if err != nil || st.WakeFailures != 1 {
+		t.Fatalf("the restarted poller starts the run again: %+v (%v)", st, err)
+	}
+	stepN(t, p2, delivery.WakeFailureLimit-1)
+	if n := failingLines(events()); n != 1 {
+		t.Fatalf("the same outage is said again after a restart, once the new run reaches %d: %d lines", delivery.WakeFailureLimit, n)
+	}
+}
+
+// Kills: a status book that carries the old process's wake run over a restart. The first wake read overwrites it, so
+// only a step that reads no wakes (delivery wired without wakes) shows the difference: the file it writes must not
+// keep the old warning, which is what the how-to says.
+func TestARestartedPollersStepWithoutAWakeReadDropsTheOldWarning4160(t *testing.T) {
+	dir := t.TempDir()
+	old := delivery.NewStatusBook(dir)
+	old.ObserveWakes(delivery.WakeRead{At: time.Now().UTC(), Read: delivery.StepReadFailed, Failures: delivery.WakeFailureLimit + 1, FailingSince: time.Now().UTC().Add(-time.Hour)})
+	if err := old.Step(time.Now().UTC(), delivery.StepRead); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := delivery.ReadStatus(dir); err != nil || st.WakeFailures == 0 {
+		t.Fatalf("the old process left a warning: %+v (%v)", st, err)
+	}
+
+	p, _, _, _, _ := deliveryPoller(t) // delivery on, wakes not enabled: this step reads none
+	book := delivery.NewStatusBook(dir)
+	p.WakeStep = book.ObserveWakes
+	p.DeliveryStep = func(at time.Time, read string) {
+		if err := book.Step(at, read); err != nil {
+			t.Fatal(err)
+		}
+	}
+	step(t, p)
+	st, err := delivery.ReadStatus(dir)
+	if err != nil || st.WakeFailures != 0 || st.WakeFailingSince != nil {
+		t.Fatalf("a restarted poller's first step must not keep the old run: %+v (%v)", st, err)
+	}
+}
