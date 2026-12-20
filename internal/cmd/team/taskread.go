@@ -915,9 +915,6 @@ func parseTaskSort(cmd *cobra.Command, values []string, after *string) ([]*gen.A
 	if err != nil {
 		return nil, err
 	}
-	if len(keys) == 0 {
-		return nil, exitcode.Newf(exitcode.Usage, "--sort takes <field>[:asc|desc]; the value given is empty (nothing was sent)")
-	}
 	out := make([]*gen.AgentTaskSortInput, 0, len(keys))
 	for _, k := range keys {
 		out = append(out, &gen.AgentTaskSortInput{Field: gen.AgentTaskSortField(k.Field), Direction: sortDirectionOf(k)})

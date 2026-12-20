@@ -217,3 +217,73 @@ func TestAssetListSortOlderServerIsNamed4126(t *testing.T) {
 		t.Fatalf("an older server is named, exit 2: %v", err)
 	}
 }
+
+// Rules 3 and 4 on the asset paths: rows keep the server's order, and the next page advances the offset with the
+// same sort.
+func TestAssetListSortKeepsOrderAndPagesWithSameSort4126(t *testing.T) {
+	rowOf := func(id, name string) string { return assetJSON(id, name, "image/png", 10, "CLEAN", "null") }
+	allRow := func(id, name string) string {
+		return `{"id":"` + id + `","urn":"hrn:asset:acme.com:kb:assets:` + id + `","filename":"` + name + `","mimeType":"image/png","sizeBytes":3,
+		"description":null,"scanStatus":"CLEAN","scanSignature":null,"uploadedAt":"2026-10-31T00:00:00Z","uploadedBy":null,"deletedAt":null,"memoryId":"mem1",
+		"publicUrl":null,"publicLinkEnabled":false,"canManagePublicLink":false,"publicLinkAvailable":false}`
+	}
+	for _, tc := range []struct {
+		op   string
+		args []string
+		page func(call int) string
+	}{
+		{"MemoryAssetsSorted", []string{"asset", "list", "-m", "acme.com::kb", "--sort", "filename:desc", "--json"}, func(call int) string {
+			if call == 1 {
+				return assetListResp(3, true, rowOf("z", "z.png"), rowOf("a", "a.png"))
+			}
+			return assetListResp(3, false, rowOf("m", "m.png"))
+		}},
+		{"ListAssetsSorted", []string{"asset", "list", "--all", "--sort", "filename:desc", "--json"}, func(call int) string {
+			if call == 1 {
+				return `{"data":{"assets":{"total":3,"items":[` + allRow("z", "z.png") + `,` + allRow("a", "a.png") + `]}}}`
+			}
+			return `{"data":{"assets":{"total":3,"items":[` + allRow("m", "m.png") + `]}}}`
+		}},
+	} {
+		call := 0
+		gql, captured := captureGraphQLFunc(t, func(op string) string {
+			switch op {
+			case "GetMemory":
+				return assetMemoryResp
+			case tc.op:
+				call++
+				return tc.page(call)
+			}
+			return ""
+		})
+		f, out := testFactory(t)
+		root := NewRootCmd(f)
+		root.SetArgs(append(tc.args, "--server", gql.URL))
+		if err := root.Execute(); err != nil {
+			t.Fatalf("%s: %v\n%s", tc.op, err, out.String())
+		}
+		var dto struct {
+			Assets []struct {
+				ID string `json:"id"`
+			} `json:"assets"`
+		}
+		if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
+			t.Fatal(err)
+		}
+		if len(dto.Assets) != 3 || dto.Assets[0].ID != "z" || dto.Assets[1].ID != "a" || dto.Assets[2].ID != "m" {
+			t.Errorf("%s: rows must keep the server's order across pages: %s", tc.op, out.String())
+		}
+		if call != 2 {
+			t.Errorf("%s: want 2 pages, got %d", tc.op, call)
+		}
+		// The captured variables are the LAST request's: the second page advanced by the rows served, same sort.
+		v := vars1341(t, captured, tc.op)
+		pos := v["offset"]
+		if tc.op == "MemoryAssetsSorted" {
+			pos = v["skip"]
+		}
+		if pos != float64(2) || asJSON(v["sort"]) != `[{"direction":"desc","field":"filename"}]` {
+			t.Errorf("%s: second page vars = %v", tc.op, v)
+		}
+	}
+}

@@ -193,14 +193,7 @@ the server's refusal (BAD_USER_INPUT, exit 2). An older server does not take
 					total, hasMore = resp.MemoryAssets.Total, resp.MemoryAssets.HasMore
 					for _, a := range resp.MemoryAssets.Assets {
 						if a != nil {
-							rows = append(rows, assetDTO{
-								ID: a.Id, URN: a.Urn, Filename: a.Filename, MimeType: a.MimeType,
-								SizeBytes: a.SizeBytes, Description: a.Description,
-								ScanStatus: string(a.ScanStatus), ScanSignature: a.ScanSignature,
-								UploadedAt: a.UploadedAt, UploadedBy: a.UploadedBy, DeletedAt: a.DeletedAt,
-								MemoryID: a.MemoryId, PublicURL: a.PublicUrl,
-								PublicLinkEnabled: a.PublicLinkEnabled, CanManagePublicLink: a.CanManagePublicLink, PublicLinkAvailable: a.PublicLinkAvailable,
-							})
+							rows = append(rows, assetDTOFrom(a))
 						}
 					}
 					if len(resp.MemoryAssets.Assets) == 0 {
@@ -227,15 +220,7 @@ the server's refusal (BAD_USER_INPUT, exit 2). An older server does not take
 					if a == nil {
 						continue
 					}
-					collected = append(collected, assetDTO{
-						ID: a.Id, URN: a.Urn, Filename: a.Filename, MimeType: a.MimeType,
-						SizeBytes: a.SizeBytes, Description: a.Description,
-						ScanStatus: string(a.ScanStatus), ScanSignature: a.ScanSignature,
-						UploadedAt: a.UploadedAt,
-						UploadedBy: a.UploadedBy, DeletedAt: a.DeletedAt,
-						MemoryID: a.MemoryId, PublicURL: a.PublicUrl,
-						PublicLinkEnabled: a.PublicLinkEnabled, CanManagePublicLink: a.CanManagePublicLink, PublicLinkAvailable: a.PublicLinkAvailable,
-					})
+					collected = append(collected, assetDTOFrom(a))
 				}
 				if single || !page.HasMore || len(page.Assets) == 0 {
 					break
@@ -383,14 +368,7 @@ func listAllAssets(cmd *cobra.Command, f *cmdutil.Factory, a allAssetsArgs) erro
 			total, served = resp.Assets.Total, len(resp.Assets.Items)
 			for _, x := range resp.Assets.Items {
 				if x != nil {
-					rows = append(rows, assetDTO{
-						ID: x.Id, URN: x.Urn, Filename: x.Filename, MimeType: x.MimeType,
-						SizeBytes: x.SizeBytes, Description: x.Description,
-						ScanStatus: string(x.ScanStatus), ScanSignature: x.ScanSignature,
-						UploadedAt: x.UploadedAt, UploadedBy: x.UploadedBy, DeletedAt: x.DeletedAt,
-						MemoryID: x.MemoryId, PublicURL: x.PublicUrl,
-						PublicLinkEnabled: x.PublicLinkEnabled, CanManagePublicLink: x.CanManagePublicLink, PublicLinkAvailable: x.PublicLinkAvailable,
-					})
+					rows = append(rows, assetDTOFrom(x))
 				}
 			}
 		} else {
@@ -401,14 +379,7 @@ func listAllAssets(cmd *cobra.Command, f *cmdutil.Factory, a allAssetsArgs) erro
 			total, served = resp.Assets.Total, len(resp.Assets.Items)
 			for _, x := range resp.Assets.Items {
 				if x != nil {
-					rows = append(rows, assetDTO{
-						ID: x.Id, URN: x.Urn, Filename: x.Filename, MimeType: x.MimeType,
-						SizeBytes: x.SizeBytes, Description: x.Description,
-						ScanStatus: string(x.ScanStatus), ScanSignature: x.ScanSignature,
-						UploadedAt: x.UploadedAt, UploadedBy: x.UploadedBy, DeletedAt: x.DeletedAt,
-						MemoryID: x.MemoryId, PublicURL: x.PublicUrl,
-						PublicLinkEnabled: x.PublicLinkEnabled, CanManagePublicLink: x.CanManagePublicLink, PublicLinkAvailable: x.PublicLinkAvailable,
-					})
+					rows = append(rows, assetDTOFrom(x))
 				}
 			}
 		}
@@ -499,4 +470,36 @@ func mapSortedError(err error) error {
 		return exitcode.Newf(exitcode.Usage, "this server does not take --sort (it is too old): nothing was read; list without --sort")
 	}
 	return api.MapError(err)
+}
+
+// assetRow is what every asset-listing document selects, through the getters genqlient generates on each document's
+// own item type, so one copy of the mapping serves all four documents.
+type assetRow interface {
+	GetId() string
+	GetUrn() string
+	GetFilename() string
+	GetMimeType() string
+	GetSizeBytes() int
+	GetDescription() *string
+	GetScanStatus() gen.AssetScanStatus
+	GetScanSignature() *string
+	GetUploadedAt() string
+	GetUploadedBy() *string
+	GetDeletedAt() *string
+	GetMemoryId() string
+	GetPublicUrl() *string
+	GetPublicLinkEnabled() bool
+	GetCanManagePublicLink() bool
+	GetPublicLinkAvailable() bool
+}
+
+func assetDTOFrom(a assetRow) assetDTO {
+	return assetDTO{
+		ID: a.GetId(), URN: a.GetUrn(), Filename: a.GetFilename(), MimeType: a.GetMimeType(),
+		SizeBytes: a.GetSizeBytes(), Description: a.GetDescription(),
+		ScanStatus: string(a.GetScanStatus()), ScanSignature: a.GetScanSignature(),
+		UploadedAt: a.GetUploadedAt(), UploadedBy: a.GetUploadedBy(), DeletedAt: a.GetDeletedAt(),
+		MemoryID: a.GetMemoryId(), PublicURL: a.GetPublicUrl(),
+		PublicLinkEnabled: a.GetPublicLinkEnabled(), CanManagePublicLink: a.GetCanManagePublicLink(), PublicLinkAvailable: a.GetPublicLinkAvailable(),
+	}
 }
