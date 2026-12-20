@@ -18,7 +18,7 @@ import (
 const orcaLaunchCallTimeout = 60 * time.Second
 
 // OrcaLaunchPlatformError is the supervised launch's platform rule: only Linux (pidfd pins the launched
-// agent), and every worker launches this way (cli#2914), so any other host cannot run workers. Exported so a
+// agent), and every worker launches this way (cli#2914), so any other host launches none (it runs delivery-only, hadron-cli#4142). Exported so a
 // test can pin every host OS.
 func OrcaLaunchPlatformError(goos string) error {
 	if goos != "linux" {
