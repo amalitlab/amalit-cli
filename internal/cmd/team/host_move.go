@@ -947,7 +947,7 @@ func (m *hostMover) sourceReports(ctx context.Context) error {
 	return err
 }
 
-// sourceUnassigned refuses a source that does not have the worker. an older release's
+// sourceUnassigned refuses a source that does not have the worker. An older release's
 // source run removed the source's assignment before it stopped the agent, and a
 // host without the assignment reports the worker no more (hadron-cli#3903).
 func (m *hostMover) sourceUnassigned(code int) error {
