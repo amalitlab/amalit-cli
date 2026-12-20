@@ -944,11 +944,16 @@ type hostDeliveryDTO struct {
 	// budget-exhausted), null before one. BudgetExhaustedAt is set only
 	// while that read says the App's daily wake budget is spent. Dormant
 	// and Withheld are dueWakes' counts.
-	WakeRead          *string                 `json:"wakeRead"`
-	BudgetExhaustedAt *string                 `json:"budgetExhaustedAt"`
-	Dormant           int                     `json:"dormant"`
-	Withheld          int                     `json:"withheld"`
-	Workers           []hostDeliveryWorkerDTO `json:"workers"`
+	WakeRead          *string `json:"wakeRead"`
+	BudgetExhaustedAt *string `json:"budgetExhaustedAt"`
+	// WakeFailures and WakeFailingSince: the run of wake reads in a row that failed, and when it began (cli#4135).
+	// WakeReadWarning is true once the run reaches delivery.WakeFailureLimit; a read that answered clears all three.
+	WakeFailures     int                     `json:"wakeFailures"`
+	WakeFailingSince *string                 `json:"wakeFailingSince"`
+	WakeReadWarning  bool                    `json:"wakeReadWarning"`
+	Dormant          int                     `json:"dormant"`
+	Withheld         int                     `json:"withheld"`
+	Workers          []hostDeliveryWorkerDTO `json:"workers"`
 }
 
 type hostDeliveryWorkerDTO struct {
@@ -1072,6 +1077,12 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		d.BudgetExhaustedAt = &b
 	}
 	d.Dormant, d.Withheld = st.Dormant, st.Withheld
+	d.WakeFailures = st.WakeFailures
+	if st.WakeFailingSince != nil {
+		since := st.WakeFailingSince.UTC().Format(time.RFC3339)
+		d.WakeFailingSince = &since
+	}
+	d.WakeReadWarning = st.WakeFailures >= delivery.WakeFailureLimit
 	recs := &delivery.Records{Dir: filepath.Join(stateDir, "delivery", "records")}
 	wakes := &delivery.WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")}
 	for _, id := range sortedKeys(st.Workers) {
@@ -1149,6 +1160,13 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 			wl += ", budget exhausted at " + *d.BudgetExhaustedAt
 		}
 		fmt.Fprintln(w, wl)
+	}
+	if d.WakeReadWarning {
+		since := "an unknown time"
+		if d.WakeFailingSince != nil {
+			since = *d.WakeFailingSince
+		}
+		fmt.Fprintf(w, "WARNING: %d wake reads in a row have failed since %s; due wakes are waiting and nothing is typed\n", d.WakeFailures, since)
 	}
 	for _, wk := range d.Workers {
 		unreported := ""

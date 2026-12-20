@@ -169,8 +169,10 @@ func TestEmailEffectsErrors198(t *testing.T) {
 				if strings.Contains(all, "body-secret") {
 					t.Errorf("the message body was echoed: %s %v", out, err)
 				}
-				if tc.want == 7 && (strings.Contains(all, "sent") && !strings.Contains(all, "not")) {
-					t.Errorf("a false answer reads as success: %s %v", out, err)
+				// #4143 item 10: the old check, "sent" without "not", could not fail:
+				// every message of this kind says "did not confirm". Require that.
+				if tc.want == 7 && !strings.Contains(all, "did not confirm") {
+					t.Errorf("a false answer must say the server did not confirm it: %s %v", out, err)
 				}
 			})
 		}

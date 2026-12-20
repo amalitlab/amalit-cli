@@ -316,6 +316,9 @@ type Poller struct {
 	stallRetries  stallRetries
 	// budgetLogged is the UTC day an exhausted wake budget was last logged.
 	budgetLogged string
+	// wakeFailures and wakeFailingSince are the run of failed wake reads in a row (cli#4135), guarded by mu.
+	wakeFailures     int
+	wakeFailingSince time.Time
 	// accountHolds is guarded by mu: the workers whose held-for-account-tool episode was said (cli#3534).
 	accountHolds map[string]string // worker id -> its configured ref
 
