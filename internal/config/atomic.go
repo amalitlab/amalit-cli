@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -16,7 +17,14 @@ import (
 // config lock before it gives up. The holders are short (a file write, a
 // keychain call), but a keychain call can block on an unlock prompt, and
 // without a bound every other amalit process would hang behind it (#4158).
+//
+// Exported so a test can shorten it; nothing else changes it.
 var LockWait = 30 * time.Second
+
+// ErrLockTimeout is what a WithLock that waited LockWait wraps, so a caller
+// that must not carry on without the lock (a credential read) can tell it from
+// any other failure.
+var ErrLockTimeout = errors.New("config lock wait timed out")
 
 // WriteFileAtomic writes data to path atomically and with exactly perm,
 // replacing any existing file. It refuses to write through a symlink, and
@@ -78,7 +86,7 @@ func WithLock(fn func() error) error {
 		return err // the lock file itself could not be opened or locked
 	}
 	if !ok {
-		return exitcode.Newf(exitcode.Conflict, "another amalit process has held the config lock %s for more than %s (a keychain unlock prompt, a stopped process?); finish or stop it and try again", path, LockWait.Round(time.Second))
+		return exitcode.Newf(exitcode.Conflict, "%w: another amalit process has held the config lock %s for more than %s (a keychain unlock prompt, a stopped process?); finish or stop it and try again", ErrLockTimeout, path, LockWait.Round(time.Second))
 	}
 	defer func() { _ = lock.Unlock() }()
 	return fn()
