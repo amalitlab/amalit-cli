@@ -123,10 +123,18 @@ agent rather than a signed-in person.
 
 --holder says who holds it: worker (the default) or agent (WORKERS_STAFF and
 APP_MEMBERS only). Pass a worker as an id, URN or name in the App, and an Agent
-as an id or URN. For TICKER_SUBSCRIBE_WORKERS the worker goes to the server as
-given; for the other two it is read once, because a signed grant names its
-holder by id. --app selects the App; otherwise the configured App or the binding
-supplies it.
+as an id or URN. An Agent id (32 lowercase hex) is sent as it is, with no
+lookup, so a person who manages the App can name an Agent they cannot read. For
+rm the id is the holder id in the App's grant list ('amalit team grant app-list
+<app>', paged with --limit and --offset); for add, ask whoever manages that
+Agent. The server judges the App's management for every caller, never the
+Agent's read access; for add it also requires the Agent to be installed and
+licensed in this App, and refuses any other id with GRANT_HOLDER_NOT_ALLOWED
+(exit 8), the same answer for an id that names no Agent. For
+TICKER_SUBSCRIBE_WORKERS the worker goes to the server as given; for the other
+two it is read once, unless it is already an Agent id, because a signed grant
+names its holder by id. --app selects the App; otherwise the configured App or
+the binding supplies it.
 
 --json for TICKER_SUBSCRIBE_WORKERS prints the returned App grant: id, appId,
 workerId, name, grantedAt and revokedAt (null until revoked). For WORKERS_STAFF

@@ -62,21 +62,48 @@ func foldedHolderKind(holder string) gen.GrantHolderKind {
 
 // foldedHolderID resolves the holder ref to the id createGrant and appGrants
 // carry: a worker by id, URN or name in the App, an Agent by id or URN.
-func foldedHolderID(ctx context.Context, client graphql.Client, appRef, holder, ref string) (string, error) {
+//
+// A stored Agent id (32 lowercase hex) is sent as it is, with no agent(ref:)
+// call: that read answers not-found for a private Agent the caller cannot read,
+// while createGrant, appGrants and revokeGrant judge the caller on the App
+// (cor:acl:140:05), so a manager can name an Agent installed in their App by its
+// id. The server refuses an id that is not installed and licensed in the App
+// with the same answer as one that names no Agent. remove picks the hint's
+// source of the id (#4115).
+func foldedHolderID(ctx context.Context, client graphql.Client, appRef, holder, ref string, remove bool) (string, error) {
 	if holder != "agent" {
 		return resolveWorkerID(ctx, client, appRef, ref)
 	}
-	resp, err := gen.TeamGrantHolderAgent(ctx, client, strings.TrimSpace(ref))
+	ref = strings.TrimSpace(ref)
+	if cmdutil.IsBareID(ref) {
+		return ref, nil
+	}
+	notFound := func() error {
+		return exitcode.Newf(exitcode.NotFound, "no agent has that ref (the ref given is not shown); %s", agentIDHint(remove))
+	}
+	resp, err := gen.TeamGrantHolderAgent(ctx, client, ref)
 	if err != nil {
 		if api.HasErrorCode(err, "AGENT_NOT_FOUND") || api.HasErrorCode(err, "NOT_FOUND") {
-			return "", exitcode.Newf(exitcode.NotFound, "no agent has that ref (the ref given is not shown)")
+			return "", notFound()
 		}
 		return "", api.MapError(err)
 	}
 	if resp == nil || resp.Agent == nil || resp.Agent.Id == "" {
-		return "", exitcode.Newf(exitcode.NotFound, "no agent has that ref (the ref given is not shown)")
+		return "", notFound()
 	}
 	return resp.Agent.Id, nil
+}
+
+// agentIDHint is the one hint a not-found Agent ref carries. It reads the same
+// whether or not the Agent exists, names no Agent and promises no list: an Agent
+// the caller cannot read is indistinguishable from one that is not there
+// (cor:acl:110:02). For rm the id is the holder id in the App's grant list; for
+// add the CLI cannot list it, so it comes from whoever manages the Agent.
+func agentIDHint(remove bool) string {
+	if remove {
+		return "an Agent you cannot read can be named by its id: the holder id in the App's grant list ('amalit team grant app-list <app>')"
+	}
+	return "an Agent you cannot read can be named by its id: ask whoever manages that Agent for it"
 }
 
 // addFoldedGrant creates the pending Grant of the folded name's action. It goes
@@ -84,7 +111,7 @@ func foldedHolderID(ctx context.Context, client graphql.Client, appRef, holder, 
 // so no worker session rides it): a person who manages the App gives it, and it
 // allows nothing until a person signs it (cor:acl:140:04, :07).
 func addFoldedGrant(ctx context.Context, f *cmdutil.Factory, client graphql.Client, appRef, holder, holderRef, reason string, name gen.AppGrantName) error {
-	id, err := foldedHolderID(ctx, client, appRef, holder, holderRef)
+	id, err := foldedHolderID(ctx, client, appRef, holder, holderRef, false)
 	if err != nil {
 		return err
 	}
@@ -182,7 +209,7 @@ func preFoldGone(err error, name gen.AppGrantName) bool {
 // name. The App's grants are read as the person (a worker session reads an
 // empty page); the revocations carry the instruction when one was given.
 func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.Client, writeCtx context.Context, appRef, holder, holderRef string, name gen.AppGrantName, claim *gen.ActInstructionInput) error {
-	id, err := foldedHolderID(readCtx, client, appRef, holder, holderRef)
+	id, err := foldedHolderID(readCtx, client, appRef, holder, holderRef, true)
 	if err != nil {
 		return err
 	}
