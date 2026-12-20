@@ -12,12 +12,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type testErrorDTO struct {
@@ -79,7 +79,7 @@ the model's reply, the error (provider text removed) if any, where each value
 came from (used), and the result of each setting you put in params (a "knob", such as temperature). For a test that
 completed, read ok and error.code in --json. A
 refused request uses the usual CLI exit codes. On KEY_UNREADABLE, store the key
-again with 'hadron ai-config update <id> --api-key -'. Retry a provider failure
+again with 'amalit ai-config update <id> --api-key -'. Retry a provider failure
 only when error.transient says you may.
 
 --chat-probe (off by default) adds a second, separately metered provider call
@@ -104,7 +104,7 @@ After a FAIL other than FAIL_PROVIDER_UNAVAILABLE, pick a different model or
 provider ('ai-config tool-choice' predicts how chat treats a pair; this probe
 checks it for real). For FAIL_TRUNCATED, first check the config's max tokens:
 the probe uses at most 256, and less when the config sets less.`,
-		Example: "  hadron ai-config test cfg_123 --json\n  hadron ai-config test cfg_123 --override-file edited-config.json --json\n  hadron ai-config test cfg_123 --chat-probe --json",
+		Example: "  amalit ai-config test cfg_123 --json\n  amalit ai-config test cfg_123 --override-file edited-config.json --json\n  amalit ai-config test cfg_123 --chat-probe --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var override *gqltypes.AiServiceConfigTestOverride

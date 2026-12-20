@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ---- memory encrypt / link-user: --data-key-file, literal --data-key deprecated (#1657, ruling 0148) ----

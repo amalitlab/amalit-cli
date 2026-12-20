@@ -9,12 +9,12 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3326 (slice of #64): a read-only surface over the App conversation
-// runtime. `hadron conversation list <agent>` wraps myChatsPage and
-// `hadron conversation history <chat-id>` wraps chatHistory. Neither calls a
+// runtime. `amalit conversation list <agent>` wraps myChatsPage and
+// `amalit conversation history <chat-id>` wraps chatHistory. Neither calls a
 // mutation, neither acts as the bound worker.
 
 const conv3326Agent = "01a1de5478427698b7f177702d1751c0"
@@ -228,7 +228,7 @@ func TestConversationHelpSeparatesTheSurfacesAndStatesTheContract3326(t *testing
 		t.Fatal(err)
 	}
 	group := out.String()
-	for _, want := range []string{"hadron team chat", "hadron chat", "not the team chat"} {
+	for _, want := range []string{"amalit team chat", "amalit chat", "not the team chat"} {
 		if !strings.Contains(group, want) {
 			t.Fatalf("group help lacks %q:\n%s", want, group)
 		}
@@ -245,8 +245,8 @@ func TestConversationHelpSeparatesTheSurfacesAndStatesTheContract3326(t *testing
 		}
 	}
 	chat := helpOf3326(t, "chat")
-	if !strings.Contains(chat, "hadron conversation") {
-		t.Fatalf("hadron chat help must point App conversations to hadron conversation:\n%s", chat)
+	if !strings.Contains(chat, "amalit conversation") {
+		t.Fatalf("amalit chat help must point App conversations to amalit conversation:\n%s", chat)
 	}
 }
 

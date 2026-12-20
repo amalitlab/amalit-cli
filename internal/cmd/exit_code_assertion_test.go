@@ -38,7 +38,7 @@ import (
 // the identifier is matched only in code — never inside a comment or a string
 // literal, which is the #564 fix: the old line-based regex could not tell a
 // real call from a test explaining in prose why it uses `exitCodeFor` instead.
-const exitcodePkgPath = "github.com/hadron-memory/hadron-cli/internal/exitcode"
+const exitcodePkgPath = "github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 
 func rawExitCodeAssertionLines(filename string, src []byte) ([]int, error) {
 	fset := token.NewFileSet()

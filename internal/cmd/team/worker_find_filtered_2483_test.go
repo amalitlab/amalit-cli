@@ -18,13 +18,13 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/filterreport"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/filterreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // TestFindFilteredNoTerminalRowAgentTree2483 pins F9: the fallback row for a
@@ -94,13 +94,13 @@ func TestFindFilteredMalformedList2483(t *testing.T) {
 }
 
 // noCredentialFactory2564 is a real factory that can reach no credential:
-// no HADRON_TOKEN, a config/file-store dir of its own, and an empty in-memory
+// no AMALIT_TOKEN, a config/file-store dir of its own, and an empty in-memory
 // keyring in place of the OS keychain (cli#2564 item 8: clearing only the env
 // and XDG left the keychain, a source the factory reads, to leak a developer's
 // stored login into the "unauthenticated" case).
 func noCredentialFactory2564(t *testing.T) *cmdutil.Factory {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "config"))
 	// A fresh mock REPLACES the provider, discarding any earlier plant on purpose
 	// (the pin above proves a plant is otherwise read). The provider is
@@ -129,7 +129,7 @@ func TestNoCredentialFactoryDropsPlantedKeychainLogin2564(t *testing.T) {
 	if err := (store.Keyring{}).Set(host, "planted2564"); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "config"))
 	if err := run(cmdutil.NewFactory()); err == nil || err.Error() != "team_roster_unreachable" {
 		t.Fatalf("control: planted login not read by the factory: got %v, want team_roster_unreachable", err)
@@ -161,7 +161,7 @@ func TestFindFilteredTargetErrorCodes2483(t *testing.T) {
 		}
 	})
 	t.Run("transport unreachable", func(t *testing.T) {
-		t.Setenv("HADRON_TOKEN", "fake2483")
+		t.Setenv("AMALIT_TOKEN", "fake2483")
 		// A transport failure the dial itself produces (#3404): port 0 is an address nothing
 		// can answer, unlike a closed server's freed port, which another process can rebind.
 		f := cmdutil.NewFactory()
@@ -195,7 +195,7 @@ func TestFindFilteredTargetErrorCodes2483(t *testing.T) {
 		{"500 non-gateway, no GraphQL body", "text/plain", `internal error`, "team_roster_unreachable", 500},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("HADRON_TOKEN", "fake2483")
+			t.Setenv("AMALIT_TOKEN", "fake2483")
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", tc.contentType)
 				w.WriteHeader(tc.status)
@@ -234,7 +234,7 @@ func TestFindFilteredTargetErrorCodes2483(t *testing.T) {
 // raises its total cannot keep the offset pager looping forever; the read
 // fails closed inside a fixed page budget instead.
 func TestFindFilteredRosterPageBound2483(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "fake2483")
+	t.Setenv("AMALIT_TOKEN", "fake2483")
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n := calls.Add(1)

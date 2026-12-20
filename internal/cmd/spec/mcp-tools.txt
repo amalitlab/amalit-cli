@@ -2,7 +2,7 @@
 # registries (MCP server.tool() across src/mcp/ + runner RunToolDef), minus the MCP
 # tools the server disables through its offTeamTool switch (hadron-server#3082;
 # cli#1511). GENERATED, do not edit
-# by hand: run 'make tools-manifest'. Embedded into 'hadron spec check-tools',
+# by hand: run 'make tools-manifest'. Embedded into 'amalit spec check-tools',
 # which flags any hadron_* token in a spec that is neither in this list nor in
 # mcp-tools-ignore.txt. CI's tools-manifest-check fails if this drifts from
 # hadron-server (the drift that let h-* shorthand rot silently — issue #240).
@@ -68,12 +68,14 @@ hadron_list_scopes
 hadron_list_secrets
 hadron_lock_memory
 hadron_log
+hadron_match_paths
 hadron_move_node
 hadron_preview_automation
 hadron_re_adopt_automation
 hadron_read_node
 hadron_read_secret
 hadron_record_content_validation
+hadron_record_grant_use
 hadron_reopen_comment_thread
 hadron_replace_text
 hadron_reply_to_comment
@@ -106,6 +108,7 @@ hadron_unlock_memory
 hadron_update_edge
 hadron_update_node
 hadron_update_node_data
+hadron_update_nodes
 hadron_update_object
 hadron_update_review
 hadron_update_scope

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func TestTaskModelGroupWire1485(t *testing.T) {

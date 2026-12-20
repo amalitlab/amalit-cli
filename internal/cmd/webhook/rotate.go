@@ -5,11 +5,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRotate(f *cmdutil.Factory) *cobra.Command {
@@ -23,7 +23,7 @@ non-interactive caller must pass --yes.
 
 Rotation is person-only: worker sessions are refused (FORBIDDEN, exit 8),
 with or without an instruction; no flag authorizes it.`,
-		Example: `  hadron webhook rotate wh_123 --yes`,
+		Example: `  amalit webhook rotate wh_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.Confirm(f.IOStreams, yes, "Rotate this webhook's secret? The current URL stops working immediately."); err != nil {

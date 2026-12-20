@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 

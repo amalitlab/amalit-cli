@@ -1,4 +1,4 @@
-// Package webpoll implements `hadron web-poll ...`: the org admin view of the
+// Package webpoll implements `amalit web-poll ...`: the org admin view of the
 // page-monitor watches (hadron-server #1562, cli#1920): list them and stop one.
 //
 // The platform makes every authorization decision (cor:web:030:00): the org
@@ -12,8 +12,8 @@ package webpoll
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // NewCmdWebPoll builds the `web-poll` command group.

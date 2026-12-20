@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 func TestOrgGrantControls1030(t *testing.T) {

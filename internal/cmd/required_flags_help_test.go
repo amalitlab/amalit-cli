@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // #536: a flag marked required must SAY SO in its usage string.

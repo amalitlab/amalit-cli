@@ -12,7 +12,7 @@ var sessionNotLiveSteps = map[string]string{
 	"DORMANT":            "this session was dormant too long to resume; start a new session",
 	"ENDED":              "this session has ended; start a new session",
 	"OTHER_SESSION_LIVE": "another session of this worker is live; --force is the explicit replace",
-	"LIVENESS_UNKNOWN":   "too many open sessions on this worker to check them all, and none of those checked was live; check the binding with `hadron team session whoami --check`, then retry; do not force",
+	"LIVENESS_UNKNOWN":   "too many open sessions on this worker to check them all, and none of those checked was live; check the binding with `amalit team session whoami --check`, then retry; do not force",
 	"NOT_OWNER":          "this is not your session",
 }
 

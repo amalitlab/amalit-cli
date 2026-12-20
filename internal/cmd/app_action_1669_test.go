@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	urn "github.com/hadron-memory/urn-lib-go"
+	urn "github.com/amalitlab/urn-lib-go"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func runAction1669(t *testing.T, response string, args ...string) (string, int, json.RawMessage, error) {

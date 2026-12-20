@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #868 (Chip's reproduction, #10690): setModelFamilyAvailability is the App

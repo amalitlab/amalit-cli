@@ -19,7 +19,7 @@ import (
 
 // Prefix opens every rendered batch (D8). It is how a deliverer recognizes
 // its own leftover in a composer: anything else there is someone's draft.
-const Prefix = "[hadron chat"
+const Prefix = "[amalit chat"
 
 // MaxTextRunes bounds a batch's text by S1's own rule (renderBatch.ts at
 // server main ad7f1c2, 2026-10-19): at most 10 messages within a 6,000-character body
@@ -132,6 +132,16 @@ const (
 	HoldNotSubmitted    = "not-submitted"
 	HoldTwoAgents       = "two-agents"
 	HoldBindingMismatch = "binding-mismatch"
+
+	// HoldPlanMode (cli#3880): Claude Code is in plan mode. Held on purpose,
+	// with nothing typed, until the mode ends. It is not in S5's vocabulary
+	// yet, so a server hold report (cli#940) has to add it or map it.
+	HoldPlanMode = "plan-mode"
+
+	// HoldFamilyMismatch (cli#4017): the terminal's family was read, and it is
+	// not the one the config's tui names, so the config is wrong. Like
+	// plan-mode it is not in S5's vocabulary yet (cli#940).
+	HoldFamilyMismatch = "family-mismatch"
 
 	// A plain-directory worker's terminal record (cli#1989): the handle its
 	// own terminal wrote to <dir>/.hadron-team/terminal.json, and the three

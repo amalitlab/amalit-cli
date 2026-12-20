@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3236 (host-file C2): `team host doctor [--host <id>] [--json]`. One line per fact, each accounts-file
@@ -57,17 +58,33 @@ func newDoctorHost3236(t *testing.T, withOrca bool, programs ...string) *doctorH
 		if err := os.WriteFile(filepath.Join(h.bin, "orca"), []byte(script), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		// One running daemon scope behind a user bus (cli#3783).
+		writeSystemctl3236(t, h.bin, "#!/bin/sh\necho 'orca-daemon-one.scope loaded active running Orca'\n")
 	}
 	for _, p := range programs {
 		if err := os.WriteFile(filepath.Join(h.bin, p), []byte("#!/bin/sh\n"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
+	// No running poller of this machine is part of the fixture (cli#3783).
+	procRoot, was := filepath.Join(root, "proc"), team.DoctorProcRoot
+	if err := os.Mkdir(procRoot, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	team.DoctorProcRoot = procRoot
+	t.Cleanup(func() { team.DoctorProcRoot = was })
 	t.Setenv("HOME", h.home)
 	t.Setenv("PATH", h.bin)
 	t.Setenv("XDG_CONFIG_HOME", h.cfg)
 	t.Setenv("XDG_STATE_HOME", h.state)
 	return h
+}
+
+func writeSystemctl3236(t *testing.T, bin, script string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(bin, "systemctl"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func (h *doctorHost3236) accounts(t *testing.T, body string, mode os.FileMode) {
@@ -113,7 +130,7 @@ func doctor3236(t *testing.T, responses map[string]string, args ...string) (stri
 	doctorStderr3236 = &strings.Builder{}
 	f.IOStreams.ErrOut = doctorStderr3236
 	for _, place := range doctorPending3236 {
-		place(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron"))
+		place(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"))
 	}
 	if os.Getenv("XDG_CONFIG_HOME") == "" {
 		t.Fatal("testFactory must have set XDG_CONFIG_HOME: the files are placed where the command looks")
@@ -275,8 +292,8 @@ func TestDoctorRefusesAnAccountsFileWithAWorkersKey(t *testing.T) {
 	h2 := newDoctorHost3236(t, true, "claude")
 	h2.accounts(t, "accounts:\n  w:\n    family: claude\n    version: 2\n", 0o600)
 	out, code, _ = doctor3236(t, nil)
-	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer hadron") || strings.Contains(strings.ToLower(out), "unknown key") {
-		t.Fatalf("a reserved key is answered 'needs a newer hadron' (exit %d):\n%s", code, out)
+	if code != exitcode.Conflict || !strings.Contains(out, "needs a newer release") || strings.Contains(strings.ToLower(out), "unknown key") {
+		t.Fatalf("a reserved key is answered 'needs a newer release' (exit %d):\n%s", code, out)
 	}
 	h4 := newDoctorHost3236(t, true, "claude")
 	h4.accounts(t, "accounts:\n  w:\n    family: claude\n", 0o644)

@@ -8,7 +8,7 @@ import (
 
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 // cli#1579: the six remaining cloneAgentTask overrides on `team task clone`

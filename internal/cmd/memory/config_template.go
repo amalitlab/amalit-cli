@@ -11,14 +11,14 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// `hadron memory config template …` — memory-config TEMPLATES
+// `amalit memory config template …` — memory-config TEMPLATES
 // (hadron-server#1325 part c, cli#716 slice 2): a reusable rulebook with
 // exactly one owner, COPIED into a memory's config when applied (#1334, a
 // later slice — nothing here applies a template or mocks applying one).
@@ -149,9 +149,9 @@ an org ADMIN/OWNER (organization), the user themselves (user), the App's owner o
 an org ADMIN/OWNER (App). For anyone else it does not exist (exit 4).
 
 Templates are addressed by id; "template list" shows them.`,
-		Example: `  hadron memory config template list
-  hadron memory config template create --owner-org acme.com --file spec-template.json
-  hadron memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run`,
+		Example: `  amalit memory config template list
+  amalit memory config template create --owner-org acme.com --file spec-template.json
+  amalit memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run`,
 	}
 	cmd.AddCommand(newCmdTemplateList(f))
 	cmd.AddCommand(newCmdTemplateGet(f))
@@ -239,8 +239,8 @@ func newCmdTemplateList(f *cmdutil.Factory) *cobra.Command {
 		Long: `List the templates you manage, name-ascending — every page, not just the first.
 Narrow by owner with at most one of --owner-server, --owner-org, --owner-me or
 --owner-app; an owner you do not manage lists nothing.`,
-		Example: `  hadron memory config template list
-  hadron memory config template list --owner-org acme.com --json`,
+		Example: `  amalit memory config template list
+  amalit memory config template list --owner-org acme.com --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ownerType, ref, err := owner.resolve(cmd, false)
@@ -325,7 +325,7 @@ func fetchTemplate(cmd *cobra.Command, client graphql.Client, ref string) (*gen.
 	}
 	if resp.MemoryConfigTemplate == nil {
 		return nil, exitcode.Newf(exitcode.NotFound,
-			"no template that you manage has that id (the id given is not shown) — templates are addressed by id; `hadron memory config template list` shows yours")
+			"no template that you manage has that id (the id given is not shown) — templates are addressed by id; `amalit memory config template list` shows yours")
 	}
 	return &resp.MemoryConfigTemplate.MemoryConfigTemplateFields, nil
 }
@@ -336,8 +336,8 @@ func newCmdTemplateGet(f *cmdutil.Factory) *cobra.Command {
 		Short: "Show a template and its rules",
 		Long: `Show a template you manage and its rules. Its --json is the file format
 "template update --file" reads, revision included — so edit it and send it back.`,
-		Example: `  hadron memory config template get tmpl_123
-  hadron memory config template get tmpl_123 --json > spec-template.json`,
+		Example: `  amalit memory config template get tmpl_123
+  amalit memory config template get tmpl_123 --json > spec-template.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -684,8 +684,8 @@ revision, ownerType and so on) are ignored.
 
 A name is unique per owner (exit 5 when taken). Rules are validated as a whole
 before anything is written; a role listed twice is exit 5.`,
-		Example: `  hadron memory config template create --owner-org acme.com --file spec-template.json
-  hadron memory config template get tmpl_123 --json | hadron memory config template create --owner-me --file -`,
+		Example: `  amalit memory config template create --owner-org acme.com --file spec-template.json
+  amalit memory config template get tmpl_123 --json | amalit memory config template create --owner-me --file -`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ownerType, ref, err := owner.resolve(cmd, true)
@@ -753,8 +753,8 @@ Read it again, re-apply your edit, and retry.
 "orgDefault": false clears it. Another owner's template is refused (exit 2).
 An organization has at most 10 org defaults, and designating one checks every
 reference is readable to the organization as well as to you.`,
-		Example: `  hadron memory config template get tmpl_123 --json > t.json   # edit t.json
-  hadron memory config template update tmpl_123 --file t.json`,
+		Example: `  amalit memory config template get tmpl_123 --json > t.json   # edit t.json
+  amalit memory config template update tmpl_123 --file t.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])
@@ -862,7 +862,7 @@ rules. Prompts on a terminal; non-interactively --yes is required.
 
 The template's revision is read first and sent with the delete, so a template
 someone else changed in between is refused (exit 5) rather than removed unseen.`,
-		Example: `  hadron memory config template rm tmpl_123 --yes`,
+		Example: `  amalit memory config template rm tmpl_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

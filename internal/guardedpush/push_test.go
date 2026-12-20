@@ -23,7 +23,7 @@ type fake struct {
 }
 
 func harness() (*fake, *Engine) {
-	f := &fake{now: time.Unix(1, 0), frame: Frame{Identity: "terminal/session", Family: "claude", State: Idle, Empty: true}, confirm: true}
+	f := &fake{now: time.Unix(1, 0), frame: Frame{Identity: "terminal/session", Family: "claude", State: Idle, Empty: true, EmptyProvable: true}, confirm: true}
 	e := &Engine{Now: func() time.Time { return f.now }, Sleep: func(ctx context.Context, d time.Duration) error { f.now = f.now.Add(d); return ctx.Err() }, Observe: func(context.Context) (Frame, error) {
 		f.reads++
 		if f.observe != nil {
@@ -443,5 +443,159 @@ func TestDraftPrivacyOnRefusalPaths(t *testing.T) {
 		if strings.Contains(string(raw), secret) {
 			t.Fatal("draft escaped result")
 		}
+	}
+}
+
+// The claim comes before the read the clear is judged on, the note after it
+// (cli#3822).
+func TestClaimPrecedesTheFinalReadAndTheClear(t *testing.T) {
+	f, e := harness()
+	f.frame.Draft, f.frame.Empty = "draft", false
+	var order []string
+	e.Claim = func(context.Context) error {
+		order = append(order, "claim")
+		f.observe = func(*fake) { order = append(order, "read") }
+		return nil
+	}
+	e.BeforeClear = func(context.Context, string) error {
+		order = append(order, "note")
+		f.observe = nil
+		return nil
+	}
+	if r := run(e); r.Outcome != SentWithDraft || strings.Join(order, " ") != "claim read note" {
+		t.Fatalf("%+v order %v", r, order)
+	}
+}
+
+func TestAnUnclaimedOrUnnotedDraftIsNeverCleared(t *testing.T) {
+	for reason, outcome := range map[string]Outcome{"delivery-busy": HeldBusy, "draft-clear-not-recorded": HeldUnknown} {
+		f, e := harness()
+		f.frame.Draft, f.frame.Empty = "draft", false
+		refuse := func(context.Context, string) error { return errors.New("no") }
+		if reason == "delivery-busy" {
+			e.Claim = func(context.Context) error { return errors.New("no") }
+		} else {
+			e.BeforeClear = refuse
+		}
+		if r := run(e); r.Outcome != outcome || r.Reason != reason || len(f.clears)+len(f.sends) != 0 {
+			t.Fatalf("%s: %+v clears %d sends %d", reason, r, len(f.clears), len(f.sends))
+		}
+	}
+}
+
+// A line the poller submitted before the claim is not cleared, noted or sent
+// again as quoted text (cli#3822).
+func TestADraftSubmittedBeforeTheClaimIsLeftAlone(t *testing.T) {
+	f, e := harness()
+	f.frame.Draft, f.frame.Empty = "draft", false
+	noted := false
+	e.Claim = func(context.Context) error {
+		f.frame.Draft, f.frame.Empty = "", true
+		return nil
+	}
+	e.BeforeClear = func(context.Context, string) error { noted = true; return nil }
+	if r := run(e); r.Reason != "pre-send-changed" || noted || len(f.clears)+len(f.sends) != 0 {
+		t.Fatalf("%+v noted %v clears %d sends %d", r, noted, len(f.clears), len(f.sends))
+	}
+}
+
+// confirmRun runs a send whose every read after the submit is replaced by
+// read (inner is the harness read), under a short real confirm limit.
+func confirmRun(t *testing.T, ctx context.Context, lose bool, read func(ctx context.Context, f *fake, inner func(context.Context) (Frame, error)) (Frame, error)) (Result, *fake) {
+	t.Helper()
+	f, e := harness()
+	f.confirm = false
+	inner := e.Observe
+	confirmReads := 0
+	e.Observe = func(c context.Context) (Frame, error) {
+		if len(f.sends) > 0 {
+			confirmReads++
+			return read(c, f, inner)
+		}
+		return inner(c)
+	}
+	if lose { // ownership is lost only once the message is submitted
+		e.Locked = func(_ string, work func(func() bool) Result) Result {
+			return work(func() bool { return len(f.sends) == 0 })
+		}
+	}
+	o := Defaults()
+	o.Confirm, o.Poll = 100*time.Millisecond, time.Millisecond
+	r := e.Run(ctx, request(), o)
+	if confirmReads == 0 {
+		t.Fatalf("the replacement confirmation read never ran: %+v", r)
+	}
+	return r, f
+}
+
+func TestConfirmLimitExpiringDuringAReadIsNotConfirmed(t *testing.T) {
+	for name, read := range map[string]func(context.Context, *fake, func(context.Context) (Frame, error)) (Frame, error){
+		"read returns the context error": func(c context.Context, _ *fake, inner func(context.Context) (Frame, error)) (Frame, error) {
+			<-c.Done()
+			return Frame{}, c.Err()
+		},
+		"read returns an ordinary error after the limit": func(c context.Context, _ *fake, _ func(context.Context) (Frame, error)) (Frame, error) {
+			<-c.Done() // the production runner kills the read at the bound and returns a non-context error
+			return Frame{}, errors.New("call exceeded the bound and was killed")
+		},
+		"read returns the unchanged frame late": func(c context.Context, _ *fake, inner func(context.Context) (Frame, error)) (Frame, error) {
+			<-c.Done()
+			return inner(c)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r, f := confirmRun(t, context.Background(), false, read)
+			if r.Outcome != Unconfirmed || r.Phase != "mutated" || r.Reason != "turn-not-confirmed" || len(f.sends) != 1 {
+				t.Fatalf("%+v sends%d", r, len(f.sends))
+			}
+		})
+	}
+}
+
+func TestConfirmationIdentityStillReportedWhenSomethingChanged(t *testing.T) {
+	changed := func(mod func(*Frame)) func(context.Context, *fake, func(context.Context) (Frame, error)) (Frame, error) {
+		return func(c context.Context, _ *fake, inner func(context.Context) (Frame, error)) (Frame, error) {
+			fr, err := inner(c)
+			mod(&fr)
+			return fr, err
+		}
+	}
+	late := func(mod func(*Frame)) func(context.Context, *fake, func(context.Context) (Frame, error)) (Frame, error) {
+		return func(c context.Context, f *fake, inner func(context.Context) (Frame, error)) (Frame, error) {
+			<-c.Done()
+			return changed(mod)(c, f, inner)
+		}
+	}
+	for name, c := range map[string]struct {
+		lose bool
+		read func(context.Context, *fake, func(context.Context) (Frame, error)) (Frame, error)
+	}{
+		"identity changed":             {read: changed(func(f *Frame) { f.Identity = "other" })},
+		"family changed":               {read: changed(func(f *Frame) { f.Family = "codex" })},
+		"ownership lost":               {lose: true, read: changed(func(*Frame) {})},
+		"identity changed after limit": {read: late(func(f *Frame) { f.Identity = "other" })},
+		"family changed after limit":   {read: late(func(f *Frame) { f.Family = "codex" })},
+		"ownership lost after limit":   {lose: true, read: late(func(*Frame) {})},
+		"read error that is not the limit": {read: func(context.Context, *fake, func(context.Context) (Frame, error)) (Frame, error) {
+			return Frame{}, errors.New("boom")
+		}},
+		"caller cancelled": {read: nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			read := c.read
+			if name == "caller cancelled" { // the caller cancels inside the confirmation read itself
+				read = func(c context.Context, _ *fake, _ func(context.Context) (Frame, error)) (Frame, error) {
+					cancel()
+					<-c.Done()
+					return Frame{}, c.Err()
+				}
+			}
+			r, f := confirmRun(t, ctx, c.lose, read)
+			if r.Outcome != Unconfirmed || r.Reason != "confirmation-identity" || len(f.sends) != 1 {
+				t.Fatalf("%+v sends%d", r, len(f.sends))
+			}
+		})
 	}
 }

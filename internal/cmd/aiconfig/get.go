@@ -5,9 +5,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -24,8 +24,8 @@ a name that cannot be a URN atom (and on a server too old to have the field).
 The CLI passes a URN ref through untouched. With a URN ref, a config you
 cannot read answers exactly like one that does not exist (not found); with an
 id ref the server's answer, including Forbidden, is shown as it is.`,
-		Example: `  hadron ai-config get 01a1...
-  hadron ai-config get hrn:aiconf:acme.com:org:default --json`,
+		Example: `  amalit ai-config get 01a1...
+  amalit ai-config get hrn:aiconf:acme.com:org:default --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

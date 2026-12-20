@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3242 over hadron-server#5235 (merged afaa9da1, 2026-11-26): updateMemory with a `urn` on an

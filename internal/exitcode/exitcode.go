@@ -1,4 +1,4 @@
-// Package exitcode defines the hadron CLI's stable, documented exit
+// Package exitcode defines the amalit CLI's stable, documented exit
 // codes. These are part of the public contract (D8): agents and
 // scripts branch on them, so values must never be repurposed.
 package exitcode
@@ -31,7 +31,7 @@ const (
 	//
 	// It is NOT AuthRequired, and that distinction is the whole reason it
 	// exists. 3 means "no credentials, or credentials rejected", whose remedy
-	// is `hadron auth login`; printing that at someone already signed in is a
+	// is `amalit auth login`; printing that at someone already signed in is a
 	// false remedy, and the CLI has shipped one of those before (#626, where
 	// `whoami` told a rejected token it had no sessions and an App key to log
 	// in). Nor is it Error: 1 is "something failed", which leaves an agent
@@ -50,7 +50,7 @@ const (
 	// server refuses it with the same code, but the next action is a different
 	// credential, not anyone's permission.
 	Forbidden = 8
-	// OrcaUnreachable (cli#1187) is `hadron orca ...` run where Orca is not:
+	// OrcaUnreachable (cli#1187) is `amalit orca ...` run where Orca is not:
 	// the Orca CLI/app did not answer, so no terminal could be read. It is
 	// command-specific like push's 9-12 (and distinct from a worker that
 	// simply has no terminal, which is a dark/no_terminal answer with exit 0).
@@ -79,6 +79,23 @@ const (
 	// neither "not visible" (4) nor a refused bind (5). Its sibling on the same
 	// read, an ended session, exits SessionEnded.
 	SessionNotWorkerBound = 16
+	// The next four (cli#3749; hadron-server#6623, cor:dmo:060:16 and 060:17) are
+	// a node write refused for the role task it says it followed. That
+	// write was not made. They are four codes because a script's next step differs.
+	//
+	// TaskUsedRequired is TASK_USED_REQUIRED: this deployment refuses a worker
+	// session's write that names no task. Name one, or none with a reason.
+	TaskUsedRequired = 17
+	// TaskUsedNotInList is TASK_USED_NOT_IN_LIST: the named task is not one the
+	// caller may record. Name another.
+	TaskUsedNotInList = 18
+	// TaskUsedNeedsReason is TASK_USED_NONE_NEEDS_REASON: none came without a
+	// reason. Add it.
+	TaskUsedNeedsReason = 19
+	// AuthoringClaimMissing is AUTHORING_ATTESTATION_MISSING: the node's rule
+	// names an author task and the write claims none (none counts as no claim).
+	// Load that task and name it. It exited Error (1) before.
+	AuthoringClaimMissing = 20
 )
 
 // CodedError carries an exit code alongside an error. The root

@@ -1,4 +1,4 @@
-# Asset write surface, wired for `hadron asset upload|rm|restore|link` (#359).
+# Asset write surface, wired for `amalit asset upload|rm|restore|link` (#359).
 
 # Step 1 of 3. The server reserves the asset row and hands back a presigned PUT
 # plus the exact headers to send with it — sizeBytes and mimeType are declared

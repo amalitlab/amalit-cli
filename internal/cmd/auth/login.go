@@ -13,14 +13,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/skill"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/skill"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // browserLogin is the browser OAuth flow, a variable only so a command-level
@@ -49,17 +50,18 @@ func newCmdLogin(f *cmdutil.Factory) *cobra.Command {
 
 By default this opens your browser and runs an OAuth flow against the
 server's sign-in page, which offers the methods that server supports, such
-as GitHub, Google or email. Pass --provider google to go straight to Google.
+as GitHub, Google or email. Name a provider with --provider (github or google) to
+go straight to it; a server that does not offer it refuses the sign-in.
 The resulting token is stored in the OS keychain (or
-~/.config/hadron/auth.json when no keychain is available).
+~/.config/amalit/auth.json when no keychain is available).
 
 If the server requires a passkey for email sign-in, its page asks for one
 before the CLI receives anything. Where the server offers passkey
 registration, it emails a second link: open it in the same browser.
 Otherwise choose GitHub or Google on that page, or pass --provider google
-to go straight to Google (--provider github opens the same sign-in page as
-the default). An agent cannot complete a browser passkey step; agents use
-HADRON_TOKEN or --with-token.
+to go straight to Google (--provider github goes straight to GitHub). An
+agent cannot complete a browser passkey step; agents use
+AMALIT_TOKEN or --with-token.
 
 On a host with no browser, the sign-in address is printed and the CLI asks for
 the code the sign-in page shows once you finish, on any device. --no-browser
@@ -69,26 +71,26 @@ type); the CLI sends it to the server as it is and never prints or logs it. A
 code the server does not accept (wrong, expired or already used) gets one
 answer and exit 1, and the server limits how many tries a sign-in allows.
 Pasting needs a terminal: with standard input piped, as in an agent or CI, the
-command exits 2 and points to --with-token or HADRON_TOKEN. Needs server
+command exits 2 and points to --with-token or AMALIT_TOKEN. Needs server
 2026-11-25 or later; an older one redirects to the CLI's own address instead,
 so no code is shown.
 
 The browser step must finish within 15 minutes, a limit the CLI sets for
-itself. If it does not, nothing is stored; rerun ` + "`hadron auth login`" + `.
+itself. If it does not, nothing is stored; rerun ` + "`amalit auth login`" + `.
 First-time passkey setup: where the server has you add a first passkey
 (with its second link), that can take longer than 15 minutes; if it
 does, the CLI stops and stores nothing: finish adding the passkey in the
 browser, then rerun
-` + "`hadron auth login`" + `.
+` + "`amalit auth login`" + `.
 
 The browser flow requests the "account" OAuth scope, because the CLI uses
 the server's data API and a key limited to "mcp" is refused there. If the
 server refuses "account" or grants a narrower scope, login fails with exit 1
 rather than storing a key the CLI cannot use; sign in with --with-token instead.
 
-For CI and scripting, mint a personal token once (hadron auth token create),
-then either pipe it to ` + "`hadron auth login --with-token`" + ` (stored like a
-browser login) or set the HADRON_TOKEN environment variable, which is used
+For CI and scripting, mint a personal token once (amalit auth token create),
+then either pipe it to ` + "`amalit auth login --with-token`" + ` (stored like a
+browser login) or set the AMALIT_TOKEN environment variable, which is used
 first and never stored. Read it from a file or a secret store rather than
 typing it on the command line.
 
@@ -96,11 +98,11 @@ After a successful login, an interactive terminal offers to install enabled
 skills for detected Claude Code and Codex hosts (default no). Detection uses
 ~/.claude, ~/.agents or ~/.codex directories, or claude/codex on PATH.
 --install-skills installs without asking; --no-install-skills skips the offer.
-Set skills.installPrompt to false with hadron config set to silence it;
+Set skills.installPrompt to false with amalit config set to silence it;
 --install-skills overrides that setting. Non-interactive input and --json
 print a command on stderr instead of prompting, unless --install-skills is
 explicit. With that flag, --json includes the export report under skills.
-The installer uses this login's account, even when HADRON_TOKEN names another.
+The installer uses this login's account, even when AMALIT_TOKEN names another.
 It preserves export's ownership rules and never forces or prunes files.
 Restart the detected agent only if the report says files changed.
 
@@ -108,16 +110,16 @@ Login applies to the current server; add --server to sign in to another one.
 On success it prints "✓ Signed in to <server>" and where the token is stored,
 then a line naming the account the token belongs to (--json adds "account", or
 null when it could not be read; login still succeeds, with a note on stderr).
-That line is read with the token just stored, not HADRON_TOKEN. The browser
+That line is read with the token just stored, not AMALIT_TOKEN. The browser
 flow reuses the Hadron session already open in your browser, so if it names
 the wrong account, sign out of Hadron there (or use a private window) and run
-login again. hadron auth whoami shows the account any time; auth status checks
+login again. amalit auth whoami shows the account any time; auth status checks
 only whether the credential authenticates.`,
-		Example: `  hadron auth login
-  hadron auth login --provider google
-  hadron auth login --no-browser
-  hadron --server https://hadron.example.com auth login
-  hadron auth login --with-token < ~/.config/hadron/ci-token`,
+		Example: `  amalit auth login
+  amalit auth login --provider google
+  amalit auth login --no-browser
+  amalit --server https://hadron.example.com auth login
+  amalit auth login --with-token < ~/.config/amalit/ci-token`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			server, err := f.Server()
@@ -160,22 +162,22 @@ only whether the credential authenticates.`,
 			// it couldn't be removed — the new token is already stored, but a
 			// stale one may remain in the other store.
 			if err := store.ClearExcept(st, host); err != nil {
-				fmt.Fprintf(f.IOStreams.ErrOut, "warning: a prior credential in the other store could not be cleared (%v); run `hadron auth logout` if a stale token may linger\n", err)
+				fmt.Fprintf(f.IOStreams.ErrOut, "warning: a prior credential in the other store could not be cleared (%v); run `amalit auth logout` if a stale token may linger\n", err)
 			}
 
-			dto := loginResult{Server: server, TokenStorage: st.Name()}
+			dto := loginResult{Server: urlsec.Redact(server), TokenStorage: st.Name()}
 			// Name the account the token just stored belongs to, read with
-			// THAT token: f.GraphQLClient() would send HADRON_TOKEN or an
+			// THAT token: f.GraphQLClient() would send AMALIT_TOKEN or an
 			// impersonation token instead and name the wrong principal.
 			var accountLine string
 			if acct, line, err := readLoginAccount(cmd.Context(), f, server, token); err != nil {
-				fmt.Fprintf(f.IOStreams.ErrOut, "note: signed in, but the account could not be read (%s); run `hadron auth whoami`\n", err)
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: signed in, but the account could not be read (%s); run `amalit auth whoami`\n", err)
 			} else {
 				dto.Account, accountLine = acct, line
 			}
 			writeLogin := func() error {
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-					if _, err := fmt.Fprintf(w, "✓ Signed in to %s (token stored in %s)\n", server, st.Name()); err != nil {
+					if _, err := fmt.Fprintf(w, "✓ Signed in to %s (token stored in %s)\n", urlsec.Redact(server), st.Name()); err != nil {
 						return err
 					}
 					if accountLine != "" {
@@ -220,7 +222,7 @@ only whether the credential authenticates.`,
 	cmd.Flags().BoolVar(&noInstallSkills, "no-install-skills", false, "skip the skill installation offer and command hint")
 	cmd.MarkFlagsMutuallyExclusive("install-skills", "no-install-skills")
 	cmd.Flags().BoolVar(&withToken, "with-token", false, "read the token from standard input")
-	cmd.Flags().StringVar(&provider, "provider", "", "browser identity provider: github or google (google skips the sign-in page)")
+	cmd.Flags().StringVar(&provider, "provider", "", "browser identity provider: github or google (skips the sign-in page)")
 	cmd.Flags().BoolVar(&noBrowser, "no-browser", false, "print the sign-in address and paste the code it shows, for a host with no browser")
 	cmd.MarkFlagsMutuallyExclusive("with-token", "provider")
 	cmd.MarkFlagsMutuallyExclusive("with-token", "no-browser")
@@ -329,7 +331,7 @@ func userLine(name, handle, id, email string) string {
 // otherwise be written unencrypted without any signal (#122).
 func warnIfPlaintext(io *output.IOStreams, st store.Store) {
 	if st.Name() == (store.File{}).Name() {
-		fmt.Fprintln(io.ErrOut, "warning: no usable OS keychain — storing the token unencrypted on disk (auth.json). If your keychain is just locked, unlock it and re-run `hadron auth login` to use the secure store.")
+		fmt.Fprintln(io.ErrOut, "warning: no usable OS keychain — storing the token unencrypted on disk (auth.json). If your keychain is just locked, unlock it and re-run `amalit auth login` to use the secure store.")
 	}
 }
 

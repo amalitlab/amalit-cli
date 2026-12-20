@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3645 (hadron-server#5525, merged as #6037; cor:acl:140:01): the OTHER
@@ -130,15 +130,16 @@ func grantSkipGloss(reason string) string {
 }
 
 // WriteGrantReportOutcome renders the human form after a command's own line.
-// Its wording never says the agent had no requests: the report covers only
-// the Apps the caller manages.
+// Its wording never says an agent had no requests: the report covers only
+// the Apps the caller manages. Several commands print it, one of them over every
+// Agent of an App (reinstall), so it names no single Agent or App (cli#4041).
 func WriteGrantReportOutcome(w io.Writer, o GrantReportOutcome) error {
 	switch o.Status {
 	case GrantReportUnavailable:
-		_, err := fmt.Fprintln(w, "grant requests: no report from this server (it predates the grant-request report), so nothing is known about the Agent's grant requests")
+		_, err := fmt.Fprintln(w, "grant requests: no report from this server (it predates the grant-request report), so what happened to them is unknown")
 		return err
 	case GrantReportMissing:
-		_, err := fmt.Fprintln(w, "grant requests: the server sent no report (a contract break, not an empty report); check the Agent's grant requests before relying on this install")
+		_, err := fmt.Fprintln(w, `grant requests: the server sent no report (a contract break, not an empty report) and it cannot be fetched again; check the pending grants of each App concerned with "amalit team grant app-list <app-ref>"`)
 		return err
 	}
 	r := o.Report

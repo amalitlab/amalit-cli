@@ -13,11 +13,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -68,14 +68,14 @@ it first); those refusals are passed through. This command does
 not check any of them.
 
 One request is sent and never retried. If its answer is lost, the outcome is
-unknown: "hadron slack status --org <ref>" lists the organization's connections
+unknown: "amalit slack status --org <ref>" lists the organization's connections
 one page at a time, so follow its --offset hint before deciding the workspace is
 not connected.
-On success it shows the connection the way "hadron slack get" does (never a
+On success it shows the connection the way "amalit slack get" does (never a
 token). Re-connecting a workspace that was disconnected registers it again.`,
-		Example: `  hadron slack connect --org hrn:org:acme.com --app hrn:app:acme.com:assistant \
+		Example: `  amalit slack connect --org hrn:org:acme.com --app hrn:app:acme.com:assistant \
     --bot-token-file ./bot.token --app-token-file ./app.token
-  printf %s "$BOT_TOKEN" | hadron slack connect --org acme.com --app acme.com:assistant \
+  printf %s "$BOT_TOKEN" | amalit slack connect --org acme.com --app acme.com:assistant \
     --bot-token-file - --app-token-file ./app.token --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -124,7 +124,7 @@ token). Re-connecting a workspace that was disconnected registers it again.`,
 			// mistake it may equal a token): the unfiltered status lists every organization
 			// the caller may see.
 			// Prose first, the command last: nothing may follow it on the line.
-			const where = "The listing is paged, so follow its --offset hint before deciding the workspace is not connected. Check with:\n  hadron slack status"
+			const where = "The listing is paged, so follow its --offset hint before deciding the workspace is not connected. Check with:\n  amalit slack status"
 			resp, err := gen.CreateSlackConnection(cmd.Context(), client, orgRef, canonicalAppRef, bot, appTok)
 			if err != nil {
 				return redactConnectError(err, secrets, "connect outcome unknown (sent once, not retried)", where)
@@ -154,17 +154,17 @@ token). Re-connecting a workspace that was disconnected registers it again.`,
 				if cmdutil.HasControlOrFormatCharacter(v.Id) {
 					// No command is suggested: get/status refuse this same status, and the id
 					// cannot be named safely. Upgrade, or an administrator removes it.
-					return exitcode.Newf(exitcode.Unavailable, "the server answered with a connection id this CLI will not print (it contains control characters) and a status it does not recognize (a newer server?); upgrade hadron, or ask the server's administrator to remove that registration")
+					return exitcode.Newf(exitcode.Unavailable, "the server answered with a connection id this CLI will not print (it contains control characters) and a status it does not recognize (a newer server?); upgrade amalit, or ask the server's administrator to remove that registration")
 				}
-				return exitcode.Newf(exitcode.Unavailable, "the server answered with connection id %s and a status this CLI does not recognize (a newer server?), so it cannot be read back here: upgrade hadron, or remove the registration with: hadron slack disconnect -- %s", cmdutil.ShellQuote(v.Id), cmdutil.ShellQuote(v.Id))
+				return exitcode.Newf(exitcode.Unavailable, "the server answered with connection id %s and a status this CLI does not recognize (a newer server?), so it cannot be read back here: upgrade amalit, or remove the registration with: amalit slack disconnect -- %s", cmdutil.ShellQuote(v.Id), cmdutil.ShellQuote(v.Id))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				// Two literal formats, never a variable format string (go vet's
 				// printf check; a variable would misrender any future % in it).
 				name := output.SafeCell(strconv.Quote(dto.TeamName))
 				if dto.Status == "ERROR" {
-					// ERROR is a recorded failure (see "hadron slack --help"), not success.
-					if _, e := fmt.Fprintf(w, "! registered Slack workspace %s, but the server has recorded a failure (status ERROR; see \"hadron slack --help\")\n", name); e != nil {
+					// ERROR is a recorded failure (see "amalit slack --help"), not success.
+					if _, e := fmt.Fprintf(w, "! registered Slack workspace %s, but the server has recorded a failure (status ERROR; see \"amalit slack --help\")\n", name); e != nil {
 						return e
 					}
 				} else if _, e := fmt.Fprintf(w, "✓ connected Slack workspace %s\n", name); e != nil {
@@ -186,10 +186,10 @@ func newDisconnect(f *cmdutil.Factory) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "disconnect <connection-id> [--yes]",
 		Short: "Remove a Slack workspace connection (org ADMIN)",
-		Long: `Remove one Slack workspace connection, by its ID (from "hadron slack status").
+		Long: `Remove one Slack workspace connection, by its ID (from "amalit slack status").
 The server marks the connection deleted and tries to remove the stored Slack
 tokens on its side (best effort; it does not say how far it got). Connecting
-the workspace again with "hadron slack connect" registers it anew.
+the workspace again with "amalit slack connect" registers it anew.
 
 On a terminal this asks first; declining the prompt exits 6 (Cancelled) and
 nothing is sent. Without one, --yes is required and nothing is
@@ -197,10 +197,10 @@ sent without it. The server decides who may disconnect (organization ADMIN or
 OWNER); this command does not check it. An unknown ID and one in another
 organization are refused the same way (exit 4), so a refusal does not tell you
 whether the connection exists for someone else. One request is sent and never
-retried: if its answer is lost, read the connection with "hadron slack get"
+retried: if its answer is lost, read the connection with "amalit slack get"
 before trying again.`,
-		Example: `  hadron slack disconnect 01a1... --yes
-  hadron slack disconnect 01a1... --yes --json`,
+		Example: `  amalit slack disconnect 01a1... --yes
+  amalit slack disconnect 01a1... --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])
@@ -208,7 +208,7 @@ before trying again.`,
 				return exitcode.Newf(exitcode.Usage, "give a nonempty connection id")
 			}
 			// Not ConfirmDeletion: its "cannot be undone" is false here. The server
-			// soft-deletes, and "hadron slack connect" registers the workspace again.
+			// soft-deletes, and "amalit slack connect" registers the workspace again.
 			if err := cmdutil.Confirm(f.IOStreams, yes, "Disconnect Slack connection "+strconv.Quote(id)+"? The server marks it deleted and tries to remove the stored Slack tokens (best effort, not reported); connecting the workspace again registers it anew"); err != nil {
 				return err
 			}

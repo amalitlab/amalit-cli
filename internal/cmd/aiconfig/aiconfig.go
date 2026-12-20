@@ -1,11 +1,11 @@
-// Package aiconfig implements `hadron ai-config ...` — the AI service
+// Package aiconfig implements `amalit ai-config ...` — the AI service
 // config management surface: masked reads, CRUD, endpoints and saved probes.
 package aiconfig
 
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 func NewCmdAiConfig(f *cmdutil.Factory) *cobra.Command {

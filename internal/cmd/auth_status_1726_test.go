@@ -12,11 +12,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	authpkg "github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	authpkg "github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // A supplied credential does not let the client infer the server's answer.
@@ -43,7 +43,7 @@ func TestAuthStatusAnswers1726(t *testing.T) {
 				}))
 				defer srv.Close()
 				f, out := testFactory(t)
-				t.Setenv("HADRON_TOKEN", "fixture-secret-1726")
+				t.Setenv("AMALIT_TOKEN", "fixture-secret-1726")
 				args := []string{"auth", "status", "--server", srv.URL}
 				if jsonMode {
 					args = append(args, "--json")
@@ -94,7 +94,7 @@ func TestAuthStatusAnonymousRequest1726(t *testing.T) {
 	}))
 	defer srv.Close()
 	f, out := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	f.TokenStoreFn = func() store.Store { return memStore{} }
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"auth", "status", "--json", "--server", srv.URL})
@@ -259,7 +259,7 @@ func TestAuthStatusCredentialSources1726(t *testing.T) {
 				}))
 				defer srv.Close()
 				f, out := testFactory(t)
-				t.Setenv("HADRON_TOKEN", tc.env)
+				t.Setenv("AMALIT_TOKEN", tc.env)
 				host, impKey := authpkg.Host(srv.URL), authpkg.ImpersonationHostKey(srv.URL)
 				values := map[string]string{}
 				if !tc.absentLogin {
@@ -327,7 +327,7 @@ func TestAuthStatusStoredCredentialErrorStopsBeforeRequest1726(t *testing.T) {
 			}))
 			defer srv.Close()
 			f, out := testFactory(t)
-			t.Setenv("HADRON_TOKEN", "")
+			t.Setenv("AMALIT_TOKEN", "")
 			var stderr strings.Builder
 			f.IOStreams.ErrOut = &stderr
 			st := &authStatusStore1726{values: map[string]string{}, impersonationKey: authpkg.ImpersonationHostKey(srv.URL), failOrdinary: true}
@@ -410,10 +410,10 @@ func TestAuthImpersonationHelpUsesWhoamiForIdentity1726(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), "hadron auth status") ||
-		!strings.Contains(command.Long, `hadron auth whoami
+	if strings.Contains(out.String(), "amalit auth status") ||
+		!strings.Contains(command.Long, `amalit auth whoami
 shows "IMPERSONATED (read-only)"`) ||
-		!strings.Contains(command.Example, "\n  hadron auth whoami\n") {
+		!strings.Contains(command.Example, "\n  amalit auth whoami\n") {
 		t.Fatalf("impersonation pointer/example drift: %s", out)
 	}
 }
@@ -428,7 +428,7 @@ func TestAuthWhoamiImpersonationPointerTarget1726(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := out.String(), "Fixture target — IMPERSONATED (read-only), org fixture-org, as Fixture actor, expires 2100-01-01T00:00:00Z\n"; got != want {
+	if got, want := out.String(), "Fixture target — IMPERSONATED (read-only), org fixture-org, as Fixture actor, expires 2100-01-01T00:00:00Z\nhandle: none\nroles: none\n"; got != want {
 		t.Fatalf("pointer target text=%q want=%q", got, want)
 	}
 }
@@ -500,7 +500,7 @@ func TestAuthStatusScopeRefusalKeepsTheRemedy1752(t *testing.T) {
 				}))
 				defer srv.Close()
 				f, out := testFactory(t)
-				t.Setenv("HADRON_TOKEN", "fixture-secret-1752")
+				t.Setenv("AMALIT_TOKEN", "fixture-secret-1752")
 				var stderr strings.Builder
 				f.IOStreams.ErrOut = &stderr
 				root := NewRootCmd(f)

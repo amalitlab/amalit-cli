@@ -14,12 +14,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
@@ -159,7 +159,7 @@ Google Calendar or a Google Drive to an organization, without the portal.
 --org is the organization's ID or hrn:org:<slug> URN.
 
 Who may run it: a signed-in user acting as themselves who is an ADMIN of the
-org (a login from "hadron auth login" or a user API key). An App key, a bound
+org (a login from "amalit auth login" or a user API key). An App key, a bound
 worker session, an impersonated request and an OAuth credential limited to the
 MCP surface are refused, and so is a caller who is not an org ADMIN. The server
 decides; the CLI enforces nothing of its own.
@@ -184,17 +184,17 @@ reconnecting an account ends with the connection it already had. --wait
 flow ends without a connection the command exits 1 and reports the flow's
 failure code (for example access_denied). If nothing finishes in time it exits
 13 with "not found yet": the consent may still be completing, so run
-"hadron connection flow <flow-id>" (the id is in the start notice and in the result,
-which is printed on a timeout too) or check "hadron email connections --org <org>" before
+"amalit connection flow <flow-id>" (the id is in the start notice and in the result,
+which is printed on a timeout too) or check "amalit email connections --org <org>" before
 starting again. If the connection is made but its mailbox email and display name
 could not be read afterwards, the command still succeeds (exit 0) with those empty,
 prints one note on stderr, and --json adds "degraded": true and "degradedFields".
 With --json, if the browser cannot be opened the command does
 not wait: it returns the result (status "started") at once. --no-wait returns
-right after the start; follow that flow with "hadron connection flow <flow-id>".`,
-		Example: `  hadron connection connect gmail --org hrn:org:acme.com
-  hadron connection connect ms-exchange --org acme.com --no-browser
-  hadron connection connect google-drive --org hrn:org:acme.com --no-wait --json`,
+right after the start; follow that flow with "amalit connection flow <flow-id>".`,
+		Example: `  amalit connection connect gmail --org hrn:org:acme.com
+  amalit connection connect ms-exchange --org acme.com --no-browser
+  amalit connection connect google-drive --org hrn:org:acme.com --no-wait --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			enum, rowKey, err := parseConnectProvider(args[0])
@@ -506,11 +506,11 @@ func writeConnect(ioStreams *output.IOStreams, asJSON bool, dto connectDTO, rowK
 			_, err := fmt.Fprintf(w, "✗ %s connection failed: %s (flow %s)\n", output.SafeCell(rowKey), output.SafeCell(*dto.FailureCode), output.SafeCell(dto.FlowID))
 			return err
 		case dto.Status == "pending":
-			_, err := fmt.Fprintf(w, "%s connection flow %s has not finished (link expires %s); follow it with: hadron connection flow %s\n",
+			_, err := fmt.Fprintf(w, "%s connection flow %s has not finished (link expires %s); follow it with: amalit connection flow %s\n",
 				output.SafeCell(rowKey), output.SafeCell(dto.FlowID), output.SafeCell(dto.ExpiresAt), output.SafeCell(dto.FlowID))
 			return err
 		case dto.Connection == nil:
-			_, err := fmt.Fprintf(w, "started %s connection for org %s (flow %s, link expires %s); follow it with: hadron connection flow %s\n",
+			_, err := fmt.Fprintf(w, "started %s connection for org %s (flow %s, link expires %s); follow it with: amalit connection flow %s\n",
 				output.SafeCell(rowKey), output.SafeCell(dto.OrgID), output.SafeCell(dto.FlowID), output.SafeCell(dto.ExpiresAt), output.SafeCell(dto.FlowID))
 			return err
 		}
@@ -531,5 +531,5 @@ func scrub(err error, redact func(string) string) error {
 
 func notFoundYet(orgID, flowID string) error {
 	return exitcode.Newf(exitcode.WaitTimeout,
-		"not found yet: the connection flow has not finished; consent may still be completing — check \"hadron connection flow %s\" or \"hadron email connections --org %s\" before starting again", flowID, orgID)
+		"not found yet: the connection flow has not finished; consent may still be completing — check \"amalit connection flow %s\" or \"amalit email connections --org %s\" before starting again", flowID, orgID)
 }

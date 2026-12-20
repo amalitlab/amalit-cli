@@ -1,4 +1,4 @@
-// Package secret implements `hadron secret ...` — management for the
+// Package secret implements `amalit secret ...` — management for the
 // owner-scoped, encrypted secret store. Secret values are write-only: commands
 // can send them to mutations, but never print or select them.
 package secret
@@ -12,10 +12,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
@@ -29,7 +29,7 @@ const (
 
 var secretNameRE = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
 
-// NewCmdSecret builds the `hadron secret` command group.
+// NewCmdSecret builds the `amalit secret` command group.
 func NewCmdSecret(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "secret <command>",
@@ -37,7 +37,7 @@ func NewCmdSecret(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Manage owner-scoped encrypted secrets",
 		Long: `Store encrypted secrets (API tokens, passwords, header values) that agent
 runs use, without the value appearing in your shell history, a command's
-arguments or any hadron output. Whether the agent's model may see it depends
+arguments or any amalit output. Whether the agent's model may see it depends
 on the kind (below).
 
 Each secret belongs to one owner:
@@ -67,15 +67,15 @@ version), secret update for metadata, and secret rm when it is no longer needed.
 
 A protected App secret (secret protect --on) changes only through a passkey
 ceremony that a person completes on a server page. Any change to it (create,
-update, set, rm, protect) is staged, not applied: hadron prints the request id and
+update, set, rm, protect) is staged, not applied: amalit prints the request id and
 the ceremony URL exactly as the server sent them, exits 5, and never completes
 the ceremony itself. secret change get shows (or, with --wait, waits for) the
 request; secret change withdraw cancels it.`,
-		Example: `  printf '%s' "$GITHUB_TOKEN" | hadron secret create --name github-token --scope user --kind generic --value-file -
-  hadron secret list --scope user
-  printf '%s' "$TOKEN" | hadron secret create --name deploy-token --scope app --owner hrn:app:acme.com:ops --kind generic --value-file -
-  printf '%s' "$NEW" | hadron secret set <id> --value-file -
-  hadron secret versions <id>`,
+		Example: `  printf '%s' "$GITHUB_TOKEN" | amalit secret create --name github-token --scope user --kind generic --value-file -
+  amalit secret list --scope user
+  printf '%s' "$TOKEN" | amalit secret create --name deploy-token --scope app --owner hrn:app:acme.com:ops --kind generic --value-file -
+  printf '%s' "$NEW" | amalit secret set <id> --value-file -
+  amalit secret versions <id>`,
 	}
 	cmd.AddCommand(newCmdCreate(f))
 	cmd.AddCommand(newCmdGet(f))

@@ -20,8 +20,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // Problem codes shared with `team host doctor` and (hadron-cli#3237) `host run`: the same words
@@ -311,9 +311,9 @@ func (f *Facts) AgentProgram(family string) (string, *Missing) {
 	name := DefaultProgramName(fam)
 	fact := "agent program (" + fam + ")"
 	if name == "" {
-		// The accounts file cannot help: its loader refuses a family outside the four this hadron knows.
-		return "", &Missing{Fact: fact, Reason: "this hadron does not know the family " + fam + " (it knows claude, codex, glm and kimi)",
-			Fix: "upgrade hadron to a version that knows " + fam}
+		// The accounts file cannot help: its loader refuses a family outside the four this amalit knows.
+		return "", &Missing{Fact: fact, Reason: "this amalit does not know the family " + fam + " (it knows claude, codex, glm and kimi)",
+			Fix: "upgrade amalit to a version that knows " + fam}
 	}
 	if p, err := f.LookPath(name); err == nil && p != "" {
 		return p, nil
@@ -322,7 +322,7 @@ func (f *Facts) AgentProgram(family string) (string, *Missing) {
 		Fix: "install `" + name + "`, or name the program's absolute path as `program` in an entry of the accounts file"}
 }
 
-// StateDir is where a host keeps its own durable state: $XDG_STATE_HOME/hadron, else ~/.local/state/hadron.
+// StateDir is where a host keeps its own durable state: $XDG_STATE_HOME/amalit, else ~/.local/state/amalit.
 // The rule is config.StateDirFrom, the one the host credential store uses (hadron-cli#3239), read through
 // this package's Getenv and Home seams.
 func (f *Facts) StateDir() string {

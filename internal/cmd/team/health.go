@@ -8,16 +8,18 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/contextsize"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/contextsize"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 	"github.com/spf13/cobra"
 )
 
@@ -133,6 +135,12 @@ func decodeHealthStatus(raw []byte) ([]healthReport, []healthRefusal, error) {
 	out := []healthReport{}
 	invalid := []healthRefusal{}
 	for _, r := range wire {
+		// The server's reason enum has no plan_mode yet (cli#3880), and a value
+		// outside it cannot be sent: the roster gets what it got before.
+		if r.Reason != nil && *r.Reason == string(terminalstatus.PlanMode) {
+			unrecognized := string(terminalstatus.Unrecognized)
+			r.Reason = &unrecognized
+		}
 		code := ""
 		switch {
 		case !healthEnum(gen.AllWorkerTerminalState, r.Status):
@@ -175,7 +183,7 @@ func newCmdTeamHealthWithReader(f *cmdutil.Factory, read healthStatusReader) *co
 	var statusTimeout time.Duration
 	var dryRun bool
 	c := &cobra.Command{Use: "sweep --config <host.yaml>", Short: "Read terminal status and store code-only reports for this host", Args: cobra.NoArgs,
-		Long: `Read terminal-status@1 JSON from "hadron orca terminal status --all --json"
+		Long: `Read terminal-status@1 JSON from "amalit orca terminal status --all --json"
 and store the status of this host's registered workers in one batch. The status
 command alone classifies terminals; this binary runs its own status command.
 Screen text is read only to classify, never kept: it reaches no report, log or
@@ -191,13 +199,13 @@ closes extra bare-shell tabs, one notification line posted to the team chat
 from the sweep's own bound session. A team pause in force, or a worker whose
 context reset has not ended, means detect and report only.
 
---config is the same host YAML as for "team host run" (see "hadron team host run
+--config is the same host YAML as for "team host run" (see "amalit team host run
 --help" for all its keys). The smallest file that loads (workers is a map keyed
 by worker name; every worker launches through Orca, so each needs a
 launcher_profile whose account is in account_profiles, and an absolute
 disk_tmp; orca_launch.orca_bin is required):
   app: hrn:app:acme.com:ops
-  key_file: ./host.key        # holds the host's App key; mode 0600 or tighter
+  key_file: ./host.key        # the host's App key, mode 0600; omit if joined
   worktrees_root: /home/me/work
   workers:
     ana:
@@ -233,9 +241,15 @@ status command cannot reach Orca. The status read is allowed 5 seconds per
 registered worker (at least 2 minutes); --status-timeout overrides that, and a
 read that runs out of time says "terminal status timed out after <duration>"
 (exit 1, nothing written). No scheduling or recovery is installed.
+"health sweep failed at <step>" names what failed: host_config (the host key or
+its setup), registrations (reading this host's registration) or store_terminals
+(storing the reports). The server's error code follows in parentheses when it is
+one of a fixed list, for example "store_terminals (BAD_USER_INPUT)", and is left
+out otherwise. The exit code is one of those above either way: a line with no
+code can be exit 1, 3, 7 or 8.
 Tab titles. After the batch is stored, the sweep sets the title of every Orca
 tab in a registered worker's worktree to the worker's bare name
-("hadron team worker terminal-title"), when it differs; a second sweep changes
+("amalit team worker terminal-title"), when it differs; a second sweep changes
 nothing. A tab is matched by its worktree's session binding, so a plain shell
 or a worktree with no registered worker is never touched. --dry-run is on by
 default: a manual run lists the renames it would make and changes nothing; the
@@ -262,21 +276,21 @@ INVALID_LAST_TURN_AT), dryRun, renames, and the fixes, alerts and skips of the d
 phase; never screen text. A report in this list is not a storage receipt.`,
 		Example: `  # look first: lists what it found and changes no terminal or process (the
   # status batch is still stored; --dry-run is the default)
-  hadron team health sweep --config ./host.yaml
+  amalit team health sweep --config ./host.yaml
 
   # carry it out: stops the unsupervised duplicate agents, closes extra
   # bare-shell tabs and renames tabs to the worker's name
-  hadron team health sweep --config ./host.yaml --dry-run=false`,
+  amalit team health sweep --config ./host.yaml --dry-run=false`,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if statusTimeout < 0 {
 				return exitcode.Newf(exitcode.Usage, "--status-timeout must not be negative; nothing written")
 			}
-			cfg, _, server, err := loadHostPoller(f, configPath)
+			cfg, key, server, err := loadHostPoller(c.Context(), f, configPath)
 			if err != nil {
 				if exitcode.FromError(err) == exitcode.Usage {
 					return exitcode.Newf(exitcode.Usage, "invalid host configuration; nothing written")
 				}
-				return healthSafeError(err)
+				return healthSafeError(healthStepHostConfig, err)
 			}
 			// cli#2369: the sweep execs the binary the host config names, so a
 			// relative delivery.orca_bin (a bare name or a path with a
@@ -293,7 +307,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			}
 			regs, err := gen.HostRegistrations(c.Context(), server.client, cfg.App)
 			if err != nil {
-				return healthSafeError(err)
+				return healthSafeError(healthStepRegistrations, err)
 			}
 			names := map[string]string{}
 			dupesWorkers := []dupeWorker{}
@@ -328,7 +342,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			if limit <= 0 {
 				limit = healthStatusDeadline(len(names))
 			}
-			raw, code, err := read(withHealthStatusTimeout(c.Context(), limit), configPath, cfg)
+			raw, code, err := read(withHealthStatusServer(withHealthStatusTimeout(c.Context(), limit), f.ServerFlag), configPath, cfg)
 			if code == 10 {
 				return exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host; nothing written")
 			}
@@ -421,7 +435,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 					}
 				}
 				if err != nil {
-					return healthSafeError(err)
+					return healthSafeError(healthStepStoreTerminals, err)
 				}
 				if resp == nil || resp.SetHostWorkerTerminals == nil {
 					return exitcode.Newf(exitcode.Error, "server did not confirm the health write")
@@ -464,7 +478,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 				dto.OrcaVersion = healthOrcaVersion(c.Context(), run)
 			}
 			dto.Renames = append(dto.Renames, renames...)
-			dupes := runHealthDupes(c.Context(), f, cfg, server, dupesWorkers, !dryRun, f.IOStreams.ErrOut)
+			dupes := runHealthDupes(c.Context(), f, cfg, key.Scrub, server, dupesWorkers, !dryRun, f.IOStreams.ErrOut)
 			dto.Fixes, dto.Alerts, dto.Skips = dupes.Fixes, dupes.Alerts, dupes.Skips
 			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				refused := map[string]string{}
@@ -590,12 +604,48 @@ func healthContext(cfg *hostpoller.Config, state *hostpoller.State, id, name str
 	return healthContextMeasurer(measurer, rec.TUI, rec.Worktrees, healthContextRoots(cfg.Workers[ref]))
 }
 
-func healthSafeError(err error) error {
+// healthStep is the step of a sweep that failed, as the failure line names it
+// (cli#3956). The values are the CLI's own.
+type healthStep string
+
+const (
+	healthStepHostConfig     healthStep = "host_config"
+	healthStepRegistrations  healthStep = "registrations"
+	healthStepStoreTerminals healthStep = "store_terminals"
+)
+
+// healthServerCodes is the closed list of server extensions.code values the
+// failure line may name: what the framework, the credential check, the App
+// gate and the host-key gate answer to the sweep's two calls. A code outside it
+// is never printed. A terminal reason (multiple_terminals) is not a server
+// code, so it is not here.
+var healthServerCodes = []string{
+	"UNAUTHENTICATED",
+	"FORBIDDEN",
+	"HOST_KEY_REQUIRED",
+	"APP_KEY_SCOPE_REQUIRED",
+	"APP_KEY_SESSION_BOUND",
+	"APP_NOT_FOUND",
+	"AUTH_STORE_BUSY",
+	"BAD_USER_INPUT",
+	"GRAPHQL_VALIDATION_FAILED",
+	"INTERNAL_SERVER_ERROR",
+}
+
+// healthSafeError is the sweep's failure line: the failed step and, when the
+// server's first extensions.code is on healthServerCodes, that code. err's own
+// text can hold screen text or a key (a validation failure echoes its input),
+// so it is neither printed nor kept on the chain.
+func healthSafeError(step healthStep, err error) error {
 	code := exitcode.FromError(api.MapError(err))
 	switch code {
 	case exitcode.AuthRequired, exitcode.Forbidden, exitcode.Unavailable:
 	default:
 		code = exitcode.Error
 	}
-	return exitcode.Newf(code, "health sweep failed; no screen text or key is included in this diagnostic")
+	reason := string(step)
+	if sent := api.ServerCodeOf(err); slices.Contains(healthServerCodes, sent) {
+		reason += " (" + sent + ")"
+	}
+	return exitcode.Newf(code, "health sweep failed at %s; no screen text or key is included in this diagnostic", reason)
 }

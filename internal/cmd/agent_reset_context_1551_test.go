@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/spf13/pflag"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // agentResetJSON is agentJSON with resetContextAfterTask set, so a read-back
@@ -132,7 +134,41 @@ func TestAgentUpdateResetContextAfterTaskHelpExplainsHostOptIn(t *testing.T) {
 	if !strings.Contains(fl.Usage, "Recorded only") || !strings.Contains(fl.Usage, "omitted keeps the current value") {
 		t.Fatalf("usage: %q", fl.Usage)
 	}
-	if !strings.Contains(cmd.Long, "It does not reset anything by itself") || !strings.Contains(cmd.Long, "explicitly declares worker.reset-context") || !strings.Contains(cmd.Long, "reset_context.orca_bin") {
+	if !strings.Contains(cmd.Long, "It does not reset anything by itself") {
 		t.Fatalf("Long: %s", cmd.Long)
+	}
+}
+
+// cli#3954: no host of this CLI acts on --reset-context-after-task or
+// --context-cap (the handler was removed, #3017/#3055; cor:agt:050:27), and a
+// config naming the capability is refused at load, so the help of both
+// commands must not send a reader to it and must say the settings are only
+// recorded.
+func TestAgentCreateUpdateHelpSaysNoHostActsOnResetSettings3954(t *testing.T) {
+	f, _ := testFactory(t)
+	for _, sub := range []string{"create", "update"} {
+		cmd, _, err := NewRootCmd(f).Find([]string{"agent", sub})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var help strings.Builder
+		help.WriteString(cmd.Long)
+		cmd.Flags().VisitAll(func(fl *pflag.Flag) {
+			if fl.Name == "reset-context-after-task" || fl.Name == "context-cap" {
+				help.WriteString("\n" + fl.Usage)
+			}
+		})
+		text := help.String()
+		for _, gone := range []string{"worker.reset-context", "reset_context.orca_bin", "is reset, at most once an hour"} {
+			if strings.Contains(text, gone) {
+				t.Errorf("agent %s help still contains %q", sub, gone)
+			}
+		}
+		if n := strings.Count(text, "No host in this CLI"); n < 2 {
+			t.Errorf("agent %s help says %d times that no host in this CLI acts on the settings, want both flags", sub, n)
+		}
+		if !strings.Contains(text, "records it as failed") {
+			t.Errorf("agent %s help does not say the server records the after-task reset as failed", sub)
+		}
 	}
 }

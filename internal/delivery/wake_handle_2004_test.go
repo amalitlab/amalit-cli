@@ -16,12 +16,12 @@ func handled(event, handle, id, title string) WakeReason {
 // cli#2004: the TASK line leads with the handle, then the first 12 hex.
 func TestTaskLinePrintsHandleThenShortID(t *testing.T) {
 	got := RenderWake([]WakeReason{handled("assigned", "AT0.6984.1", hexID, "Fix it")})
-	if want := "[hadron task] assigned: Fix it (AT0.6984.1, 01a1d1ed541b)"; got != want {
+	if want := "[amalit task] assigned: Fix it (AT0.6984.1, 01a1d1ed541b)"; got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
 	// A child-finished reason names the child's handle (the reason's id is the child's).
 	got = RenderWake([]WakeReason{handled("child finished", "AT0.6984.1.2", hexID, "Child")})
-	if want := "[hadron task] child finished: Child (AT0.6984.1.2, 01a1d1ed541b)"; got != want {
+	if want := "[amalit task] child finished: Child (AT0.6984.1.2, 01a1d1ed541b)"; got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
 	// An id shorter than 12 is not padded or cut.
@@ -32,7 +32,7 @@ func TestTaskLinePrintsHandleThenShortID(t *testing.T) {
 
 func TestTaskLineWithoutHandleKeepsTheFullID(t *testing.T) {
 	got := RenderWake([]WakeReason{handled("assigned", "", hexID, "Fix it")})
-	if want := "[hadron task] assigned: Fix it (" + hexID + ")"; got != want {
+	if want := "[amalit task] assigned: Fix it (" + hexID + ")"; got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
 	// A handle that is only control characters is empty after oneLine: same fallback.
@@ -51,11 +51,11 @@ func TestTaskLineHandleIsOneLine(t *testing.T) {
 
 func TestTaskLessAlarmIsUnchangedByAHandle(t *testing.T) {
 	a := WakeReason{Kind: WakeTask, Task: &TaskReason{EventID: "e", Event: "alarm", AlarmType: "delivery.stuck", Handle: "AT9"}}
-	if got, want := RenderWake([]WakeReason{a}), "[hadron task] alarm: delivery.stuck (no task)"; got != want {
+	if got, want := RenderWake([]WakeReason{a}), "[amalit task] alarm: delivery.stuck (no task)"; got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
 	a.Task.AlarmType = ""
-	if got, want := RenderWake([]WakeReason{a}), "[hadron task] alarm (no task)"; got != want {
+	if got, want := RenderWake([]WakeReason{a}), "[amalit task] alarm (no task)"; got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }

@@ -7,34 +7,37 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/instruction"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Explicit DTO: schema regeneration must not change this JSON contract.
 type deliverySettingsDTO struct {
-	DarkAlarmWindowSeconds int `json:"darkAlarmWindowSeconds"`
-	HostAlarmWindowSeconds int `json:"hostAlarmWindowSeconds"`
-	BatchWindowSeconds     int `json:"batchWindowSeconds"`
-	BusyDelaySeconds       int `json:"busyDelaySeconds"`
-	StuckWindowSeconds     int `json:"stuckWindowSeconds"`
-	CheckPeriodSeconds     int `json:"checkPeriodSeconds"`
-	FailedChecksToOverdue  int `json:"failedChecksToOverdue"`
+	DarkAlarmWindowSeconds  int `json:"darkAlarmWindowSeconds"`
+	HostAlarmWindowSeconds  int `json:"hostAlarmWindowSeconds"`
+	WakeCeilingAlarmSeconds int `json:"wakeCeilingAlarmSeconds"`
+	BatchWindowSeconds      int `json:"batchWindowSeconds"`
+	BusyDelaySeconds        int `json:"busyDelaySeconds"`
+	StuckWindowSeconds      int `json:"stuckWindowSeconds"`
+	CheckPeriodSeconds      int `json:"checkPeriodSeconds"`
+	FailedChecksToOverdue   int `json:"failedChecksToOverdue"`
 }
 
-// The host-delivery alarm window's bounds (hadron-server#5735, spec
-// cor:agt:070:11: default 600, 300..86400 seconds). The spec marks the bounds
-// Proposed: the server stays authoritative, so this client check only turns an
-// obvious slip into a Usage refusal before any call. If the spec's bounds move,
-// move these with them, or the CLI refuses values the server accepts.
-const (
-	hostAlarmWindowMin = 300
-	hostAlarmWindowMax = 86400
-)
+// deliverySettingBounds holds the fields whose range the CLI checks before any
+// call: the host-delivery alarm window (hadron-server#5735, cor:agt:070:11,
+// default 600) and the wake-ceiling alarm (hadron-server#5900, cor:agt:080:13,
+// default 3600). Both specs mark the bounds Proposed: the server stays
+// authoritative, so this check only turns an obvious slip into a Usage refusal.
+// If a spec's bounds move, move these with them, or the CLI refuses values the
+// server accepts.
+var deliverySettingBounds = map[string]struct{ min, max int64 }{
+	"host-alarm-window-seconds":  {300, 86400},
+	"wake-ceiling-alarm-seconds": {600, 86400},
+}
 
 // deliverySettingFlags names every field flag of `set`, so "was any field
 // supplied" is one list rather than two hand-copied chains.
@@ -42,6 +45,7 @@ var deliverySettingFlags = []string{
 	"batch-window-seconds", "busy-delay-seconds", "stuck-window-seconds",
 	"check-period-seconds", "failed-checks-to-overdue",
 	"dark-alarm-window-seconds", "host-alarm-window-seconds",
+	"wake-ceiling-alarm-seconds",
 }
 
 const deliverySettingsHelp = `In use: how the server decides a worker has gone quiet.
@@ -49,14 +53,20 @@ A worker expected to check the team channel has a check period (default 600
 seconds). After failed checks to overdue (default 2, minimum 1) missed periods,
 plus 5 minutes of slack, the server marks it OVERDUE; the server derives that
 status, these commands do not calculate it. A ticker is the schedule that wakes
-workers to check the chat ("hadron ticker --help"). When you change the check
+workers to check the chat ("amalit ticker --help"). When you change the check
 period, also set the team ticker's cadence to the same value, for example
-"hadron ticker update <ticker-id> --cadence-seconds <seconds>": this command does
+"amalit ticker update <ticker-id> --cadence-seconds <seconds>": this command does
 not edit tickers.
 
 A host alarm is the alert raised for a host that held a worker's due wake with
 no acknowledged delivery. It uses the host alarm window (default 600 seconds,
 bounds 300–86400); the server is the authority on the bounds.
+
+A wake ceiling alarm is the alert raised for a worker that the wake-rate
+ceiling keeps holding back. The ceiling is at most one wake per ticker cadence
+floor. The alarm comes when the worker is held in every such window for the
+wake ceiling alarm time (default 3600 seconds, bounds 600–86400); the server is
+the authority on the bounds. A single wait never raises it.
 
 A dark alarm is the alert raised for a worker that has gone silent. It uses the
 dark alarm window (default 1800 seconds, server bounds 300–86400). A task-less
@@ -95,12 +105,13 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 	}
 	c := &cobra.Command{Use: use, Short: short, Long: help, Args: cobra.NoArgs}
 	if set {
-		c.Example = `  hadron team delivery-settings set --check-period-seconds 900
-  hadron ticker update <ticker-id> --cadence-seconds 900
-  hadron team delivery-settings set --dark-alarm-window-seconds 3600
-  hadron team delivery-settings set --host-alarm-window-seconds 900`
+		c.Example = `  amalit team delivery-settings set --check-period-seconds 900
+  amalit ticker update <ticker-id> --cadence-seconds 900
+  amalit team delivery-settings set --dark-alarm-window-seconds 3600
+  amalit team delivery-settings set --host-alarm-window-seconds 900
+  amalit team delivery-settings set --wake-ceiling-alarm-seconds 7200`
 	}
-	var batch, busy, stuck, checkPeriod, failedChecks, darkWindow, hostWindow string
+	var batch, busy, stuck, checkPeriod, failedChecks, darkWindow, hostWindow, wakeCeiling string
 	if set {
 		c.Flags().StringVar(&batch, "batch-window-seconds", "", "Shared ticker cadence floor and batch window, whole seconds (minimum 60); existing tickers keep their cadence; raising above a live ticker is refused")
 		c.Flags().StringVar(&busy, "busy-delay-seconds", "", "Busy delay in whole seconds; the server checks its current limits")
@@ -109,6 +120,7 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 		c.Flags().StringVar(&failedChecks, "failed-checks-to-overdue", "", "Missed check periods before OVERDUE (server minimum 1), plus 5 minutes slack")
 		c.Flags().StringVar(&darkWindow, "dark-alarm-window-seconds", "", "Dark-worker alarm window in whole seconds (server bounds 300–86400)")
 		c.Flags().StringVar(&hostWindow, "host-alarm-window-seconds", "", "Host-delivery alarm window in whole seconds, 300..86400 (default 600); how long a host may hold a due wake with no acknowledged delivery")
+		c.Flags().StringVar(&wakeCeiling, "wake-ceiling-alarm-seconds", "", "Wake ceiling alarm time in whole seconds, 600..86400 (default 3600); how long the wake-rate ceiling may hold a worker in every window before the alarm")
 	}
 	if set {
 		// One server statement per page: the body says 2026-11-04, so the flag
@@ -126,7 +138,7 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 			}
 		}
 		input := struct {
-			BatchWindowSeconds, BusyDelaySeconds, StuckWindowSeconds, CheckPeriodSeconds, FailedChecksToOverdue, DarkAlarmWindowSeconds, HostAlarmWindowSeconds *int
+			BatchWindowSeconds, BusyDelaySeconds, StuckWindowSeconds, CheckPeriodSeconds, FailedChecksToOverdue, DarkAlarmWindowSeconds, HostAlarmWindowSeconds, WakeCeilingAlarmSeconds *int
 		}{}
 		if set {
 			for _, v := range []struct {
@@ -140,20 +152,22 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 				{"failed-checks-to-overdue", failedChecks, &input.FailedChecksToOverdue},
 				{"dark-alarm-window-seconds", darkWindow, &input.DarkAlarmWindowSeconds},
 				{"host-alarm-window-seconds", hostWindow, &input.HostAlarmWindowSeconds},
+				{"wake-ceiling-alarm-seconds", wakeCeiling, &input.WakeCeilingAlarmSeconds},
 			} {
 				if !cmd.Flags().Changed(v.name) {
 					continue
 				}
-				// GraphQL Int is signed 32-bit. Ranges/relations stay server-owned.
+				bounds, bounded := deliverySettingBounds[v.name]
+				// GraphQL Int is signed 32-bit. Other ranges and relations stay server-owned.
 				n, err := strconv.ParseInt(v.raw, 10, 32)
 				if err != nil {
-					if v.name == "host-alarm-window-seconds" {
-						return exitcode.Newf(exitcode.Usage, "--%s must be a whole number of seconds in %d..%d; no null or default value", v.name, hostAlarmWindowMin, hostAlarmWindowMax)
+					if bounded {
+						return exitcode.Newf(exitcode.Usage, "--%s must be a whole number of seconds in %d..%d; no null or default value", v.name, bounds.min, bounds.max)
 					}
 					return exitcode.Newf(exitcode.Usage, "--%s takes a whole number (maximum 2147483647); no null or default value", v.name)
 				}
-				if v.name == "host-alarm-window-seconds" && (n < hostAlarmWindowMin || n > hostAlarmWindowMax) {
-					return exitcode.Newf(exitcode.Usage, "--%s must be a whole number of seconds in %d..%d", v.name, hostAlarmWindowMin, hostAlarmWindowMax)
+				if bounded && (n < bounds.min || n > bounds.max) {
+					return exitcode.Newf(exitcode.Usage, "--%s must be a whole number of seconds in %d..%d", v.name, bounds.min, bounds.max)
 				}
 				value := int(n)
 				*v.dst = &value
@@ -178,7 +192,7 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 			if e != nil {
 				return e
 			}
-			r, e := setManagerDeliverySettings(writeCtx, client, scope.Ref, input.BatchWindowSeconds, input.BusyDelaySeconds, input.StuckWindowSeconds, input.CheckPeriodSeconds, input.DarkAlarmWindowSeconds, input.HostAlarmWindowSeconds, input.FailedChecksToOverdue, claim)
+			r, e := setManagerDeliverySettings(writeCtx, client, scope.Ref, input.BatchWindowSeconds, input.BusyDelaySeconds, input.StuckWindowSeconds, input.CheckPeriodSeconds, input.DarkAlarmWindowSeconds, input.HostAlarmWindowSeconds, input.WakeCeilingAlarmSeconds, input.FailedChecksToOverdue, claim)
 			if e != nil {
 				return api.MapError(e)
 			}
@@ -199,10 +213,11 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 		}
 		dto := deliverySettingsDTO{
 			BatchWindowSeconds: fields.BatchWindowSeconds, BusyDelaySeconds: fields.BusyDelaySeconds,
-			StuckWindowSeconds:     fields.StuckWindowSeconds,
-			DarkAlarmWindowSeconds: fields.DarkAlarmWindowSeconds,
-			HostAlarmWindowSeconds: fields.HostAlarmWindowSeconds,
-			CheckPeriodSeconds:     fields.CheckPeriodSeconds, FailedChecksToOverdue: fields.FailedChecksToOverdue,
+			StuckWindowSeconds:      fields.StuckWindowSeconds,
+			DarkAlarmWindowSeconds:  fields.DarkAlarmWindowSeconds,
+			HostAlarmWindowSeconds:  fields.HostAlarmWindowSeconds,
+			WakeCeilingAlarmSeconds: fields.WakeCeilingAlarmSeconds,
+			CheckPeriodSeconds:      fields.CheckPeriodSeconds, FailedChecksToOverdue: fields.FailedChecksToOverdue,
 		}
 		label := lazyAppLabel(ctx, f, scope)
 		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -228,6 +243,7 @@ func newCmdTeamDeliverySettingsAction(f *cmdutil.Factory, set bool) *cobra.Comma
 			t := output.NewTable(w, "SETTING", "SERVER VALUE")
 			t.Row("dark alarm window", fmt.Sprintf("%d s", dto.DarkAlarmWindowSeconds))
 			t.Row("host alarm window", fmt.Sprintf("%d s", dto.HostAlarmWindowSeconds))
+			t.Row("wake ceiling alarm", fmt.Sprintf("%d s", dto.WakeCeilingAlarmSeconds))
 			t.Row("check period", fmt.Sprintf("%d s", dto.CheckPeriodSeconds))
 			t.Row("failed checks to overdue", strconv.Itoa(dto.FailedChecksToOverdue))
 			t.Row("batch window / ticker cadence floor (deprecated)", fmt.Sprintf("%d s", dto.BatchWindowSeconds))

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // hadron-cli#2068: the host's stop (delivery.LockBinding) and the binding

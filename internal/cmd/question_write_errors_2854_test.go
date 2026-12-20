@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2854: ask, amend, withdraw and purge map a failed write the way answer and retract do
@@ -29,10 +29,10 @@ func TestQuestionOtherWritesMapErrorsBelowTheFieldAsUnknown2854(t *testing.T) {
 		hasNull         bool   // a null mutation result is decodable as "no question"
 	}
 	verbs := []verb{
-		{"ask", "AskQuestion", "askQuestion", []string{"ask", "LOG", "--input-file", askFile}, "hadron question list --log <log>", true},
-		{"amend", "AmendQuestion", "amendQuestion", []string{"amend", "QA", "--expected-revision", "3", "--reason", "r", "--title", "T"}, "hadron question get <question>", true},
-		{"withdraw", "WithdrawQuestion", "withdrawQuestion", []string{"withdraw", "QA", "--expected-revision", "3", "--reason", "r", "--yes"}, "hadron question get <question>", true},
-		{"purge", "PurgeUnansweredQuestion", "purgeUnansweredQuestion", []string{"purge", "QA", "--reason", "r", "--yes"}, "hadron question get <question>", true},
+		{"ask", "AskQuestion", "askQuestion", []string{"ask", "LOG", "--input-file", askFile}, "amalit question list --log <log>", true},
+		{"amend", "AmendQuestion", "amendQuestion", []string{"amend", "QA", "--expected-revision", "3", "--reason", "r", "--title", "T"}, "amalit question get <question>", true},
+		{"withdraw", "WithdrawQuestion", "withdrawQuestion", []string{"withdraw", "QA", "--expected-revision", "3", "--reason", "r", "--yes"}, "amalit question get <question>", true},
+		{"purge", "PurgeUnansweredQuestion", "purgeUnansweredQuestion", []string{"purge", "QA", "--reason", "r", "--yes"}, "amalit question get <question>", true},
 	}
 	for _, v := range verbs {
 		// what the field resolves to when the write ran: the question, or purge's true

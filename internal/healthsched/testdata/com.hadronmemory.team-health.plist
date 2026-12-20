@@ -6,7 +6,7 @@
 	<string>com.hadronmemory.team-health</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/usr/local/bin/hadron</string>
+		<string>/usr/local/bin/amalit</string>
 		<string>team</string>
 		<string>health</string>
 		<string>sweep</string>

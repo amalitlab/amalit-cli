@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-const batchSchemaURL3063 = "https://github.com/hadron-memory/hadron-cli/blob/main/schema/schema.graphql"
+const batchSchemaURL3063 = "https://github.com/amalitlab/amalit-cli/blob/main/schema/schema.graphql"
 
 // The help names both input types and the published schema, and says the server
 // can have newer fields than that file.

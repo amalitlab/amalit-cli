@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // cli#3528: Codex 0.171.0 draws a standalone `[default]` row between its

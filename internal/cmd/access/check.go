@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // checkUserDTO is the resolved subject of an access check.
@@ -78,9 +78,9 @@ AGENT_SUBSCRIPTION or AICONFIG_OWNER. With no grants
 it prints "No access — <user> has no grants on this resource." --json gives
 user, resource {urn, kind}, canRead, canWrite, canManage, canDelete, role and
 grants [{source, role, via}] (an empty list is []).`,
-		Example: `  hadron access check alice@acme.com hrn:mem:acme.com:kb
-  hadron access check @alice hrn:node:acme.com:kb:start-here
-  hadron access check alice@acme.com hrn:app:acme.com:support --json`,
+		Example: `  amalit access check alice@acme.com hrn:mem:acme.com:kb
+  amalit access check @alice hrn:node:acme.com:kb:start-here
+  amalit access check alice@acme.com hrn:app:acme.com:support --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

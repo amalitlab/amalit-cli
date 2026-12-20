@@ -1,0 +1,8 @@
+# cli#3753: one model account login's lapse time (hadron-server#6309). A
+# SEPARATE document on purpose, like usage_accounts.graphql: a server without
+# the mutation refuses this document only, and the collect carries on.
+mutation ReportAccountLoginExpiry($input: ReportAccountLoginExpiryInput!) {
+  reportAccountLoginExpiry(input: $input) {
+    label
+  }
+}

@@ -11,11 +11,11 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // setPropertiesDTO is the stable --json shape of node set-properties: the
@@ -56,9 +56,9 @@ and its refusal is printed as sent.
 On a memory with a schema, the merged result is checked against it and a
 record that does not fit is refused. --reason is recorded in the node's
 version history. node update --properties replaces every field instead.`,
-		Example: `  hadron node set-properties competitors:acme -m hrn:mem:acme.com:research --patch '{"tier":"enterprise"}'
-  hadron node set-properties hrn:node:acme.com:kb:skills:triage --patch '{"exports":{"codexSkill":{"enable":false}}}' --reason "disable on Codex"
-  hadron node set-properties competitors:acme -m hrn:mem:acme.com:research --patch-file patch.json --json`,
+		Example: `  amalit node set-properties competitors:acme -m hrn:mem:acme.com:research --patch '{"tier":"enterprise"}'
+  amalit node set-properties hrn:node:acme.com:kb:skills:triage --patch '{"exports":{"codexSkill":{"enable":false}}}' --reason "disable on Codex"
+  amalit node set-properties competitors:acme -m hrn:mem:acme.com:research --patch-file patch.json --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed
@@ -102,7 +102,7 @@ version history. node update --properties replaces every field instead.`,
 					return api.MapError(err)
 				}
 				if resp == nil || resp.UpdateTaskNode == nil {
-					return exitcode.Newf(exitcode.Unavailable, "the server returned no node for updateTaskNode, so it is not confirmed that the properties were merged; read the node with `hadron node get` before trying again")
+					return exitcode.Newf(exitcode.Unavailable, "the server returned no node for updateTaskNode, so it is not confirmed that the properties were merged; read the node with `amalit node get` before trying again")
 				}
 				n := resp.UpdateTaskNode
 				dto = setPropertiesDTO{ID: n.Id, MemoryID: n.MemoryId, Loc: n.Loc, Name: n.Name, Properties: cmdutil.ProjectedColumn(n.Properties), UpdatedAt: n.UpdatedAt}

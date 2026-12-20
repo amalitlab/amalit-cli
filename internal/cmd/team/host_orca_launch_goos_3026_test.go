@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 // cli#3026 E2: the platform rule is pinned where the host wires the launch, not only on the helper:

@@ -4,8 +4,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Shared by node merge and memory merge (cli#1340): both send the

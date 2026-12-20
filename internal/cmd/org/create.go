@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -19,7 +19,7 @@ func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
 		Use:   "create --name <name> --urn <urn>",
 		Short: "Create an organization",
 		Long: `Create an organization. Any signed-in user can; you become its OWNER.
-It does not become your active org (run hadron org use <urn> for that).
+It does not become your active org (run amalit org use <urn> for that).
 
 --name is the display name. --urn is its root: a lowercase name, dotted or not
 (acme.com or acme), which forms its URN hrn:org:<root> and the URNs of
@@ -29,8 +29,8 @@ with "The name "<root>" is already taken."
 
 Prints "✓ created org hrn:org:<root> (<id>)"; --json gives id, name, urn and
 the org's other fields.`,
-		Example: `  hadron org create --name "Acme" --urn acme.com
-  hadron org use acme.com`,
+		Example: `  amalit org create --name "Acme" --urn acme.com
+  amalit org use acme.com`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ValidateOrgSlug("--urn", urn); err != nil {

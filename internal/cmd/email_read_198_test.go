@@ -14,10 +14,10 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
-// hadron-cli#198 Slice A: the read cut of `hadron email` — messages, folders and
+// hadron-cli#198 Slice A: the read cut of `amalit email` — messages, folders and
 // the paged connection list. Fake HTTP only; no mailbox, no provider, no spend.
 // Message text (subject, from, preview, body) is external data: these tests plant
 // control sequences (an OSC 52 clipboard write, an OSC 8 hyperlink, a screen
@@ -191,7 +191,7 @@ func TestEmailMessagesAndFoldersErrors198(t *testing.T) {
 				if out != "" && strings.Contains(out, "id") && tc.want != 0 {
 					t.Errorf("a failed read printed rows: %s", out)
 				}
-				if err != nil && strings.Contains(strings.ToLower(err.Error()), "run hadron connection") {
+				if err != nil && strings.Contains(strings.ToLower(err.Error()), "run amalit connection") {
 					t.Errorf("the error invents a reconnect remedy from provider prose: %v", err)
 				}
 			})

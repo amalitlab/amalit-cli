@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // printedAuthorizeURL pulls the LAST authorize address the CLI printed on
@@ -206,7 +206,7 @@ func TestCodeEntryWithoutTerminalRefuses_3180(t *testing.T) {
 			if got := exitcode.FromError(err); got != exitcode.Usage {
 				t.Errorf("exit = %d, want Usage %d (%v)", got, exitcode.Usage, err)
 			}
-			for _, want := range []string{"--with-token", "HADRON_TOKEN"} {
+			for _, want := range []string{"--with-token", "AMALIT_TOKEN"} {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("the refusal must point to %s: %v", want, err)
 				}

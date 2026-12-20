@@ -3,7 +3,7 @@ package team
 import (
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostup"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
 )
 
 // cli#2156 F15: an item with no worker identifier has no lawful S10 line

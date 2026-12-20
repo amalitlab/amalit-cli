@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 type asWorkerResult1896 struct {

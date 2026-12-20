@@ -2,13 +2,13 @@ package app
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
 	"github.com/spf13/cobra"
 )
 
@@ -25,7 +25,7 @@ Without the flag the call acts as you. With it, the call goes out through the
 worker session of the bound working directory; a missing, incomplete or
 foreign-server binding refuses locally (exit 2) and never falls back to you;
 nothing is retried or downgraded. Needs server ` + instruction.ServerFloorInstructionActs + ` or later. Minting,
-rotating and granting stay person-only and have no flag. More: "hadron
+rotating and granting stay person-only and have no flag. More: "amalit
 agentic-usage", "Instructed credential acts".`
 
 // What an instructed call records, said per act: a LIST paragraph on a revoke page
@@ -78,27 +78,31 @@ func credentialInstruction(cmd *cobra.Command, f *cmdutil.Factory) (*gen.ActInst
 	return claim, nil
 }
 
-// List bridges keep ordinary and instructed documents separate on every page.
+var errNoKeyPage = errors.New("the server returned no App-key inventory page")
+
+// List bridges keep ordinary and instructed documents separate on every page,
+// and follow the server's cursor (cli#3985, cor:api:120:05) rather than offsets.
 func keysMetadata(ctx context.Context, c graphql.Client, ref string, i *gen.ActInstructionInput) ([]*gen.AppKeysMetadataRows1595, error) {
-	return api.CollectHasMore(func(offset int) ([]*gen.AppKeysMetadataRows1595, int, bool, error) {
+	return api.CollectCursor(func(after *string) (api.CursorPage[*gen.AppKeysMetadataRows1595], error) {
+		none := api.CursorPage[*gen.AppKeysMetadataRows1595]{}
 		if i == nil {
-			r, e := gen.AppKeysMetadata(ctx, c, ref, api.InventoryPageSize, offset)
+			r, e := gen.AppKeysMetadata(ctx, c, ref, api.InventoryPageSize, after)
 			if e != nil {
-				return nil, 0, false, e
+				return none, e
 			}
 			if r == nil || r.AppKeysPage == nil {
-				return nil, 0, false, fmt.Errorf("the server returned no App-key inventory page")
+				return none, errNoKeyPage
 			}
-			return r.AppKeysPage.Items, r.AppKeysPage.Total, r.AppKeysPage.HasMore, nil
+			return api.CursorPage[*gen.AppKeysMetadataRows1595]{Items: r.AppKeysPage.Items, HasMore: r.AppKeysPage.HasMore, Next: r.AppKeysPage.NextCursor}, nil
 		}
-		r, e := gen.AppKeysMetadataInstructed(ctx, c, ref, i, api.InventoryPageSize, offset)
+		r, e := gen.AppKeysMetadataInstructed(ctx, c, ref, i, api.InventoryPageSize, after)
 		if e != nil {
-			return nil, 0, false, e
+			return none, e
 		}
 		if r == nil || r.AppKeysPage == nil {
-			return nil, 0, false, fmt.Errorf("the server returned no App-key inventory page")
+			return none, errNoKeyPage
 		}
-		return r.AppKeysPage.Items, r.AppKeysPage.Total, r.AppKeysPage.HasMore, nil
+		return api.CursorPage[*gen.AppKeysMetadataRows1595]{Items: r.AppKeysPage.Items, HasMore: r.AppKeysPage.HasMore, Next: r.AppKeysPage.NextCursor}, nil
 	}, func(row *gen.AppKeysMetadataRows1595) *string {
 		if row == nil {
 			return nil
@@ -107,25 +111,26 @@ func keysMetadata(ctx context.Context, c graphql.Client, ref string, i *gen.ActI
 	})
 }
 func keysScopes(ctx context.Context, c graphql.Client, ref string, i *gen.ActInstructionInput) ([]*gen.AppKeysScopesRows1595, error) {
-	return api.CollectHasMore(func(offset int) ([]*gen.AppKeysScopesRows1595, int, bool, error) {
+	return api.CollectCursor(func(after *string) (api.CursorPage[*gen.AppKeysScopesRows1595], error) {
+		none := api.CursorPage[*gen.AppKeysScopesRows1595]{}
 		if i == nil {
-			r, e := gen.AppKeysScopes(ctx, c, ref, api.InventoryPageSize, offset)
+			r, e := gen.AppKeysScopes(ctx, c, ref, api.InventoryPageSize, after)
 			if e != nil {
-				return nil, 0, false, e
+				return none, e
 			}
 			if r == nil || r.AppKeysPage == nil {
-				return nil, 0, false, fmt.Errorf("the server returned no App-key inventory page")
+				return none, errNoKeyPage
 			}
-			return r.AppKeysPage.Items, r.AppKeysPage.Total, r.AppKeysPage.HasMore, nil
+			return api.CursorPage[*gen.AppKeysScopesRows1595]{Items: r.AppKeysPage.Items, HasMore: r.AppKeysPage.HasMore, Next: r.AppKeysPage.NextCursor}, nil
 		}
-		r, e := gen.AppKeysScopesInstructed(ctx, c, ref, i, api.InventoryPageSize, offset)
+		r, e := gen.AppKeysScopesInstructed(ctx, c, ref, i, api.InventoryPageSize, after)
 		if e != nil {
-			return nil, 0, false, e
+			return none, e
 		}
 		if r == nil || r.AppKeysPage == nil {
-			return nil, 0, false, fmt.Errorf("the server returned no App-key inventory page")
+			return none, errNoKeyPage
 		}
-		return r.AppKeysPage.Items, r.AppKeysPage.Total, r.AppKeysPage.HasMore, nil
+		return api.CursorPage[*gen.AppKeysScopesRows1595]{Items: r.AppKeysPage.Items, HasMore: r.AppKeysPage.HasMore, Next: r.AppKeysPage.NextCursor}, nil
 	}, func(row *gen.AppKeysScopesRows1595) *string {
 		if row == nil {
 			return nil
@@ -134,25 +139,26 @@ func keysScopes(ctx context.Context, c graphql.Client, ref string, i *gen.ActIns
 	})
 }
 func keysHostUses(ctx context.Context, c graphql.Client, ref string, usesLimit int, i *gen.ActInstructionInput) ([]*gen.AppKeysScopesHostUsesRows1595, error) {
-	return api.CollectHasMore(func(offset int) ([]*gen.AppKeysScopesHostUsesRows1595, int, bool, error) {
+	return api.CollectCursor(func(after *string) (api.CursorPage[*gen.AppKeysScopesHostUsesRows1595], error) {
+		none := api.CursorPage[*gen.AppKeysScopesHostUsesRows1595]{}
 		if i == nil {
-			r, e := gen.AppKeysScopesHostUses(ctx, c, ref, usesLimit, api.InventoryPageSize, offset)
+			r, e := gen.AppKeysScopesHostUses(ctx, c, ref, usesLimit, api.InventoryPageSize, after)
 			if e != nil {
-				return nil, 0, false, e
+				return none, e
 			}
 			if r == nil || r.AppKeysPage == nil {
-				return nil, 0, false, fmt.Errorf("the server returned no App-key inventory page")
+				return none, errNoKeyPage
 			}
-			return r.AppKeysPage.Items, r.AppKeysPage.Total, r.AppKeysPage.HasMore, nil
+			return api.CursorPage[*gen.AppKeysScopesHostUsesRows1595]{Items: r.AppKeysPage.Items, HasMore: r.AppKeysPage.HasMore, Next: r.AppKeysPage.NextCursor}, nil
 		}
-		r, e := gen.AppKeysScopesHostUsesInstructed(ctx, c, ref, usesLimit, i, api.InventoryPageSize, offset)
+		r, e := gen.AppKeysScopesHostUsesInstructed(ctx, c, ref, usesLimit, i, api.InventoryPageSize, after)
 		if e != nil {
-			return nil, 0, false, e
+			return none, e
 		}
 		if r == nil || r.AppKeysPage == nil {
-			return nil, 0, false, fmt.Errorf("the server returned no App-key inventory page")
+			return none, errNoKeyPage
 		}
-		return r.AppKeysPage.Items, r.AppKeysPage.Total, r.AppKeysPage.HasMore, nil
+		return api.CursorPage[*gen.AppKeysScopesHostUsesRows1595]{Items: r.AppKeysPage.Items, HasMore: r.AppKeysPage.HasMore, Next: r.AppKeysPage.NextCursor}, nil
 	}, func(row *gen.AppKeysScopesHostUsesRows1595) *string {
 		if row == nil {
 			return nil

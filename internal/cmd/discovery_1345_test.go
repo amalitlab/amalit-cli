@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func TestFind1345(t *testing.T) {
@@ -169,7 +169,7 @@ func TestDiscoverySignedOut1345(t *testing.T) {
 	for _, a := range [][]string{{"marketplace", "agents"}, {"marketplace", "memories"}, {"marketplace", "orgs"}, {"find", "q"}} {
 		g, c := captureGraphQL(t, map[string]string{"MarketplaceAgents": `{"data":{"marketplaceAgents":{"items":[],"total":0}}}`, "MarketplaceMemories": `{"data":{"marketplaceMemories":{"items":[],"total":0}}}`, "MarketplaceOrganizations": `{"data":{"marketplaceOrganizations":{"items":[],"total":0}}}`, "GlobalSearch": `{"data":{"globalSearch":{"hits":[],"total":0,"degraded":[],"scope":null}}}`})
 		f, _ := testFactory(t)
-		t.Setenv("HADRON_TOKEN", "")
+		t.Setenv("AMALIT_TOKEN", "")
 		r := NewRootCmd(f)
 		r.SetArgs(append(a, "--server", g.URL))
 		if err := r.Execute(); err != nil {

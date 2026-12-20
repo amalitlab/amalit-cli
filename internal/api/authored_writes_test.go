@@ -3,8 +3,8 @@ package api
 import (
 	"fmt"
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 	"strings"
 	"testing"
@@ -40,7 +40,11 @@ func TestAuthoredConcealmentPreservesExit1685(t *testing.T) {
 					return &graphql.HTTPError{StatusCode: status, Response: graphql.Response{Errors: list}}
 				}
 				readable := MapError(makeErr("READABLE"))
-				if status >= 0 && exitcode.FromError(readable) != 1 {
+				want := exitcode.Error
+				if code == "AUTHORING_ATTESTATION_MISSING" { // its own exit since cli#3749
+					want = exitcode.AuthoringClaimMissing
+				}
+				if status >= 0 && exitcode.FromError(readable) != want {
 					t.Fatalf("absolute refusal exit changed: %d", exitcode.FromError(readable))
 				}
 				if status < 0 && exitcode.FromError(readable) != -status {

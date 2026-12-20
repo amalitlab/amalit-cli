@@ -210,6 +210,72 @@ query Questions(
   }
 }
 
+# The same list with the server's `search` argument (hadron-server#6686,
+# cor:dmo:140:09). It is a SEPARATE operation on purpose: `Questions` above is
+# the document sent when --search is not given, and it must not name `search`,
+# or a server without the argument would refuse every list (hadron-cli#3989).
+query QuestionsSearch(
+  $search: String!,
+  # @genqlient(omitempty: true)
+  $appRef: ID,
+  # @genqlient(omitempty: true)
+  $logRef: ID,
+  # @genqlient(omitempty: true)
+  $awaitingMe: Boolean,
+  # @genqlient(omitempty: true)
+  $authorizes: Boolean,
+  # @genqlient(omitempty: true)
+  $answered: Boolean,
+  # @genqlient(omitempty: true)
+  $answeredSince: DateTime,
+  # @genqlient(omitempty: true)
+  $askedByMe: Boolean,
+  # @genqlient(omitempty: true)
+  $askedByWorkerRef: ID,
+  # @genqlient(omitempty: true)
+  $askedByAppRef: ID,
+  # @genqlient(omitempty: true)
+  $assigneeRef: ID,
+  # @genqlient(omitempty: true)
+  $unassigned: Boolean,
+  # @genqlient(omitempty: true)
+  $state: [QuestionState!],
+  # @genqlient(omitempty: true)
+  $tier: QuestionTier,
+  # @genqlient(omitempty: true)
+  $priority: [QuestionPriority!],
+  # @genqlient(omitempty: true)
+  $sort: QuestionSort,
+  # @genqlient(omitempty: true)
+  $limit: Int,
+  # @genqlient(omitempty: true)
+  $offset: Int
+) {
+  questions(
+    search: $search
+    appRef: $appRef
+    logRef: $logRef
+    awaitingMe: $awaitingMe
+    authorizes: $authorizes
+    answered: $answered
+    answeredSince: $answeredSince
+    askedByMe: $askedByMe
+    askedByWorkerRef: $askedByWorkerRef
+    askedByAppRef: $askedByAppRef
+    assigneeRef: $assigneeRef
+    unassigned: $unassigned
+    state: $state
+    tier: $tier
+    priority: $priority
+    sort: $sort
+    limit: $limit
+    offset: $offset
+  ) {
+    total
+    items { ...QuestionFields }
+  }
+}
+
 query VerifyQuestion($ref: ID!) {
   verifyQuestion(ref: $ref) {
     state

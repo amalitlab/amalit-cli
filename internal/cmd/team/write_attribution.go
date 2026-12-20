@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
@@ -211,6 +211,9 @@ func authoredWriteField(field string) bool {
 	case "createNode", "createSpecNode", "createTaskNode", "createReviewNode",
 		"updateNode", "updateSpecNode", "updateTaskNode", "updateReviewNode",
 		"deleteNode", "importNode", "moveNode", "cloneNode", "mergeNodes", "updateNodeData",
+		// cli#3749: these take the authoredWith claim as well, and the server asks
+		// only a worker session for one.
+		"updateNodeProperties", "retireSpec",
 		"createEdge", "updateEdge", "deleteEdge", "searchReplaceInNodes", "searchReplaceInSpecNodes",
 		"createObject", "updateObject", "deleteObject", "restoreNodeRevision",
 		"createAssetReferenceNode", "extractParentNodeToMemory",
@@ -228,6 +231,8 @@ func authoredWriteField(field string) bool {
 		// cli#1962: release is a cancel-grade act (cor:agt:050:09, V87).
 		"releaseAgentTaskExternalId",
 		"setAgentTaskPriority", "addAgentTaskBlocker", "removeAgentTaskBlocker",
+		// cli#3916: the assignee or assigner sets and clears the waiting mark.
+		"setAgentTaskWaiting", "clearAgentTaskWaiting",
 		"acknowledgeAlarm",
 		// #1664: owner-chain and assignee gates admit bound workers.
 		"setReviewSchedule", "freezePullRequestHead", "assignReviewSeat",

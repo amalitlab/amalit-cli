@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // hadron-cli#2980: when a `stop_on_end: always` worker's session ends by the

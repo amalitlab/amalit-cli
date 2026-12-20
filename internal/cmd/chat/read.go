@@ -9,10 +9,10 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // chatPageSize bounds each findNodes page while draining the message list.
@@ -36,12 +36,12 @@ func newCmdRead(f *cmdutil.Factory) *cobra.Command {
 Pass --since <seq> to get only messages after that seq; omit it (or --since 0)
 for the whole history. The response's nextSince is the seq to pass next turn.
 With no --node (or -m + --messages-loc) it reads the configured chat: flag,
-then HADRON_CHAT_*, then "chat" in .hadron/config.json, a node URN beating the
+then AMALIT_CHAT_*, then "chat" in .hadron/config.json, a node URN beating the
 two-field form; "chat config show" prints which one is in use and "chat doctor"
 checks it. This command does not change any stored read position; for recent-only or
 mentions-me reads, mark-read and waiting on your own team chat, use
-"hadron team chat read --mentions-me" / "team chat mark-read". For a room named
-by id or address use "hadron channel read" (--before, --mentions). There is no
+"amalit team chat read --mentions-me" / "team chat mark-read". For a room named
+by id or address use "amalit channel read" (--before, --mentions). There is no
 blocking wait: poll with --since <nextSince> at an interval.
 
 Output is a compact transcript ("[<seq>] <author> (<role>): <body>"); --json
@@ -60,12 +60,12 @@ name, so reading it first rendered "jonas" where the server had written
 "Jonas", and mis-attributed any handle containing a "-".
 
 The OUTPUT KEY stays ` + "`author`" + `: the canonical team chat
-(` + "`hadron team chat read`" + `) names it ` + "`authorName`" + `, and both commands emit
+(` + "`amalit team chat read`" + `) names it ` + "`authorName`" + `, and both commands emit
 ` + "`author`" + `, so a filter written here keeps working there — a filter
 written for ` + "`authorName`" + ` still finds nothing in THIS output. The two
 now agree on the VALUE as well as on that key.`,
-		Example: `  hadron chat read --since 42
-  hadron chat read --node hrn:node:acme.com:team-chats:team-chat:api:messages --json`,
+		Example: `  amalit chat read --since 42
+  amalit chat read --node hrn:node:acme.com:team-chats:team-chat:api:messages --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := resolveCoords(loadProjectChat(), node, memory, messagesLoc)

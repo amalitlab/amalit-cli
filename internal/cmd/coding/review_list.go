@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Statuses a listed row can carry. `broken` is defined as "the linter reports
@@ -59,9 +59,9 @@ This is a read-only view: a broken check is a row, not an exit code — a
 listing full of them still exits 0. (A usage, auth or not-found error
 exits non-zero as everywhere else.) ` + "`coding review lint`" + ` is the
 command whose exit code reflects findings.`,
-		Example: `  hadron coding review list -m hrn:mem:hadronmemory.com:hadron-cli
-  hadron coding review list -m hrn:mem:micromentor.org:mmdata --broken
-  hadron coding review list -m hrn:mem:hadronmemory.com:hadron-portal --json`,
+		Example: `  amalit coding review list -m hrn:mem:hadronmemory.com:hadron-cli
+  amalit coding review list -m hrn:mem:micromentor.org:mmdata --broken
+  amalit coding review list -m hrn:mem:hadronmemory.com:hadron-portal --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			mem, err := codingScope(cmd, f, memory)

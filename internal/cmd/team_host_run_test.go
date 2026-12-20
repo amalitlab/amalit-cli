@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,13 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // hadron-cli#831: `team host run|status` against a fake server. What is pinned
 // here is the wire: the host key is the only credential on every host call
-// (never HADRON_TOKEN), no session rides along, the workers list is always
+// (never AMALIT_TOKEN), no session rides along, the workers list is always
 // sent, and an operation outside the closed set is reported FAILED.
 
 type hostCall struct {
@@ -135,13 +136,14 @@ func polledOpJSON(id, typ, status string) string {
 }
 
 func TestTeamHostRunOnceUsesOnlyTheHostKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, calls := hostServerFake(t, map[string]string{
 		"RegisterHost":          hostRegistrationAnswer,
 		"CollectHostOperations": `{"data":{"collectHostOperations":[` + strings.Replace(polledOpJSON("o1", "shell.exec", "COLLECTED"), `"failureReason":null}`, `"failureReason":null,"launchGrant":null}`, 1) + `]}}`,
 		"ReportHostOperation":   `{"data":{"reportHostOperation":` + polledOpJSON("o1", "shell.exec", "FAILED") + `}}`,
 	})
-	f, out := testFactory(t) // sets HADRON_TOKEN to a person's token
+	f, out := testFactory(t) // sets AMALIT_TOKEN to a person's token
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "host", "run", "--once", "--config", cfg, "--server", srv.URL})
 	if err := root.Execute(); err != nil {
@@ -198,8 +200,8 @@ func TestTeamHostRunRefusesWithoutAHostKey(t *testing.T) {
 	if err := os.WriteFile(cfg, []byte(hostyaml.Supervised("app: a\nworktrees_root: /w\nworkers:\n  iris:\n    family: claude\n    launch: [x]\n")), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_HOST_KEY", "")
-	f, _ := testFactory(t) // HADRON_TOKEN is set, and must not be used
+	t.Setenv("AMALIT_HOST_KEY", "")
+	f, _ := testFactory(t) // AMALIT_TOKEN is set, and must not be used
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "host", "run", "--once", "--config", cfg, "--server", "http://127.0.0.1:1"})
 	err := root.Execute()
@@ -242,8 +244,8 @@ func TestTeamHostRunRefusesABadConfig(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		want = exitcode.Usage // every worker launches through Orca, which needs Linux
 	}
-	if code := exitCodeFor(err); code != want || (want == exitcode.AuthRequired && !strings.Contains(err.Error(), "hadron team host join")) {
-		t.Errorf("no --config: exit = %d (%v), want %d naming `hadron team host join`", code, err, want)
+	if code := exitCodeFor(err); code != want || (want == exitcode.AuthRequired && !strings.Contains(err.Error(), "amalit team host join")) {
+		t.Errorf("no --config: exit = %d (%v), want %d naming `amalit team host join`", code, err, want)
 	}
 	f, _ = testFactory(t)
 	root = NewRootCmd(f)
@@ -254,6 +256,7 @@ func TestTeamHostRunRefusesABadConfig(t *testing.T) {
 }
 
 func TestTeamHostRunMapsARefusedHostKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost": `{"errors":[{"message":"no host scope","extensions":{"code":"APP_KEY_SCOPE_REQUIRED"}}],"data":null}`,
@@ -267,9 +270,19 @@ func TestTeamHostRunMapsARefusedHostKey(t *testing.T) {
 }
 
 func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
-	cfg := writeHostConfig(t, "    worktrees: [repo/iris]\n")
+	cfg := writeHostConfig(t, "    worktrees: [repo/iris, repo/absent, repo/loop]\n")
+	unchecked := "repo/loop"
 	if err := os.WriteFile(filepath.Join(filepath.Dir(cfg), "hadron-host-state.json"), []byte(`{"created":{},"keep":{},"hostId":"h1"}`), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(filepath.Dir(cfg), "trees", "repo", "iris"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	// A path that cannot be followed cannot be checked: it is not called absent.
+	loop := filepath.Join(filepath.Dir(cfg), "trees", "repo", "loop")
+	absent := "repo/absent"
+	if err := os.Symlink(loop, loop); err != nil {
+		absent, unchecked = "repo/absent,repo/loop", "" // no symlinks here: it is just missing
 	}
 	srv, calls := hostServerFake(t, map[string]string{
 		"HostRegistrations": `{"data":{"hostRegistrations":[{"hostId":"h1","label":"box1","pollIntervalSeconds":30,
@@ -287,6 +300,8 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 		Workers []struct {
 			Worker    string   `json:"worker"`
 			Worktrees []string `json:"worktrees"`
+			Absent    []string `json:"absentWorktrees"`
+			Unchecked []string `json:"uncheckedWorktrees"`
 		} `json:"workers"`
 		Kept         map[string]string `json:"kept"`
 		Registration *struct {
@@ -297,7 +312,8 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	if len(dto.Workers) != 1 || dto.Workers[0].Worktrees[0] != "repo/iris" {
+	// What would be registered, and apart from it what is not on disk (hadron-cli#3946).
+	if len(dto.Workers) != 1 || strings.Join(dto.Workers[0].Worktrees, ",") != "repo/iris" || strings.Join(dto.Workers[0].Absent, ",") != absent || strings.Join(dto.Workers[0].Unchecked, ",") != unchecked {
 		t.Errorf("workers: %+v", dto.Workers)
 	}
 	if dto.Kept == nil {
@@ -319,6 +335,7 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 // A revoked key does not heal by retrying: run exits with its code instead of
 // looping on it.
 func TestTeamHostRunExitsOnARefusedKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost": `{"errors":[{"message":"revoked","extensions":{"code":"APP_KEY_SCOPE_REQUIRED"}}],"data":null}`,
@@ -332,6 +349,7 @@ func TestTeamHostRunExitsOnARefusedKey(t *testing.T) {
 }
 
 func TestTeamHostRunOnceFailsWhenAReportDidNotLand(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost":          hostRegistrationAnswer,
@@ -357,6 +375,7 @@ const noWakes = `{"data":{"dueWakes":{"status":"OK","withheld":0,"dormant":[],"w
 // cli#907: with delivery on, each step also reads this host's batches, with
 // the host key and no session, and the status snapshot records the read.
 func TestTeamHostRunOnceReadsBatchesWithTheHostKey(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, deliveryOn)
 	srv, calls := hostServerFake(t, map[string]string{
 		"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": noOps, "DeliveryBatches": noBatches,
@@ -404,6 +423,7 @@ func TestTeamHostRunOnceReadsBatchesWithTheHostKey(t *testing.T) {
 // One scope refusal is not believed (cli#2663): a --once run logs it as a
 // failed read, leaves delivery on, and the run succeeds.
 func TestTeamHostRunOnceOneScopeRefusalDoesNotTurnDeliveryOff(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, deliveryOn)
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": noOps,
@@ -426,6 +446,7 @@ func TestTeamHostRunOnceOneScopeRefusalDoesNotTurnDeliveryOff(t *testing.T) {
 // Rodolfo's §10 P2 on #939, end to end: a refusal that echoes the host key
 // never reaches the operator's output, in either format.
 func TestTeamHostRunNeverPrintsUpstreamDeliveryText(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	for _, asJSON := range []bool{false, true} {
 		cfg := writeHostConfig(t, deliveryOn)
 		srv, _ := hostServerFake(t, map[string]string{
@@ -455,6 +476,7 @@ func TestTeamHostRunNeverPrintsUpstreamDeliveryText(t *testing.T) {
 
 // With delivery off, nothing reads batches.
 func TestTeamHostRunOnceWithoutDeliveryReadsNoBatches(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, calls := hostServerFake(t, map[string]string{"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": noOps})
 	f, _ := testFactory(t)
@@ -522,8 +544,14 @@ type hostDeliveryStatus struct {
 			ConfirmedUnacked int     `json:"confirmedUnacked"`
 			ResolvedBy       string  `json:"resolvedBy"`
 			LastFor          string  `json:"lastFor"`
-			TicksUnacked     int     `json:"ticksUnacked"`
-			Unreported       bool    `json:"unreported"`
+			TicksUnacked     *int    `json:"ticksUnacked"`
+			// cli#3779: pointers, so an absent field is not read as zero.
+			TasksUnacked *int `json:"tasksUnacked"`
+			StopsUnacked *int `json:"stopsUnacked"`
+			Unreported   bool `json:"unreported"`
+			// cli#3795: pointers, so an absent flag is not read as false.
+			ConfirmedUnackedUnavailable *bool `json:"confirmedUnackedUnavailable"`
+			TypedUnackedUnavailable     *bool `json:"typedUnackedUnavailable"`
 			// cli#1178.
 			LastAgeSeconds *int64  `json:"lastAgeSeconds"`
 			HeldSince      *string `json:"heldSince"`
@@ -648,7 +676,7 @@ func TestTeamHostStatusShowsTheWakeFields(t *testing.T) {
 	if d.WakeRead == nil || *d.WakeRead != "budget-exhausted" || d.BudgetExhaustedAt == nil || d.Dormant != 2 || d.Withheld != 3 {
 		t.Fatalf("delivery %+v", d)
 	}
-	if len(d.Workers) != 1 || d.Workers[0].LastFor != "wake" || d.Workers[0].TicksUnacked != 1 {
+	if len(d.Workers) != 1 || d.Workers[0].LastFor != "wake" || d.Workers[0].TicksUnacked == nil || *d.Workers[0].TicksUnacked != 1 {
 		t.Fatalf("workers %+v", d.Workers)
 	}
 	human, err := runHostStatus(t, cfg)

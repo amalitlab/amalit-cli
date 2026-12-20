@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#916 C5a — the server's include write refusals (hadron-server#2226 S2b,
@@ -44,7 +44,7 @@ func TestIncludeRefusalExits(t *testing.T) {
 		},
 		{
 			name:    "derived edge (edge rm)",
-			op:      "DeleteEdge",
+			op:      "RemoveEdge",
 			code:    "INCLUDE_EDGE_DERIVED",
 			message: `This INCLUDE edge is derived from the node's content; edit the include tag instead.`,
 			args:    []string{"edge", "rm", "e1", "--yes"},

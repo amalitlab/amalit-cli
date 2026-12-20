@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3489 (hadron-server#5446): the server removed the retired unsigned-grant doors, so the commands that called them are
@@ -55,16 +55,16 @@ func TestRemovedGrantCommandsLeaveNoHelpOrContractText3489(t *testing.T) {
 			names = append(names, c.Name())
 		}
 		if slices.Contains(names, gone) {
-			t.Errorf("hadron %s still has the %q subcommand", path, gone)
+			t.Errorf("amalit %s still has the %q subcommand", path, gone)
 		}
 	}
 	for _, path := range [][]string{{"team", "grant", "create"}, {"team", "grant", "revoke"}, {"automation", "team-snapshot-grant", "set"}} {
 		if c, rest, err := root.Find(path); err != nil || len(rest) != 0 || c.Name() != path[len(path)-1] {
-			t.Errorf("hadron %s must stay: %v %v", strings.Join(path, " "), rest, err)
+			t.Errorf("amalit %s must stay: %v %v", strings.Join(path, " "), rest, err)
 		}
 	}
 	doc := strings.Join(strings.Fields(agentic.Doc()), " ")
-	for _, gone := range []string{"hadron automation grant", "`automation grant", "app memory-grant", "memory-grant add", "AUTOMATION READ GRANTS", "DOOR_RETIRED"} {
+	for _, gone := range []string{"amalit automation grant", "`automation grant", "app memory-grant", "memory-grant add", "AUTOMATION READ GRANTS", "DOOR_RETIRED"} {
 		if strings.Contains(doc, gone) {
 			t.Errorf("agentic-usage still says %q", gone)
 		}

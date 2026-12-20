@@ -10,11 +10,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type plannedEdgeDTO struct {
@@ -63,7 +63,7 @@ func newCmdNew(f *cmdutil.Factory) *cobra.Command {
 a legacy section skeleton). Lint does not require those sections;
 the sections a spec needs depend on its type.
 
-  hadron spec new <loc> --title <title> [--role spec.rule]
+  amalit spec new <loc> --title <title> [--role spec.rule]
 
 creates exactly that spec, at any valid node loc and any depth: nothing is
 derived from the loc's shape, so there is no parent it must have, no
@@ -131,11 +131,11 @@ characters, which "spec lint" warns above.
 citation and every missing ancestor (each with its tier template and, for the
 roots, their general-provisions contract), so a fresh module + feature + rule
 is one call instead of four.`, abstractSoftMax),
-		Example: `  hadron spec new -m hrn:mem:micromentor.org:specs app:onb:mentor:screens:settings --title "Settings screen"
-  hadron spec new -m hrn:mem:micromentor.org:platform-specs --module msg --feature 010 --title "W4 — 7d check-in"
-  hadron spec new -m hrn:mem:hadronmemory.com:platform-specs --new-product --product cli --title "Hadron CLI"
-  hadron spec new -m hrn:mem:hadronmemory.com:platform-specs --product cli --new-module --module cha --title "chat command group"
-  hadron spec new -m hrn:mem:hadronmemory.com:platform-specs cli:cha:010:01 --new-path --title "send a message"`,
+		Example: `  amalit spec new -m hrn:mem:micromentor.org:specs app:onb:mentor:screens:settings --title "Settings screen"
+  amalit spec new -m hrn:mem:micromentor.org:platform-specs --module msg --feature 010 --title "W4 — 7d check-in"
+  amalit spec new -m hrn:mem:hadronmemory.com:platform-specs --new-product --product cli --title "Hadron CLI"
+  amalit spec new -m hrn:mem:hadronmemory.com:platform-specs --product cli --new-module --module cha --title "chat command group"
+  amalit spec new -m hrn:mem:hadronmemory.com:platform-specs cli:cha:010:01 --new-path --title "send a message"`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if product != "" && !reModule.MatchString(product) {
@@ -483,7 +483,7 @@ is one call instead of four.`, abstractSoftMax),
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&product, "product", "", "3-letter product code (product-rooted corpora)")
 	cmd.Flags().StringVar(&module, "module", "", "3-letter module code")
 	cmd.Flags().StringVar(&title, "title", "", "human title without the automatic loc prefix (required; explicit --role keeps it literal)")
@@ -578,7 +578,7 @@ func runNewAt(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, mem
 	// The loc must be free. A NotFound is the go-ahead; anything else — a
 	// live node, or a failure to find out — stops before a write.
 	if _, rerr := resolveSpecNode(cmd, client, memURN, loc); rerr == nil {
-		return exitcode.Newf(exitcode.Usage, "the loc given (not shown) already exists — change it with `hadron spec edit <loc>`, or retire it with `hadron spec supersede`")
+		return exitcode.Newf(exitcode.Usage, "the loc given (not shown) already exists — change it with `amalit spec edit <loc>`, or retire it with `amalit spec supersede`")
 	} else if exitcode.FromError(rerr) != exitcode.NotFound {
 		return rerr
 	}

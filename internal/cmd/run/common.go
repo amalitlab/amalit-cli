@@ -1,7 +1,7 @@
-// Package run implements `hadron run ...` — the headless App-run audit and
+// Package run implements `amalit run ...` — the headless App-run audit and
 // control surface (spec-040, cor:agt:010:02). Trigger a run now, list and
 // inspect past runs, and cancel a live one. Complements the recurring/webhook
-// triggers in `hadron schedule` / `hadron webhook`.
+// triggers in `amalit schedule` / `amalit webhook`.
 package run
 
 import (
@@ -10,8 +10,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // appRunDTO is the stable --json shape for an AppRun. It carries every field the

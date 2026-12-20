@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // The token store is resolved after the binding snapshot and before its final
@@ -19,7 +19,7 @@ func TestAlarmInstructionChangedBinding2451(t *testing.T) {
 	srv, calls := attnServer(t, r)
 	setTeamBindingServer(t, srv.URL)
 	f, _ := testFactory(t)
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	changed := false
 	f.TokenStoreFn = func() store.Store {
 		path := filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-session.json")

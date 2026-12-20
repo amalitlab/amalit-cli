@@ -429,7 +429,7 @@ func TestUnresolvedEndpointSplitsByCause(t *testing.T) {
 		if !strings.Contains(fs[0].Message, "019dbed7") {
 			t.Errorf("the finding must carry the edge id: %q", fs[0].Message)
 		}
-		if !strings.Contains(fs[0].Message, "hadron edge rm") {
+		if !strings.Contains(fs[0].Message, "amalit edge rm") {
 			t.Errorf("the finding must name the remedy: %q", fs[0].Message)
 		}
 		// And it must NOT assert the node is gone. nodeBatch merges denied and

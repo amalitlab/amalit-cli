@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdProtect(f *cmdutil.Factory) *cobra.Command {
@@ -22,7 +22,7 @@ func newCmdProtect(f *cmdutil.Factory) *cobra.Command {
 only through a passkey ceremony that a person completes on a server page, so this
 command never applies the change: it opens a change request and prints the
 request id and the ceremony URL, exactly as the server sent them. Give the URL
-to the person who must sign; hadron never completes the ceremony itself.
+to the person who must sign; amalit never completes the ceremony itself.
 
 The same holds for any later secret create, update, set or rm that reaches a
 protected secret: it is staged, not applied, and answers with the same request
@@ -36,19 +36,19 @@ with protected: false, and the command then says protection is already off
 cannot tell a secret that was already unprotected from one a server cleared
 without a signed request, so it relies on the server's own check of who may ask.
 Any other secret returned instead of a request is not reported as a
-change: exit 7, with hadron secret get to check.
+change: exit 7, with amalit secret get to check.
 A staged request that comes back with no ceremony URL cannot be signed by anyone:
-the command says so and names hadron secret change withdraw.
+the command says so and names amalit secret change withdraw.
 
 Exit codes: 0 --off on a secret that is not protected (already off); 5 the
 change is staged (the request id and URL are on stderr, or in the --json
 error); 2 a server that does not offer protected-secret changes (signing is
 off), or a caller that is not a person acting as themselves, or neither --on
 nor --off; 8 you may not change this secret; 4 no such secret.
-Check a request with hadron secret change get, and withdraw it with
-hadron secret change withdraw.`,
-		Example: `  hadron secret protect 01a18cf643247d0fa261f320ec74d878 --on
-  hadron secret protect 01a18cf643247d0fa261f320ec74d878 --off --json`,
+Check a request with amalit secret change get, and withdraw it with
+amalit secret change withdraw.`,
+		Example: `  amalit secret protect 01a18cf643247d0fa261f320ec74d878 --on
+  amalit secret protect 01a18cf643247d0fa261f320ec74d878 --off --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if on == off {
@@ -89,7 +89,7 @@ hadron secret change withdraw.`,
 			// Any other returned secret is an answer this CLI does not expect:
 			// say what the server returned and how to look.
 			return exitcode.Newf(exitcode.Unavailable,
-				"the server answered with the secret instead of staging a change request, which setSecretProtected does not do; it reports protected: %t. The outcome is not confirmed: check it with: hadron secret get <secret> (the ref given is not shown)",
+				"the server answered with the secret instead of staging a change request, which setSecretProtected does not do; it reports protected: %t. The outcome is not confirmed: check it with: amalit secret get <secret> (the ref given is not shown)",
 				resp.SetSecretProtected.Protected)
 		},
 	}

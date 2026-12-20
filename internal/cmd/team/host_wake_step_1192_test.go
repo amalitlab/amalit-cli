@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // #1192: one poller step end to end, with a non-empty due wake. The wake
@@ -114,6 +114,18 @@ func runWakeStep(t *testing.T, screen []string, extra map[string][]string) (*fak
 // runWakeStepLogged is runWakeStep with the host's event lines handed to emit.
 func runWakeStepLogged(t *testing.T, screen []string, extra map[string][]string, emit func(hostpoller.Event)) (*fakeOrcaRunner, []deliveryCall, delivery.Status) {
 	t.Helper()
+	return runWakeStepFull(t, screen, extra, emit, &hostpoller.State{})
+}
+
+// runWakeStepState is runWakeStep from a given host state (e.g. a registered
+// host id, which verify-then-wake's reads name, hadron-cli#3740).
+func runWakeStepState(t *testing.T, screen []string, extra map[string][]string, state *hostpoller.State) (*fakeOrcaRunner, []deliveryCall, delivery.Status) {
+	t.Helper()
+	return runWakeStepFull(t, screen, extra, func(hostpoller.Event) {}, state)
+}
+
+func runWakeStepFull(t *testing.T, screen []string, extra map[string][]string, emit func(hostpoller.Event), state *hostpoller.State) (*fakeOrcaRunner, []deliveryCall, delivery.Status) {
+	t.Helper()
 	root := t.TempDir()
 	tree := filepath.Join(root, "iris")
 	if err := os.MkdirAll(filepath.Join(tree, ".git"), 0o755); err != nil {
@@ -139,7 +151,7 @@ func runWakeStepLogged(t *testing.T, screen []string, extra map[string][]string,
 	cfg := &hostpoller.Config{StateFile: filepath.Join(stateDir, "state.json"), WorktreesRoot: root,
 		Workers:  map[string]hostpoller.WorkerConfig{"Iris": {Family: "claude", Worktrees: []string{"iris"}}},
 		Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/nonexistent/orca"}}
-	p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr1"}, nil, &hostpoller.State{}, "", func(hostpoller.Event) {})
+	p := hostpoller.New(cfg, stepRegistrar{workerID: "wkr1"}, hostpoller.ExecHost{}, state, "", func(hostpoller.Event) {})
 	wireDelivery(p, cfg, srv, emit)
 
 	for range 2 {
@@ -171,7 +183,7 @@ func acksIn(calls []deliveryCall) [][]string {
 func TestPollerStepTypesADueWakeAndAcksItsProofOnce(t *testing.T) {
 	orca, calls, st := runWakeStep(t, stepIdle, map[string][]string{"AcknowledgeWakes": {stepAcked}})
 	sent := orca.sends()
-	if len(sent) != 1 || sent[0] != "[hadron tick] Base tick: scheduled check-in. Read your team chat and tasks." {
+	if len(sent) != 1 || sent[0] != "[amalit tick] Base tick: scheduled check-in. Read your team chat and tasks." {
 		t.Fatalf("terminal got %q, want the one tick line", sent)
 	}
 	if acks := acksIn(calls); len(acks) != 1 || len(acks[0]) != 1 || acks[0][0] != "WAKE-PROOF-STEP-SECRET" {

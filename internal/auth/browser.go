@@ -1,11 +1,11 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"os/exec"
@@ -15,8 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // loginTimeout bounds the whole browser dance. 15 minutes is a CLI engineering
@@ -41,7 +42,7 @@ const accountScope = "account"
 
 // withTokenHint is the remedy when the server cannot issue an `account` key
 // through the browser flow: a portal token is unscoped (cor:aut:010:02 rule 3).
-const withTokenHint = "sign in with a portal token instead: echo $TOKEN | hadron auth login --with-token"
+const withTokenHint = "sign in with a portal token instead: echo $TOKEN | amalit auth login --with-token"
 
 // BrowserStrategy signs in via authorization-code + PKCE with a
 // loopback redirect: discover endpoints, bind 127.0.0.1:<port>,
@@ -255,13 +256,18 @@ type pasteResult struct {
 }
 
 // loginProviderParam returns the provider hint sent to /oauth/authorize.
-// GitHub is deliberately omitted so the default CLI remains compatible with
-// servers predating provider selection. Credentials stay on the server; this
-// value only chooses which first-party login route performs the browser hop.
+// No --provider sends nothing, and the server signs in with its first
+// configured provider (hadron-server#7200). A named provider is always sent,
+// GitHub included (#4108): a server that does not offer it refuses with 503
+// rather than signing the user in with one they did not name. Credentials
+// stay on the server; this value only chooses which first-party login route
+// performs the browser hop.
 func loginProviderParam(provider string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(provider)) {
-	case "", "github":
+	case "":
 		return "", nil
+	case "github":
+		return "github", nil
 	case "google":
 		return "google", nil
 	default:
@@ -298,15 +304,25 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenEndpoint, strings.NewReader(form.Encode()))
 	if err != nil {
-		return nil, err
+		return nil, urlsec.RedactErr(err, tokenEndpoint)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return nil, exitcode.Newf(exitcode.Error, "token exchange failed: %v", err)
+		return nil, exitcode.Newf(exitcode.Error, "token exchange failed: %v", urlsec.RedactErr(err, tokenEndpoint))
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	// Any other 2xx may carry a key, so it is refused before the body is read,
+	// let alone classified or echoed: a slow or endless body cannot delay the
+	// hint (cli#3929).
+	if resp.StatusCode != http.StatusOK && isSuccess(resp.StatusCode) {
+		return nil, unusableToken(resp.StatusCode)
+	}
+	body, oversized, rerr := api.ReadBoundedBody(resp.Body)
+	if rerr != nil || oversized {
+		// Never classify or echo a partial or oversized body (cli#3882).
+		return nil, tokenBodyFailure(resp.StatusCode, rerr)
+	}
 	if resp.StatusCode != http.StatusOK {
 		if limited := tokenRateLimit(resp.StatusCode, resp.Header, body); limited != nil {
 			return nil, limited
@@ -317,7 +333,7 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 		if entered && resp.StatusCode == http.StatusBadRequest && isInvalidGrant(body) {
 			return nil, errCodeRefused
 		}
-		return nil, exitcode.Newf(exitcode.Error, "token exchange returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, exitcode.Newf(exitcode.Error, "token exchange returned HTTP %d: %s", resp.StatusCode, echoedBody(body))
 	}
 	var out struct {
 		AccessToken string `json:"access_token"`
@@ -329,7 +345,7 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 		Scope json.RawMessage `json:"scope"`
 	}
 	if err := json.Unmarshal(body, &out); err != nil || out.AccessToken == "" {
-		return nil, exitcode.Newf(exitcode.Error, "token response missing access_token")
+		return nil, unusableToken(resp.StatusCode)
 	}
 	// RFC 6749 §5.1: an omitted scope means the grant equals the request.
 	// A present one that is not a string naming `account` — "", null, or a
@@ -338,9 +354,49 @@ func exchangeCodeWith(ctx context.Context, httpClient *http.Client, tokenEndpoin
 	if out.Scope != nil && !grantsAccount(out.Scope) {
 		return nil, exitcode.Newf(exitcode.Error,
 			"the server granted OAuth scope %s, not %q — refusing to store a key the CLI cannot use (the issued key was not stored; revoke it on the portal's API keys page); %s",
-			out.Scope, accountScope, withTokenHint)
+			// Redact before bounding: a cut could leave most of a key.
+			echoedBody([]byte(redactedScope(out.Scope, out.AccessToken))),
+			accountScope, withTokenHint)
 	}
 	return &Token{AccessToken: out.AccessToken}, nil
+}
+
+// redactedScope is the granted scope as JSON text with the issued key removed.
+// The key is matched in the DECODED strings, never in the raw text: a JSON
+// escape (\u0068dr_...) spells the same key differently on the wire.
+func redactedScope(raw json.RawMessage, key string) string {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var v any
+	if dec.Decode(&v) != nil {
+		// Cannot happen for a body that parsed; never fall back to the raw text.
+		return "(unreadable)"
+	}
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	if enc.Encode(redactStrings(v, key)) != nil {
+		return "(unreadable)"
+	}
+	return out.String()
+}
+
+func redactStrings(v any, key string) any {
+	switch t := v.(type) {
+	case string:
+		return api.RedactSecretText(t, []string{key})
+	case []any:
+		for i := range t {
+			t[i] = redactStrings(t[i], key)
+		}
+	case map[string]any:
+		red := make(map[string]any, len(t))
+		for k, e := range t {
+			red[api.RedactSecretText(k, []string{key})] = redactStrings(e, key)
+		}
+		return red
+	}
+	return v
 }
 
 // grantsAccount reports whether a PRESENT token-response scope is a JSON
@@ -366,7 +422,7 @@ func requireAccountScope(supported []string, serverURL string) error {
 	if supported == nil || slices.Contains(supported, accountScope) {
 		return nil
 	}
-	advertised := strings.Join(supported, ", ")
+	advertised := echoedBody([]byte(strings.Join(supported, ", ")))
 	if advertised == "" {
 		advertised = "none"
 	}
@@ -402,4 +458,27 @@ func isInvalidGrant(body []byte) bool {
 		Error string `json:"error"`
 	}
 	return json.Unmarshal(body, &e) == nil && e.Error == "invalid_grant"
+}
+
+// maybeIssuedHint follows every success status that yielded no usable token:
+// the server may have issued a key that was never read (cli#3896, cli#3929).
+const maybeIssuedHint = "; a key may have been issued and was not stored: if so, revoke it on the portal's API keys page"
+
+func isSuccess(status int) bool { return status >= 200 && status < 300 }
+
+// unusableToken is the error for a success response, read whole, that is not a
+// usable token. Nothing from the body is printed: it may hold the key.
+func unusableToken(status int) error {
+	return exitcode.Newf(exitcode.Error, "token response could not be used: HTTP %d%s", status, maybeIssuedHint)
+}
+
+// tokenBodyFailure is the error for a token-endpoint body that could not be
+// read whole (cli#3882).
+func tokenBodyFailure(status int, rerr error) error {
+	ok := status == http.StatusOK // any other 2xx is refused before its body is read
+	msg := unusableBody("token exchange", "token response", status, ok, rerr)
+	if ok {
+		msg += maybeIssuedHint
+	}
+	return exitcode.Newf(exitcode.Error, "%s", msg)
 }

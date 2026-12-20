@@ -10,11 +10,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#198 Slice A: the read cut. Each command makes exactly one request,
@@ -43,7 +43,7 @@ func optInt(cmd *cobra.Command, name string, v int) (*int, error) {
 func connectionArg(v string) (string, error) {
 	v = strings.TrimSpace(v)
 	if v == "" {
-		return "", exitcode.Newf(exitcode.Usage, "give a nonempty --connection id (the ID that `hadron email connections` prints; check for an unset variable)")
+		return "", exitcode.Newf(exitcode.Usage, "give a nonempty --connection id (the ID that `amalit email connections` prints; check for an unset variable)")
 	}
 	return v, nil
 }
@@ -73,7 +73,7 @@ func newMessages(f *cmdutil.Factory) *cobra.Command {
 	c := &cobra.Command{Use: "messages --connection <id> [--top N] [--unread]", Short: "Read a connection's recent messages", Args: cobra.NoArgs,
 		Long: `Read the most recent messages of one mail connection: for each one the ID,
 when it arrived, who sent it, the subject, whether it is read, whether it has
-attachments and a short preview. --connection is the ID that "hadron email
+attachments and a short preview. --connection is the ID that "amalit email
 connections" prints. This only reads: it does not mark mail read, reply, draft,
 move or delete.
 
@@ -96,9 +96,9 @@ Details:
   hasAttachments and isRead; values the provider leaves out are null and an
   empty result is []. Errors keep the usual exit codes; unknown provider errors
   do not tell you to reconnect.`,
-		Example: `  hadron email messages --connection <id>
-  hadron email messages --connection <id> --top 10 --unread
-  hadron email messages --connection <id> --json`,
+		Example: `  amalit email messages --connection <id>
+  amalit email messages --connection <id> --top 10 --unread
+  amalit email messages --connection <id> --json`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			id, err := connectionArg(connection)
 			if err != nil {
@@ -146,7 +146,7 @@ Details:
 				return e
 			})
 		}}
-	c.Flags().StringVar(&connection, "connection", "", "connection id, as listed by hadron email connections (required)")
+	c.Flags().StringVar(&connection, "connection", "", "connection id, as listed by amalit email connections (required)")
 	c.Flags().IntVar(&top, "top", 0, "how many messages to ask for; the server clamps it and has its own default")
 	c.Flags().BoolVar(&unread, "unread", false, "only unread messages")
 	_ = c.MarkFlagRequired("connection")
@@ -171,7 +171,7 @@ func newFolders(f *cmdutil.Factory) *cobra.Command {
 	var connection string
 	c := &cobra.Command{Use: "folders --connection <id>", Short: "List a connection's mail folders", Args: cobra.NoArgs,
 		Long: `List the mail folders of one mail connection: each folder's ID, name, how many
-items it holds and how many are unread. --connection is the ID that "hadron
+items it holds and how many are unread. --connection is the ID that "amalit
 email connections" prints. This only reads.
 
 Only the mailbox's owner (or an App with a covering grant) may read it; an org
@@ -183,8 +183,8 @@ Details:
   --json is an array of id, displayName, totalItemCount and unreadItemCount;
   counts the provider leaves out are null and an empty result is []. Errors keep
   the usual exit codes; unknown provider errors do not tell you to reconnect.`,
-		Example: `  hadron email folders --connection <id>
-  hadron email folders --connection <id> --json`,
+		Example: `  amalit email folders --connection <id>
+  amalit email folders --connection <id> --json`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			id, err := connectionArg(connection)
 			if err != nil {
@@ -220,7 +220,7 @@ Details:
 				return t.Flush()
 			})
 		}}
-	c.Flags().StringVar(&connection, "connection", "", "connection id, as listed by hadron email connections (required)")
+	c.Flags().StringVar(&connection, "connection", "", "connection id, as listed by amalit email connections (required)")
 	_ = c.MarkFlagRequired("connection")
 	return c
 }

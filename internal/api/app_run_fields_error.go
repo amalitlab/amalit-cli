@@ -3,7 +3,7 @@ package api
 import (
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // RunReadMinServer names the first hadron-server change the `run` commands
@@ -64,8 +64,8 @@ func MapAppRunFieldsError(err error, shape *GraphQLErrorShape) error {
 	}
 	if (shape == nil || !shape.HadNullEntry()) && isAppRunFieldsRefusal(err) {
 		return exitcode.New(exitcode.Error, &serverError{
-			msg: "this server is older than the hadron CLI supports for runs: it lacks the run failure-reason and cost fields (" +
-				RunReadMinServer + "); upgrade the server, or use an older hadron CLI against it",
+			msg: "this server is older than the amalit CLI supports for runs: it lacks the run failure-reason and cost fields (" +
+				RunReadMinServer + "); upgrade the server, or use an earlier release of this CLI against it",
 			err: err,
 		})
 	}

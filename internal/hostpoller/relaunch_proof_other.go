@@ -5,7 +5,7 @@ package hostpoller
 import (
 	"context"
 	"errors"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 func openRelaunchJournal(string) (hostrelaunch.Journal, uint64, func(), error) {

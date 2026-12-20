@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 // RelaunchDependencies are configured once before Run. The source and notices
@@ -171,7 +171,7 @@ func (p *Poller) relaunchPass(ctx context.Context) {
 	initial, err := d.Source.RelaunchSnapshot(ctx, hostID)
 	if err != nil || initial.HostID != hostID || initial.AppID == "" || initial.Server == "" {
 		p.relaunchEpoch = ""
-		p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+		p.logHostUnproven(hostrelaunch.UnprovenHostRead)
 		return
 	}
 	if d.ReportSweep != nil && initial.SweepMode != "APPLY" {
@@ -217,11 +217,12 @@ func (p *Poller) relaunchPass(ctx context.Context) {
 			report.add(row.WorkerID, "SKIPPED", hostrelaunch.StateUnavailable)
 		}
 		p.relaunchEpoch = ""
-		p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+		p.logHostUnproven(hostrelaunch.UnprovenJournal)
 		return
 	}
 	defer closeJournal()
 	if initial.SweepMode != "APPLY" || len(initial.Workers) == 0 {
+		p.unproven = nil // an episode does not survive the sweep leaving APPLY
 		for _, row := range initial.Workers {
 			report.add(row.WorkerID, "SKIPPED", "SWEEP_NOT_APPLY")
 		}
@@ -230,6 +231,7 @@ func (p *Poller) relaunchPass(ctx context.Context) {
 	// Even an unavailable-daemon sweep consumes a generation, so it cannot
 	// bridge absence observations across an outage. It consumes no attempt.
 	if err := d.Ready(ctx); err != nil {
+		missing := hostrelaunch.ConditionOf(err, hostrelaunch.Unproven)
 		if report != nil {
 			eligible := false
 			for _, row := range initial.Workers {
@@ -263,13 +265,14 @@ func (p *Poller) relaunchPass(ctx context.Context) {
 				}
 			} else {
 				for _, row := range initial.Workers {
-					report.add(row.WorkerID, "SKIPPED", hostrelaunch.Unproven)
+					report.add(row.WorkerID, "SKIPPED", missing)
 				}
 			}
 		}
-		p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+		p.logHostUnproven(missing)
 		return
 	}
+	p.hostProven()
 	if report != nil {
 		if e := p.state.clearSweepOutage(); e != nil {
 			p.log("sweep-record-failed", "", "worker.relaunch", "", "STATE_SAVE_FAILED")
@@ -280,7 +283,7 @@ func (p *Poller) relaunchPass(ctx context.Context) {
 	if p.relaunchEpoch == "" {
 		epoch, e := newRelaunchEpoch()
 		if e != nil {
-			p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+			p.logHostUnproven(hostrelaunch.Unproven)
 			return
 		}
 		p.relaunchEpoch = epoch
@@ -326,10 +329,13 @@ func (p *Poller) relaunchPass(ctx context.Context) {
 func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapshot, row RelaunchWorker, journal hostrelaunch.Journal, generation uint64, checkpoint *string) (hostrelaunch.Runner, hostrelaunch.Target, string, bool) {
 	target, ref, w, token, ok := p.relaunchTarget(initial, row)
 	if !ok {
-		p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
-		return hostrelaunch.Runner{}, hostrelaunch.Target{}, hostrelaunch.Unproven, false
+		if p.sayUnproven(row.WorkerID, row.SessionID, hostrelaunch.UnprovenWorktree) && p.emit != nil {
+			p.emit(Event{Time: p.now().UTC(), Kind: "relaunch-unproven", Type: "worker.relaunch", Outcome: "skipped", Detail: hostrelaunch.UnprovenWorktree, WorkerID: row.WorkerID, SessionID: row.SessionID})
+		}
+		return hostrelaunch.Runner{}, hostrelaunch.Target{}, hostrelaunch.UnprovenWorktree, false
 	}
 	if target.SessionID == "" {
+		p.workerProven(row.WorkerID)
 		return hostrelaunch.Runner{}, hostrelaunch.Target{}, "NO_OPEN_SESSION", false
 	} // normal worker.start owns a new session
 	var launched Agent
@@ -401,7 +407,7 @@ func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapsho
 			}
 			return hostrelaunch.Prepared{Fingerprint: p.relaunchEpoch + ":" + string(fingerprint), Launch: func(ctx context.Context) (hostrelaunch.Agent, error) {
 				launchedTool = account.Tool
-				spec, e := orcaProfileLaunchSpec(ref, w, t.Worktree, "", "", profile, account, Bind{})
+				spec, e := orcaProfileLaunchSpec(ref, launchedFor{WorkerID: t.WorkerID, Server: t.Server}, w, t.Worktree, "", "", profile, account, Bind{})
 				if e != nil {
 					return nil, e
 				}
@@ -409,6 +415,7 @@ func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapsho
 					spec.Prompt = RelaunchPromptWithCheckpoint(spec.Prompt)
 				}
 				p.writeModelHook(ctx, "", "worker.relaunch", spec.ModelHook)
+				p.writePIIHook(ctx, "", "worker.relaunch", spec.ModelHook)
 				launched, e = p.orcaLaunch(ctx, spec)
 				if launched == nil {
 					return nil, e
@@ -519,6 +526,15 @@ func (a *relaunchOwnedAgent) Rollback(context.Context) error {
 	return nil
 }
 func (p *Poller) logRelaunch(t hostrelaunch.Target, r hostrelaunch.Result) {
+	// A spent attempt is its own event and is always said; an attempt-free
+	// missing proof recurs every pass and is said once (cli#3783).
+	if isUnproven(r.Reason) && r.Attempt == 0 {
+		if !p.sayUnproven(t.WorkerID, t.SessionID, r.Reason) {
+			return
+		}
+	} else {
+		p.workerProven(t.WorkerID)
+	}
 	if p.emit == nil {
 		return
 	}

@@ -1,16 +1,17 @@
 package memory
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdShare(f *cmdutil.Factory) *cobra.Command {
@@ -21,12 +22,13 @@ func newCmdShare(f *cmdutil.Factory) *cobra.Command {
 		Long: `Give one person access to a personal memory you own, as reader or writer. Only
 you, the owner, may share it, change a share or remove one; the person can
 leave a share themselves (share rm without --grantee). They find the memory
-with memory list --shared-with-me.
+with memory list --shared-with-me. A share can have an end time (--ends-at on
+create and set-role), after which the person has no access.
 
 ` + accessHelp,
-		Example: `  hadron memory share create hrn:mem:jane:notes --grantee @sam --role reader
-  hadron memory share list hrn:mem:jane:notes
-  hadron memory share rm hrn:mem:jane:notes --grantee @sam --yes`,
+		Example: `  amalit memory share create hrn:mem:jane:notes --grantee @sam --role reader
+  amalit memory share list hrn:mem:jane:notes
+  amalit memory share rm hrn:mem:jane:notes --grantee @sam --yes`,
 	}
 	cmd.AddCommand(newCmdShareLs(f))
 	cmd.AddCommand(newCmdShareCreate(f))
@@ -41,12 +43,16 @@ func newCmdShareLs(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"ls"},
 		Short:   "List who a memory is shared with",
 		Long: `List the people a personal memory is shared with: their user id, name,
-email and role. These are shares of this memory, given by its owner. To see
+email, role and end time (— when the share never ends). A share whose end time
+has passed stays listed, marked (ended): that person has no access until you
+renew or clear the end time, or you can remove the share. In --json each share
+has endsAt (null when it never ends) and ended. These are shares of this memory, given by its owner. To see
 the memories other people have shared with you, use memory list
 --shared-with-me. Only the memory's owner can list its shares; anyone else gets
-exit 8, not an empty list.`,
-		Example: `  hadron memory share list hrn:mem:jane:notes
-  hadron memory share list hrn:mem:jane:notes --json`,
+exit 8, not an empty list. It needs a server released on or after
+2026-12-16.`,
+		Example: `  amalit memory share list hrn:mem:jane:notes
+  amalit memory share list hrn:mem:jane:notes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -74,12 +80,12 @@ exit 8, not an empty list.`,
 				if s == nil || s.Grantee == nil {
 					continue
 				}
-				shares = append(shares, shareDTO{Role: string(s.Role), Grantee: userFromMemFields(s.Grantee.MemUserFields)})
+				shares = append(shares, shareDTO{Role: string(s.Role), Grantee: userFromMemFields(s.Grantee.MemUserFields), EndsAt: s.EndsAt, Ended: s.Ended})
 			}
 			return output.Write(f.IOStreams, f.JSON, shares, func(w io.Writer) error {
-				t := output.NewTable(w, "GRANTEE ID", "NAME", "EMAIL", "ROLE")
+				t := output.NewTable(w, "GRANTEE ID", "NAME", "EMAIL", "ROLE", "ENDS")
 				for _, s := range shares {
-					t.Row(output.SafeCell(s.Grantee.ID), output.SafeCell(accessDash(s.Grantee.Name)), output.SafeCell(accessDash(s.Grantee.Email)), output.SafeCell(s.Role))
+					t.Row(output.SafeCell(s.Grantee.ID), output.SafeCell(accessDash(s.Grantee.Name)), output.SafeCell(accessDash(s.Grantee.Email)), output.SafeCell(s.Role), output.SafeCell(shareEndCell(s)))
 				}
 				return t.Flush()
 			})
@@ -87,8 +93,56 @@ exit 8, not an empty list.`,
 	}
 }
 
+// shareEndCell is the ENDS column of share list.
+func shareEndCell(s shareDTO) string {
+	if s.Ended {
+		return accessDash(s.EndsAt) + " (ended)"
+	}
+	return accessDash(s.EndsAt)
+}
+
+// shareEndFlags are --ends-at and --clear-ends-at on share create and set-role.
+type shareEndFlags struct {
+	at    string
+	clear bool
+}
+
+func (e *shareEndFlags) register(cmd *cobra.Command) {
+	cmd.Flags().StringVar(&e.at, "ends-at", "", "when the share ends, an RFC 3339 time such as 2027-01-31T17:00:00Z; omit to keep it")
+	cmd.Flags().BoolVar(&e.clear, "clear-ends-at", false, "remove the end time, so the share never ends")
+}
+
+// wire is the endsAt variable: nil omits it, so the server keeps the end time;
+// JSON null clears it. Whether a time is in the past is the server's call, on
+// its own clock.
+func (e *shareEndFlags) wire(cmd *cobra.Command) (json.RawMessage, error) {
+	set := cmd.Flags().Changed("ends-at")
+	switch {
+	case set && e.clear:
+		return nil, exitcode.Newf(exitcode.Usage, "--ends-at and --clear-ends-at contradict each other: set an end time or remove it")
+	case e.clear:
+		return json.RawMessage("null"), nil
+	case !set:
+		return nil, nil
+	}
+	if _, ok := cmdutil.ParseStrictDateTime(e.at); !ok {
+		return nil, exitcode.Newf(exitcode.Usage, "--ends-at takes an RFC 3339 time with a zone, such as 2027-01-31T17:00:00Z (--clear-ends-at removes the end time)")
+	}
+	return json.Marshal(e.at)
+}
+
+// endTimeHelp is shared by share create and set-role.
+const endTimeHelp = `A share can have an end time. --ends-at sets it, --clear-ends-at removes it,
+and with neither the request leaves the end time as it is (a new share never
+ends). From the end time on the person has no access. You still see the share
+in share list, marked (ended); to renew it, run this command again with a later
+--ends-at or with --clear-ends-at. The server refuses a time that is not in the
+future and changes nothing. This command needs a server released on or after
+2026-12-16, with or without these flags.`
+
 func newCmdShareCreate(f *cmdutil.Factory) *cobra.Command {
 	var grantee, role string
+	var end shareEndFlags
 	cmd := &cobra.Command{
 		Use:   "create <memoryRef> --grantee <user> --role <writer|reader>",
 		Short: "Share a personal memory with one person, or change their role",
@@ -98,13 +152,20 @@ then find it with memory list --shared-with-me.
 
 --grantee takes a user id, email, handle or hrn:user:<handle> URN. It names a
 person just like --user on memory member; the flag is named for the person the
-share is granted to.`,
-		Example: `  hadron memory share create hrn:mem:jane:notes --grantee usr_789 --role reader
-  hadron memory share create hrn:mem:jane:notes --grantee jane@acme.com --role writer
-  hadron memory share create hrn:mem:jane:notes --grantee @jane --role reader`,
+share is granted to.
+
+` + endTimeHelp,
+		Example: `  amalit memory share create hrn:mem:jane:notes --grantee usr_789 --role reader
+  amalit memory share create hrn:mem:jane:notes --grantee jane@acme.com --role writer
+  amalit memory share create hrn:mem:jane:notes --grantee @jane --role reader
+  amalit memory share create hrn:mem:jane:notes --grantee @jane --role reader --ends-at 2027-01-31T17:00:00Z`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseShareRole(role)
+			if err != nil {
+				return err
+			}
+			endsAt, err := end.wire(cmd)
 			if err != nil {
 				return err
 			}
@@ -120,7 +181,7 @@ share is granted to.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.CreateMemoryShare(cmd.Context(), client, memID, granteeID, r)
+			resp, err := gen.CreateMemoryShare(cmd.Context(), client, memID, granteeID, r, endsAt)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -128,11 +189,12 @@ share is granted to.`,
 				return exitcode.Newf(exitcode.Error, "server returned no share")
 			}
 			s := resp.CreateMemoryShare.MemoryShare
-			return emitShare(f, "✓ shared with", shareDTO{Role: string(s.Role), Grantee: userFromMemFields(s.Grantee.MemUserFields)})
+			return emitShare(f, "✓ shared with", shareDTO{Role: string(s.Role), Grantee: userFromMemFields(s.Grantee.MemUserFields), EndsAt: s.EndsAt, Ended: s.Ended})
 		},
 	}
 	cmd.Flags().StringVar(&grantee, "grantee", "", "user to share with (ID, email, handle, or hrn:user:<handle>) (required)")
 	cmd.Flags().StringVar(&role, "role", "", "role: writer or reader (required)")
+	end.register(cmd)
 	_ = cmd.MarkFlagRequired("grantee")
 	_ = cmd.MarkFlagRequired("role")
 	return cmd
@@ -140,13 +202,24 @@ share is granted to.`,
 
 func newCmdShareSetRole(f *cmdutil.Factory) *cobra.Command {
 	var grantee, role string
+	var end shareEndFlags
 	cmd := &cobra.Command{
-		Use:     "set-role <memoryRef> --grantee <user> --role <writer|reader>",
-		Short:   "Change a share's role",
-		Example: `  hadron memory share set-role hrn:mem:jane:notes --grantee usr_789 --role writer`,
-		Args:    cobra.ExactArgs(1),
+		Use:   "set-role <memoryRef> --grantee <user> --role <writer|reader>",
+		Short: "Change a share's role or end time",
+		Long: `Change the role of an existing share, and optionally its end time. --role is
+always required, so to change only the end time pass the role the share has.
+
+` + endTimeHelp,
+		Example: `  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role writer
+  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --ends-at 2027-01-31T17:00:00Z
+  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --clear-ends-at`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseShareRole(role)
+			if err != nil {
+				return err
+			}
+			endsAt, err := end.wire(cmd)
 			if err != nil {
 				return err
 			}
@@ -162,7 +235,7 @@ func newCmdShareSetRole(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := gen.UpdateMemoryShareRole(cmd.Context(), client, memID, granteeID, r)
+			resp, err := gen.UpdateMemoryShareRole(cmd.Context(), client, memID, granteeID, r, endsAt)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -170,11 +243,12 @@ func newCmdShareSetRole(f *cmdutil.Factory) *cobra.Command {
 				return exitcode.Newf(exitcode.Error, "server returned no share")
 			}
 			s := resp.UpdateMemoryShareRole.MemoryShare
-			return emitShare(f, "✓ set", shareDTO{Role: string(s.Role), Grantee: userFromMemFields(s.Grantee.MemUserFields)})
+			return emitShare(f, "✓ set", shareDTO{Role: string(s.Role), Grantee: userFromMemFields(s.Grantee.MemUserFields), EndsAt: s.EndsAt, Ended: s.Ended})
 		},
 	}
 	cmd.Flags().StringVar(&grantee, "grantee", "", "grantee user (ID, email, handle, or hrn:user:<handle>) (required)")
 	cmd.Flags().StringVar(&role, "role", "", "new role: writer or reader (required)")
+	end.register(cmd)
 	_ = cmd.MarkFlagRequired("grantee")
 	_ = cmd.MarkFlagRequired("role")
 	return cmd
@@ -192,8 +266,8 @@ func newCmdShareRm(f *cmdutil.Factory) *cobra.Command {
 With --grantee, the memory's owner removes that user's share. Without it, you
 remove YOUR OWN share of a memory someone shared with you (leave) — that path
 needs no ownership, only that the share is yours.`,
-		Example: `  hadron memory share rm hrn:mem:jane:notes --grantee usr_789 --yes
-  hadron memory share rm hrn:mem:sam:notes --yes   # leave a memory shared with you`,
+		Example: `  amalit memory share rm hrn:mem:jane:notes --grantee usr_789 --yes
+  amalit memory share rm hrn:mem:sam:notes --yes   # leave a memory shared with you`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

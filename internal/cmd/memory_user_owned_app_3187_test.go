@@ -139,7 +139,7 @@ func TestAttachableMemoriesHelpAdmitsTheUserOwnedAppOwner3478(t *testing.T) {
 		}
 		text := out.String()
 		if args[0] == "agentic-usage" {
-			i := strings.Index(text, "\nhadron app attachable-memories ")
+			i := strings.Index(text, "\namalit app attachable-memories ")
 			if i < 0 {
 				t.Fatal("agentic-usage has no app attachable-memories line")
 			}

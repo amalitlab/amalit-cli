@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -71,7 +71,7 @@ const appModelGroupLong = `A model group is a named list of model patterns (lowe
 ? one character) matched against a worker session's self-reported model. It is
 a matching input only, never an authorization input. The App's Team Agent (the
 Agent a team App installs to hold the team's shared definitions, such as its
-roles and its team chat) declares groups ("hadron agent model-group"); the App
+roles and its team chat) declares groups ("amalit agent model-group"); the App
 may override one by name or add its own. Groups resolve live: a change to the Agent's group shows here
 at once unless the App overrides it.
 
@@ -111,8 +111,8 @@ Any participant of the App may read this. JSON is an array of
 that matches no one.
 
 ` + appModelGroupLong,
-		Example: `  hadron app model-group list hrn:app:acme.com:eng-team
-  hadron app model-group list acme.com:eng-team --json`,
+		Example: `  amalit app model-group list hrn:app:acme.com:eng-team
+  amalit app model-group list acme.com:eng-team --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -165,8 +165,8 @@ JSON is the stored group {name, patterns, updatedAt}, as the server returns it
 (lowercased).
 
 ` + appModelGroupLong,
-		Example: `  hadron app model-group set acme.com:eng-team frontier --pattern 'claude-opus-*'
-  hadron app model-group set acme.com:eng-team frontier`,
+		Example: `  amalit app model-group set acme.com:eng-team frontier --pattern 'claude-opus-*'
+  amalit app model-group set acme.com:eng-team frontier`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := memberInstruction(cmd, f)
@@ -217,13 +217,13 @@ func newCmdModelGroupClear(f *cmdutil.Factory) *cobra.Command {
 Agent's group of that name apply again; clearing an App-only group removes it.
 The Agent's group itself is never deleted from here: for a name only the Agent
 declares, the server answers MODEL_GROUP_NOT_FOUND, shown as it comes (exit 4).
-To change the Agent's group, use hadron agent model-group.
+To change the Agent's group, use amalit agent model-group.
 
 Whoever manages the App may clear. Confirmation is required; scripts pass
 --yes. One change is sent and never retried. JSON is {app, name, cleared}.
 
 ` + appModelGroupLong,
-		Example: `  hadron app model-group clear acme.com:eng-team frontier --yes`,
+		Example: `  amalit app model-group clear acme.com:eng-team frontier --yes`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := memberInstruction(cmd, f)

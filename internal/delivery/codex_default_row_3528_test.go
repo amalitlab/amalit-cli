@@ -3,7 +3,7 @@ package delivery
 import (
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // cli#3528: a due wake for an idle Codex worker whose screen carries the

@@ -11,10 +11,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// `hadron skill plugin` (#653) run end to end against a fake server: which
+// `amalit skill plugin` (#653) run end to end against a fake server: which
 // requests it sends, what it writes, and how it exits. The bucketing and
 // filesystem rules are pinned in internal/cmd/skill/plugin_test.go.
 

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func TestLinkDefectInstruction2449Wire(t *testing.T) {
@@ -188,7 +188,7 @@ func TestLinkDefectInstruction2449AgenticContract(t *testing.T) {
 	doc := string(readContract(t))
 	line := ""
 	for _, l := range strings.Split(doc, "\n") {
-		if strings.HasPrefix(l, "hadron team task link-defect ") {
+		if strings.HasPrefix(l, "amalit team task link-defect ") {
 			line = l
 			break
 		}
@@ -258,10 +258,10 @@ func TestLinkDefectInstruction2449OldServerRefusal(t *testing.T) {
 // mapping is unreachable here and the pin holds the observable contract.
 func TestLinkDefectInstruction2449ConfigFailure(t *testing.T) {
 	broken := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(broken, "hadron"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(broken, "amalit"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(broken, "hadron", "config.toml"), []byte("not = [valid toml"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(broken, "amalit", "config.toml"), []byte("not = [valid toml"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	r := taskResponses()

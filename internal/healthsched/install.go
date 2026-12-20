@@ -147,7 +147,7 @@ func xmlUnescape(s string) string {
 // changes nothing and calls no scheduler; a changed interval updates it; a
 // different config is refused until Uninstall.
 func (e Env) Install(s Spec) (Result, error) {
-	if err := ValidatePath("the hadron binary path", s.Bin); err != nil {
+	if err := ValidatePath("the amalit binary path", s.Bin); err != nil {
 		return Result{}, err
 	}
 	if err := ValidatePath("--config", s.Config); err != nil {

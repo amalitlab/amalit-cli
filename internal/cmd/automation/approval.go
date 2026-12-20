@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // projectionWriter renders the consent projection. It remembers the first write
@@ -169,9 +169,9 @@ If the automation's entry node no longer resolves (renamed, moved, deleted or
 unreadable), the server has nothing to approve and says so in one sentence under
 Limits; that is shown as a normal read (exit 0, no hash, --depth graph empty).
 Point the trigger at the entry node's current URN, then read it again.`,
-		Example: `  hadron automation approval schedule/nightly
-  hadron automation approval nightly --depth --json
-  hadron automation approval --run <run-id>`,
+		Example: `  amalit automation approval schedule/nightly
+  amalit automation approval nightly --depth --json
+  amalit automation approval --run <run-id>`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var pageLimit *int
 			if cmd.Flags().Changed("limit") {

@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type eventDTO struct {
@@ -50,8 +50,8 @@ The server pages the list (default 20, at most 200 a page). --limit and
 
 --json gives total and events (id, at, kind, outcome, secretId, secretName,
 versionNo, actorUserId, workerId, sessionId); an empty list is [].`,
-		Example: `  hadron secret events 01a18cf643247d0fa261f320ec74d878
-  hadron secret events 01a18cf643247d0fa261f320ec74d878 --all --json`,
+		Example: `  amalit secret events 01a18cf643247d0fa261f320ec74d878
+  amalit secret events 01a18cf643247d0fa261f320ec74d878 --all --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if all && (cmd.Flags().Changed("limit") || cmd.Flags().Changed("offset")) {

@@ -1,4 +1,4 @@
-// Package apicmd implements `hadron api`, the raw GraphQL escape
+// Package apicmd implements `amalit api`, the raw GraphQL escape
 // hatch (same role as `gh api`).
 package apicmd
 
@@ -12,9 +12,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func NewCmdAPI(f *cmdutil.Factory) *cobra.Command {
@@ -25,22 +25,22 @@ func NewCmdAPI(f *cmdutil.Factory) *cobra.Command {
 		Short: "Send a raw GraphQL query or mutation",
 		Long: `Send one GraphQL query or mutation to the Hadron server, as you, and print
 the server's JSON response, indented. Use this when no other
-hadron command does what you need. The fields you can ask for are listed in
+amalit command does what you need. The fields you can ask for are listed in
 the server's GraphQL schema. The hosted server (the default) refuses
 introspection, so a '__schema' or '__type' query there fails with exit 2.
 Read the published schema instead:
-https://github.com/hadron-memory/hadron-cli/blob/main/schema/schema.graphql
+https://github.com/amalitlab/amalit-cli/blob/main/schema/schema.graphql
 Your server may be newer or older than that file, so it can have fields the
 file does not list, and the file can list fields your server does not have.
 
 A query only reads. A MUTATION CHANGES REAL DATA, on the server this command
-talks to (--server, HADRON_SERVER, or 'hadron config get server'), with your
+talks to (--server, AMALIT_SERVER, or 'amalit config get server'), with your
 sign-in's permissions, and nothing asks you to confirm. There is no dry run,
 so try a mutation first on data you can afford to lose, such as a node in a
-memory made for the test ('hadron memory set' creates one). If you have a test
+memory made for the test ('amalit memory set' creates one). If you have a test
 server (ask whoever runs your Hadron), sign in to it with
-'hadron auth login --server <url>' and pass the same --server to 'hadron api'.
-'hadron api' sends no App context, so --app has no effect here; an operation
+'amalit auth login --server <url>' and pass the same --server to 'amalit api'.
+'amalit api' sends no App context, so --app has no effect here; an operation
 that needs one takes it as an argument.
 
 Variables are passed with repeated -F key=value flags. Values are sent as
@@ -67,19 +67,19 @@ Read the exit code as well as the output:
   7  the server never answered (unreachable, a gateway error, a timeout).
      After a mutation that means it may or may not have been applied, so
      check before you retry.
-The full table is in 'hadron agentic-usage'.`,
+The full table is in 'amalit agentic-usage'.`,
 		Example: `  # Read: who am I signed in as?
-  hadron api 'query { me { id email } }'
+  amalit api 'query { me { id email } }'
 
   # Read with a variable (a memory URN or id)
-  hadron api 'query($ref: ID!) { memory(ref: $ref) { urn name } }' -F ref=hrn:mem:acme.com:kb
+  amalit api 'query($ref: ID!) { memory(ref: $ref) { urn name } }' -F ref=hrn:mem:acme.com:kb
 
   # A longer document from a file or a pipe
-  hadron api --input op.graphql
-  cat op.graphql | hadron api -
+  amalit api --input op.graphql
+  cat op.graphql | amalit api -
 
   # WRITES: a mutation runs for real, with no confirmation
-  hadron api 'mutation($id: String!, $d: String!) { updateNode(input: {id: $id, description: $d}) { id description } }' -F id='<node-id>' -F d="New description"`,
+  amalit api 'mutation($id: String!, $d: String!) { updateNode(input: {id: $id, description: $d}) { id description } }' -F id='<node-id>' -F d="New description"`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			query, err := readQuery(args, inputFile, f.IOStreams.In, f.IOStreams.IsInputTerminal())
@@ -143,7 +143,7 @@ func readQuery(args []string, inputFile string, stdin io.Reader, stdinIsTerminal
 		return "", exitcode.Newf(exitcode.Usage, "provide a GraphQL document, \"-\" for stdin, or --input <file>")
 	}
 	if args[0] == "-" {
-		return cmdutil.ReadDocumentStdin(stdin, stdinIsTerminal, `"hadron api -"`, "--input")
+		return cmdutil.ReadDocumentStdin(stdin, stdinIsTerminal, `"amalit api -"`, "--input")
 	}
 	return args[0], nil
 }

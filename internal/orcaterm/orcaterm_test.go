@@ -176,7 +176,7 @@ func TestSendShape(t *testing.T) {
 	t.Run("interrupt only when asked", func(t *testing.T) {
 		for _, interrupt := range []bool{false, true} {
 			r := &recorder{replies: []string{accepted}}
-			NewClient(r.run).Send(context.Background(), "term_1", "[hadron chat #1] x", SendOptions{Interrupt: interrupt})
+			NewClient(r.run).Send(context.Background(), "term_1", "[amalit chat #1] x", SendOptions{Interrupt: interrupt})
 			if got := slices.Contains(r.first(t), "--interrupt"); got != interrupt {
 				t.Errorf("Interrupt=%v sent --interrupt=%v: %v", interrupt, got, r.calls[0])
 			}
@@ -184,7 +184,7 @@ func TestSendShape(t *testing.T) {
 	})
 	t.Run("an Enter-only send types no text", func(t *testing.T) {
 		r := &recorder{replies: []string{accepted}}
-		NewClient(r.run).Send(context.Background(), "term_1", "[hadron chat #1] x", SendOptions{EnterOnly: true})
+		NewClient(r.run).Send(context.Background(), "term_1", "[amalit chat #1] x", SendOptions{EnterOnly: true})
 		if argv := r.first(t); slices.Contains(argv, "--text") || !slices.Contains(argv, "--enter") {
 			t.Fatalf("argv %v", r.calls[0])
 		}
@@ -358,7 +358,7 @@ func TestIdleProofReasonNeverCarriesTheScreen(t *testing.T) {
 
 // --- R2: the composer verdict ----------------------------------------------------
 
-const prefix = "[hadron chat"
+const prefix = "[amalit chat"
 
 func claudeWith(box ...string) []string {
 	out := []string{"✻ Cogitated for 1m 3s", rule}
@@ -371,7 +371,7 @@ func codexWith(prompt string) []string {
 }
 
 func TestReadComposer(t *testing.T) {
-	ours := "[hadron chat #20788] Ada: dispatch"
+	ours := "[amalit chat #20788] Ada: dispatch"
 	cases := []struct {
 		name     string
 		family   string
@@ -388,7 +388,7 @@ func TestReadComposer(t *testing.T) {
 		{"our own prefix in Claude's draft is our leftover", "claude", &Screen{Source: "screen", Tail: claudeIdle, Draft: ours}, ComposerOwn, true},
 		{"a human's text in Claude's box is a draft, held", "claude", &Screen{Source: "screen", Tail: claudeWith("❯ please also check the")}, ComposerDraft, false},
 		{"our own text in Claude's box, wrapped, is our leftover", "claude",
-			&Screen{Source: "screen", Tail: claudeWith("❯ [hadron chat #20788] Ada:", "  dispatch")}, ComposerOwn, true},
+			&Screen{Source: "screen", Tail: claudeWith("❯ [amalit chat #20788] Ada:", "  dispatch")}, ComposerOwn, true},
 		{"a human's text on Codex's prompt line is a draft", "codex", &Screen{Source: "screen", Tail: codexWith("let me finish")}, ComposerDraft, false},
 		{"a numbered approval menu is a question", "claude", &Screen{Source: "screen", Tail: []string{
 			"Do you want to proceed?", "❯ 1. Yes", "  2. No, and tell Claude what to do differently (esc)",

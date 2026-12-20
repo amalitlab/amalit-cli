@@ -4,17 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostup"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#2288 (the §10 review's third survivor on #2274): the default arm of
@@ -74,7 +74,7 @@ func TestSweepRecordClientFailureReadsAsClientUnavailable2288(t *testing.T) {
 			io, out, errOut := output.Test()
 			f := &cmdutil.Factory{IOStreams: io, ServerFlag: server}
 			// The premise: building the client fails, and not as a usage or auth error.
-			_, _, _, loadErr := loadHostPoller(f, cfg)
+			_, _, _, loadErr := loadHostPoller(context.Background(), f, cfg)
 			if loadErr == nil {
 				t.Fatalf("the client was built for %q; this case no longer reaches the default arm", server)
 			}

@@ -8,9 +8,9 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // workerTerminalDTO is the stable --json shape of Worker.terminal (hadron-server
@@ -139,6 +139,12 @@ func terminalDetail(t *workerTerminalDTO, now time.Time) string {
 	if t == nil {
 		return "—"
 	}
+	return terminalDetailWithLabel(t, terminalLabel(t, now))
+}
+
+// terminalDetailWithLabel is terminalDetail with the leading label given
+// (cli#3787: `no sweep` replaces `stale`; the host and prompt still show).
+func terminalDetailWithLabel(t *workerTerminalDTO, label string) string {
 	prompt := t.Prompt
 	switch prompt {
 	case "empty", "menu", "not_empty", "unknown":
@@ -149,7 +155,7 @@ func terminalDetail(t *workerTerminalDTO, now time.Time) string {
 	if t.Host != nil {
 		host = output.SafeCell(t.Host.Label)
 	}
-	return fmt.Sprintf("%s — host %s, prompt %s", terminalLabel(t, now), host, prompt)
+	return fmt.Sprintf("%s — host %s, prompt %s", label, host, prompt)
 }
 
 // readWorkerTerminal reads Worker.terminal in its own operation, so a server

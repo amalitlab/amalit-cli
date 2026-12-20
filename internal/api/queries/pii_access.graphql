@@ -1,0 +1,29 @@
+# cli#3792: the two calls of the pre-tool hook (hadron-server#6321). An omitted
+# entry field is absent; the server refuses a field of the other kind, so none
+# may be sent as null either.
+query AppPiiAccessList($appRef: ID!) {
+  appPiiAccessList(appRef: $appRef) {
+    revision
+    entries {
+      kind
+      pattern
+    }
+  }
+}
+
+# @genqlient(for: "PiiAccessEntryInput.toolName", omitempty: true)
+# @genqlient(for: "PiiAccessEntryInput.harness", omitempty: true)
+# @genqlient(for: "PiiAccessEntryInput.sessionId", omitempty: true)
+# @genqlient(for: "PiiAccessEntryInput.path", omitempty: true)
+# @genqlient(for: "PiiAccessEntryInput.listRevision", omitempty: true)
+# @genqlient(for: "PiiAccessEntryInput.missedCount", omitempty: true)
+# @genqlient(for: "PiiAccessEntryInput.gapFirstAt", omitempty: true)
+# @genqlient(for: "PiiAccessEntryInput.gapLastAt", omitempty: true)
+mutation RecordPiiAccess(
+  $appRef: ID!
+  $entry: PiiAccessEntryInput!
+) {
+  recordPiiAccess(appRef: $appRef, entry: $entry) {
+    id
+  }
+}

@@ -12,7 +12,11 @@
       ],
       "end": [],
       "worktrees": [],
-      "leaveAlone": null
+      "absentWorktrees": [],
+      "uncheckedWorktrees": [],
+      "leaveAlone": null,
+      "piiHook": "at-launch",
+      "piiHookDetail": null
     }
   ],
   "leaveAloneUnreadableCount": 1,

@@ -24,7 +24,7 @@ func TestAStandInAgentRunningThePackageIsNotSignalled3516(t *testing.T) {
 	}
 	signalled := filepath.Join(t.TempDir(), "signalled")
 	script := `trap 'echo TERM > "$1"' TERM
-export HADRON_AGENT_PID=$$
+export AMALIT_AGENT_PID=$$
 "$0" -test.v -test.run='^TestResetContextJSONCarriesTheHandover3366$' > "$1.log" 2>&1
 echo "exit $?" > "$1.exit"`
 	cmd := exec.Command("bash", "-c", script, bin, signalled)
@@ -44,7 +44,7 @@ echo "exit $?" > "$1.exit"`
 	// Only "no such file" means no signal; any other error leaves it unknown (Jorge F2).
 	switch _, err := os.Stat(signalled); {
 	case err == nil:
-		t.Fatal("running the package's tests sent SIGTERM to the agent named by HADRON_AGENT_PID")
+		t.Fatal("running the package's tests sent SIGTERM to the agent named by AMALIT_AGENT_PID")
 	case !errors.Is(err, fs.ErrNotExist):
 		t.Fatalf("cannot tell whether the stand-in was signalled: %v", err)
 	}

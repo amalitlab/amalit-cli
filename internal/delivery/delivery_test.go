@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // --- fakes ---------------------------------------------------------------
@@ -47,15 +47,23 @@ type fakeOrca struct {
 	receipts []orcaterm.Receipt
 	listErr  error
 	onSend   func()
+	onRead   func()
+	onList   func()
 }
 
 func (f *fakeOrca) List(context.Context) ([]orcaterm.Terminal, error) {
+	if hook := f.onList; hook != nil {
+		hook()
+	}
 	return f.terms, f.listErr
 }
 
 func (f *fakeOrca) ReadScreen(ctx context.Context, handle string) *orcaterm.Screen {
 	if ctx.Err() != nil {
 		return nil // a cancelled read fails, as a real call would
+	}
+	if hook := f.onRead; hook != nil {
+		hook()
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -151,7 +159,7 @@ func newHarness(t *testing.T) *harness {
 	h := &harness{t: t, state: state, tree: tree, now: time.Date(2026, 10, 18, 7, 0, 0, 0, time.UTC),
 		bound: map[string]string{tree: workerID}}
 	h.orca = &fakeOrca{
-		terms:   []orcaterm.Terminal{{Handle: "term_j", WorktreePath: tree, AgentIdentity: ptr("claude"), Connected: true, Writable: true}},
+		terms:   []orcaterm.Terminal{{Handle: "term_j", WorktreePath: tree, AgentIdentity: ptr("claude"), Connected: true, Writable: true, IncarnationID: "pid-j"}},
 		screens: map[string][]*orcaterm.Screen{"term_j": {screen(claudeIdle)}},
 		reads:   map[string]int{},
 	}
@@ -175,7 +183,7 @@ func (h *harness) batch(seqs ...int) Batch {
 	return Batch{
 		ID: "signed-proof-SECRET", BatchKey: fmt.Sprintf("key-%v", seqs), WorkerID: workerID,
 		Ranges:       []Range{{ChannelID: "ch-team", Incarnation: 1, FromSeq: seqs[0], ThroughSeq: seqs[len(seqs)-1], Seqs: seqs}},
-		Text:         fmt.Sprintf("[hadron chat #%d] Ada: dispatch", seqs[len(seqs)-1]),
+		Text:         fmt.Sprintf("[amalit chat #%d] Ada: dispatch", seqs[len(seqs)-1]),
 		DeliverAfter: h.now.Add(-time.Minute), BusyDeadline: h.now.Add(10 * time.Minute),
 		ProofExpiresAt: h.now.Add(15 * time.Minute),
 	}
@@ -354,14 +362,14 @@ func TestOwnLeftover(t *testing.T) {
 	t.Run("an older leftover of ours, clear unproven: held not-submitted", func(t *testing.T) {
 		h := newHarness(t)
 		h.d.Caps = Capabilities{}
-		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeTyped("[hadron chat #1] an older batch"))}
+		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeTyped("[amalit chat #1] an older batch"))}
 		h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
 		h.wantNoSend()
 	})
 	t.Run("an older leftover of ours, clear proven: cleared, proven empty, then sent", func(t *testing.T) {
 		h := newHarness(t)
 		h.d.Caps.Clear = map[string]bool{"claude": true}
-		older := "[hadron chat #1] an older batch — über"
+		older := "[amalit chat #1] an older batch — über"
 		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeTyped(older)), screen(claudeIdle)}
 		o := h.deliver(h.batch())
 		if o.Kind != Delivered || len(h.orca.sends) != 2 || !h.orca.sends[0].opts.NoEnter || h.orca.sends[1].text != h.batch().Text {
@@ -374,7 +382,7 @@ func TestOwnLeftover(t *testing.T) {
 	t.Run("a clear that does not leave a proven-empty composer holds", func(t *testing.T) {
 		h := newHarness(t)
 		h.d.Caps.Clear = map[string]bool{"claude": true}
-		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeTyped("[hadron chat #1] an older batch"))}
+		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeTyped("[amalit chat #1] an older batch"))}
 		h.wantHold(h.deliver(h.batch()), HoldNotSubmitted)
 		if len(h.orca.sends) != 1 || !h.orca.sends[0].opts.NoEnter {
 			t.Fatalf("only the clear may be sent: %+v", h.orca.sends)
@@ -398,7 +406,7 @@ func TestProvenCapabilitiesAreTheDefault(t *testing.T) {
 }
 
 func TestClearKeysAreBackspacePerRuneNeverCtrlC(t *testing.T) {
-	for _, leftover := range []string{"[hadron chat #1] x", "[hadron chat #1] über\nsecond line", ""} {
+	for _, leftover := range []string{"[amalit chat #1] x", "[amalit chat #1] über\nsecond line", ""} {
 		keys := ClearKeys(leftover)
 		if keys != strings.Repeat("\x7f", utf8.RuneCountInString(leftover)) {
 			t.Errorf("%q: keys %q", leftover, keys)
@@ -549,7 +557,7 @@ func TestMalformedBatchesAreNeitherTypedNorAckedNorHeld(t *testing.T) {
 func TestAWholeOversizedMessageIsTypedUnchanged(t *testing.T) {
 	h := newHarness(t)
 	b := h.batch()
-	b.Text = "[hadron chat] 1 for Joshua · #5 Ada: " + strings.Repeat("x", 9000) + " · reply: hadron team chat post"
+	b.Text = "[amalit chat] 1 for Joshua · #5 Ada: " + strings.Repeat("x", 9000) + " · reply: amalit team chat post"
 	o := h.deliver(b)
 	if o.Kind != Delivered {
 		t.Fatalf("outcome %+v", o)
@@ -562,7 +570,7 @@ func TestAWholeOversizedMessageIsTypedUnchanged(t *testing.T) {
 func TestATextPastTheServersBoundIsMalformed(t *testing.T) {
 	h := newHarness(t)
 	b := h.batch()
-	b.Text = "[hadron chat] 1 for Joshua · #5 Ada: " + strings.Repeat("x", 70_000)
+	b.Text = "[amalit chat] 1 for Joshua · #5 Ada: " + strings.Repeat("x", 70_000)
 	if o := h.deliver(b); o.Kind != Failed || o.Reason != "malformed-batch" {
 		t.Fatalf("outcome %+v", o)
 	}
@@ -576,7 +584,7 @@ func TestATextPastTheServersBoundIsMalformed(t *testing.T) {
 func TestATextTooLongForTheTerminalIsNeverTypedNorTruncated(t *testing.T) {
 	h := newHarness(t)
 	b := h.batch()
-	b.Text = "[hadron chat] 1 for Joshua · #5 Ada: " + strings.Repeat("界", 45_000) // 135,000 bytes, 45,0xx runes
+	b.Text = "[amalit chat] 1 for Joshua · #5 Ada: " + strings.Repeat("界", 45_000) // 135,000 bytes, 45,0xx runes
 	if err := CheckBatch(b); err != nil {
 		t.Fatalf("a valid server batch is malformed: %v", err)
 	}
@@ -598,7 +606,7 @@ func TestATextTooLongForTheTerminalIsNeverTypedNorTruncated(t *testing.T) {
 // byte is the text's n-th.
 func textOfBytes(t *testing.T, n int, last bool) string {
 	t.Helper()
-	head := "[hadron chat] 1 for Joshua · #5 Ada: "
+	head := "[amalit chat] 1 for Joshua · #5 Ada: "
 	tail := ""
 	if last {
 		tail = "界"
@@ -1194,7 +1202,7 @@ func TestRecordsHoldNoTextNoProofAndArePrivate(t *testing.T) {
 	h := newHarness(t)
 	h.server.ackErrs = []error{errors.New("lost")}
 	b := h.batch()
-	b.Text = "[hadron chat #5] RECORD-CANARY"
+	b.Text = "[amalit chat #5] RECORD-CANARY"
 	h.deliver(b)
 	dir := filepath.Join(h.d.Records.Dir, workerID)
 	entries, _ := os.ReadDir(dir)
@@ -1250,7 +1258,7 @@ func TestPrune(t *testing.T) {
 func TestEventsCarryNoTextAndNoProof(t *testing.T) {
 	h := newHarness(t)
 	b := h.batch()
-	b.Text = "[hadron chat #5] EVENT-CANARY"
+	b.Text = "[amalit chat #5] EVENT-CANARY"
 	h.deliver(b)
 	blob, _ := json.Marshal(h.events)
 	if strings.Contains(string(blob), "CANARY") || strings.Contains(string(blob), "SECRET") {

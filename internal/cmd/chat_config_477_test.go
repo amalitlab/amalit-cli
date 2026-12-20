@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #477: `chat config show` and `chat doctor` are the READ-ONLY half of the
@@ -20,10 +20,10 @@ const chatConfigSecret = "hdr_app_SECRET_must_not_leak"
 
 // chatConfigDir writes raw as .hadron/config.json in a fresh temp dir, chdirs
 // into a subdirectory of it (the ancestor search is part of the contract), and
-// clears the HADRON_CHAT_* env so the developer's own shell cannot leak in.
+// clears the AMALIT_CHAT_* env so the developer's own shell cannot leak in.
 func chatConfigDir(t *testing.T, raw string) string {
 	t.Helper()
-	for _, k := range []string{"HADRON_CHAT_NODE", "HADRON_CHAT_MEMORY", "HADRON_CHAT_MESSAGES_LOC", "HADRON_CHAT_HANDLE"} {
+	for _, k := range []string{"AMALIT_CHAT_NODE", "AMALIT_CHAT_MEMORY", "AMALIT_CHAT_MESSAGES_LOC", "AMALIT_CHAT_HANDLE"} {
 		t.Setenv(k, "")
 	}
 	dir := t.TempDir()
@@ -177,7 +177,7 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 	chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:cfg:chats:x:messages","memory":"hrn:mem:acme.com:cfgmem","messagesLoc":"cfg:messages"}}`)
 
 	t.Run("env node beats config node", func(t *testing.T) {
-		t.Setenv("HADRON_CHAT_NODE", "hrn:node:acme.com:env:chats:y:messages")
+		t.Setenv("AMALIT_CHAT_NODE", "hrn:node:acme.com:env:chats:y:messages")
 		out, err := runChat(t, "chat", "config", "show", "--json", "--server", "http://127.0.0.1:1")
 		if err != nil {
 			t.Fatal(err)
@@ -187,7 +187,7 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 		if dto.Resolved == nil || dto.Resolved.Memory != "hrn:mem:acme.com:env" {
 			t.Fatalf("resolved = %+v", dto.Resolved)
 		}
-		if in := findInput(dto.Inputs, "node", "env"); in == nil || !in.Used || in.Name != "HADRON_CHAT_NODE" {
+		if in := findInput(dto.Inputs, "node", "env"); in == nil || !in.Used || in.Name != "AMALIT_CHAT_NODE" {
 			t.Errorf("env input = %+v", in)
 		}
 		if in := findInput(dto.Inputs, "node", "config"); in == nil || in.Used {
@@ -196,7 +196,7 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 	})
 
 	t.Run("flag node beats env node", func(t *testing.T) {
-		t.Setenv("HADRON_CHAT_NODE", "hrn:node:acme.com:env:chats:y:messages")
+		t.Setenv("AMALIT_CHAT_NODE", "hrn:node:acme.com:env:chats:y:messages")
 		out, err := runChat(t, "chat", "config", "show", "--node", "hrn:node:acme.com:flag:chats:z:messages", "--json", "--server", "http://127.0.0.1:1")
 		if err != nil {
 			t.Fatal(err)
@@ -212,8 +212,8 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 	})
 
 	t.Run("config node beats a two-field env pair", func(t *testing.T) {
-		t.Setenv("HADRON_CHAT_MEMORY", "hrn:mem:acme.com:envmem")
-		t.Setenv("HADRON_CHAT_MESSAGES_LOC", "env:messages")
+		t.Setenv("AMALIT_CHAT_MEMORY", "hrn:mem:acme.com:envmem")
+		t.Setenv("AMALIT_CHAT_MESSAGES_LOC", "env:messages")
 		out, err := runChat(t, "chat", "config", "show", "--json", "--server", "http://127.0.0.1:1")
 		if err != nil {
 			t.Fatal(err)

@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3496 — the CLI reach for Query.checkNodeSchema (hadron-server#5736,
@@ -55,9 +55,9 @@ of sync). There is no fallback to a whole-memory scan.
 --json prints {nodeId, nodeLoc, nodeUrn, status, violation,
 notApplicableReason}. Gate on status. A status this CLI does not recognise is
 printed as the server sent it and never as conforming.`,
-		Example: `  hadron node check-schema hrn:node:acme.com:kb:specs:x
-  hadron node check-schema specs:x -m hrn:mem:acme.com:kb --fail-on-violation
-  hadron node check-schema hrn:node:acme.com:kb:specs:x --json`,
+		Example: `  amalit node check-schema hrn:node:acme.com:kb:specs:x
+  amalit node check-schema specs:x -m hrn:mem:acme.com:kb --fail-on-violation
+  amalit node check-schema hrn:node:acme.com:kb:specs:x --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

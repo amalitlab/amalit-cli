@@ -1,4 +1,4 @@
-// Package object implements `hadron object …` — the CLI surface for the object
+// Package object implements `amalit object …` — the CLI surface for the object
 // store (cor:api:170, server #745). An object IS a node with an objectType,
 // presented as a flat record { id, type, ...fields }. These commands are the
 // legible, collection-oriented sugar over the structured-storage node flags
@@ -15,9 +15,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // NewCmdObject wires the `object` command group.
@@ -26,12 +26,12 @@ func NewCmdObject(f *cmdutil.Factory) *cobra.Command {
 		Use:     "object <command>",
 		Aliases: []string{"objects", "obj"},
 		Short:   "Create, read, update, and query objects (structured records)",
-		Example: `  hadron object create -m hrn:mem:acme.com:market --type competitor --key letta \
+		Example: `  amalit object create -m hrn:mem:acme.com:market --type competitor --key letta \
     --fields '{"name":"Letta","stage":"series-a","fundingUsd":12000000}'
-  hadron object find -m hrn:mem:acme.com:market --type competitor --match '{"stage":"series-a"}'
-  hadron object update hrn:node:acme.com:market:competitor:letta --fields '{"stage":"series-b"}'
-  hadron object delete hrn:node:acme.com:market:competitor:letta --yes
-  hadron node restore hrn:node:acme.com:market:competitor:letta`,
+  amalit object find -m hrn:mem:acme.com:market --type competitor --match '{"stage":"series-a"}'
+  amalit object update hrn:node:acme.com:market:competitor:letta --fields '{"stage":"series-b"}'
+  amalit object delete hrn:node:acme.com:market:competitor:letta --yes
+  amalit node restore hrn:node:acme.com:market:competitor:letta`,
 		Long: `Keep structured records, such as competitors with their stage and funding,
 and find them by field. Each record prints as one flat JSON object:
 
@@ -46,12 +46,12 @@ Use object for records you add, change and filter by field. Use node for notes
 a node, so node and search commands see it too.
 
 Without a schema, a collection accepts any fields. Someone who manages the
-memory can declare the fields each collection takes (hadron memory set <memory>
---schema-file <file>; hadron memory get <memory> shows it). Then a missing
+memory can declare the fields each collection takes (amalit memory set <memory>
+--schema-file <file>; amalit memory get <memory> shows it). Then a missing
 required field or a value of the wrong type is refused (exit 2), naming the
 field; fields the schema does not list are still accepted.
 
-A deleted record can be brought back with hadron node restore <id or URN>,
+A deleted record can be brought back with amalit node restore <id or URN>,
 unless it was deleted with --hard.`,
 	}
 	cmd.AddCommand(newCmdCreate(f))

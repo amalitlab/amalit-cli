@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3093 (server hadron-server#5038, Refs #4531; cor:agt:050:34, Proposed): `hadron team dark` reads whether the
+// cli#3093 (server hadron-server#5038, Refs #4531; cor:agt:050:34, Proposed): `amalit team dark` reads whether the
 // current App's team is dark through Query.teamHealth and prints dark, the open episode's start and how long it has
 // lasted, the window, and one line per worker (name, role, oldest unacknowledged wake age, or - when none). Names come
 // from the roster, as `team roster` shows them. A caller who may not read the App gets the server's answer for an App
@@ -316,7 +316,7 @@ func TestTeamDarkBusyExitsUnavailable3093(t *testing.T) {
 	}
 	found := false // cli#3685: a pin that checks every matching line passes when no line matches
 	for _, line := range strings.Split(string(usage), "\n") {
-		if strings.HasPrefix(line, "hadron team dark ") {
+		if strings.HasPrefix(line, "amalit team dark ") {
 			found = true
 			if !strings.Contains(line, "the App key's arm) exits 7") {
 				t.Errorf("agentic-usage team dark line must give exit 7 for TEAM_READ_BUSY:\n%s", line)
@@ -324,6 +324,6 @@ func TestTeamDarkBusyExitsUnavailable3093(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Error("agentic-usage has no `hadron team dark ` line: the exit-7 claim is unpinned")
+		t.Error("agentic-usage has no `amalit team dark ` line: the exit-7 claim is unpinned")
 	}
 }

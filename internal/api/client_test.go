@@ -2,9 +2,10 @@ package api
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func TestRequireSecureURL(t *testing.T) {
@@ -12,7 +13,7 @@ func TestRequireSecureURL(t *testing.T) {
 		name    string
 		url     string
 		token   string
-		allow   bool // set HADRON_ALLOW_HTTP=1
+		allow   bool // set AMALIT_ALLOW_HTTP=1
 		wantErr bool
 	}{
 		{"https ok", "https://srv.hadronmemory.com", "hdr_user_x", false, false},
@@ -32,7 +33,7 @@ func TestRequireSecureURL(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			// Pin the override in EVERY subtest so an ambient HADRON_ALLOW_HTTP=1
+			// Pin the override in EVERY subtest so an ambient AMALIT_ALLOW_HTTP=1
 			// in the dev/CI env can't silently disable the rejection cases.
 			if tc.allow {
 				t.Setenv(EnvAllowHTTP, "1")
@@ -100,5 +101,75 @@ func TestSecureRedirectGuard(t *testing.T) {
 	via := make([]*http.Request, 10)
 	if err := c.CheckRedirect(mustReq("https://srv.hadronmemory.com/graphql"), via); err == nil {
 		t.Error("should stop after 10 redirects")
+	}
+}
+
+// The refusal names the server so the operator can find it, but a query,
+// fragment or user:password@ on that URL can carry a secret: none of them is
+// printed (cli#3808). Scheme, host and path stay readable.
+func TestRequireSecureURLRedactsQueryFragmentAndUserinfo(t *testing.T) {
+	t.Setenv(EnvAllowHTTP, "")
+	err := RequireSecureURL("http://bob:hunter2@srv.example.com:8080/graphql?token=SECRETQ#SECRETF", "hdr_user_x")
+	if err == nil {
+		t.Fatal("RequireSecureURL = nil, want a refusal")
+	}
+	msg := err.Error()
+	for _, leak := range []string{"SECRETQ", "SECRETF", "hunter2", "bob", "token="} {
+		if strings.Contains(msg, leak) {
+			t.Errorf("message leaks %q: %s", leak, msg)
+		}
+	}
+	for _, want := range []string{"http://srv.example.com:8080/graphql", "over http", EnvAllowHTTP, "(with a query or fragment)"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("message missing %q: %s", want, msg)
+		}
+	}
+	if got := exitcode.FromError(err); got != exitcode.Usage {
+		t.Errorf("exit code = %d, want Usage", got)
+	}
+	// A bare ftp URL keeps its scheme in the message and prints no marker.
+	err = RequireSecureURL("ftp://srv.example.com/x", "hdr_user_x")
+	if err == nil || strings.Contains(err.Error(), "with a query") || !strings.Contains(err.Error(), "ftp://srv.example.com/x over ftp") {
+		t.Errorf("plain ftp refusal = %v", err)
+	}
+}
+
+// An unparseable URL must not echo itself back through *url.Error either.
+func TestRequireSecureURLParseErrorPrintsNoURL(t *testing.T) {
+	err := RequireSecureURL("http://srv.example.com/%zz?token=SECRETQ", "hdr_user_x")
+	if err == nil {
+		t.Fatal("want an error for an unparseable URL")
+	}
+	if strings.Contains(err.Error(), "SECRETQ") {
+		t.Errorf("parse error leaks the query: %v", err)
+	}
+}
+
+// TestNewClientUnparseableURLPrintsNoSecret pins cli#3823: NewClient's parse
+// failure used to return the raw *url.Error, quoting userinfo and query.
+func TestNewClientUnparseableURLPrintsNoSecret(t *testing.T) {
+	for _, in := range []string{"bob:hunter2@host/x?key=s3cret", "https://h.example:12x/?key=s3cret", "%zz?key=s3cret"} {
+		_, err := NewClient(in, "tok", nil)
+		if err == nil {
+			t.Fatalf("NewClient(%q) accepted an unparseable URL", in)
+		}
+		for _, secret := range []string{"hunter2", "s3cret", "key="} {
+			if strings.Contains(err.Error(), secret) {
+				t.Fatalf("NewClient(%q) error leaks %q: %v", in, secret, err)
+			}
+		}
+	}
+}
+
+// TestRedirectRefusalPrintsNoQuery pins cli#3823: URL.Redacted() masked only
+// the password, so a redirect target's query still printed.
+func TestRedirectRefusalPrintsNoQuery(t *testing.T) {
+	req, _ := http.NewRequest(http.MethodGet, "http://elsewhere.example/p?key=s3cret", nil)
+	err := refuseReplayedRedirect(req)
+	if err == nil {
+		t.Skip("redirect not refused for this request shape")
+	}
+	if strings.Contains(err.Error(), "s3cret") {
+		t.Fatalf("leaks query: %v", err)
 	}
 }

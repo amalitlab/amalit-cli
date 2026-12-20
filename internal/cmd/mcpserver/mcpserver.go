@@ -1,4 +1,4 @@
-// Package mcpserver implements `hadron mcp-server ...` — the external MCP
+// Package mcpserver implements `amalit mcp-server ...` — the external MCP
 // server registry (hadrontool-mcp conduit; hadron-server #634). Org-owned
 // McpServer rows whose tools headless runs invoke as `mcp__<slug>__<tool>` in
 // a node's `data.tools`.
@@ -16,9 +16,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // NewCmdMcpServer builds the `mcp-server` command group.
@@ -37,9 +37,9 @@ Registration alone grants nothing: a run must also be allowed the action
 tool.mcp__<slug>__<tool> by the action-policy chain (org, user and App
 layers, each absent or an allow-list; an action needs every present layer to
 allow it, and an absent layer restricts nothing). Check which layer fails to allow it
-with 'hadron policy explain --action tool.mcp__<slug>__<tool> --app <app>'; an
-org ADMIN sets the org layer with 'hadron org update --policy', and each user
-sets their own with 'hadron policy set --mine'. Creating, updating and deleting
+with 'amalit policy explain --action tool.mcp__<slug>__<tool> --app <app>'; an
+org ADMIN sets the org layer with 'amalit org update --policy', and each user
+sets their own with 'amalit policy set --mine'. Creating, updating and deleting
 need org ADMIN or OWNER; 'tools' shows what a registered server currently
 offers. Authentication headers are write-only: reads show only whether any are
 stored, never their values.`,

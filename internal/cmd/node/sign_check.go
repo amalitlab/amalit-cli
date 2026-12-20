@@ -6,10 +6,10 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/approvalhash"
-	"github.com/hadron-memory/hadron-cli/internal/sigpayload"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/approvalhash"
+	"github.com/amalitlab/amalit-cli/v2/internal/sigpayload"
 )
 
 // cli#879 — the local half of `node signatures --check` (cor:dmo:130:01).

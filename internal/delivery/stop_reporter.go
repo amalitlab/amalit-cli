@@ -724,6 +724,8 @@ var holdGloss = map[string]string{
 	HoldIsolated:               "its terminal is isolated from delivery",
 	HoldQuestion:               "its screen shows a question or a dialog",
 	HoldScreenUnknown:          "its screen could not be read as idle",
+	HoldPlanMode:               "its agent is in plan mode",
+	HoldFamilyMismatch:         "its agent family differs from the one expected",
 	HoldNotSubmitted:           "the typed notice was not seen to start a turn",
 	HoldTwoAgents:              "two agents share its terminal",
 	HoldBindingMismatch:        "its terminal is bound to another session",
@@ -735,6 +737,7 @@ var holdGloss = map[string]string{
 	"no-terminal":              "it has no terminal on this host",
 	"malformed-wake":           "the server's wake for it could not be read",
 	"records-unreadable":       "this host could not read its delivery records",
+	"records-unwritable":       "this host could not write its delivery records",
 }
 
 func holdText(code string) string {

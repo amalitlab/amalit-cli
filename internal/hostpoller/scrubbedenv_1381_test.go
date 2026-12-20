@@ -13,10 +13,10 @@ import (
 // scrubbedenv_exec_1381_test.go.
 func TestScrubbedEnvFullyScrubbedIsNonNilEmpty1381(t *testing.T) {
 	for name, parent := range map[string][]string{
-		"only a credential":          {"HADRON_TOKEN=x"},
+		"only a credential":          {"AMALIT_TOKEN=x"},
 		"only the host key variable": {HostKeyEnv + "=secret"},
 		"a value carrying the key":   {"OTHER=has-k-in-it"},
-		"every scrubbed variable":    {HostKeyEnv + "=a", "HADRON_TOKEN=b", "HADRON_LAUNCH_GRANT=c", StartSettingsAppliedEnvVar + "=d"},
+		"every scrubbed variable":    {HostKeyEnv + "=a", "AMALIT_TOKEN=b", "AMALIT_LAUNCH_GRANT=c", StartSettingsAppliedEnvVar + "=d"},
 		"an empty parent":            {},
 		"a nil parent":               nil,
 	} {
@@ -28,12 +28,12 @@ func TestScrubbedEnvFullyScrubbedIsNonNilEmpty1381(t *testing.T) {
 		})
 	}
 	// Not everything is scrubbed: the rest passes through, in order.
-	got := ScrubbedEnv([]string{"A=1", "HADRON_TOKEN=x", "B=2"}, "k")
+	got := ScrubbedEnv([]string{"A=1", "AMALIT_TOKEN=x", "B=2"}, "k")
 	if !reflect.DeepEqual(got, []string{"A=1", "B=2"}) {
 		t.Fatalf("ScrubbedEnv kept %q", got)
 	}
 	// agentEnv with only additions is non-nil too (the launch path).
-	if got := agentEnv([]string{"HADRON_TOKEN=x"}, ""); got == nil || len(got) != 0 {
+	if got := agentEnv([]string{"AMALIT_TOKEN=x"}, ""); got == nil || len(got) != 0 {
 		t.Fatalf("agentEnv = %#v", got)
 	}
 }

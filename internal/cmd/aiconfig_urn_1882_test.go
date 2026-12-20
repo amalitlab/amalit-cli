@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 const aiURNCfgJSON = `{"id":"cfg1","name":"default","ownerType":"ORGANIZATION","ownerId":"org1",

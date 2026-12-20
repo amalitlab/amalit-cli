@@ -11,13 +11,13 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // newCmdTeamHostReportStops is the dropped-halt reporter (hadron-cli#1629).
@@ -99,8 +99,8 @@ A run with nothing pending prints "nothing to report".
 Exit codes: 0 every pending notice reported, or waiting; 2 usage; 7 no live
 binding of --reporter-worker in this worktree, or some report failed (they
 stay pending); 1 any other error.`,
-		Example: `  hadron team host report-stops --config host.yaml --reporter-worker Hugo
-  hadron team host report-stops --config host.yaml --dry-run --stale-after 10m`,
+		Example: `  amalit team host report-stops --config host.yaml --reporter-worker Hugo
+  amalit team host report-stops --config host.yaml --dry-run --stale-after 10m`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(configPath) == "" {

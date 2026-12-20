@@ -4,22 +4,29 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func TestSweepDaemonDownReadsAndRecordsButIssuesNoOperation2056(t *testing.T) {
+	unavailableSweep2056(t, hostpoller.ErrOrcaDown, "ORCA_DOWN", 1)
+}
+
+// unavailableSweep2056 runs the one-minute sweep `runs` times against a daemon
+// that is not ready, and requires each run to record its line with reason.
+func unavailableSweep2056(t *testing.T, notReady error, reason string, runs int) {
+	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "manager-only")
+	t.Setenv("AMALIT_TOKEN", "manager-only")
 	writes := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get(api.SessionHeader) != "" {
@@ -57,8 +64,8 @@ func TestSweepDaemonDownReadsAndRecordsButIssuesNoOperation2056(t *testing.T) {
 				t.Errorf("wrong down counts: %+v", q.Vars.Input)
 			}
 			lines := q.Vars.Input["lines"].([]any)
-			if lines[0].(map[string]any)["reason"] != "ORCA_DOWN" {
-				t.Error("down reason missing")
+			if got := lines[0].(map[string]any)["reason"]; got != reason {
+				t.Errorf("recorded reason = %v, want %s", got, reason)
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"recordHostSweepRun": map[string]any{"id": "r1", "runId": q.Vars.Input["runId"]}}})
 		default:
@@ -81,22 +88,27 @@ func TestSweepDaemonDownReadsAndRecordsButIssuesNoOperation2056(t *testing.T) {
 	_ = os.WriteFile(cfg, []byte(hostyaml.Supervised(fmt.Sprintf("server: %s\napp: hrn:app:example.com:team\nkey_file: key\nworktrees_root: %s\nworkers:\n  Iris:\n    family: claude\n    launch: [echo]\n    worktrees: [iris]\ndelivery:\n  orca_bin: %s\n", srv.URL, dir, fakeOrca))), 0600)
 	old := sweepDaemonReady
 	t.Cleanup(func() { sweepDaemonReady = old })
-	sweepDaemonReady = func(context.Context, *hostpoller.Config) error { return hostpoller.ErrOrcaDown }
-	streams, out, _ := output.Test()
-	f := &cmdutil.Factory{IOStreams: streams, JSON: true}
-	c := newCmdTeamHostSweep(f)
-	c.SilenceErrors = true
-	c.SilenceUsage = true
-	c.SetContext(api.WithSession(context.Background(), "must-not-send"))
-	c.SetArgs([]string{"--config", cfg})
-	if err := c.Execute(); err != nil {
-		t.Fatalf("expected outage must not trigger service restart, got %v", err)
+	sweepDaemonReady = func(context.Context, *hostpoller.Config) error { return notReady }
+	for range runs {
+		streams, out, _ := output.Test()
+		f := &cmdutil.Factory{IOStreams: streams, JSON: true}
+		c := newCmdTeamHostSweep(f)
+		c.SilenceErrors = true
+		c.SilenceUsage = true
+		c.SetContext(api.WithSession(context.Background(), "must-not-send"))
+		c.SetArgs([]string{"--config", cfg})
+		if err := c.Execute(); err != nil {
+			t.Fatalf("expected outage must not trigger service restart, got %v", err)
+		}
+		var dto hostUpDTO
+		if err := json.Unmarshal(out.Bytes(), &dto); err != nil {
+			t.Fatal(err)
+		}
+		if !dto.SweepRun.Recorded || len(dto.Planned) != 0 || len(dto.Applied) != 0 || dto.Error == nil || *dto.Error != reason {
+			t.Fatalf("wrong unavailable sweep: %+v", dto)
+		}
 	}
-	var dto hostUpDTO
-	if err := json.Unmarshal(out.Bytes(), &dto); err != nil {
-		t.Fatal(err)
-	}
-	if writes != 1 || !dto.SweepRun.Recorded || len(dto.Planned) != 0 || len(dto.Applied) != 0 {
-		t.Fatalf("wrong unavailable sweep: %+v", dto)
+	if writes != runs {
+		t.Fatalf("recorded %d of %d sweeps", writes, runs)
 	}
 }

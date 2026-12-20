@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // mcpToolDTO is the stable --json shape for one advertised tool.
@@ -29,7 +29,7 @@ func newCmdTools(f *cmdutil.Factory) *cobra.Command {
 (allowlist + name grammar applied). The runToolName (mcp__<slug>__<tool>) is
 what you declare in a node's data.tools. This makes a live tools/list call to
 the external server.`,
-		Example: `  hadron mcp-server tools mcp_123 --json`,
+		Example: `  amalit mcp-server tools mcp_123 --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

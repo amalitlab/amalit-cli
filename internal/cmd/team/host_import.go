@@ -19,12 +19,13 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // Import actions, one per host.yaml entry.
@@ -425,10 +426,10 @@ func importServerWarning(fileServer, activeServer string) string {
 	file, fok := serverOrigin(fileServer)
 	active, aok := serverOrigin(activeServer)
 	if !fok || !aok {
-		return fmt.Sprintf("the file names server %s, but the comparison with the server read could not be made: the report reads the active server (--server chooses it)", fileServer)
+		return fmt.Sprintf("the file names server %s, but the comparison with the server read could not be made: the report reads the active server (--server chooses it)", urlsec.Redact(fileServer))
 	}
 	if file != active {
-		return fmt.Sprintf("the file names server %s but this report reads %s: the roster and assignments come from the active server (--server chooses it)", fileServer, activeServer)
+		return fmt.Sprintf("the file names server %s but this report reads %s: the roster and assignments come from the active server (--server chooses it)", urlsec.Redact(fileServer), urlsec.Redact(activeServer))
 	}
 	return ""
 }
@@ -542,8 +543,8 @@ applied.leaveAloneKept is false (a kept mark was not the import's). An
 applied.unknown entry may have been written: check "team host setup --host <id>"
 first (see the runbook). Never run it against a live
 host without the runbook: the orca1 import is the host manager's step.`,
-		Example: `  hadron team host import --from ./host.yaml.copy --host orca1
-  hadron team host import --from ./host.yaml.copy --host orca1 --json`,
+		Example: `  amalit team host import --from ./host.yaml.copy --host orca1
+  amalit team host import --from ./host.yaml.copy --host orca1 --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			from, hostID = strings.TrimSpace(from), strings.TrimSpace(hostID)
@@ -612,7 +613,7 @@ host without the runbook: the orca1 import is the host manager's step.`,
 			dto.FileApp, dto.Warnings = cfg.App, []string{}
 			activeServer, _ := f.Server()
 			dto.Warnings = importDestinationWarnings(ctx, client, cfg.Server, activeServer, cfg.App, scope.Ref)
-			dto.FileServer = cfg.Server
+			dto.FileServer = redactIfSet3823(cfg.Server)
 			if dto.Entries == nil {
 				dto.Entries = []importEntryDTO{}
 			}
@@ -728,4 +729,13 @@ host without the runbook: the orca1 import is the host manager's step.`,
 	cmd.Flags().BoolVar(&apply, "apply", false, "write the assignments and mark each worker leave-alone (default: dry run)")
 	cmd.Flags().BoolVar(&yes, "yes", false, "do not prompt before --apply (required when not interactive)")
 	return cmd
+}
+
+// redactIfSet3823 is urlsec.Redact for a server a file may leave empty: an
+// empty value means "the usual resolution" and stays empty (cli#3823).
+func redactIfSet3823(server string) string {
+	if strings.TrimSpace(server) == "" {
+		return server
+	}
+	return urlsec.Redact(server)
 }

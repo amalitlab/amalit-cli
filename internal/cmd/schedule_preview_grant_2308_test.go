@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const grantRefusal2308 = "hadron: schedule preview refused: a worker needs a signed grant from a person to set up this automation. Ask a person who manages the App to grant it. No write was attempted."
+const grantRefusal2308 = "amalit: schedule preview refused: a worker needs a signed grant from a person to set up this automation. Ask a person who manages the App to grant it. No write was attempted."
 
 func grantReply2308(hash, summary, reason string) string {
 	return `{"data":{"previewAgentSchedule":{"outcome":"GRANT_REQUIRED","hash":` + hash + `,"summary":` + summary + `,"reason":` + reason + `}}}`
@@ -46,7 +46,7 @@ func TestSchedulePreviewGrantRequired2308JSON(t *testing.T) {
 	if e := json.Unmarshal([]byte(out), &env); e != nil {
 		t.Fatal(e, out)
 	}
-	if env.Error.Code != 8 || env.Error.Message != strings.TrimPrefix(grantRefusal2308, "hadron: ") {
+	if env.Error.Code != 8 || env.Error.Message != strings.TrimPrefix(grantRefusal2308, "amalit: ") {
 		t.Fatal(out)
 	}
 }
@@ -100,7 +100,7 @@ func TestScheduleCreateGrantRequired2308(t *testing.T) {
 		t.Fatalf("exit %d: %v", exitCodeFor(err), err)
 	}
 	stderr := f.IOStreams.ErrOut.(*strings.Builder).String()
-	if strings.TrimSpace(stderr) != "hadron: "+msg || strings.TrimSpace(out.String()) != "" {
+	if strings.TrimSpace(stderr) != "amalit: "+msg || strings.TrimSpace(out.String()) != "" {
 		t.Fatalf("stderr %q stdout %q", stderr, out.String())
 	}
 }

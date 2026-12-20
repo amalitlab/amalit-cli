@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
@@ -21,7 +21,7 @@ func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Delete a registered MCP server (org ADMIN or OWNER)",
 		Long: `Hard-delete a registered MCP server (org ADMIN/OWNER). This is irreversible;
 runs referencing its mcp__<slug>__<tool> tools fail loud afterwards.`,
-		Example: `  hadron mcp-server delete mcp_123 --yes`,
+		Example: `  amalit mcp-server delete mcp_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, fmt.Sprintf("MCP server %s (hard delete)", args[0])); err != nil {

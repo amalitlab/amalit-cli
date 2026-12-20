@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // runCheckDTO is one returned check — the --json contract.
@@ -81,7 +81,7 @@ func newCmdReviewRun(f *cmdutil.Factory) *cobra.Command {
 		Short: "Apply the review checklist to this repository's diff",
 		Long: `Return the review checks a diff could fire, with their full bodies.
 
-The memory is resolved from the repository (see ` + "`hadron coding --help`" + `),
+The memory is resolved from the repository (see ` + "`amalit coding --help`" + `),
 the diff from git — or from --diff, which takes a file or ` + "`-`" + ` for stdin.
 ` + "`-`" + ` is for a pipe (git diff | ...): it is refused when stdin is an
 interactive terminal, since a truncated diff would silently drop changed files.
@@ -104,10 +104,10 @@ returning the check.
 Bodies ship with the checks: fetching them one node at a time is the cost this
 command exists to remove. Use --limit/--offset to page; the response always
 reports the total, so a truncated read is never silent.`,
-		Example: `  hadron coding review run
-  hadron coding review run --base origin/main --json
-  git diff origin/main | hadron coding review run --diff -
-  hadron coding review run --all --json | jq '.checks[].loc'`,
+		Example: `  amalit coding review run
+  amalit coding review run --base origin/main --json
+  git diff origin/main | amalit coding review run --diff -
+  amalit coding review run --all --json | jq '.checks[].loc'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 || offset < 0 {

@@ -6,17 +6,17 @@ import (
 
 // hadron-cli#2209 (C12): a host-launched agent whose start's run settings were
 // NOT applied (the exec path; hadron-cli#2204) binds with
-// startSettingsApplied:false, read from HADRON_START_SETTINGS_APPLIED, so the
+// startSettingsApplied:false, read from AMALIT_START_SETTINGS_APPLIED, so the
 // server inherits none of the start's args (hadron-server#4306). Only with a
 // launch grant: the server refuses false without one.
 func bindWithEnv(t *testing.T, grant, applied string, args ...string) map[string]any {
 	t.Helper()
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", grant)
+	t.Setenv("AMALIT_LAUNCH_GRANT", grant)
 	if applied == "<unset>" {
-		t.Setenv("HADRON_START_SETTINGS_APPLIED", "")
+		t.Setenv("AMALIT_START_SETTINGS_APPLIED", "")
 	} else {
-		t.Setenv("HADRON_START_SETTINGS_APPLIED", applied)
+		t.Setenv("AMALIT_START_SETTINGS_APPLIED", applied)
 	}
 	gql, captured := captureGraphQL(t, launchGrantStubs())
 	f, _ := testFactory(t)

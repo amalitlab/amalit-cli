@@ -12,11 +12,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // teamDarkVersion is the --json contract version of `team dark`. It moves only
@@ -77,7 +77,7 @@ exist (exit 4), shown unchanged; nothing else is sent. A busy read
 [{workerId, name, role, oldestWakeAgeSeconds}], workerNamesError}; version is 1
 and moves only on a breaking change. This is not "team health", which manages
 this host's terminal-health sweep.`,
-		Example: "  hadron team dark\n  hadron team dark --app acme.com:eng --json",
+		Example: "  amalit team dark\n  amalit team dark --app acme.com:eng --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()

@@ -12,17 +12,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 	"github.com/spf13/cobra"
 )
 
-// bindingFileName is the worker-session binding `hadron team session start`
+// bindingFileName is the worker-session binding `amalit team session start`
 // writes into a worktree's git directory.
 const bindingFileName = "hadron-team-session.json"
 
@@ -101,7 +101,7 @@ and needs the Orca CLI (` + "`orca`" + `) on PATH (or delivery.orca_bin with --c
 
 Checking that Orca is reachable: run it with a name no worker has, for example
 
-  hadron orca terminal status no-such-worker
+  amalit orca terminal status no-such-worker
 
 Once the arguments are accepted, Orca is listed before it looks anything else
 up. Exit 10 means Orca is not reachable; exit 4 (no such worker or terminal)
@@ -114,7 +114,7 @@ needs your usual sign-in and App.
 
 To check every active worker's terminal at once, run
 
-  hadron orca terminal status --all
+  amalit orca terminal status --all
 
 It reads every
 active worker's terminal, so use the single-name check above when you only need
@@ -139,10 +139,12 @@ contract:
   status  busy   a turn is running
           idle   an empty prompt, safe to push one line
           locked an identifiable block (reason menu_or_question, or rate_limited
-                 for a usage-limit screen: waiting on a reset, see resetAt), no
-                 rendered screen from Orca (no_screen), several agent terminals
-                 bound to one worker (multiple_terminals) or, fail closed, a
-                 real screen no rule recognizes (reason unrecognized)
+                 for a usage-limit screen: waiting on a reset, see resetAt),
+                 Claude Code in plan mode with no turn running (plan_mode:
+                 delivery holds on purpose), no rendered screen from Orca
+                 (no_screen), several agent terminals bound to one worker
+                 (multiple_terminals) or, fail closed, a real screen no rule
+                 recognizes (reason unrecognized)
           dark   broken: a ticker owed this worker a turn and none came
                  (no_turn_for_due_ticker), or no terminal / a bare shell / no
                  agent (no_terminal, bare_shell, no_agent)
@@ -203,7 +205,8 @@ way: an otherwise-idle worker then fails closed to locked/unrecognized.
 --config <host.yaml> is for an unattended run on the host (cron, systemd): the
 same file as ` + "`team host run --config`" + `. Orca is delivery.orca_bin when set
 (absolute) and it resolves, else orca on PATH (a stale path falls back). The server is read with the host's App key from
-key_file (mode 0600 or tighter; never HADRON_TOKEN, the token store or an
+key_file (mode 0600 or tighter), or with none from the credential
+` + "`team host join`" + ` stored; never AMALIT_TOKEN, the token store or an
 environment variable), with no session. The key is never put in the Orca
 subprocess's argv or environment, and never printed. The App is the file's, so
 --app is refused with --config (exit 2); --all then covers only the App's
@@ -225,11 +228,11 @@ and a key bound to a session is refused.
 Exit 0 whenever a status was produced; the status is in the output. Exit 10
 means Orca is not reachable (see above), distinct from a worker with no
 terminal, which is dark/no_terminal and exit 0.`,
-		Example: `  hadron orca terminal status Joshua
-  hadron orca terminal status Joshua --json
-  hadron orca terminal status term_50a6 --json
-  hadron orca terminal status --all --json
-  hadron orca terminal status --all --json --config /etc/hadron/host.yaml`,
+		Example: `  amalit orca terminal status Joshua
+  amalit orca terminal status Joshua --json
+  amalit orca terminal status term_50a6 --json
+  amalit orca terminal status --all --json
+  amalit orca terminal status --all --json --config /etc/hadron/host.yaml`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if all == (len(args) == 1) {
@@ -240,7 +243,7 @@ terminal, which is dark/no_terminal and exit 0.`,
 				// Resolved here, not at construction: the flag is parsed now,
 				// and a refusal (config, key, orca_bin) comes before Orca is
 				// listed so a cron run fails the same way every time.
-				h, err := loadHostMode(f, env, configPath, cmd.Flags().Changed("app"))
+				h, err := loadHostMode(cmd.Context(), f, env, configPath, cmd.Flags().Changed("app"))
 				if err != nil {
 					return err
 				}
@@ -264,7 +267,7 @@ func runStatus(ctx context.Context, f *cmdutil.Factory, env Env, args []string, 
 	client := orcaterm.NewClient(env.Orca)
 	terms, err := client.List(ctx)
 	if err != nil {
-		return exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host: `hadron orca` reads Orca terminals and needs the Orca CLI and app here")
+		return exitcode.Newf(exitcode.OrcaUnreachable, "Orca is not reachable on this host: `amalit orca` reads Orca terminals and needs the Orca CLI and app here")
 	}
 	bound := newBindings(ctx, env, terms)
 	var targets []target

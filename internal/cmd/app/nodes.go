@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const appNodesDefaultLimit = 20
@@ -87,10 +87,10 @@ comments regardless of the scope.
 Deleted nodes still require the server's recovery permission. A missing or
 unreadable App keeps the server's not-found response (exit 4); a permission
 refusal is exit 8.`,
-		Example: `  hadron app nodes hrn:app:acme.com:team
-  hadron app nodes acme.com:team --prefix tasks: --limit 20 --offset 20
-  hadron app nodes acme.com:team --runnable --json
-  hadron app nodes acme.com:team --limit 0 --json`,
+		Example: `  amalit app nodes hrn:app:acme.com:team
+  amalit app nodes acme.com:team --prefix tasks: --limit 20 --offset 20
+  amalit app nodes acme.com:team --runnable --json
+  amalit app nodes acme.com:team --limit 0 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("memory") || cmd.Flags().Changed("memory-class") {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // wireDue is the rig's fake reads with DueTicks served by the real wake read

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 )
 
 // worktree.create: a new worktree for a worker, from a configured repo. Its
@@ -281,6 +281,22 @@ func (p *Poller) workerStart(ctx context.Context, op Operation) {
 		return
 	}
 	defer release()
+	// A `team host move` launching into this tree holds its host-move lock
+	// from its binding read until its agent binds (#3809): a manager's start
+	// there would put a second agent in the tree, so it is refused while the
+	// lock is held. Held means the kernel lock: the file stays on disk after
+	// a move and refuses nothing. The probe keeps no lock and no state, so a
+	// start after the move behaves as before. Like the occupancy scan it is
+	// best-effort: a move can take the lock between this read and the launch.
+	// It runs before the guards below, so a move whose agent already runs in
+	// the tree, or a scan that cannot tell, is still named as the move.
+	if held, err := p.moveLockHeld(dir); err != nil {
+		p.finish(ctx, op, Failed, "", fmt.Sprintf("could not tell whether a `team host move` is launching in %s: %s; nothing was launched", token, err.Error()))
+		return
+	} else if held {
+		p.finish(ctx, op, Failed, "", fmt.Sprintf("a `team host move` is launching in %s (it holds the worktree's host-move lock); nothing was launched: start again after the move", token))
+		return
+	}
 	// One agent per worktree (#472). This sees only agents THIS poller
 	// launched: after a restart, an agent still booting from an earlier
 	// launch is invisible here, and its revoked grant fails its own bind.
@@ -515,6 +531,7 @@ func (p *Poller) forgetAgent(op Operation) {
 	delete(p.agentTrees, op.WorkerID)
 	delete(p.agentIDs, op.WorkerID)
 	delete(p.agentSessions, op.WorkerID)
+	delete(p.agentIncarnations, op.WorkerID)
 	p.mu.Unlock()
 	// The confirmed stop ends the launch's hold on its group number too
 	// (it reaps the leader it had kept unreaped); an unconfirmed one
@@ -529,7 +546,7 @@ func (p *Poller) forgetAgent(op Operation) {
 	}
 }
 
-const launchGrantEnvVar = "HADRON_LAUNCH_GRANT"
+const launchGrantEnvVar = "AMALIT_LAUNCH_GRANT"
 
 // worker.end: prompt the worker to end its own session with a handoff, wait
 // a bounded time, and report. It reports FAILED, never SUCCEEDED: the server
@@ -576,13 +593,22 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 	stop := w.stopsOnEnd(op.IssuedBy)
 	note := ""
 	prompted := false
-	if len(w.End) > 0 {
+	// hadron-cli#3948: a platform host's worker has no end argv and no stop_on_end; its prompt is the built-in
+	// one and its stop follows the lifecycle the platform serves (end_platform.go).
+	platform := p.platformEnd(w)
+	if platform {
+		life := p.endLifecycle(ctx, op.WorkerID)
+		stop = life.stops
+		var typedNote string
+		prompted, typedNote = p.typeBuiltinEnd(ctx, op, ref, w, agent, session, life)
+		note = typedNote + life.note
+	} else if len(w.End) > 0 {
 		dir, resolved := "", true
 		if t, ok := p.agentWorktree(op.WorkerID); ok {
 			dir = p.config().WorktreePath(t)
 			resolved = dir != ""
 		}
-		env := agentEnvKeys(os.Environ(), p.scrubKeys(), "HADRON_SESSION_ID="+session, "HADRON_WORKER_ID="+op.WorkerID)
+		env := agentEnvKeys(os.Environ(), p.scrubKeys(), "AMALIT_SESSION_ID="+session, "AMALIT_WORKER_ID="+op.WorkerID)
 		if !resolved {
 			// A platform host's token that did not resolve at this poll (hadron-cli#3237): never the poller's own directory.
 			note = "; the end prompt was not sent: the agent's worktree did not resolve to a directory on this host at this poll"
@@ -599,16 +625,26 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		wait = w.stopWait()
 	}
 	reason := fmt.Sprintf("the session did not end within %s%s", wait, note)
-	if stop && !prompted {
+	if stop && !prompted && !platform {
 		// Nobody was asked to end the session, so there is nothing to wait
 		// for: the stop is immediate.
 		wait = 0
 		reason = "the worker was not asked to end its session" + note
 	}
+	if platform {
+		// Nothing has read the session yet: no claim about it until a fresh read does (zero waits included).
+		reason = fmt.Sprintf("the host did not read whether the session ended within %s%s", wait, note)
+	}
 	var done <-chan struct{}
 	if agent != nil {
 		done = agent.Done()
 	}
+	if platform && !prompted {
+		// A prompt that was not typed asked nobody to end anything, so the agent's exit says nothing about the
+		// session: the full wait, then the fresh read (#3948, ruled by the coordinator on LOCAL F2).
+		done = nil
+	}
+	exited, ranOut := "", false
 	if wait > 0 {
 		timer := time.NewTimer(wait)
 		defer timer.Stop()
@@ -617,10 +653,45 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 			return
 		case <-done:
 			reason = "the agent process exited (" + agent.ExitDetail() + ") without its session ending" + note
+			exited = "the agent process exited (" + agent.ExitDetail() + ")"
+			if platform {
+				// The host has not read the session: no claim about it until the fresh read does.
+				reason = exited + note
+			}
 		case <-timer.C:
+			ranOut = true
+			if platform {
+				reason = fmt.Sprintf("the host did not read whether the session ended within %s%s", wait, note)
+			}
 		}
 	} else if ctx.Err() != nil {
 		return
+	}
+	if platform && stop {
+		// The session is not read from the wait: a fresh read decides (cor:agt:050:10, #3948).
+		d := p.endStopDecision(ctx, op.WorkerID, session)
+		switch d.session {
+		case endSessionEnded:
+			reason = "the session ended" + note
+		case endSessionOpen:
+			if ranOut {
+				reason = fmt.Sprintf("the session did not end within %s%s", wait, note)
+			} else if exited != "" {
+				reason = exited + " without its session ending" + note
+			}
+		case endSessionReplaced:
+			reason = "the worker has another open session than the one this end names" + note
+		case endSessionUnknown:
+			reason = "whether the session ended could not be verified"
+			if exited != "" {
+				reason += "; " + exited
+			}
+			reason += note
+		}
+		if !d.stop {
+			reason += "; its process was left running: " + d.left
+		}
+		stop = d.stop
 	}
 	// cli#2201 C10: a short-lived worker whose end finds no agent. Only the
 	// strict census can say so; its answer is the reason's first word, which
@@ -846,12 +917,20 @@ func (p *Poller) trackAgent(workerID, token string, a Agent, tool ...string) {
 	// exited on its own leaves its session behind, and this launch must not
 	// inherit it (its own start or reset records the one it serves).
 	delete(p.agentSessions, workerID)
+	delete(p.agentIncarnations, workerID)
 	if hasID {
 		p.agentIDs[workerID] = id
 	} else {
 		delete(p.agentIDs, workerID)
 	}
 	p.mu.Unlock()
+	if inc := p.launchIncarnation(a); inc != "" {
+		p.mu.Lock()
+		if p.agents[workerID] == a {
+			p.agentIncarnations[workerID] = inc
+		}
+		p.mu.Unlock()
+	}
 	start := ""
 	if hasID {
 		start = id.StartTime

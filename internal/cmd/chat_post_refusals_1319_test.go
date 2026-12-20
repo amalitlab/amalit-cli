@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#1319: the node-addressed door (`hadron chat post --node`) maps the same
+// cli#1319: the node-addressed door (`amalit chat post --node`) maps the same
 // deliberate refusals as the team/channel doors pinned in #1306. A refusal is
 // never a retry signal: exactly one CreateChannelMessage, no create-if-missing.
 const nodeURN1319 = "hrn:node:acme.com:tc:chats:api:messages"
@@ -52,7 +52,7 @@ func TestC1319NodeAddressedPostRefusalExitAndJSON(t *testing.T) {
 					t.Errorf("a refusal must not create a channel, got %d CreateChannel calls", n)
 				}
 				if !j {
-					if out.Len() != 0 || stderr.String() != "hadron: "+tc.message+"\n" {
+					if out.Len() != 0 || stderr.String() != "amalit: "+tc.message+"\n" {
 						t.Errorf("streams stdout%q stderr%q", out.String(), stderr.String())
 					}
 					return

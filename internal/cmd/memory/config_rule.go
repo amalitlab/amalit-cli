@@ -8,11 +8,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdConfigRule(f *cmdutil.Factory) *cobra.Command {
@@ -22,9 +22,9 @@ func newCmdConfigRule(f *cmdutil.Factory) *cobra.Command {
 		Long: `Add, change or remove a memory's node-role rules, one role at a time. What a
 rule says, and who may change one, is on memory config; memory config get
 shows the rules there are.`,
-		Example: `  hadron memory config rule add hrn:mem:acme.com:kb spec --writers admin
-  hadron memory config rule update hrn:mem:acme.com:kb spec --writers owner
-  hadron memory config rule rm hrn:mem:acme.com:kb spec --yes`,
+		Example: `  amalit memory config rule add hrn:mem:acme.com:kb spec --writers admin
+  amalit memory config rule update hrn:mem:acme.com:kb spec --writers owner
+  amalit memory config rule rm hrn:mem:acme.com:kb spec --yes`,
 	}
 	cmd.AddCommand(newCmdConfigRuleAdd(f))
 	cmd.AddCommand(newCmdConfigRuleUpdate(f))
@@ -198,12 +198,12 @@ The role grammar is the server's: lower-case letter/digit/dash segments joined
 by dots, 1-64 characters. A bad role exits 2 and names the reason.
 
 --author-task and --validation-task name runnable task nodes: nodes whose
-steps an agent can run (hadron task run). They must be ones you can read; a node
+steps an agent can run (amalit task run). They must be ones you can read; a node
 you cannot read is refused exactly like a missing one (exit 4).`,
-		Example: `  hadron memory config rule add hrn:mem:acme.com:kb spec \
+		Example: `  amalit memory config rule add hrn:mem:acme.com:kb spec \
     --author-task hrn:node:acme.com:kb:tasks:write-spec \
     --validation-task hrn:node:acme.com:kb:tasks:check-spec --validate-by agent
-  hadron memory config rule add hrn:mem:acme.com:kb spec.rule --writers admin --strict-sub-roles`,
+  amalit memory config rule add hrn:mem:acme.com:kb spec.rule --writers admin --strict-sub-roles`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in, err := rf.parse(cmd, false)
@@ -261,8 +261,8 @@ the same single update, never a separate save.
 The role is matched exactly against the rules that exist: a role with no rule
 exits 4 and names the roles there are. The role itself is the rule's identity
 and cannot be renamed: remove the rule and add it again.`,
-		Example: `  hadron memory config rule update hrn:mem:acme.com:kb spec --writers owner
-  hadron memory config rule update hrn:mem:acme.com:kb spec --validation-task "" --validate-by ""`,
+		Example: `  amalit memory config rule update hrn:mem:acme.com:kb spec --writers owner
+  amalit memory config rule update hrn:mem:acme.com:kb spec --validation-task "" --validate-by ""`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in, err := rf.parse(cmd, true)
@@ -354,7 +354,7 @@ The role is matched exactly against the rules that exist: a role with no rule
 exits 4 and names the roles there are. The rule's revision is read first and
 sent with the delete, so a rule someone else changed in between is refused
 (exit 5) rather than removed unseen.`,
-		Example: `  hadron memory config rule rm hrn:mem:acme.com:kb spec.draft --yes`,
+		Example: `  amalit memory config rule rm hrn:mem:acme.com:kb spec.draft --yes`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			rule, memoryID, err := findRule(cmd, f, args[0], args[1])
@@ -397,7 +397,7 @@ func lockedRuleHint(err error) error {
 		return err
 	}
 	return exitcode.Newf(exitcode.Conflict,
-		"the rule (the role given is not shown) is locked: a required template wrote it, and a locked rule refuses every ordinary edit and removal. Unlock it first with `hadron memory config rule unlock <memory> <role>`, or re-apply its template. Nothing was written")
+		"the rule (the role given is not shown) is locked: a required template wrote it, and a locked rule refuses every ordinary edit and removal. Unlock it first with `amalit memory config rule unlock <memory> <role>`, or re-apply its template. Nothing was written")
 }
 
 func newCmdConfigRuleUnlock(f *cmdutil.Factory) *cobra.Command {
@@ -418,7 +418,7 @@ Anyone else who manages the memory is refused (exit 8).
 The rule's revision is read first and sent with the unlock, so a rule changed
 in between is refused (exit 5). A role with no rule exits 4 and names the roles
 there are. Unlocking a rule that isn't locked changes nothing.`,
-		Example: `  hadron memory config rule unlock hrn:mem:acme.com:kb spec --yes`,
+		Example: `  amalit memory config rule unlock hrn:mem:acme.com:kb spec --yes`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			rule, _, err := findRule(cmd, f, args[0], args[1])

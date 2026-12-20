@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // warningRegisterDTO is where the App's register maps a warning's code.

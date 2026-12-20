@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #456 — `session start` warns when --repo sits outside the bound worker's
@@ -57,13 +57,13 @@ func startWithAffinityStubs(worker string, extra map[string]string) map[string]s
 func TestSessionStartWarnsOnRepoAffinityMismatch(t *testing.T) {
 	teamGitDir(t)
 	gql, _ := captureGraphQL(t, startWithAffinityStubs(
-		withRepos("hadron-memory/hadron-server"),
+		withRepos("amalitlab/hadron-server"),
 		map[string]string{"WorkersRoster": `{"data":{"workers":{"total":0,"items":[]}}}`},
 	))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-		"--repo", "hadron-memory/hadron-cli", "--server", gql.URL})
+		"--repo", "amalitlab/hadron-cli", "--server", gql.URL})
 	err := root.Execute()
 
 	// WARN, NEVER REFUSE. The session started, the binding is written, and the
@@ -74,8 +74,8 @@ func TestSessionStartWarnsOnRepoAffinityMismatch(t *testing.T) {
 	if code := exitCodeFor(err); code != exitcode.OK {
 		t.Errorf("exit code = %d, want OK", code)
 	}
-	if !strings.Contains(stderrOf(t, f), "hadron-memory/hadron-server") ||
-		!strings.Contains(stderrOf(t, f), "hadron-memory/hadron-cli") {
+	if !strings.Contains(stderrOf(t, f), "amalitlab/hadron-server") ||
+		!strings.Contains(stderrOf(t, f), "amalitlab/hadron-cli") {
 		t.Errorf("the warning must name both the affinity and the --repo:\n%s", stderrOf(t, f))
 	}
 	if !strings.Contains(stderrOf(t, f), "nudge, not a refusal") {
@@ -93,13 +93,13 @@ func TestSessionStartWarnsOnRepoAffinityMismatch(t *testing.T) {
 func TestSessionStartWarningComesAfterTheBootBriefing(t *testing.T) {
 	teamGitDir(t)
 	gql, _ := captureGraphQL(t, startWithAffinityStubs(
-		withRepos("hadron-memory/hadron-server"),
+		withRepos("amalitlab/hadron-server"),
 		map[string]string{"WorkersRoster": `{"data":{"workers":{"total":0,"items":[]}}}`},
 	))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-		"--repo", "hadron-memory/hadron-cli", "--server", gql.URL})
+		"--repo", "amalitlab/hadron-cli", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestSessionStartWarningComesAfterTheBootBriefing(t *testing.T) {
 func TestSessionStartWarningIsSequencedAfterTheBriefingOnOneStream(t *testing.T) {
 	teamGitDir(t)
 	gql, _ := captureGraphQL(t, startWithAffinityStubs(
-		withRepos("hadron-memory/hadron-server"),
+		withRepos("amalitlab/hadron-server"),
 		map[string]string{"WorkersRoster": `{"data":{"workers":{"total":0,"items":[]}}}`},
 	))
 	f, _ := testFactory(t)
@@ -137,7 +137,7 @@ func TestSessionStartWarningIsSequencedAfterTheBriefingOnOneStream(t *testing.T)
 
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-		"--repo", "hadron-memory/hadron-cli", "--server", gql.URL})
+		"--repo", "amalitlab/hadron-cli", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -164,16 +164,16 @@ func TestSessionStartRepoAffinitySilentCases(t *testing.T) {
 		args         []string
 	}{
 		{"no affinity at all", irisWorkerJSON,
-			[]string{"--repo", "hadron-memory/hadron-cli"}},
-		{"affinity present and matching", withRepos("hadron-memory/hadron-cli"),
-			[]string{"--repo", "hadron-memory/hadron-cli"}},
+			[]string{"--repo", "amalitlab/hadron-cli"}},
+		{"affinity present and matching", withRepos("amalitlab/hadron-cli"),
+			[]string{"--repo", "amalitlab/hadron-cli"}},
 		{"empty affinity list", withRepos(),
-			[]string{"--repo", "hadron-memory/hadron-cli"}},
-		{"--repo omitted", withRepos("hadron-memory/hadron-server"), nil},
+			[]string{"--repo", "amalitlab/hadron-cli"}},
+		{"--repo omitted", withRepos("amalitlab/hadron-server"), nil},
 		// GitHub repo paths are case-insensitive, so this is the SAME repo.
 		// Warning here would fire at somebody who typed their own repo right.
-		{"case differs only", withRepos("hadron-memory/Hadron-CLI"),
-			[]string{"--repo", "hadron-memory/hadron-cli"}},
+		{"case differs only", withRepos("amalitlab/Hadron-CLI"),
+			[]string{"--repo", "amalitlab/hadron-cli"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			teamGitDir(t)
@@ -203,16 +203,16 @@ func TestSessionStartSuggestsTheSoleWorkerForTheRepo(t *testing.T) {
 		`"name":"Iris"`, `"name":"Jonas"`,
 		`"role":"backend-engineer"`, `"role":"cli-engineer"`,
 		`"slug":"iris"`, `"slug":"jonas"`,
-	).Replace(withRepos("hadron-memory/hadron-cli"))
+	).Replace(withRepos("amalitlab/hadron-cli"))
 
 	gql, _ := captureGraphQL(t, startWithAffinityStubs(
-		withRepos("hadron-memory/hadron-server"),
+		withRepos("amalitlab/hadron-server"),
 		map[string]string{"WorkersRoster": `{"data":{"workers":{"total":1,"items":[` + jonas + `]}}}`},
 	))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-		"--repo", "hadron-memory/hadron-cli", "--server", gql.URL})
+		"--repo", "amalitlab/hadron-cli", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -233,7 +233,7 @@ func TestSessionStartSuggestsNothingWhenAmbiguousOrRetired(t *testing.T) {
 			`"name":"Iris"`, `"name":"`+name+`"`,
 			`"role":"backend-engineer"`, `"role":"`+role+`"`,
 			`"slug":"iris"`, `"slug":"`+slug+`"`,
-		).Replace(withRepos("hadron-memory/hadron-cli"))
+		).Replace(withRepos("amalitlab/hadron-cli"))
 		if retired {
 			s = strings.Replace(s, `"retiredAt":null`, `"retiredAt":"2026-08-01T00:00:00Z"`, 1)
 		}
@@ -245,13 +245,13 @@ func TestSessionStartSuggestsNothingWhenAmbiguousOrRetired(t *testing.T) {
 		roster := mk("wkr9", "Jonas", "cli-engineer", "jonas", false) + "," +
 			mk("wkr8", "Kira", "cli-engineer", "kira", false)
 		gql, _ := captureGraphQL(t, startWithAffinityStubs(
-			withRepos("hadron-memory/hadron-server"),
+			withRepos("amalitlab/hadron-server"),
 			map[string]string{"WorkersRoster": `{"data":{"workers":{"total":2,"items":[` + roster + `]}}}`},
 		))
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
 		root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-			"--repo", "hadron-memory/hadron-cli", "--server", gql.URL})
+			"--repo", "amalitlab/hadron-cli", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -266,14 +266,14 @@ func TestSessionStartSuggestsNothingWhenAmbiguousOrRetired(t *testing.T) {
 	t.Run("only candidate is retired", func(t *testing.T) {
 		teamGitDir(t)
 		gql, _ := captureGraphQL(t, startWithAffinityStubs(
-			withRepos("hadron-memory/hadron-server"),
+			withRepos("amalitlab/hadron-server"),
 			map[string]string{"WorkersRoster": `{"data":{"workers":{"total":1,"items":[` +
 				mk("wkr9", "Jonas", "cli-engineer", "jonas", true) + `]}}}`},
 		))
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
 		root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-			"--repo", "hadron-memory/hadron-cli", "--server", gql.URL})
+			"--repo", "amalitlab/hadron-cli", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -288,13 +288,13 @@ func TestSessionStartSuggestsNothingWhenAmbiguousOrRetired(t *testing.T) {
 func TestSessionStartWarnsEvenWhenTheRosterReadFails(t *testing.T) {
 	teamGitDir(t)
 	gql, _ := captureGraphQL(t, startWithAffinityStubs(
-		withRepos("hadron-memory/hadron-server"),
+		withRepos("amalitlab/hadron-server"),
 		map[string]string{"WorkersRoster": `{"errors":[{"message":"boom"}]}`},
 	))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-		"--repo", "hadron-memory/hadron-cli", "--server", gql.URL})
+		"--repo", "amalitlab/hadron-cli", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("a failed suggestion lookup must not fail the command: %v", err)
 	}
@@ -312,13 +312,13 @@ func TestSessionStartWarnsEvenWhenTheRosterReadFails(t *testing.T) {
 func TestSessionStartAffinityWarningStaysOutOfJSON(t *testing.T) {
 	teamGitDir(t)
 	gql, _ := captureGraphQL(t, startWithAffinityStubs(
-		withRepos("hadron-memory/hadron-server"),
+		withRepos("amalitlab/hadron-server"),
 		map[string]string{"WorkersRoster": `{"data":{"workers":{"total":0,"items":[]}}}`},
 	))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "start", "--as", "wkr1", "--tool", "claude-code",
-		"--repo", "hadron-memory/hadron-cli", "--json", "--server", gql.URL})
+		"--repo", "amalitlab/hadron-cli", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -333,7 +333,7 @@ func TestSessionStartAffinityWarningStaysOutOfJSON(t *testing.T) {
 	// check itself rather than parsing the warning text.
 	worker, _ := result["worker"].(map[string]any)
 	repos, _ := worker["repos"].([]any)
-	if len(repos) != 1 || repos[0] != "hadron-memory/hadron-server" {
+	if len(repos) != 1 || repos[0] != "amalitlab/hadron-server" {
 		t.Errorf("worker.repos must carry the affinity: %v", worker["repos"])
 	}
 }
@@ -367,7 +367,7 @@ func TestWorkerReposRendersAsEmptyArrayNotNull(t *testing.T) {
 // empty case is not rendered as null.
 func TestWorkerListJSONCarriesRepos(t *testing.T) {
 	teamGitDir(t)
-	withAffinity := withRepos("hadron-memory/hadron-cli")
+	withAffinity := withRepos("amalitlab/hadron-cli")
 	noAffinity := strings.Replace(irisWorkerJSON, `"id":"wkr1"`, `"id":"wkr2"`, 1)
 
 	gql, _ := captureGraphQL(t, map[string]string{
@@ -389,7 +389,7 @@ func TestWorkerListJSONCarriesRepos(t *testing.T) {
 		t.Fatalf("want 2 workers, got %d: %s", len(workers), out.String())
 	}
 	got, _ := workers[0]["repos"].([]any)
-	if len(got) != 1 || got[0] != "hadron-memory/hadron-cli" {
+	if len(got) != 1 || got[0] != "amalitlab/hadron-cli" {
 		t.Errorf("the roster --json must carry the affinity: %v", workers[0]["repos"])
 	}
 	// The empty case must be [] and PRESENT — not null, and not absent.

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
 // hadron-cli#3299: on the exit-now branch of `team session reset-context` (the checkpoint and the relaunch stamp
@@ -161,7 +161,7 @@ func runExitHelper(path, checkpoint, promptFile string) error {
 		args = append(args, "--prompt-file", promptFile)
 	}
 	cmd := exec.CommandContext(ctx, path, args...)
-	cmd.Env = envWithout(os.Environ(), "HADRON_TOKEN")
+	cmd.Env = envWithout(envWithout(os.Environ(), "AMALIT_TOKEN"), "HADRON_TOKEN") // the pre-v2 name of the same token (#4130)
 	if err := cmd.Run(); err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return fmt.Errorf("timed out")
@@ -220,9 +220,9 @@ func (h exitHelper) signal() error {
 func (h exitHelper) close() {}
 
 func (exitHelper) receiptFailed() string {
-	return "hadron: team session reset-context: the receipt could not be written, so the exit helper was not run: exit your agent yourself; the host relaunches the worker."
+	return "amalit: team session reset-context: the receipt could not be written, so the exit helper was not run: exit your agent yourself; the host relaunches the worker."
 }
 
 func (exitHelper) signalFailed() string {
-	return "hadron: team session reset-context: the exit helper failed or timed out after the receipt: exit your agent yourself; the host relaunches the worker."
+	return "amalit: team session reset-context: the exit helper failed or timed out after the receipt: exit your agent yourself; the host relaunches the worker."
 }

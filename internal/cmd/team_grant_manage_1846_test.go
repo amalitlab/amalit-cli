@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-// cli#1846: the person-manager grant verbs under `hadron team grant`: create,
+// cli#1846: the person-manager grant verbs under `amalit team grant`: create,
 // app-list, revoke, withdraw. Every pin is red on a main without them. None of
 // the verbs refuses a caller locally (acceptance 19): the tests run with no
 // worker binding and no org, and the server answers.
@@ -141,7 +141,7 @@ func TestGrantManageCreateOptionalFlagsAreSent1846(t *testing.T) {
 		t.Fatal(err)
 	}
 	sent1846(t, calls)
-	if !strings.Contains(errOut, "hadron team grant request-signature g1") {
+	if !strings.Contains(errOut, "amalit team grant request-signature g1") {
 		t.Errorf("the next step is said on stderr (it never signs): %q", errOut)
 	}
 	for _, want := range []string{`"startsAt":"2026-01-01T00:00:00Z"`, `"expiresAt":"2026-01-02T00:00:00Z"`, `"maxUses":3`} {

@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/modelreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
 )
 
 // bindModel is the model a bind (session start or resume) reports, given the
@@ -17,7 +17,7 @@ import (
 //   - a bare alias is dropped, with one stderr line: it names a tier, not a
 //     model;
 //   - with settingsNotApplied (a launch whose host said it could not apply
-//     the start's run settings, HADRON_START_SETTINGS_APPLIED=false) any
+//     the start's run settings, AMALIT_START_SETTINGS_APPLIED=false) any
 //     --model is dropped: the bind cannot tell the model it runs from the
 //     model the start asked for, and the server keeps only what the bind
 //     reports, so passing the request on would record it as run
@@ -42,12 +42,12 @@ func bindModel(errOut io.Writer, model string, settingsNotApplied bool) string {
 }
 
 const (
-	noteModelNotApplied = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it"
-	noteModelAlias      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `hadron team session sync-model` or `set-model` reports it"
+	noteModelNotApplied = "note: --model not reported: this launch's run settings were not applied, so it may name the model the start asked for rather than the one running; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it"
+	noteModelAlias      = "note: --model not reported: it is a model alias (such as sonnet or fable), not a full model id; the running model is recorded only once `amalit team session sync-model` or `set-model` reports it"
 )
 
 // bindTranscript is the transcript a bind records: --transcript as given, and
-// otherwise, on a launch the host poller marked (HADRON_RECORD_TRANSCRIPT,
+// otherwise, on a launch the host poller marked (AMALIT_RECORD_TRANSCRIPT,
 // hadron-cli#3524), the file this tool's own session id names. A marked launch
 // whose file cannot be named says so and records none.
 func bindTranscript(errOut io.Writer, transcript string, given bool) string {

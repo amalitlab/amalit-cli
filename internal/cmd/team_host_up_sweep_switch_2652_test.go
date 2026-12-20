@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2652: --apply reads the App's server sweep mode and refuses unless it is
@@ -24,7 +24,7 @@ func TestHostUpApplyRefusedWhenAppSweepModeIsNotApply2652(t *testing.T) {
 				t.Fatalf("exit = %d (err %v), want %d\n%s", exitCodeFor(err), err, exitcode.Conflict, raw)
 			}
 			msg := err.Error()
-			for _, want := range []string{"sweep mode is " + mode, "nothing issued", "hadron team app sweep-mode"} {
+			for _, want := range []string{"sweep mode is " + mode, "nothing issued", "amalit team app sweep-mode"} {
 				if !strings.Contains(msg, want) {
 					t.Fatalf("refusal %q lacks %q", msg, want)
 				}

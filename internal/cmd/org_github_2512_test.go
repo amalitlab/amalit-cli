@@ -1,6 +1,6 @@
 package cmd
 
-// hadron-cli#2512 — `hadron org github link|unlink|set-app`. Pinned here:
+// hadron-cli#2512 — `amalit org github link|unlink|set-app`. Pinned here:
 //   - each verb sends exactly ONE matching mutation, the org ref as typed, and
 //     never retries (a lost answer is never re-sent, on every verb);
 //   - the private key is write-only: it reaches the wire only as the mutation's
@@ -30,7 +30,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 const (

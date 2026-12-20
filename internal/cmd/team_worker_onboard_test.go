@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/teamrouter"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/teamrouter"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -195,7 +195,7 @@ func TestTeamWorkerOnboardApplyQueueOnlyAndRetry837(t *testing.T) {
 		typ  string
 		args map[string]any
 	}{
-		{"worktree.create", map[string]any{"workerId": "wkr1", "repo": "hadron-memory/hadron-cli", "baseBranch": "main", "branchName": "iris/work", "label": "iris"}},
+		{"worktree.create", map[string]any{"workerId": "wkr1", "repo": "amalitlab/hadron-cli", "baseBranch": "main", "branchName": "iris/work", "label": "iris"}},
 		{"worker.start", map[string]any{"workerId": "wkr1", "worktree": "hadron-cli/iris", "family": "claude"}},
 	} {
 		if issued[i]["type"] != want.typ || !reflect.DeepEqual(issued[i]["args"], want.args) {
@@ -239,7 +239,7 @@ func onboardFixture837(t *testing.T, reachable bool) (map[string]string, []strin
 	worker := strings.Replace(irisWorkerJSON, `"retiredAt":null`, `"heldByUserId":"u-holger","hasLiveSession":true,"retiredAt":null`, 1)
 	r["GetWorker"] = `{"data":{"worker":` + worker + `}}`
 	r["RouterRegister"] = `{"data":{"attendeeRegister":[{"namedBy":"WORKER","channel":{"id":"chan1"},"entry":{"mentionOnly":true}}]}}`
-	args := []string{"team", "worker", "onboard", "--name", "hrn:worker:acme.com:eng-team:iris", "--host", "orca1", "--repo", "hadron-memory/hadron-cli", "--branch", "iris/work", "--label", "iris", "--family", "claude", "--worktrees-root", dir, "--config", configPath, "--json"}
+	args := []string{"team", "worker", "onboard", "--name", "hrn:worker:acme.com:eng-team:iris", "--host", "orca1", "--repo", "amalitlab/hadron-cli", "--branch", "iris/work", "--label", "iris", "--family", "claude", "--worktrees-root", dir, "--config", configPath, "--json"}
 	return r, args, log, configPath
 }
 
@@ -316,7 +316,7 @@ func TestTeamWorkerOnboardBroadRegisterRefused837(t *testing.T) {
 
 func TestTeamWorkerOnboardFailurePrintsPartialQueue837(t *testing.T) {
 	r, args, log, configPath := onboardFixture837(t, true)
-	r["HostOperations"] = `{"data":{"hostOperations":{"items":[{"id":"failed-op","hostId":"orca1","workerId":"wkr1","type":"worktree.create","args":{"workerId":"wkr1","repo":"hadron-memory/hadron-cli","baseBranch":"main","branchName":"iris/work","label":"iris"},"status":"FAILED"}],"hasNextPage":false}}}`
+	r["HostOperations"] = `{"data":{"hostOperations":{"items":[{"id":"failed-op","hostId":"orca1","workerId":"wkr1","type":"worktree.create","args":{"workerId":"wkr1","repo":"amalitlab/hadron-cli","baseBranch":"main","branchName":"iris/work","label":"iris"},"status":"FAILED"}],"hasNextPage":false}}}`
 	r["HostOperationsWithReason"] = r["HostOperations"]
 	before, _ := os.ReadFile(configPath)
 	calls, out, err := runTeamTask(t, r, append(args, "--apply")...)

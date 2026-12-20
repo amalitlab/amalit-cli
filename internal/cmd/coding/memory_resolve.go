@@ -14,10 +14,10 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Resolving `coding`'s memory from the repository instead of demanding -m (#551).
@@ -282,7 +282,7 @@ func unresolvedMemoryError(repo string) error {
 			"a PUBLIC memory in another organization is readable but is not assumed to be this repo's; name it with -m.)\n"+
 			"Pass -m hrn:mem:<root>:<slug>, or set one for this repository:\n"+
 			"  mkdir -p .hadron && echo '{\"memory\":\"hrn:mem:<root>:<slug>\"}' > .hadron/config.json\n"+
-			"or globally with `hadron config set memory hrn:mem:<root>:<slug>`", tried)
+			"or globally with `amalit config set memory hrn:mem:<root>:<slug>`", tried)
 }
 
 // The two generated item types for the two readable slices.

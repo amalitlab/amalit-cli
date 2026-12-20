@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3072 (Billing B2): a person's ledger, owner limits, and the
@@ -458,7 +458,7 @@ func TestBillingWriteUseLinesNameTheOwnerTrio3311(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(out, "hadron billing "+name+" "+trio) {
+			if !strings.Contains(out, "amalit billing "+name+" "+trio) {
 				t.Errorf("--help must quote the owner trio on the usage line:\n%s", out)
 			}
 			if strings.Contains(out, name+" <org> ") {

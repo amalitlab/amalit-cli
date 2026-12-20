@@ -20,11 +20,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
@@ -377,17 +377,18 @@ that keeps one host's workers up; ` + "`up`" + ` performs one reconcile pass now
 from a desired state you name; ` + "`sweep`" + ` is the same pass keyed to the
 host's registered id and host.yaml — the form its installed timer runs.
 
-Prerequisites: sign in (` + "`hadron auth login`" + `), a team App context (pass ` + "`--app`" + `
+Prerequisites: sign in (` + "`amalit auth login`" + `), a team App context (pass ` + "`--app`" + `
 or run from a bound worktree), and for the host-local commands (` + "`run`" + `,
 ` + "`sweep`" + `, ` + "`availability`" + `, ` + "`report-stops`" + `,
 ` + "`settings-check`" + `, which needs no sign-in) a host.yaml — its shape is
-documented by ` + "`hadron team host run --help`" + `. ` + "`up`" + ` needs none: its --config is
+documented by ` + "`amalit team host run --help`" + `. ` + "`up`" + ` needs none: its --config is
 only an optional reporting key. A host's server key is granted
-with ` + "`hadron app key scope grant <key-id> host:operate --host-id <host>`" + `.`,
+with ` + "`amalit app key scope grant <key-id> host:operate --host-id <host>`" + `.`,
 	}
 	cmd.AddCommand(newCmdTeamHostLs(f))
 	cmd.AddCommand(newCmdTeamHostOps(f))
 	cmd.AddCommand(newCmdTeamHostIssue(f))
+	cmd.AddCommand(newCmdTeamHostMove(f))
 	cmd.AddCommand(newCmdTeamHostRun(f))
 	cmd.AddCommand(newCmdTeamHostAvailability(f))
 	cmd.AddCommand(newCmdTeamHostStatus(f))
@@ -436,8 +437,8 @@ worktree binding makes the hint right only from that directory. An empty page na
 {items,total,hasMore,offset,limit,served,nextOffset} (nextOffset is null when
 no page follows); the default keeps the bare array. A server without paging
 reads the whole list in one call, and --limit and --offset are refused there.`,
-		Example: `  hadron team host list --app acme.com:eng-team
-  hadron team host list --limit 10 --offset 10 --json`,
+		Example: `  amalit team host list --app acme.com:eng-team
+  amalit team host list --limit 10 --offset 10 --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 || offset < 0 {
@@ -518,7 +519,7 @@ reads the whole list in one call, and --limit and --offset are refused there.`,
 						if page.NextOffset == nil {
 							return ""
 						}
-						hint := "continue: hadron team host list"
+						hint := "continue: amalit team host list"
 						if f.ServerFlag != "" {
 							hint += " --server " + cmdutil.ShellQuote(output.SafeCell(f.ServerFlag))
 						}
@@ -647,8 +648,8 @@ When more follow, the receipt names the --after that continues the list;
 --json carries it as endCursor, with hasNextPage. If display sanitizes or
 shortens the cursor, the text omits the reusable --after suggestion: obtain
 the original cursor from --json.`,
-		Example: `  hadron team host ops --host orca1 --status failed
-  hadron team host ops --worker Iris --limit 5`,
+		Example: `  amalit team host ops --host orca1 --status failed
+  amalit team host ops --worker Iris --limit 5`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -803,7 +804,7 @@ missing, extra or malformed argument BAD_HOST_OPERATION_ARGS (exit 2). An
 unregistered host is HOST_NOT_FOUND (exit 4).
 
 On success the command prints the issued operation (id, type, status,
-worker); follow it to completion with ` + "`hadron team host ops --worker <worker>`" + `.
+worker); follow it to completion with ` + "`amalit team host ops --worker <worker>`" + `.
 
 WHO ISSUES IT: worktree.create and worktree.remove are issued by the worker's
 holder, the worker it reports to in the App's roster, or whoever manages the
@@ -815,9 +816,9 @@ Pass --as-person to issue it as yourself instead — as the target's holder or
 the App's manager — with no worker session. With --instruction the write
 goes out through a verified manager-held worker session with the holder's
 claim, as the --instruction paragraph above describes.`,
-		Example: `  hadron team host issue worktree.create --host orca1 --worker Jonas \
-    --arg repo=hadron-memory/hadron-cli --arg baseBranch=main --arg branchName=jonas/871 --arg label=jonas-3
-  hadron team host issue worktree.remove --host orca1 --worker Jonas --arg worktree=hadron-memory/hadron-cli/jonas-3 --as-person`,
+		Example: `  amalit team host issue worktree.create --host orca1 --worker Jonas \
+    --arg repo=amalitlab/hadron-cli --arg baseBranch=main --arg branchName=jonas/871 --arg label=jonas-3
+  amalit team host issue worktree.remove --host orca1 --worker Jonas --arg worktree=amalitlab/hadron-cli/jonas-3 --as-person`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#2774: parse the claim and snapshot the binding before the
@@ -832,7 +833,7 @@ claim, as the --instruction paragraph above describes.`,
 				return exitcode.Newf(exitcode.Usage, "name the operation type, e.g. worktree.create")
 			}
 			if strings.TrimSpace(hostID) == "" {
-				return exitcode.Newf(exitcode.Usage, "--host is required: the registered host's id (see `hadron team host list`)")
+				return exitcode.Newf(exitcode.Usage, "--host is required: the registered host's id (see `amalit team host list`)")
 			}
 			if strings.TrimSpace(worker) == "" {
 				return exitcode.Newf(exitcode.Usage, "--worker is required: the worker the operation is for (id, URN or name)")

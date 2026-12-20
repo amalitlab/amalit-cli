@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2739 (Rodolfo's §10 N1 on #2735): the ONE error renderer prints server and
@@ -62,8 +62,8 @@ func TestRenderErrorNeutralisesServerTextOnStderr2739(t *testing.T) {
 			t.Errorf("the visible words must survive neutralisation (%q missing): %q", want, got)
 		}
 	}
-	if !strings.HasPrefix(got, "hadron: ") || !strings.HasSuffix(got, "\n") || strings.Count(got, "\n") != 1 {
-		t.Errorf("one 'hadron: ' line, ended by the renderer's own newline: %q", got)
+	if !strings.HasPrefix(got, "amalit: ") || !strings.HasSuffix(got, "\n") || strings.Count(got, "\n") != 1 {
+		t.Errorf("one 'amalit: ' line, ended by the renderer's own newline: %q", got)
 	}
 }
 
@@ -140,7 +140,7 @@ func TestRenderErrorOrdinaryTextIsUnchanged2739(t *testing.T) {
 	} {
 		got := renderPlain2739(t, errors.New(msg))
 		// A tab is a control character: it is neutralised to a space like the rest.
-		want := "hadron: " + strings.ReplaceAll(msg, "\t", " ") + "\n"
+		want := "amalit: " + strings.ReplaceAll(msg, "\t", " ") + "\n"
 		if got != want {
 			t.Errorf("an ordinary message must pass unchanged:\n got %q\nwant %q", got, want)
 		}

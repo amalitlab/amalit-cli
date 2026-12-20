@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2815: secret create/update reach createSecret/updateSecret's `protected`
@@ -160,7 +160,7 @@ func TestProtectedCreateReturningSecretIsUnconfirmed_2815(t *testing.T) {
 	// BLIND P3 fold (Eden-directed, with the 7eb4499b bounce): the message
 	// must also say the secret EXISTS — the creation was applied, not staged —
 	// and may be unprotected, so the reader knows what state to check.
-	for _, want := range []string{"The secret exists", "may be unprotected", "not confirmed", "hadron secret get"} {
+	for _, want := range []string{"The secret exists", "may be unprotected", "not confirmed", "amalit secret get"} {
 		if !strings.Contains(all, want) {
 			t.Fatalf("unconfirmed output must say the secret exists and may be unprotected, that the outcome is unconfirmed, and how to check; missing %q:\n%s", want, all)
 		}
@@ -197,7 +197,7 @@ func TestSecretUpdateProtectedReturningSecretIsUnconfirmed_2815(t *testing.T) {
 				t.Fatalf("updateSecretProtected must be sent exactly once, sent %d", got)
 			}
 			all := stdout + stderr
-			for _, want := range []string{"not confirmed", "hadron secret get"} {
+			for _, want := range []string{"not confirmed", "amalit secret get"} {
 				if !strings.Contains(all, want) {
 					t.Fatalf("unconfirmed output must say the outcome is unconfirmed and how to check, missing %q:\n%s", want, all)
 				}
@@ -439,7 +439,7 @@ func TestSecretCreateProtectedFalseAnsweredTrueIsUnconfirmed_2815(t *testing.T) 
 		t.Fatalf("createSecretProtected must be sent exactly once, sent %d", got)
 	}
 	all := stdout + stderr
-	for _, want := range []string{"not confirmed", "may be protected", "hadron secret get"} {
+	for _, want := range []string{"not confirmed", "may be protected", "amalit secret get"} {
 		if !strings.Contains(all, want) {
 			t.Fatalf("unconfirmed output must say the outcome is unconfirmed, that it may be protected, and how to check; missing %q:\n%s", want, all)
 		}
@@ -671,7 +671,7 @@ func TestProtectedUpdateUnconfirmedNamesTheRest_2815(t *testing.T) {
 			}
 			oneFlagChosenCall2815(t, calls, "UpdateSecretProtected", "UpdateSecret")
 			all := stdout + stderr
-			for _, want := range []string{"not confirmed", "may have been applied", "hadron secret get"} {
+			for _, want := range []string{"not confirmed", "may have been applied", "amalit secret get"} {
 				if !strings.Contains(all, want) {
 					t.Fatalf("the unconfirmed update must say the value/metadata part may have been applied, missing %q:\n%s", want, all)
 				}

@@ -7,12 +7,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/healthsched"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/healthsched"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostkey"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // hostMode is `status --config`: the host's own configuration, Orca binary
@@ -28,7 +29,7 @@ type hostMode struct {
 // is auth (3). appFlagGiven is the --app flag being present at all (an unset
 // shell variable makes it ""). The key lives only in the client built here: never argv, an
 // environment variable or a file descriptor passed on, and never output.
-func loadHostMode(f *cmdutil.Factory, env Env, path string, appFlagGiven bool) (*hostMode, error) {
+func loadHostMode(ctx context.Context, f *cmdutil.Factory, env Env, path string, appFlagGiven bool) (*hostMode, error) {
 	if strings.TrimSpace(path) == "" {
 		return nil, exitcode.Newf(exitcode.Usage, "--config needs the host configuration file")
 	}
@@ -44,15 +45,18 @@ func loadHostMode(f *cmdutil.Factory, env Env, path string, appFlagGiven bool) (
 	if bin := cfg.Delivery.OrcaBin; bin != "" && !filepath.IsAbs(bin) {
 		return nil, exitcode.Newf(exitcode.Usage, "delivery.orca_bin must be an absolute path")
 	}
-	key, err := cfg.ReadHostKey()
+	key, err := hostkey.Resolve(ctx, f, cfg)
 	if err != nil {
-		return nil, exitcode.New(exitcode.AuthRequired, err)
+		return nil, err
 	}
+	// Where the key is sent is the resolver's answer; the loaded Config is a snapshot, so a copy carries it.
+	sent := *cfg
+	sent.Server = key.Server
 	build := env.HostReads
 	if build == nil {
 		build = defaultHostReads
 	}
-	reads, err := build(f, cfg, key)
+	reads, err := build(f, &sent, key.Value)
 	if err != nil {
 		return nil, api.MapError(err)
 	}
@@ -65,7 +69,7 @@ func loadHostMode(f *cmdutil.Factory, env Env, path string, appFlagGiven bool) (
 	if exec == nil {
 		// The Orca child gets the environment minus every credential and any
 		// variable carrying the key, even when the launcher already holds one.
-		childEnv := hostpoller.ScrubbedEnv(os.Environ(), key)
+		childEnv := hostkey.Scrubbed(os.Environ(), key.Scrub)
 		exec = func(bin string) orcaterm.Runner { return orcaterm.ExecEnv(bin, 15*time.Second, childEnv) }
 	}
 	h := &hostMode{cfg: cfg, path: path, env: env}

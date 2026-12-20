@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// #576: the raw path (`hadron api`, RawGraphQL) and the curated path (MapError)
+// #576: the raw path (`amalit api`, RawGraphQL) and the curated path (MapError)
 // must classify a non-200-with-typed-envelope the same way — by the
 // extensions.code, not the HTTP status. Before this, raw returned on the 4xx
 // (and 5xx-non-transport) branch before reading the envelope, so a 403/404/503

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 type fakeBatches struct {
@@ -69,7 +69,7 @@ func (f *fakeDeliverer) deliveries() []delivered {
 func batchFor(worker string, seq int) delivery.Batch {
 	return delivery.Batch{ID: "proof", BatchKey: worker + "-" + string(rune('a'+seq)), WorkerID: worker,
 		Ranges: []delivery.Range{{ChannelID: "ch", Incarnation: 1, FromSeq: seq, ThroughSeq: seq, Seqs: []int{seq}}},
-		Text:   "[hadron chat #1] x"}
+		Text:   "[amalit chat #1] x"}
 }
 
 func deliveryPoller(t *testing.T) (*Poller, *fakeServer, *fakeHost, *fakeBatches, *fakeDeliverer) {

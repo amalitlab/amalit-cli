@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1961 (cor:agt:120, cor:agt:120:04): find-untracked on a task intake
@@ -98,7 +98,7 @@ func run1961(t *testing.T, adapter string, responses map[string]string, argv ...
 	return runFind1524(t, responses, append([]string{"--adapter", adapter}, argv...)...)
 }
 
-const adapterEnvForTest = "HADRON_INTAKE_ADAPTER"
+const adapterEnvForTest = "AMALIT_INTAKE_ADAPTER"
 
 func opsOf1961(calls *[]attnCall, op string) []attnCall {
 	var got []attnCall
@@ -490,7 +490,7 @@ func TestAdapterFromEnvironmentAndIntegrationRefused1961(t *testing.T) {
 	t.Setenv(adapterEnvForTest, path)
 	calls, _, _, err := runFind1524(t, withEmptyChanges1962(map[string]string{"IntakeTasksByExternalIds": held1961()}), "--json")
 	if err != nil || len(opsOf1961(calls, "IntakeTasksByExternalIds")) != 1 {
-		t.Fatalf("$HADRON_INTAKE_ADAPTER selects the adapter: %v %v", err, hadronOps1961(calls))
+		t.Fatalf("$AMALIT_INTAKE_ADAPTER selects the adapter: %v %v", err, hadronOps1961(calls))
 	}
 	if err := os.Truncate(log, 0); err != nil {
 		t.Fatal(err)

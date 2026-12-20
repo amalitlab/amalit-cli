@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1053 slice 1 (app and agent): every example in the help is run through the
@@ -85,7 +85,7 @@ func exampleLines(block string) []string {
 	var cur string
 	for _, raw := range strings.Split(block, "\n") {
 		line := strings.TrimSpace(raw)
-		if cur == "" && !strings.HasPrefix(line, "hadron ") {
+		if cur == "" && !strings.HasPrefix(line, "amalit ") {
 			continue
 		}
 		if strings.HasSuffix(line, "\\") {
@@ -107,7 +107,7 @@ const (
 )
 
 // localOnly1053 are commands that legitimately make no request.
-var localOnly1053 = []string{"hadron app set-active "}
+var localOnly1053 = []string{"amalit app set-active "}
 
 // expectedRefusals1053 are examples whose documented outcome IS a refusal before
 // any request (an example that shows a refusal on purpose). Empty: every other
@@ -207,7 +207,7 @@ func TestUnsafeExamplePathGuard1053(t *testing.T) {
 		"-oout.json", "-n5", "--set=key=value", "a.json,b.json", "--files=a.json,b/c.json", "k=v", dir + "/../" + filepath.Base(dir) + "/x",
 		"-vn5", "-vvoout.json", "a=b=c", "--set=a=b=c", "-vo" + dir + "/x"}
 	for _, a := range safe {
-		if got := unsafeExamplePath1053([]string{"hadron", "app", "x", a}, dir); got != "" {
+		if got := unsafeExamplePath1053([]string{"amalit", "app", "x", a}, dir); got != "" {
 			t.Errorf("%q judged unsafe, want safe (reported %q)", a, got)
 		}
 	}
@@ -224,7 +224,7 @@ func TestUnsafeExamplePathGuard1053(t *testing.T) {
 		"/tmp/x.json", "--input-file=/tmp/x.json", "-vo/etc/x", "-vo../x", "-vo~/x", "-vvo/etc/x", "-vo=/etc/x", "a=b=/etc/x", "--set=a=b=/etc/x", "--set=a=b=../x", "x,a=b=/etc/x",
 	}
 	for _, a := range unsafe {
-		if got := unsafeExamplePath1053([]string{"hadron", "app", "x", a}, dir); got == "" {
+		if got := unsafeExamplePath1053([]string{"amalit", "app", "x", a}, dir); got == "" {
 			t.Errorf("%q judged safe, want unsafe", a)
 		}
 	}
@@ -270,9 +270,9 @@ func TestSlice1HelpExamplesAreWired1053(t *testing.T) {
 
 	var results []exampleResult
 	for _, page := range pages {
-		path := strings.TrimPrefix(page.CommandPath(), "hadron ")
+		path := strings.TrimPrefix(page.CommandPath(), "amalit ")
 		for _, line := range exampleLines(page.Example) {
-			// A pipeline is run one hadron command at a time (the other tools, such as
+			// A pipeline is run one amalit command at a time (the other tools, such as
 			// jq, are not ours); a trailing "> file" redirect is the shell's, not the
 			// command's, so it is dropped and the command run as it would be.
 			var segments []string
@@ -281,7 +281,7 @@ func TestSlice1HelpExamplesAreWired1053(t *testing.T) {
 				if i := strings.LastIndex(seg, " > "); i > 0 {
 					seg = strings.TrimSpace(seg[:i])
 				}
-				if strings.HasPrefix(seg, "hadron ") {
+				if strings.HasPrefix(seg, "amalit ") {
 					segments = append(segments, seg)
 				}
 			}
@@ -356,6 +356,17 @@ func TestSlice1HelpExamplesAreWired1053(t *testing.T) {
 					if file != "" {
 						if err := os.WriteFile(filepath.Join(dir, file), []byte(`{"allow":[]}`), 0o600); err != nil {
 							t.Fatal(err)
+						}
+					}
+				}
+				// `app pii set --file <path>` (cli#3979) takes a JSON array of list entries,
+				// which the user who follows the example has written.
+				if strings.HasPrefix(ex, "amalit app pii set ") {
+					for i, a := range args {
+						if i > 0 && args[i-1] == "--file" && a != "-" {
+							if err := os.WriteFile(filepath.Join(dir, a), []byte(`[{"kind":"PATH","pattern":"customers/**"}]`), 0o600); err != nil {
+								t.Fatal(err)
+							}
 						}
 					}
 				}

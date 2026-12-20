@@ -20,6 +20,21 @@ command, not a human, an old sender or another program. In particular, host-poll
 identity and screen are freshly checked before every clear/submission. Authority
 lookup failures reveal fixed classes only; no server error payload is printed.
 
+Before the last reads that precede any key, push takes the composer lock the
+host poller takes, in the recipient worktree's git directory, and holds it to the
+submit, so the poller cannot type into the composer in between. This is every
+push, an empty composer included. If a delivery pass keeps the lock for five
+seconds, push holds with `delivery-busy`. Where no lock can be made there (no git
+directory, or one that cannot be written) push goes on without it, as the poller
+does. A poller that can write there when this push cannot (another user, a
+sandboxed sender) is therefore not kept out.
+
+A draft that opens with one of the deliverer's own prefixes is a delivery line
+the poller typed and may not have submitted. Before clearing it, push notes it
+in the same directory, so it stays due unless Orca accepts the input that
+carries it (cli#3822; [host delivery](host-delivery.md)). If the note cannot be
+written, push holds with `draft-clear-not-recorded`. Both holds send no key.
+
 ## State machine
 
 `internal/guardedpush` owns decisions, timers, exact bytes and one-submit policy;
@@ -32,6 +47,11 @@ unknown state holds. An empty recognized idle composer proceeds promptly.
 An eligible draft is kept in memory, then cleared by the existing proven
 Backspace-per-rune adapter (`delivery.ClearKeys`, Claude2.1.303/Codex0.163.0
 scratch evidence in delivery.Proven). Never Ctrl-C, Ctrl-U, Esc or clipboard.
+Before the first key, the screen as last read must be one that would prove the
+composer empty once its text is gone (`orcaterm.EmptyProvable`, the empty proof
+with the box or prompt line read as empty); otherwise push holds with
+`empty-unprovable` and the draft stays (cli#3897). Which footers count as proof
+is unchanged. A screen that changes after the clear can still fail the check.
 The next screen must positively prove the composer empty. A final fresh check
 precedes the single text-plus-Enter call. If anything changes after clear, stop
 unconfirmed; never restore over newly typed input. Unsupported control bytes

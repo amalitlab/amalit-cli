@@ -3,10 +3,10 @@ package object
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -35,10 +35,10 @@ record's "name" or "title" field, else the type).
 
 id and type cannot be field names. If the memory declares a schema for the
 collection, a missing required field or a value of the wrong type is refused
-(exit 2), naming the field; see hadron object --help.`,
-		Example: `  hadron object create -m hrn:mem:acme.com:market --type competitor \
+(exit 2), naming the field; see amalit object --help.`,
+		Example: `  amalit object create -m hrn:mem:acme.com:market --type competitor \
     --fields '{"name":"Letta","stage":"series-a","fundingUsd":12000000}' --key letta
-  hadron object create -m hrn:mem:acme.com:market --type competitor --fields-file zep.json`,
+  amalit object create -m hrn:mem:acme.com:market --type competitor --fields-file zep.json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if objectType == "" {

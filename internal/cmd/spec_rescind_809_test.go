@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#809 (split A, Vera 2026-10-31): `spec rescind` retires a spec WITHOUT a
@@ -195,7 +195,7 @@ func TestSpecRescindUnwritableOutputIsNeverACleanExit(t *testing.T) {
 			if s.calls["RetireSpec"] != 1 {
 				t.Errorf("want the one retirement, got %d", s.calls["RetireSpec"])
 			}
-			if !strings.Contains(err.Error(), "was rescinded") || !strings.Contains(err.Error(), "hadron spec get") {
+			if !strings.Contains(err.Error(), "was rescinded") || !strings.Contains(err.Error(), "amalit spec get") {
 				t.Errorf("the error must say the retirement succeeded and name the check, got %v", err)
 			}
 		})

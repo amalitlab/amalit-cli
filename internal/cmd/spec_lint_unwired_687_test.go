@@ -102,10 +102,10 @@ func TestSpecLintUnwiredReportsEachMissingPlannedEdge(t *testing.T) {
 	}
 	got := unwired(fs)
 	want := map[string][]string{
-		"msg:010:02": {"hadron spec link msg:010:02 msg:010:00 -m " + specMem + ` --label '` + inheritLabel + `'`},
+		"msg:010:02": {"amalit spec link msg:010:02 msg:010:00 -m " + specMem + ` --label '` + inheritLabel + `'`},
 		"msg:010:03": {
-			"hadron spec link msg:010:03 msg:010 -m " + specMem + ` --label Third`,
-			"hadron spec link msg:010:03 msg:010:00 -m " + specMem + ` --label '` + inheritLabel + `'`,
+			"amalit spec link msg:010:03 msg:010 -m " + specMem + ` --label Third`,
+			"amalit spec link msg:010:03 msg:010:00 -m " + specMem + ` --label '` + inheritLabel + `'`,
 		},
 	}
 	count := 0
@@ -160,7 +160,7 @@ func TestSpecLintUnwiredRemedyLabelSurvivesTheShell(t *testing.T) {
 		if f.Citation != "msg:010:03" || !strings.Contains(f.Message, " msg:010 -m ") {
 			continue
 		}
-		args := shellWords(t, printedCommand(t, f.Message, "hadron spec link "))
+		args := shellWords(t, printedCommand(t, f.Message, "amalit spec link "))
 		if got := args[len(args)-1]; args[len(args)-2] != "--label" || got != shellyLabel {
 			t.Fatalf("the pasted remedy labels the edge %q, want %q (argv %q)", got, shellyLabel, args)
 		}
@@ -200,7 +200,7 @@ func TestSpecLintUnwiredNonSpecTargetPrintsEdgeCreate(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &fs); err != nil {
 		t.Fatalf("lint output not JSON (run err %v): %v\n%s", runErr, err, out.String())
 	}
-	want := "`hadron edge create -m " + specMem + " --from msg:010 --to msg --name Win-back`"
+	want := "`amalit edge create -m " + specMem + " --from msg:010 --to msg --name Win-back`"
 	for _, f := range unwired(fs) {
 		if f.Citation == "msg:010" {
 			if !strings.Contains(f.Message, want) {

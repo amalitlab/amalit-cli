@@ -12,7 +12,7 @@ func TestSpecGroupHelpNamesNodeApprove(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "hadron node approve") {
-		t.Errorf("spec group help must say where approval happens (hadron node approve):\n%s", out.String())
+	if !strings.Contains(out.String(), "amalit node approve") {
+		t.Errorf("spec group help must say where approval happens (amalit node approve):\n%s", out.String())
 	}
 }

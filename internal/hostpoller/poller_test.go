@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -30,6 +31,8 @@ type fakeServer struct {
 	endedOnce map[string]bool
 	// reportErr fails every Report (a report that does not reach the server).
 	reportErr error
+	// registerErr fails every Register.
+	registerErr error
 	// startSession, when set, is the sessionId a worker.start success carries
 	// back (the server's result for a bound start).
 	startSession string
@@ -39,6 +42,9 @@ func (s *fakeServer) Register(_ context.Context, r Registration) (RegisteredHost
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.regs = append(s.regs, r)
+	if s.registerErr != nil {
+		return RegisteredHost{}, s.registerErr
+	}
 	ans := RegisteredHost{HostID: "h1"}
 	for _, w := range r.Workers {
 		ans.Workers = append(ans.Workers, RegisteredHostWorker{WorkerID: "id-" + w.Worker, Name: w.Worker})
@@ -134,6 +140,7 @@ func (a *fakeAgent) terminations() int {
 type fakeHost struct {
 	mu       sync.Mutex
 	trees    map[string]WorktreeState
+	dirErr   error // fails every CheckDirectory
 	created  []string
 	removed  []string
 	launches []OrcaLaunchSpec
@@ -246,6 +253,18 @@ func (h *fakeHost) Inspect(_ context.Context, path string) (WorktreeState, error
 		return WorktreeState{}, h.inspectErr
 	}
 	return h.trees[path], nil
+}
+
+func (h *fakeHost) CheckDirectory(path string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.dirErr != nil {
+		return h.dirErr
+	}
+	if h.trees[path].Exists {
+		return nil
+	}
+	return fs.ErrNotExist
 }
 
 func (h *fakeHost) RemoveWorktree(_ context.Context, path string) error {
@@ -529,7 +548,7 @@ func startOp() Operation {
 }
 
 func TestWorkerStartHandsOnlyTheGrantToTheAgent(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "person_token")
+	t.Setenv("AMALIT_TOKEN", "person_token")
 	t.Setenv(HostKeyEnv, hostKey)
 	t.Setenv("SOME_VAR", "carries "+hostKey+" inside")
 	t.Setenv("PATH_LIKE", "/usr/bin")
@@ -556,15 +575,15 @@ func TestWorkerStartHandsOnlyTheGrantToTheAgent(t *testing.T) {
 		if strings.Contains(kv, hostKey) {
 			t.Errorf("the host key reached the agent's environment: %q", kv)
 		}
-		if strings.HasPrefix(kv, "HADRON_TOKEN=") || strings.HasPrefix(kv, HostKeyEnv+"=") {
+		if strings.HasPrefix(kv, "AMALIT_TOKEN=") || strings.HasPrefix(kv, HostKeyEnv+"=") {
 			t.Errorf("a credential variable reached the agent: %q", kv)
 		}
-		if kv == "HADRON_LAUNCH_GRANT=hlg_grant" {
+		if kv == "AMALIT_LAUNCH_GRANT=hlg_grant" {
 			grant = true
 		}
 	}
 	if !grant {
-		t.Error("the agent must get HADRON_LAUNCH_GRANT")
+		t.Error("the agent must get AMALIT_LAUNCH_GRANT")
 	}
 	// The supervised launch's environment is explicit (cli#2914): nothing of the poller's own passes
 	// through, so no variable it carries (PATH_LIKE here) reaches the agent.
@@ -578,7 +597,7 @@ func TestWorkerStartHandsOnlyTheGrantToTheAgent(t *testing.T) {
 	}
 }
 
-// HADRON_HOST_KEY is scrubbed by name, not only by value: a poller reading
+// AMALIT_HOST_KEY is scrubbed by name, not only by value: a poller reading
 // its key from key_file may still carry another host key in the variable.
 func TestWorkerStartScrubsTheHostKeyVariableByName(t *testing.T) {
 	t.Setenv(HostKeyEnv, "hk_some_other_key")
@@ -1094,11 +1113,11 @@ func TestConfigRefusesWhatTheServerWould(t *testing.T) {
 }
 
 func TestHostKeyNeverComesFromTheTokenChannel(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "person_token")
+	t.Setenv("AMALIT_TOKEN", "person_token")
 	t.Setenv(HostKeyEnv, "")
 	c := &Config{}
 	if _, err := c.ReadHostKey(); err == nil {
-		t.Error("HADRON_TOKEN must never serve as the host key")
+		t.Error("AMALIT_TOKEN must never serve as the host key")
 	}
 }
 
@@ -1123,7 +1142,7 @@ func TestHostKeyFileMustNotBeReadableByOthers(t *testing.T) {
 func TestHostKeyIsNeverReadFromTheEnvironment(t *testing.T) {
 	t.Setenv(HostKeyEnv, "hk_from_env")
 	if _, err := (&Config{}).ReadHostKey(); err == nil {
-		t.Error("HADRON_HOST_KEY must not serve as the host key: a same-user agent can read the poller's environment")
+		t.Error("AMALIT_HOST_KEY must not serve as the host key: a same-user agent can read the poller's environment")
 	}
 }
 

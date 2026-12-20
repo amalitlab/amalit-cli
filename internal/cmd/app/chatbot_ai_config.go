@@ -9,11 +9,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#1913 (hadron-server#3957, cor:dmo:050:10, cor:dmo:050:12): the App's
@@ -183,8 +183,8 @@ is not among the App's enabled choices; chatbotAiConfigListed is null when the
 choices could not be read, so membership is unknown.
 
 ` + chatbotAiConfigLong,
-		Example: `  hadron app chatbot-ai-config get acme.com:support
-  hadron app chatbot-ai-config get acme.com:support --json`,
+		Example: `  amalit app chatbot-ai-config get acme.com:support
+  amalit app chatbot-ai-config get acme.com:support --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -219,12 +219,12 @@ for the App -> Agent -> Org -> Host resolution at turn time and is not a config
 (it has no provider and no id of its own: its value is the word default).
 Any member of the App may read this. JSON is an array of
 {value, name, isDefault, isAppChatbotConfig, provider, model} ([] when empty);
-value is the config id to use with set. This is NOT hadron ai-config list,
+value is the config id to use with set. This is NOT amalit ai-config list,
 which lists every config resolvable through the whole walk.
 
 ` + chatbotAiConfigLong,
-		Example: `  hadron app chatbot-ai-config list acme.com:support
-  hadron app chatbot-ai-config list acme.com:support --json`,
+		Example: `  amalit app chatbot-ai-config list acme.com:support
+  amalit app chatbot-ai-config list acme.com:support --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -263,7 +263,7 @@ func newCmdChatbotAiConfigSet(f *cmdutil.Factory) *cobra.Command {
 		Use:   "set <app-ref> <name-or-id>",
 		Short: "Select one of the App's own AI configs as its chatbot config",
 		Long: `Select the App's chatbot AI config. <name-or-id> is matched ONLY among the
-App's own enabled choices (hadron app chatbot-ai-config list): an exact id, else
+App's own enabled choices (amalit app chatbot-ai-config list): an exact id, else
 an exact name (an ambiguous name is a usage error listing the ids). A name never
 matches an Agent, Org or Host config. A value the list does not carry is sent
 as given and the server answers: a missing config, another App's and a deleted
@@ -275,8 +275,8 @@ request. JSON is {app, chatbotAiConfigId, chatbotAiConfigName,
 chatbotAiConfigListed} as stored.
 
 ` + chatbotAiConfigLong,
-		Example: `  hadron app chatbot-ai-config set acme.com:support "Support bot"
-  hadron app chatbot-ai-config set acme.com:support 01a1cae02ac9797eadf8f0a55273da70`,
+		Example: `  amalit app chatbot-ai-config set acme.com:support "Support bot"
+  amalit app chatbot-ai-config set acme.com:support 01a1cae02ac9797eadf8f0a55273da70`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -371,7 +371,7 @@ deleted or changed. One mutation is sent and never retried. JSON is {app,
 chatbotAiConfigId, chatbotAiConfigName, chatbotAiConfigListed} with a null id.
 
 ` + chatbotAiConfigLong,
-		Example: `  hadron app chatbot-ai-config clear acme.com:support`,
+		Example: `  amalit app chatbot-ai-config clear acme.com:support`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])

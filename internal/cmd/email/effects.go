@@ -13,11 +13,11 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#198 Slice C: the mailbox effects. Each command is exactly one
@@ -259,7 +259,7 @@ func confirmedButUnwritten(err error, where string) error {
 }
 
 func connFlag(c *cobra.Command, v *string) {
-	c.Flags().StringVar(v, "connection", "", "connection id, as listed by hadron email connections (required)")
+	c.Flags().StringVar(v, "connection", "", "connection id, as listed by amalit email connections (required)")
 	_ = c.MarkFlagRequired("connection")
 }
 
@@ -283,8 +283,8 @@ and never "failed". A false answer is reported as not confirmed.
 
 Details:
   --json is {connectionId, messageId, action, ok}.`,
-		Example: `  hadron email reply <message-id> --connection <id> --body-file reply.txt
-  echo "Thanks" | hadron email reply <message-id> --connection <id> --body-file - --yes`,
+		Example: `  amalit email reply <message-id> --connection <id> --body-file reply.txt
+  echo "Thanks" | amalit email reply <message-id> --connection <id> --body-file - --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, err := idArg("--connection id", connection)
 			if err != nil {
@@ -354,8 +354,8 @@ answer), a draft may have been created: check the Drafts folder before trying ag
 Details:
   --json is {draftId, conversationId} (conversationId is null when the server
   returns none).`,
-		Example: `  hadron email draft save --connection <id> --reply-to <message-id> --body-file draft.html
-  hadron email draft save --connection <id> --to a@example.com --subject "Hello" --body-file - < draft.html`,
+		Example: `  amalit email draft save --connection <id> --reply-to <message-id> --body-file draft.html
+  amalit email draft save --connection <id> --to a@example.com --subject "Hello" --body-file - < draft.html`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			conn, err := idArg("--connection id", connection)
 			if err != nil {
@@ -436,7 +436,7 @@ key for this, so the command has none: one request, never retried.
 
 Details:
   --json is {connectionId, draftId, action, ok}.`,
-		Example: `  hadron email draft update <draft-id> --connection <id> --body-file draft.html`,
+		Example: `  amalit email draft update <draft-id> --connection <id> --body-file draft.html`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, err := idArg("--connection id", connection)
 			if err != nil {
@@ -483,8 +483,8 @@ A false answer is reported as not confirmed.
 
 Details:
   --json is {connectionId, draftId, action, ok}.`,
-		Example: `  hadron email draft send <draft-id> --connection <id>
-  hadron email draft send <draft-id> --connection <id> --idempotency-key send-2026-11-20-1 --yes`,
+		Example: `  amalit email draft send <draft-id> --connection <id>
+  amalit email draft send <draft-id> --connection <id> --idempotency-key send-2026-11-20-1 --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, err := idArg("--connection id", connection)
 			if err != nil {
@@ -527,8 +527,8 @@ an App with a covering grant) may. One request, never retried.
 
 Details:
   --json is {connectionId, messageId, action, ok}.`,
-		Example: `  hadron email mark-read <message-id> --connection <id>
-  hadron email mark-read <message-id> --connection <id> --unread`,
+		Example: `  amalit email mark-read <message-id> --connection <id>
+  amalit email mark-read <message-id> --connection <id> --unread`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, msg, err := connAndMessage(connection, args[0])
 			if err != nil {
@@ -574,8 +574,8 @@ grant) may. One request, never retried.
 
 Details:
   --json is {connectionId, messageId, action, ok}.`,
-		Example: `  hadron email flag <message-id> --connection <id>
-  hadron email flag <message-id> --connection <id> --flag COMPLETE`,
+		Example: `  amalit email flag <message-id> --connection <id>
+  amalit email flag <message-id> --connection <id> --flag COMPLETE`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, msg, err := connAndMessage(connection, args[0])
 			if err != nil {
@@ -618,8 +618,8 @@ an App with a covering grant) may. One request, never retried.
 
 Details:
   --json is {connectionId, messageId, action, ok}.`,
-		Example: `  hadron email categorize <message-id> --connection <id> --category Red --category Blue
-  hadron email categorize <message-id> --connection <id> --clear`,
+		Example: `  amalit email categorize <message-id> --connection <id> --category Red --category Blue
+  amalit email categorize <message-id> --connection <id> --clear`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, msg, err := connAndMessage(connection, args[0])
 			if err != nil {
@@ -666,7 +666,7 @@ with a covering grant) may. One request, never retried.
 
 Details:
   --json is {connectionId, messageId, action, ok}.`,
-		Example: `  hadron email delete <message-id> --connection <id> --yes`,
+		Example: `  amalit email delete <message-id> --connection <id> --yes`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, msg, err := connAndMessage(connection, args[0])
 			if err != nil {
@@ -694,13 +694,13 @@ Details:
 func newMove(f *cmdutil.Factory) *cobra.Command {
 	var connection, folder string
 	c := &cobra.Command{Use: "move <message-id> --connection <id> --folder <folder-id>", Short: "Move a message to another folder", Args: cobra.ExactArgs(1),
-		Long: `Move one message to a folder. --folder is the folder ID that "hadron email folders"
+		Long: `Move one message to a folder. --folder is the folder ID that "amalit email folders"
 prints. Only the mailbox's owner (or an App with a covering grant) may. One request,
 never retried.
 
 Details:
   --json is {connectionId, messageId, action, ok}.`,
-		Example: `  hadron email move <message-id> --connection <id> --folder <folder-id>`,
+		Example: `  amalit email move <message-id> --connection <id> --folder <folder-id>`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			conn, msg, err := connAndMessage(connection, args[0])
 			if err != nil {
@@ -722,7 +722,7 @@ Details:
 				fmt.Sprintf("message %q moved (server confirmed)", msg), "the server did not confirm the move; read the folders to see where the message is")
 		}}
 	connFlag(c, &connection)
-	c.Flags().StringVar(&folder, "folder", "", "folder id, as listed by hadron email folders (required)")
+	c.Flags().StringVar(&folder, "folder", "", "folder id, as listed by amalit email folders (required)")
 	_ = c.MarkFlagRequired("folder")
 	return c
 }

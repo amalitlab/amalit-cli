@@ -16,12 +16,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/output"
-	"github.com/hadron-memory/hadron-cli/internal/settingscheck"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/settingscheck"
 )
 
 type settingsAccountDTO struct {
@@ -59,8 +59,8 @@ func newCmdTeamHostSettingsCheck(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "settings-check (--config <host.yaml> | --host <host-id>)",
 		Short: "Check that idle compaction is off for this host's workers",
-		Example: `  hadron team host settings-check --config /etc/hadron/host.yaml
-  hadron team host settings-check --config host.yaml --json`,
+		Example: `  amalit team host settings-check --config /etc/hadron/host.yaml
+  amalit team host settings-check --config host.yaml --json`,
 		Long: `Report, per worker worktree of this host, whether Claude Code's
 "idleCompaction" setting is off, and which file decides it. The setting is a
 Boolean that is on (true) by default; for team workers it must be false. It
@@ -70,7 +70,7 @@ Run it on the host, as the user the workers run as. With --config it reads local
 files only. With --host it reads that host's platform assignments as you, then
 uses the local accounts file to select each worker's tool and account directory.
 It changes nothing, starts nothing, and shows nothing of a settings file but this one key. Setting the value is the
-host manager's own step, by hand; no hadron command writes these files.
+host manager's own step, by hand; no amalit command writes these files.
 
 WHICH FILE WINS, highest first:
   1. managed settings: managed-settings.json, then managed-settings.d/*.json

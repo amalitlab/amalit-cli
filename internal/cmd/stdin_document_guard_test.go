@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #643 — `--content -` read from an INTERACTIVE TERMINAL is refused.
@@ -100,7 +100,7 @@ func TestNodeContentStdinRefusalNamesTheRemedy(t *testing.T) {
 }
 
 // THE regression this guard must not cause: a PIPE is not a terminal, and the
-// documented form (`cat file | hadron node add … --content -`) has to keep
+// documented form (`cat file | amalit node add … --content -`) has to keep
 // working. testFactory's streams are non-terminal, which is the piped case.
 func TestNodeContentStdinStillWorksWhenPiped(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
@@ -150,7 +150,7 @@ func TestNodeContentFileWorksFromATerminal(t *testing.T) {
 	}
 }
 
-// #648 — `hadron api -` reads a GraphQL DOCUMENT, so it takes the same
+// #648 — `amalit api -` reads a GraphQL DOCUMENT, so it takes the same
 // terminal refusal as `--content -`: before any request, exit 2, naming the
 // --input remedy as a phrase.
 func TestAPIStdinRefusesATerminal(t *testing.T) {
@@ -165,7 +165,7 @@ func TestAPIStdinRefusesATerminal(t *testing.T) {
 	root.SetArgs([]string{"api", "-", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
-		t.Fatal("hadron api - from a terminal must be refused")
+		t.Fatal("amalit api - from a terminal must be refused")
 	}
 	if got := renderError(f, err); got != exitcode.Usage {
 		t.Errorf("want exit %d (usage), got %d", exitcode.Usage, got)
@@ -184,7 +184,7 @@ func TestAPIStdinRefusesATerminal(t *testing.T) {
 	}
 }
 
-// The documented form (`cat op.graphql | hadron api -`) must keep working,
+// The documented form (`cat op.graphql | amalit api -`) must keep working,
 // and the document must reach the wire verbatim.
 func TestAPIStdinStillWorksWhenPiped(t *testing.T) {
 	const doc = "query {\n  me { id }\n}\n"
@@ -203,7 +203,7 @@ func TestAPIStdinStillWorksWhenPiped(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"api", "-", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
-		t.Fatalf("a piped hadron api - must still work: %v", err)
+		t.Fatalf("a piped amalit api - must still work: %v", err)
 	}
 	if sent != doc {
 		t.Errorf("piped document must reach the wire verbatim, got %q", sent)
@@ -245,8 +245,8 @@ func TestNodeDocumentStdinRefusesATerminal(t *testing.T) {
 	}{
 		{"update abstract", []string{"node", "update", "acme.com::kb::x:y", "--abstract", "-"}, "--abstract-file <path>"},
 		{"update data-merge", []string{"node", "update", "acme.com::kb::x:y", "--data-merge", "-"}, "--data-merge-file <path>"},
-		{"import restore", []string{"node", "import", "-"}, "hadron node import <path>"},
-		{"import content", []string{"node", "import", "-", "--as-content", "-m", "acme.com::kb", "--loc", "x:y"}, "hadron node import <path>"},
+		{"import restore", []string{"node", "import", "-"}, "amalit node import <path>"},
+		{"import content", []string{"node", "import", "-", "--as-content", "-m", "acme.com::kb", "--loc", "x:y"}, "amalit node import <path>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			requests := 0
@@ -313,7 +313,7 @@ func TestChatBodyStdinRefusesATerminal(t *testing.T) {
 		{"chat post --body -", []string{"chat", "post", "--node", "acme.com::tc::chats:api:messages", "--body", "-"}, "--body-file <path>"},
 		{"team chat post positional", []string{"team", "chat", "post", "-", "--app", "acme.com:eng-team", "--as-me"}, "--body-file <path>"},
 		{"team chat post --body -", []string{"team", "chat", "post", "--body", "-", "--app", "acme.com:eng-team"}, "--body-file <path>"},
-		{"channel post", []string{"channel", "post", "r", "-", "--as-me"}, "hadron channel post <address> - < <path>"},
+		{"channel post", []string{"channel", "post", "r", "-", "--as-me"}, "amalit channel post <address> - < <path>"},
 		// A pre-#399 binding (team memory, no appId): team chat post resolves
 		// the App with a TeamMemoryApp ROUND TRIP before it reads the body, so
 		// only the early refusal keeps that request from going out.

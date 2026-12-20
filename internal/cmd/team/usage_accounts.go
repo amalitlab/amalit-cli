@@ -11,11 +11,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -61,7 +61,7 @@ APP_NOT_FOUND is printed as the server gives it, the same answer for an App
 that does not exist and one you may not read.
 
 The team App is --app, the App context, or the worktree binding.`,
-		Example: "  hadron team usage accounts\n  hadron team usage accounts --app acme.com:eng-team --json",
+		Example: "  amalit team usage accounts\n  amalit team usage accounts --app acme.com:eng-team --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
@@ -104,15 +104,15 @@ func mapAccountsError(err error) error {
 
 // mapTooOld (cli#1895) maps only the exact unknown-field shape for field —
 // `Cannot query field "<field>" on type "Query".` — to the command's own
-// too-old prefix, with the server's message appended so a wrong mapping can
-// still be reported. EVERY parsed error must be that shape
+// too-old prefix, with the server's own message appended (cleaned, never the
+// raw response body; cli#4105) so a wrong mapping can still be reported. EVERY parsed error must be that shape
 // (api.IsUnknownQueryField): a mixed envelope, e.g. that rejection beside
 // APP_NOT_FOUND, is not "too old" (#1901 LOCAL F1). Every other error,
 // including "Unknown argument" (a current server rejecting an argument) and
 // APP_NOT_FOUND, keeps api.MapError.
 func mapTooOld(err error, field, prefix string) error {
 	if api.IsUnknownQueryField(err, field) {
-		return exitcode.Newf(exitcode.Error, "%s (server said: %s)", prefix, err.Error())
+		return exitcode.Newf(exitcode.Error, "%s (server said: %s)", prefix, output.SafeCell(api.ServerMessage(err)))
 	}
 	return api.MapError(err)
 }

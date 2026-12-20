@@ -117,7 +117,7 @@ func TestHelpInventoryFileShape(t *testing.T) {
 		}
 	}
 	if !seen["(root)"] {
-		t.Errorf("inventory must carry a (root) row for `hadron --help` and the global flags")
+		t.Errorf("inventory must carry a (root) row for `amalit --help` and the global flags")
 	}
 }
 

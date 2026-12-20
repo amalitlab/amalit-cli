@@ -8,11 +8,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3636 (cor:urn:010:02): `hadron app get` pre-checks its App ref
+// cli#3636 (cor:urn:010:02): `amalit app get` pre-checks its App ref
 // (cmdutil.CanonicalAppRef), so a federated App ref is refused before any
 // request: exit 2 with cli#3615's text, and the fake server sees nothing.
 func TestAppGetFederatedRefSendsNothing3636(t *testing.T) {

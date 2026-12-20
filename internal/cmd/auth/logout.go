@@ -6,10 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 func newCmdLogout(f *cmdutil.Factory) *cobra.Command {
@@ -17,22 +18,22 @@ func newCmdLogout(f *cmdutil.Factory) *cobra.Command {
 		Use:   "logout",
 		Short: "Remove the stored credential for the current server",
 		Long: `Sign out of the current server on this machine: delete the login stored for it
-(from the keychain and from ~/.config/hadron/auth.json) and end any
+(from the keychain and from ~/.config/amalit/auth.json) and end any
 impersonation session filed for it. Other servers' logins are kept.
 
 Logout is local. It does not revoke the token on the server: a personal token
-you also copied elsewhere keeps working until you run hadron auth token revoke.
-It cannot remove HADRON_TOKEN either: while that variable is set, commands
-keep using it, so unset it as well (unset HADRON_TOKEN).
+you also copied elsewhere keeps working until you run amalit auth token revoke.
+It cannot remove AMALIT_TOKEN either: while that variable is set, commands
+keep using it, so unset it as well (unset AMALIT_TOKEN).
 
-The browser's Hadron session is not signed out: the next hadron auth login
+The browser's Hadron session is not signed out: the next amalit auth login
 reuses it and lands on the same account. To log in as another account, sign
 out of Hadron in the browser first, or use a private window.
 
 Prints "✓ Logged out of <server>", or "no stored credential for <server>" when
-there was nothing to remove (both exit 0). Check with hadron auth status.`,
-		Example: `  hadron auth logout
-  unset HADRON_TOKEN; hadron auth logout; hadron auth status`,
+there was nothing to remove (both exit 0). Check with amalit auth status.`,
+		Example: `  amalit auth logout
+  unset AMALIT_TOKEN; amalit auth logout; amalit auth status`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			server, err := f.Server()
@@ -57,15 +58,15 @@ there was nothing to remove (both exit 0). Check with hadron auth status.`,
 			}
 			removed = removed || impRemoved
 			if !removed {
-				dto := map[string]string{"server": server, "status": "no_stored_credential"}
+				dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-					_, err := fmt.Fprintf(w, "no stored credential for %s\n", server)
+					_, err := fmt.Fprintf(w, "no stored credential for %s\n", urlsec.Redact(server))
 					return err
 				})
 			}
-			dto := map[string]string{"server": server, "status": "logged_out"}
+			dto := map[string]string{"server": urlsec.Redact(server), "status": "logged_out"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Logged out of %s\n", server)
+				_, err := fmt.Fprintf(w, "✓ Logged out of %s\n", urlsec.Redact(server))
 				return err
 			})
 		},

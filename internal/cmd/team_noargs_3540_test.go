@@ -15,10 +15,10 @@ var teamNoArgsLeaves3540 = []struct {
 	path string
 	argv []string
 }{
-	{"hadron team roster", []string{"team", "roster"}},
-	{"hadron team events", []string{"team", "events"}},
-	{"hadron team availability get", []string{"team", "availability", "get"}},
-	{"hadron team availability set", []string{"team", "availability", "set", "--worker", "w1", "--state", "available"}},
+	{"amalit team roster", []string{"team", "roster"}},
+	{"amalit team events", []string{"team", "events"}},
+	{"amalit team availability get", []string{"team", "availability", "get"}},
+	{"amalit team availability set", []string{"team", "availability", "set", "--worker", "w1", "--state", "available"}},
 }
 
 func countingServer3540(t *testing.T) (*httptest.Server, *atomic.Int32) {

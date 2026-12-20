@@ -10,12 +10,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
+
+// welcomeSuperseded is the errorCode of a welcome the server dropped because a
+// person's message was stored while it was being written (hadron-server#6395).
+const welcomeSuperseded = "WELCOME_SUPERSEDED"
 
 // modelCallTimeout is how long `chat turn` and `chat judge` wait for an answer.
 // The server allows a 60 s request around its model call, so the ordinary 30 s
@@ -59,14 +63,32 @@ type judgeDTO struct {
 }
 
 func newCmdTurn(f *cmdutil.Factory) *cobra.Command {
-	var message, clientKey string
+	var message, clientKey, aiConfigChoice string
+	var welcome bool
 	cmd := &cobra.Command{
-		Use:   "turn <chat-id> --message <text> --client-key <key>",
+		Use:   "turn <chat-id> (--message <text> | --welcome) --client-key <key> [--ai-config-choice <choice>]",
 		Short: "Have the server run one turn of a chatbot chat",
-		Long: `Send one user message to a chatbot chat and have the server run the turn: it
-makes one model call with the chat's own AI config, which spends tokens, and
-records the message and the reply. The chat id, message and key are sent as
-given; "-" is literal text here, not standard input.
+		Long: `Send one user message to a chatbot chat, or ask for its welcome, and have the
+server run the turn: it makes one model call with the chat's own AI config, which
+spends tokens, and records the message and the reply. The chat id, message, key
+and choice are sent as given; "-" is literal text here, not standard input.
+
+Give exactly one of --message and --welcome. --welcome greets an empty chat: no
+user message is stored and the server answers from the chat's current stage. The
+server decides whether the chat may be greeted (a chat that already has a message
+is refused, exit 2). If a person's message is stored while the greeting is being
+written, the server drops the greeting: the turn comes back FAILED with error code
+WELCOME_SUPERSEDED (exit 1), no greeting was stored, and the person's message is
+answered by the next turn, which needs a new --client-key. This command does not
+retry.
+
+--ai-config-choice names the AI config for this turn, "default" or an App-owned
+config id, and is sent exactly as given (it may not be empty); the server
+validates it. It works with --message or --welcome. A server from before
+2026-12-14 has neither option: asking for either one exits 1 with "This
+server does not support chat welcome or per-turn AI config choice; upgrade the
+server and try again." and sends nothing else, no plain turn and no direct model
+call. A turn with neither option works against any server.
 
 <chat-id> is the chatbot chat's own id, from the application that holds it, not
 a team-chat Channel id or node URN. You need to be signed in as a person (not an
@@ -81,7 +103,8 @@ run the same command with the SAME key: a turn the server already stored comes
 back (replayed) with no second model call, and if the server stored none, that
 run makes the call. A new key is a new attempt and can spend again.
 Reusing a key with a different --message is ignored: the stored turn comes back
-(replayed). That is current server behaviour, not a rule.
+(replayed). The same holds for a different --welcome or --ai-config-choice. That
+is current server behaviour, not a rule.
 
 Text output also names the routing facts that are set (chat ended, stage,
 completion, handoff, detour return, off track, rejected stage, routing
@@ -92,32 +115,75 @@ response holds the reply and the routing facts, or null.
 
 ` + exitHelp + `
 Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
-		Example: `  hadron chat turn chat_123 --message "What did we decide?" --client-key turn-2026-12-05-1
-  hadron chat turn chat_123 --message "Again, shorter" --client-key turn-2 --json`,
+		Example: `  amalit chat turn chat_123 --message "What did we decide?" --client-key turn-2026-12-05-1
+  amalit chat turn chat_123 --message "Again, shorter" --client-key turn-2 --json
+  amalit chat turn chat_123 --welcome --client-key welcome-1
+  amalit chat turn chat_123 --message "Hi" --client-key turn-3 --ai-config-choice default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireUTF8(args[0], map[string]string{"--message": message, "--client-key": clientKey}); err != nil {
+			if err := requireUTF8(args[0], map[string]string{"--message": message, "--client-key": clientKey, "--ai-config-choice": aiConfigChoice}); err != nil {
 				return err
+			}
+			// An omitted --message is not an empty one: the server judges a value
+			// that was given, so presence is read from the flag, not the string.
+			messageGiven := cmd.Flags().Changed("message")
+			if welcome == messageGiven {
+				return exitcode.Newf(exitcode.Usage, "give exactly one of --welcome and --message")
+			}
+			choiceGiven := cmd.Flags().Changed("ai-config-choice")
+			if choiceGiven && aiConfigChoice == "" {
+				return exitcode.Newf(exitcode.Usage, "--ai-config-choice must not be empty: name \"default\" or an App-owned config id, or leave the flag out")
 			}
 			client, err := f.SlowGraphQLClient(modelCallTimeout)
 			if err != nil {
 				return err
 			}
-			resp, err := gen.RunChatTurn(cmd.Context(), client, args[0], message, clientKey)
-			if err != nil {
-				return modelCallError(f, err)
-			}
-			r := resp.RunChatTurn
-			if r == nil {
-				return noResult(f)
-			}
-			dto := turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
-				AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
-			if v := r.Response; v != nil {
-				dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
-					ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
-					NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
-					RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
+			var dto turnDTO
+			if !welcome && !choiceGiven {
+				// Neither option: the operation every server has answered since #3671.
+				resp, err := gen.RunChatTurn(cmd.Context(), client, args[0], message, clientKey)
+				if err != nil {
+					return modelCallError(f, err)
+				}
+				r := resp.RunChatTurn
+				if r == nil {
+					return noResult(f)
+				}
+				dto = turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
+					AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
+				if v := r.Response; v != nil {
+					dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
+						ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
+						NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
+						RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
+				}
+			} else {
+				var userMessage, choice *string
+				if messageGiven {
+					userMessage = &message
+				}
+				if choiceGiven {
+					choice = &aiConfigChoice
+				}
+				resp, err := gen.RunChatTurnOptions(cmd.Context(), client, args[0], userMessage, clientKey, choice)
+				if err != nil {
+					if api.IsChatTurnOptionsUnsupported(err) {
+						return exitcode.Newf(exitcode.Error, "%s", unsupportedOptions)
+					}
+					return modelCallError(f, err)
+				}
+				r := resp.RunChatTurn
+				if r == nil {
+					return noResult(f)
+				}
+				dto = turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
+					AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
+				if v := r.Response; v != nil {
+					dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
+						ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
+						NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
+						RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
+				}
 			}
 			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return writeTurn(w, dto) }); err != nil {
 				return err
@@ -125,9 +191,10 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 			return stateExit(f, dto.State)
 		},
 	}
-	cmd.Flags().StringVar(&message, "message", "", "the user message, sent as given (required; the server judges it)")
+	cmd.Flags().StringVar(&message, "message", "", "the user message, sent as given (the server judges it; give this or --welcome)")
+	cmd.Flags().BoolVar(&welcome, "welcome", false, "ask the server to greet the chat instead of sending a message (give this or --message)")
 	cmd.Flags().StringVar(&clientKey, "client-key", "", "your key for this turn, 1-200 characters (required; reuse it only to recover this turn)")
-	_ = cmd.MarkFlagRequired("message")
+	cmd.Flags().StringVar(&aiConfigChoice, "ai-config-choice", "", `the AI config for this turn: "default" or an App-owned config id, sent as given (the server validates it)`)
 	_ = cmd.MarkFlagRequired("client-key")
 	return cmd
 }
@@ -161,8 +228,8 @@ rule.
 --json: {judgeId, state, replayed, evaluated, score, rationale, errorCode}.
 
 ` + exitHelp,
-		Example: `  hadron chat judge chat_123 --message-id msg_456 --criterion "Answers the question asked" --client-key judge-1
-  hadron chat judge chat_123 --message-id msg_456 --criterion "Is polite" --client-key judge-2 --json`,
+		Example: `  amalit chat judge chat_123 --message-id msg_456 --criterion "Answers the question asked" --client-key judge-1
+  amalit chat judge chat_123 --message-id msg_456 --criterion "Is polite" --client-key judge-2 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireUTF8(args[0], map[string]string{"--message-id": messageID, "--criterion": criterion, "--client-key": clientKey}); err != nil {
@@ -197,6 +264,10 @@ rule.
 	return cmd
 }
 
+// unsupportedOptions is the one line a server from before hadron-server#6226
+// gets back for --welcome or --ai-config-choice (cli#3737).
+const unsupportedOptions = "This server does not support chat welcome or per-turn AI config choice; upgrade the server and try again."
+
 // exitHelp is the shared result-state exit contract of turn and judge.
 const exitHelp = `EXIT CODES. The result is printed whatever its state, so the id is never lost:
 APPLIED 0; FAILED or UNKNOWN 1 (UNKNOWN is never success: the model may have
@@ -211,7 +282,7 @@ func requireUTF8(chatID string, flags map[string]string) error {
 	if !utf8.ValidString(chatID) {
 		return exitcode.Newf(exitcode.Usage, "<chat-id> is not valid UTF-8")
 	}
-	for _, name := range []string{"--message", "--message-id", "--criterion", "--client-key"} {
+	for _, name := range []string{"--message", "--message-id", "--criterion", "--client-key", "--ai-config-choice"} {
 		if !utf8.ValidString(flags[name]) {
 			return exitcode.Newf(exitcode.Usage, "%s is not valid UTF-8", name)
 		}
@@ -297,6 +368,11 @@ func writeTurn(w io.Writer, d turnDTO) error {
 	}
 	if d.ErrorCode != nil {
 		if _, err := fmt.Fprintf(w, "error code: %s\n", output.SafeCell(*d.ErrorCode)); err != nil {
+			return err
+		}
+	}
+	if d.ErrorCode != nil && *d.ErrorCode == welcomeSuperseded {
+		if _, err := fmt.Fprintln(w, "no greeting was stored because a message arrived first; the next turn needs a new --client-key"); err != nil {
 			return err
 		}
 	}

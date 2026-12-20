@@ -3,10 +3,10 @@ package scope
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
@@ -24,7 +24,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 A NAME resolves in an App's context (App > Agent > organization), taken from
 the persistent --app flag or the active App, so the same name can be a
 different scope in another App; an ID needs no context and ignores --app.
-Check the target first with ` + "`hadron scope get <name|id>`" + ` (same --app).
+Check the target first with ` + "`amalit scope get <name|id>`" + ` (same --app).
 
 --memory REPLACES the scope's memory list; it does not append to it. Pass every
 memory the scope should end up with, in the order you want them. Omitting the
@@ -35,9 +35,9 @@ An omitted flag preserves the current value — nothing is cleared by accident.
 There is currently no way to CLEAR a description: the server clears on an
 explicit null, which this operation cannot send, so --description "" stores an
 empty string rather than removing the value.`,
-		Example: `  hadron scope update research --app hrn:app:acme.com:dev-team --description "papers we actually cite"
-  hadron scope update research --app hrn:app:acme.com:dev-team -m hrn:mem:acme.com:papers -m hrn:mem:acme.com:notes
-  hadron scope update research --app hrn:app:acme.com:dev-team --name citations`,
+		Example: `  amalit scope update research --app hrn:app:acme.com:dev-team --description "papers we actually cite"
+  amalit scope update research --app hrn:app:acme.com:dev-team -m hrn:mem:acme.com:papers -m hrn:mem:acme.com:notes
+  amalit scope update research --app hrn:app:acme.com:dev-team --name citations`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// The input is built and validated BEFORE the client and before

@@ -3,9 +3,9 @@ package team
 import (
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
 	"github.com/spf13/cobra"
 )
 
@@ -46,7 +46,7 @@ team-chat-message, task or live-chat; ref says where the holder gave it (a
 team-chat message URN, a task URN, or a client address), never its text. A
 person, or a worker acting on its own authority, leaves it out. It needs server
 ` + floor + ` or later; an older server refuses the flag. The full rules are in
-"hadron agentic-usage".`
+"amalit agentic-usage".`
 }
 
 func addTaskInstructionFlag(cmd *cobra.Command, raw *string) {

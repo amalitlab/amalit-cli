@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	authflow "github.com/hadron-memory/hadron-cli/internal/auth"
+	authflow "github.com/amalitlab/amalit-cli/v2/internal/auth"
 )
 
 // Ctrl+C reaches the flow as context cancellation (so a code prompt restores

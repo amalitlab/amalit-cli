@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
 // These pin the WRITER's own behaviour — the filesystem guard and the I/O it
@@ -643,7 +643,7 @@ func TestRenderExportNotEnabledForHost(t *testing.T) {
 		"Codex (codexSkill) → /c",
 		ref + ": not enabled for Codex, so no Codex skill was installed",
 		"ENABLING A TASK FOR AN APPLICATION",
-		"hadron skill export --node " + ref,
+		"amalit skill export --node " + ref,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)

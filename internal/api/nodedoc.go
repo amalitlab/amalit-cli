@@ -1,8 +1,8 @@
 package api
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/nodedoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/nodedoc"
 )
 
 // Short aliases for genqlient's deeply-nested NodeBatch projection names.

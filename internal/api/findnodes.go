@@ -3,11 +3,14 @@ package api
 import (
 	"context"
 	"fmt"
+	"reflect"
+	"strings"
+	"sync"
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 )
 
 // ListNode is the shallow node projection the unified `findNodes` field returns
@@ -30,8 +33,11 @@ type ListNode = gen.FindNodesWithCommentSummaryFindNodesFindNodesResultHitsNodeH
 // caller expects), plus the envelope's total and the degraded/reason notes that
 // `spec find` surfaces on a vector-less memory. Nodes is always non-nil.
 type FindNodesPage struct {
-	Nodes    []*ListNode
-	Total    *int
+	Nodes []*ListNode
+	Total *int
+	// HasMore is the envelope's hasMore (cor:api:120:04): true or false where the server says, nil where it does not
+	// (a vector or hybrid search, minScore, an older server). Nil NEVER means "no more rows" (cli#4107).
+	HasMore  *bool
 	Degraded *string
 	Reason   *string
 }
@@ -76,13 +82,14 @@ func FindNodesProjected(
 	limit, offset *int,
 	withProperties, withData bool,
 ) (*FindNodesPage, error) {
-	resp, err := gen.FindNodes(ctx, client, query, mode, filter, sort, sortProperty, limit, offset, withProperties, withData)
+	resp, err := FindNodesRaw(ctx, client, query, mode, filter, sort, sortProperty, limit, offset, withProperties, withData)
 	if err != nil {
 		return nil, err
 	}
 	page := &FindNodesPage{Nodes: []*ListNode{}}
 	if r := resp.FindNodes; r != nil {
 		page.Total = r.Total
+		page.HasMore = r.HasMore
 		page.Degraded = r.Degraded
 		page.Reason = r.Reason
 		for _, h := range r.Hits {
@@ -137,4 +144,81 @@ func ListNodeFromProjection(n *gen.FindNodesFindNodesFindNodesResultHitsNodeHitN
 		row.InheritedFrom = &gen.FindNodesWithCommentSummaryFindNodesFindNodesResultHitsNodeHitNodeInheritedFrom{AgentId: n.InheritedFrom.AgentId, AgentUrn: n.InheritedFrom.AgentUrn}
 	}
 	return row
+}
+
+// FindNodesRaw is gen.FindNodes with the older-server fallback for `hasMore` (cli#4107): a server before
+// hadron-server#7166 rejects the field, and the CLI must still list against it. Every caller of the FindNodes
+// document goes through here, so none is refused by an older server. HasMore is nil in the answer of such a server.
+func FindNodesRaw(
+	ctx context.Context,
+	client graphql.Client,
+	query *string,
+	mode *gen.FindNodesMode,
+	filter *gen.NodeFilter,
+	sort *gen.NodeSort,
+	sortProperty *gqltypes.NodePropertySort,
+	limit, offset *int,
+	withProperties, withData bool,
+) (*gen.FindNodesResponse, error) {
+	return gen.FindNodes(ctx, hasMoreFallbackClient{client}, query, mode, filter, sort, sortProperty, limit, offset, withProperties, withData)
+}
+
+// hasMoreRefused remembers the clients whose server rejected `hasMore`, so a drain of many pages pays the refused
+// request once. Only a pointer client is remembered (see memoKey); any other is retried per request.
+var hasMoreRefused sync.Map
+
+// hasMoreFallbackClient retries only the framework's exact missing-field refusal of `hasMore`, with the generated
+// document minus that one selection (its operation, variables and other selections stay identical).
+type hasMoreFallbackClient struct{ graphql.Client }
+
+// memoKey is the client as a memo key: only a non-nil pointer client is remembered (every production client is one), so a
+// nil, struct or otherwise unhashable client is retried per request and never panics the map.
+func (c hasMoreFallbackClient) memoKey() (any, bool) {
+	v := reflect.ValueOf(c.Client)
+	if v.Kind() != reflect.Pointer || v.IsNil() {
+		return nil, false
+	}
+	return c.Client, true
+}
+
+func (c hasMoreFallbackClient) MakeRequest(ctx context.Context, req *graphql.Request, resp *graphql.Response) error {
+	const field = "\n\t\thasMore"
+	key, memo := c.memoKey()
+	if memo {
+		if _, old := hasMoreRefused.Load(key); old && strings.Count(req.Query, field) == 1 {
+			return c.retryWithout(ctx, req, resp, field)
+		}
+	}
+	observedCtx, shape := WithGraphQLErrorShape(ctx)
+	err := c.Client.MakeRequest(observedCtx, req, resp)
+	if err == nil || shape.HadNullEntry() || !IsFrameworkValidationOnlyFor(err, "hasMore") {
+		return err
+	}
+	// A spec-conforming server raises a validation error before execution and returns no data; a response that
+	// carries a listing beside the refusal is one we cannot vouch for (cli#3529).
+	if d, ok := resp.Data.(*gen.FindNodesResponse); ok && d != nil && d.FindNodes != nil {
+		return err
+	}
+	if strings.Count(req.Query, field) != 1 {
+		return err
+	}
+	if retryErr := c.retryWithout(ctx, req, resp, field); retryErr != nil {
+		return retryErr
+	}
+	if memo {
+		hasMoreRefused.Store(key, struct{}{})
+	}
+	return nil
+}
+
+func (c hasMoreFallbackClient) retryWithout(ctx context.Context, req *graphql.Request, resp *graphql.Response, field string) error {
+	legacy := *req
+	legacy.Query = strings.Replace(req.Query, field, "", 1)
+	// A failed request may have populated partial data; never reuse it on retry.
+	data := &gen.FindNodesResponse{}
+	if err := c.Client.MakeRequest(ctx, &legacy, &graphql.Response{Data: data}); err != nil {
+		return err
+	}
+	*resp.Data.(*gen.FindNodesResponse) = *data
+	return nil
 }

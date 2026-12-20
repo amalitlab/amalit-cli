@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // aiConfigDTO is the stable --json shape for a masked AiServiceConfig.
@@ -44,7 +44,7 @@ innermost owner winning (App → Agent → Org → HadronServer), enabled only.
 
 Output is masked: never key material, only hasApiKey and a short apiKeyPreview.
 
---app defaults to the configured App context (hadron app use / global --app);
+--app defaults to the configured App context (amalit app use / global --app);
 you must be a member of that App. --agent narrows to an agent installed in it.
 Both accept an ID or a URN. --with-endpoints adds the stored endpoint and the
 server-resolved effective endpoint; it requires a server with endpoint support.
@@ -65,10 +65,10 @@ defaults to the server's 20, cap 200; --limit 0 returns only the count.
 --offset defaults to 0; increase it by the number of returned items to
 continue. JSON is {items:[],total:N}; resolved-mode JSON remains an array.
 Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
-		Example: `  hadron ai-config list --app acme.com:juno-app
-  hadron ai-config list --app acme.com:juno-app --agent acme.com:juno --json
-  hadron ai-config list --owner-type APP --owner-id acme.com:juno-app --json
-  hadron ai-config list --all-owners --limit 0 --json`,
+		Example: `  amalit ai-config list --app acme.com:juno-app
+  amalit ai-config list --app acme.com:juno-app --agent acme.com:juno --json
+  amalit ai-config list --owner-type APP --owner-id acme.com:juno-app --json
+  amalit ai-config list --all-owners --limit 0 --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if masked.requested(cmd) {

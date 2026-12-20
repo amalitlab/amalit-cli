@@ -10,12 +10,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/chat"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chat"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The team chat commands are THIN wrappers over the platform operations
@@ -35,7 +35,7 @@ func newCmdTeamChat(f *cmdutil.Factory) *cobra.Command {
 and the server decides message order, authors and @mentions.
 
 Who a post comes from: with a worker session bound to this worktree (see
-` + "`" + `hadron team session start` + "`" + `), a post is written by that worker. Without one,
+` + "`" + `amalit team session start` + "`" + `), a post is written by that worker. Without one,
 the post is refused (exit 4) unless you pass --as-me, which posts as you.
 A chat session (your desktop window or a Claude Code conversation) is a
 different thing and writes nothing.
@@ -155,7 +155,7 @@ func resolveTeamAppScope(ctx context.Context, f *cmdutil.Factory, b *binding) (a
 			"the bound team memory %s is not an App memory — pass --app <team-app>", b.TeamMemory)
 	}
 	return appScope{}, exitcode.Newf(exitcode.Usage,
-		"no team App — pass --app <ref>, set an App context, or bind a worker session with `hadron team session start --as <worker>`")
+		"no team App — pass --app <ref>, set an App context, or bind a worker session with `amalit team session start --as <worker>`")
 }
 
 // teamChatMessageDTO is the stable --json shape of one message: the server
@@ -174,7 +174,7 @@ type teamChatMessageDTO struct {
 	Body     string       `json:"body"`
 	At       string       `json:"at"`
 	// Author is an ALIAS of AuthorName, carried for the retired academy
-	// dialect (#406). `hadron chat read` names this field `author`, and reads
+	// dialect (#406). `amalit chat read` names this field `author`, and reads
 	// "accept the retired dialect forever" per the #369 decision record — so a
 	// jq filter or agent that learned `.author` there reported every canonical
 	// message as unauthored. A wrong field name yielding a plausible wrong
@@ -239,7 +239,7 @@ func newCmdTeamChatPostWithHostDelivery(f *cmdutil.Factory, prepare postHostDeli
 		Use:   "post <body|-> [--reply-to <seq>]",
 		Short: "Post to the team chat",
 		Long: `Post one message to the team App's chat (the team is chosen as in
-` + "`" + `hadron team chat --help` + "`" + `). The body is the argument, or --body, or --body-file,
+` + "`" + `amalit team chat --help` + "`" + `). The body is the argument, or --body, or --body-file,
 or - to read standard input; give exactly one. - is for pipes and is refused
 at an interactive terminal (use --body-file there). On success it prints a
 receipt naming the team and the message's seq.
@@ -248,7 +248,7 @@ Who it is from: with a worker session bound to this worktree, the post is
 written by that worker, and the server checks the session is yours and live.
 With --as-me it is written by you. With neither, the post is refused (exit 4)
 and nothing is sent, because it would be credited to the person running the
-agent. Fix that with ` + "`" + `hadron team session start` + "`" + ` (with no worker named it
+agent. Fix that with ` + "`" + `amalit team session start` + "`" + ` (with no worker named it
 resumes your worker), with ` + "`" + `--as <worker>` + "`" + ` to bind one, or with --as-me.
 
 Mention a teammate as @worker-name or @handle (a name of several words by its
@@ -269,7 +269,7 @@ flag no host configuration or key is read. The host uses its own key, separate
 from any worker session, and must already be registered for the same App and
 server; this command never registers it. If delivery is held or fails, the post
 still stands and the exit stays 0: do not post again, run
-` + "`" + `hadron team host run --config <host.yaml>` + "`" + ` instead. Held deliveries are
+` + "`" + `amalit team host run --config <host.yaml>` + "`" + ` instead. Held deliveries are
 counted locally but not reported to the server, so no alarm is raised and
 nobody is escalated to.
 
@@ -293,9 +293,9 @@ With --json the same states are under "push", and each worker also has "acked"
 batch that decided the state, or none). A refusal's error.code is a number; its
 name is in error.serverCode. Every state exits 0, so test the
 state, not the exit code; a failed push never undoes the post.`,
-		Example: `  hadron team chat post "@rufus schema is live, over to you"
-  hadron team chat post --reply-to 42 "done"
-  hadron team chat post --push --orca-host-config host.yaml "@rufus your turn"`,
+		Example: `  amalit team chat post "@rufus schema is live, over to you"
+  amalit team chat post --reply-to 42 "done"
+  amalit team chat post --push --orca-host-config host.yaml "@rufus your turn"`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -530,7 +530,7 @@ func newCmdTeamChatRead(f *cmdutil.Factory) *cobra.Command {
 		Long: `Read messages from the team chat, oldest first within the page. Each line
 starts with the [seq] (the message's number), then its time in UTC to the
 minute. With no options you get the newest page (20 messages). The team is
-chosen as in ` + "`" + `hadron team chat --help` + "`" + `.
+chosen as in ` + "`" + `amalit team chat --help` + "`" + `.
 
 Choose the window:
   --since N      the page after seq N (0 = the oldest page)
@@ -582,7 +582,7 @@ nothing and leave the cache alone: the newest-page read with no cursor (the
 server's count and fetch can race), --before, a window that starts ahead of
 what you have read or past the end of the chat, any filter above, --thread, and
 a read of another team. After one of them, run
-` + "`" + `hadron team chat mark-read --through <seq>` + "`" + ` when you have really read up
+` + "`" + `amalit team chat mark-read --through <seq>` + "`" + ` when you have really read up
 to there. To read everything in order, use --since with the last seq you read.
 
 Stale reads. Before printing, the command samples the newest message and
@@ -609,15 +609,15 @@ runs out it prints the last empty read and exits 13; nothing is wrong, so wait
 again from the same --since. A poll that fails stops the wait with that error.
 
 --json names the author as authorName, and also as author for readers written
-for the retired ` + "`" + `hadron chat read` + "`" + `; prefer authorName. authorUserId and
+for the retired ` + "`" + `amalit chat read` + "`" + `; prefer authorName. authorUserId and
 authorWorkerId tell a human post from a worker post (text marks them "(human)"
 or "(worker)").`,
-		Example: `  hadron team chat read
-  hadron team chat read --since 42
-  hadron team chat read --all --since 0
-  hadron team chat read --mentions-me --json
-  hadron team chat read --thread 42 --since 0   # the direct replies to message 42
-  hadron team chat read --since 42 --mentions-me --wait 2m   # poll for up to 2 minutes; exit 13 on timeout`,
+		Example: `  amalit team chat read
+  amalit team chat read --since 42
+  amalit team chat read --all --since 0
+  amalit team chat read --mentions-me --json
+  amalit team chat read --thread 42 --since 0   # the direct replies to message 42
+  amalit team chat read --since 42 --mentions-me --wait 2m   # poll for up to 2 minutes; exit 13 on timeout`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// FLAG VALIDATION FIRST — above the binding read and above
@@ -686,11 +686,11 @@ or "(worker)").`,
 			switch {
 			case mentionsMe:
 				if b == nil {
-					return exitcode.Newf(exitcode.Usage, "--mentions-me needs the worktree's worker — `hadron team session start --as <name>` first (or use --mentions <ref>)")
+					return exitcode.Newf(exitcode.Usage, "--mentions-me needs the worktree's worker — `amalit team session start --as <name>` first (or use --mentions <ref>)")
 				}
 				mentionsRef = optStr(b.WorkerID)
 				if mentionsRef == nil {
-					return exitcode.Newf(exitcode.Usage, "the worker session binding carries no worker — re-run `hadron team session start --as <name>`")
+					return exitcode.Newf(exitcode.Usage, "the worker session binding carries no worker — re-run `amalit team session start --as <name>`")
 				}
 			case mentions != "":
 				// Passed through raw: the server resolves a worker id or NAME

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 )
 
 const registerRows1577 = `[{"code":"z.mapped","state":"MAPPED","eventCodeUrn":"hrn:eventcode:acme.com:team:z.mapped","entryUrn":"hrn:node:acme.com:team:register:z.mapped","definedBy":"hrn:agent:acme.com:team","taskLoc":"tasks:finish","taskUrn":"hrn:node:acme.com:coder:tasks:finish"},{"code":"a.unresolved","state":"UNRESOLVED","eventCodeUrn":"eventcode","entryUrn":"entry","definedBy":"agent","taskLoc":"tasks:missing","taskUrn":null},{"code":"b.unmapped","state":"UNMAPPED","eventCodeUrn":null,"entryUrn":null,"definedBy":null,"taskLoc":null,"taskUrn":null}]`
@@ -216,7 +216,7 @@ func TestTeamRegister1577SessionAttribution(t *testing.T) {
 				appRef = "hrn:app:other.com:hidden"
 				responses["TeamAppIdentity"] = `{"errors":[{"message":"hidden","extensions":{"code":"FORBIDDEN"}}]}`
 			}
-			path := filepath.Join(os.Getenv("HADRON_TEAM_GIT_DIR"), "hadron-team-session.json")
+			path := filepath.Join(os.Getenv("AMALIT_TEAM_GIT_DIR"), "hadron-team-session.json")
 			srv, calls := attnServerHook(t, responses, func(op string) {
 				if mode == "rebound-after-app-lookup" && op == "TeamAppIdentity" {
 					body, err := os.ReadFile(path)
@@ -261,7 +261,7 @@ func TestTeamRegister1577SessionAttribution(t *testing.T) {
 			}
 			f, out := testFactory(t)
 			if mode == "rebound" {
-				t.Setenv("HADRON_TOKEN", "")
+				t.Setenv("AMALIT_TOKEN", "")
 				f.TokenStoreFn = func() store.Store {
 					body, err := os.ReadFile(path)
 					if err != nil {

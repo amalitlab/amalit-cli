@@ -3,7 +3,7 @@ package cmd
 import (
 	"context"
 	"errors"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/auth"
 	"strings"
 	"testing"
 )
@@ -11,7 +11,7 @@ import (
 func TestPasskeyRevokePage1960InsecureServer(t *testing.T) {
 	for _, args := range [][]string{nil, {"--json"}, {"--open"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			t.Setenv("HADRON_ALLOW_HTTP", "")
+			t.Setenv("AMALIT_ALLOW_HTTP", "")
 			old := auth.PasskeyCapabilities
 			calls := 0
 			auth.PasskeyCapabilities = func(context.Context, string) (map[string]bool, error) {
@@ -19,7 +19,7 @@ func TestPasskeyRevokePage1960InsecureServer(t *testing.T) {
 				return nil, errors.New("unexpected discovery")
 			}
 			defer func() { auth.PasskeyCapabilities = old }()
-			r := runRevokePage(t, "http://insecure.example", true, nil, map[string]string{"HADRON_TOKEN": ""}, args...)
+			r := runRevokePage(t, "http://insecure.example", true, nil, map[string]string{"AMALIT_TOKEN": ""}, args...)
 			if r.code != 2 || calls != 0 || len(r.opened) != 0 || !strings.Contains(r.out+r.errOut, "refusing an insecure server address") {
 				t.Fatalf("code=%d calls=%d opened=%v out=%q err=%q", r.code, calls, r.opened, r.out, r.errOut)
 			}
@@ -53,7 +53,7 @@ func TestPasskeyRevokePage1960SecureServerPolicy(t *testing.T) {
 				return nil, errors.New("synthetic stop before GraphQL")
 			}
 			defer func() { auth.PasskeyCapabilities = old }()
-			r := runRevokePage(t, tc.server, false, nil, map[string]string{"HADRON_ALLOW_HTTP": tc.allow, "HADRON_TOKEN": ""})
+			r := runRevokePage(t, tc.server, false, nil, map[string]string{"AMALIT_ALLOW_HTTP": tc.allow, "AMALIT_TOKEN": ""})
 			if calls != 1 || r.code != 2 || !strings.Contains(r.out+r.errOut, "synthetic stop before GraphQL") {
 				t.Fatalf("calls=%d result=%+v", calls, r)
 			}

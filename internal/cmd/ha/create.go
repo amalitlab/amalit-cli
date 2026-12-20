@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -36,7 +36,7 @@ It is stored encrypted and is write-only: no command ever prints it, and
 "ha update --token-file" replaces it.
 
 --allow-op <op> (repeatable) allows only those ops; leave it out to allow every
-op in the catalog ("hadron ha ops <id>" lists them). --disabled registers the
+op in the catalog ("amalit ha ops <id>" lists them). --disabled registers the
 instance switched off.
 
 Registering contacts nothing: the Home Assistant host is not called, and no
@@ -48,9 +48,9 @@ refused (exit 8). Nothing is registered either way.
 
 Prints "✓ registered Home Assistant instance <slug> (id <id>, enabled)"; --json
 prints the registered instance as "ha get --json" does, without the token.`,
-		Example: `  printf '%s' "$HA_TOKEN" | hadron ha create --org hrn:org:acme.com --slug home \
+		Example: `  printf '%s' "$HA_TOKEN" | amalit ha create --org hrn:org:acme.com --slug home \
     --name "Home" --url https://ha.example.com --token-file -
-  hadron ha create --org hrn:org:acme.com --slug cabin --name Cabin \
+  amalit ha create --org hrn:org:acme.com --slug cabin --name Cabin \
     --url https://cabin.example.com --token-file @ha-token.txt --allow-op get_state --disabled`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -73,10 +73,10 @@ prints the registered instance as "ha get --json" does, without the token.`,
 			}
 			resp, err := gen.CreateHomeAssistantInstance(cmd.Context(), client, org, slug, name, url, token, allowArg, enabledArg)
 			if err != nil {
-				return writeError(err, "hadron ha list --org <org>", token)
+				return writeError(err, "amalit ha list --org <org>", token)
 			}
 			if resp == nil || resp.CreateHomeAssistantInstance == nil {
-				return exitcode.Newf(exitcode.Error, "the server returned no instance; run `hadron ha list --org <org>` to see whether it was registered")
+				return exitcode.Newf(exitcode.Error, "the server returned no instance; run `amalit ha list --org <org>` to see whether it was registered")
 			}
 			dto := dtoFromFields(resp.CreateHomeAssistantInstance.HomeAssistantInstanceFields)
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {

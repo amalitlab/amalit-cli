@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
@@ -85,17 +85,21 @@ whole App covers. One row per memory, with every reason it is in scope:
   AGENT_SYSTEM    the system memory of an Agent installed in the App (the
                   memory holding that Agent's prompts and tasks)
   AGENT_LINK      a memory attached to an installed Agent
-                  ("hadron agent memory add")
+                  ("amalit agent memory add")
   INHERITED_BASE  a base Agent's system memory, inherited by an installed
                   Agent that builds on it
   TEAM_SPACE      the App's own team space
   APP_MEMORY      the memory that belongs to the App itself
+  ATTACHED        a memory attached to the App itself ("amalit memory attach")
 
 An Agent's name is shown after its kind when you may read that Agent;
 otherwise the kind is shown alone.
 
 Who sees what: App participants also get the team space; reading the App's
-organization does not, by itself, add it.
+organization does not, by itself, add it. ATTACHED is shown only to a caller who
+can read the memory, and a memory in scope only because it is attached is
+listed only to them, so two members of one App can see different lists. Being
+listed gives no access.
 
 The WRITE (ADVISORY) column says whether you may create nodes there: yes, no,
 or "inherited" for a memory you could write that is in scope only as an
@@ -104,14 +108,14 @@ so it is not a write target here. The column is advice: the server still
 decides every write.
 
 Give the App as the argument (ID or URN); leave it out to use --app or the App
-set with "hadron app set-active". Exit 8 when you may not read the App's
+set with "amalit app set-active". Exit 8 when you may not read the App's
 memories, 4 when the App is not found. It shows one page, ordered by memory
 URN: --limit 1..%d (default %d) and --offset N. When more rows exist, stderr
 says how to fetch the next page. --json prints the page ({items, total}); each
 source adds agentName and each row adds writeTarget.`, memoriesMaxLimit, memoriesDefaultLimit),
-		Example: `  hadron app memories hrn:app:acme.com:eng-team
-  hadron app memories --app hrn:app:acme.com:eng-team --json
-  hadron app memories hrn:app:acme.com:eng-team --limit 50 --offset 50`,
+		Example: `  amalit app memories hrn:app:acme.com:eng-team
+  amalit app memories --app hrn:app:acme.com:eng-team --json
+  amalit app memories hrn:app:acme.com:eng-team --limit 50 --offset 50`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 1 || limit > memoriesMaxLimit {
@@ -135,7 +139,7 @@ source adds agentName and each row adds writeTarget.`, memoriesMaxLimit, memorie
 			}
 			if appRef == "" {
 				return exitcode.Newf(exitcode.Usage,
-					"no App — pass one as the argument, use --app <ref>, or set a default with `hadron app set-active`")
+					"no App — pass one as the argument, use --app <ref>, or set a default with `amalit app set-active`")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {

@@ -51,9 +51,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type hostListCall struct {
@@ -68,7 +68,7 @@ type hostListCall struct {
 // to it (#2824).
 func hostListPageFake(t *testing.T, bodies map[string][]string) (string, func() []hostListCall) {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "synthetic")
+	t.Setenv("AMALIT_TOKEN", "synthetic")
 	var mu sync.Mutex
 	calls := []hostListCall{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -110,13 +110,13 @@ func hostListRunBoth(t *testing.T, server string, args ...string) (string, strin
 
 // hostListRunFlags runs `team host list` with the --app flag value given ("" means the caller did not
 // pass --app: the App comes from the configured context instead) and the --server flag optional:
-// serverFlag false reaches the fake through HADRON_SERVER instead (cli#2939).
+// serverFlag false reaches the fake through AMALIT_SERVER instead (cli#2939).
 func hostListRunFlags(t *testing.T, server, appFlag string, serverFlag bool, args ...string) (string, string, error) {
 	t.Helper()
 	if serverFlag {
 		return hostListRunGiven(t, server, appFlag, args...)
 	}
-	t.Setenv("HADRON_SERVER", server)
+	t.Setenv("AMALIT_SERVER", server)
 	return hostListRunGiven(t, "", appFlag, args...)
 }
 
@@ -133,7 +133,7 @@ func hostListRunGiven(t *testing.T, serverFlag, appFlag string, args ...string) 
 		// No --app: the App comes from the configured context (a config file in the temp
 		// XDG_CONFIG_HOME set above), so the run does not depend on a worktree binding or the
 		// developer's own config.
-		dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "hadron")
+		dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit")
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -317,7 +317,7 @@ func TestHostListSinglePageContinueHint_2824(t *testing.T) {
 	if !strings.Contains(out, "page: 2 of 3 from offset 0") {
 		t.Errorf("framing must count the rows served:\n%s", out)
 	}
-	if !strings.Contains(out, "continue: hadron team host list --server "+server+" --app hrn:app:acme.com:ops --limit 2 --offset 2") {
+	if !strings.Contains(out, "continue: amalit team host list --server "+cmdutil.ShellQuote(server)+" --app hrn:app:acme.com:ops --limit 2 --offset 2") {
 		t.Errorf("the continuation hint must advance by rows served and carry the --app and --limit the caller gave (cli#2939):\n%s", out)
 	}
 }
@@ -635,25 +635,25 @@ func TestHostListContinueHintCarriesWhatWasGiven_2939(t *testing.T) {
 	}{
 		{"limit and offset, app and server", "hrn:app:acme.com:ops", true, []string{"--limit", "2", "--offset", "4"},
 			func(s string) string {
-				return "continue: hadron team host list --server " + s + " --app hrn:app:acme.com:ops --limit 2 --offset 6"
+				return "continue: amalit team host list --server " + cmdutil.ShellQuote(s) + " --app hrn:app:acme.com:ops --limit 2 --offset 6"
 			}, nil},
 		{"offset alone carries no limit", "hrn:app:acme.com:ops", true, []string{"--offset", "4"},
 			func(s string) string {
-				return "continue: hadron team host list --server " + s + " --app hrn:app:acme.com:ops --offset 6"
+				return "continue: amalit team host list --server " + cmdutil.ShellQuote(s) + " --app hrn:app:acme.com:ops --offset 6"
 			}, []string{"--limit"}},
 		{"no --app given carries no --app", "", true, []string{"--limit", "2"},
 			func(s string) string {
-				return "continue: hadron team host list --server " + s + " --limit 2 --offset 2"
+				return "continue: amalit team host list --server " + cmdutil.ShellQuote(s) + " --limit 2 --offset 2"
 			}, []string{"--app"}},
 		{"no --server given carries no --server", "hrn:app:acme.com:ops", false, []string{"--limit", "2"},
 			func(string) string {
-				return "continue: hadron team host list --app hrn:app:acme.com:ops --limit 2 --offset 2"
+				return "continue: amalit team host list --app hrn:app:acme.com:ops --limit 2 --offset 2"
 			}, []string{"--server"}},
 		// The server caps a page at 200 whatever is asked: the hint carries the value as given and
 		// widens nothing.
 		{"a limit over the cap is carried as given", "hrn:app:acme.com:ops", false, []string{"--limit", "500"},
 			func(string) string {
-				return "continue: hadron team host list --app hrn:app:acme.com:ops --limit 500 --offset 2"
+				return "continue: amalit team host list --app hrn:app:acme.com:ops --limit 500 --offset 2"
 			}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -794,7 +794,7 @@ func TestHostListCarriedServerIsOneShellWord_2971(t *testing.T) {
 	}
 	// Through sh: the whole hint parses back to the argv that re-runs this read.
 	got := hostListShellWords(t, hostListHintCommand(t, out))
-	want := []string{"hadron", "team", "host", "list", "--server", queryServer,
+	want := []string{"amalit", "team", "host", "list", "--server", queryServer,
 		"--app", "hrn:app:acme.com:ops", "--limit", "2", "--offset", "2"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("sh must read the hint back as %+v, got %+v", want, got)
@@ -921,13 +921,13 @@ func TestHostListMinimalHintAndHintlessLastPage_2971(t *testing.T) {
 			"HostRegistrationsPage": {hostPageBody([]string{hostListHost("orca1"), hostListHost("orca2")}, 9, true)},
 			"TeamAppIdentity":       {hostListLabelBody},
 		})
-		// No --server flag (HADRON_SERVER carries the fake), no --app (the configured
+		// No --server flag (AMALIT_SERVER carries the fake), no --app (the configured
 		// context), no --limit: the hint names nothing but the advanced --offset.
 		out, _, err := hostListRunFlags(t, server, "", false, "--offset", "0")
 		if err != nil {
 			t.Fatalf("execute: %v\n%s", err, out)
 		}
-		if got := hostListHintCommand(t, out); got != "hadron team host list --offset 2" {
+		if got := hostListHintCommand(t, out); got != "amalit team host list --offset 2" {
 			t.Fatalf("the minimal hint must carry only the advanced offset, got %q:\n%s", got, out)
 		}
 	})

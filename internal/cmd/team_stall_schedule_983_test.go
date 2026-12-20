@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func runStallSet(t *testing.T, argv ...string) (*[]attnCall, string, error) {
@@ -180,8 +180,8 @@ func TestC983GetJSONCarriesBothFields(t *testing.T) {
 				t.Fatalf("%v: existing key %q missing", argv, k)
 			}
 		}
-		if len(dto) != 10 {
-			t.Fatalf("%v: want exactly the 7 existing keys plus 3 (#3480 adds relaunchAlarmMinutes), got %v", argv, dto)
+		if len(dto) != 11 {
+			t.Fatalf("%v: want exactly the 7 existing keys plus 4 (#3480 adds relaunchAlarmMinutes, #3916 waitingMaxMinutes), got %v", argv, dto)
 		}
 	}
 }

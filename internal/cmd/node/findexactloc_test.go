@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
-func locPages(total, serve int) func(limit, offset int) ([]*api.ListNode, error) {
-	return func(limit, offset int) ([]*api.ListNode, error) {
+func locPages(total, serve int) func(limit, offset int) ([]*api.ListNode, *bool, error) {
+	return func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		n := limit
 		if serve < n {
 			n = serve
@@ -18,7 +18,7 @@ func locPages(total, serve int) func(limit, offset int) ([]*api.ListNode, error)
 		for i := offset; i < total && i < offset+n; i++ {
 			page = append(page, &api.ListNode{Id: fmt.Sprintf("id%d", i), Loc: fmt.Sprintf("p:%d", i)})
 		}
-		return page, nil
+		return page, nil, nil
 	}
 }
 
@@ -38,14 +38,31 @@ func TestFindExactLocPastAClampedPage(t *testing.T) {
 func TestFindExactLocLaterPageFailureIsAnErrorNotAbsence(t *testing.T) {
 	boom := errors.New("boom")
 	calls := 0
-	_, ok, err := findExactLoc("p:999", func(limit, offset int) ([]*api.ListNode, error) {
+	_, ok, err := findExactLoc("p:999", func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		calls++
 		if calls == 2 {
-			return nil, boom
+			return nil, nil, boom
 		}
 		return locPages(130, 50)(limit, offset)
 	})
 	if ok || !errors.Is(err, boom) {
 		t.Fatalf("want ok=false err=boom, got ok=%v err=%v", ok, err)
+	}
+}
+
+// cli#4107: an absent loc is read from a listing that ends on hasMore=false, with no extra call that returns no rows.
+func TestFindExactLocStopsOnHasMoreFalse4107(t *testing.T) {
+	calls := 0
+	_, ok, err := findExactLoc("p:999", func(limit, offset int) ([]*api.ListNode, *bool, error) {
+		calls++
+		page, _, err := locPages(100, 40)(limit, offset)
+		more := offset+len(page) < 100
+		return page, &more, err
+	})
+	if ok || err != nil {
+		t.Fatalf("a loc that does not exist must read as plain absence, got ok=%v err=%v", ok, err)
+	}
+	if calls != 3 {
+		t.Fatalf("calls = %d, want 3 (40+40+20, no empty probe)", calls)
 	}
 }

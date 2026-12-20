@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRm(f *cmdutil.Factory) *cobra.Command {
@@ -28,12 +28,12 @@ Deleting a scope removes the lens, never the memories it listed.
 A NAME resolves in an App's context (App > Agent > organization), taken from
 the persistent --app flag or the active App, so the same name can be a
 different scope in another App; an ID needs no context and ignores --app.
-Look at the exact target first with ` + "`hadron scope get <name|id>`" + ` (same
+Look at the exact target first with ` + "`amalit scope get <name|id>`" + ` (same
 --app), then delete it. Without --yes you are asked to confirm on a terminal;
 a script or agent must pass --yes.`,
-		Example: `  hadron scope get research --app hrn:app:acme.com:dev-team
-  hadron scope rm research --app hrn:app:acme.com:dev-team --yes
-  hadron scope rm 01a0a702033c7099b23cbd358cd0c269 --yes`,
+		Example: `  amalit scope get research --app hrn:app:acme.com:dev-team
+  amalit scope rm research --app hrn:app:acme.com:dev-team --yes
+  amalit scope rm 01a0a702033c7099b23cbd358cd0c269 --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

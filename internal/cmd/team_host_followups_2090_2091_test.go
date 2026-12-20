@@ -4,8 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // hadron-cli#2091 (hadron-server#4241): `team host run` surfaces registerHost's
@@ -39,6 +40,7 @@ const skewRefusal2091 = `{"errors":[{"message":"Cannot query field \"refusedWork
 // schema skew, the plain registration is made and succeeds, collection goes
 // on, and the poller says once that refusals are unknown.
 func TestTeamHostRunAgainstAnOldServerStillRegistersAndSaysRefusalsAreUnknown(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, calls := hostServerFake(t, map[string]string{
 		"RegisterHostWithRefused": skewRefusal2091,
@@ -67,6 +69,7 @@ func TestTeamHostRunAgainstAnOldServerStillRegistersAndSaysRefusalsAreUnknown(t 
 }
 
 func TestTeamHostRunSurfacesRefusedWorkersWithoutFailing(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	for _, tc := range []struct {
 		name, workers, refused string
 		wantEvents             int
@@ -109,6 +112,7 @@ func TestTeamHostRunSurfacesRefusedWorkersWithoutFailing(t *testing.T) {
 
 // A control character in the server's text never reaches the terminal.
 func TestTeamHostRunRefusalTextIsMadeSafeToPrint(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, _ := hostServerFake(t, map[string]string{
 		"RegisterHostWithRefused": registrationWithRefused2091(``, `{"worker":"Evil\u001b[31m","code":"X\u0007"}`),

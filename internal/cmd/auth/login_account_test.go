@@ -11,10 +11,10 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 const (
@@ -32,12 +32,12 @@ type acctEnv struct {
 }
 
 // newAcctEnv serves AuthContext by Authorization header: newTok is dara, any
-// other credential (including HADRON_TOKEN) is holger. status != 200 makes the
+// other credential (including AMALIT_TOKEN) is holger. status != 200 makes the
 // server fail every request. appKey answers newTok as an App principal.
 func newAcctEnv(t *testing.T, status int, appKey bool, jsonMode bool) *acctEnv {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", envTok)
+	t.Setenv("AMALIT_TOKEN", envTok)
 	keyring.MockInit()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if status != 200 {
@@ -85,7 +85,7 @@ func (e *acctEnv) noSecretLeak(t *testing.T) {
 	}
 }
 
-// P1 + P2: the line names the account of the token just stored, not HADRON_TOKEN's.
+// P1 + P2: the line names the account of the token just stored, not AMALIT_TOKEN's.
 func TestLoginWithTokenNamesStoredTokenAccount(t *testing.T) {
 	e := newAcctEnv(t, 200, false, false)
 	if err := e.login(t, "--with-token"); err != nil {
@@ -142,7 +142,7 @@ func TestLoginAccountReadFails(t *testing.T) {
 		if got, err := e.st.Get(e.host); err != nil || got != newTok {
 			t.Errorf("token not kept: %v", err)
 		}
-		if !strings.Contains(e.errOut.String(), "hadron auth whoami") {
+		if !strings.Contains(e.errOut.String(), "amalit auth whoami") {
 			t.Errorf("stderr lacks whoami pointer: %q", e.errOut.String())
 		}
 		if jsonMode && !json.Valid([]byte(e.out.String())) {

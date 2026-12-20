@@ -46,7 +46,7 @@ func TestRoleCreateHintReplay1116(t *testing.T) {
 		for _, role := range []string{"--help", "-x", "ios-app-engineer", "two words", "role' $HOME; echo NEVER"} {
 			t.Run(source+"/"+role, func(t *testing.T) {
 				rendered := roleHint1116(t, source, role)
-				const prefix = "`hadron team role create "
+				const prefix = "`amalit team role create "
 				start := strings.Index(rendered, prefix)
 				if start < 0 {
 					t.Fatalf("missing create hint: %s", rendered)
@@ -57,7 +57,7 @@ func TestRoleCreateHintReplay1116(t *testing.T) {
 					t.Fatal("unterminated command")
 				}
 				command = command[:end]
-				cmd := exec.Command(bash, "--noprofile", "--norc", "-c", `hadron() { printf '%s\0' "$@"; }; `+command)
+				cmd := exec.Command(bash, "--noprofile", "--norc", "-c", `amalit() { printf '%s\0' "$@"; }; `+command)
 				raw, err := cmd.Output()
 				if err != nil {
 					t.Fatal(err)
@@ -85,7 +85,7 @@ func TestRoleCreateHintAlteredValue1116(t *testing.T) {
 		for _, role := range []string{"role\nchanged", "role\x1b[31m", strings.Repeat("r", 300)} {
 			t.Run(source+"/"+role[:4], func(t *testing.T) {
 				out := roleHint1116(t, source, role)
-				if strings.Contains(out, "`hadron team role create ") || !strings.Contains(out, "--json") {
+				if strings.Contains(out, "`amalit team role create ") || !strings.Contains(out, "--json") {
 					t.Fatalf("altered role must not become copyable: %s", out)
 				}
 			})

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // cli#947: `team session start --as` printed the briefing from its PRE-bind
@@ -139,7 +139,7 @@ func TestC947LaunchAndResumeReadTheWorkerAfterTheBind(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			teamGitDir(t)
-			t.Setenv("HADRON_LAUNCH_GRANT", tc.env)
+			t.Setenv("AMALIT_LAUNCH_GRANT", tc.env)
 			gql, _ := captureGraphQL(t, tc.stubs)
 			f, out := testFactory(t)
 			errOut := f.IOStreams.ErrOut.(*strings.Builder)

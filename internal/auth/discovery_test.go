@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 func TestValidateEndpoint(t *testing.T) {
@@ -119,5 +119,71 @@ func srvURL(r *http.Request) string { return "http://" + r.Host }
 func TestOpenInBrowserRejectsDashPrefix(t *testing.T) {
 	if err := OpenInBrowser("-oProxyCommand=evil"); err == nil {
 		t.Error("OpenInBrowser must refuse a target beginning with '-'")
+	}
+}
+
+// TestDiscoverHTTPFaultPrintsNoQuery pins cli#3823: the discovery messages
+// printed the server URL, query and userinfo included.
+func TestDiscoverHTTPFaultPrintsNoQuery(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	_, err := Discover(context.Background(), srv.URL+"?key=s3cret", srv.Client())
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if strings.Contains(err.Error(), "s3cret") {
+		t.Fatalf("leaks query: %v", err)
+	}
+}
+
+func TestDiscoverMissingEndpointsPrintsNoQuery(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]string{})
+	}))
+	defer srv.Close()
+	_, err := Discover(context.Background(), srv.URL+"?key=s3cret", srv.Client())
+	if err == nil || strings.Contains(err.Error(), "s3cret") {
+		t.Fatalf("want an error without the query, got %v", err)
+	}
+}
+
+// cli#3823 (SEC F1): a transport or request-parse failure printed Go's
+// *url.Error, which quotes the whole URL.
+func TestDiscoverTransportAndParseErrorsPrintNoSecret(t *testing.T) {
+	for _, raw := range []string{
+		"http://u:S3CRET@127.0.0.1:1/?k=S3CRET",
+		"http://S3CRET@127.0.0.1:1",
+		"http://127.0.0.1:1/#S3CRET",
+		"http://u:S3CRET@127.0.0.1:1/%zz",
+	} {
+		_, err := Discover(context.Background(), raw, http.DefaultClient)
+		if err == nil {
+			t.Fatalf("Discover(%q) succeeded", raw)
+		}
+		if strings.Contains(err.Error(), "S3CRET") {
+			t.Errorf("Discover(%q) leaks: %v", raw, err)
+		}
+		_, err = DiscoverResource(context.Background(), raw, http.DefaultClient)
+		if err == nil || strings.Contains(err.Error(), "S3CRET") {
+			t.Errorf("DiscoverResource(%q) leaks or succeeded: %v", raw, err)
+		}
+	}
+}
+
+// cli#3823 (BLIND F4, LOCAL F1 at 0eda1e02): the client quotes a malformed
+// redirect Location whole inside the *url.Error cause.
+func TestDiscoverRedirectLocationParseErrorPrintsNoSecret(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", "http://u:S3CRET@host:bad/?x=S3CRET")
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer srv.Close()
+	if _, err := Discover(context.Background(), srv.URL, srv.Client()); err == nil || strings.Contains(err.Error(), "S3CRET") {
+		t.Fatalf("Discover leaks or succeeded: %v", err)
+	}
+	if _, err := DiscoverResource(context.Background(), srv.URL, srv.Client()); err == nil || strings.Contains(err.Error(), "S3CRET") {
+		t.Fatalf("DiscoverResource leaks or succeeded: %v", err)
 	}
 }

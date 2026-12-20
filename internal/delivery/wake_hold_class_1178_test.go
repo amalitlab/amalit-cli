@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // hadron-cli#1178 pins the hadron-server#2746 class. On orca1, ticker-wake
@@ -67,7 +67,7 @@ func TestAnAcceptedUnsubmittedWakeIsNeverRetypedAndDoesNotBlock(t *testing.T) {
 	t.Run("the same wake is submitted with Enter alone", func(t *testing.T) {
 		h := newHarness(t)
 		h.orca.receipts = []orcaterm.Receipt{notStarted}
-		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), ours}
+		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), stuckNotProvenIdle(tickLine)}
 		w := h.wake(tick("tk1", tickAt))
 		if o := h.deliverWake(w); o.Kind != Held || o.Reason != HoldNotSubmitted || len(h.wakeRecords()) != 0 {
 			t.Fatalf("first pass: %+v records %+v", o, h.wakeRecords())
@@ -85,7 +85,7 @@ func TestAnAcceptedUnsubmittedWakeIsNeverRetypedAndDoesNotBlock(t *testing.T) {
 	t.Run("a different later wake clears ours and is typed", func(t *testing.T) {
 		h := newHarness(t)
 		h.orca.receipts = []orcaterm.Receipt{notStarted}
-		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), ours}
+		h.orca.screens["term_j"] = []*orcaterm.Screen{screen(claudeIdle), stuckNotProvenIdle(tickLine)}
 		if o := h.deliverWake(h.wake(tick("tk1", tickAt))); o.Kind != Held || o.Reason != HoldNotSubmitted {
 			t.Fatalf("first pass: %+v", o)
 		}
@@ -94,7 +94,7 @@ func TestAnAcceptedUnsubmittedWakeIsNeverRetypedAndDoesNotBlock(t *testing.T) {
 		if o := h.deliverWake(later); o.Kind != Delivered {
 			t.Fatalf("later wake: %+v", o)
 		}
-		want := tickLine + "; [hadron task] assigned: Fix the router (task-ev9)"
+		want := tickLine + "; [amalit task] assigned: Fix the router (task-ev9)"
 		if len(h.orca.sends) != 3 || !h.orca.sends[1].opts.NoEnter || h.orca.sends[2].text != want {
 			t.Fatalf("sends %+v, want a clear and then the new line", h.orca.sends)
 		}

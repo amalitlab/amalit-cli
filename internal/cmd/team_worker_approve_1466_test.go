@@ -1,6 +1,6 @@
 package cmd
 
-// cli#1466: `hadron team worker approve` approves the App's compiled worker
+// cli#1466: `amalit team worker approve` approves the App's compiled worker
 // boot prompts in one run. Approval only (hadron-server#2973 ruling (a)): one
 // pinned approveNode per selected worker, the server deciding authority per
 // item; tamper classification comes only from the server's verifyNode; one
@@ -17,7 +17,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 type approveWorker struct {

@@ -1,4 +1,4 @@
-// Package skill implements `hadron skill ...` — the maintenance surface for
+// Package skill implements `amalit skill ...` — the maintenance surface for
 // the skill files exported from runnable task nodes (hadron-cli#580, design
 // in docs/plans/skill-command-group.md). `lint` reads the corpus and touches
 // no disk, `status` reads both and writes nothing, `export` owns the shared writer (also used by login onboarding)
@@ -14,16 +14,16 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/nodedoc"
-	"github.com/hadron-memory/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/nodedoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
 // Short aliases for genqlient's nested generated names.
@@ -36,7 +36,7 @@ type (
 // because the server caps an unbounded listing at one default page (#23).
 const listPageSize = 500
 
-// NewCmdSkill returns the `hadron skill` command group.
+// NewCmdSkill returns the `amalit skill` command group.
 func NewCmdSkill(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "skill <command>",
@@ -64,9 +64,9 @@ A complete declaration, in the node's properties:
      "enable": true}}}
 
 To add one to an existing task without losing its other properties, follow
-"ENABLING A TASK FOR AN APPLICATION" in ` + "`hadron skill export --help`" + `: read the
+"ENABLING A TASK FOR AN APPLICATION" in ` + "`amalit skill export --help`" + `: read the
 node's properties, add the entry, write the whole object back, then run
-` + "`hadron skill lint --node <task-urn>`" + `.
+` + "`amalit skill lint --node <task-urn>`" + `.
 
   lint    check declaring nodes against the corpus rules (no disk)
   status  compare the files on disk against the corpus (reads both, writes nothing)
@@ -362,12 +362,12 @@ func listDeclaredIDs(cmd *cobra.Command, client graphql.Client, memIDs []string)
 	filter := &gen.NodeFilter{MemoryRefs: memIDs, Where: where}
 	sortBy := gen.NodeSortLoc
 	var ids []string
-	err := api.PageNodes(listPageSize, func(limit, offset int) ([]*api.ListNode, error) {
+	err := api.PageNodes(listPageSize, func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		page, err := api.FindNodes(cmd.Context(), client, nil, nil, filter, &sortBy, nil, &limit, &offset)
 		if err != nil {
-			return nil, api.MapError(err)
+			return nil, nil, api.MapError(err)
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	}, func(n *api.ListNode) bool {
 		ids = append(ids, n.Id)
 		return true

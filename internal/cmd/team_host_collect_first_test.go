@@ -3,12 +3,15 @@ package cmd
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // cli#968: the host's collect sends an EXPLICIT first of 50 — today's effective
 // batch (hadron-server resolvers.hostOperation.ts: omitted first defaults to 50,
 // cap 200) — so a server default change cannot silently shrink a host's page.
 func TestTeamHostCollectSendsAnExplicitFirstOf50(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	cfg := writeHostConfig(t, "")
 	srv, calls := hostServerFake(t, map[string]string{"RegisterHost": hostRegistrationAnswer, "CollectHostOperations": noOps})
 	f, _ := testFactory(t)

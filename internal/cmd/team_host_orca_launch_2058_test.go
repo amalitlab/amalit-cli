@@ -6,7 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
 )
 
 // cli#2058 C3: a host config can say a worker starts through Orca from a
@@ -69,6 +70,7 @@ func TestTeamHostRunRefusesAnIncompleteOrcaWorker2058(t *testing.T) {
 // the configured orca binary (terminal create), never the exec path, and the
 // start reports Orca's refusal (cli#2088 blind P3).
 func TestTeamHostRunWiresTheOrcaLauncher2058(t *testing.T) {
+	testplatform.RequireLinux(t, hostRunNeedsLinux)
 	bin := t.TempDir()
 	log := filepath.Join(bin, "orca.log")
 	orca := filepath.Join(bin, "orca")

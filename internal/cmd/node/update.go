@@ -12,11 +12,11 @@ import (
 	"github.com/aymanbagabas/go-udiff"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
@@ -56,7 +56,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 kept. Name the node by its URN (hrn:node:<root>:<memory>:<loc>), or by its loc
 with -m:
 
-  hadron node update findings:flaky-ci -m hrn:mem:acme.com:kb --name "Flaky CI (fixed)"
+  amalit node update findings:flaky-ci -m hrn:mem:acme.com:kb --name "Flaky CI (fixed)"
 
 On success it prints "✓ updated <loc> <name>"; --json prints the node. To
 clear a text field, pass it empty (--description ""). --reason records why in
@@ -65,8 +65,8 @@ the node's version history (see node revision list).
 To edit the content, read it with node get --body-only, edit the file, and
 write it back:
 
-  hadron node get findings:flaky-ci -m hrn:mem:acme.com:kb --body-only > body.md
-  hadron node update findings:flaky-ci -m hrn:mem:acme.com:kb --content-file body.md
+  amalit node get findings:flaky-ci -m hrn:mem:acme.com:kb --body-only > body.md
+  amalit node update findings:flaky-ci -m hrn:mem:acme.com:kb --content-file body.md
 
 Use --body-only for this. An ordinary node get fills in the content's {{…}}
 placeholders, so saving that text back would remove them; the text form of
@@ -100,7 +100,7 @@ adding one: use edge create and edge rm to change a single link. --dry-run
 does not preview edges, so it is refused with --replace-edges.
 
 Content, --abstract and --data-merge take "-" to read piped input
-(cat new.md | hadron node update ... --content -). "-" is refused when input is
+(cat new.md | amalit node update ... --content -). "-" is refused when input is
 a terminal rather than a pipe, because a terminal can cut long input short;
 use the matching -file flag instead.
 
@@ -118,9 +118,9 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 --dry-run, --expected-revision is advisory only: the server does not check it.
 
 ` + installDetails("") + ``,
-		Example: `  hadron node update hrn:node:acme.com:kb:findings:flaky-ci --name "Flaky CI (resolved)"
-  cat updated.md | hadron node update findings:flaky-ci -m hrn:mem:acme.com:kb --content -
-  hadron node update hrn:node:acme.com:kb:findings:flaky-ci --data-merge '{"status":"closed"}'`,
+		Example: `  amalit node update hrn:node:acme.com:kb:findings:flaky-ci --name "Flaky CI (resolved)"
+  cat updated.md | amalit node update findings:flaky-ci -m hrn:mem:acme.com:kb --content -
+  amalit node update hrn:node:acme.com:kb:findings:flaky-ci --data-merge '{"status":"closed"}'`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRun && wantsLintWarnings(cmd) {
@@ -388,7 +388,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 					}
 					if kinds := api.GovernedKindConflict(&role, resultRunnable); kinds != nil {
 						return exitcode.Newf(exitcode.Usage,
-							"this would leave the node as two governed kinds at once — %s — and each door is exempt from its OWN kind only, so every one of them refuses it. Clear the other first, or write it with `hadron api` if the server's register has changed",
+							"this would leave the node as two governed kinds at once — %s — and each door is exempt from its OWN kind only, so every one of them refuses it. Clear the other first, or write it with `amalit api` if the server's register has changed",
 							strings.Join(kinds, " AND "))
 					}
 
@@ -508,7 +508,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 	cmd.Flags().BoolVar(&allowEmpty, "allow-empty", false, "accept a zero-byte --content-file (or empty piped stdin) as a deliberately empty body; without it that is refused, since a failed upstream command leaves exactly that file")
 	cmd.Flags().BoolVar(&force, "force", false, "write a new body even though it starts with the metadata header a text-mode node get prints")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show what would change, with a diff of the body, without writing")
-	cmd.Flags().StringVar(&nodeType, "type", "", "new node type (comments cannot be retyped; use hadron comment edit)")
+	cmd.Flags().StringVar(&nodeType, "type", "", "new node type (comments cannot be retyped; use amalit comment edit)")
 	cmd.Flags().StringVar(&objectType, "object-type", "", `new collection for the record ("" makes it an ordinary node; omit to keep)`)
 	// NOT the same word as `memory member --role` / `memory share --role`, which
 	// are MEMBERSHIP roles on a person. This is Node.role — what the node is FOR
@@ -525,7 +525,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 	cmd.Flags().StringVar(&dataMergeFile, "data-merge-file", "", "read the JSON object to merge into data from a file")
 	cmd.Flags().StringVar(&properties, "properties", "", `replace all of the record's fields with this JSON object ("null" clears)`)
 	cmd.Flags().StringVar(&propertiesFile, "properties-file", "", "read the replacement JSON properties object from a file")
-	cmd.Flags().BoolVar(&runnable, "runnable", false, "mark the node runnable by 'hadron task run' (--runnable=false clears it; omit to preserve)")
+	cmd.Flags().BoolVar(&runnable, "runnable", false, "mark the node runnable by 'amalit task run' (--runnable=false clears it; omit to preserve)")
 	cmd.Flags().IntVar(&expectedRevision, "expected-revision", 0, "require the supplied live revision (1-2147483647); omit for last-write-wins; unavailable with data merge")
 	cmd.Flags().IntVar(&seq, "seq", 0, "position among sibling nodes, lower first (0 is a real position; omit to keep); "+seqRefusalHelp)
 	cmd.Flags().StringVar(&reason, "reason", "", "why this change was made (recorded in version history)")

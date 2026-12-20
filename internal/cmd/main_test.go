@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
 // #498 — every command-level test in this package runs with the worktree
@@ -56,6 +56,17 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 
+	// cli#4130: nor may a test write into the developer's real config or state
+	// home. A lock file a test left in ~/.config/amalit makes the first real
+	// amalit run on that machine skip copying hadron's settings. A test that
+	// needs its own home still calls t.Setenv, which overrides this.
+	for _, v := range []string{"XDG_CONFIG_HOME", "XDG_STATE_HOME"} {
+		if err := os.Setenv(v, filepath.Join(dir, strings.ToLower(v))); err != nil {
+			fmt.Fprintf(os.Stderr, "sandbox: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
 	code := m.Run()
 	footerBinCleanup()    // the compiled-binary footer tests' build dir (cli#1084)
 	_ = os.RemoveAll(dir) // best-effort: a leftover temp dir is not worth failing a green suite over
@@ -79,7 +90,7 @@ func TestPackageSandboxIsInEffect(t *testing.T) {
 //
 // Extracted from the test above so each branch can be EXERCISED. It cannot be
 // driven through the environment any more: TestMain overrides
-// HADRON_TEAM_GIT_DIR for the whole package, which is the point of it — so a
+// AMALIT_TEAM_GIT_DIR for the whole package, which is the point of it — so a
 // guard that only reads that variable has branches nothing can reach, which is
 // the defect this file exists to remove, one level up.
 func sandboxProblem(dir string) error {

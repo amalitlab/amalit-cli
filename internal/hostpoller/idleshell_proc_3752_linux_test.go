@@ -3,6 +3,7 @@
 package hostpoller
 
 import (
+	"bufio"
 	"bytes"
 	"fmt"
 	"io"
@@ -14,6 +15,7 @@ import (
 	"sync"
 	"syscall"
 	"testing"
+	"time"
 )
 
 // cli#3752, the real /proc scan: an interactive bash on a pty of its own, as
@@ -196,28 +198,72 @@ func TestStartScanIgnoresOnlyAnIdleOrcaShell3752(t *testing.T) {
 	t.Run("an agent process refuses", func(t *testing.T) {
 		requireProc(t, procRoot)
 		tree := workTree(t)
-		bin := filepath.Join(t.TempDir(), "claude")
-		if err := os.Symlink(mustLookPath(t, "sleep"), bin); err != nil {
-			t.Fatal(err)
-		}
-		c := exec.Command(bin, "300")
-		c.Dir = tree
-		startFixture2078(t, c)
+		c, bin := startAgentFixture3810(t, tree)
 		var got string
 		waitFor(t, "the agent", func() bool { got, _ = occupiedForStart(tree); return got != "" })
-		if !strings.Contains(got, fmt.Sprintf("pid %d,", c.Process.Pid)) {
+		if !strings.Contains(got, fmt.Sprintf("pid %d, %s", c.Process.Pid, bin)) {
 			t.Errorf("an agent process must refuse the start, got %q", got)
 		}
 	})
 }
 
-func mustLookPath(t *testing.T, name string) string {
+const agentFixtureEnv3810 = "HOSTPOLLER_AGENT_FIXTURE_3810"
+
+// startAgentFixture3810 starts a long-lived process named claude in dir: this
+// test binary under that name, running TestAgentFixtureProcess3810. Not a link
+// to sleep, which may be a multicall binary that refuses the name (cli#3810).
+// It returns once the process reports that it is running.
+func startAgentFixture3810(t *testing.T, dir string) (*exec.Cmd, string) {
 	t.Helper()
-	p, err := exec.LookPath(name)
+	self, err := os.Executable()
 	if err != nil {
-		t.Skip(err)
+		t.Fatal(err)
 	}
-	return p
+	bin := filepath.Join(t.TempDir(), "claude")
+	if err := os.Symlink(self, bin); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(bin, "-test.run=^TestAgentFixtureProcess3810$")
+	c.Dir = dir
+	c.Env = append(os.Environ(), agentFixtureEnv3810+"=1")
+	out, err := c.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	startFixture2078(t, c)
+	if line, err := bufio.NewReader(out).ReadString('\n'); err != nil || line != "ready\n" {
+		t.Fatalf("the agent fixture did not start: %q, %v", line, err)
+	}
+	return c, bin
+}
+
+// Not a test: the body of the process startAgentFixture3810 starts.
+func TestAgentFixtureProcess3810(t *testing.T) {
+	if os.Getenv(agentFixtureEnv3810) != "1" {
+		return
+	}
+	fmt.Println("ready")
+	time.Sleep(5 * time.Minute) // the parent's cleanup kills it
+}
+
+// cli#3810: a multicall sleep (uutils) picks its function from the name it is
+// run as, so a link to it named claude exits at once. The agent fixture must
+// stay alive whatever `sleep` is on PATH.
+func TestAgentFixtureOutlivesAMulticallSleep3810(t *testing.T) {
+	requireProc(t, procRoot)
+	shim := t.TempDir()
+	script := "#!/bin/sh\n[ \"${0##*/}\" = sleep ] && exec /bin/sleep \"$@\"\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(shim, "sleep"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	tree := workTree(t)
+	c, _ := startAgentFixture3810(t, tree)
+	// Time for a fixture that is going to exit to have done it.
+	time.Sleep(500 * time.Millisecond)
+	if got, err := occupiedForStart(tree); err != nil || !strings.Contains(got, fmt.Sprintf("pid %d,", c.Process.Pid)) {
+		t.Errorf("start scan = %q, %v; the agent fixture must still be running", got, err)
+	}
 }
 
 // Childlessness must be PROVEN: a live process whose stat cannot be read is

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3238: the two App-limit refusals of a staged secret change. #3291 (cli#3280) and #3317 (cli#3305) mapped them
@@ -61,7 +61,7 @@ func TestSecretChangeRequesterLimitAdvice3238(t *testing.T) {
 	if code != exitcode.Conflict || !strings.Contains(seen, server) {
 		t.Fatalf("exit %d (want 5), the server's sentence must stay:\n%s", code, seen)
 	}
-	for _, want := range []string{"Withdraw one of your open requests", "hadron secret change withdraw <request-id> (the id printed when it was staged)", "wait for one to expire"} {
+	for _, want := range []string{"Withdraw one of your open requests", "amalit secret change withdraw <request-id> (the id printed when it was staged)", "wait for one to expire"} {
 		if !strings.Contains(seen, want) {
 			t.Errorf("the requester refusal must say %q:\n%s", want, seen)
 		}

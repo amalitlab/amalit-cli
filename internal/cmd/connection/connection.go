@@ -1,4 +1,4 @@
-// Package connection implements `hadron connection ...` — management of a
+// Package connection implements `amalit connection ...` — management of a
 // user's external connections (email/calendar) and the scoped grants that
 // delegate access on them to Apps (spec-042; hadron-server #593/#599).
 //
@@ -12,7 +12,7 @@ package connection
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // NewCmdConnection builds the `connection` command group.
@@ -28,7 +28,7 @@ provider. Three tasks live here:
   flow     check on a flow you started
   grant    let one App use a connection with limited scopes, and revoke it
 
-There is no command here to list or remove connections. 'hadron email
+There is no command here to list or remove connections. 'amalit email
 connections --org <org>' lists an organization's connections and their IDs (org
 admin); that ID is what grant commands take as --connection.`,
 	}
@@ -47,7 +47,7 @@ func newCmdGrant(f *cmdutil.Factory) *cobra.Command {
 		Long: `Manage connection grants.
 
 A grant lets the owner of a connection (the user it is recorded against, shown
-as USER ID by 'hadron email connections') give one App limited access to it:
+as USER ID by 'amalit email connections') give one App limited access to it:
 for example an assistant App that reads the inbox or answers free/busy. Scopes
 are mail.read, mail.send, calendar.freebusy, calendar.read and drive.read. A grant may
 expire and can be revoked at any time. Only the owner can create or revoke one;

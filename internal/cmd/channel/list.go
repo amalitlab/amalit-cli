@@ -5,10 +5,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type channelListItem = gen.ChannelsChannelsChannelsPageItemsChannel
@@ -36,8 +36,8 @@ The Channel can be readable while its host memory metadata is not. In that
 case the memory cell says "not readable"; --json keeps memoryUrn and memoryName
 present as null, and memoryId remains the Channel's own scalar. This is a
 successful Channel result, with no extra memory lookup.`,
-		Example: `  hadron channel list
-  hadron channel list --memory hrn:mem:acme.com:team-shared`,
+		Example: `  amalit channel list
+  amalit channel list --memory hrn:mem:acme.com:team-shared`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Local flag handling before the client, which needs credentials.

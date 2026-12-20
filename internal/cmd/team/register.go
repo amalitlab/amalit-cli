@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -43,7 +43,7 @@ itself, then each Agent it is based on (its base links), using your own read
 access. A row's CODE is that event code, and EVENT CODE its
 hrn:eventcode URN. This is read-only: it never runs a
 task, writes an entry, installs anything or caches the answer. (Which Channels
-an attendee takes part in is a different thing: see 'hadron team register
+an attendee takes part in is a different thing: see 'amalit team register
 attendee'.)
 
 --app selects the team App; otherwise the configured App or worktree binding is
@@ -65,9 +65,9 @@ more rows exist. --json returns {entries, total, hasMore}, preserving all
 server values and nullable fields. Human-readable cells are shortened to fit
 and stripped of control characters; --json is not. Requires a server released
 on or after 2026-11-03.`,
-		Example: `  hadron team register --app acme.com:eng --agent hrn:agent:acme.com:coder
-  hadron team register --code task.finish.open-children --json
-  hadron team register --task-loc tasks:finish-a-task --limit 0`,
+		Example: `  amalit team register --app acme.com:eng --agent hrn:agent:acme.com:coder
+  amalit team register --code task.finish.open-children --json
+  amalit team register --task-loc tasks:finish-a-task --limit 0`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Validate only flag shape, never infer principals or reimplement gates.

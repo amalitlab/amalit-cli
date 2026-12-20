@@ -7,9 +7,9 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	urnlib "github.com/amalitlab/urn-lib-go"
 )
 
 type selectedPlan = gen.SelectedSkillFilePlanSelectedSkillFilePlanSkillPlan

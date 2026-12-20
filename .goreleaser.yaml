@@ -2,12 +2,12 @@
 # .github/workflows/release.yml on every v* tag push.
 version: 2
 
-project_name: hadron
+project_name: amalit
 
 builds:
-  - id: hadron
-    main: ./cmd/hadron
-    binary: hadron
+  - id: amalit
+    main: ./cmd/amalit
+    binary: amalit
     env:
       - CGO_ENABLED=0
     goos: [darwin, linux, windows]
@@ -17,10 +17,10 @@ builds:
         goarch: arm64
     ldflags:
       - -s -w
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Version={{.Version}}
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Commit={{.ShortCommit}}
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Date={{.Date}}
-      - -X github.com/hadron-memory/hadron-cli/internal/build.Channel=release
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Version={{.Version}}
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Commit={{.ShortCommit}}
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Date={{.Date}}
+      - -X github.com/amalitlab/amalit-cli/v2/internal/build.Channel=release
 
 archives:
   - formats: [tar.gz]
@@ -48,7 +48,7 @@ archives:
 notarize:
   macos:
     - enabled: '{{ and (isEnvSet "MACOS_SIGN_P12") (isEnvSet "MACOS_SIGN_PASSWORD") (isEnvSet "MACOS_NOTARY_ISSUER_ID") (isEnvSet "MACOS_NOTARY_KEY_ID") (isEnvSet "MACOS_NOTARY_KEY") }}'
-      ids: [hadron]
+      ids: [amalit]
       sign:
         certificate: '{{ envOrDefault "MACOS_SIGN_P12" "" }}'
         password: '{{ envOrDefault "MACOS_SIGN_PASSWORD" "" }}'
@@ -95,12 +95,12 @@ signs:
 
 homebrew_casks:
   - repository:
-      owner: hadron-memory
-      name: homebrew-hadron-cli
+      owner: amalitlab
+      name: homebrew-amalit-cli
       token: '{{ .Env.HOMEBREW_TAP_TOKEN }}'
     homepage: https://hadronmemory.com
     description: CLI for the Hadron AI-memory platform
-    # The cask is pushed to hadron-memory/homebrew-hadron-cli on every release
+    # The cask is pushed to amalitlab/homebrew-amalit-cli on every release
     # via the HOMEBREW_TAP_TOKEN repo secret (a token with write access to that
     # repo;
     # the workflow's GITHUB_TOKEN can't push to a sibling repo). That secret

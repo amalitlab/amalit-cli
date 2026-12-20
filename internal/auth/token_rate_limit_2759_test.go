@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-server#4659 refuses a token request at admission with HTTP 429,
@@ -47,7 +47,7 @@ func TestTokenExchangeTyped429GivesBackoffGuidanceAndNothingElse(t *testing.T) {
 		t.Fatalf("Login() = %v, %v; want a refusal and no token", token, err)
 	}
 	msg := err.Error()
-	for _, want := range []string{"rate", "30 seconds", "hadron auth login"} {
+	for _, want := range []string{"rate", "30 seconds", "amalit auth login"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("error %q lacks %q", msg, want)
 		}

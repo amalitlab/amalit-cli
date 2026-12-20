@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cor:aut:010:05 / ruling 0224: only the answer, never identity,
@@ -24,7 +24,7 @@ func newCmdStatus(f *cmdutil.Factory) *cobra.Command {
 		Use:   "status",
 		Short: "Ask the server whether this request's credential authenticates",
 		Long: `Ask the server whether the credential presented on this request authenticates.
-The active credential comes from HADRON_TOKEN, a live impersonation session or
+The active credential comes from AMALIT_TOKEN, a live impersonation session or
 the stored login, in that order. With none held, the query is anonymous.
 
 AUTHENTICATED exits 0. REFUSED exits 3 and says a credential was presented but
@@ -41,8 +41,8 @@ not support) is refused before any answer, so it is not a status either: the
 check fails with exit 1 and prints the fixed recovery for that scope refusal
 (sign in again, or use a portal API key), never the server's own wording and
 never the REFUSED line.
-Use hadron auth whoami for the signed-in user's profile.`,
-		Example: "  hadron auth status\n  hadron auth status --json",
+Use amalit auth whoami for the signed-in user's profile.`,
+		Example: "  amalit auth status\n  amalit auth status --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// This operation is public: absence of a local credential must not turn

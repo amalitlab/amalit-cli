@@ -5,17 +5,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Two rows share family and model (reported and not), a row with no findings
 // and no approving reviews carries the nulls, and the not-recorded row is
 // served FIRST here to prove the table puts it last.
 const reviewStatsReport2190 = `{"data":{"reviewQualityReport":{"month":"2026-10","asOf":"2026-11-02T10:00:00.000Z","rows":[
-{"recorded":false,"family":null,"model":null,"modelReported":null,"reviews":2,"findings":1,"findingsPerReview":0.5,"confirmedFindings":0,"rejectedFindings":1,"undisposedFindings":0,"shareConfirmed":0,"approvingReviews":1,"defectsMissed":0,"defectsMissedPerApprovingReview":0},
-{"recorded":true,"family":"claude","model":"opus-5-5","modelReported":true,"reviews":4,"findings":6,"findingsPerReview":1.5,"confirmedFindings":3,"rejectedFindings":2,"undisposedFindings":1,"shareConfirmed":0.5,"approvingReviews":3,"defectsMissed":1,"defectsMissedPerApprovingReview":0.3333},
-{"recorded":true,"family":"claude","model":"opus-5-5","modelReported":false,"reviews":1,"findings":0,"findingsPerReview":0,"confirmedFindings":0,"rejectedFindings":0,"undisposedFindings":0,"shareConfirmed":null,"approvingReviews":0,"defectsMissed":0,"defectsMissedPerApprovingReview":null}
+{"recorded":false,"family":null,"model":null,"modelReported":null,"reviews":2,"findings":1,"findingsPerReview":0.5,"confirmedFindings":0,"rejectedFindings":1,"undisposedFindings":0,"shareConfirmed":0,"approvingReviews":1,"negativeReviews":1,"withdrawnNegativeReviews":0,"defectsMissed":0,"defectsMissedPerApprovingReview":0},
+{"recorded":true,"family":"claude","model":"opus-5-5","modelReported":true,"reviews":4,"findings":6,"findingsPerReview":1.5,"confirmedFindings":3,"rejectedFindings":2,"undisposedFindings":1,"shareConfirmed":0.5,"approvingReviews":3,"negativeReviews":1,"withdrawnNegativeReviews":0,"defectsMissed":1,"defectsMissedPerApprovingReview":0.3333},
+{"recorded":true,"family":"claude","model":"opus-5-5","modelReported":false,"reviews":1,"findings":0,"findingsPerReview":0,"confirmedFindings":0,"rejectedFindings":0,"undisposedFindings":0,"shareConfirmed":null,"approvingReviews":0,"negativeReviews":0,"withdrawnNegativeReviews":1,"defectsMissed":0,"defectsMissedPerApprovingReview":null}
 ]}}}`
 
 func TestReviewStatsTable2190(t *testing.T) {
@@ -53,12 +53,12 @@ func TestReviewStatsTable2190(t *testing.T) {
 		t.Errorf("last row: %q", rows[2])
 	}
 	// The three-way split and the integer defects print beside findings.
-	if f := strings.Fields(rows[0]); strings.Join(f[3:12], " ") != "4 6 1.50 3 2 1 0.50 3 1" {
+	if f := strings.Fields(rows[0]); strings.Join(f[3:], " ") != "4 6 1.50 3 2 1 0.50 3 1 0 1 0.33" {
 		t.Errorf("columns: %q", rows[0])
 	}
 	// No findings: share confirmed is empty, not 0. No approving reviews: the
 	// per-approving ratio is empty, though defectsMissed prints 0.
-	if f := strings.Fields(rows[1]); strings.Join(f[3:], " ") != "1 0 0.00 0 0 0 0 0" {
+	if f := strings.Fields(rows[1]); strings.Join(f[3:], " ") != "1 0 0.00 0 0 0 0 0 1 0" {
 		t.Errorf("null ratios must print empty, never 0: %q", rows[1])
 	}
 }
@@ -75,7 +75,7 @@ func TestReviewStatsJSON2190(t *testing.T) {
 	if json.Unmarshal([]byte(out), &d) != nil || d.Month != "2026-10" || d.AsOf == "" || len(d.Rows) != 3 {
 		t.Fatal(out)
 	}
-	if len(d.Rows[0]) != 14 {
+	if len(d.Rows[0]) != 16 {
 		t.Errorf("a row carries exactly the server's fields: %v", d.Rows[0])
 	}
 	if _, bad := d.Rows[0]["defectsMissedUnavailableReason"]; bad {

@@ -5,12 +5,12 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 func postDeliveryServerURL(raw string) string {
@@ -45,7 +45,7 @@ type postHostPass struct {
 func preparePostHostDelivery(f *cmdutil.Factory) postHostDeliveryPreparer {
 	return func(ctx context.Context, path string, target postHostTarget) (postHostDeliveryPass, error) {
 		// Loading is conditional on the explicit flag, never on ambient configuration.
-		cfg, _, srv, err := loadHostPoller(f, path)
+		cfg, _, srv, err := loadHostPoller(ctx, f, path)
 		if err != nil {
 			return nil, exitcode.Newf(exitcode.FromError(err), "cannot prepare host delivery configuration or key; nothing posted")
 		}
@@ -108,6 +108,9 @@ func preparePostHostDelivery(f *cmdutil.Factory) postHostDeliveryPreparer {
 func newPostHostDeliverer(srv delivery.Server, cfg *hostpoller.Config, state *hostpoller.State) *delivery.Deliverer {
 	d := delivery.New(srv, orcaterm.NewClient(orcaterm.Exec(cfg.Delivery.OrcaBin, orcaterm.CallTimeout)), cfg.DeliveryStateDir())
 	d.Registered = func() delivery.Registered { return cfg.Registered(state) }
+	// cli#3902: the unmatched row is the poller's to keep. This one-shot pass
+	// would start a new episode on every post and replace the poller's entry.
+	d.Unrecognized = nil
 	return d
 }
 

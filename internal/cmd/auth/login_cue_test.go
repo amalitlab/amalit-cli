@@ -9,10 +9,10 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // beforeRead observes output at the input boundary, so a cue printed after
@@ -128,7 +128,7 @@ func TestLoginWithTokenInputCue(t *testing.T) {
 					// notes that the account could not be read (exit 0, token kept).
 					wantFinal := wantCue
 					if input.wantErr == "" {
-						wantFinal += "note: signed in, but the account could not be read (the server could not be reached or returned an error); run `hadron auth whoami`\n"
+						wantFinal += "note: signed in, but the account could not be read (the server could not be reached or returned an error); run `amalit auth whoami`\n"
 					}
 					if errOut.String() != wantFinal {
 						t.Errorf("final stderr = %q, want %q", errOut.String(), wantFinal)

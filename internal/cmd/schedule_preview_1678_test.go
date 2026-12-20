@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const summary1678 = `{"name":"Weekly","reads":["App memories"],"writes":["Run memory"],"cannotDo":["No outside access"],"tools":["search"],"limits":["Budget 100"],"schedule":"Runs on the schedule \"0 6 * * *\" (UTC)","flows":[{"name":"Main","urn":"hrn:node:acme.com:ops:entry","tools":[],"writes":[]}]}`

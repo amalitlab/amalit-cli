@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #1353 — the CLI side of hadron-server#1353/#1362: `team chat mark-read` and
@@ -87,6 +87,18 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 				body.OperationName = "AgentTeamEventsPage"
 			}
 		}
+		// cli#3986: an unstaged cursor read is answered as an older server
+		// answers it, unrecorded, so the CLI takes its offset fallback.
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, func(op string) bool {
+			attnRespMu.RLock()
+			defer attnRespMu.RUnlock()
+			_, ok := responses[op]
+			return ok
+		}); old {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		// #914's ended-binding read is answered (open) but not recorded: these
 		// tests pin their command's own request order, and the notice's read
 		// is pinned by team_ended_binding_test.go.
@@ -115,7 +127,7 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 			resp, ok = teamReadHeadFixture(responses["TeamChatMessages"]), true
 		}
 		attnRespMu.RUnlock()
-		if !ok && (body.OperationName == "GetAgentLifecycle" || body.OperationName == "GetAgentContextCap" || body.OperationName == "GetAgentOpenTaskLimit" || body.OperationName == "ChannelReadState" || body.OperationName == "GetBoundSessionEnd" || body.OperationName == "GetWorkerProfile" || body.OperationName == "GetWorkerTerminal" || body.OperationName == "GetWorkerModelGroups" || body.OperationName == "GetWorkerRendered" || body.OperationName == "GetWorkerSignatureLint" || body.OperationName == "GetWorkerPromptLint" || body.OperationName == "WorkerServedPromptLint" || body.OperationName == "GetWorkerAvailability" || body.OperationName == "GetWorkerBootPromptServe" || body.OperationName == "AppAgentEffectiveRoster" || body.OperationName == "GetWorkerRetireAdvisory") {
+		if !ok && (body.OperationName == "NodeEdgeSetSeqs" || body.OperationName == "GetAgentLifecycle" || body.OperationName == "GetAgentContextCap" || body.OperationName == "GetAgentOpenTaskLimit" || body.OperationName == "GetAgentMayEditAnyTask" || body.OperationName == "GetAgentWaitingTaskWeight" || body.OperationName == "ChannelReadState" || body.OperationName == "GetBoundSessionEnd" || body.OperationName == "GetWorkerProfile" || body.OperationName == "GetWorkerTerminal" || body.OperationName == "GetWorkerModelGroups" || body.OperationName == "GetWorkerRendered" || body.OperationName == "GetWorkerSignatureLint" || body.OperationName == "GetWorkerPromptLint" || body.OperationName == "WorkerServedPromptLint" || body.OperationName == "GetWorkerAvailability" || body.OperationName == "GetWorkerBootPromptServe" || body.OperationName == "AppAgentEffectiveRoster" || body.OperationName == "GetWorkerRetireAdvisory" || body.OperationName == "TeamHostSetup" || body.OperationName == "HostRegistrations" || body.OperationName == "HostSweepRuns" || body.OperationName == "GetAppSweepMode") {
 			resp, ok = unstubbedDefault(body.OperationName)
 		}
 		if !ok {

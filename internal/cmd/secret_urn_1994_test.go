@@ -3,7 +3,7 @@ package cmd
 import (
 	"testing"
 
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 )
 
 // cli#1994 (S0b): the CLI keeps no secret grammar; this pins that the bumped

@@ -5,10 +5,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // toolChoiceDTO is `chat tool-choice --json` (cli#2020). The decision only:
@@ -34,8 +34,8 @@ nothing; it is a normal answer, not a failure, and no reason is implied.
 A chat you may not read answers exactly as a missing one: exit 4, the same
 message, with no hint which. Only the decision comes back: never a key, an id,
 a name, a provider or a model.`,
-		Example: `  hadron chat tool-choice chat_123
-  hadron chat tool-choice chat_123 --json`,
+		Example: `  amalit chat tool-choice chat_123
+  amalit chat tool-choice chat_123 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1917 (hadron-server#3774, cor:dmo:050:21; Holger's option A, R4): three
@@ -18,7 +18,7 @@ import (
 //
 //	app delete    (alias rm) -> deleteApp     state "deleted"
 //	app uninstall (no alias) -> uninstallApp  state "uninstalled"
-//	app reinstall            -> reinstallApp  state "installed"
+//	app reinstall            -> reinstallAppWithGrantReport  state "installed"
 //
 // uninstall/reinstall answer true for a real move and for a repeat alike, so the
 // output states the resulting state, never a transition.
@@ -41,17 +41,19 @@ var lifecycleCases = []lifecycleCase{
 	{"app delete", []string{"app", "delete"}, "DeleteApp", `{"data":{"deleteApp":true}}`, "deleted", true},
 	{"app rm", []string{"app", "rm"}, "DeleteApp", `{"data":{"deleteApp":true}}`, "deleted", true},
 	{"app uninstall", []string{"app", "uninstall"}, "UninstallApp", `{"data":{"uninstallApp":true}}`, "uninstalled", true},
-	{"app reinstall", []string{"app", "reinstall"}, "ReinstallApp", `{"data":{"reinstallApp":true}}`, "installed", false},
+	{"app reinstall", []string{"app", "reinstall"}, "ReinstallAppWithGrantReport", reinstallOK1917, "installed", false},
 }
+
+const reinstallOK1917 = `{"data":{"reinstallAppWithGrantReport":{"app":null,"grantRequests":{"written":[],"alreadyPending":[],"skipped":[]}}}}`
 
 // allLifecycleResponses answers all three mutations, so a command that calls
 // the WRONG one is caught by the captured operation name, not by a fake that
 // refuses it.
 func allLifecycleResponses() map[string]string {
 	return map[string]string{
-		"DeleteApp":    `{"data":{"deleteApp":true}}`,
-		"UninstallApp": `{"data":{"uninstallApp":true}}`,
-		"ReinstallApp": `{"data":{"reinstallApp":true}}`,
+		"DeleteApp":                   `{"data":{"deleteApp":true}}`,
+		"UninstallApp":                `{"data":{"uninstallApp":true}}`,
+		"ReinstallAppWithGrantReport": reinstallOK1917,
 	}
 }
 
@@ -129,7 +131,7 @@ func TestAppLifecycle1917TextStatesTheStateInTheSpecsWords(t *testing.T) {
 			true, []string{"is uninstalled", "read-only", "handle is free", "app reinstall"}},
 		{[]string{"app", "delete"}, "DeleteApp", `{"data":{"deleteApp":true}}`,
 			true, []string{"is deleted", "no longer serving", "no undelete"}},
-		{[]string{"app", "reinstall"}, "ReinstallApp", `{"data":{"reinstallApp":true}}`,
+		{[]string{"app", "reinstall"}, "ReinstallAppWithGrantReport", reinstallOK1917,
 			false, []string{"is installed", "same App"}},
 	}
 	for _, c := range cases {
@@ -207,13 +209,13 @@ func TestAppLifecycle1917RefusalsAreTypedAndNeverPreflighted(t *testing.T) {
 		code     string
 		needsYes bool
 	}{
-		{[]string{"app", "reinstall"}, refusal("ReinstallApp", "APP_URN_IN_USE", "Another installed App holds this App's handle; reinstall refused."), exitcode.Conflict, "handle", "APP_URN_IN_USE", false},
-		{[]string{"app", "reinstall"}, refusal("ReinstallApp", "APP_DELETED", "This App is deleted."), exitcode.Conflict, "deleted", "APP_DELETED", false},
+		{[]string{"app", "reinstall"}, refusal("ReinstallAppWithGrantReport", "APP_URN_IN_USE", "Another installed App holds this App's handle; reinstall refused."), exitcode.Conflict, "handle", "APP_URN_IN_USE", false},
+		{[]string{"app", "reinstall"}, refusal("ReinstallAppWithGrantReport", "APP_DELETED", "This App is deleted."), exitcode.Conflict, "deleted", "APP_DELETED", false},
 		{[]string{"app", "uninstall"}, refusal("UninstallApp", "APP_DELETED", "This App is deleted."), exitcode.Conflict, "deleted", "APP_DELETED", true},
 		// A missing App and a refused caller get one identical FORBIDDEN; the CLI
 		// renders it once and never reads first to tell them apart.
 		{[]string{"app", "uninstall"}, refusal("UninstallApp", "FORBIDDEN", "Forbidden"), exitcode.Forbidden, "Forbidden", "FORBIDDEN", true},
-		{[]string{"app", "reinstall"}, refusal("ReinstallApp", "FORBIDDEN", "Forbidden"), exitcode.Forbidden, "Forbidden", "FORBIDDEN", false},
+		{[]string{"app", "reinstall"}, refusal("ReinstallAppWithGrantReport", "FORBIDDEN", "Forbidden"), exitcode.Forbidden, "Forbidden", "FORBIDDEN", false},
 		// deleteApp after hadron-server#3975: the canned refusal maps to its exit
 		// and serverCode. This pins the code-to-exit mapping only; the fake
 		// cannot express the server's id-vs-URN resolution (by id a repeat is
@@ -336,7 +338,7 @@ func TestAppLifecycle1934CanonicalRefAndURNHint(t *testing.T) {
 		}
 	}
 	out, _, _, err := runLifecycleOrdered(t, allLifecycleResponses(), "app", "uninstall", lifecycleURN, "--yes")
-	if err != nil || !strings.Contains(out, "hadron app reinstall <its id>") || strings.Contains(out, "hadron app reinstall "+lifecycleURN) {
+	if err != nil || !strings.Contains(out, "amalit app reinstall <its id>") || strings.Contains(out, "amalit app reinstall "+lifecycleURN) {
 		t.Fatalf("URN reinstall hint: %q %v", out, err)
 	}
 }
@@ -347,7 +349,7 @@ func TestAppLifecycle1934JSONRefusalEnvelope(t *testing.T) {
 		exit int
 	}{{"APP_DELETED", exitcode.Conflict}, {"APP_URN_IN_USE", exitcode.Conflict}, {"FORBIDDEN", exitcode.Forbidden}} {
 		response := `{"errors":[{"message":"refused","extensions":{"code":"` + tc.code + `","appId":"` + lifecycleID + `","urn":"` + lifecycleURN + `"}}],"data":null}`
-		out, _, calls, err := runLifecycleOrdered(t, map[string]string{"ReinstallApp": response}, "app", "reinstall", lifecycleID, "--json")
+		out, _, calls, err := runLifecycleOrdered(t, map[string]string{"ReinstallAppWithGrantReport": response}, "app", "reinstall", lifecycleID, "--json")
 		if exitCodeFor(err) != tc.exit || len(calls) != 1 {
 			t.Fatalf("%s: %v calls %v", tc.code, err, calls)
 		}

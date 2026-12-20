@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const searchEnvelope = `{"data":{"findNodes":{"total":2,"degraded":null,"reason":null,"hits":[
@@ -379,7 +379,7 @@ func TestSearchUnscopedPrintsNoScopeLine(t *testing.T) {
 // The server refuses these itself — in the vocabulary of other surfaces:
 // "pass appRef (GraphQL) or select an App (MCP)". A CLI reader can type
 // neither. Found by running the command, not reading it; same class as the
-// `appRef` leak fixed on `hadron scope get` in #594.
+// `appRef` leak fixed on `amalit scope get` in #594.
 //
 // `global` is deliberately NOT guarded: it keys off the active organization,
 // which the CLI cannot select until #578 slice 3.
@@ -518,7 +518,7 @@ func TestSearchGlobalSendsTheActiveOrg(t *testing.T) {
 // TestSearchSendsTheActiveOrgOnlyForGlobal.
 //
 // An active organization must not narrow an UNSCOPED search: that would change
-// what a flagless `hadron search` returns the moment someone runs `org use`,
+// what a flagless `amalit search` returns the moment someone runs `org use`,
 // silently and for every later invocation. `global` is the one scope defined in
 // terms of the active org, so it is the only one that sends it.
 func TestSearchSendsTheActiveOrgOnlyForGlobal(t *testing.T) {
@@ -551,7 +551,7 @@ func TestSearchSendsTheActiveOrgOnlyForGlobal(t *testing.T) {
 
 // TestSearchAppliesTheDefaultScopeAndSaysSo — #578 slice 4.
 //
-// This is the only slice that changes what a FLAGLESS `hadron search` returns,
+// This is the only slice that changes what a FLAGLESS `amalit search` returns,
 // so the disclosure is the feature, not decoration: a narrowing the reader did
 // not ask for and cannot see is indistinguishable from missing data. Asserted
 // in --json (selectedBy) and in the human header, which are separate paths.

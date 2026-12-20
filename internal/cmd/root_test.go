@@ -10,11 +10,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // fakeGraphQL routes by operationName and asserts the Bearer header.
@@ -40,6 +40,7 @@ func fakeGraphQL(t *testing.T, responses map[string]string) *httptest.Server {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		body.OperationName = legacyChatReadOperation(body.OperationName)
 		var reshape func(string) string
+		body.OperationName = edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		body.OperationName, reshape = grantReportAsLegacy(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		resp, ok := responses[body.OperationName]
 		if !ok && body.OperationName == "NodeBatchContent" {
@@ -143,10 +144,27 @@ func unstubbedDefault(op string) (string, bool) {
 	switch op {
 	case "GetAppSelfJoin":
 		return `{"data":{"app":{"selfJoin":null}}}`, true
+	// cli#3787: the roster's and `worker get`'s terminal label reads the host
+	// context beside the report (setup source, registrations, sweep runs, sweep
+	// mode). Unstubbed, the viewer is refused all four, for which the label
+	// keeps today's text; the tests of that rule stage them.
+	case "TeamHostSetup", "HostRegistrations", "HostSweepRuns", "GetAppSweepMode":
+		return `{"errors":[{"message":"refused","extensions":{"code":"PERMISSION_DENIED"}}]}`, true
 	// C9 optional side read: an unstubbed legacy server has no S3 lifecycle.
 	// Modern lifecycle tests supply their explicit response.
 	case "GetAgentLifecycle":
 		return missingFieldJSON("lifecycle"), true
+	// cli#4091: a single-node `node get` first tries the live read (revision and
+	// stamps in the content request). Unstubbed, the server predates those fields
+	// (the validation refusal), so every older test of `node get` keeps running
+	// through the bracketed read; the tests of the live read stub GetNodeLive.
+	case "GetNodeLive", "GetNodeLiveRaw":
+		return `{"errors":[{"message":"Cannot query field \"revision\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	// cli#3938: `node get --json` reads Node.edgeSetSeq in a query of its own.
+	// Unstubbed, the server predates the field (the validation refusal, so the
+	// key is null); the tests of the marker stub NodeEdgeSetSeqs themselves.
+	case "NodeEdgeSetSeqs":
+		return `{"errors":[{"message":"Cannot query field \"edgeSetSeq\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	// #3127: `spec lint` asks the server for its two content checks. Unstubbed,
 	// the stub returns an empty batch (a simplification: a real server returns
 	// every ref in nodes or unavailable), so the existing lint tests keep their
@@ -159,6 +177,12 @@ func unstubbedDefault(op string) (string, bool) {
 	// #3564: an unstubbed legacy server has no Agent.openTaskLimit (#5769).
 	case "GetAgentOpenTaskLimit":
 		return missingFieldJSON("openTaskLimit"), true
+	// #3990: an unstubbed legacy server has no Agent.mayEditAnyTask (#5902).
+	case "GetAgentMayEditAnyTask":
+		return missingFieldJSON("mayEditAnyTask"), true
+	// #3894: an unstubbed legacy server has no Agent.waitingTaskWeight (#6500).
+	case "GetAgentWaitingTaskWeight":
+		return missingFieldJSON("waitingTaskWeight"), true
 	// cli#1655 defaults model ONLY the synthetic exact missing-capability
 	// policy. They are not a stock pre-2708 provider (its missing
 	// installMethod/importer produce mixed errors). Modern preview/provenance
@@ -360,11 +384,11 @@ func testFactory(t *testing.T) (*cmdutil.Factory, *strings.Builder) {
 	testConfigHomes.Store(t, home)
 	t.Cleanup(func() { testConfigHomes.Delete(t) })
 	t.Setenv("XDG_CONFIG_HOME", home)
-	t.Setenv("HADRON_TOKEN", "hdr_user_test")
-	t.Setenv("HADRON_SERVER", "")
+	t.Setenv("AMALIT_TOKEN", "hdr_user_test")
+	t.Setenv("AMALIT_SERVER", "")
 	// The spec commands read this env var ahead of the (temp-dir) config, so a
 	// developer with it exported would silently scope the unscoped-path tests.
-	t.Setenv("HADRON_SPEC_MEMORY", "")
+	t.Setenv("AMALIT_SPEC_MEMORY", "")
 	pinLauncherEnv3091(t)
 	io, _, _ := output.Test()
 	out := &strings.Builder{}
@@ -622,4 +646,17 @@ func grantReportAsLegacy(op string, has func(string) bool) (string, func(string)
 		out, _ := json.Marshal(env)
 		return string(out)
 	}
+}
+
+// edgeMarkedAsPlain answers the cli#3938 marker operations as the plain ones
+// they replaced, unless the test stubs the marker operation itself (has): the
+// older edge-command tests key on CreateEdge / UpdateEdge and their
+// captured variables, which the marker variants carry unchanged. has == nil
+// aliases always (the per-call responder fakes have no static map to ask).
+func edgeMarkedAsPlain(op string, has func(string) bool) string {
+	plain, ok := map[string]string{"CreateEdgeMarked": "CreateEdge", "UpdateEdgeMarked": "UpdateEdge"}[op]
+	if !ok || (has != nil && has(op)) {
+		return op
+	}
+	return plain
 }

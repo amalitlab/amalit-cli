@@ -7,12 +7,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostcred"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // forceEffects is what the server's force does (resolvers.agentTeamHost.ts,
@@ -63,8 +64,8 @@ terminal, 3 not signed in, 4 no such host, 5 open sessions (without --force), 7
 server unreachable or answer lost, 8 not permitted, 1 anything else (the server
 did not confirm the removal, its stored key could not be deleted, or the server
 predates team App hosts: they need hadron-server 0.47.0, which has force too).`,
-		Example: `  hadron team host remove old-laptop --app acme.com:eng-team --force --yes
-  hadron team host remove old-laptop --app acme.com:eng-team`,
+		Example: `  amalit team host remove old-laptop --app acme.com:eng-team --force --yes
+  amalit team host remove old-laptop --app acme.com:eng-team`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			hostID := args[0]
@@ -105,7 +106,7 @@ predates team App hosts: they need hadron-server 0.47.0, which has force too).`,
 				t := true
 				forceArg = &t
 			}
-			d := hostRemoveDTO{Server: server, AppID: appID, HostID: hostID, Forced: force, OpenSessions: sessions}
+			d := hostRemoveDTO{Server: urlsec.Redact(server), AppID: appID, HostID: hostID, Forced: force, OpenSessions: sessions}
 			resp, err := gen.RemoveAgentTeamHost(ctx, client, scope.Ref, hostID, forceArg)
 			switch {
 			case err != nil && api.HasErrorCode(err, "HOST_NOT_FOUND"):
@@ -122,7 +123,7 @@ predates team App hosts: they need hadron-server 0.47.0, which has force too).`,
 				}
 				code := exitcode.FromError(api.MapError(err))
 				if lostAnswer(code) {
-					return exitcode.Newf(code, "removeAgentTeamHost was sent and its answer was lost, so the host may or may not be removed. Run `hadron team host remove` again. Cause: %s", failureClassHost(code))
+					return exitcode.Newf(code, "removeAgentTeamHost was sent and its answer was lost, so the host may or may not be removed. Run `amalit team host remove` again. Cause: %s", failureClassHost(code))
 				}
 				return exitcode.Newf(code, "removeAgentTeamHost refused: %s", failureClassHost(code))
 			case resp == nil || !resp.RemoveAgentTeamHost:
@@ -133,12 +134,12 @@ predates team App hosts: they need hadron-server 0.47.0, which has force too).`,
 			// holds the removed host's key. A store that cannot be read does not undo
 			// the removal; it is reported.
 			if store, serr := hostcred.Lock(); serr != nil {
-				fmt.Fprintf(w, "note: host %s is removed on the server, but this machine's key store could not be checked (%s); if this machine held its key, run `hadron team host leave`\n", output.SafeCell(hostID), storeErr(serr).Error())
+				fmt.Fprintf(w, "note: host %s is removed on the server, but this machine's key store could not be checked (%s); if this machine held its key, run `amalit team host leave`\n", output.SafeCell(hostID), storeErr(serr).Error())
 			} else {
 				if entry, ok := store.Find(server, appID); ok && entry.HostID == hostID {
 					if _, rerr := store.Remove(server, appID); rerr != nil {
 						store.Unlock()
-						return exitcode.Newf(exitcode.Error, "the host is removed on the server but its stored key, now revoked, could not be deleted (%s); run `hadron team host leave`", storeErr(rerr).Error())
+						return exitcode.Newf(exitcode.Error, "the host is removed on the server but its stored key, now revoked, could not be deleted (%s); run `amalit team host leave`", storeErr(rerr).Error())
 					}
 					d.RemovedLocally = true
 				}
@@ -149,7 +150,7 @@ predates team App hosts: they need hadron-server 0.47.0, which has force too).`,
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
 					return err
 				}
-				line := fmt.Sprintf("✓ removed host %s from the App on %s", output.SafeCell(d.HostID), output.SafeCell(server))
+				line := fmt.Sprintf("✓ removed host %s from the App on %s", output.SafeCell(d.HostID), urlsec.Redact(server))
 				if d.RemovedLocally {
 					line += " and deleted its stored key"
 				}

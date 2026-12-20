@@ -12,7 +12,7 @@ import (
 // the shape is the reason these assertions are written against the raw output
 // rather than a decode. Its reproduction was:
 //
-//	$ hadron node get <ref> --json | jq .abstractOriginHash
+//	$ amalit node get <ref> --json | jq .abstractOriginHash
 //	null
 //
 // read as "the hash is null, so the detector is disarmed". It was not: `jq`

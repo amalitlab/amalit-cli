@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3308 (companion to hadron-server#5335): `secret update --delete-after-use`,
@@ -236,7 +236,7 @@ func TestSecretClientIssueAutoDeleteRefusalNamesBothCauses3308(t *testing.T) {
 	if err == nil || exitCodeFor(err) != exitcode.Forbidden || len(*calls) != 1 {
 		t.Fatalf("exit=%d calls=%d %v", exitCodeFor(err), len(*calls), err)
 	}
-	for _, want := range []string{message, "neither manage the App nor wrote the secret's current version", "protected and its delete-after-use option is off", "hadron secret update <id|urn> --delete-after-use", "passkey"} {
+	for _, want := range []string{message, "neither manage the App nor wrote the secret's current version", "protected and its delete-after-use option is off", "amalit secret update <id|urn> --delete-after-use", "passkey"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing %q in %q", want, err.Error())
 		}
@@ -336,7 +336,7 @@ func TestSecretClientIssueAutoDeleteHintRendered3315(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected a refusal")
 	}
-	// Human path: the error line goes to stderr as "hadron: <msg>", nothing to stdout.
+	// Human path: the error line goes to stderr as "amalit: <msg>", nothing to stdout.
 	f, out := testFactory(t)
 	var errOut strings.Builder
 	f.IOStreams.ErrOut = &errOut
@@ -345,10 +345,10 @@ func TestSecretClientIssueAutoDeleteHintRendered3315(t *testing.T) {
 		t.Errorf("the human path writes nothing to stdout: %q", out.String())
 	}
 	const hintStart = message + "\nThe server refuses the mark with this one answer for either cause"
-	if !strings.HasPrefix(errOut.String(), "hadron: "+hintStart) {
+	if !strings.HasPrefix(errOut.String(), "amalit: "+hintStart) {
 		t.Errorf("stderr is the server's message then the hint: %q", errOut.String())
 	}
-	if !strings.Contains(errOut.String(), "hadron secret update <id|urn> --delete-after-use") {
+	if !strings.Contains(errOut.String(), "amalit secret update <id|urn> --delete-after-use") {
 		t.Errorf("the way out is named: %q", errOut.String())
 	}
 	// --json: with nothing written yet the envelope goes to stdout. `code` is the exit number,

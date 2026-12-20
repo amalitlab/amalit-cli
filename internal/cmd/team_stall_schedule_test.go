@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #864 over server #1706/#1707 and #1863 (cor:agt:050:14–:17, cor:agt:070:01):
@@ -16,7 +16,7 @@ import (
 const stallScheduleJSON = `{"appId":"capp100000000000000000000",
 	"assignmentMinutes":30,"notStartedMinutes":60,"noProgressMinutes":120,
 	"ownerReactionMinutes":240,"hostLapseCheckIns":5,
-	"sessionEndGraceMinutes":10,"hostReportTimeoutMinutes":60,"relaunchAlarmMinutes":60,"updatedAt":"2026-10-13T20:00:00Z"}`
+	"sessionEndGraceMinutes":10,"hostReportTimeoutMinutes":60,"relaunchAlarmMinutes":60,"waitingMaxMinutes":1440,"updatedAt":"2026-10-13T20:00:00Z"}`
 
 func stallResponses() map[string]string {
 	r := taskResponses()
@@ -77,7 +77,7 @@ func TestTeamStallScheduleGetJSON(t *testing.T) {
 	}
 	want := map[string]any{"appId": "capp100000000000000000000", "assignmentMinutes": 30.0,
 		"notStartedMinutes": 60.0, "noProgressMinutes": 120.0, "ownerReactionMinutes": 240.0,
-		"hostLapseCheckIns": 5.0, "sessionEndGraceMinutes": 10.0, "hostReportTimeoutMinutes": 60.0, "relaunchAlarmMinutes": 60.0,
+		"hostLapseCheckIns": 5.0, "sessionEndGraceMinutes": 10.0, "hostReportTimeoutMinutes": 60.0, "relaunchAlarmMinutes": 60.0, "waitingMaxMinutes": 1440.0,
 		"updatedAt": "2026-10-13T20:00:00Z"}
 	if len(got) != len(want) {
 		t.Fatalf("keys %v, want %v", got, want)
@@ -183,7 +183,7 @@ func TestTeamStallScheduleSetJSON(t *testing.T) {
 	}
 	want := map[string]any{"appId": "capp100000000000000000000", "assignmentMinutes": 30.0,
 		"notStartedMinutes": 60.0, "noProgressMinutes": 120.0, "ownerReactionMinutes": 240.0,
-		"hostLapseCheckIns": 5.0, "sessionEndGraceMinutes": 10.0, "hostReportTimeoutMinutes": 60.0, "relaunchAlarmMinutes": 60.0,
+		"hostLapseCheckIns": 5.0, "sessionEndGraceMinutes": 10.0, "hostReportTimeoutMinutes": 60.0, "relaunchAlarmMinutes": 60.0, "waitingMaxMinutes": 1440.0,
 		"updatedAt": "2026-10-13T20:00:00Z"}
 	if len(got) != len(want) {
 		t.Fatalf("keys %v, want %v", got, want)

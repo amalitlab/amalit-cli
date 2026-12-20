@@ -10,11 +10,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // A stub that answers only the DeleteCommentThread mutation, with a canned
@@ -45,8 +45,8 @@ func threadDeleteStub(t *testing.T, body string, calls *atomic.Int32) *httptest.
 func runDeleteThread(t *testing.T, srvURL string, jsonMode bool) (string, string, error) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("HADRON_TOKEN", "hdr_user_test")
-	t.Setenv("HADRON_SERVER", srvURL)
+	t.Setenv("AMALIT_TOKEN", "hdr_user_test")
+	t.Setenv("AMALIT_SERVER", srvURL)
 	return runDeleteThreadWith(t, jsonMode, func(f *cmdutil.Factory) Connect { return ConnectGraphQL(f) })
 }
 

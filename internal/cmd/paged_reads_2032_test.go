@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#2032: web-poll list and node signing-request list adopt the paged reads

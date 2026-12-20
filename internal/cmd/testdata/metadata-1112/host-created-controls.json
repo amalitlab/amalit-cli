@@ -14,7 +14,11 @@
       "worktrees": [
         "a\nb\u001b[31mc‮\u2028\u2029​"
       ],
-      "leaveAlone": null
+      "absentWorktrees": [],
+      "uncheckedWorktrees": [],
+      "leaveAlone": null,
+      "piiHook": "at-launch",
+      "piiHookDetail": null
     }
   ],
   "leaveAloneUnreadableCount": 1,

@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3685: the seat P3s deferred from #3683 (`hadron team dark`, cli#3093).
+// cli#3685: the seat P3s deferred from #3683 (`amalit team dark`, cli#3093).
 
 // Item 1: the renderer prints any non-null age whatever the role (the nil-role fixture shows 720s), so the help must
 // not say the age is "-" for no role.

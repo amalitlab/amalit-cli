@@ -6,7 +6,7 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-const probeAccount = "hadron-cli-keyring-probe"
+const probeAccount = "amalit-cli-keyring-probe"
 
 // keyringAvailable reports whether the OS keychain is usable. The probe is a
 // read-only Get: a usable keyring answers ErrNotFound for the nonexistent probe
@@ -27,4 +27,4 @@ func Resolve() Store {
 
 // EnvToken is the environment variable that overrides any stored
 // token (CI and scripting; same role as GH_TOKEN for gh).
-const EnvToken = "HADRON_TOKEN"
+const EnvToken = "AMALIT_TOKEN"

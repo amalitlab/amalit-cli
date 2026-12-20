@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // #911 slice B1: stop signals over server #2022/#2166 (cor:agt:090). These
@@ -64,14 +64,14 @@ const stopIntro = `Use a stop signal to hold workers back. Pick the mildest leve
   halt            also asks them to stop, save work and hand off
 A signal covers one worker, a team (the worker at its top, its "head", and
 everyone reporting up to it) or a host. To hold regular wakes for the whole App
-instead, use "hadron team pause"; to pause one worker's own wakes, use
-"hadron team wake-settings set --paused-until". Whoever manages the App sets,
+instead, use "amalit team pause"; to pause one worker's own wakes, use
+"amalit team wake-settings set --paused-until". Whoever manages the App sets,
 lists and lifts signals here; the details of how a notice reaches a worker are
 below.`
 
-const stopExamples = `  hadron team stop set --scope worker --worker <worker> --level pause --until <future RFC 3339 time>
-  hadron team stop list
-  hadron team stop lift <signal-id>`
+const stopExamples = `  amalit team stop set --scope worker --worker <worker> --level pause --until <future RFC 3339 time>
+  amalit team stop list
+  amalit team stop lift <signal-id>`
 
 const stopHelp = `A stop signal stops covered workers at one level: pause-dispatch (no new
 assignment), pause (also no ticks or stall time), or halt (also asks the
@@ -117,7 +117,7 @@ and the server takes its own host). --until is an RFC 3339 time with an offset,
 later than now, sent as UTC; without it the signal lasts until lifted.
 
 Whoever manages the App may set any level and scope. A host's own key may set
-only a halt, and only on that host. Find host ids with "hadron team host list".
+only a halt, and only on that host. Find host ids with "amalit team host list".
 Without --instruction this is the person's write: a bound worktree's worker
 session is never attached. The server decides who may set what and refuses
 the rest.
@@ -129,9 +129,9 @@ host is not currently serving that worker's stop notices: ask whoever runs the
 host to check it is running, then repeat the command.
 
 ` + stopHelp,
-		Example: `  hadron team stop set --scope worker --worker <worker> --level pause --until <future RFC 3339 time>
-  hadron team stop set --scope team --worker <head-worker> --level halt
-  hadron team stop set --scope host --host <host-id> --level pause-dispatch`,
+		Example: `  amalit team stop set --scope worker --worker <worker> --level pause --until <future RFC 3339 time>
+  amalit team stop set --scope team --worker <head-worker> --level halt
+  amalit team stop set --scope host --host <host-id> --level pause-dispatch`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#2774: parse the claim and snapshot the binding before the
@@ -199,7 +199,7 @@ host to check it is running, then repeat the command.
 				return stopFailure(err, "set")
 			}
 			if resp == nil || resp.SetTeamStopSignal == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no stop signal; check with hadron team stop list")
+				return exitcode.Newf(exitcode.Error, "server returned no stop signal; check with amalit team stop list")
 			}
 			d := stopSignalDTOFrom(resp.SetTeamStopSignal.StopSignalFields)
 			label := lazyAppLabel(ctx, f, appScope)
@@ -245,7 +245,7 @@ session is never attached.
 			}
 			id := strings.TrimSpace(args[0])
 			if id == "" {
-				return exitcode.Newf(exitcode.Usage, "the signal id is empty (an unset variable?); lift takes the id hadron team stop list prints")
+				return exitcode.Newf(exitcode.Usage, "the signal id is empty (an unset variable?); lift takes the id amalit team stop list prints")
 			}
 			ctx := cmd.Context()
 			b, err := readBindingOrNilWithApp(ctx, f)
@@ -269,7 +269,7 @@ session is never attached.
 				return stopFailure(err, "lift")
 			}
 			if resp == nil || resp.LiftTeamStopSignal == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no lift result; check with hadron team stop list --include-ended")
+				return exitcode.Newf(exitcode.Error, "server returned no lift result; check with amalit team stop list --include-ended")
 			}
 			d := stopLiftDTO{Changed: resp.LiftTeamStopSignal.Changed, Signal: stopSignalDTOFrom(resp.LiftTeamStopSignal.Signal.StopSignalFields)}
 			label := lazyAppLabel(ctx, f, appScope)
@@ -466,7 +466,7 @@ var stopRefusals = map[string]string{
 	"STOP_SIGNAL_SCOPE_FORBIDDEN": "this credential may not act on that scope or target; nothing changed",
 	"APP_NOT_FOUND":               "the App was not found for this caller",
 	"FORBIDDEN":                   "this caller is not permitted to do that in this App",
-	"UNAUTHENTICATED":             "not authenticated; run hadron auth login or set HADRON_TOKEN",
+	"UNAUTHENTICATED":             "not authenticated; run amalit auth login or set AMALIT_TOKEN",
 	"GRAPHQL_VALIDATION_FAILED":   "this server does not accept the stop-signal operation; check the CLI and server versions",
 }
 
@@ -515,7 +515,7 @@ func stopFailure(err error, op string) error {
 		if op == "list" {
 			return mapped
 		}
-		return exitcode.Newf(exit, "%s. Check with hadron team stop list --include-ended before retrying", mapped.Error())
+		return exitcode.Newf(exit, "%s. Check with amalit team stop list --include-ended before retrying", mapped.Error())
 	case exitcode.AuthRequired:
 		return exitcode.Newf(exit, "%s", stopRefusals["UNAUTHENTICATED"])
 	}
@@ -523,5 +523,5 @@ func stopFailure(err error, op string) error {
 		return exitcode.Newf(exit, "the stop-signal list failed with an error this CLI does not recognise")
 	}
 	// Not a known refusal, so nothing says the write did not happen.
-	return exitcode.Newf(exit, "the stop-signal %s failed with an error this CLI does not recognise; its outcome is unknown. Check with hadron team stop list --include-ended before retrying", op)
+	return exitcode.Newf(exit, "the stop-signal %s failed with an error this CLI does not recognise; its outcome is unknown. Check with amalit team stop list --include-ended before retrying", op)
 }

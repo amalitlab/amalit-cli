@@ -59,6 +59,8 @@ mutation TeamDeliverySettingsSetInstructed(
   # @genqlient(omitempty: true)
   $hostAlarmWindowSeconds: Int
   # @genqlient(omitempty: true)
+  $wakeCeilingAlarmSeconds: Int
+  # @genqlient(omitempty: true)
   $failedChecksToOverdue: Int
 
   $instruction: ActInstructionInput!
@@ -70,6 +72,7 @@ mutation TeamDeliverySettingsSetInstructed(
     checkPeriodSeconds: $checkPeriodSeconds
     darkAlarmWindowSeconds: $darkAlarmWindowSeconds
     hostAlarmWindowSeconds: $hostAlarmWindowSeconds
+    wakeCeilingAlarmSeconds: $wakeCeilingAlarmSeconds
     failedChecksToOverdue: $failedChecksToOverdue
   }, instruction: $instruction) { ...AppDeliverySettingsFields }
 }

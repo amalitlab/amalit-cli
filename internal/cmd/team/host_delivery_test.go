@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 type deliveryCall struct {
@@ -21,19 +21,36 @@ type deliveryCall struct {
 	vars              map[string]json.RawMessage
 }
 
-// deliveryFake answers each operation from a queue of bodies, in order.
-func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func() []deliveryCall) {
-	t.Helper()
-	var mu sync.Mutex
-	var calls []deliveryCall
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// deliveryFakeKey is the host key the client under test sends.
+const deliveryFakeKey = "hk_host_key"
+
+// deliveryReporter is the part of *testing.T the fake reports through, so a
+// test can watch what the fake would have failed the test with.
+type deliveryReporter interface {
+	Errorf(format string, args ...any)
+	Logf(format string, args ...any)
+}
+
+// deliveryHandler answers each operation from a queue of bodies, in order.
+func deliveryHandler(t deliveryReporter, mu *sync.Mutex, calls *[]deliveryCall, bodies map[string][]string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Only the client under test (POST /graphql with the host key) is held
+		// to the queue. Anything else reached this port by accident, most
+		// likely another package's closed port handed to this server (#3865):
+		// say who it was and answer 404 rather than fail an unrelated test.
+		if r.Method != http.MethodPost || r.URL.Path != "/graphql" || r.Header.Get("Authorization") != "Bearer "+deliveryFakeKey {
+			t.Logf("ignoring a stray request, not from the client under test: %s %s (User-Agent %q, from %s)",
+				r.Method, r.URL, r.UserAgent(), r.RemoteAddr)
+			http.NotFound(w, r)
+			return
+		}
 		var body struct {
 			OperationName string                     `json:"operationName"`
 			Variables     map[string]json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		mu.Lock()
-		calls = append(calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables})
+		*calls = append(*calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables})
 		q := bodies[body.OperationName]
 		resp := `{"errors":[{"message":"unexpected"}]}`
 		if len(q) > 0 {
@@ -44,9 +61,17 @@ func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func()
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(resp))
-	}))
+	})
+}
+
+// deliveryFake answers each operation from a queue of bodies, in order.
+func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func() []deliveryCall) {
+	t.Helper()
+	var mu sync.Mutex
+	var calls []deliveryCall
+	srv := httptest.NewServer(deliveryHandler(t, &mu, &calls, bodies))
 	t.Cleanup(srv.Close)
-	client, err := api.NewClient(srv.URL, "hk_host_key", srv.Client())
+	client, err := api.NewClient(srv.URL, deliveryFakeKey, srv.Client())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,12 +82,12 @@ func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func()
 var deliveryNow = time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC)
 
 const batchPage1 = `{"data":{"deliveryBatches":{"batches":[{"id":"PROOF-1-SECRET","worker":{"id":"wkr1"},
- "text":"[hadron chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
+ "text":"[amalit chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
  "interrupt":false,"overflow":0,"ranges":[{"channel":{"id":"ch1"},"incarnation":2,"fromSeq":4,"throughSeq":5,"seqs":[5]}]}],
  "pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}`
 
 const batchPage2 = `{"data":{"deliveryBatches":{"batches":[{"id":"PROOF-2-SECRET","worker":{"id":"wkr2"},
- "text":"[hadron chat #9] Eli: yo","deliverAfter":"2026-10-19T11:59:00Z","busyDeadline":"2026-10-19T12:09:00Z",
+ "text":"[amalit chat #9] Eli: yo","deliverAfter":"2026-10-19T11:59:00Z","busyDeadline":"2026-10-19T12:09:00Z",
  "interrupt":false,"overflow":3,"ranges":[{"channel":{"id":"ch1"},"incarnation":2,"fromSeq":7,"throughSeq":9,"seqs":[7,9]},
  {"channel":{"id":"ch2"},"incarnation":1,"fromSeq":1,"throughSeq":1,"seqs":[1]}]}],
  "pageInfo":{"hasNextPage":false,"endCursor":"c2"}}}}`
@@ -77,7 +102,7 @@ func TestBatchesPageToExhaustionWithTheHostKeyAndNoSession(t *testing.T) {
 		t.Fatalf("batches %+v", got)
 	}
 	b := got[0]
-	if b.ID != "PROOF-1-SECRET" || b.WorkerID != "wkr1" || b.Text != "[hadron chat #5] Ada: hi" || b.Interrupt {
+	if b.ID != "PROOF-1-SECRET" || b.WorkerID != "wkr1" || b.Text != "[amalit chat #5] Ada: hi" || b.Interrupt {
 		t.Fatalf("batch %+v", b)
 	}
 	if !b.DeliverAfter.Equal(time.Date(2026, 10, 19, 11, 58, 0, 0, time.UTC)) || !b.BusyDeadline.Equal(time.Date(2026, 10, 19, 12, 8, 0, 0, time.UTC)) {
@@ -295,7 +320,7 @@ func TestDeliveryTransportErrorsCarryNoUpstreamText(t *testing.T) {
 		_, _ = w.Write([]byte("<html>" + leak + "</html>"))
 	}))
 	t.Cleanup(srv.Close)
-	client, err := api.NewClient(srv.URL, "hk_host_key", srv.Client())
+	client, err := api.NewClient(srv.URL, deliveryFakeKey, srv.Client())
 	if err != nil {
 		t.Fatal(err)
 	}

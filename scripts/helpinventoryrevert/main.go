@@ -28,9 +28,9 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/helpinventory"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/helpinventory"
 )
 
 const file = "docs/help-inventory.md"

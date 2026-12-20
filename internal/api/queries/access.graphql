@@ -1,6 +1,6 @@
 # Effective access (hadron-server #323): the authoritative answer to
 # "what access does this user have to this resource?" — capabilities plus
-# the grants that confer them. Backs `hadron access check`.
+# the grants that confer them. Backs `amalit access check`.
 # User resolution (id/email/handle) reuses SearchUsers in org.graphql.
 
 query EffectiveAccess($user: ID!, $resource: ID!) {

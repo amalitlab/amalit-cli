@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -19,9 +19,9 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Short: "Show an organization",
 		Long: `Show one organization: name, URN, id, whether it is listed on the
 marketplace, and when it was last updated. <org> is its id, URN or root
-(acme.com); hadron org list shows the orgs you can see. An unknown org exits 4.`,
-		Example: `  hadron org get acme.com
-  hadron org get hrn:org:acme.com --json`,
+(acme.com); amalit org list shows the orgs you can see. An unknown org exits 4.`,
+		Example: `  amalit org get acme.com
+  amalit org get hrn:org:acme.com --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

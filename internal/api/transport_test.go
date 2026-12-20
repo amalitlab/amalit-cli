@@ -14,7 +14,7 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // The whole point of #394: a server-formed refusal and a lost request must not
@@ -83,7 +83,7 @@ func TestTransportErrorNamesTheIdempotencyRisk(t *testing.T) {
 	}
 }
 
-// A 5xx whose body IS a GraphQL envelope is the API's opinion, so `hadron api`
+// A 5xx whose body IS a GraphQL envelope is the API's opinion, so `amalit api`
 // must not relabel it as a lost request.
 func TestTransportStatusRespectsAGraphQLEnvelope(t *testing.T) {
 	if _, ok := transportStatus(500, []byte(`{"errors":[{"message":"boom"}]}`)); ok {

@@ -10,8 +10,9 @@ import (
 
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 type supersededResult1845 struct {
@@ -122,9 +123,9 @@ func TestSupersededCurrentEvidence1845(t *testing.T) {
 						}
 					}
 				} else {
-					want := "hadron: Session superseded. No current-session details are available. No retry or rebind was attempted.\n"
+					want := "amalit: Session superseded. No current-session details are available. No retry or rebind was attempted.\n"
 					if tc.valid {
-						want = "hadron: Session superseded. Current open session: session-C (started " + stamp + "). No retry or rebind was attempted.\n"
+						want = "amalit: Session superseded. Current open session: session-C (started " + stamp + "). No retry or rebind was attempted.\n"
 					}
 					if r.stderr != want {
 						t.Fatalf("hint got %q want %q", r.stderr, want)
@@ -160,7 +161,7 @@ func TestSupersededUncertainAndOtherCodes1845(t *testing.T) {
 			expected = "session expired"
 		}
 		human := runSuperseded1845(t, 409, map[string]any{"code": tc.code, "sessionId": "session-C", "startedAt": "2026-11-12T16:37:52Z"}, false)
-		if human.exit != tc.exit || human.stderr != "hadron: "+expected+"\n" {
+		if human.exit != tc.exit || human.stderr != "amalit: "+expected+"\n" {
 			t.Fatalf("ordinary human answer changed: %+v", human)
 		}
 
@@ -217,7 +218,7 @@ func TestSupersededFaultCodePrecedence1845(t *testing.T) {
 					}
 				}
 				human := runSupersededBody1845(t, status, string(body), false)
-				if human.stderr != "hadron: "+api.InternalFaultMessage("req-1845")+"\n" || human.exit != 1 {
+				if human.stderr != "amalit: "+api.InternalFaultMessage("req-1845")+"\n" || human.exit != 1 {
 					t.Fatalf("mixed 5xx hint changed: %+v", human)
 				}
 			})
@@ -294,7 +295,7 @@ func TestSupersededCloneWrapperPrecedence2251(t *testing.T) {
 				if out.Len() != 0 {
 					t.Fatalf("text mode wrote to stdout: %q", out.String())
 				}
-				if want := "hadron: Session superseded. Current open session: A (started 2026-11-12T16:37:52Z). No retry or rebind was attempted.\n"; stderr.String() != want {
+				if want := "amalit: Session superseded. Current open session: A (started 2026-11-12T16:37:52Z). No retry or rebind was attempted.\n"; stderr.String() != want {
 					t.Fatalf("human answer = %q, want %q", stderr.String(), want)
 				}
 			}
@@ -318,7 +319,8 @@ func TestSupersededMixedAuthoredControl2251(t *testing.T) {
 	for _, order := range []struct {
 		name    string
 		reverse bool
-	}{{"superseded-first", false}, {"authored-first", true}} {
+		exit    int // the first error's; the claim refusal has its own since cli#3749
+	}{{"superseded-first", false, exitcode.Error}, {"authored-first", true, exitcode.AuthoringClaimMissing}} {
 		for _, mode := range []struct {
 			name     string
 			jsonMode bool
@@ -342,8 +344,8 @@ func TestSupersededMixedAuthoredControl2251(t *testing.T) {
 				var stderr bytes.Buffer
 				f.IOStreams.ErrOut = &stderr
 				f.JSON = mode.jsonMode
-				if code := renderError(f, err); code != 1 {
-					t.Fatalf("exit = %d, want 1", code)
+				if code := renderError(f, err); code != order.exit {
+					t.Fatalf("exit = %d, want %d", code, order.exit)
 				}
 				const message = "the authoring task is unreadable or unusable; an owner must fix access or the rule"
 				if strings.Contains(out.String()+stderr.String(), "private task detail") {
@@ -372,7 +374,7 @@ func TestSupersededMixedAuthoredControl2251(t *testing.T) {
 					if out.Len() != 0 {
 						t.Fatalf("text mode wrote to stdout: %q", out.String())
 					}
-					if stderr.String() != "hadron: "+message+"\n" {
+					if stderr.String() != "amalit: "+message+"\n" {
 						t.Fatalf("human answer = %q", stderr.String())
 					}
 				}

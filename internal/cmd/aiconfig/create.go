@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // createFileSpec is the JSON object accepted by `ai-config create --file`.
@@ -68,10 +68,10 @@ choices and billing notes with 'ai-config endpoints <provider>'.
 provider (the server decides which providers accept it). Omit it for the
 provider default; the file key is apiStyle. Style-aware JSON includes the
 stored apiStyle and effectiveApiStyle, plus the masked config and endpoints.`,
-		Example: `  printf '%s' "$KEY" | hadron ai-config create --app acme.com:juno-app \
+		Example: `  printf '%s' "$KEY" | amalit ai-config create --app acme.com:juno-app \
     --name default --provider anthropic --model claude-opus-4-8 --api-key -
-  hadron ai-config create --file config.json
-  hadron ai-config create --org acme.com --name fast --provider openai \
+  amalit ai-config create --file config.json
+  amalit ai-config create --org acme.com --name fast --provider openai \
     --model gpt-4o-mini --param maxTokens=4096`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

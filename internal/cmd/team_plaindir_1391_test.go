@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1391 (S2 of server#1800, ruling 0230 = B): worker sessions start,
@@ -28,10 +28,10 @@ func fakeGitAnswer1969(t *testing.T, stderr string) {
 		return nil, []byte(stderr + "\n"), errors.New("exit status 128")
 	}))
 	t.Setenv(team.GitDirEnv, "")
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 }
 
-// plainDir1391 is a directory with no .git and no HADRON_TEAM_GIT_DIR, and a
+// plainDir1391 is a directory with no .git and no AMALIT_TEAM_GIT_DIR, and a
 // git that answers as it does there — so the test does not depend on where
 // the temp dir happens to sit.
 func plainDir1391(t *testing.T) string {
@@ -175,8 +175,9 @@ func TestPlainDir1391UnboundPostRefusesWithNoWrite(t *testing.T) {
 }
 
 // Acceptance 5 by refusal (ruling 0230): a second worker's start in a plain
-// directory that caches another worker's binding refuses before the server
-// is asked — with --force too, which must not end the first worker's session.
+// directory that caches another worker's binding refuses before any write,
+// on the resolved worker id — with --force too, which must not end the first
+// worker's session.
 func TestPlainDir1391SecondWorkerStartIsRefusedBeforeAnyWrite(t *testing.T) {
 	for _, force := range []bool{false, true} {
 		name := "plain"
@@ -194,7 +195,7 @@ func TestPlainDir1391SecondWorkerStartIsRefusedBeforeAnyWrite(t *testing.T) {
 			}
 			// Bob is a DIFFERENT worker (wkr2): with a worker the server
 			// resolves to Iris's id, the lock-time check would rightly see a
-			// rebind of the same worker, and the pre-check would be untested.
+			// rebind of the same worker, and the directory check would be untested.
 			bob := strings.NewReplacer(`"id":"wkr1"`, `"id":"wkr2"`, `:iris"`, `:bob"`, `"slug":"iris"`, `"slug":"bob"`, `"name":"Iris"`, `"name":"Bob"`, `You are Iris.`, `You are Bob.`).Replace(withLiveness(irisWorkerJSON, "false"))
 			bobSession := strings.ReplaceAll(startedSessionJSON, `"workerId":"wkr1"`, `"workerId":"wkr2"`)
 			stubs := startStubs1391()

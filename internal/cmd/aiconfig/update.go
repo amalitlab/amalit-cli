@@ -5,11 +5,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
@@ -43,13 +43,13 @@ provider. --clear-api-style sends null to restore the provider default;
 these flags exclude each other. Omitting both preserves the stored style.
 The server decides which providers accept a style. Style-aware JSON includes
 stored apiStyle and effectiveApiStyle plus the masked config and endpoints.
-Find ids with 'hadron ai-config list --json', or list by --owner-type/--owner-id.`,
-		Example: `  hadron ai-config update cfg_123 --model claude-opus-4-8
-  printf '%s' "$KEY" | hadron ai-config update cfg_123 --api-key -
-  hadron ai-config update cfg_123 --enabled=false     # stop using it, keep the key
-  hadron ai-config update cfg_123 --endpoint ""     # use provider default
-  hadron ai-config update cfg_123 --api-style RESPONSES
-  hadron ai-config update cfg_123 --clear-api-style`,
+Find ids with 'amalit ai-config list --json', or list by --owner-type/--owner-id.`,
+		Example: `  amalit ai-config update cfg_123 --model claude-opus-4-8
+  printf '%s' "$KEY" | amalit ai-config update cfg_123 --api-key -
+  amalit ai-config update cfg_123 --enabled=false     # stop using it, keep the key
+  amalit ai-config update cfg_123 --endpoint ""     # use provider default
+  amalit ai-config update cfg_123 --api-style RESPONSES
+  amalit ai-config update cfg_123 --clear-api-style`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type testPostPass func(context.Context) (postHostDeliverySummary, error)
@@ -55,7 +55,7 @@ func newPostFixture(t *testing.T) *postFixture {
 	x.factory.JSON = true
 	x.factory.IOStreams = &output.IOStreams{In: strings.NewReader(""), Out: x.out, ErrOut: x.stderr}
 	// A synthetic env credential avoids the real token store.
-	t.Setenv("HADRON_TOKEN", "synthetic-post-credential")
+	t.Setenv("AMALIT_TOKEN", "synthetic-post-credential")
 	return x
 }
 func TestPostHostDeliveryLifecycle(t *testing.T) {

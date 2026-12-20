@@ -12,7 +12,7 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/hadron-memory/hadron-cli/internal/intake"
+	"github.com/amalitlab/amalit-cli/v2/internal/intake"
 )
 
 // cli#2734 (hadron-server#4622): the holder lookup reads agentTasksPage and

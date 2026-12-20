@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #910 (C4 of hadron-server#2016): `team task mine` is `task list` with its
@@ -151,8 +151,8 @@ func TestTeamTaskMineRefusesWithoutABinding(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"--server", srv.URL, "--app", "capp100000000000000000000", "team", "task", "mine"})
 	err := root.Execute()
-	if err == nil || !strings.Contains(err.Error(), "hadron team session start") {
-		t.Fatalf("want a refusal pointing at `hadron team session start`, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "amalit team session start") {
+		t.Fatalf("want a refusal pointing at `amalit team session start`, got %v", err)
 	}
 	if exitCodeFor(err) != exitcode.Usage {
 		t.Fatalf("exit %d, want Usage", exitCodeFor(err))
@@ -285,7 +285,7 @@ func TestTeamTaskMineHelpStatesTheFixedFilters(t *testing.T) {
 		t.Fatal(err)
 	}
 	help := strings.Join(strings.Fields(out.String()), " ")
-	for _, want := range []string{"PENDING", "STARTED", "bound worker", "hadron team session start", "cap 200"} {
+	for _, want := range []string{"PENDING", "STARTED", "bound worker", "amalit team session start", "cap 200"} {
 		if !strings.Contains(help, want) {
 			t.Errorf("help should say %q:\n%s", want, out.String())
 		}

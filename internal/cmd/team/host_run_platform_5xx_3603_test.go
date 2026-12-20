@@ -10,8 +10,8 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
 )
 
 // cli#3603: readPlatform says "needs V1" for schema skew. A 5xx carrying the
@@ -71,8 +71,8 @@ func realGraphQLError3603(t *testing.T, status int, body string) error {
 	return err
 }
 
-// callWithSkewFallback falls back to the legacy document on schema skew only.
-func TestCallWithSkewFallbackDoesNotFallBackOnA5xx3603(t *testing.T) {
+// stallLadder falls back to an older document on schema skew only.
+func TestStallLadderDoesNotFallBackOnA5xx3603(t *testing.T) {
 	const body = `{"errors":[{"message":"Cannot query field \"relaunchAlarmMinutes\" on type \"AgentTaskStallSchedule\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	for _, tc := range []struct {
 		status     int
@@ -84,12 +84,14 @@ func TestCallWithSkewFallbackDoesNotFallBackOnA5xx3603(t *testing.T) {
 		if tc.wantLegacy {
 			wantCalls = 1
 		}
-		_, _, usedLegacy, err := callWithSkewFallback(
-			func() (int, error) { return 0, raw },
-			func() (int, error) { legacyCalls++; return 1, nil },
-			false,
+		got, err := stallLadder(
+			func() (stallAnswer, error) { return stallAnswer{}, raw },
+			func() (stallAnswer, error) { t.Fatal("the skew names another field"); return stallAnswer{}, nil },
+			func() (stallAnswer, error) { legacyCalls++; return stallAnswer{relaunch: &legacyCalls}, nil },
+			false, false,
 			func(e error) error { return e },
 		)
+		usedLegacy := got.relaunch != nil
 		if usedLegacy != tc.wantLegacy || legacyCalls != wantCalls {
 			t.Errorf("%d: legacy used = %v (calls %d), want %v", tc.status, usedLegacy, legacyCalls, tc.wantLegacy)
 		}

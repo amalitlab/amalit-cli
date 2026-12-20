@@ -28,7 +28,7 @@ query AttachableMemories(
 # MarshalJSON emits the null; omitempty drops only the nil pointer. Never default it.
 mutation SetAgentDefaultChatHome(
   $ref: ID!
-  # @genqlient(omitempty: true, bind: "*github.com/hadron-memory/hadron-cli/internal/api/gqltypes.ChatHomeInput")
+  # @genqlient(omitempty: true, bind: "*github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.ChatHomeInput")
   $defaultChatHome: ChatHome
 ) {
   updateAgent(ref: $ref, defaultChatHome: $defaultChatHome) {

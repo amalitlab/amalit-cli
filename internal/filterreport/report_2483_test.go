@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 func set(paths ...string) map[string]bool {
@@ -218,7 +218,7 @@ func TestImportAllowlistPerFile2483(t *testing.T) {
 	allow := map[string]map[string]bool{
 		"binding.go":      set("encoding/json", "errors", "io", "os", "path/filepath", "strings"),
 		"process.go":      set("errors", "os", "path/filepath", "sort", "strconv", "strings"),
-		"scan.go":         set("context", "net/url", "sort", "strings", "github.com/hadron-memory/hadron-cli/internal/orcaterm", "github.com/hadron-memory/hadron-cli/internal/output"),
+		"scan.go":         set("context", "net/url", "sort", "strings", "github.com/amalitlab/amalit-cli/v2/internal/orcaterm", "github.com/amalitlab/amalit-cli/v2/internal/output"),
 		"open_unix.go":    set("golang.org/x/sys/unix", "os"),
 		"open_windows.go": set("os"),
 	}

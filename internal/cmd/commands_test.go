@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // captureGraphQL is like fakeGraphQL but also records request bodies
@@ -38,8 +38,14 @@ func captureGraphQL(t *testing.T, responses map[string]string) (*httptest.Server
 			Variables     json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok }); old {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		body.OperationName = legacyChatReadOperation(body.OperationName)
 		var reshape func(string) string
+		body.OperationName = edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		body.OperationName, reshape = grantReportAsLegacy(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		capturedMu.Lock()
 		captured[body.OperationName] = body.Variables
@@ -102,8 +108,14 @@ func captureGraphQLFunc(t *testing.T, respond func(op string) string) (*httptest
 			Variables     json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		if resp, old := oldServerCursorAnswer3986(body.OperationName, nil); old {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		body.OperationName = legacyChatReadOperation(body.OperationName)
 		var reshape func(string) string
+		body.OperationName = edgeMarkedAsPlain(body.OperationName, nil)
 		body.OperationName, reshape = grantReportAsLegacy(body.OperationName, nil)
 		capturedMu.Lock()
 		captured[body.OperationName] = body.Variables
@@ -2969,7 +2981,7 @@ func TestMemoryExtractAcceptsEverySpellingOfTargetURN(t *testing.T) {
 //
 // The flag exists so a governed node can be minted or backfilled from the CLI
 // at all: #614 shipped the dispatcher that READS `role` without a surface that
-// WRITES it, so the only route was a raw `hadron api` mutation.
+// WRITES it, so the only route was a raw `amalit api` mutation.
 
 // Setting a governed role must route the create through that kind's DOOR —
 // the generic createNode refuses it, so getting this wrong is not a style

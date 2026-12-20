@@ -11,11 +11,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdInit(f *cmdutil.Factory) *cobra.Command {
@@ -46,8 +46,8 @@ bootstraps in the team App's shared memory on the first ` + "`team chat post`" +
 Messages are deliberately NOT a property-schema collection: the group chat
 speaks the canonical chat-NODE shape (body in content, envelope in data,
 chat-message nodeType — D-2026-08-07-004), owned server-side.`,
-		Example: `  hadron team init --app acme.com:eng-team
-  hadron team init -m hrn:mem:acme.com:eng-team`,
+		Example: `  amalit team init --app acme.com:eng-team
+  amalit team init -m hrn:mem:acme.com:eng-team`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -178,7 +178,7 @@ func worklogDeclared(schema *json.RawMessage) (bool, error) {
 		ObjectTypes map[string]json.RawMessage `json:"objectTypes"`
 	}
 	if err := json.Unmarshal(*schema, &parsed); err != nil {
-		return false, fmt.Errorf("the App's shared memory (its ref is not shown) has an unparseable schema (%v) — fix it with `hadron memory set --schema` first", err)
+		return false, fmt.Errorf("the App's shared memory (its ref is not shown) has an unparseable schema (%v) — fix it with `amalit memory set --schema` first", err)
 	}
 	_, declared := parsed.ObjectTypes["worklog"]
 	return declared, nil
@@ -256,6 +256,6 @@ func requireAppClass(class gen.MemoryClass) error {
 		hint = " — a system memory is an Agent's design, read-only from every App that runs it (cor:dmo:050:03), so `recordWork` could never write rows against a collection declared there"
 	}
 	return exitcode.Newf(exitcode.Usage,
-		"the memory (the ref given is not shown) is class %q, not \"app\"%s. Pass the team App's own shared memory; on a brand-new App it is created by the server on the first `hadron team chat post`",
+		"the memory (the ref given is not shown) is class %q, not \"app\"%s. Pass the team App's own shared memory; on a brand-new App it is created by the server on the first `amalit team chat post`",
 		string(class), hint)
 }

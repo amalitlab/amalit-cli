@@ -12,11 +12,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // defaultRouteNodeType is what every live route target carries. Route targets
@@ -109,18 +109,18 @@ The router must already exist: --root (default "preflight") names its loc,
 and this command does not create it. When it is missing, nothing is written
 and the command exits 4 ("no "preflight" node in <memory> — create the router
 first, or pass --root"). Create the router once with
-` + "`hadron node create --loc preflight --name Preflight -m <memory> --content <body>`" + `, where
+` + "`amalit node create --loc preflight --name Preflight -m <memory> --content <body>`" + `, where
 the body holds at least one routing bullet, a list item written as
 ` + "`- **\"to fix a thing\"** → [[findings:x]] — why`" + ` (a plain bullet does not count as
 one). In the mirrored model, with no routing bullet yet, the first route needs --no-body-line, or
 --section naming a heading that exists in the body; otherwise it is a usage
 error (exit 2) and nothing is written. Or point --root at the router your
-memory already has; ` + "`hadron coding preflight list`" + ` shows it.
+memory already has; ` + "`amalit coding preflight list`" + ` shows it.
 Add --dry-run first to see the edges and the routing line without writing.`,
-		Example: `  hadron coding preflight create findings:flaky-otp-timer -m hrn:mem:acme.com:kb \
+		Example: `  amalit coding preflight create findings:flaky-otp-timer -m hrn:mem:acme.com:kb \
     --route "fix a flaky OTP countdown test" \
     --description "The resend countdown must start before the network await, not after"
-  hadron coding preflight create conventions:ref-param-naming -m hrn:mem:acme.com:kb \
+  amalit coding preflight create conventions:ref-param-naming -m hrn:mem:acme.com:kb \
     --route "add or rename a GraphQL argument that identifies an entity" \
     --description "Name it <entity>Ref and resolve through resolve<Entity>Ref" \
     --section "GraphQL read and write surfaces" --tag conventions`,
@@ -267,6 +267,8 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 				Content:     &body,
 				Tags:        mergeTags(nil, tags),
 				Edges:       edges,
+
+				AuthoredWith: cmdutil.AuthoredWith(ctx),
 			}
 			if cmd.Flags().Changed("seq") {
 				input.Seq = &seq
@@ -323,19 +325,19 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 			}
 			if err != nil {
 				return partialRoute(f, dto, true, err,
-					"created the node reported above but could not read it back to confirm its edges — check it with `hadron node get <loc> -m <memory>`")
+					"created the node reported above but could not read it back to confirm its edges — check it with `amalit node get <loc> -m <memory>`")
 			}
 			if leaf {
 				if !landed[router.Node.Id] {
 					return partialRoute(f, dto, true, errors.New("the embedded edge is not on the node"),
-						"created the node reported above but its edge to the --attach-to node did not land — nothing leads to it; add it with `hadron edge create -m <memory> --from <loc> --to <attach-loc> --name <label>`")
+						"created the node reported above but its edge to the --attach-to node did not land — nothing leads to it; add it with `amalit edge create -m <memory> --from <loc> --to <attach-loc> --name <label>`")
 				}
 				dto.EdgeID = landedIDs[router.Node.Id]
 			}
 			var missing []string
 			if dto.BackEdge && !landed[router.Node.Id] {
 				dto.BackEdge = false
-				missing = append(missing, "the back-edge to the router (`hadron edge create -m <memory> --from <loc> --to <router-loc> --name <label>`)")
+				missing = append(missing, "the back-edge to the router (`amalit edge create -m <memory> --from <loc> --to <router-loc> --name <label>`)")
 			}
 			kept := []linkDTO{}
 			for i, l := range outLinks {
@@ -343,7 +345,7 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 					kept = append(kept, l)
 					continue
 				}
-				missing = append(missing, fmt.Sprintf("--link number %d (`hadron edge create -m <memory> --from <loc> --to <link-target> --name <label>`)", i+1))
+				missing = append(missing, fmt.Sprintf("--link number %d (`amalit edge create -m <memory> --from <loc> --to <link-target> --name <label>`)", i+1))
 			}
 			dto.Links = kept
 
@@ -357,7 +359,7 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 				// which exits 1 by contract so a caller branching on the exit
 				// code never reads an unreachable node as done.
 				return partialRoute(f, dto, true, err,
-					"created the node reported above but the route from the router was not written — nothing leads to it; wire it with `hadron edge create -m <memory> --from <router-loc> --to <loc> --name <label>`")
+					"created the node reported above but the route from the router was not written — nothing leads to it; wire it with `amalit edge create -m <memory> --from <router-loc> --to <loc> --name <label>`")
 			}
 			if edgeResp != nil && edgeResp.CreateEdge != nil {
 				dto.EdgeID = edgeResp.CreateEdge.Id
@@ -367,7 +369,7 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 				written, err := appendRoutingLine(ctx, client, routerRef, section, line, wikiLink(loc))
 				if err != nil {
 					return partialRoute(f, dto, true, err,
-						"created and routed the node reported above, but the router's body was not updated — the route is invisible to anyone READING it; add it with `hadron coding preflight route <loc> -m <memory> --route <label>`, adding --section, --symptom, --root, --attach-to, --route-model and --no-back-edge as you gave them (the route that exists is kept and only the missing line is written)")
+						"created and routed the node reported above, but the router's body was not updated — the route is invisible to anyone READING it; add it with `amalit coding preflight route <loc> -m <memory> --route <label>`, adding --section, --symptom, --root, --attach-to, --route-model and --no-back-edge as you gave them (the route that exists is kept and only the missing line is written)")
 				}
 				if !written.Skipped {
 					dto.BodyLine, dto.Section = line, written.Section
@@ -634,7 +636,7 @@ func appendRoutingLine(ctx context.Context, client graphql.Client, routerRef, se
 	if err != nil || plan.Skipped {
 		return plan, err // Skipped: already linked by hand, nothing to add
 	}
-	input := gen.UpdateNodeInput{Ref: &fresh.Node.Id, Content: &plan.Body}
+	input := gen.UpdateNodeInput{Ref: &fresh.Node.Id, Content: &plan.Body, AuthoredWith: cmdutil.AuthoredWith(ctx)}
 	if _, err := gen.UpdateNode(ctx, client, &input); err != nil {
 		return routingPlan{}, api.MapError(err)
 	}

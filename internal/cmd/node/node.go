@@ -1,4 +1,4 @@
-// Package node implements `hadron node ...`.
+// Package node implements `amalit node ...`.
 package node
 
 import (
@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // nodeDTO is the stable --json shape for a node in list output.
@@ -113,6 +113,9 @@ type nodeDetailDTO struct {
 	// ApprovalStatus is the server's current-revision approval state (#1591).
 	// A null value means an older server cannot report it.
 	ApprovalStatus *approvalStatusDTO `json:"approvalStatus"`
+	// EdgeSetSeq is the node's edge-set marker (hadron-server#6049, cli#3938),
+	// present only on `node get --json`: see edgeSetSeqField.
+	EdgeSetSeq edgeSetSeqField `json:"edgeSetSeq,omitzero"`
 	// Rendered says which body `content` is (#736). true: the single-node
 	// read COMPILED its Mustache {{…}} templates against the node's data, so
 	// placeholders are gone — never edit and write that text back. false: the
@@ -216,7 +219,7 @@ func NewCmdNode(f *cmdutil.Factory) *cobra.Command {
 		Long: `A node is one note in a memory: a name, its content (usually Markdown), and
 optional fields. Each node has a loc, its path inside the memory such as
 findings:flaky-ci, and a URN, hrn:node:<root>:<memory>:<loc>, that names it
-anywhere. Nodes link to each other with edges (see hadron edge).
+anywhere. Nodes link to each other with edges (see amalit edge).
 
 Write
   create      add a note
@@ -248,9 +251,9 @@ Approval and signing
   signing-request  see or withdraw a signature request
 Maintainers
   provenance  see which sources a compiled boot prompt was built from`,
-		Example: `  hadron node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --content "CI fails on every third run."
-  hadron node get findings:flaky-ci -m hrn:mem:acme.com:kb
-  hadron node list -m hrn:mem:acme.com:kb --prefix findings:`,
+		Example: `  amalit node create -m hrn:mem:acme.com:kb --loc findings:flaky-ci --name "Flaky CI" --content "CI fails on every third run."
+  amalit node get findings:flaky-ci -m hrn:mem:acme.com:kb
+  amalit node list -m hrn:mem:acme.com:kb --prefix findings:`,
 	}
 	cmd.AddCommand(newCmdLs(f))
 	cmd.AddCommand(newCmdGet(f))
@@ -260,6 +263,7 @@ Maintainers
 	cmd.AddCommand(newCmdCheckSchema(f))
 	cmd.AddCommand(newCmdAdd(f))
 	cmd.AddCommand(newCmdUpdate(f))
+	cmd.AddCommand(newCmdUpdateBatch(f))
 	cmd.AddCommand(newCmdSetProperties(f))
 	cmd.AddCommand(newCmdMove(f))
 	cmd.AddCommand(newCmdClone(f))

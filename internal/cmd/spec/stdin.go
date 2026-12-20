@@ -1,6 +1,6 @@
 package spec
 
-import "github.com/hadron-memory/hadron-cli/internal/cmdutil"
+import "github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 
 // refuseDocumentStdin refuses an interactive terminal for the spec group's two
 // stdin readers, a spec body (--content -) and its abstract (--abstract -).

@@ -61,8 +61,9 @@ type Config struct {
 	// PollIntervalSeconds is how often the host checks in (1 to 86400).
 	PollIntervalSeconds int `yaml:"poll_interval_seconds"`
 	// KeyFile holds the App key carrying host:operate for this host
-	// (required; mode 0600 or tighter). Relative paths resolve against the
-	// configuration's directory.
+	// (mode 0600 or tighter). Relative paths resolve against the
+	// configuration's directory. Empty on a machine that joined: the stored
+	// credential is used (internal/hostkey, hadron-cli#3781).
 	KeyFile string `yaml:"key_file"`
 	// WorktreesRoot is the directory every worktree name token is relative to.
 	WorktreesRoot string `yaml:"worktrees_root"`
@@ -70,7 +71,7 @@ type Config struct {
 	// keep. Empty means hadron-host-state.json beside the config.
 	StateFile string `yaml:"state_file"`
 	// Repos maps a repo token (as worktree.create names it, e.g.
-	// hadron-memory/hadron-cli) to the local clone worktrees are added from.
+	// amalitlab/hadron-cli) to the local clone worktrees are added from.
 	Repos map[string]string `yaml:"repos"`
 	// Workers maps a worker reference (its name in the App, URN or id) to
 	// how this host runs it.
@@ -326,7 +327,7 @@ const (
 	// HostKeyEnv is never read as a key source (a same-user agent could
 	// read it from the poller's environment); it is scrubbed from launched
 	// agents in case the operator's shell carries one.
-	HostKeyEnv = "HADRON_HOST_KEY"
+	HostKeyEnv = "AMALIT_HOST_KEY"
 )
 
 // The server's own token rules (hostOperations/types.ts), applied here too
@@ -660,9 +661,10 @@ func (w WorkerConfig) stopWait() time.Duration {
 	return defaultStopWait
 }
 
-// ReadHostKey returns the host:operate key from key_file. Never from
-// HADRON_TOKEN or the token store (the holder's own credential, which the
-// launched agents bind on), and never from an environment variable.
+// ReadHostKey returns the host:operate key from key_file; a config with none
+// is resolved against the host credential store instead (internal/hostkey).
+// Never from AMALIT_TOKEN or the token store (the holder's own credential,
+// which the launched agents bind on), and never from an environment variable.
 //
 // The file must not be readable by group or others. That is the part of
 // key custody the poller CAN check. The part it cannot: an agent running as

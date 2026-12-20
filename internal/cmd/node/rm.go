@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // rmDTO is the stable --json shape for a delete. Recursive is a real boolean,
@@ -45,10 +45,10 @@ at --recursive.
 A hard delete that would remove an edge linking to a node in another memory is
 refused (that memory may not be yours). --cascade-cross-memory-edges, with
 --hard, removes those edges too.`,
-		Example: `  hadron node rm hrn:node:acme.com:kb:findings:flaky-ci --yes
-  hadron node rm findings:flaky-ci -m hrn:mem:acme.com:kb --yes
-  hadron node rm hrn:node:acme.com:kb:data:stale --hard --yes
-  hadron node rm hrn:node:acme.com:kb:findings --recursive --yes`,
+		Example: `  amalit node rm hrn:node:acme.com:kb:findings:flaky-ci --yes
+  amalit node rm findings:flaky-ci -m hrn:mem:acme.com:kb --yes
+  amalit node rm hrn:node:acme.com:kb:data:stale --hard --yes
+  amalit node rm hrn:node:acme.com:kb:findings --recursive --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// The server reads it only on a hard delete, so without --hard it

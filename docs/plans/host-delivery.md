@@ -140,7 +140,7 @@ poller.
    - **A plain directory (no `.git`)** is found by the handle in its `.hadron-team/terminal.json` instead of by path, after checks (a) listed, connected, writable, agent; (b) no other worker's record names it while its `wrapperPid` may be alive (ESRCH alone ends a claim; unknown, EPERM and errors count as alive); (c) its worktree is not another worker's and its binding does not name another worker. Without a view of the other workers (`Registered` unset) it holds. Holds: `no-terminal-record`, `terminal-stale`, `terminal-claimed`, `terminal-bound-elsewhere` (cli#1989). The binding is read from the same directory's cache, only when `.git` is absent.
    - **Two agent terminals:** hold `two-agents`.
    - **None:** skipped, and no hold is invented.
-   - **Disconnected, or the interface doesn't match:** hold `screen-unknown`.
+   - **Disconnected, or no interface it can trust:** hold `screen-unknown`. **A trusted interface that isn't the configured one:** hold `family-mismatch` (cli#4017).
      The interface is the worker's `tui`, or a family that names one; else the
      screen and Orca's identity must agree.
    - **Binding names someone else, or no one:** hold `binding-mismatch`.
@@ -153,7 +153,13 @@ poller.
 6. **Confirm.** Delivered means `turn_started`, or `input_accepted` plus a
    re-read proving our text left the composer. Anything less holds
    `not-submitted` with no record, and is never re-typed: the next attempt
-   finds our own leftover.
+   finds our own leftover, or an empty composer (see **Unproven typings**).
+   One thing happens first for a **wake line on Claude** (cli#4051): if the
+   re-read shows that very line (or the placeholder this send left) on a proven
+   idle screen outside plan mode, the Enter was lost, so Enter alone is sent
+   once and the screen read again. Never the text again; never into a menu,
+   dialog, question or busy screen. A later pass could not be relied on for
+   this: a wake that is not due again never reaches the composer check.
 7. **Record, then ack.** After the send, every step runs under
    `context.WithoutCancel`, each one bounded: a send can't be undone. The
    record is written even if the lock was lost meanwhile, because it is the
@@ -164,14 +170,120 @@ Holds are reported once per (batch, reason) change, not every poll.
 
 ## Records and reconciliation
 
-- **A record is written only after confirmation**, in state `confirmed`.
-  There is no pending state on disk, so every record is submitted evidence by
-  construction.
+- **A record is written only after confirmation**, in state `confirmed`, so
+  every record is submitted evidence by construction. What was typed without
+  that confirmation is kept apart (**Unproven typings**) and is never acked
+  from.
 - **What it holds:** worker, `batchKey`, ranges (channel id, **incarnation**,
   exact seqs) and the time. It holds no text, no proof and no batch id.
 - **How it's stored:** one 0600 file per batch, in a 0700 directory per
   worker, named by a hash of the ranges and written by atomic rename. Records
   older than 24 h are pruned.
+
+### Unproven typings (cli#3789)
+
+A send Orca accepted, with no proof the agent submitted it, counts as typed
+(`cor:agt:080:12`, `cor:agt:100:05`). Before this, nothing remembered it, so
+once the composer emptied the same wake or batch was typed again.
+
+It is not yet delivered: it holds with no record (step 6). It becomes
+confirmed once our text has left the composer after Orca accepted it, and not
+by the deliverer's own hand. The memory below is never acked from; only the
+record written from it then is.
+
+- **Written** to `delivery/unproven/<worker>.json` (0600) right after an
+  accepted send without `turn_started`, before the confirming read, so it
+  survives a poller restart. It holds ranges and reason keys, no text and no
+  proof. If it cannot be written the process keeps it in memory. A send Orca
+  refused writes nothing and is typed on a later pass.
+- **Settled** when a freshly read composer is proven empty (a remembered
+  screen settles nothing): the ranges become confirmed records and the reasons
+  `typed` wake records, then the file is removed. The ordinary reconcile paths
+  then ack, and a newer batch or wake types only what was not carried. A line
+  marked as being erased is not settled: it is dropped, and stays due.
+- **Marked, then erased** (cli#3806). Before the deliverer sends its own
+  backspaces, to type a newer line, it replaces the memory with one mark, in a
+  single atomic write; a marked typing is never settled, so nothing else is
+  needed. If that write fails nothing is sent (`records-unwritable`). So an
+  empty composer proves nothing about that line, whether the poller died right
+  after the backspaces or their receipt was lost.
+- **Kept until the composer reads empty** (cli#3825). Orca taking the
+  backspaces is not the composer having applied them, so the mark is dropped by
+  the read that shows the composer empty, never by the receipt. Nothing is
+  settled from it: the line never arrived, so it stays due. With nothing held
+  for the line (its receipt was lost) the mark is stored all the same. Refused
+  backspaces, or ones whose receipt is lost, keep it the same way. A marked line still
+  shown is never submitted with Enter, even when it is the one being
+  delivered: the backspaces may be buffered ahead of it, and Enter reports no
+  turn. It is erased again and typed afresh. A file that cannot be removed is
+  emptied in place; if that fails too the mark is still in it, and the next
+  clear replaces the file.
+- **Erased by `team push`** (cli#3822). Push clears a draft before it sends it
+  on quoted, and that draft can be our unsubmitted line. Push does not know the
+  poller's state directory or its worker locks, so both use the recipient
+  worktree's git directory, which each finds from the terminal.
+  - **A composer lock** (`hadron-composer.lock`, the worker lock's own stale
+    rules). A deliverer holds it from the screen read it judges on to the
+    receipt and the confirming read; every push holds it from before its last
+    reads to its submit, whatever the composer holds. So neither acts on a composer the other is changing. A
+    deliverer that finds it held defers (`push-in-progress`); push waits up to
+    five seconds, then holds with `delivery-busy`.
+  - **A note** (`hadron-team-push-erase.json`), written under the lock before
+    the clear; without it no key is sent (`draft-clear-not-recorded`). Once Orca
+    accepts the input that carries the line, the line counts as typed like any
+    accepted send, turn seen or not (`cor:agt:080:12`): push marks the note
+    arrived and removes it. A deliverer that finds any other note, under the
+    lock, marks the memory as above and removes it; one that cannot be removed
+    stops delivery (`records-unwritable`), or every later line would be marked
+    and typed again.
+  - **Limits:** a poller from before this change takes no lock and reads no
+    note; where the lock cannot be made, the side that cannot goes on without it,
+    so a push that cannot write there while the poller can (another user, a
+    sandbox) is not kept apart from it; if both the write that marks a note
+    arrived and its removal fail, the line is typed again; a worktree served by
+    two state directories marks only the one that reads the note first; an
+    accepted submit that never reaches the agent is acked unseen, as the
+    deliverer's own would be.
+- **The retype relies on send order, which Orca gives only for acknowledged
+  sends** (cli#3825; read from the Linux host runtime `0.1.0+aa83c17d7ca1`, not
+  from a live terminal or a macOS host). The clear is a plain send: no
+  per-terminal queue, one write, and the reply follows the handover to the PTY,
+  so a send issued after its receipt lands after it. A clear whose receipt was
+  lost, or whose `orca` process was killed, has no such barrier: were it still
+  to land after a later read and send, it could cut into the fresh line. Any
+  line typed after a lost clear has that exposure, this one included.
+- **The mark covers a poller that dies, not a machine that does.** The file is
+  synced and renamed, its directory is not. A power loss takes the composer
+  with it, which is the accepted cost below with or without a mark.
+- **A collapsed line** (cli#3841). Through Orca, Claude Code 2.1.346 shows a
+  line of 801 characters or more as `[Pasted text #N]`, and Codex 0.174.0 one
+  of 1001 or more as `[Pasted Content N chars]`, in the `draft` field, with none
+  of its text. When the confirming read after a typing send shows such a
+  placeholder, it is stored in `delivery/unproven/<worker>.paste.json` with the
+  terminal and the line's SHA-256. That exact placeholder on that terminal is
+  our own leftover: Enter submits it whole, or one Backspace removes it. It is
+  forgotten once the line is submitted, as soon as a read shows a composer
+  without it, and before another line is typed. **Limits:** a poller that dies before the confirming read, or a
+  read that lags the paste, leaves a placeholder nothing recognises, which is
+  held as a draft. `team push` does not recognise it either, and treats it as a
+  person's draft. A person's paste that drew the very same placeholder on the
+  same terminal between two reads would be taken as ours: whether a restarted
+  agent numbers its pastes from 1 again is not checked.
+- **Never aged out.** A stranded line may sit in a composer for hours.
+- **Refuses loudly:** a memory that cannot be read or parsed, or a settle that
+  cannot be recorded, types nothing (`records-unreadable`,
+  `records-unwritable`). A damaged file, `delivery/unproven/<worker>.json`, is
+  left for a person to remove, unless backspaces go out for our own line (to
+  type a different one, or after `team push`): the mark then replaces it before
+  any key. While that line is the one being delivered, no key is sent.
+- **Crash window:** the write follows the send's return, and an observed send
+  waits for submission first: a poller killed in that time has no memory of a
+  line Orca may already hold. The in-memory fallback ends with the process, a
+  one-shot `team chat post` included.
+- **Accepted cost:** a line that was in fact erased, by a person or with a
+  closed terminal, is acked unseen, and for mentions the read mark moves. A
+  line a person or the agent submits between the deliverer's clear and its next
+  look reads as erased: it is typed again, and seen twice.
 
 `Reconcile`:
 - **Full cover:** a `batchKey` match with the same messages, or every channel
@@ -336,7 +448,14 @@ adds the GraphQL adapter (`internal/cmd/team/host_wakes.go`) and wires it in
     restart, the next read finds the keys recorded.
 - **Status:** the wake read's code, `dormant`/`withheld`,
   `budgetExhaustedAt` (shown only while the budget is spent), and per worker
-  `lastFor` (batch or wake) and `ticksUnacked`. No reason key reaches
+  `lastFor` (batch or wake) and `ticksUnacked`, `tasksUnacked` and
+  `stopsUnacked`: the `typed` records of each kind, read from the key's prefix
+  (cli#3779; before it `ticksUnacked` counted all of them). A record store that
+  cannot be listed has no count (cli#3795): `typedUnackedUnavailable` (and, for
+  `confirmedUnacked`, `confirmedUnackedUnavailable`) is true, the number stays 0
+  to keep its type, and the text says `unavailable`. Each store is judged on its
+  own. A single record file that cannot be read or parsed is still left out of
+  the count, as the deliverer leaves it out. No reason key reaches
   status, events or logs: an event's span is reason counts only.
 - **Hold runs (cli#1178):** the snapshot keeps `heldSince` per worker, the
   start of its current run of holds. Later holds, deferrals, skips and errors
@@ -386,7 +505,8 @@ What it changed:
   after start, and three of twelve live workers in a fleet read. Every other
   empty Claude composer read `screen-unknown`. The rule is now ONE footer line
   matching the permission-mode line (`⏵⏵ … (shift+tab to cycle)`, any
-  trailing ` · ` segments, such as a `PR #435` badge). Orca blanks a
+  trailing ` · ` segments, such as a `PR #435` badge; manual mode draws
+  `⏸ manual mode on` instead, accepted since cli#3863). Orca blanks a
   composer's text in the screen tail and reports it as the `draft` field
   (both families), so a Claude empty composer rests on Orca reporting no
   draft; Codex keeps its independent placeholder proof.

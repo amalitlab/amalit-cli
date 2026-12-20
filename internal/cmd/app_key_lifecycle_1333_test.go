@@ -280,8 +280,8 @@ func TestAppKeyCreateHelpNoLongerPrintsTheRawAPIRevokeRoute(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"app", "key", "create", "--help"})
 	_ = root.Execute()
-	if strings.Contains(out.String(), "hadron api") {
-		t.Errorf("create help still routes revoke through `hadron api`: %q", out.String())
+	if strings.Contains(out.String(), "amalit api") {
+		t.Errorf("create help still routes revoke through `amalit api`: %q", out.String())
 	}
 }
 

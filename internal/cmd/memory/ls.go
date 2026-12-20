@@ -7,11 +7,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The generated item types are deeply nested; alias the two list projections.
@@ -51,13 +51,13 @@ you are not a member the list is empty.
 --visibility ORGANIZATION|GROUP narrows the list to that visibility.
 --visibility PUBLIC lists instead every public memory: the marketplace,
 including memories of organizations you do not belong to.`,
-		Example: `  hadron memory ls
-  hadron memory ls --owned-by-me
-  hadron memory ls --owned-by-me --json
-  hadron memory ls --shared-with-me
-  hadron memory ls --shared-with-me --json
-  hadron memory ls --org acme.com
-  hadron memory ls --visibility PUBLIC`,
+		Example: `  amalit memory ls
+  amalit memory ls --owned-by-me
+  amalit memory ls --owned-by-me --json
+  amalit memory ls --shared-with-me
+  amalit memory ls --shared-with-me --json
+  amalit memory ls --org acme.com
+  amalit memory ls --visibility PUBLIC`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Gated on Changed (cli#1340): --org= is an empty value, refused,

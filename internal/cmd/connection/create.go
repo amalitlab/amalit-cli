@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -25,11 +25,11 @@ func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
 		Long: `Give an App limited access to a connection you own (owner-only).
 
 --connection is the connection's ID, and you must be the connection's owner.
-'hadron connection connect' prints the connection ID when it finishes
+'amalit connection connect' prints the connection ID when it finishes
 ("connected ... as <ID>"); keep it. If connect returned before consent finished,
-'hadron connection flow <flow-id>' shows the connection ID once the flow is
+'amalit connection flow <flow-id>' shows the connection ID once the flow is
 CONNECTED. If you no longer have it, an org admin can
-look it up with 'hadron email connections --org <org>' (the ID column) and hand
+look it up with 'amalit email connections --org <org>' (the ID column) and hand
 it to you; there is no command that lists only your own connections.
 --app is the App that receives access (ID, hrn:app: URN or <org>:<slug>).
 Scopes are drawn from mail.read, mail.send, calendar.freebusy, calendar.read,
@@ -43,9 +43,9 @@ nothing on mail or calendar.
 --expires-at is an optional ISO-8601 timestamp with timezone and must
 be in the future; omit it for a grant that lasts until revoked. On success it
 prints the scopes, connection, App, grant id and expiry; --json prints the grant.
-To end it early, 'hadron connection grant revoke <grant-id>'.`,
-		Example: `  hadron connection grant create --connection conn_123 --app acme.com:inbox-bot --scopes mail.read
-  hadron connection grant create --connection conn_123 --app hrn:app:acme.com:inbox-bot \
+To end it early, 'amalit connection grant revoke <grant-id>'.`,
+		Example: `  amalit connection grant create --connection conn_123 --app acme.com:inbox-bot --scopes mail.read
+  amalit connection grant create --connection conn_123 --app hrn:app:acme.com:inbox-bot \
     --scopes mail.read,mail.send --expires-at <expiry-in-the-future>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -104,7 +104,7 @@ To end it early, 'hadron connection grant revoke <grant-id>'.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&connection, "connection", "", "ID of the connection to delegate on (required; printed by 'hadron connection connect')")
+	cmd.Flags().StringVar(&connection, "connection", "", "ID of the connection to delegate on (required; printed by 'amalit connection connect')")
 	cmd.Flags().StringVar(&app, "app", "", "App that receives access (ID, URN or <org>:<slug>; required)")
 	cmd.Flags().StringSliceVar(&scopes, "scopes", nil, "scope(s) to grant (repeatable or comma-separated; mail.read|mail.send|calendar.freebusy|calendar.read|drive.read; required)")
 	cmd.Flags().StringVar(&expires, "expires-at", "", "ISO-8601 expiry timestamp with timezone (omit for perpetual)")

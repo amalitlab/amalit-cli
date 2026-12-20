@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#58 slice 2: the four Agent argument rows (createAgent usesTasks /
@@ -26,7 +26,7 @@ func agentFlagsJSON(listed, mentionOnly bool) string {
 		`"usesTasks":true,"resetContextAfterTask":false,"listedOnMarketplace":`+b(listed)+`,"registerDefaults":{"mentionOnly":`+b(mentionOnly)+`},`, 1)
 }
 
-// runAgentCapture58 runs `hadron agent <verb> ...` against a capturing fake and
+// runAgentCapture58 runs `amalit agent <verb> ...` against a capturing fake and
 // returns the raw variables the named operation carried.
 func runAgentCapture58(t *testing.T, op, resp string, argv ...string) map[string]json.RawMessage {
 	t.Helper()

@@ -133,7 +133,18 @@ func accountLaunches(fam, profileFam string, a AccountProfile) bool {
 // server would otherwise inherit those settings from the start's args, so the
 // statement rides the environment beside the launch grant (hadron-server#4306,
 // carrier (a)); the report has no field for a SUCCEEDED statement.
-const StartSettingsAppliedEnvVar = "HADRON_START_SETTINGS_APPLIED"
+const StartSettingsAppliedEnvVar = "AMALIT_START_SETTINGS_APPLIED"
+
+// LaunchedWorkerEnvVar and LaunchedServerEnvVar name the worker a relaunch under a still-open session was made
+// for, and the server it was made on (hadron-cli#3785, cor:agt:020:03). A relaunch carries no grant, so these are
+// all that says which worker the agent is. A bare `session start` in a worktree with no binding, against that same
+// server, sends the worker as the expected one, and the server binds that worker's own claim or live session rather
+// than listing the account's. They prove nothing to the server and need not: they only narrow the caller's own
+// resume, and a wrong id binds nothing (WORKER_MISMATCH, or nothing to resume).
+const (
+	LaunchedWorkerEnvVar = "AMALIT_LAUNCHED_WORKER"
+	LaunchedServerEnvVar = "AMALIT_LAUNCHED_SERVER"
+)
 
 // ResolveRun applies a start's run settings over the worker's launcher
 // profile. A start that asks for nothing returns the profile unchanged and a

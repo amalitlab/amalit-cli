@@ -11,13 +11,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/filterreport"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/filterreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Linker-overridable only for compiled fake-/proc QA; no runtime input changes
@@ -88,7 +88,7 @@ unreachable or refusing Orca refuses with exit 2, a failed scan 1 — including
 a malformed terminal-list answer.
 --json returns an array of worker/worktree/terminal/classification/agent_tree/note
 objects, including an empty array when there are no local workers.`,
-		Example: "  hadron team worker find-filtered --app acme.com:eng-team\n  hadron team worker find-filtered Iris --json",
+		Example: "  amalit team worker find-filtered --app acme.com:eng-team\n  amalit team worker find-filtered Iris --json",
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// #953 ruling 6975717606: a local context check, then terminal list;

@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/modelreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
 )
 
 // Host is everything the poller does to the machine: git worktrees and agent
@@ -16,6 +16,9 @@ type Host interface {
 	CreateWorktree(ctx context.Context, repoPath, path, branch, base string) error
 	// Inspect reads a worktree's state; Exists is false for a missing path.
 	Inspect(ctx context.Context, path string) (WorktreeState, error)
+	// CheckDirectory is nil when path is a directory here; DirectoryAbsent
+	// reads its error.
+	CheckDirectory(path string) error
 	// RemoveWorktree removes a clean worktree.
 	RemoveWorktree(ctx context.Context, path string) error
 	// Prompt runs a short command (worker.end's prompt) to completion.
@@ -85,7 +88,13 @@ type WorktreeState struct {
 // Orca agent's tree (Rook's §10 P2 on #2167): that pid is an ancestor of
 // every agent it launches, so passing it on could let a launched agent end
 // the poller's own host agent. An Orca launch sets its own.
-var scrubbedEnv = []string{HostKeyEnv, "HADRON_TOKEN", "HADRON_LAUNCH_GRANT", StartSettingsAppliedEnvVar, delivery.AgentPIDEnv, modelreport.RecordTranscriptEnv}
+// LaunchedWorkerEnvVar and LaunchedServerEnvVar likewise name the poller's own
+// agent, never a child (#3785); a relaunch sets the child's.
+// The HADRON_ names are the same credentials as this CLI named them before
+// v2.0.0 (#4130): an environment that still carries one never passes it on.
+var scrubbedEnv = []string{HostKeyEnv, "AMALIT_TOKEN", "AMALIT_LAUNCH_GRANT", StartSettingsAppliedEnvVar, delivery.AgentPIDEnv, modelreport.RecordTranscriptEnv,
+	LaunchedWorkerEnvVar, LaunchedServerEnvVar, LaunchFamilyEnvVar, "HADRON_HOST_KEY", "HADRON_TOKEN", "HADRON_LAUNCH_GRANT",
+	"HADRON_START_SETTINGS_APPLIED", "HADRON_AGENT_PID", "HADRON_RECORD_TRANSCRIPT", "HADRON_LAUNCHED_WORKER", "HADRON_LAUNCHED_SERVER", "HADRON_LAUNCH_FAMILY"}
 
 // agentEnv builds a launched agent's environment from the poller's: every
 // variable but the scrubbed ones and any whose value carries the host key,

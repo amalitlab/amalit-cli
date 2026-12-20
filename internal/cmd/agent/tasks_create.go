@@ -9,11 +9,11 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // roleTaskTemplateRef is the node that holds the role-task body template. `--template` reads it with an
@@ -83,11 +83,11 @@ create still succeeds; --json stdout is unchanged). An answer with no node at al
 exits 1 with the outcome unknown: the task may have been recorded, so check
 ` + "`agent tasks list`" + ` before retrying. Editing an
 existing task is not done here (node update --content-file keeps it runnable).`,
-		Example: `  hadron agent tasks create --template
-  hadron agent tasks create hrn:agent:acme.com:support-bot restart-the-poller --name "Restart the poller" --abstract "Bring the poller back when it stalls." --body-file body.md --trigger "when the poller stalls"`,
+		Example: `  amalit agent tasks create --template
+  amalit agent tasks create hrn:agent:acme.com:support-bot restart-the-poller --name "Restart the poller" --abstract "Bring the poller back when it stalls." --body-file body.md --trigger "when the poller stalls"`,
 		Args: cobra.MaximumNArgs(2),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			ctx := cmd.Context()
+		// Before RunE, where the claim flags are judged as a pair (cli#3749): --template refuses any of them by name.
+		PreRunE: func(cmd *cobra.Command, args []string) error {
 			// --template prints the template and creates nothing, so every other flag is an
 			// instruction it would silently drop: refuse them by name before any request (cli#3038).
 			// The list is DERIVED from this command's own flags, so a flag added later is refused too;
@@ -95,24 +95,29 @@ existing task is not done here (node update --content-file keeps it runnable).`,
 			// explicitly; the global read-context flags (--app, --server, the unlock flags) stay: they are
 			// not this command's flags and are not refused (#3085). A persistent flag added later is a
 			// separate decision for whoever adds it.
-			if template {
-				if len(args) > 0 {
-					return exitcode.Newf(exitcode.Usage, "--template prints the template and takes no agent or slug")
-				}
-				var given []string
-				// VisitAll + Changed: the derived flag set has no record of what was parsed, the flags do.
-				cmd.LocalNonPersistentFlags().VisitAll(func(fl *pflag.Flag) {
-					if fl.Changed && fl.Name != "template" {
-						given = append(given, "--"+fl.Name)
-					}
-				})
-				if cmd.Flags().Changed("json") {
-					given = append(given, "--json")
-				}
-				if len(given) > 0 {
-					return exitcode.Newf(exitcode.Usage, "--template prints the template and creates nothing, so it takes no other command flag (got %s); drop them, or drop --template to create the task (the global read-context flags (--app, --server, the unlock flags) still apply)", strings.Join(given, ", "))
-				}
+			if !template {
+				return nil
 			}
+			if len(args) > 0 {
+				return exitcode.Newf(exitcode.Usage, "--template prints the template and takes no agent or slug")
+			}
+			var given []string
+			// VisitAll + Changed: the derived flag set has no record of what was parsed, the flags do.
+			cmd.LocalNonPersistentFlags().VisitAll(func(fl *pflag.Flag) {
+				if fl.Changed && fl.Name != "template" {
+					given = append(given, "--"+fl.Name)
+				}
+			})
+			if cmd.Flags().Changed("json") {
+				given = append(given, "--json")
+			}
+			if len(given) > 0 {
+				return exitcode.Newf(exitcode.Usage, "--template prints the template and creates nothing, so it takes no other command flag (got %s); drop them, or drop --template to create the task (the global read-context flags (--app, --server, the unlock flags) still apply)", strings.Join(given, ", "))
+			}
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -168,6 +173,8 @@ existing task is not done here (node update --content-file keeps it runnable).`,
 				Content:    &content,
 				NodeType:   &nodeType,
 				IsRunnable: &runnable,
+
+				AuthoredWith: cmdutil.AuthoredWith(ctx),
 			}
 			if sm := agentResp.Agent.SystemMemoryId; sm != nil {
 				input.MemoryRef = *sm // omitted when the Agent has none: the server refuses, the CLI does not pre-check
@@ -184,7 +191,7 @@ existing task is not done here (node update --content-file keeps it runnable).`,
 				// The lost-answer wording team.nullMutationResult uses (this package cannot import it): exit 1, the
 				// outcome unknown, and the command that shows it before any retry. Exit 1 is that helper's class;
 				// `agent clone` answers its own null differently (exit 7), so this is not "every write command".
-				return exitcode.Newf(exitcode.Error, "the server answered createTaskNode with no node and no error, so the outcome is unknown: the task may have been recorded; run `hadron agent tasks list <agent>` before retrying")
+				return exitcode.Newf(exitcode.Error, "the server answered createTaskNode with no node and no error, so the outcome is unknown: the task may have been recorded; run `amalit agent tasks list <agent>` before retrying")
 			}
 			n := resp.CreateTaskNode
 			dto := roleTaskCreatedDTO{ID: n.Id, Loc: n.Loc, URN: n.Urn, Name: n.Name, Edges: []roleTaskEdgeDTO{}}
@@ -201,7 +208,7 @@ existing task is not done here (node update --content-file keeps it runnable).`,
 			// The server writes the index edge WITH the node, so an answer listing none is surprising: say so on
 			// stderr and still succeed. No CLI-side check or retry, and --json stdout is unchanged (cli#3038).
 			if len(dto.Edges) == 0 {
-				fmt.Fprintf(f.IOStreams.ErrOut, "note: the server's answer lists no index edge, though it writes the edge with the task; check that the task is indexed with `hadron agent tasks list %s`\n", ref)
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: the server's answer lists no index edge, though it writes the edge with the task; check that the task is indexed with `amalit agent tasks list %s`\n", ref)
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "✓ created role task %s\n  urn: %s\n", output.SafeCell(dto.Loc), output.SafeCell(dto.URN)); err != nil {

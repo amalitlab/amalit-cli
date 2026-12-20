@@ -3,15 +3,16 @@ package cmd
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#875 (#1897 companion). The passkey step happens on the server's own
@@ -25,7 +26,7 @@ var passkeyHelpPhrases = []string{
 	"15 minutes",
 	// cli#875 gate (Xylon #73570): disclose that a first-passkey flow can
 	// outrun the whole-invocation cap, and how to recover.
-	"the server has you add a first passkey (with its second link), that can take longer than 15 minutes; if it does, the CLI stops and stores nothing: finish adding the passkey in the browser, then rerun `hadron auth login`.",
+	"the server has you add a first passkey (with its second link), that can take longer than 15 minutes; if it does, the CLI stops and stores nothing: finish adding the passkey in the browser, then rerun `amalit auth login`.",
 }
 
 // enrolmentPromiseVocabulary is a deliberately restricted vocabulary check,
@@ -50,18 +51,21 @@ func TestAuthLoginHelpDescribesPasskeyStepConditionally(t *testing.T) {
 			t.Errorf("auth login help missing %q:\n%s", want, help)
 		}
 	}
-	// #941 UX P2 (Uma): --provider github sends no hint (loginProviderParam),
-	// so it must not be advised as a way past the sign-in page, and the flag
-	// must not claim a "github" default.
+	// #941 UX P2 (Uma): the flag must not claim a "github" default. #4108: the
+	// server picks its first configured provider when none is named, and
+	// --provider github now names GitHub, so it is no longer the default page.
 	if strings.Contains(help, "--provider github or") || strings.Contains(help, `(default "github")`) {
 		t.Errorf("help advises --provider github or claims it is the default:\n%s", help)
 	}
 	// cli#1624 (UX delta P3): the short usage line, still true to routing.
-	if !strings.Contains(help, "browser identity provider: github or google (google skips the sign-in page)") {
+	if !strings.Contains(help, "browser identity provider: github or google (skips the sign-in page)") {
 		t.Errorf("help lacks the short --provider usage line:\n%s", help)
 	}
-	if !strings.Contains(help, "--provider github opens the same sign-in page as the default") {
-		t.Errorf("help does not say --provider github opens the default page:\n%s", help)
+	if strings.Contains(help, "opens the same sign-in page as the default") {
+		t.Errorf("help still says --provider github opens the default page:\n%s", help)
+	}
+	if !strings.Contains(help, "--provider github goes straight to GitHub") {
+		t.Errorf("help does not say --provider github goes straight to GitHub:\n%s", help)
 	}
 	if strings.Contains(help, "using GitHub for identity") {
 		t.Error("help still says the browser flow is GitHub-only")
@@ -78,7 +82,7 @@ func TestAgenticUsageDescribesPasskeyStepConditionally(t *testing.T) {
 			t.Errorf("agentic-usage.md missing %q", want)
 		}
 	}
-	if strings.Contains(doc, "--provider github|google") || !strings.Contains(doc, "`--provider github` sends no hint") {
+	if strings.Contains(doc, "--provider github|google") || !strings.Contains(doc, "`--provider github` goes straight to GitHub") || strings.Contains(doc, "sends no hint") {
 		t.Error("agentic-usage.md advises --provider github past the sign-in page")
 	}
 	if m := enrolmentPromiseVocabulary.FindString(doc); m != "" {
@@ -119,7 +123,7 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 		t.Fatalf("exit = %d, want AuthRequired %d", code, exitcode.AuthRequired)
 	}
 	got := errOut()
-	if !strings.Contains(got, "your stored credential was refused; run `hadron auth login`") {
+	if !strings.Contains(got, "your stored credential was refused; run `amalit auth login`") {
 		t.Errorf("missing the stored-credential re-login hint: %q", got)
 	}
 	if strings.Contains(strings.ToLower(got), "cancel") {
@@ -134,14 +138,14 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 }
 
 // The hint names the STORED credential, so it must not appear when the
-// refused key came from HADRON_TOKEN: re-login would not replace it.
+// refused key came from AMALIT_TOKEN: re-login would not replace it.
 func TestEnvCredentialRefusalGetsNoStoredHint(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}))
 	defer srv.Close()
 
-	f, _ := testFactory(t) // HADRON_TOKEN is set
+	f, _ := testFactory(t) // AMALIT_TOKEN is set
 	errOut := captureErrOut(f)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"memory", "ls", "--server", srv.URL})
@@ -154,5 +158,22 @@ func TestEnvCredentialRefusalGetsNoStoredHint(t *testing.T) {
 	}
 	if got := errOut(); strings.Contains(got, "stored credential") {
 		t.Errorf("an env credential must not get the stored-credential hint: %q", got)
+	}
+}
+
+// #4108: since hadron-server#7200 the server signs in with its first
+// configured provider when none is named, so the README quick start must not
+// call GitHub the default.
+func TestReadmeQuickStartDoesNotCallGitHubTheDefault(t *testing.T) {
+	b, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatalf("read README: %v", err)
+	}
+	readme := string(b)
+	if strings.Contains(readme, "browser OAuth via GitHub (default)") {
+		t.Error("README still calls GitHub the default sign-in")
+	}
+	if !strings.Contains(readme, "browser OAuth (the server's first configured provider)") {
+		t.Error("README quick start does not say the server picks its first configured provider")
 	}
 }

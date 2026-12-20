@@ -11,11 +11,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -27,13 +27,13 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Long: `Show a node: its name, content, data and edges. Name it by its URN, or by its
 loc (its path inside a memory, such as findings:flaky-ci) together with -m:
 
-  hadron node get findings:flaky-ci -m hrn:mem:acme.com:kb
+  amalit node get findings:flaky-ci -m hrn:mem:acme.com:kb
 
 A register entry also has an event code URN,
 hrn:eventcode:<root>:<agent-slug>:<code>, which names the same node and is
 accepted anywhere a node URN is (it needs no -m):
 
-  hadron node get hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children
+  amalit node get hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children
 
 A node URN is hrn:node:<root>:<memory>:<loc>. The hrn:node: prefix is required
 because a loc has colons of its own. The legacy <org>::<memory>::<loc> form is
@@ -43,8 +43,8 @@ same loc can exist in several memories. -m takes a memory ID or URN.
 To edit a node's content, read it with --body-only, edit the file, and write
 it back with node update --content-file:
 
-  hadron node get findings:flaky-ci -m hrn:mem:acme.com:kb --body-only > body.md
-  hadron node update findings:flaky-ci -m hrn:mem:acme.com:kb --content-file body.md
+  amalit node get findings:flaky-ci -m hrn:mem:acme.com:kb --body-only > body.md
+  amalit node update findings:flaky-ci -m hrn:mem:acme.com:kb --content-file body.md
 
 --body-only prints the content exactly as stored and nothing else, so the
 round trip changes only what you edited. Do not save an ordinary read back
@@ -66,6 +66,14 @@ handle or URN to show. The user behind a node's last edit is not shown here.
 chunks than the search index holds (only the first ones are searchable), or
 null when it is fully indexed. The text form prints an "index: truncated, N
 chunks not embedded" line only for a truncated node.
+
+--json also carries edgeSetSeq: the node's edge-set marker, to compare with the
+sourceEdgeSetSeq that edge create, edge update and edge rm print. A read whose
+edgeSetSeq is at least as large reflects that edge change; the marker is read
+just before the node, so it can only lag the edges shown, never run ahead of
+them. 0 is a real marker (no edge change recorded yet); null means the server
+does not give one (an inherited, branch-only or install view, or an older
+server), and a client given null re-reads the edges. The text form omits it.
 
 Exit codes: 4 when the node is missing or you cannot read it (the server does
 not say which), and also when any ref of several is "unavailable", so a partial
@@ -93,16 +101,16 @@ null (text: unavailable) when that read fails or the server is older, never a
 guessed zero.
 
 A node in an encrypted memory prints its stored ciphertext (enc:v1:...) unless
-you add --unlock <memory-ref> (a global flag; see hadron memory encrypt), which
+you add --unlock <memory-ref> (a global flag; see amalit memory encrypt), which
 asks for that memory's passphrase for this one invocation.
 
 ` + installReadDetails() + ``,
-		Example: `  hadron node get hrn:node:hadronmemory.com:dev:start-here
-  hadron node get start-here -m hrn:mem:hadronmemory.com:dev --json
-  hadron node get start-here preflight instructions -m hrn:mem:hadronmemory.com:dev --json
-  hadron node get --prefix findings: -m hrn:mem:hadronmemory.com:dev --json
-  hadron node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --raw --json
-  hadron node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --body-only > body.md`,
+		Example: `  amalit node get hrn:node:hadronmemory.com:dev:start-here
+  amalit node get start-here -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get start-here preflight instructions -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get --prefix findings: -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --raw --json
+  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --body-only > body.md`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if bodyOnly && wantsLintWarnings(cmd) {
 				return exitcode.Newf(exitcode.Usage, "--lint-warnings cannot be combined with --body-only")
@@ -183,34 +191,60 @@ asks for that memory's passphrase for this one invocation.
 					// resolve or content read never leaves its request running.
 					defer stopProbe()
 				}
-				// A full node URN names its node outright, so the bracket's
-				// before-probe can be asked in the same breath as the resolve.
-				var early *earlyBefore
-				if !bodyOnly && memory == "" && strings.HasPrefix(args[0], "hrn:node:") {
-					early = startEarlyBefore(cmd, client, args[0])
-				}
 				id, err := cmdutil.ResolveNodeRef(cmd, client, memory, args[0])
 				if err != nil {
-					if early != nil {
-						<-early.done // never leave a request running past the command
-					}
 					return err
 				}
 				if bodyOnly {
 					return writeBodyOnly(cmd, f, client, id)
 				}
 				var dto nodeDetailDTO
-				err = readConsistentlyEarly(cmd, client, revisionSelector{refs: []string{id}}, early, func() ([]*nodeDetailDTO, error) {
-					node, err := fetchNodeByID(cmd, client, id, raw)
-					if err != nil {
-						return nil, err
+				// cli#4091: the revision and its stamps ride the content request.
+				// The edge-set marker (--json) is still read before the content.
+				var seqs map[string]*int
+				seqsFresh := false // a marker read that has not yet been followed by a content read
+				if f.JSON {
+					if seqs, err = readEdgeSetSeqs(cmd, client, revisionSelector{refs: []string{id}}); err != nil {
+						return err
 					}
-					dto = detailDTO(node)
-					dto.Rendered = !raw
-					return []*nodeDetailDTO{&dto}, nil
-				})
+					seqsFresh = true
+				}
+				live, ok, err := fetchLiveNode(cmd, client, id, raw)
 				if err != nil {
 					return err
+				}
+				if ok {
+					dto = *live
+					if f.JSON {
+						dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[dto.ID]}
+					}
+					dto.Rendered = !raw
+				} else {
+					// A server that predates the revision or its stamps keeps the
+					// bracketed read, exactly as before.
+					err = readConsistently(cmd, client, revisionSelector{refs: []string{id}}, func() ([]*nodeDetailDTO, error) {
+						// The marker is read before the content, on every attempt.
+						if f.JSON && !seqsFresh {
+							var err error
+							if seqs, err = readEdgeSetSeqs(cmd, client, revisionSelector{refs: []string{id}}); err != nil {
+								return nil, err
+							}
+						}
+						seqsFresh = false
+						node, err := fetchNodeByID(cmd, client, id, raw)
+						if err != nil {
+							return nil, err
+						}
+						dto = detailDTO(node)
+						if f.JSON {
+							dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[node.Id]}
+						}
+						dto.Rendered = !raw
+						return []*nodeDetailDTO{&dto}, nil
+					})
+					if err != nil {
+						return err
+					}
 				}
 				// cli#1677: the three advisories below read independent things
 				// of the resolved id, so they run together and cost one
@@ -268,6 +302,13 @@ asks for that memory's passphrase for this one invocation.
 			}
 			var dto nodeBatchDTO
 			err = readConsistently(cmd, client, sel, func() ([]*nodeDetailDTO, error) {
+				var seqs map[string]*int
+				if f.JSON {
+					var err error
+					if seqs, err = readEdgeSetSeqs(cmd, client, sel); err != nil {
+						return nil, err
+					}
+				}
 				nodes, unavailable, err := fetchNodeBatch(cmd, client, memory, locPrefix, args, prefixMode)
 				if err != nil {
 					return nil, err
@@ -277,7 +318,11 @@ asks for that memory's passphrase for this one invocation.
 					if n == nil {
 						continue
 					}
-					dto.Nodes = append(dto.Nodes, batchDetailDTO(n))
+					d := batchDetailDTO(n)
+					if f.JSON {
+						d.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[d.ID]}
+					}
+					dto.Nodes = append(dto.Nodes, d)
 				}
 				dto.Unavailable = append(dto.Unavailable, unavailable...)
 				dto.Unavailable = append(dto.Unavailable, absentActions...)
@@ -613,60 +658,17 @@ const (
 // the content read no longer returns (deleted or made unreadable in between)
 // is correctly absent from a read of that moment; every node that IS printed
 // carries the revision of the content printed.
+//
+// Used by the several-ref and prefix forms of node get, and by the single-node form
+// against a server that predates the live read (get_live.go, cli#4091).
 func readConsistently(cmd *cobra.Command, client graphql.Client, sel revisionSelector, read func() ([]*nodeDetailDTO, error)) error {
-	return readConsistentlyEarly(cmd, client, sel, nil, read)
-}
-
-// earlyBefore is the before-probe of the FIRST attempt, started before the
-// node's id was known and awaited here (cli#1677). It is the same bracket read,
-// asked by the node URN the caller typed instead of the resolved id, so it still
-// completes before the content read starts; it only overlaps the URN resolve
-// that used to precede it.
-type earlyBefore struct {
-	stamps  *stampReads
-	done    chan struct{}
-	revs    map[string]int
-	support revisionSupport
-	err     error
-}
-
-// startEarlyBefore asks the before-probe for ref in the background.
-func startEarlyBefore(cmd *cobra.Command, client graphql.Client, ref string) *earlyBefore {
-	e := &earlyBefore{stamps: &stampReads{}, done: make(chan struct{})}
-	go func() {
-		defer close(e.done)
-		e.revs, e.support, e.err = liveRevisions(cmd, client, revisionSelector{refs: []string{ref}}, e.stamps)
-	}()
-	return e
-}
-
-// readConsistentlyEarly is readConsistently with an optional early first
-// before-probe. A probe that failed, or that saw no node, is discarded and the
-// attempt asks again by the resolved id exactly as before, so the early read can
-// only save a round trip, never change an answer.
-func readConsistentlyEarly(cmd *cobra.Command, client graphql.Client, sel revisionSelector, early *earlyBefore, read func() ([]*nodeDetailDTO, error)) error {
 	// Stamp support is learned once and kept across attempts: a server that
 	// refused the stamps once is not asked again (cli#752).
 	stamps := &stampReads{}
-	var usable *earlyBefore
-	if early != nil {
-		<-early.done
-		if early.err == nil && len(early.revs) > 0 {
-			usable = early
-			stamps = early.stamps
-		}
-	}
 	for attempt := 1; ; attempt++ {
-		var before map[string]int
-		var supportBefore revisionSupport
-		var err error
-		if attempt == 1 && usable != nil {
-			before, supportBefore = usable.revs, usable.support
-		} else {
-			before, supportBefore, err = liveRevisions(cmd, client, sel, stamps)
-			if err != nil {
-				return err
-			}
+		before, supportBefore, err := liveRevisions(cmd, client, sel, stamps)
+		if err != nil {
+			return err
 		}
 		dtos, err := read()
 		if err != nil {

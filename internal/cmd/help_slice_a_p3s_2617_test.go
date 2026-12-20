@@ -16,7 +16,7 @@ func sliceAHelpText2617(t *testing.T) map[string]string {
 	f, _ := testFactory(t)
 	out := map[string]string{}
 	for _, page := range collectSliceAPages(NewRootCmd(f)) {
-		out[strings.TrimPrefix(page.CommandPath(), "hadron ")] = page.Long + "\n" + page.Example
+		out[strings.TrimPrefix(page.CommandPath(), "amalit ")] = page.Long + "\n" + page.Example
 	}
 	return out
 }

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const appRosterResp = `{"data":{"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:support","name":"Support App",

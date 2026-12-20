@@ -1,6 +1,6 @@
 package team
 
-// `hadron team task create --batch-file` (hadron-cli#1565, server#2653
+// `amalit team task create --batch-file` (hadron-cli#1565, server#2653
 // createAgentTasks, cor:agt:050:06): create 1-25 tasks in ONE call, all or none.
 // The file holds a JSON array of items {task, blockedByPositions}. Each item's
 // task is CreateAgentTaskInput exactly as the server takes it, so every
@@ -21,12 +21,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // maxTaskBatch is createAgentTasks' bound (cor:agt:050:06). The CLI refuses 0

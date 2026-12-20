@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 func TestOrcaCreateFailureCarriesOnlyObservedRepairReason2060(t *testing.T) {

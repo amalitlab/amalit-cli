@@ -10,15 +10,15 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
-// cli#1846: the person-manager grant verbs under `hadron team grant`: create,
+// cli#1846: the person-manager grant verbs under `amalit team grant`: create,
 // app-list, revoke and withdraw (hadron-server#3711 / #3876, cor:acl:140:05).
 // The server enforces who may call each (cor:acl:140:05, :03): no verb here
 // refuses a caller on role, membership or binding, and none asks for a
@@ -51,7 +51,7 @@ requested the grant, and only while it is pending. A refusal comes back with its
 code: GRANT_NOT_MANAGER (not allowed, unknown and not visible are one answer)
 and GRANT_NOT_REQUESTER exit 8, GRANT_NOT_FOUND exits 4, GRANT_NOT_PENDING exits
 5, GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID and GRANT_TERMS_INVALID exit 2.
-Nothing here signs or activates a grant: ask for a signature with 'hadron team
+Nothing here signs or activates a grant: ask for a signature with 'amalit team
 grant request-signature <grant-id>'.`
 
 var managerGrantNames = []string{"id", "appId", "action", "values", "holderKind", "holderId", "issuerUserId", "requestedByUserId", "requestedByWorkerId", "requestedBySessionId", "requestedByAgentId",
@@ -164,7 +164,7 @@ func newCmdTeamGrantCreate(f *cmdutil.Factory) *cobra.Command {
 App (--holder worker), an agent installed in it (--holder agent) or the App
 itself (--holder app). The grant is born pending: it allows nothing until a person signs it on the ceremony page,
 and this command never signs or asks for a signature. A worker asks for its own
-grant with 'hadron team grant request'; this is the person's verb.
+grant with 'amalit team grant request'; this is the person's verb.
 
 --app is required, and so is --holder-id for a worker or an agent: a person has
 no worker binding to take either from. With --holder app the holder is the App
@@ -184,15 +184,15 @@ also takes "prefix" (one loc, only when exactly one memory is named, or "*" for
 the whole of the named memories) and never the organization form. The organization
 form reaches the App's userless runs only, never a key: a key reads through a
 memory.read grant only when it names memories, and only while that key holds the
-grant:read scope ('hadron app key scope grant'). 'hadron team grant actions' and
-'hadron team grant action memory.read' print the parameters. --action is an action name from 'hadron team grant actions'.
+grant:read scope ('amalit app key scope grant'). 'amalit team grant actions' and
+'amalit team grant action memory.read' print the parameters. --action is an action name from 'amalit team grant actions'.
 --values is the JSON object of that action's parameters (or @file); whether it
 fits is the server's to judge. --reason is shown to the person who signs.
 --starts-at and --expires-at take a timestamp such as 2026-12-01T09:00:00Z (the
 server parses it) and --max-uses a count; leave them out to let the server apply
 its defaults. A flag given empty is refused (exit 2) before anything is sent.
 
-Prints the pending grant (see below). Next step: 'hadron team grant
+Prints the pending grant (see below). Next step: 'amalit team grant
 request-signature <grant-id>', then give the URL to the person who signs.
 
 ` + managerGrantFieldsHelp + `
@@ -201,9 +201,9 @@ request-signature <grant-id>', then give the URL to the person who signs.
 
 Needs a server with grant signing switched on. Without it the command says it
 does not offer grant requests and grant signing, and exits 2.`,
-		Example: `  hadron team grant create --app acme.com:eng --action node.read --values '{"node":["<node-id>"]}' --reason 'read the plan' --holder worker --holder-id <worker-id>
-  hadron team grant create --app acme.com:eng --action memory.read --values '{"memory":["<memory-id>"]}' --reason 'read the handbook' --holder app
-  hadron team grant create --app acme.com:eng --action memory.read --values '{"memory":"<org-id>"}' --reason 'read every organization memory' --holder app`,
+		Example: `  amalit team grant create --app acme.com:eng --action node.read --values '{"node":["<node-id>"]}' --reason 'read the plan' --holder worker --holder-id <worker-id>
+  amalit team grant create --app acme.com:eng --action memory.read --values '{"memory":["<memory-id>"]}' --reason 'read the handbook' --holder app
+  amalit team grant create --app acme.com:eng --action memory.read --values '{"memory":"<org-id>"}' --reason 'read every organization memory' --holder app`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -279,7 +279,7 @@ does not offer grant requests and grant signing, and exits 2.`,
 			}
 			dto := managerGrantFrom(&resp.CreateGrant.GrantManagerFields)
 			if !f.JSON {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "created; it allows nothing until a person signs it; next: hadron team grant request-signature %s\n", output.SafeCell(dto.ID))
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "created; it allows nothing until a person signs it; next: amalit team grant request-signature %s\n", output.SafeCell(dto.ID))
 			}
 			return writeManagerGrant(f, dto)
 		},
@@ -303,7 +303,7 @@ func newCmdTeamGrantAppList(f *cmdutil.Factory) *cobra.Command {
 		Use:   "app-list <app>",
 		Short: "List an App's grants, in every state",
 		Long: `List one page of an App's grants, in every state, as the person who manages it:
-pending, active, spent, expired, revoked, withdrawn and holder gone. ('hadron team
+pending, active, spent, expired, revoked, withdrawn and holder gone. ('amalit team
 grant list' is different: it reads the bound worker's own grants.) <app> is an
 App ref (hrn:app:<root>:<slug>, <root>:<slug> or an id).
 
@@ -321,7 +321,7 @@ outsider, a worker session, an App key, a run, an impersonated session, and for
 an App that does not exist. Text mode says so; --json stays the bare page.
 
 ` + managerGrantAccessHelp,
-		Example: "  hadron team grant app-list acme.com:eng --limit 50\n  hadron team grant app-list acme.com:eng --limit 0 --json",
+		Example: "  amalit team grant app-list acme.com:eng --limit 50\n  amalit team grant app-list acme.com:eng --limit 0 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
@@ -419,8 +419,8 @@ end stands: a grant that was already revoked, withdrawn or whose holder went
 comes back exactly as it is, with its first end and no second stamp, and that is
 a success; this command prints the returned grant and does not say it revoked
 anything. It reads revokedAt and state from the answer, never from a comparison
-with what was there before. <grant-id> is the id printed by 'hadron team grant
-create' or 'hadron team grant app-list'.
+with what was there before. <grant-id> is the id printed by 'amalit team grant
+create' or 'amalit team grant app-list'.
 
 --instruction <kind>:<ref> is for an AI worker acting on its holder's say-so
 (the holder is the person responsible for the worker). kind is team-chat-message,
@@ -428,12 +428,12 @@ task or live-chat; ref says where the holder gave it (a team-chat message URN, a
 task URN, or an opaque client address), never its text. A bad kind or a blank ref
 is refused (exit 2) before anything is sent. The server validates the claim and
 whether the holder may revoke; a worker needs the claim from one who may. The full
-rules are in 'hadron agentic-usage'.
+rules are in 'amalit agentic-usage'.
 
 ` + managerGrantFieldsHelp + `
 
 ` + managerGrantAccessHelp,
-		Example: "  hadron team grant revoke <grant-id>\n  hadron team grant revoke <grant-id> --instruction task:<task-URN>",
+		Example: "  amalit team grant revoke <grant-id>\n  amalit team grant revoke <grant-id> --instruction task:<task-URN>",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := requiredID("the grant id", args[0])
@@ -489,10 +489,10 @@ func newCmdTeamGrantWithdraw(f *cmdutil.Factory) *cobra.Command {
 		Use:   "withdraw <grant-id>",
 		Short: "Withdraw a pending grant you requested",
 		Long: `Withdraw a grant you asked for, while it is still pending (not yet signed). It
-withdraws the GRANT: 'hadron team grant signing-request withdraw <request-id>'
+withdraws the GRANT: 'amalit team grant signing-request withdraw <request-id>'
 withdraws a signing request, which is a different thing. Only the recorded
 requester may: a person, or the worker session that asked. A grant that is
-already active is revoked instead ('hadron team grant revoke'), and one that has
+already active is revoked instead ('amalit team grant revoke'), and one that has
 already ended comes back as it is, with its first end, which is a success; this
 command prints the returned grant and does not say it withdrew anything. An ended
 grant keeps its first end.
@@ -500,7 +500,7 @@ grant keeps its first end.
 ` + managerGrantFieldsHelp + `
 
 ` + managerGrantAccessHelp,
-		Example: "  hadron team grant withdraw <grant-id>",
+		Example: "  amalit team grant withdraw <grant-id>",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := requiredID("the grant id", args[0])

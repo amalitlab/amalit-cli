@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type inboxIdentity struct{ AppID, WorkerID, SessionID, Server string }

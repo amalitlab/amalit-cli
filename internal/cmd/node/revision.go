@@ -9,11 +9,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // revisionEditorDTO is the editor of a snapshot resolved to PUBLIC identifiers
@@ -128,8 +128,8 @@ The current version is not a revision; node get shows it. A revision is named
 by its id, from revision list. A node is named as elsewhere: its URN, or its
 loc with -m; or by its node id, which is the only way to reach the history of
 a deleted node.`,
-		Example: `  hadron node revision list findings:flaky-ci -m hrn:mem:acme.com:kb
-  hadron node revision restore 01a18a07c32479fc9b69bf75dd8567e7`,
+		Example: `  amalit node revision list findings:flaky-ci -m hrn:mem:acme.com:kb
+  amalit node revision restore 01a18a07c32479fc9b69bf75dd8567e7`,
 	}
 	cmd.AddCommand(newCmdRevisionList(f))
 	cmd.AddCommand(newCmdRevisionGet(f))
@@ -162,8 +162,8 @@ also take a revision URN (hrn:noderev:...), passed to the server as written.
 20 are listed unless --limit
 says otherwise. stderr says "showing a-b of N" with the real total and, when
 more exist, "more: --offset N"; --offset pages on. --limit 0 only counts.`,
-		Example: `  hadron node revision list hrn:node:hadronmemory.com:dev:start-here
-  hadron node revision list start-here -m hrn:mem:hadronmemory.com:dev --limit 5 --json`,
+		Example: `  amalit node revision list hrn:node:hadronmemory.com:dev:start-here
+  amalit node revision list start-here -m hrn:mem:hadronmemory.com:dev --limit 5 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 {
@@ -251,8 +251,8 @@ func newCmdRevisionGet(f *cmdutil.Factory) *cobra.Command {
 revision list) or its revision URN (hrn:noderev:...): the node's name, loc
 and id, when the version was replaced, who edited it, its label, which fields
 the edit changed, and the content as it was. An unknown or unreadable revision exits 4.`,
-		Example: `  hadron node revision get 01a18a07c32479fc9b69bf75dd8567e7
-  hadron node revision get 01a18a07c32479fc9b69bf75dd8567e7 --json`,
+		Example: `  amalit node revision get 01a18a07c32479fc9b69bf75dd8567e7
+  amalit node revision get 01a18a07c32479fc9b69bf75dd8567e7 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -311,8 +311,8 @@ exits 4.
 deletes every revision newer than it (the pre-restore snapshot is skipped), as
 one atomic transaction. This discards the intervening history and is not
 undoable, so it prompts for confirmation (gated by --yes non-interactively).`,
-		Example: `  hadron node revision restore 01a18a07c32479fc9b69bf75dd8567e7
-  hadron node revision restore 01a18a07c32479fc9b69bf75dd8567e7 --truncate --yes`,
+		Example: `  amalit node revision restore 01a18a07c32479fc9b69bf75dd8567e7
+  amalit node revision restore 01a18a07c32479fc9b69bf75dd8567e7 --truncate --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -372,7 +372,7 @@ The label also captures the reason supplied with the edit that took the snapshot
 
 The revision is named by its id or its revision URN (hrn:noderev:...); an
 unknown or unreadable revision exits 4.`,
-		Example: `  hadron node revision label 01a18a07c32479fc9b69bf75dd8567e7 --label "before the auth refactor"`,
+		Example: `  amalit node revision label 01a18a07c32479fc9b69bf75dd8567e7 --label "before the auth refactor"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -412,7 +412,7 @@ It asks "Delete revision <id>? This cannot be undone." on a terminal; --yes
 skips the question and is required when input is not a terminal (otherwise
 exit 2). On success it prints "✓ Deleted revision <id>"; an unknown or
 unreadable revision exits 4.`,
-		Example: `  hadron node revision delete 01a18a07c32479fc9b69bf75dd8567e7 --yes`,
+		Example: `  amalit node revision delete 01a18a07c32479fc9b69bf75dd8567e7 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -462,8 +462,8 @@ terminal; --yes skips the question and is required when input is not a terminal
 A deleted node is named by its node id (shown by node recovery list), since
 its URN no longer resolves. Clearing its history does not stop node restore
 from bringing it back.`,
-		Example: `  hadron node revision clear findings:flaky-ci -m hrn:mem:acme.com:kb --yes
-  hadron node revision clear 01a18a0625eb76aaab18f053afd47205 --yes`,
+		Example: `  amalit node revision clear findings:flaky-ci -m hrn:mem:acme.com:kb --yes
+  amalit node revision clear 01a18a0625eb76aaab18f053afd47205 --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

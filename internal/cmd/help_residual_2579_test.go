@@ -35,7 +35,7 @@ func TestGrantSetPagesSayWhereTheTriggerIDComesFrom2579(t *testing.T) {
 		long, _ := pageText2579(t, path...)
 		usage := page2579(t, path...).Flags().Lookup("trigger-id").Usage
 		text := long + " " + usage
-		for _, want := range []string{"hadron schedule list", "hadron webhook list", "ID column"} {
+		for _, want := range []string{"amalit schedule list", "amalit webhook list", "ID column"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("%v must say where --trigger-id comes from (missing %q): %q", path, want, text)
 			}
@@ -51,7 +51,7 @@ func TestPreviewAndReAdoptSayWhatTheyAreFor2579(t *testing.T) {
 		if strings.HasPrefix(long, "Use a trigger row id") {
 			t.Errorf("%s still opens with the argument instead of what the command is for: %q", name, long)
 		}
-		for _, want := range []string{"hadron schedule list", "hadron webhook list", "automation approval", "ID column"} {
+		for _, want := range []string{"amalit schedule list", "amalit webhook list", "automation approval", "ID column"} {
 			if !strings.Contains(long, want) {
 				t.Errorf("%s must say how to get the ID and the name-based path (missing %q): %q", name, want, long)
 			}

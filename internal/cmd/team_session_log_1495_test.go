@@ -12,7 +12,7 @@ import (
 // statusGraphQLServer, in status_graphql_helper_test.go.
 
 const recorded1495 = `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-	"tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+	"tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 	"at":"2026-08-13T10:00:00Z","detail":null,"model":null}}}`
 
 func runLog1495(t *testing.T, responses map[string]statusGraphQLResponse) (called map[string]bool, errOut string, err error) {

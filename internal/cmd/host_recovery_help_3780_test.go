@@ -51,3 +51,24 @@ func TestHostRecoveryHelpNeedsNoHostFile3780(t *testing.T) {
 		}
 	}
 }
+
+// One outage has two names: the sweep records ORCA_DOWN, while the poller's
+// line and doctor say which proof is missing (cli#3783). Both texts say so.
+func TestSweepHelpNamesBothCodesOfAnOutage3783(t *testing.T) {
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "host", "sweep", "--help"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	usage, err := os.ReadFile("agentic/agentic-usage.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = "for the same outage the poller's own line names RELAUNCH_UNPROVEN_DAEMON_SCOPE (no scope) or RELAUNCH_UNPROVEN_TERMINAL_LIST"
+	for name, text := range map[string]string{"--help": out.String(), "agentic-usage.md": string(usage)} {
+		if !strings.Contains(strings.Join(strings.Fields(strings.ReplaceAll(text, "`", "")), " "), want) {
+			t.Errorf("%s does not say %q", name, want)
+		}
+	}
+}

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // ---- spec link warning must not be cell-clipped (cli#2385 item 2) ----
@@ -18,7 +18,7 @@ import (
 // The not-governed warning carries the repair command, and the URN inside it
 // grows one rune per loc segment: with a deep citation the whole line runs
 // far past SafeCell's 256-rune cell bound, which used to cut the tail — the
-// "hadron node update <urn> --role spec" the reader was told to run (Joshua's
+// "amalit node update <urn> --role spec" the reader was told to run (Joshua's
 // BLIND P3 on #2378; the gap was confirmed by the AT0.9221 sweep evidence).
 // A warning line is not a table cell: it is sanitised whole (SanitizeLine,
 // cli#2371) and never truncated, so the command stays copy-pasteable.
@@ -93,7 +93,7 @@ func TestSpecLinkWarningKeepsTheRepairCommandWhole2385(t *testing.T) {
 	}
 	// The full line is the whole remedy, not a prefix of it: what the
 	// reader copies is exactly the command they were told to run.
-	if !strings.Contains(warning, fmt.Sprintf("use hadron node update %s --role spec", urn)) {
+	if !strings.Contains(warning, fmt.Sprintf("use amalit node update %s --role spec", urn)) {
 		t.Fatalf("the repair command must appear whole:\n%s", warning)
 	}
 }
@@ -141,7 +141,7 @@ func TestSpecLinkWarningJSONMatchesText2385(t *testing.T) {
 		{longTargetLoc2385, cmdutil.NodeURN(specMem, longTargetLoc2385)},
 	} {
 		w := got.Warnings[i]
-		if !strings.Contains(w, end.loc) || !strings.Contains(w, fmt.Sprintf("use hadron node update %s --role spec", end.urn)) {
+		if !strings.Contains(w, end.loc) || !strings.Contains(w, fmt.Sprintf("use amalit node update %s --role spec", end.urn)) {
 			t.Fatalf("warning %d must name its own end %s and its whole repair command:\n%s", i, end.loc, w)
 		}
 	}

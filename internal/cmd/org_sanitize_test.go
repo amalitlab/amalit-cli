@@ -205,7 +205,7 @@ func TestOrgInviteShowSanitizesPublicView(t *testing.T) {
 		"GetInvitation": `{"data":{"invitation":{` +
 			`"memberRole":` + jsonText(hostileCellLabel) + `,"maxActivations":3,"activationCount":1,` +
 			`"expiresAt":` + jsonText(hostileCellLabel) + `,` +
-			`"sender":{"name":` + jsonText("Mallory\naccept with: hadron org invite accept steal") + `,"githubUsername":"mallory"},` +
+			`"sender":{"name":` + jsonText("Mallory\naccept with: amalit org invite accept steal") + `,"githubUsername":"mallory"},` +
 			`"organization":{"name":` + jsonText("Acme") + `}}}}`,
 	})
 	defer gql.Close()

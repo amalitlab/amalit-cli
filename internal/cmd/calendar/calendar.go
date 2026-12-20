@@ -8,18 +8,18 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
 // connectionHelp tells the user where the required --connection value comes
 // from (cli#1184, R2): the calendar commands never discover one themselves.
 const connectionHelp = `--connection is the ID of a connected calendar account. Get
-it from the ID column of "hadron email connections --org <org>" (the list
+it from the ID column of "amalit email connections --org <org>" (the list
 includes calendar and Drive connections, not only mail); an org admin can run
 that, otherwise ask the owner of the connection, or the admin, for the ID. The
 command never picks a connection for you.`
@@ -53,7 +53,7 @@ type options struct {
 
 // NewCmdCalendar builds the read operations and the four owner-only event writes.
 func NewCmdCalendar(f *cmdutil.Factory) *cobra.Command {
-	c := &cobra.Command{Use: "calendar <command>", Short: "Read calendars, events and free/busy; create and change events", Long: readHelp("Work with a connected calendar: list its calendars, list the events\nin a time window, read one event, see when people are busy, or (as the owner) create, change, delete or answer an event. Start with\n\"calendar list\" to find a calendar ID, then \"calendar events\"."), Example: "  hadron calendar list --connection <connection-id>\n  hadron calendar events --connection <connection-id> --from 2026-10-30T00:00:00-07:00 --to 2026-10-31T00:00:00-07:00"}
+	c := &cobra.Command{Use: "calendar <command>", Short: "Read calendars, events and free/busy; create and change events", Long: readHelp("Work with a connected calendar: list its calendars, list the events\nin a time window, read one event, see when people are busy, or (as the owner) create, change, delete or answer an event. Start with\n\"calendar list\" to find a calendar ID, then \"calendar events\"."), Example: "  amalit calendar list --connection <connection-id>\n  amalit calendar events --connection <connection-id> --from 2026-10-30T00:00:00-07:00 --to 2026-10-31T00:00:00-07:00"}
 	c.AddCommand(list(f), events(f), freebusy(f))
 	e := &cobra.Command{Use: "event <command>", Short: "Read, create, change, delete or answer one calendar event", Long: "Work on a single event: \"get\" reads it by its ID (from \"calendar events\"); \"create\",\n\"update\", \"delete\" and \"respond\" change it and are owner-only. To list several\nevents, use \"calendar events\" (plural) instead."}
 	e.AddCommand(get(f), create(f), update(f), del(f), respond(f))
@@ -62,7 +62,7 @@ func NewCmdCalendar(f *cmdutil.Factory) *cobra.Command {
 }
 
 func scope(c *cobra.Command, o *options) {
-	c.Flags().StringVar(&o.connection, "connection", "", "connection ID (required; see \"hadron email connections --org <org>\")")
+	c.Flags().StringVar(&o.connection, "connection", "", "connection ID (required; see \"amalit email connections --org <org>\")")
 	_ = c.MarkFlagRequired("connection")
 }
 func calendarFlag(c *cobra.Command, o *options) {
@@ -133,7 +133,7 @@ func render(f *cmdutil.Factory, connection, label string, value any) error {
 
 func list(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
-	c := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "List the calendars on a connection", Long: readHelp("List the calendars you can see on a connection, with each calendar's ID (use it as\n--calendar on the other commands), name, time zone, whether it is the primary\ncalendar and whether you can edit it."), Example: "  hadron calendar list --connection <connection-id>", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	c := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "List the calendars on a connection", Long: readHelp("List the calendars you can see on a connection, with each calendar's ID (use it as\n--calendar on the other commands), name, time zone, whether it is the primary\ncalendar and whether you can edit it."), Example: "  amalit calendar list --connection <connection-id>", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -162,7 +162,7 @@ func list(f *cmdutil.Factory) *cobra.Command {
 }
 func events(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
-	c := &cobra.Command{Use: "events", Short: "List events in a time window (default 25, at most 100)", Long: readHelp("List events, optionally only those between --from and --to, or matching --query.\nYou get one list of at most --top events (default 25, 1 to 100); there is no\nnext page, so narrow the window or the query to see more. --from and --to are\ndate-times with a UTC offset, for example 2026-10-30T00:00:00-07:00 (a bare\ndate such as 2026-10-30 is refused). For \"tomorrow\", give midnight to midnight\nin your own offset. Without --calendar the provider's default calendar is used."), Example: "  hadron calendar events --connection <connection-id> \\\n    --from 2026-10-30T00:00:00-07:00 --to 2026-10-31T00:00:00-07:00\n  hadron calendar events --connection <connection-id> --query standup --top 10 --json", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	c := &cobra.Command{Use: "events", Short: "List events in a time window (default 25, at most 100)", Long: readHelp("List events, optionally only those between --from and --to, or matching --query.\nYou get one list of at most --top events (default 25, 1 to 100); there is no\nnext page, so narrow the window or the query to see more. --from and --to are\ndate-times with a UTC offset, for example 2026-10-30T00:00:00-07:00 (a bare\ndate such as 2026-10-30 is refused). For \"tomorrow\", give midnight to midnight\nin your own offset. Without --calendar the provider's default calendar is used."), Example: "  amalit calendar events --connection <connection-id> \\\n    --from 2026-10-30T00:00:00-07:00 --to 2026-10-31T00:00:00-07:00\n  amalit calendar events --connection <connection-id> --query standup --top 10 --json", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -214,7 +214,7 @@ func events(f *cmdutil.Factory) *cobra.Command {
 }
 func get(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
-	c := &cobra.Command{Use: "get <eventId>", Short: "Read one event", Long: readHelp("Read one event by its ID. The ID is the \"id\" of an event returned by \"calendar\nevents\". Add --calendar when the event is not on the provider's default calendar."), Example: "  hadron calendar event get <event-id> --connection <connection-id>", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
+	c := &cobra.Command{Use: "get <eventId>", Short: "Read one event", Long: readHelp("Read one event by its ID. The ID is the \"id\" of an event returned by \"calendar\nevents\". Add --calendar when the event is not on the provider's default calendar."), Example: "  amalit calendar event get <event-id> --connection <connection-id>", Args: cobra.ExactArgs(1), RunE: func(c *cobra.Command, args []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -249,7 +249,7 @@ func get(f *cmdutil.Factory) *cobra.Command {
 }
 func freebusy(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
-	c := &cobra.Command{Use: "freebusy", Short: "See when calendars are busy, without event details", Long: readHelp("Show the busy windows for one or more calendars between --from and --to (both\nrequired, date-times with a UTC offset). Titles and attendees are not returned.\nRepeat --schedule for each calendar ID or email address; without it, the\nprovider's default calendar is used. If a calendar is not shared with you, its\nentry carries an \"error\" message instead of busy windows: that is not the same\nas free, so do not read it as free."), Example: "  hadron calendar freebusy --connection <connection-id> \\\n    --from 2026-10-30T09:00:00-07:00 --to 2026-10-30T17:00:00-07:00 \\\n    --schedule alice@example.com --schedule bob@example.com", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	c := &cobra.Command{Use: "freebusy", Short: "See when calendars are busy, without event details", Long: readHelp("Show the busy windows for one or more calendars between --from and --to (both\nrequired, date-times with a UTC offset). Titles and attendees are not returned.\nRepeat --schedule for each calendar ID or email address; without it, the\nprovider's default calendar is used. If a calendar is not shared with you, its\nentry carries an \"error\" message instead of busy windows: that is not the same\nas free, so do not read it as free."), Example: "  amalit calendar freebusy --connection <connection-id> \\\n    --from 2026-10-30T09:00:00-07:00 --to 2026-10-30T17:00:00-07:00 \\\n    --schedule alice@example.com --schedule bob@example.com", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}

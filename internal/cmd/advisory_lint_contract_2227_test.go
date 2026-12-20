@@ -14,7 +14,7 @@ import (
 	gqlast "github.com/vektah/gqlparser/v2/ast"
 	gqlparser "github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/lintwarn"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/lintwarn"
 )
 
 func TestAdvisoryLintRetryHelp2227(t *testing.T) {

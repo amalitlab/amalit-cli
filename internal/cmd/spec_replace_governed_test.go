@@ -215,7 +215,7 @@ func TestSpecReplaceHumanReportSaysWhatWasNotSearched(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	for _, want := range []string{"2 of 3 spec(s) in scope are governed and were NOT searched", "cor:acl:130:02", "hadron spec grep", "hadron spec edit"} {
+	for _, want := range []string{"2 of 3 spec(s) in scope are governed and were NOT searched", "cor:acl:130:02", "amalit spec grep", "amalit spec edit"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("report must say %q:\n%s", want, out.String())
 		}

@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // The writes: setAiModelPrice (platform admin, cli#215), grantCredits and
@@ -59,7 +59,7 @@ func newCmdPricesSet(f *cmdutil.Factory) *cobra.Command {
 		Long: `Add one rate row: what a model costs per million input and output tokens.
 Platform admin only. A row is never edited: setting a rate appends a new
 effective-dated row, and the newest row in effect is the one that applies.
-"hadron billing prices" shows them.
+"amalit billing prices" shows them.
 
 --input and --output are micro-cents per million tokens, whole numbers sent to
 the server exactly as typed (300000000 is 3 USD per million tokens;
@@ -85,9 +85,9 @@ with no row is unpriced, never billed at another tier's rate.
 
 It asks before sending (or pass --yes; without a terminal --yes is required).`,
 		Example: `  # 15 USD in and 75 USD out per million tokens
-  hadron billing prices set --provider anthropic --model claude-opus-5-5 \
+  amalit billing prices set --provider anthropic --model claude-opus-5-5 \
     --input 1500000000 --output 7500000000 --yes
-  hadron billing prices set --provider anthropic --model claude-opus-5-5 \
+  amalit billing prices set --provider anthropic --model claude-opus-5-5 \
     --input 1500000000 --output 7500000000 --markup-bp 2500 --yes --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -176,7 +176,7 @@ the source types it writes itself. The CLI never retries by itself.
 The server's answer does not say whether the entry is new or was already
 there, so the command prints the returned ledger entry the same way either
 time. On success it prints "Ledger entry <id>: <amount> micro-cents to
-organization <org id>" (--json: the ledger entry). "hadron billing ledger <org>"
+organization <org id>" (--json: the ledger entry). "amalit billing ledger <org>"
 shows the ledger.
 
 --expires-at must be later than now. From that instant what is left of the
@@ -187,10 +187,10 @@ Granting the same pair again does not change a stored expiry.
 codes and ids.
 
 It asks before sending (or pass --yes; without a terminal --yes is required).`,
-		Example: `  hadron billing grant hrn:org:acme.com --amount 500000000 --source-type trial --source-id t-1 --expires-at 2027-06-01T00:00:00Z --yes
-  hadron billing grant hrn:org:acme.com --amount 500000000 \
+		Example: `  amalit billing grant hrn:org:acme.com --amount 500000000 --source-type trial --source-id t-1 --expires-at 2027-06-01T00:00:00Z --yes
+  amalit billing grant hrn:org:acme.com --amount 500000000 \
     --source-type stripe-checkout --source-id cs_123 --yes --json
-  hadron billing grant --user @ann --amount 100000000 --source-type trial --source-id t-2 --yes`,
+  amalit billing grant --user @ann --amount 100000000 --source-type trial --source-id t-2 --yes`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := who.check(cmd, args); err != nil {
@@ -289,14 +289,14 @@ data: use codes and ids.
 
 The server's answer does not say whether the entry is new or was already there.
 On success it prints "Ledger entry <id>: <amount> micro-cents on organization
-<org id>" (--json: the ledger entry, as in "hadron billing ledger").
+<org id>" (--json: the ledger entry, as in "amalit billing ledger").
 
 It asks before sending (or pass --yes; without a terminal --yes is required).`,
-		Example: `  hadron billing adjust hrn:org:acme.com --amount -300 \
+		Example: `  amalit billing adjust hrn:org:acme.com --amount -300 \
     --source-type refund --source-id r-1 --note "refund r-1" --yes
-  hadron billing adjust hrn:org:acme.com --amount 5000000 \
+  amalit billing adjust hrn:org:acme.com --amount 5000000 \
     --source-type correction --source-id c-7 --note "ticket c-7" --yes --json
-  hadron billing adjust --user @ann --amount -300 --source-type refund --source-id r-2 --note "refund r-2" --yes`,
+  amalit billing adjust --user @ann --amount -300 --source-type refund --source-id r-2 --note "refund r-2" --yes`,
 		Args: cobra.RangeArgs(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := who.check(cmd, args); err != nil {

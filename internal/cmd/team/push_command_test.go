@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,22 +16,33 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/testplatform"
+)
+
+// The command's limits are far longer than a run of this test takes, so load
+// cannot end a subtest early (cli#3895). The two subtests about a deadline,
+// busy and unconfirmed, reach theirs on a clock that only sleeping advances.
+// The limits differ, so a wait that used the other one would be seen.
+const (
+	pushTestWait    = time.Hour
+	pushTestConfirm = 30 * time.Minute
+	pushTestPoll    = 10 * time.Minute
 )
 
 // Command-level GraphQL and Orca transports are fakes. Only the disposable git binding directory is real.
 func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 	for _, mode := range []string{"sent", "output-failure", "locked", "unknown", "busy", "unconfirmed", "wrong-tool", "ended", "foreign-app", "missing-server", "sender-ended", "server-error", "other-worker-only", "two-recipient-terminals", "lapsed-sender", "lapsed-recipient", "missing-liveness", "unknown-liveness", "sender-lapses-before-input", "sender-lapses-while-busy", "unsupported-draft"} {
 		t.Run(mode, func(t *testing.T) {
-			t.Setenv("HADRON_TOKEN", "hdr_user_FAKE_PRIVATE_KEY")
+			t.Setenv("AMALIT_TOKEN", "hdr_user_FAKE_PRIVATE_KEY")
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			cache := t.TempDir()
-			t.Setenv("XDG_CACHE_HOME", cache)
+			cache := testplatform.IsolateUserCache(t)
 			senderDir := t.TempDir()
 			t.Setenv(GitDirEnv, senderDir)
 			target := t.TempDir()
@@ -132,8 +144,21 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 			}
 			sends := 0
 			var payload string
-			original := pushRunner
-			t.Cleanup(func() { pushRunner = original })
+			original, originalNow, originalSleep := pushRunner, pushNow, pushSleep
+			t.Cleanup(func() { pushRunner, pushNow, pushSleep = original, originalNow, originalSleep })
+			start := time.Now()
+			now := start
+			sleeps := 0
+			pushNow = func() time.Time { return now }
+			pushSleep = func(_ context.Context, d time.Duration) error {
+				// Far more polls than either limit holds: nothing ended the wait.
+				if sleeps++; sleeps > 20 {
+					t.Error("the wait did not end at its deadline")
+					return errors.New("deadline not honoured")
+				}
+				now = now.Add(d)
+				return nil
+			}
 			pushRunner = func() orcaterm.Runner {
 				return func(_ context.Context, args []string) orcaterm.Result {
 					switch args[1] {
@@ -179,7 +204,7 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 				done := make(chan error, 1)
 				sum := sha256.Sum256([]byte("terminal"))
 				go func() {
-					done <- delivery.WithWorkerLock(filepath.Join(cache, "hadron", "team-push"), hex.EncodeToString(sum[:]), func(func() bool) error { close(held); <-release; return nil })
+					done <- delivery.WithWorkerLock(filepath.Join(cache, "amalit", "team-push"), hex.EncodeToString(sum[:]), func(func() bool) error { close(held); <-release; return nil })
 				}()
 				<-held
 				defer func() {
@@ -200,7 +225,7 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 			cmd := newCmdTeamPush(f)
 			cmd.SilenceErrors = true
 			cmd.SilenceUsage = true
-			cmd.SetArgs([]string{"hrn:worker:example.com:team:iris", "--text", "PRIVATE-MESSAGE-CANARY", "--wait-timeout", "200ms", "--confirm-timeout", "200ms", "--poll-interval", "1ms"})
+			cmd.SetArgs([]string{"hrn:worker:example.com:team:iris", "--text", "PRIVATE-MESSAGE-CANARY", "--wait-timeout", pushTestWait.String(), "--confirm-timeout", pushTestConfirm.String(), "--poll-interval", pushTestPoll.String()})
 			err := cmd.Execute()
 			code := exitcode.FromError(err)
 			if err == nil {
@@ -232,6 +257,19 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 			} else if sends != 0 {
 				t.Fatalf("unsafe send%d", sends)
 			}
+			// The exit code alone does not say why: a held-busy exit is the same
+			// for a lock, a deadline and a sleep that failed.
+			switch elapsed := now.Sub(start); mode {
+			case "busy":
+				// The engine waits what the preflight left of the limit.
+				if elapsed <= pushTestWait-5*time.Minute || elapsed > pushTestWait {
+					t.Fatalf("waited %s, want the wait timeout %s", elapsed, pushTestWait)
+				}
+			case "unconfirmed":
+				if elapsed != pushTestConfirm {
+					t.Fatalf("waited %s, want the confirm timeout %s", elapsed, pushTestConfirm)
+				}
+			}
 			printed := out.String() + stderr.String()
 			if err != nil {
 				printed += err.Error()
@@ -245,6 +283,16 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 				var dto map[string]any
 				if json.Unmarshal(out.Bytes(), &dto) != nil || dto["phase"] == nil || dto["reason"] == nil || dto["recipient"] != "recipient" {
 					t.Fatal("invalid public DTO")
+				}
+				reason := map[string]string{
+					"sent":                     "screen-turn-started",
+					"busy":                     "deadline-or-cancelled",
+					"locked":                   "locked",
+					"unconfirmed":              "turn-not-confirmed",
+					"sender-lapses-while-busy": "identity-changed",
+				}[mode]
+				if reason != "" && dto["reason"] != reason {
+					t.Fatalf("reason %v want %s", dto["reason"], reason)
 				}
 			}
 			_ = filepath.WalkDir(cache, func(path string, d os.DirEntry, err error) error {

@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // BatchSource reads this host's due batches with the host key.
@@ -135,6 +135,7 @@ func (p *Poller) wakeStep(ctx context.Context) string {
 		key := fmt.Sprintf("wake:%s:%d", w.WorkerID, i)
 		p.enqueue(w.WorkerID, key, func() { p.wakeDeliverer.DeliverWake(ctx, w, r) })
 	}
+	p.stallStep(ctx, page.Wakes)
 	return delivery.StepRead
 }
 
@@ -339,7 +340,8 @@ func (p *Poller) resolveRecipient(workerID string) (delivery.Recipient, recipien
 		return delivery.Recipient{}, missAccountTool
 	}
 	recipient := c.Recipient(p.state, ref, workerID)
-	if tool != "" {
+	if tool != "" && tool != recipient.TUI {
+		recipient.ConfiguredTUI, recipient.TUIFromLaunch = recipient.TUI, true
 		recipient.TUI = tool
 	}
 	return recipient, missNone

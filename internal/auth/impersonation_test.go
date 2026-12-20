@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 )
 
 // makeImpToken builds an UNSIGNED JWT-shaped string (header.payload.sig) whose

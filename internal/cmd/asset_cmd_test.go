@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const assetMemoryResp = `{"data":{"memory":{"id":"mem1","urn":"hrn:mem:acme.com:kb","name":"KB","shortDescription":null,"class":"shared","visibility":"private","organizationId":"org1","isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-08-06T00:00:00Z"}}}`
@@ -303,7 +303,7 @@ func TestAssetURLAbsentIsAnErrorWithAReason(t *testing.T) {
 	if code := exitCodeFor(err); code != exitcode.Conflict {
 		t.Errorf("exit code = %d, want %d", code, exitcode.Conflict)
 	}
-	// stdout must stay empty so a `$(hadron asset url …)` capture yields
+	// stdout must stay empty so a `$(amalit asset url …)` capture yields
 	// nothing rather than a blank line that reads as a URL.
 	if strings.TrimSpace(out.String()) != "" {
 		t.Errorf("stdout should be empty when there is no hotlink; got %q", out.String())

@@ -32,7 +32,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // orgGithubVerbs2656 is the org github group's three verbs, for the
@@ -291,7 +291,7 @@ func TestOrgGithub2656StreamSeparation(t *testing.T) {
 			if out.String() != "" {
 				t.Fatalf("human-mode failure wrote to stdout: %s", out.String())
 			}
-			if !strings.HasPrefix(stderr.String(), "hadron: ") {
+			if !strings.HasPrefix(stderr.String(), "amalit: ") {
 				t.Fatalf("failure did not render on stderr: %q", stderr.String())
 			}
 		})

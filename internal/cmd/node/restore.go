@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // restoreReceiptDTO is the --json shape of `node restore`: the plain restored
@@ -46,10 +46,10 @@ deleted (restore the named ancestor first). Restoring a node that is already
 live is accepted; the receipt does not say whether anything changed.
 
 There is no prompt (a restore is reversible by deleting) and no retry: it sends
-ONE request. If the answer is lost, verify with 'hadron node recovery get' or
-'hadron node get' before running it again.`,
-		Example: `  hadron node restore hrn:node:acme.com:kb:findings:flaky-ci
-  hadron node restore findings:flaky-ci -m hrn:mem:acme.com:kb --json`,
+ONE request. If the answer is lost, verify with 'amalit node recovery get' or
+'amalit node get' before running it again.`,
+		Example: `  amalit node restore hrn:node:acme.com:kb:findings:flaky-ci
+  amalit node restore findings:flaky-ci -m hrn:mem:acme.com:kb --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := cmdutil.BatchNodeRef(memory, args[0])
@@ -65,7 +65,7 @@ ONE request. If the answer is lost, verify with 'hadron node recovery get' or
 				mapped := api.MapError(err)
 				if exitcode.FromError(mapped) == exitcode.Unavailable {
 					return exitcode.Newf(exitcode.Unavailable,
-						"%s\nThe restore may have been applied: verify with `hadron node recovery get` or `hadron node get` before running it again", mapped.Error())
+						"%s\nThe restore may have been applied: verify with `amalit node recovery get` or `amalit node get` before running it again", mapped.Error())
 				}
 				return mapped
 			}
@@ -81,7 +81,7 @@ ONE request. If the answer is lost, verify with 'hadron node recovery get' or
 				return err
 			}); err != nil {
 				return exitcode.Newf(exitcode.Error,
-					"restore may have succeeded, but the receipt could not be written (%v); do not blindly retry — verify with `hadron node recovery get`", err)
+					"restore may have succeeded, but the receipt could not be written (%v); do not blindly retry — verify with `amalit node recovery get`", err)
 			}
 			return nil
 		},

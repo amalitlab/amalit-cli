@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 // fakeServer holds n loc-shaped nodes and serves offset/limit windows the way
@@ -49,12 +49,12 @@ func TestPaginateNodesExhaustsAllPages(t *testing.T) {
 	total := nodesPageSize + 11 // a full page plus the truncated tail
 	server := fakeServer(total)
 	var offsets []int
-	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, error) {
+	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		if limit != nodesPageSize {
 			t.Fatalf("page limit = %d, want %d", limit, nodesPageSize)
 		}
 		offsets = append(offsets, offset)
-		return pageOf(server, offset, limit), nil
+		return pageOf(server, offset, limit), nil, nil
 	})
 	if err != nil {
 		t.Fatalf("paginateNodes: %v", err)
@@ -79,9 +79,9 @@ func TestPaginateNodesShortFirstPage(t *testing.T) {
 	// proves it ended.
 	server := fakeServer(12)
 	pages := 0
-	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, error) {
+	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		pages++
-		return pageOf(server, offset, limit), nil
+		return pageOf(server, offset, limit), nil, nil
 	})
 	if err != nil {
 		t.Fatalf("paginateNodes: %v", err)
@@ -95,11 +95,11 @@ func TestPaginateNodesShortFirstPage(t *testing.T) {
 // page — the corpus scans (lint, list, the number allocator) depend on it.
 func TestPaginateNodesPastAClampedPage(t *testing.T) {
 	server := fakeServer(130)
-	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, error) {
+	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		if limit > 50 {
 			limit = 50
 		}
-		return pageOf(server, offset, limit), nil
+		return pageOf(server, offset, limit), nil, nil
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -120,12 +120,12 @@ func TestPaginateNodesExactBoundary(t *testing.T) {
 	// full final page is not mistaken for the end.
 	server := fakeServer(2 * nodesPageSize)
 	pages := 0
-	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, error) {
+	got, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		pages++
 		if pages > 4 {
 			t.Fatal("paginateNodes did not terminate")
 		}
-		return pageOf(server, offset, limit), nil
+		return pageOf(server, offset, limit), nil, nil
 	})
 	if err != nil {
 		t.Fatalf("paginateNodes: %v", err)
@@ -140,8 +140,8 @@ func TestPaginateNodesExactBoundary(t *testing.T) {
 
 func TestPaginateNodesPropagatesError(t *testing.T) {
 	want := errors.New("boom")
-	_, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, error) {
-		return nil, want
+	_, err := paginateNodes(func(limit, offset int) ([]*api.ListNode, *bool, error) {
+		return nil, nil, want
 	})
 	if !errors.Is(err, want) {
 		t.Errorf("err = %v, want %v", err, want)

@@ -15,11 +15,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type appKeyScopeDTO struct {
@@ -66,12 +66,12 @@ func newCmdKeyScope(f *cmdutil.Factory) *cobra.Command {
 		Short: "Grant or revoke what an App key may do",
 		Long: `A scope is one thing an App key may do beyond authenticating as its App. A key
 holds no scope until one is granted; a new or rotated key starts with none.
-"hadron app key scope catalogue" lists every scope the server defines: its name,
+"amalit app key scope catalogue" lists every scope the server defines: its name,
 what holding it permits, and whether granting it needs --host-id. Read the list
 there: this help does not repeat it, so it cannot go stale when a scope is added.
 Only whoever manages the App may change a key's scopes. Granting stays
 person-only; revoking also admits their held worker with --instruction. App keys
-and impersonation are refused (FORBIDDEN, exit 8). "hadron app key list
+and impersonation are refused (FORBIDDEN, exit 8). "amalit app key list
 --scopes" shows what each key holds now.`,
 	}
 	cmd.AddCommand(newCmdKeyScopeCatalogue(f))
@@ -85,27 +85,32 @@ func newCmdKeyScopeGrant(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "grant <key-id> <scope> [--host-id <host>]",
 		Short: "Grant an App key a scope",
-		Long: `Grant an App key a scope, by key id and scope name. "hadron app key scope
+		Long: `Grant an App key a scope, by key id and scope name. "amalit app key scope
 catalogue" lists the scopes, what each permits and which need --host-id.
 Granting a scope the key already holds changes nothing.
 
 A scope that needs a host (host:operate today) is granted for ONE host, named with
---host-id: the id the host joined the App under ("hadron team host join";
-"hadron team host hosts" lists them). The key then registers, collects and
+--host-id: the id the host joined the App under ("amalit team host join";
+"amalit team host hosts" lists them). The key then registers, collects and
 reports as that host and no other. A host the App has not joined, or has
 removed, is refused HOST_NOT_FOUND (exit 4). A key already operating as another
 host is refused APP_KEY_SCOPE_HOST_CONFLICT (exit 5): revoke host:operate first,
 or use another key. --host-id is refused for every other scope (exit 2).
 
-grant:read is a key's side of a memory.read grant the App holds ("hadron team
+A key that was ever granted host:operate can no longer use MCP tools, also after
+a revoke: use a separate App key for MCP. Every MCP tool call such a key makes
+is refused HOST_KEY_MCP_REFUSED. A successful host:operate grant says so once on
+stderr; stdout and --json are unchanged.
+
+grant:read is a key's side of a memory.read grant the App holds ("amalit team
 grant create --holder app"): while a key holds it, that key reads what the grant
 opened. It needs no --host-id and only matters for a grant over named memories —
 an organization memory.read grant reaches the App's userless runs only, never a
 key.
 
 Prints which scope the key now holds, then the key's scopes.`,
-		Example: `  hadron app key scope grant key_123 host:operate --host-id orca1
-  hadron app key scope grant key_123 attention:deliver`,
+		Example: `  amalit app key scope grant key_123 host:operate --host-id orca1
+  amalit app key scope grant key_123 attention:deliver`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, scope := strings.TrimSpace(args[0]), strings.TrimSpace(args[1])
@@ -137,6 +142,11 @@ Prints which scope the key now holds, then the key's scopes.`,
 				return exitcode.Newf(exitcode.Error, "server returned no grant result")
 			}
 			dto := appKeyScopesDTOFrom(&resp.GrantAppKeyScope.AppKeyScopesFields)
+			// cor:agt:070:04 (cli#4037): the grant ends this key's MCP access for
+			// good, and only the help said so. stderr, so stdout and --json stay put.
+			if scope == "host:operate" {
+				_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "note: this key can no longer use MCP tools, also after a revoke. Use a separate App key for MCP.")
+			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				msg := fmt.Sprintf("✓ key %s holds %s", dto.ID, scope)
 				if host != nil {
@@ -149,7 +159,7 @@ Prints which scope the key now holds, then the key's scopes.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&hostID, "host-id", "", "host:operate only: the id of the one host this key operates as (see \"hadron team host list\")")
+	cmd.Flags().StringVar(&hostID, "host-id", "", "host:operate only: the id of the one host this key operates as (see \"amalit team host list\")")
 	return cmd
 }
 
@@ -158,17 +168,18 @@ func newCmdKeyScopeRevoke(f *cmdutil.Factory) *cobra.Command {
 		Use:   "revoke <key-id> <scope>",
 		Short: "Take a scope back from an App key",
 		Long: `Take a scope back from an App key, by key id and scope name. A scope is
-something a key may do beyond authenticating as its App; "hadron app key scope
+something a key may do beyond authenticating as its App; "amalit app key scope
 catalogue" lists the scopes and what each permits.
-"hadron app key list <app-ref> --scopes" shows which scopes each key holds now.
+"amalit app key list <app-ref> --scopes" shows which scopes each key holds now.
 
 The key's next call that needs the scope is refused. Revoking a scope the key
 does not hold changes nothing. Revoking host:operate frees the key to be
-granted it for another host. It is sent at once, with no confirmation prompt
-and no --yes. Prints "✓ key <id> no longer holds <scope>" and a table of the
-scopes the key still holds (or "scopes: none"); --json is {"id", "appId",
-"label", "revokedAt", "scopes"}.`,
-		Example: `  hadron app key scope revoke key_123 host:operate`,
+granted it for another host. Revoking host:operate does not bring MCP access
+back: a key that was ever granted it can no longer use MCP tools. A revoke is
+sent at once, with no confirmation prompt and no --yes. Prints "✓ key <id> no
+longer holds <scope>" and a table of the scopes the key still holds (or
+"scopes: none"); --json is {"id", "appId", "label", "revokedAt", "scopes"}.`,
+		Example: `  amalit app key scope revoke key_123 host:operate`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			instr, err := credentialInstruction(cmd, f)

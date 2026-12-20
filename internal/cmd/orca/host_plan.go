@@ -15,12 +15,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 	"github.com/spf13/cobra"
 )
 
@@ -184,7 +185,7 @@ standing grant. Future host-write tooling requires its own authorization.`,
 			if err != nil {
 				return exitcode.Newf(exitcode.Usage, "host plan needs an HTTP(S) server base URL without credentials, query or fragment")
 			}
-			dto := hostPlanDTO{Server: server, Version: 1, App: roster.App, ReadOnly: true, Complete: false, DiscoveryScope: "roster-repositories-and-reported-terminals", Workers: []hostPlanWorker{}, Actions: []hostPlanAction{}, Conflicts: []hostPlanProblem{}, Unavailable: []hostPlanProblem{}}
+			dto := hostPlanDTO{Server: urlsec.Redact(server), Version: 1, App: roster.App, ReadOnly: true, Complete: false, DiscoveryScope: "roster-repositories-and-reported-terminals", Workers: []hostPlanWorker{}, Actions: []hostPlanAction{}, Conflicts: []hostPlanProblem{}, Unavailable: []hostPlanProblem{}}
 			fail := func(worker, reason string, code int) error {
 				dto.Unavailable = append(dto.Unavailable, hostPlanProblem{worker, reason})
 				if err := writeHostPlan(f, dto); err != nil {

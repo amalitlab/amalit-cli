@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -65,10 +65,10 @@ When more remain, stderr shows a continuation: repeat the same scope with
 --after <cursor>. JSON carries items, hasMore and nullable endCursor. A malformed
 page is refused before any rows or continuation are printed; no fallback query
 is made. Old-provider schema errors use the existing CLI/server-skew refusal.`,
-		Example: `  hadron memory loc-segments --memory hrn:mem:acme.com:kb
-  hadron memory loc-segments --memory hrn:mem:acme.com:kb --parent findings --limit 1 --json
-  hadron memory loc-segments --memory hrn:mem:acme.com:kb --types info
-  hadron memory loc-segments --memory hrn:mem:acme.com:kb --parent findings --limit 1 --after 'returned-cursor'`,
+		Example: `  amalit memory loc-segments --memory hrn:mem:acme.com:kb
+  amalit memory loc-segments --memory hrn:mem:acme.com:kb --parent findings --limit 1 --json
+  amalit memory loc-segments --memory hrn:mem:acme.com:kb --types info
+  amalit memory loc-segments --memory hrn:mem:acme.com:kb --parent findings --limit 1 --after 'returned-cursor'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if len(memories) == 0 {

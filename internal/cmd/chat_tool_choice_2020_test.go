@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2020 (hadron-server#4042/#4151, cor:dmo:050:10 Proposed, cor:acl:030:01):
@@ -136,7 +136,7 @@ func TestChatToolChoiceHelpPointsNowhereWrong2020(t *testing.T) {
 		t.Fatal(err)
 	}
 	if strings.Contains(out, "chat config") {
-		t.Errorf("the help points to `hadron chat config`, which does not show AI-config details:\n%s", out)
+		t.Errorf("the help points to `amalit chat config`, which does not show AI-config details:\n%s", out)
 	}
 	if !strings.Contains(out, "Proposed") {
 		t.Error("the help must say the decision is Proposed")

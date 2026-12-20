@@ -10,11 +10,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // allocatedInput is a `spec new` whose citation the SERVER picks: the two
@@ -295,9 +295,9 @@ type recoveryContext struct {
 // still to be created. None of them allocates a number.
 func recoveryCommands(rc recoveryContext) []string {
 	q := cmdutil.ShellQuote
-	cmds := []string{fmt.Sprintf("hadron spec get %s -m %s", q(rc.loc), q(rc.memURN)),
+	cmds := []string{fmt.Sprintf("amalit spec get %s -m %s", q(rc.loc), q(rc.memURN)),
 		specEditCommand(rc)}
-	node := fmt.Sprintf("hadron node update %s -m %s --role %s", q(rc.loc), q(rc.memURN), q(api.SpecNodeRole))
+	node := fmt.Sprintf("amalit node update %s -m %s --role %s", q(rc.loc), q(rc.memURN), q(api.SpecNodeRole))
 	for _, t := range rc.tags {
 		node += " --tag " + q(t)
 	}
@@ -307,7 +307,7 @@ func recoveryCommands(rc recoveryContext) []string {
 	node += " --data " + q(string(*specDataRaw()))
 	cmds = append(cmds, node)
 	for _, e := range rc.edges {
-		cmds = append(cmds, fmt.Sprintf("hadron edge add -m %s --from %s --to %s --name %s", q(rc.memURN), q(rc.loc), q(e.Target), q(e.Label)))
+		cmds = append(cmds, fmt.Sprintf("amalit edge add -m %s --from %s --to %s --name %s", q(rc.memURN), q(rc.loc), q(e.Target), q(e.Label)))
 	}
 	if rc.contract != "" {
 		cmds = append(cmds, contractCommand(rc.memURN, rc.contract, rc.title+" general provisions", rc.tags, rc.noEdges))
@@ -320,24 +320,24 @@ func recoveryCommands(rc recoveryContext) []string {
 // keeps the commands in full.
 func recoverySteps(loc, abstractFile, contentFile string, seq *int, tags, edges int, contract bool) []string {
 	q := cmdutil.ShellQuote
-	edit := fmt.Sprintf("hadron spec edit %s -m <memory> --title <title>", q(loc))
+	edit := fmt.Sprintf("amalit spec edit %s -m <memory> --title <title>", q(loc))
 	if abstractFile != "" {
 		edit += " --abstract-file " + q(abstractFile)
 	}
 	if contentFile != "" {
 		edit += " --content-file " + q(contentFile)
 	}
-	node := fmt.Sprintf("hadron node update %s -m <memory> --role %s", q(loc), q(api.SpecNodeRole)) + strings.Repeat(" --tag <tag>", tags)
+	node := fmt.Sprintf("amalit node update %s -m <memory> --role %s", q(loc), q(api.SpecNodeRole)) + strings.Repeat(" --tag <tag>", tags)
 	if seq != nil {
 		node += fmt.Sprintf(" --seq %d", *seq)
 	}
 	node += " --data " + q(string(*specDataRaw()))
-	steps := []string{fmt.Sprintf("hadron spec get %s -m <memory>", q(loc)), edit, node}
+	steps := []string{fmt.Sprintf("amalit spec get %s -m <memory>", q(loc)), edit, node}
 	for i := 0; i < edges; i++ {
-		steps = append(steps, fmt.Sprintf("hadron edge add -m <memory> --from %s --to <target> --name <label>", q(loc)))
+		steps = append(steps, fmt.Sprintf("amalit edge add -m <memory> --from %s --to <target> --name <label>", q(loc)))
 	}
 	if contract {
-		steps = append(steps, fmt.Sprintf("hadron spec new -m <memory> %s --title <title>", q(loc+":00")))
+		steps = append(steps, fmt.Sprintf("amalit spec new -m <memory> %s --title <title>", q(loc+":00")))
 	}
 	return steps
 }
@@ -346,7 +346,7 @@ func recoverySteps(loc, abstractFile, contentFile string, seq *int, tags, edges 
 // its abstract and body from those files (a real, pasteable command).
 func specEditCommand(rc recoveryContext) string {
 	q := cmdutil.ShellQuote
-	c := fmt.Sprintf("hadron spec edit %s -m %s --title %s", q(rc.loc), q(rc.memURN), q(rc.title))
+	c := fmt.Sprintf("amalit spec edit %s -m %s --title %s", q(rc.loc), q(rc.memURN), q(rc.title))
 	if rc.abstractFile != "" {
 		c += " --abstract-file " + q(rc.abstractFile)
 	}
@@ -379,7 +379,7 @@ func preserveFillText(loc, abstract, body string) (absPath, bodyPath string) {
 // general-provisions contract with the options the original run chose.
 func contractCommand(memURN, loc, title string, tags []string, noEdges bool) string {
 	q := cmdutil.ShellQuote
-	c := fmt.Sprintf("hadron spec new -m %s %s --title %s", q(memURN), q(loc), q(title))
+	c := fmt.Sprintf("amalit spec new -m %s %s --title %s", q(memURN), q(loc), q(title))
 	for _, t := range tags {
 		c += " --tag " + q(t)
 	}
@@ -431,7 +431,7 @@ func contractFailed(f *cmdutil.Factory, memURN, featureLoc string, contract Cita
 		status, exit = "refused", exitcode.Error
 	}
 	recovery := []string{
-		fmt.Sprintf("hadron spec get %s -m %s", cmdutil.ShellQuote(contract.Format()), cmdutil.ShellQuote(memURN)),
+		fmt.Sprintf("amalit spec get %s -m %s", cmdutil.ShellQuote(contract.Format()), cmdutil.ShellQuote(memURN)),
 		contractCommand(memURN, contract.Format(), ctitle, tags, noEdges),
 	}
 	var werrNote string
@@ -442,7 +442,7 @@ func contractFailed(f *cmdutil.Factory, memURN, featureLoc string, contract Cita
 			werrNote = fmt.Sprintf(" (the --json record could not be written: %v)", werr)
 		}
 	}
-	return exitcode.Newf(exit, "created %s, but its contract was %s (%v). The feature is complete and stays: do NOT rerun the original `spec new`, which would allocate another feature. Check whether the contract exists (`hadron spec get %s -m <memory>`); if it does not, create just the contract (`hadron spec new -m <memory> %s --title <title>`, with the --tag and --no-edges of this run; what you typed is not shown)%s",
+	return exitcode.Newf(exit, "created %s, but its contract was %s (%v). The feature is complete and stays: do NOT rerun the original `spec new`, which would allocate another feature. Check whether the contract exists (`amalit spec get %s -m <memory>`); if it does not, create just the contract (`amalit spec new -m <memory> %s --title <title>`, with the --tag and --no-edges of this run; what you typed is not shown)%s",
 		featureLoc, status, api.MapError(cause), cmdutil.ShellQuote(featureLoc+":00"), cmdutil.ShellQuote(featureLoc+":00"), werrNote)
 }
 
@@ -451,7 +451,7 @@ func contractFailed(f *cmdutil.Factory, memURN, featureLoc string, contract Cita
 // exist, nothing was retried and no fill was sent.
 func allocationUnknown(cause error) error {
 	return exitcode.Newf(exitcode.Unavailable,
-		"allocation outcome unknown (%v): a placeholder may have been reserved under the parent (the citation and title given are not shown). Nothing was retried. Check `hadron spec ls -m <memory> --prefix <parent>` for an unfilled placeholder with your title before rerunning; rerunning allocates another number",
+		"allocation outcome unknown (%v): a placeholder may have been reserved under the parent (the citation and title given are not shown). Nothing was retried. Check `amalit spec ls -m <memory> --prefix <parent>` for an unfilled placeholder with your title before rerunning; rerunning allocates another number",
 		cause)
 }
 

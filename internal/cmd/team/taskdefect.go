@@ -8,10 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // linkDefectInstructionFloor is the server floor, in UTC, of link-defect's instructed
@@ -55,7 +55,7 @@ a verdict, a seat, readiness or the task. Linking the same defect and task
 again writes nothing, prints the existing link as "already linked" and exits 0.
 
 Who may link: a bound worker whose role the App's defect-link role list names
-(see 'hadron team role-lists get'; when the App lists none, a lead worker), or a
+(see 'amalit team role-lists get'; when the App lists none, a lead worker), or a
 person who manages the App; with --instruction, a worker whose holder manages
 the App may also link. The App's key and a run may not.
 
@@ -75,7 +75,7 @@ Refusals, each sent once and never retried:
 --json is {taskId, defect, introducedAtHead, eventId, linkedAt, created};
 introducedAtHead is null when the link names no head, and created is false
 for an existing link.` + "\n\n" + taskInstructionHelpShort(linkDefectInstructionFloor) + "\nAn unavailable or changed worktree binding sends as the signed-in person,\nwith the instruction checked but not recorded; it borrows no worker session.",
-		Example: "  hadron team task link-defect AT0.7850 --defect https://github.com/acme/app/issues/77 --introduced-at-head 0123456789abcdef0123456789abcdef01234567",
+		Example: "  amalit team task link-defect AT0.7850 --defect https://github.com/acme/app/issues/77 --introduced-at-head 0123456789abcdef0123456789abcdef01234567",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(defect) == "" {
@@ -137,7 +137,7 @@ for an existing link.` + "\n\n" + taskInstructionHelpShort(linkDefectInstruction
 			if l == nil || l.TaskId == "" || l.EventId == "" {
 				// The ref typed is never shown (cli#3114): the advice names the command with a placeholder, so
 				// there is nothing to quote or to neutralise.
-				return exitcode.Newf(exitcode.Error, "the link may have been recorded but the server returned no link; read the task's events before retrying, with hadron team events --task <task> (the ref given is not shown)")
+				return exitcode.Newf(exitcode.Error, "the link may have been recorded but the server returned no link; read the task's events before retrying, with amalit team events --task <task> (the ref given is not shown)")
 			}
 			dto := defectLinkDTO{TaskID: l.TaskId, Defect: l.Defect, IntroducedAtHead: l.IntroducedAtHead, EventID: l.EventId, LinkedAt: l.LinkedAt, Created: l.Created}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderDefectLink(w, dto) })

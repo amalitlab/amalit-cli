@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3030 (companion to hadron-server#4921 slice A, server 330e16176): `hadron team role-lists get|set`, the
+// cli#3030 (companion to hadron-server#4921 slice A, server 330e16176): `amalit team role-lists get|set`, the
 // App's three role lists: who may link a defect (defect-link), the register pick's role route (register-pick)
 // and who may withdraw a negative review verdict besides its reviewer (review-withdraw). `get` is any
 // participant's read; `set <purpose> <role>... | --clear` replaces ONE list whole and is for whoever manages

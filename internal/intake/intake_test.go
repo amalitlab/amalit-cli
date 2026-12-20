@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/pkg/intakecontract"
+	"github.com/amalitlab/amalit-cli/v2/pkg/intakecontract"
 )
 
 // adapter writes an executable POSIX shell script and returns a Runner on it.
@@ -144,8 +144,8 @@ func TestRequestIsOneJSONObjectOnStdin(t *testing.T) {
 }
 
 func TestAdapterGetsNoHadronCredential(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "secret-token")
-	t.Setenv("HADRON_API_KEY", "secret-key")
+	t.Setenv("AMALIT_TOKEN", "secret-token")
+	t.Setenv("AMALIT_API_KEY", "secret-key")
 	t.Setenv("GITHUB_TOKEN", "the-teams-own")
 	out := filepath.Join(t.TempDir(), "env")
 	r := adapter(t, `cat >/dev/null; env > `+out+`; echo '{"items":[]}'`)
@@ -354,7 +354,7 @@ func TestRunnerEnforcesTheExportedRules(t *testing.T) {
 }
 
 func TestScrubAllHadronEnvironment1974(t *testing.T) {
-	got := scrubbedEnv([]string{"HADRON_PASSWORD=x", "hadron_endpoint=x", "HADRON_TOKEN=x", "PATH=/bin", "GITHUB_TOKEN=tracker"})
+	got := scrubbedEnv([]string{"AMALIT_PASSWORD=x", "hadron_endpoint=x", "amalit_endpoint=x", "AMALIT_TOKEN=x", "HADRON_TOKEN=x", "PATH=/bin", "GITHUB_TOKEN=tracker"})
 	if strings.Join(got, ",") != "PATH=/bin,GITHUB_TOKEN=tracker" {
 		t.Fatalf("unexpected environment: %v", got)
 	}

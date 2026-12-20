@@ -12,11 +12,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type listInheritedFromDTO struct {
@@ -121,12 +121,14 @@ inherited loc. A base address grants no extra access: reading/editing the base
 still needs its permissions; writing at that loc through the child creates a
 child-owned override, as before. No memory-id guessing or extra node reads.
 
-  hadron node list -m hrn:mem:acme.com:kb
-  hadron node list -m hrn:mem:acme.com:kb --prefix findings:
+  amalit node list -m hrn:mem:acme.com:kb
+  amalit node list -m hrn:mem:acme.com:kb --prefix findings:
 
 -m takes a memory id or URN (hrn:mem:<root>:<slug>); without it the list
-covers every memory you can read. --prefix keeps nodes whose loc starts with
-the text (findings: is one branch). --children-of <loc> lists
+covers every memory you can read, except public memories you have no tie to;
+naming such a memory with -m still lists it.
+--prefix keeps nodes whose loc starts with the text (findings: is one branch).
+--children-of <loc> lists
 direct children only: the nodes exactly one level below that loc, grandchildren
 excluded (--children-of "" lists the top-level nodes). It is judged on loc text alone,
 so a child whose parent has no node of its own is still listed, and it
@@ -199,18 +201,18 @@ or rejecting the feedback, rather than deleting it, so grooming history stays.
 Details:
 
 ` + installReadDetails() + ``,
-		Example: `  hadron node list --memory hrn:mem:hadronmemory.com:dev
-  hadron node list -m hrn:mem:hadronmemory.com:dev --prefix findings: --json
-  hadron node list -m hrn:mem:hadronmemory.com:dev --children-of findings
-  hadron node list -m hrn:mem:hadronmemory.com:dev --children-of ""
-  hadron node list -m hrn:mem:hadronmemory.com:dev --locs preflight,instructions
-  hadron node list -m hrn:mem:hadronmemory.com:dev --seq-gt 42 --sort-seq asc
-  hadron node list -m hrn:mem:acme.com:kb --object-type insight --where '{"path":["source"],"eq":"substack"}'
-  hadron node list -m hrn:mem:acme.com:team --where '{"field":"data","path":["authorName"],"exists":true}' --with-data
+		Example: `  amalit node list --memory hrn:mem:hadronmemory.com:dev
+  amalit node list -m hrn:mem:hadronmemory.com:dev --prefix findings: --json
+  amalit node list -m hrn:mem:hadronmemory.com:dev --children-of findings
+  amalit node list -m hrn:mem:hadronmemory.com:dev --children-of ""
+  amalit node list -m hrn:mem:hadronmemory.com:dev --locs preflight,instructions
+  amalit node list -m hrn:mem:hadronmemory.com:dev --seq-gt 42 --sort-seq asc
+  amalit node list -m hrn:mem:acme.com:kb --object-type insight --where '{"path":["source"],"eq":"substack"}'
+  amalit node list -m hrn:mem:acme.com:team --where '{"field":"data","path":["authorName"],"exists":true}' --with-data
   # groom unresolved feedback on system boot prompts
-  hadron node list --has-unresolved-comments --memory-class system --role boot-prompt
+  amalit node list --has-unresolved-comments --memory-class system --role boot-prompt
 
-  hadron node list -m hrn:mem:acme.com:kb --sort-property '{"path":["rank"],"as":"number","direction":"desc"}'`,
+  amalit node list -m hrn:mem:acme.com:kb --sort-property '{"path":["rank"],"as":"number","direction":"desc"}'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target, err := installTarget(cmd, install, nil)

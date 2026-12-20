@@ -13,12 +13,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/modelreport"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hookInputLimit bounds the hook JSON read from stdin.
@@ -27,7 +27,7 @@ const hookInputLimit = 1 << 20
 // hookDiagnostic is the ONLY thing hook mode ever prints on a failure: fixed,
 // with no path, no transcript text and no id. Hook stdout can be fed back to
 // the agent by the native tool, so hook mode writes nothing there at all.
-const hookDiagnostic = "hadron: team session sync-model: model not reported (unavailable)"
+const hookDiagnostic = "amalit: team session sync-model: model not reported (unavailable)"
 
 // modelReportDTO names only what was SENT. Model is null on a family-only
 // report (an omitted model is never implied changed); Family is omitted unless
@@ -83,7 +83,7 @@ to check; then add this
 command to the tool's hook settings. For Claude Code, a Stop hook in
 .claude/settings.json:
   {"hooks":{"Stop":[{"hooks":[{"type":"command",
-    "command":"hadron team session sync-model --hook"}]}]}}
+    "command":"amalit team session sync-model --hook"}]}]}}
 For Codex, the same Stop hook in $CODEX_HOME/hooks.json; Codex runs it
 only once you trust it (/hooks). Codex passes
 session_id, transcript_path and cwd, and the recorded transcript is the
@@ -91,11 +91,11 @@ session's rollout file under $CODEX_HOME/sessions.`,
 		Example: `  # try it by hand: pipe in the JSON a hook would send. No --hook here, so
   # the exit code shows the outcome; the hook itself runs it WITH --hook (SETUP)
   echo '{"session_id":"4f0c…","transcript_path":"/home/me/.claude/projects/x/4f0c….jsonl","cwd":"/work/widgets"}' \
-    | hadron team session sync-model
+    | amalit team session sync-model
   # exit 0: reported; exit ` + fmt.Sprint(modelUnavailableExit) + `: unavailable, nothing sent
 
   # if your tool has no hook, report by hand instead
-  hadron team session set-model claude-opus-5-5`,
+  amalit team session set-model claude-opus-5-5`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			err := runSyncModel(cmd.Context(), f, cmd, hook)
@@ -283,10 +283,10 @@ nothing.
 
 Last arrival wins: a later report from a hook or another run can overwrite
 this one.`,
-		Example: `  hadron team session set-model claude-opus-5-5
-  hadron team session set-model glm-4.6 --family glm
-  hadron team session set-model --family codex
-  hadron team session set-model gpt-6 --family codex --effort HIGH`,
+		Example: `  amalit team session set-model claude-opus-5-5
+  amalit team session set-model glm-4.6 --family glm
+  amalit team session set-model --family codex
+  amalit team session set-model gpt-6 --family codex --effort HIGH`,
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 1 {
 				return exitcode.Newf(exitcode.Usage, "set-model takes at most one <model>; got %d", len(args))

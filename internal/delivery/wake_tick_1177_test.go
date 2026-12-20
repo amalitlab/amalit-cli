@@ -15,7 +15,7 @@ const serverTick = "tick a-tick: run hrn:node:x:y:tasks:on-base-tick"
 
 func TestRenderWakeTypesTheServersTickTextFirst(t *testing.T) {
 	got := RenderWakeWith([]WakeReason{task("ev9", 0, "Fix"), tick("tk1", tickAt)}, serverTick)
-	want := "[hadron tick] " + serverTick + "; [hadron task] assigned: Fix (task-ev9)"
+	want := "[amalit tick] " + serverTick + "; [amalit task] assigned: Fix (task-ev9)"
 	if got != want {
 		t.Fatalf("\n got %q\nwant %q", got, want)
 	}
@@ -67,7 +67,7 @@ func TestRenderWakeTickTextIsOneLineAndNeverCut(t *testing.T) {
 	}
 	long := strings.Repeat("l", 400)
 	cut := RenderWakeWith(append([]WakeReason{tick("tk1", tickAt)}, tasks...), long)
-	if !strings.HasPrefix(cut, "[hadron tick] "+long) || utf8.RuneCountInString(cut) > MaxWakeRunes {
+	if !strings.HasPrefix(cut, "[amalit tick] "+long) || utf8.RuneCountInString(cut) > MaxWakeRunes {
 		t.Fatalf("tick text cut or line too long (%d): %q", utf8.RuneCountInString(cut), cut[:60])
 	}
 	if !strings.Contains(cut, "more reasons)") {
@@ -75,7 +75,7 @@ func TestRenderWakeTickTextIsOneLineAndNeverCut(t *testing.T) {
 	}
 	huge := strings.Repeat("h", MaxWakeRunes*2)
 	whole := RenderWakeWith(append([]WakeReason{tick("tk1", tickAt)}, tasks...), huge)
-	if !strings.HasPrefix(whole, "[hadron tick] "+huge) {
+	if !strings.HasPrefix(whole, "[amalit tick] "+huge) {
 		t.Fatal("a tick text longer than MaxWakeRunes is typed whole")
 	}
 }
@@ -90,7 +90,7 @@ func TestWakeIdentityIgnoresActionAndTickText(t *testing.T) {
 	w := h.wake(tick("tk1", tickAt))
 	w.TickText = "tick SECRETTEXT: run it"
 	h.deliverWake(w)
-	if len(h.orca.sends) != 1 || h.orca.sends[0].text != "[hadron tick] tick SECRETTEXT: run it" {
+	if len(h.orca.sends) != 1 || h.orca.sends[0].text != "[amalit tick] tick SECRETTEXT: run it" {
 		t.Fatalf("sends %+v", h.orca.sends)
 	}
 	w2 := h.wake(tick("tk1", tickAt))
@@ -130,7 +130,7 @@ func TestPartialReTypeTypesTheWholeTickTextOnce(t *testing.T) {
 	both := h.wake(tick("tk1", tickAt), tick("tk2", tickAt))
 	both.TickText = "tick one · tick two"
 	h.deliverWake(both)
-	if len(h.orca.sends) != 2 || h.orca.sends[1].text != "[hadron tick] tick one · tick two" {
+	if len(h.orca.sends) != 2 || h.orca.sends[1].text != "[amalit tick] tick one · tick two" {
 		t.Fatalf("sends %+v", h.orca.sends)
 	}
 	h.wantWakeRecord(tick("tk2", tickAt).Key(), WakeAcked)

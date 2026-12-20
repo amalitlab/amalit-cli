@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // binding is the per-worktree worker↔session binding that `session start`
@@ -106,6 +106,16 @@ type binding struct {
 	// full list. TODO(#369 slice 3): the worklog collection becomes the
 	// durable multi-ref record.
 	PRNumbers []int `json:"prNumbers"`
+	// TaskUse is the claim this worktree's node writes send when they name none
+	// (`amalit task use`, cli#3749). It lives in the binding so that it ends with
+	// the worker session: every bind writes a new binding without it.
+	TaskUse *taskUse `json:"taskUse,omitempty"`
+}
+
+// taskUse is the task and the revision of it that the agent read.
+type taskUse struct {
+	Task     string `json:"task"`
+	Revision int    `json:"revision"`
 }
 
 const bindingFileName = "hadron-team-session.json"
@@ -119,7 +129,7 @@ const BindingFileName = bindingFileName
 // sandbox names the same string this reads rather than a copy of it: two
 // spellings of one well-known key is how a sandbox silently stops sandboxing
 // (hadron-cli#498).
-const GitDirEnv = "HADRON_TEAM_GIT_DIR"
+const GitDirEnv = "AMALIT_TEAM_GIT_DIR"
 
 // gitDirOrPlain resolves the current worktree's git dir (GitDirEnv overrides
 // the git call: tests, and environments without a git binary), and says
@@ -189,8 +199,8 @@ var beforeCacheChmod = func(string) {}
 // directory that already exists is left for secureCacheDir to judge. A mask
 // that strips the owner's own read or search bit leaves a directory this
 // process cannot open, and the bind is refused with that error.
-func mkdirCache(dir string) error {
-	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+func mkdirCache(cwdRoot *os.Root, name string) error {
+	if err := cwdRoot.Mkdir(name, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
 		return err
 	}
 	return nil
@@ -199,6 +209,11 @@ func mkdirCache(dir string) error {
 // afterCacheSecure is the moment after the cache directory is secured; a test
 // replaces it to swap the directory there.
 var afterCacheSecure = func(string) {}
+
+// beforeCacheCreate is the moment between locateBinding's last working-
+// directory check and the plain-directory cache's creation; a test replaces
+// it to swap the working directory there (hadron-cli#3876).
+var beforeCacheCreate = func(string) {}
 
 // plainDirCacheName is the binding cache's home in a directory that is not a
 // git checkout (cli#1391, ruling 0230 = B): a hidden directory in the
@@ -237,8 +252,8 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	// worktree (cli#1969 F3, QA on #2229). GitDirEnv names a directory
 	// outright and needs no cwd.
 	if os.Getenv(GitDirEnv) == "" {
-		if _, werr := os.Getwd(); werr != nil {
-			return bindingLoc{}, exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", werr)
+		if _, werr := workingDir(); werr != nil {
+			return bindingLoc{}, werr
 		}
 	}
 	dir, plain, err := gitDirOrPlain(ctx)
@@ -248,11 +263,14 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	if !plain {
 		return bindingLoc{}, err
 	}
-	cwd, werr := os.Getwd()
+	// Git detection runs a process, and the directory can be moved, or
+	// replaced at its path, meanwhile. So the path is checked again here,
+	// after git, and the cache goes only under a path that names the
+	// directory the process is in now, never a replacement at the old path
+	// (hadron-cli#3860, Jane's BLIND F1).
+	cwd, werr := workingDir()
 	if werr != nil {
-		// A deleted or unreadable working directory is not "no worktree":
-		// say what is wrong (cli#1969 F3).
-		return bindingLoc{}, exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", werr)
+		return bindingLoc{}, werr
 	}
 	loc := bindingLoc{dir: filepath.Join(cwd, plainDirCacheName), plain: true}
 	if writable {
@@ -262,6 +280,41 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 		return bindingLoc{}, err // no cache here: the reader's errNoWorktree, unchanged
 	}
 	return loc, nil
+}
+
+// getwd is os.Getwd. Tests replace it to model macOS, where it does not fail
+// for a deleted working directory (hadron-cli#3860).
+var getwd = os.Getwd
+
+// workingDir returns the working directory's path, or the
+// cli#1969 F3 refusal when there is none. A failing getcwd is not the only
+// sign: on Linux getcwd fails with ENOENT for a deleted directory, but on
+// macOS os.Getwd returns the directory's old path (hadron-cli#3860). So the
+// path must still name the directory the process is in: it may no longer
+// exist, or a directory created at the same path since is a different one,
+// which only a comparison of the two (os.SameFile) can tell.
+func workingDir() (string, error) {
+	cwd, err := getwd()
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	here, err := os.Stat(".")
+	if err != nil {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	there, err := os.Stat(cwd)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %s no longer exists (deleted or moved): %w", cwd, err)
+	}
+	if err != nil {
+		// Permission, I/O and the like: say what happened, not "deleted"
+		// (Jane's BLIND F2).
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
+	}
+	if !os.SameFile(here, there) {
+		return "", exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %s now names a different directory (the working directory was deleted or moved)", cwd)
+	}
+	return cwd, nil
 }
 
 // errNoWorktree marks "there is no git worktree here" as a DISTINCT condition
@@ -372,7 +425,7 @@ func heldCachePath() string {
 // each other's binding there. A worktree keeps its documented replace.
 func errDirectoryHeld(path string, held *binding) error {
 	return exitcode.Newf(exitcode.Conflict,
-		"this directory already holds worker %s's session binding (%s, session %s): a plain directory binds one worker, and another worker's binding is never shared or replaced here. Start this worker from its own directory; or, if %s's session is over, run `hadron team session end` here (or remove %s)",
+		"this directory already holds worker %s's session binding (%s, session %s): a plain directory binds one worker, and another worker's binding is never shared or replaced here. Start this worker from its own directory; or, if %s's session is over, run `amalit team session end` here (or remove %s)",
 		held.WorkerName, path, held.SessionID, held.WorkerName, path)
 }
 
@@ -480,16 +533,42 @@ func withBindingLock(ctx context.Context, fn func(cacheHandle) error) error {
 func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 	h := cacheHandle{loc: loc}
 	if loc.plain {
-		// A symlinked cache is refused: MkdirAll accepts it, and the chmod
-		// below would change a shared target's mode (Jibril's BLIND P2 on
-		// #2229). The cache is always the directory itself.
-		if st, err := os.Lstat(loc.dir); err == nil && st.Mode()&os.ModeSymlink != 0 {
+		// The cache is created BY NAME in the working directory below, so the
+		// location must be that name; a comment alone is not a check (#3898).
+		if filepath.Base(loc.dir) != plainDirCacheName {
+			return fmt.Errorf("the session binding cache %s is not named %s: a plain directory's cache is only created by that name in the working directory", loc.dir, plainDirCacheName)
+		}
+		beforeCacheCreate(loc.dir)
+		// The cache is created and secured through a handle on the working
+		// directory itself ("."), never through loc.dir's path: locateBinding
+		// checked that the path names the working directory, but a directory
+		// created at that path afterwards is another one, and it must not
+		// receive the cache (hadron-cli#3876). Whatever happens to the path,
+		// "." is the directory this process is in.
+		cwd, err := os.Open(".")
+		if err != nil {
+			return cwdHandleError(err)
+		}
+		defer func() { _ = cwd.Close() }()
+		cwdRoot, err := os.OpenRoot(".")
+		if err != nil {
+			return cwdHandleError(err)
+		}
+		defer func() { _ = cwdRoot.Close() }()
+		name := plainDirCacheName // loc.dir is <working directory>/plainDirCacheName (locateBinding)
+		// A symlinked cache is refused: the chmod below would change a
+		// shared target's mode (Jibril's BLIND P2 on #2229). The cache is
+		// always the directory itself.
+		if st, err := cwdRoot.Lstat(name); err == nil && st.Mode()&os.ModeSymlink != 0 {
 			return exitcode.Newf(exitcode.Usage, "the session binding cache %s is a symbolic link: it must be a real directory, so nothing is written through it (remove the link, then start again)", loc.dir)
 		}
-		if err := mkdirCache(loc.dir); err != nil {
+		if err := mkdirCache(cwdRoot, name); err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return cwdHandleError(err)
+			}
 			return fmt.Errorf("creating the session binding cache %s: %w", loc.dir, err)
 		}
-		// MkdirAll leaves an existing directory as it was, so a bind
+		// Mkdir leaves an existing directory as it was, so a bind
 		// tightens one an earlier version or a person made loose: the
 		// cache is owner-only after every bind (cli#1969 F8). The directory
 		// is then HELD (an os.Root on exactly the directory that was
@@ -498,7 +577,7 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 		// again, so nothing can be redirected by a swap (Jibril's BLIND
 		// delta on #2229).
 		beforeCacheChmod(loc.dir)
-		root, err := secureCacheDir(loc.dir)
+		root, err := secureCacheDir(cwd, cwdRoot, name, loc.dir)
 		if err != nil {
 			return fmt.Errorf("securing the session binding cache %s: %w", loc.dir, err)
 		}
@@ -517,6 +596,24 @@ func withBindingLockAt(loc bindingLoc, fn func(cacheHandle) error) error {
 	}
 	defer func() { _ = unlockFile(f) }()
 	return fn(h)
+}
+
+// cwdHandleError is the working-directory refusal for a failure to open or
+// use the handle on ".". Opening a directory needs read permission on it, so a
+// directory with write and search only (mode 0300) is refused here; a directory
+// that lost search permission after locateBinding's check is refused too, so the
+// message names read or search (before #3886 the cache was created by path there, #3898 F1);
+// a directory deleted after locateBinding's last check gives "no such file",
+// which is the same deleted-or-moved working directory locateBinding names
+// (F2).
+func cwdHandleError(err error) error {
+	switch {
+	case errors.Is(err, fs.ErrPermission):
+		return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: the session binding cache is created through a handle on it, which needs read or search permission on the directory (add it, or run from an accessible directory): %w", err)
+	case errors.Is(err, fs.ErrNotExist):
+		return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: it no longer exists (deleted or moved): %w", err)
+	}
+	return exitcode.Newf(exitcode.Usage, "cannot determine the working directory: %w", err)
 }
 
 // cacheHandle is the binding cache directory a lock is held in. For a plain

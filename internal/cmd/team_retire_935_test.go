@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#935 — `team attention`, `team attention switchover preview|apply` and
@@ -23,9 +23,9 @@ import (
 // terminal, no state directory — and never echoes a --since/--proof value.
 
 const (
-	retiredAttentionMsg  = `hadron team attention is retired (hadron-server#2027). It has no replacement unread or token view. Read your own chat with "hadron team chat read".`
+	retiredAttentionMsg  = `amalit team attention is retired (hadron-server#2027). It has no replacement unread or token view. Read your own chat with "amalit team chat read".`
 	retiredSwitchoverMsg = retiredAttentionMsg + ` No backlog was marked read.`
-	retiredRouterMsg     = `hadron team router is retired (hadron-server#2027): the attention API it polled is being removed. Wakes come from tickers (hadron-server#2138). Nothing was polled or typed.`
+	retiredRouterMsg     = `amalit team router is retired (hadron-server#2027): the attention API it polled is being removed. Wakes come from tickers (hadron-server#2138). Nothing was polled or typed.`
 
 	sinceSentinel = "SINCE-SENTINEL-935"
 	proofSentinel = "PROOF-SENTINEL-935"
@@ -42,13 +42,13 @@ func (tr trippedTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 // when touched: config load, token store, HTTP. The worktree binding path is
 // a directory, so a binding read errors instead of passing silently; the
 // router config named by the environment is not JSON, so a config read
-// errors too; and HADRON_TOKEN is set empty (no credentials from the env).
+// errors too; and AMALIT_TOKEN is set empty (no credentials from the env).
 func retiredFactory(t *testing.T) (*cmdutil.Factory, *strings.Builder, *strings.Builder) {
 	t.Helper()
 	f, out := testFactory(t)
 	errOut := &strings.Builder{}
 	f.IOStreams.ErrOut = errOut
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	f.HTTPClient = &http.Client{Transport: trippedTransport{t}}
 	f.ConfigFn = func() (*config.Config, error) {
 		t.Error("retired command loaded the CLI config")
@@ -67,7 +67,7 @@ func retiredFactory(t *testing.T) (*cmdutil.Factory, *strings.Builder, *strings.
 	if err := os.WriteFile(bad, []byte("not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_ROUTER_CONFIG", bad)
+	t.Setenv("AMALIT_ROUTER_CONFIG", bad)
 	t.Setenv("ORCA_ROUTER_CONFIG", bad)
 	return f, out, errOut
 }
@@ -238,7 +238,7 @@ func TestRetiredStubsHelp(t *testing.T) {
 
 // The one-line Short is what a parent's command list shows, so every retired
 // command's row there says it is retired too; an old habit browsing
-// "hadron team --help" sees it before running anything.
+// "amalit team --help" sees it before running anything.
 func TestRetiredStubsListedAsRetired(t *testing.T) {
 	for _, tc := range []struct {
 		parent []string

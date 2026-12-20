@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3360, the follow-ups from #3354's reviews. Item 1 is governed by cor:agt:050:27 part 3 (Decided, Holger
@@ -84,10 +84,10 @@ func TestFailedClearNeverHandsOverTheOlderCheckpoint3360(t *testing.T) {
 				t.Fatalf("shed #2 is written with a failed hand-over: %+v", d)
 			}
 			p := *d.Prompt
-			if !strings.Contains(p, "Checkpoint: none.") || !strings.Contains(p, "`hadron team session take-checkpoint --discard` once") {
+			if !strings.Contains(p, "Checkpoint: none.") || !strings.Contains(p, "`amalit team session take-checkpoint --discard` once") {
 				t.Errorf("shed #2's prompt says none and names the draining take:\n%s", p)
 			}
-			if strings.Contains(p, "`hadron team session take-checkpoint`,") || strings.Contains(p, "sheds:2") || strings.Contains(p, "hadron node get") {
+			if strings.Contains(p, "`amalit team session take-checkpoint`,") || strings.Contains(p, "sheds:2") || strings.Contains(p, "amalit node get") {
 				t.Errorf("shed #2's prompt points the worker at no checkpoint:\n%s", p)
 			}
 			if !strings.Contains(errOut, "take-checkpoint --discard") {
@@ -190,7 +190,7 @@ func TestFailedRegistrationWithANoteAlsoDrains3360(t *testing.T) {
 	}
 	var d struct{ Prompt *string }
 	_ = json.Unmarshal([]byte(out), &d)
-	if d.Prompt == nil || !strings.Contains(*d.Prompt, "`hadron node get -m mw1 sheds:") || !strings.Contains(*d.Prompt, "take-checkpoint --discard") {
+	if d.Prompt == nil || !strings.Contains(*d.Prompt, "`amalit node get -m mw1 sheds:") || !strings.Contains(*d.Prompt, "take-checkpoint --discard") {
 		t.Errorf("inline node plus the draining take:\n%v", d.Prompt)
 	}
 	take, _ := takeServer3360(t)

@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -51,7 +51,7 @@ func guard3135(t *testing.T, invoker, optIn string, req *graphql.Request) guardR
 // were not sent.
 func TestForeignBindingRefusalWording3135(t *testing.T) {
 	r := guard3135(t, "id1::"+ownRoot3091, "", &graphql.Request{OpName: "A", Query: authored3135})
-	const want = "this worktree (/work/tina) is bound to Iris, but your terminal belongs to /work/gloria; the write would act as Iris, so that write was not sent. Run it from your own worktree, or set HADRON_ALLOW_FOREIGN_BINDING=1 to act through this binding on purpose"
+	const want = "this worktree (/work/tina) is bound to Iris, but your terminal belongs to /work/gloria; the write would act as Iris, so that write was not sent. Run it from your own worktree, or set AMALIT_ALLOW_FOREIGN_BINDING=1 to act through this binding on purpose"
 	if r.err == nil || r.err.Error() != want || exitCodeFor(r.err) != exitcode.Usage {
 		t.Fatalf("got  %v\nwant %s", r.err, want)
 	}

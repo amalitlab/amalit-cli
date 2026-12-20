@@ -11,7 +11,7 @@ package skilldoc
 // Since #665 this package knows every host (Hosts), so this file checks BOTH
 // columns of every live case, as hadron-server does from its vendored copy
 // (src/lib/skilldoc/crosshost.acceptance.test.ts, under a sha256 pin).
-// The `writer` cases (version 2) are executed against the real `hadron skill
+// The `writer` cases (version 2) are executed against the real `amalit skill
 // export` command by the Go test each one names (internal/cmd
 // skill_export_acceptance_test.go), which holds its table to this section in
 // both directions. The `pending` cases have no executing test yet; they are

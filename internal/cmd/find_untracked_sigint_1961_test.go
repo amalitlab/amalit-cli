@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#1971 QA F1: a REAL SIGINT, sent to the compiled binary while the adapter
@@ -22,7 +22,7 @@ func TestCompiledBinaryInterruptMidDescribeExitsCancelled1961(t *testing.T) {
 	}
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "hadron")
-	if out, err := exec.Command("go", "build", "-o", bin, "github.com/hadron-memory/hadron-cli/cmd/hadron").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", bin, "github.com/amalitlab/amalit-cli/v2/cmd/amalit").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	started := filepath.Join(dir, "started")
@@ -32,7 +32,7 @@ func TestCompiledBinaryInterruptMidDescribeExitsCancelled1961(t *testing.T) {
 	}
 
 	cmd := exec.Command(bin, "team", "task", "find-untracked", "--adapter", adapter)
-	cmd.Env = append(os.Environ(), "HADRON_TOKEN=unused", "HADRON_INTAKE_ADAPTER=", "HOME="+dir, "TEST_INTAKE_STARTED="+started)
+	cmd.Env = append(os.Environ(), "AMALIT_TOKEN=unused", "AMALIT_INTAKE_ADAPTER=", "HOME="+dir, "TEST_INTAKE_STARTED="+started)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {

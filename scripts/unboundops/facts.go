@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	genPkgPath   = "github.com/hadron-memory/hadron-cli/internal/api/gen"
+	genPkgPath   = "github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	genqlientCfg = "genqlient.yaml"
 )
 

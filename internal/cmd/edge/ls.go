@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // edgeListDTO is one row in `edge list` output.
@@ -196,13 +196,13 @@ A memory, node or organization you cannot read, or that does not exist, gives
 an empty list rather than "not found". Every edge is
 listed unless --limit or --offset asks for one page; --json prints
 {total, edges}. --direction, --name, --to and --from need a node.`,
-		Example: `  hadron edge list hrn:node:hadronmemory.com:dev:start-here
-  hadron edge list start-here -m hrn:mem:hadronmemory.com:dev
-  hadron edge list review -m hrn:mem:micromentor.org:mmdata --direction incoming
-  hadron edge list preflight -m hrn:mem:hadronmemory.com:dev --name routes-to
-  hadron edge list preflight -m hrn:mem:hadronmemory.com:dev --to findings:prisma-upsert-not-race-safe
-  hadron edge list -m hrn:mem:hadronmemory.com:dev --json
-  hadron edge list --target hrn:node:hadronmemory.com:dev:preflight`,
+		Example: `  amalit edge list hrn:node:hadronmemory.com:dev:start-here
+  amalit edge list start-here -m hrn:mem:hadronmemory.com:dev
+  amalit edge list review -m hrn:mem:micromentor.org:mmdata --direction incoming
+  amalit edge list preflight -m hrn:mem:hadronmemory.com:dev --name routes-to
+  amalit edge list preflight -m hrn:mem:hadronmemory.com:dev --to findings:prisma-upsert-not-race-safe
+  amalit edge list -m hrn:mem:hadronmemory.com:dev --json
+  amalit edge list --target hrn:node:hadronmemory.com:dev:preflight`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			wrong, form := nodeOnly, "need a node: name one, or drop them to list every edge"

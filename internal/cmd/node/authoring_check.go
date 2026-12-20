@@ -3,17 +3,16 @@ package node
 import (
 	"fmt"
 	"io"
-	"math"
 	"strings"
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#3089 — the CLI reach for Query.nodeAuthoringCheck (cor:dmo:060:17): the
@@ -49,11 +48,10 @@ type authoringCheckDTO struct {
 }
 
 func newCmdAuthoringCheck(f *cmdutil.Factory) *cobra.Command {
-	var memory, role, authoredWith string
-	var authoredRevision int
+	var memory, role string
 	var runnable, noContentChange bool
 	cmd := &cobra.Command{
-		Use:   "authoring-check <node> [-m <memory>] [--role <role>] [--runnable[=false]] [--no-content-change] [--authored-with <task> --authored-revision <n>]",
+		Use:   "authoring-check <node> [-m <memory>] [--role <role>] [--runnable[=false]] [--no-content-change] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>]",
 		Short: "Preview whether a governed write would pass the authoring check",
 		Long: `Ask the server what the authoring attestation check would answer for a write
 you are about to make, without making it. Use it before writing a node whose
@@ -66,6 +64,10 @@ with; "" clears it; omit to keep the node's own), --runnable / --runnable=false,
 --no-content-change (a write that changes no authored content needs no claim),
 and the claim itself, --authored-with <task> with --authored-revision <n>
 (pass both or neither). Nothing is written; one request is made.
+
+` + cmdutil.ClaimHelp + ` This check gives the same answer,
+but it does not judge a worker's task list: a write that passes here can still
+be refused TASK_USED_NOT_IN_LIST.
 
 The answer is one of three states:
   PASS         the write would pass the check
@@ -80,10 +82,10 @@ A PASS is a preview, never a reservation: it promises nothing about a later
 write, and it is not proof that the task was read or followed. A caller who
 cannot read the node or memory gets the not-found error, the same as for a
 missing node.`,
-		Example: "  hadron node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  hadron node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
+		Example: "  amalit node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  amalit node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			in, err := authoringCheckInput(cmd, args[0], memory, role, authoredWith, authoredRevision, runnable, noContentChange)
+			in, fromTaskUse, err := authoringCheckInput(f, cmd, args[0], memory, role, runnable, noContentChange)
 			if err != nil {
 				return err
 			}
@@ -91,35 +93,44 @@ missing node.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.NodeAuthoringCheck(cmd.Context(), client, in)
+			resp, err := gen.NodeAuthoringCheck(cmdutil.WithAuthoredWith(cmd.Context(), in.AuthoredWith), client, in)
 			if err != nil {
 				return api.MapError(err)
 			}
 			dto := authoringCheckToDTO(resp.NodeAuthoringCheck)
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderAuthoringCheck(w, dto) })
+			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+				if err := renderAuthoringCheck(w, dto); err != nil {
+					return err
+				}
+				if fromTaskUse && gen.NodeAuthoringCheckState(dto.State) == gen.NodeAuthoringCheckStateRefused {
+					fmt.Fprintln(w, "  source:  the task checked was the one set with `amalit task use`; `amalit task use --clear` removes it")
+				}
+				return nil
+			})
 		},
 	}
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
 	cmd.Flags().StringVar(&role, "role", "", `the role the write would leave the node with ("" clears it; omit to keep the node's own)`)
 	cmd.Flags().BoolVar(&runnable, "runnable", false, "the write would leave the node runnable (--runnable=false: not runnable; omit to keep the node's own)")
 	cmd.Flags().BoolVar(&noContentChange, "no-content-change", false, "the write changes no authored content, so it needs no claim (default: it does)")
-	cmd.Flags().StringVar(&authoredWith, "authored-with", "", "task URN or id the write would claim to be authored from (pair with --authored-revision)")
-	cmd.Flags().IntVar(&authoredRevision, "authored-revision", 0, "task revision the write would claim (pair with --authored-with)")
+	cmdutil.AddClaimFlags(cmd.Flags())
 	return cmd
 }
 
 // authoringCheckInput validates the flags and builds the request. Every refusal
-// here happens before any request.
-func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role, task string, rev int, runnable, noContentChange bool) (*gqltypes.NodeAuthoringCheckInput, error) {
+// here happens before any request, except that a default set with `amalit task
+// use` may need one to compare the App (Factory.Claim). fromTaskUse says the claim
+// is that default.
+func authoringCheckInput(f *cmdutil.Factory, cmd *cobra.Command, nodeRef, memory, role string, runnable, noContentChange bool) (in *gqltypes.NodeAuthoringCheckInput, fromTaskUse bool, err error) {
 	flags := cmd.Flags()
 	nodeRef = strings.TrimSpace(nodeRef)
 	if nodeRef == "" {
-		return nil, exitcode.Newf(exitcode.Usage, "a node (id, node URN, or a bare loc with -m/--memory) is required")
+		return nil, false, exitcode.Newf(exitcode.Usage, "a node (id, node URN, or a bare loc with -m/--memory) is required")
 	}
 	if flags.Changed("memory") && strings.TrimSpace(memory) == "" {
-		return nil, exitcode.Newf(exitcode.Usage, "-m/--memory must not be empty")
+		return nil, false, exitcode.Newf(exitcode.Usage, "-m/--memory must not be empty")
 	}
-	in := &gqltypes.NodeAuthoringCheckInput{}
+	in = &gqltypes.NodeAuthoringCheckInput{}
 	switch {
 	case cmdutil.IsNodeID(nodeRef) || cmdutil.IsEventCodeRef(nodeRef) || cmdutil.IsQualifiedNodeRef(nodeRef):
 		// Names its own memory: -m has nothing to compose onto it.
@@ -128,7 +139,7 @@ func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role, task string,
 		mem := cmdutil.CanonicalMemoryRef(memory)
 		in.MemoryRef, in.Loc = &mem, &nodeRef
 	default:
-		return nil, exitcode.Newf(exitcode.Usage, "a bare loc needs -m/--memory <memory>; otherwise pass a node id or node URN")
+		return nil, false, exitcode.Newf(exitcode.Usage, "a bare loc needs -m/--memory <memory>; otherwise pass a node id or node URN")
 	}
 	if flags.Changed("role") {
 		// Blank clears, exactly as node update's clearRole decides
@@ -147,18 +158,12 @@ func authoringCheckInput(cmd *cobra.Command, nodeRef, memory, role, task string,
 		no := false
 		in.ChangesAuthoredContent = &no
 	}
-	taskSet, revSet := flags.Changed("authored-with"), flags.Changed("authored-revision")
-	if taskSet != revSet {
-		return nil, exitcode.Newf(exitcode.Usage, "pass both --authored-with and --authored-revision, or neither; nothing was requested")
+	claim, fromTaskUse, err := f.Claim(cmd.Context(), flags)
+	if err != nil {
+		return nil, false, err
 	}
-	if taskSet {
-		task = strings.TrimSpace(task)
-		if task == "" || int64(rev) < math.MinInt32 || int64(rev) > math.MaxInt32 {
-			return nil, exitcode.Newf(exitcode.Usage, "--authored-with must name a task and --authored-revision must be a GraphQL integer")
-		}
-		in.AuthoredWith = &gqltypes.AuthoredWith{Task: task, Revision: rev}
-	}
-	return in, nil
+	in.AuthoredWith = claim
+	return in, fromTaskUse, nil
 }
 
 func authoringCheckToDTO(c *gen.NodeAuthoringCheckNodeAuthoringCheck) authoringCheckDTO {

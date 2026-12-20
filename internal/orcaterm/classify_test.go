@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 var now = time.Date(2026, 10, 29, 16, 41, 40, 0, time.UTC)
@@ -43,10 +43,9 @@ func TestClassify(t *testing.T) {
 		"codex model menu (capture)":  {agent("codex"), scratchScreen(t, "x24-model-menu"), ts.Locked, ts.PromptMenu, ts.MenuOrQuestion},
 		"codex working (capture)":     {agent("codex"), scratchScreen(t, "x20-working"), ts.Busy, ts.PromptEmpty, ""},
 		"claude start (capture)":      {agent("claude"), scratchScreen(t, "c01-start"), ts.Idle, ts.PromptEmpty, ""},
-		// The launch art pushes Codex's banner out of IdleProof's window, so a
-		// fresh start has an empty prompt but no positive idle proof: it holds
-		// (delivery holds it too) rather than guess.
-		"codex start (capture)":          {agent("codex"), scratchScreen(t, "x01-start"), ts.Locked, ts.PromptEmpty, ts.Unrecognized},
+		// 0.163.0's fresh start: the header over the splash art is the proof
+		// (cli#3864).
+		"codex start (capture)":          {agent("codex"), scratchScreen(t, "x01-start"), ts.Idle, ts.PromptEmpty, ""},
 		"bare shell (capture)":           {shell, scratchScreen(t, "x13-single-ctrl-c-empty"), ts.Dark, ts.PromptUnknown, ts.BareShell},
 		"agent not connected":            {gone, fix(claudeIdle), ts.Dark, ts.PromptUnknown, ts.NoAgent},
 		"empty prompt, no proof":         {agent("codex"), fix(codexUnknownStatusNoRecap), ts.Locked, ts.PromptEmpty, ts.Unrecognized},

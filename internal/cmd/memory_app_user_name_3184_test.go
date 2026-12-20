@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3184 (C1 of the App user memories slice, server#5183): `memory set --app --agent
@@ -124,7 +124,7 @@ func TestAppUserMemoryOmittedNameAgainstAnOlderServer3184(t *testing.T) {
 		t.Fatalf("exit %d, want 2 through the schema-skew mapping (sent %v)\n%s%s", code, called, out, errOut)
 	}
 	all := out + errOut
-	for _, want := range []string{"the CLI and server schema versions are out of sync", "Update whichever is behind", "`hadron version` shows the CLI build", `argument "name"`} {
+	for _, want := range []string{"the CLI and server schema versions are out of sync", "Update whichever is behind", "`amalit version` shows the CLI build", `argument "name"`} {
 		if !strings.Contains(all, want) {
 			t.Errorf("the skew advice (cli#3280) must say %q:\n%s", want, all)
 		}

@@ -6,9 +6,9 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // orcaLaunchCallTimeout bounds one `orca terminal create|close` call.
@@ -63,6 +63,8 @@ func orcaLaunchFunc(cfg *hostpoller.Config) hostpoller.OrcaLaunchFunc {
 // (a worker assigned later launches without a restart). The caller has checked the platform is Linux.
 func wirePlatformOrca(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer, profiles hostpoller.ProfileSource) error {
 	p.EnableOrcaLaunch(orcaLaunchFunc(cfg), profiles)
+	// worker.end types its built-in end prompt through Orca's terminal list, read and send (hadron-cli#3948).
+	p.EnableEndPrompt(orcaterm.NewClient(orcaRunner(cfg.Delivery.OrcaBin)))
 	return p.EnableRelaunch(hostpoller.RelaunchDependencies{
 		Source:       srv,
 		ReportSweep:  srv.RecordRecoverySweep,

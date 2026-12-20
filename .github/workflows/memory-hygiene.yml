@@ -23,7 +23,7 @@ name: Memory hygiene
 # convention, so warning-as-failure would only train people to ignore the job.
 #
 # Setup: add a repo secret HADRON_TOKEN — a token with read access to the
-# memory (`hadron auth token create`). Optionally set the repo variables
+# memory (`amalit auth token create`). Optionally set the repo variables
 # HADRON_MEMORY (default hadronmemory.com::hadron-cli) and HADRON_SERVER (the
 # CLI reads that env var directly). Without the secret the job no-ops with a
 # notice, so forks and unconfigured clones stay green.
@@ -44,8 +44,8 @@ jobs:
   memory-hygiene:
     runs-on: ubuntu-latest
     env:
-      HADRON_TOKEN: ${{ secrets.HADRON_TOKEN }}
-      HADRON_SERVER: ${{ vars.HADRON_SERVER }}
+      AMALIT_TOKEN: ${{ secrets.HADRON_TOKEN }}
+      AMALIT_SERVER: ${{ vars.HADRON_SERVER }}
       MEMORY: ${{ vars.HADRON_MEMORY || 'hadronmemory.com::hadron-cli' }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
@@ -56,8 +56,8 @@ jobs:
       - name: Gate on a Hadron token
         id: gate
         run: |
-          if [ -z "$HADRON_TOKEN" ]; then
-            echo "::notice::HADRON_TOKEN not set — skipping the memory-hygiene check."
+          if [ -z "$AMALIT_TOKEN" ]; then
+            echo "::notice::the HADRON_TOKEN secret is not set — skipping the memory-hygiene check."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
@@ -75,13 +75,13 @@ jobs:
         id: review
         if: steps.gate.outputs.enabled == 'true'
         continue-on-error: true
-        run: ./bin/hadron coding review lint -m "$MEMORY"
+        run: ./bin/amalit coding review lint -m "$MEMORY"
 
       - name: Lint the preflight router
         id: preflight
         if: steps.gate.outputs.enabled == 'true'
         continue-on-error: true
-        run: ./bin/hadron coding preflight lint -m "$MEMORY"
+        run: ./bin/amalit coding preflight lint -m "$MEMORY"
 
       - name: File a hygiene tracking issue
         if: steps.review.outcome == 'failure' || steps.preflight.outcome == 'failure'
@@ -99,8 +99,8 @@ jobs:
           # read writes nothing to stdout (the structured error goes to stderr),
           # which jq -s reads as no input — but `|| true` covers a malformed
           # payload too, which jq exits 5 on.
-          ./bin/hadron coding review lint -m "$MEMORY" --json > review.json || true
-          ./bin/hadron coding preflight lint -m "$MEMORY" --json > preflight.json || true
+          ./bin/amalit coding review lint -m "$MEMORY" --json > review.json || true
+          ./bin/amalit coding preflight lint -m "$MEMORY" --json > preflight.json || true
           rows=$(jq -r -s '
             (map(select(type == "array")) | add // [])
             | map(select(.severity == "error"))
@@ -118,10 +118,10 @@ jobs:
             printf 'The nightly memory-hygiene check found edges in `%s` that make a review check or a preflight route **silently stop firing**.\n\n' "$MEMORY"
             printf '| Node | Rule | Detail |\n|---|---|---|\n%s\n\n' "$rows"
             printf 'Reproduce and repair:\n\n```sh\n'
-            printf 'hadron coding review list -m %s --broken   # what is broken, and its trigger\n' "$MEMORY"
-            printf 'hadron coding review lint -m %s --suggest  # each finding, with the body scope quoted\n' "$MEMORY"
-            printf 'hadron coding review lint -m %s --fix      # promote a description into an empty label, where possible\n' "$MEMORY"
-            printf 'hadron edge update <edge-id> --name "Applies when …"   # whatever --fix leaves alone\n'
+            printf 'amalit coding review list -m %s --broken   # what is broken, and its trigger\n' "$MEMORY"
+            printf 'amalit coding review lint -m %s --suggest  # each finding, with the body scope quoted\n' "$MEMORY"
+            printf 'amalit coding review lint -m %s --fix      # promote a description into an empty label, where possible\n' "$MEMORY"
+            printf 'amalit edge update <edge-id> --name "Applies when …"   # whatever --fix leaves alone\n'
             printf '```\n\nFailing run: %s\n' "$RUN_URL"
           } > hygiene-issue.md
 

@@ -1,18 +1,18 @@
-// Package memory implements `hadron memory ...`.
+// Package memory implements `amalit memory ...`.
 package memory
 
 import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	urn "github.com/hadron-memory/urn-lib-go"
+	urn "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/usage"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/usage"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // memoryDTO is the stable --json shape for a memory. Field changes
@@ -110,11 +110,12 @@ Health and maintenance
 Encryption and Apps
   encrypt       encrypt a private memory (cannot be undone)
   attach        attach a memory you can read to an App
-  detach        remove that attachment (the memory is unchanged)
+  attachments   list the Apps a memory is attached to
+  detach        remove an attachment (the memory is unchanged)
   link-user     move an anonymous App memory to a registered user`,
-		Example: `  hadron memory set --org acme.com --name "Project KB"
-  hadron memory set-active hrn:mem:acme.com:project-kb
-  hadron memory list`,
+		Example: `  amalit memory set --org acme.com --name "Project KB"
+  amalit memory set-active hrn:mem:acme.com:project-kb
+  amalit memory list`,
 	}
 	cmd.AddCommand(newCmdLs(f))
 	cmd.AddCommand(newCmdLocSegments(f))
@@ -123,6 +124,7 @@ Encryption and Apps
 	cmd.AddCommand(newCmdSet(f))
 	cmd.AddCommand(newCmdAttach(f))
 	cmd.AddCommand(newCmdDetach(f))
+	cmd.AddCommand(newCmdAttachments(f))
 	cmd.AddCommand(newCmdSetActive(f))
 	cmd.AddCommand(newCmdRm(f))
 	cmd.AddCommand(newCmdClone(f))
@@ -196,9 +198,12 @@ func annotateMemoryRefHelp(cmd *cobra.Command) {
 }
 
 // resolveMemoryID maps a memory URN to its ID via memory(ref:), which
-// dispatches PKs and URNs server-side (hadron-server#473). The member/share
-// writes now take memoryRef (an id or URN, #4137), but these commands keep the
-// lookup: it fails fast on an unknown memory before the write is sent.
+// dispatches PKs and URNs server-side (hadron-server#473). The share writes
+// take memoryRef (an id or URN, #4137), and the other commands that call this
+// (encrypt, export, reembed, set, share, subscription, validate) keep the
+// lookup: it fails fast on an unknown memory before the write is sent. The
+// member commands do not (memberRef, cli#3988), apart from member list's read
+// against a server without memoryMembers.
 func resolveMemoryID(cmd *cobra.Command, client graphql.Client, ref string) (string, error) {
 	if err := validateMemoryRef(ref); err != nil {
 		return "", err

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 // hadron-cli#2068: the stop holds the worktree's binding lock from its final

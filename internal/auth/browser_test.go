@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // fakeAS is a minimal OAuth authorization server covering discovery,
@@ -174,6 +174,44 @@ func TestBrowserLoginHappyPath(t *testing.T) {
 	}
 }
 
+// #4108: an explicit --provider github reaches /oauth/authorize as
+// login_provider=github, so a server without GitHub refuses it instead of
+// signing the user in with a provider they did not name.
+func TestBrowserLoginSendsGitHubWhenAsked(t *testing.T) {
+	as := newFakeAS(t)
+	io, _, _ := output.Test()
+	var got string
+	var seen bool
+	openBrowser := func(authorizeURL string) error {
+		u, err := url.Parse(authorizeURL)
+		if err != nil {
+			return err
+		}
+		q := u.Query()
+		_, seen = q["login_provider"]
+		got = q.Get("login_provider")
+		go func() {
+			resp, err := http.Get(q.Get("redirect_uri") + "?" + url.Values{"code": {as.authCode}, "state": {q.Get("state")}}.Encode())
+			if err == nil {
+				resp.Body.Close()
+			}
+		}()
+		return nil
+	}
+	if _, err := (BrowserStrategy{}).Login(loginCtx(t), LoginOptions{
+		ServerURL:     as.server.URL,
+		IO:            io,
+		HTTPClient:    as.server.Client(),
+		OpenBrowser:   openBrowser,
+		LoginProvider: "github",
+	}); err != nil {
+		t.Fatalf("Login() error: %v", err)
+	}
+	if !seen || got != "github" {
+		t.Errorf("authorize login_provider = %q (present %v), want github", got, seen)
+	}
+}
+
 func TestLoginProviderParam(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -181,8 +219,9 @@ func TestLoginProviderParam(t *testing.T) {
 		want     string
 		wantErr  bool
 	}{
-		{name: "empty preserves legacy request", provider: "", want: ""},
-		{name: "GitHub preserves legacy request", provider: "github", want: ""},
+		{name: "empty sends nothing: the server picks its first configured provider", provider: "", want: ""},
+		{name: "GitHub is sent when asked for (#4108)", provider: "github", want: "github"},
+		{name: "GitHub case and whitespace normalize", provider: " GitHub ", want: "github"},
 		{name: "Google is sent", provider: "google", want: "google"},
 		{name: "case and whitespace normalize", provider: " Google ", want: "google"},
 		{name: "unknown is rejected", provider: "microsoft", wantErr: true},

@@ -7,11 +7,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Deliberately separate from the list DTO: this gate exposes identity only.
@@ -64,8 +64,8 @@ whether the value is unset or withheld. The server decides access.
 Self-join shows OPEN, CLOSED or MEMBER, with the role for OPEN; null means
 the server did not provide an answer (withheld or unsupported). OPEN does not
 guarantee a join: capacity is not disclosed.`,
-		Example: `  hadron app get hrn:app:acme.com:support
-  hadron app get acme.com:support --json`,
+		Example: `  amalit app get hrn:app:acme.com:support
+  amalit app get acme.com:support --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := requiredReadAppRef(args[0])
@@ -144,7 +144,7 @@ is a credential a program uses to act as the App. Give the App as an ID,
 hrn:app:<root>:<slug>, or the <root>:<slug> short form. Only whoever manages the
 App may list its keys; the server refuses anyone else.
 
-The table has the columns ID (what "hadron app key revoke" takes), PREVIEW (a
+The table has the columns ID (what "amalit app key revoke" takes), PREVIEW (a
 short preview of the key, so you can tell keys apart), LABEL, CREATED, LAST
 USED and REVOKED. The key itself is never returned. Revoked keys are not
 listed, so REVOKED is normally empty and this is the keys in use, not a
@@ -155,24 +155,26 @@ every value as it is.
 
 --scopes adds what each key may do beyond signing in as the App: its scopes,
 with granted-at and granted-by, and for host:operate the id of the host it acts
-as (a host is a machine that launches a team App's workers; see "hadron app key
-scope --help" and "hadron team host --help"). A key with none shows [].
+as (a host is a machine that launches a team App's workers; see "amalit app key
+scope --help" and "amalit team host --help"). A key with none shows [].
 --host-uses <n> (with --scopes) also adds each key's newest n uses as a host
 (host, action, count, refusedCode, usedAt), a refused use included. Text says
 how many of the key's uses are shown, such as "host uses: 10 of 214 (more
 remain)"; --json adds hostUsesTotal and hostUsesHasMore beside hostUses. The
 server serves at most 200 per key: a larger n is served as 200, with a note on
-stderr. --host-uses needs server 2026-11-24 or later (else exit 1).
+stderr.
 
-The command reads every page of keys. A page that fails makes the whole command
-fail, so you never get a partial inventory. The list is not a snapshot: if keys
-change while it runs, a changed count or a repeated ID fails the command, but an
-equal-count change (one key added as another is removed) can still escape
-detection. List again once changes settle. Without --host-uses, needs server
-2026-11-02 or later.`,
-		Example: `  hadron app key list hrn:app:acme.com:support
-  hadron app key list acme.com:support --json
-  hadron app key list acme.com:ops --scopes --host-uses 10`,
+The command reads every page of keys by the server's cursor, so a key present
+throughout the read is neither skipped nor listed twice. A key created while it
+runs may be missing, since the list is newest first and the key can sort before
+the pages already read. The count may move between pages. A page that fails, a cursor that does not
+advance or a page the server contradicts makes the whole command fail, so you never get
+a partial inventory. It sends no offset and needs hadron-server 0.94.0 or
+later (the cursor), whatever flags you give; an older one is refused, never read
+by offset. --host-uses is covered by that same floor.`,
+		Example: `  amalit app key list hrn:app:acme.com:support
+  amalit app key list acme.com:support --json
+  amalit app key list acme.com:ops --scopes --host-uses 10`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			instr, err := credentialInstruction(cmd, f)

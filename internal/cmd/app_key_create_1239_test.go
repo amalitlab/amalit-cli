@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/secretfile"
+	"github.com/amalitlab/amalit-cli/v2/internal/secretfile"
 )
 
 // #1239 item 1: an explicit empty --label= is a usage error before the file is
@@ -119,7 +119,7 @@ func TestAppKeyCreateInternalErrorGetsLostAnswerWording(t *testing.T) {
 	if strings.Contains(r.all(), "boom") {
 		t.Errorf("the server's message must not be echoed on the credential-minting path: %q", r.all())
 	}
-	for _, want := range []string{"answer was lost", "the --label you passed (value not shown)", "hadron app key list <app-ref>", "revoke"} {
+	for _, want := range []string{"answer was lost", "the --label you passed (value not shown)", "amalit app key list <app-ref>", "revoke"} {
 		if !strings.Contains(r.all(), want) {
 			t.Errorf("message missing %q: %q", want, r.all())
 		}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // sessionRows builds n sessions, newest first; every third one has ended.
@@ -17,7 +17,7 @@ func sessionRows(n int) []string {
 		if i%3 == 0 {
 			ended = `"2026-08-11T10:00:00Z"`
 		}
-		rows[i] = fmt.Sprintf(`{"id":"s%03d","agentId":"agt1","workerId":null,"worker":null,"userId":"u-holger","type":"DEVELOPER","repo":"hadron-memory/hadron-cli","branch":null,"prNumber":null,"startedAt":"2026-08-11T09:00:00Z","endedAt":%s,"host":"mac1","tool":"claude-code","transcriptPath":null,"llmModel":null}`, i, ended)
+		rows[i] = fmt.Sprintf(`{"id":"s%03d","agentId":"agt1","workerId":null,"worker":null,"userId":"u-holger","type":"DEVELOPER","repo":"amalitlab/hadron-cli","branch":null,"prNumber":null,"startedAt":"2026-08-11T09:00:00Z","endedAt":%s,"host":"mac1","tool":"claude-code","transcriptPath":null,"llmModel":null}`, i, ended)
 	}
 	return rows
 }
@@ -108,7 +108,7 @@ func TestSessionListProvenanceDrainsPastAClampedPage(t *testing.T) {
 	teamGitDir(t)
 	rows := make([]string, 45)
 	for i := range rows {
-		rows[i] = fmt.Sprintf(`{"nodeId":"w%d","sessionId":"s%03d","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"commit","ref":"hadron-memory/hadron-cli@93200b2","action":"pushed","at":"2026-08-13T10:00:00Z","detail":null}`, i, i)
+		rows[i] = fmt.Sprintf(`{"nodeId":"w%d","sessionId":"s%03d","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"commit","ref":"amalitlab/hadron-cli@93200b2","action":"pushed","at":"2026-08-13T10:00:00Z","detail":null}`, i, i)
 	}
 	gql, rec := pagedGraphQL(t, map[string]*pagedSource{
 		"TeamWorkItems": {rows: rows, serve: 20, wrap: itemsEnvelope("teamWorkItems")},
@@ -118,7 +118,7 @@ func TestSessionListProvenanceDrainsPastAClampedPage(t *testing.T) {
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--commit", "hadron-memory/hadron-cli@93200b2",
+	root.SetArgs([]string{"team", "session", "list", "--commit", "amalitlab/hadron-cli@93200b2",
 		"-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)

@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -98,14 +98,14 @@ print.
 
 Keys are read from --api-key-file (a path or - for stdin), never argv values.
 For create, omit that flag to read piped stdin or use a masked terminal prompt.
-For update, pass the flag explicitly to rotate the key.`, Example: "  hadron org resend-sender list\n  hadron org resend-sender create --org acme.com --from 'Robot <robot@example.com>' --api-key-file ./resend.key"}
+For update, pass the flag explicitly to rotate the key.`, Example: "  amalit org resend-sender list\n  amalit org resend-sender create --org acme.com --from 'Robot <robot@example.com>' --api-key-file ./resend.key"}
 	cmd.AddCommand(newCmdSenderWrite(f, false), newCmdSenderWrite(f, true), newCmdSenderGet(f), newCmdSenderList(f), newCmdSenderRm(f))
 	return cmd
 }
 
-const senderCreateExample = "  hadron org resend-sender create --org acme.com --from 'Robot <robot@example.com>' --api-key-file ./resend.key"
+const senderCreateExample = "  amalit org resend-sender create --org acme.com --from 'Robot <robot@example.com>' --api-key-file ./resend.key"
 
-const senderUpdateExample = "  hadron org resend-sender update <sender-id> --enabled=false\n  hadron org resend-sender update <sender-id> --api-key-file ./new-resend.key"
+const senderUpdateExample = "  amalit org resend-sender update <sender-id> --enabled=false\n  amalit org resend-sender update <sender-id> --api-key-file ./new-resend.key"
 
 const senderCreateLong = `Create the organization's Resend sender: the address its mail is sent from and
 the Resend API key that sends it. The server checks org ADMIN/OWNER access.
@@ -125,7 +125,7 @@ no mail.`
 const senderUpdateLong = `Change a sender's address, its enabled state or its API key. Anything you do
 not pass keeps its current value; pass at least one of --from, --enabled or
 --api-key-file. The server checks org ADMIN/OWNER access. Find the sender ID
-with "hadron org resend-sender list".
+with "amalit org resend-sender list".
 
 --enabled=false switches the sender off, which stops the organization's mail
 until you pass --enabled again. --api-key-file rotates the key (a path, or -
@@ -263,7 +263,7 @@ false or null. The server keeps each answer for 60 seconds, so it may be up to
 Resend. To verify the domain, do it in Resend.
 
 Needs server ` + resendDomainVerifiedFloor + ` or later: the query asks for domain verified, which
-an older server rejects as an unknown field, so get fails there.`, Example: "  hadron org resend-sender get <sender-id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+an older server rejects as an unknown field, so get fails there.`, Example: "  amalit org resend-sender get <sender-id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		client, err := f.GraphQLClient()
 		if err != nil {
 			return err
@@ -285,7 +285,7 @@ func newCmdSenderList(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "List sanitized senders in accessible organizations", Long: `List senders across the caller's accessible organizations. --org-id filters
 by a raw organization ID (not a slug or URN). By default page to exhaustion;
 --limit or --offset selects one explicit page. --json is an array (empty: []).
-API keys are never returned; hasApiKey indicates whether one is stored.`, Example: "  hadron org resend-sender list --json\n  hadron org resend-sender list --org-id <org-id> --limit 20", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
+API keys are never returned; hasApiKey indicates whether one is stored.`, Example: "  amalit org resend-sender list --json\n  amalit org resend-sender list --org-id <org-id> --limit 20", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, args []string) error {
 		if limit < 0 || offset < 0 {
 			return exitcode.Newf(exitcode.Usage, "limit and offset must be non-negative")
 		}
@@ -358,7 +358,7 @@ This removes the configuration, not any previously delivered mail.
 
 Prompts on a terminal; pass --yes to confirm non-interactively. Text prints
 the deleted ID; --json returns {id,deleted}. A missing/inaccessible sender
-exits 4; a false server result is a failure, never a success.`, Example: "  hadron org resend-sender rm <sender-id> --yes", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+exits 4; a false server result is a failure, never a success.`, Example: "  amalit org resend-sender rm <sender-id> --yes", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if strings.TrimSpace(args[0]) == "" {
 			return exitcode.Newf(exitcode.Usage, "sender ID must not be empty")
 		}

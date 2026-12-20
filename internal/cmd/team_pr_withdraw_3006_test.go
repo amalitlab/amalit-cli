@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#3006 (companion to hadron-server#4869, #4441): `hadron coding pr withdraw <seat-task> --head <sha>
+// cli#3006 (companion to hadron-server#4869, #4441): `amalit coding pr withdraw <seat-task> --head <sha>
 // [--receipt <url>]` makes one withdrawReviewVerdict call and prints the receipt the other pr verbs print.
 
 const prWithdrawTask3006 = "hrn:agenttask:hadronmemory.com:team:AT0.7.1"

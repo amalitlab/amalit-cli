@@ -5,14 +5,15 @@ import (
 	"errors"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/healthsched"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
 	"github.com/google/uuid"
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/healthsched"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/hostup"
 	"github.com/spf13/cobra"
 )
 
@@ -31,12 +32,13 @@ registered host id in the poller's state and worktrees_root from host YAML.
 one is keyed to the host's own registration — the form its installed
 one-minute timer (` + "`sweep install`" + `) runs. The subcommands ` + "`sweep install|status|uninstall`" + `
 manage that timer. The existing manager credential reconciles; a separate
-key_file-only client records the run on the server (read back with
+host-key-only client (key_file, or the joined host's stored key) records
+the run on the server (read back with
 ` + "`team host sweep-runs`" + `). No worker session is sent, and no chat message
 is posted: the server owns summaries and alarms.
 
 The App's sweep mode decides whether actions are allowed, and it is set with
-` + "`hadron team app sweep-mode`" + `: OFF (the default) acts on nothing and records
+` + "`amalit team app sweep-mode`" + `: OFF (the default) acts on nothing and records
 nothing — a quiet result on an OFF App is the mode, not a fault; OBSERVE
 compares and reports without repairs; APPLY allows repairs. Nothing is
 planned unless the mode is APPLY.
@@ -48,8 +50,11 @@ command never starts a second agent directly. The 15-minute health timer and
 health and unreported stop notices. Install creates only the new one-minute
 sweep timer. Managed-daemon preflight is shared with the poller's
 relaunch loop (every worker launches through Orca). A missing daemon scope or
-an unreachable terminal list records ORCA_DOWN skips and queues nothing; unreadable or ambiguous readiness stays
-RELAUNCH_UNPROVEN. The poller reports the first outage once and replays its
+an unreachable terminal list records ORCA_DOWN skips and queues nothing; unreadable or ambiguous readiness
+records a RELAUNCH_UNPROVEN_* code naming the missing proof (_USER_BUS, _SYSTEMD,
+or _DAEMON_SCOPE for several scopes). ORCA_DOWN is what is recorded; for the same
+outage the poller's own line names RELAUNCH_UNPROVEN_DAEMON_SCOPE (no scope) or
+RELAUNCH_UNPROVEN_TERMINAL_LIST, and ` + "`team host doctor`" + ` judges the scope. The poller reports the first outage once and replays its
 token until confirmed, backing off while the server's sweep-run records are
 unavailable; it records only applied/failed passes, so this one-minute
 command records the quiet passes. A failed record does not change the
@@ -65,7 +70,7 @@ sweep's App and server), or an exec-host preflight refusal (records
 nothing, waits for the next tick, no service restart); 1 host state
 unreadable or an unexpected error; 5 lock contention (another sweep holds
 the lock) or no saved registration (start the host poller first). No
-refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/hadron/host.yaml",
+refusal restarts a service.`, Example: "  amalit team host sweep --config /etc/hadron/host.yaml",
 		Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 			started := time.Now()
 			if configPath == "" {
@@ -108,7 +113,7 @@ refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/h
 			}
 			defer unlock()
 			if err := sweepDaemonReady(cmd.Context(), cfg); err != nil {
-				reason := "RELAUNCH_UNPROVEN"
+				reason := hostrelaunch.ConditionOf(err, hostrelaunch.Unproven)
 				if errors.Is(err, hostpoller.ErrOrcaDown) {
 					reason = "ORCA_DOWN"
 				}
@@ -119,12 +124,13 @@ refusal restarts a service.`, Example: "  hadron team host sweep --config /etc/h
 	c.Flags().StringVar(&configPath, "config", "", "host configuration (required)")
 	install := newScheduledInstall(f, healthsched.Sweep)
 	install.Use = "install --config <host.yaml> [--bin <path>]"
-	install.Example = "  hadron team host sweep install --config /etc/hadron/host.yaml"
+	install.Example = "  amalit team host sweep install --config /etc/hadron/host.yaml"
 	install.Short = "Install the one-minute host sweep systemd user timer"
 	install.Long = `Install hadron-team-sweep.service and .timer (every minute) plus a fixed
 OnFailure journal logger, with StartLimitBurst=3 in 60 seconds. Systemd user
 units are required; cron and launchd are refused. No schedule hides in a script.
-The host key stays in key_file; unit argv contains only the config path.
+The host key stays in its file (key_file or the credential store); unit argv
+contains only the config path.
 Existing health/report-stops timers are retained. Installing does not change
 the App's sweepMode: only an App set to APPLY permits reconciliation actions.
 Repeated install is idempotent; another config requires uninstall first.
@@ -135,8 +141,8 @@ are not restarted at once (RestartPreventExitStatus); an unhandled Go panic also
 exits 2, so it waits for the next one-minute tick.
 
 The unit embeds no server or token. The scheduled user's normal login and server
-configuration performs reconciliation; the 0600 key_file is used only to record
-the sweep run on the server. Test drop-ins that pin a non-default server are not production setup.`
+configuration performs reconciliation; the host key (key_file or the stored one)
+is used only to record the sweep run on the server. Test drop-ins that pin a non-default server are not production setup.`
 	if err := install.Flags().Set("interval", "1m"); err != nil {
 		panic(err)
 	}
@@ -149,11 +155,11 @@ the sweep run on the server. Test drop-ins that pin a non-default server are not
 		return run(cmd, args)
 	}
 	uninstall := newScheduledUninstall(f, healthsched.Sweep)
-	uninstall.Example = "  hadron team host sweep uninstall"
+	uninstall.Example = "  amalit team host sweep uninstall"
 	uninstall.Short = "Remove only the host sweep timer and service"
 	uninstall.Long = "Remove the host sweep systemd units, including its failure logger. Health and report-stops timers are retained."
 	status := newScheduledStatus(f, healthsched.Sweep)
-	status.Example = "  hadron team host sweep status --json"
+	status.Example = "  amalit team host sweep status --json"
 	status.Short = "Inspect the host sweep scheduler"
 	status.Long = "Inspect only the installed host sweep timer and its last run. Does not read server history;\nuse host sweep-runs for the server's recorded runs."
 	c.AddCommand(install, uninstall, status)

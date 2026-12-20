@@ -6,16 +6,17 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
-// `hadron team host doctor` (hadron-cli#3236, host-file C2 of hadron-server#5209): what this machine has, what
+// `amalit team host doctor` (hadron-cli#3236, host-file C2 of hadron-server#5209): what this machine has, what
 // its accounts file names, and with --host whether it can run every worker assigned to it. Every fact is detected
 // now (internal/hostfacts); nothing is read from a host file, and nothing about an account leaves the machine.
 
@@ -26,10 +27,21 @@ type hostDoctorEnv struct {
 	IsDir        func(path string) bool
 	// Setup is the one existing assignments read; nil without --host.
 	Setup func(hostID string) (hostSetupDTO, error)
+	// DaemonScopes lists the running orca-daemon scopes, asked with an
+	// environment; nil off Linux, where nothing relaunches. Pollers and
+	// ShellEnv are whose environment is asked (host_doctor_bus.go).
+	DaemonScopes func(ctx context.Context, env []string) ([]byte, error)
+	Pollers      func() ([]hostPollerProcess, error)
+	ShellEnv     []string
 }
 
+// DoctorProcRoot is where doctor and `host move` look for running host pollers.
+// Exported for the command tests, which must not judge the pollers of their own
+// machine.
+var DoctorProcRoot = "/proc"
+
 var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEnv {
-	return hostDoctorEnv{
+	env := hostDoctorEnv{
 		Facts:        hostfacts.New(nil),
 		AccountsPath: hostfacts.AccountsPath,
 		IsDir: func(p string) bool {
@@ -41,6 +53,11 @@ var newHostDoctorEnv = func(cmd *cobra.Command, f *cmdutil.Factory) hostDoctorEn
 			return d, err
 		},
 	}
+	if runtime.GOOS == "linux" {
+		env.DaemonScopes, env.ShellEnv = listDaemonScopes, os.Environ()
+		env.Pollers = func() ([]hostPollerProcess, error) { return runningHostPollers(DoctorProcRoot) }
+	}
+	return env
 }
 
 // The reasons a doctor run checked no worker (doctorDTO.WorkersNotChecked).
@@ -333,6 +350,25 @@ func buildHostDoctor(ctx context.Context, env hostDoctorEnv, hostID string, with
 	}
 	d.Facts = append(d.Facts, sf)
 
+	// 7. What a relaunch must prove and a host's setup decides (cli#3783).
+	// Asked only of a machine whose Orca answered: without it there is nothing
+	// to relaunch, and the exit is already 10.
+	switch {
+	case env.DaemonScopes == nil:
+	case !orcaUp:
+		for _, fact := range []string{factUserBus, factDaemonScope} {
+			d.Facts = append(d.Facts, doctorFact{Fact: fact, Status: "UNKNOWN", Reason: doctorStr("not checked: Orca did not answer"), Needed: true})
+		}
+	default:
+		bus, scope := doctorRelaunchFacts(ctx, env)
+		for _, f := range []doctorFact{bus, scope} {
+			if f.Status == "MISSING" {
+				problems++
+			}
+			d.Facts = append(d.Facts, f)
+		}
+	}
+
 	code := 0
 	switch {
 	case unreachable:
@@ -367,7 +403,7 @@ func evalWorker(env hostDoctorEnv, a hostAssignmentDTO, profile string, acc host
 		default:
 			w.Problems = append(w.Problems, doctorProblem{Code: hostfacts.CodeWorkdirNotOnHost,
 				Message: fmt.Sprintf("%s is not a worktree Orca knows on this host", a.Workdir),
-				Fix:     "create it with `hadron team worker onboard`, or add it to Orca (`orca worktree create`)"})
+				Fix:     "create it with `amalit team worker onboard`, or add it to Orca (`orca worktree create`)"})
 		}
 	}
 
@@ -392,7 +428,7 @@ func evalWorker(env hostDoctorEnv, a hostAssignmentDTO, profile string, acc host
 			w.AccountStatus = "missing"
 			w.Problems = append(w.Problems, doctorProblem{Code: hostfacts.CodeAccountNotOnHost,
 				Message: fmt.Sprintf("account %q is named but there is no accounts file at %s", account, apath),
-				Fix:     fmt.Sprintf("create the accounts file with an entry named %q (see `hadron team host doctor --help`)", account)})
+				Fix:     fmt.Sprintf("create the accounts file with an entry named %q (see `amalit team host doctor --help`)", account)})
 		default:
 			e, ok := acc.Entries[account]
 			switch {
@@ -605,11 +641,17 @@ It reports:
   Orca                where its command is, its version, and the repositories and worktrees it lists.
   agent programs      the program each family runs, found on PATH: claude runs claude, codex runs codex,
                       glm runs claude-glm, kimi runs claude-kimi.
-  state directory     where hadron keeps this host's own state: $XDG_STATE_HOME/hadron, else ~/.local/state/hadron.
+  state directory     where amalit keeps this host's own state: $XDG_STATE_HOME/amalit, else ~/.local/state/amalit.
                       It must be on disk; on tmpfs (memory that is emptied at reboot) it is reported missing.
   accounts file       optional, below.
+  user bus            Linux, when Orca answers: whether ` + "`systemctl --user`" + ` can connect, asked with the bus variables of each running
+                      ` + "`team host run`" + ` of this user; with none running, of this shell. A poller run as a system unit
+                      has no bus unless the unit sets XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS. When the running
+                      processes cannot be listed, this line and the next read unknown.
+  orca daemon scope   Linux: exactly one running orca-daemon-*.scope of this user. Without either of these two the
+                      poller cannot relaunch an agent (RELAUNCH_UNPROVEN_USER_BUS, …_DAEMON_SCOPE).
 
-The accounts file is ` + "`~/.config/hadron/accounts.yaml`" + ` (in the Hadron config directory on Linux and macOS, mode 0600). It
+The accounts file is ` + "`~/.config/amalit/accounts.yaml`" + ` (in the Hadron config directory on Linux and macOS, mode 0600). It
 names extra accounts a worker can run under:
 
   accounts:
@@ -620,7 +662,7 @@ names extra accounts a worker can run under:
       configDir: /abs/path      # optional
 
 It takes accounts only: a workers, worktrees, repos or host-settings key is refused. The ` + "`version`" + ` key is reserved
-for a newer hadron. Without ` + "`tool`" + `, claude, glm and kimi use Claude Code and codex uses Codex; another family must name
+for a newer release. Without ` + "`tool`" + `, claude, glm and kimi use Claude Code and codex uses Codex; another family must name
 a tool. The tool selects the fixed launcher and account directory variable. With no account named, claude,
 glm and kimi use ~/.claude and codex uses Orca's active managed Codex account. Only names ever leave this machine.
 
@@ -635,14 +677,15 @@ not take its setup from the platform it says so and checks no worker.
 
 Exit 0: everything checked is fine; without --host that is the machine's own facts only, and the last line says no
 workers were checked. Exit 5: something is missing (a worker's workdir, account or program, a broken accounts-file
-entry or a refused file, a state directory on tmpfs); a program no assigned worker runs by default is informational.
+entry or a refused file, a state directory on tmpfs, no user bus,
+or not exactly one orca-daemon scope); a program no assigned worker runs by default is informational.
 Exit 10: Orca is not on this machine or did not answer, which dominates exit 5. --json prints the whole report at
 exit 0, 5 and 10, with workersChecked saying whether any worker was checked and, when none was, workersNotChecked
 saying why ("no --host", "host-sourced setup" or "read failed"). If the assignments read fails, the local lines are
 printed and the command exits with that read's own code (3, 7 or 8); the report's ok is then false. Exit 10 wins over
 a failed assignments read: when Orca is also missing or did not answer, the exit is 10 and the read's error is still
 printed on stderr.`,
-		Example: "  hadron team host doctor\n  hadron team host doctor --host orca1 --app acme.com:eng-team\n  hadron team host doctor --json",
+		Example: "  amalit team host doctor\n  amalit team host doctor --host orca1 --app acme.com:eng-team\n  amalit team host doctor --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			withHost := cmd.Flags().Changed("host")

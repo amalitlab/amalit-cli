@@ -13,13 +13,13 @@ type rtFunc3708 func(*http.Request) (*http.Response, error)
 
 func (f rtFunc3708) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-// envelope3708 is the exact bytes `hadron api --json` prints for a failure
+// envelope3708 is the exact bytes `amalit api --json` prints for a failure
 // (indented, trailing newline).
 func envelope3708(code int, msg string) string {
 	return "{\n  \"error\": {\n    \"code\": " + strconv.Itoa(code) + ",\n    \"message\": \"" + msg + "\"\n  }\n}\n"
 }
 
-// runAPIFailure3708 runs `hadron api --json <doc>` against a transport that
+// runAPIFailure3708 runs `amalit api --json <doc>` against a transport that
 // fails with err, and returns the rendered stdout and the exit code.
 func runAPIFailure3708(t *testing.T, doc string, err error) (string, int) {
 	t.Helper()
@@ -36,11 +36,11 @@ func runAPIFailure3708(t *testing.T, doc string, err error) (string, int) {
 	return out.String(), code
 }
 
-// cli#3708: `hadron api --json` renders a non-cancellation transport failure
+// cli#3708: `amalit api --json` renders a non-cancellation transport failure
 // byte-for-byte as it did before #3696 (message, code, exit), on a query and a
 // mutation; a cancellation is the one intended change.
 func TestAPITransportFailureJSONGolden3708(t *testing.T) {
-	const reach = "could not reach the server (check the network and `hadron config get server`)"
+	const reach = "could not reach the server (check the network and `amalit config get server`)"
 	netFail := &url.Error{Op: "Post", URL: "https://srv.example/graphql", Err: errors.New("dial tcp: connection refused")}
 	cancel := &url.Error{Op: "Post", URL: "https://srv.example/graphql", Err: context.Canceled}
 	for _, tc := range []struct {

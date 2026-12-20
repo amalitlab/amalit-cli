@@ -8,12 +8,13 @@ import (
 	"time"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/bootpreview"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/bootpreview"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 	"github.com/spf13/cobra"
 )
 
@@ -51,14 +52,17 @@ const (
 type recoverDTO struct {
 	// BootPrompt names what the worker's next bind would be served and the command that prints it (hadron-cli#3341);
 	// null when the read failed (then listed under unavailable).
-	BootPrompt         *recoverBootPromptDTO `json:"bootPrompt"`
-	Worker             recoverWorkerDTO      `json:"worker"`
-	Session            recoverSessionDTO     `json:"session"`
-	Tasks              []recoverTaskDTO      `json:"tasks"`
-	TasksMore          bool                  `json:"tasksMore"`
-	StateNote          *recoverNoteDTO       `json:"stateNote"`
-	StandingDirections *string               `json:"standingDirections"`
-	Mentions           recoverMentionsDTO    `json:"mentions"`
+	BootPrompt *recoverBootPromptDTO `json:"bootPrompt"`
+	Worker     recoverWorkerDTO      `json:"worker"`
+	Session    recoverSessionDTO     `json:"session"`
+	// TaskUse is the claim `amalit task use` recorded here, which this worktree's
+	// node writes send (cli#3749); null when none is set.
+	TaskUse            *taskUse           `json:"taskUse"`
+	Tasks              []recoverTaskDTO   `json:"tasks"`
+	TasksMore          bool               `json:"tasksMore"`
+	StateNote          *recoverNoteDTO    `json:"stateNote"`
+	StandingDirections *string            `json:"standingDirections"`
+	Mentions           recoverMentionsDTO `json:"mentions"`
 	// Unavailable lists every section that could not be read, with the
 	// reason. A section named here is null/empty because the read failed, NOT
 	// because there was nothing: the command also exits 7.
@@ -189,7 +193,9 @@ worktree's bound worker:
              ` + "`" + bootPromptCommand + "`" + `. Read that prompt in full: it is your
              instructions, and recover does not print it
   worker     who you are: name, role, URN, App, and the bound session
-             (open or ended, as the server says)
+             (open or ended, as the server says); and the task set with
+             ` + "`amalit task use`" + `, when one is, because your node writes
+             here still say they followed it
   tasks      your PENDING and STARTED tasks (up to 200; tasksMore says more exist)
   state note the worker's state note: the node "` + recoverStateNoteLoc + `" in its own working
              memory; null when there is none
@@ -220,7 +226,7 @@ printing the rest: an unreadable section never reads as "nothing to do". A boot
 prompt read the server answers as absent (the case session boot-prompt exits 4
 for) is listed with "kind":"not-visible" and does not by itself make the
 command exit 7.`,
-		Example: "  hadron team session recover\n  hadron team session recover --json | jq '.tasks[].title'",
+		Example: "  amalit team session recover\n  amalit team session recover --json | jq '.tasks[].title'",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if mentionsLimit < 1 || mentionsLimit > 200 {
@@ -240,7 +246,7 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 		return err
 	}
 	if b == nil || b.SessionID == "" || b.WorkerID == "" || b.AppID == "" {
-		return exitcode.Newf(exitcode.Usage, "`session recover` reads the bound worker, and this worktree has no complete worker session binding — `hadron team session start --as <name>` binds it")
+		return exitcode.Newf(exitcode.Usage, "`session recover` reads the bound worker, and this worktree has no complete worker session binding — `amalit team session start --as <name>` binds it")
 	}
 	if err := checkBindingServer(f, b); err != nil {
 		return err
@@ -251,7 +257,8 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 	}
 	dto := recoverDTO{
 		Worker:      recoverWorkerDTO{ID: b.WorkerID, Name: b.WorkerName, Role: b.WorkerRole, AppID: b.AppID},
-		Session:     recoverSessionDTO{ID: b.SessionID, StartedAt: b.StartedAt, Server: b.Server},
+		Session:     recoverSessionDTO{ID: b.SessionID, StartedAt: b.StartedAt, Server: urlsec.Redact(b.Server)},
+		TaskUse:     b.TaskUse,
 		Tasks:       []recoverTaskDTO{},
 		Mentions:    recoverMentionsDTO{Items: []teamChatMessageDTO{}},
 		Unavailable: []recoverUnavailableDTO{},
@@ -440,7 +447,11 @@ func renderRecover(w io.Writer, d recoverDTO) error {
 			state = "ENDED"
 		}
 	}
-	p("  session: %s (%s, started %s)\n\n", output.SafeCell(d.Session.ID), state, output.SafeCell(d.Session.StartedAt))
+	p("  session: %s (%s, started %s)\n", output.SafeCell(d.Session.ID), state, output.SafeCell(d.Session.StartedAt))
+	if d.TaskUse != nil {
+		p("  %s\n", taskUseLine(*d.TaskUse))
+	}
+	p("\n")
 
 	p("open tasks: %d\n", len(d.Tasks))
 	if len(d.Tasks) > 0 {
@@ -530,7 +541,7 @@ func mentionsLine(m recoverMentionsDTO) string {
 		if m.Watermark != nil {
 			wmSeq = *m.Watermark
 		}
-		fmt.Fprintf(&b, "\n  read them with `hadron team chat read --mentions-me --since %d --all`", wmSeq)
+		fmt.Fprintf(&b, "\n  read them with `amalit team chat read --mentions-me --since %d --all`", wmSeq)
 	}
 	return b.String()
 }

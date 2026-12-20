@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 // cli#2161 (C12): a context reset relaunches at once. `team session
@@ -89,7 +89,7 @@ func (p *Poller) relaunchExit(ctx context.Context, workerID string, old Agent) {
 	// desired here — and ends the pass silently.
 	snap, err := d.Source.RelaunchWorker(ctx, hostID, workerID)
 	if err != nil || snap.HostID != hostID || snap.AppID == "" || snap.Server == "" {
-		p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+		p.logHostUnproven(hostrelaunch.UnprovenHostRead)
 		return
 	}
 	if snap.SweepMode != "APPLY" {
@@ -106,18 +106,19 @@ func (p *Poller) relaunchExit(ctx context.Context, workerID string, old Agent) {
 	}
 	journal, generation, closeJournal, err := d.OpenExitJournal()
 	if err != nil || journal == nil || generation == 0 || closeJournal == nil {
-		p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+		p.logHostUnproven(hostrelaunch.UnprovenJournal)
 		return
 	}
 	defer closeJournal()
 	if err := d.Ready(ctx); err != nil {
-		p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+		p.logHostUnproven(hostrelaunch.ConditionOf(err, hostrelaunch.Unproven))
 		return
 	}
+	p.hostProven()
 	if p.relaunchEpoch == "" {
 		epoch, e := newRelaunchEpoch()
 		if e != nil {
-			p.log("relaunch-unproven", "", "worker.relaunch", "skipped", hostrelaunch.Unproven)
+			p.logHostUnproven(hostrelaunch.Unproven)
 			return
 		}
 		p.relaunchEpoch = epoch

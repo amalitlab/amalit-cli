@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // Server-authored stamps (hadron-server#1326, cli#752): who authored a content

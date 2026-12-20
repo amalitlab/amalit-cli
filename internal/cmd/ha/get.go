@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -22,12 +22,12 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 organization, whether it is enabled, which ops are allowed ("allowlist": "all"
 means every op the server offers, not none) and who created and last changed it.
 
-<id> is the instance ID: the ID column of "hadron ha list". If you get "not
+<id> is the instance ID: the ID column of "amalit ha list". If you get "not
 found or not visible", either no instance has that ID or it belongs to an
 organization you are not a member of; the server does not say which. Check the
-ID with "hadron ha list" and ask an organization admin if it should be yours.`,
-		Example: `  hadron ha get <instance-id>
-  hadron ha get <instance-id> --json`,
+ID with "amalit ha list" and ask an organization admin if it should be yours.`,
+		Example: `  amalit ha get <instance-id>
+  amalit ha get <instance-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

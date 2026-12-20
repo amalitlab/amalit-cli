@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
 // These pin the plugin producer's own logic (#653) against faked plans: how a
@@ -281,7 +281,7 @@ func TestWritePluginArtifactRefusesWhatItDidNotWrite(t *testing.T) {
 		},
 		"dir at zip path": func(out string) { mkdir(t, filepath.Join(out, "hadron.zip")) },
 		"marked dir as zip": func(out string) {
-			write(t, filepath.Join(out, "hadron.zip", pluginMarker), `{"producer":"hadron skill plugin"}`)
+			write(t, filepath.Join(out, "hadron.zip", pluginMarker), `{"producer":"amalit skill plugin"}`)
 		},
 	}
 	for name, setup := range cases {

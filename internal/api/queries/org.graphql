@@ -246,7 +246,7 @@ mutation UpdateMyProfile(
 # mergeUsers globally consolidates a duplicate source user into a surviving
 # target user; $source and $target each accept a PK id, bare handle, or
 # fully-qualified hrn:user:<handle> URN, passed through verbatim. The source is
-# soft-deleted; the target survives. Destructive + irreversible — `hadron user
+# soft-deleted; the target survives. Destructive + irreversible — `amalit user
 # merge` gates it behind a confirmation. The server is authoritative for
 # authorization (platform or org ADMIN/OWNER) and collision handling; the CLI
 # adds no local checks. Spec cor:api:010:02.
@@ -260,7 +260,7 @@ mutation MergeUsers($source: String!, $target: String!) {
 # DISCOVERABLE organization (activated + a public footprint), or null when the
 # org isn't discoverable — the server collapses not-found and not-discoverable
 # to null for anti-enumeration. `$ref` accepts an org id or URN. Surfaced by
-# `hadron org public`. Spec cor:acl:080:02 (#270 / hadron-server#741).
+# `amalit org public`. Spec cor:acl:080:02 (#270 / hadron-server#741).
 fragment PublicResourceRefFields on PublicResourceRef {
   id
   name
@@ -288,7 +288,7 @@ query PublicOrganization($ref: ID!, $limit: Int!, $offset: Int!) {
 }
 
 # Platform-role administration (#75, descoped from #56). Backs
-# `hadron user set-roles`.
+# `amalit user set-roles`.
 #
 # updateUserRoles takes a raw PK — unlike mergeUsers it does NOT resolve a
 # ref server-side — so the CLI resolves the caller's <userRef> to an id

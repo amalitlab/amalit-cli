@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // assetDeleteDTO is the stable --json shape for a delete or restore. DeletedAt
@@ -29,13 +29,13 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"delete"},
 		Short:   "Soft-delete an asset",
 		Long: `Delete an asset. It stops appearing in listings, downloads and its public link
-at once. For 24 hours, hadron asset restore brings it back (with its public-link
+at once. For 24 hours, amalit asset restore brings it back (with its public-link
 setting); after that it is deleted for good. asset list --include-deleted shows
 what can still be restored.
 
 Asks for confirmation on a terminal; pass --yes in scripts.`,
-		Example: `  hadron asset rm hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09
-  hadron asset rm 01a189a840f4717c98af75cf4d7aed09 --yes`,
+		Example: `  amalit asset rm hrn:asset:acme.com:kb:assets:01a189a840f4717c98af75cf4d7aed09
+  amalit asset rm 01a189a840f4717c98af75cf4d7aed09 --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := parseAssetRef(args[0])
@@ -66,7 +66,7 @@ Asks for confirmation on a terminal; pass --yes in scripts.`,
 			}
 			dto := assetDeleteDTO{ID: a.Id, URN: a.Urn, Filename: a.Filename, DeletedAt: a.DeletedAt}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				fmt.Fprintf(w, "deleted %s — restore with: hadron asset restore %s\n", output.SafeCell(dto.Filename), output.SafeCell(dto.ID))
+				fmt.Fprintf(w, "deleted %s — restore with: amalit asset restore %s\n", output.SafeCell(dto.Filename), output.SafeCell(dto.ID))
 				return nil
 			})
 		},
@@ -84,7 +84,7 @@ After 24 hours it cannot be restored.
 
 asset list --include-deleted shows what can still be restored. Restoring does
 not ask for confirmation.`,
-		Example: `  hadron asset restore 01a189a840f4717c98af75cf4d7aed09`,
+		Example: `  amalit asset restore 01a189a840f4717c98af75cf4d7aed09`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := parseAssetRef(args[0])

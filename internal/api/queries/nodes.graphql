@@ -15,8 +15,8 @@
 # @genqlient(for: "NodeFilter.approvalState", omitempty: true)
 # @genqlient(for: "NodeFilter.memoryClasses", omitempty: true)
 # @genqlient(for: "NodeFilter.nodeType", omitempty: true)
-# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/hadron-memory/hadron-cli/internal/api/gqltypes.NodeTypeList")
-# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/hadron-memory/hadron-cli/internal/api/gqltypes.LocList")
+# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.NodeTypeList")
+# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.LocList")
 # @genqlient(for: "NodeFilter.objectType", omitempty: true)
 # @genqlient(for: "NodeFilter.tags", omitempty: true)
 # @genqlient(for: "NodeFilter.isRunnable", omitempty: true)
@@ -68,6 +68,9 @@ query FindNodes(
     offset: $offset
   ) {
     total
+    # Whether rows remain past this page: true/false, or null where the read does not say (vector, hybrid, minScore).
+    # Older servers lack it; FindNodesRaw retries without it (cli#4107).
+    hasMore
     degraded
     reason
     hits {
@@ -525,7 +528,7 @@ mutation CreateNode(
 # A door is named for what it writes and is exempt from its OWN kind only, so
 # holding one is no longer a skeleton key over every declared address. It stays
 # PURE ROUTING: it validates nothing `createNode` does not, and the authoring
-# rules stay in `hadron spec` / `hadron coding`, which are on the closed
+# rules stay in `amalit spec` / `amalit coding`, which are on the closed
 # exception list (cor:api:240:02) on the audience ground.
 #
 # THE GATE READS THE NODE'S KIND, not the request: a write needs the door of
@@ -900,7 +903,7 @@ mutation DeleteNode(
 # application/pdf the $content is raw base64. Every input field is optional, and
 # the server reads an *omitted* field differently from an explicit null — nil
 # pointers must be omitted from the wire, hence the per-field omitempty
-# annotations. Backs `hadron node import`'s content mode.
+# annotations. Backs `amalit node import`'s content mode.
 # @genqlient(for: "ImportNodeInput.memoryRef", omitempty: true)
 # @genqlient(for: "ImportNodeInput.loc", omitempty: true)
 # @genqlient(for: "ImportNodeInput.nodeUrn", omitempty: true)
@@ -936,7 +939,7 @@ mutation ImportNode(
 # memory and/or loc) or $targetMemoryRef (a memory id/URN; the node keeps its
 # loc, only its memory changes). The node keeps its id, so edge references stay
 # valid. Optional destination vars must be omitted (not sent as null) so the
-# server sees exactly one. Backs `hadron node move`.
+# server sees exactly one. Backs `amalit node move`.
 mutation MoveNode(
   $sourceRef: ID!
   # @genqlient(omitempty: true)
@@ -963,7 +966,7 @@ mutation MoveNode(
 # (#564). Same selector shape as MoveNode ($sourceRef + exactly one of
 # $targetUrn / $targetMemoryRef). Copies the node's own fields plus the outgoing
 # edges that naturally resolve at the destination; incoming edges are not
-# copied. Backs `hadron node clone`.
+# copied. Backs `amalit node clone`.
 mutation CloneNode(
   $sourceRef: ID!
   # @genqlient(omitempty: true)
@@ -1014,7 +1017,7 @@ mutation MergeNodes(
 # top-level keys overwrite existing ones; absent keys are preserved). Unlike
 # UpdateNode's `data`, which replaces the whole bag, this is a merge — the
 # server rejects a non-object patch with BAD_USER_INPUT. Backs the
-# `--data-merge`/`--data-merge-file` flags on `hadron node update`.
+# `--data-merge`/`--data-merge-file` flags on `amalit node update`.
 mutation UpdateNodeData(
   $nodeRef: ID!
   $data: JSON!
@@ -1181,7 +1184,7 @@ mutation SearchReplaceInNodes($input: SearchReplaceInNodesInput!) {
 }
 
 # Render one node to its canonical, round-trippable file via the SERVER's
-# renderer (#106) — so `hadron node export` emits byte-for-byte what the portal
+# renderer (#106) — so `amalit node export` emits byte-for-byte what the portal
 # and every other API client get from the one shared renderer. full: true is the
 # canonical form (all sections, importable); format selects MD or JSON.
 # cli#2899 (hadron-server#4763, #4139): the node is passed as `ref` (a PK or a node URN);
@@ -1485,5 +1488,137 @@ query NodeRawText($ref: ID!) {
     name
     abstract
     content(raw: true)
+  }
+}
+
+# hadron-cli#3938 (hadron-server#6049): the edge-set marker. These are the
+# CreateEdge / UpdateEdge / DeleteEdge operations with the marker selected, as
+# operations of their own: the plain ones stay for every caller that does not
+# print the marker (spec link, coding preflight, node import), so an older
+# server that lacks the field cannot break them. internal/api/edges.go sends
+# these first and, only on the field-specific validation refusal (nothing ran),
+# the plain one. Same variables and the same selection otherwise.
+mutation CreateEdgeMarked(
+  $sourceRef: ID!
+  $targetRef: ID!
+  $name: String!
+  # @genqlient(omitempty: true)
+  $loc: String
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $isRunnable: Boolean
+  # @genqlient(omitempty: true)
+  $priority: Int
+  # @genqlient(omitempty: true)
+  $condition: JSON
+  # @genqlient(omitempty: true)
+  $data: JSON
+) {
+  createEdge(
+    sourceRef: $sourceRef
+    targetRef: $targetRef
+    name: $name
+    loc: $loc
+    description: $description
+    isRunnable: $isRunnable
+    priority: $priority
+    condition: $condition
+    data: $data
+  ) {
+    id
+    name
+    loc
+    isRunnable
+    priority
+    data
+    sourceEdgeSetSeq
+    source {
+      id
+      loc
+    }
+    target {
+      id
+      loc
+    }
+  }
+}
+
+mutation UpdateEdgeMarked(
+  $edgeId: ID!
+  # @genqlient(omitempty: true)
+  $name: String
+  # @genqlient(omitempty: true)
+  $loc: String
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $isRunnable: Boolean
+  # @genqlient(omitempty: true)
+  $priority: Int
+  # @genqlient(omitempty: true)
+  $condition: JSON
+  # @genqlient(omitempty: true)
+  $data: JSON
+) {
+  updateEdge(
+    edgeRef: $edgeId
+    name: $name
+    loc: $loc
+    description: $description
+    isRunnable: $isRunnable
+    priority: $priority
+    condition: $condition
+    data: $data
+  ) {
+    id
+    name
+    loc
+    isRunnable
+    priority
+    data
+    sourceEdgeSetSeq
+    source {
+      id
+      loc
+    }
+    target {
+      id
+      loc
+    }
+  }
+}
+
+# hadron-server#6049: deleteEdge's door, answering the source node's marker as
+# the delete's own transaction left it (null when the edge was held in another
+# memory than its source's).
+mutation RemoveEdge($edgeId: ID!) {
+  removeEdge(edgeRef: $edgeId) {
+    deleted
+    sourceEdgeSetSeq
+  }
+}
+
+# hadron-server#6049: Node.edgeSetSeq, read by `node get --json` as a query of
+# its own, BEFORE the content read: a marker read first can only be at or below
+# the edges read after it, so a client comparing it with an edge save's marker
+# never takes a stale edge list for a current one. Not selected on GetNode /
+# NodeBatch: those back some thirty commands, and an older server that lacks
+# the field would fail every one of them.
+query NodeEdgeSetSeqs(
+  # @genqlient(omitempty: true)
+  $refs: [ID!]
+  # @genqlient(omitempty: true)
+  $memory: ID
+  # @genqlient(omitempty: true)
+  $locPrefix: String
+) {
+  nodeBatch(refs: $refs, memory: $memory, locPrefix: $locPrefix) {
+    truncated
+    omitted
+    nodes {
+      id
+      edgeSetSeq
+    }
   }
 }

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3000 (Xabat's ruling: resolve-ID): a bare memory ID on -m resolves through the same

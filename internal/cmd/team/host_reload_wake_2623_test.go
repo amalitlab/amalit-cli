@@ -11,7 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // cli#2623, the whole path: a poller started from a configuration file does
@@ -163,7 +163,7 @@ workers:
 		"AcknowledgeWakes": {stepAcked},
 	}
 	srv, _ := deliveryFake(t, bodies)
-	p := hostpoller.New(cfg, reloadRegistrar{}, nil, state, "", func(hostpoller.Event) {})
+	p := hostpoller.New(cfg, reloadRegistrar{}, hostpoller.ExecHost{}, state, "", func(hostpoller.Event) {})
 	wireDelivery(p, cfg, srv, func(hostpoller.Event) {})
 	step := func() {
 		t.Helper()

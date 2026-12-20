@@ -78,6 +78,17 @@ mutation ReinstallApp($ref: ID!) {
   reinstallApp(ref: $ref)
 }
 
+# cli#4026 (hadron-server#5547, cor:acl:140:01): the same reinstall, with what
+# it did. `app` is not selected: it is null for a caller who may not read the
+# App, and the command prints only the ref the caller gave.
+mutation ReinstallAppWithGrantReport($ref: ID!) {
+  reinstallAppWithGrantReport(ref: $ref) {
+    grantRequests {
+      ...GrantReportFields
+    }
+  }
+}
+
 # #389: attach / detach an existing Agent to an existing App — the AppAgent
 # join (spec 023 US1, cor:dmo:050:03). `createApp` makes a NEW App from an
 # Agent; these two are the only way to compose the roster of one you already
@@ -265,9 +276,15 @@ mutation SetAppProperties(
 
 # cli#1057: manager-authorized, active-only metadata inventory. No raw key,
 # nested App.keys, host usage, or scope mutations.
-query AppKeysMetadata($appRef: ID!, $limit: Int!, $offset: Int!) {
-  appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysMetadata(
+  $appRef: ID!
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
     hasMore
+    nextCursor
     total
     # @genqlient(typename: "AppKeysMetadataRows1595")
     items {
@@ -366,9 +383,15 @@ mutation CreateAppKey(
 # cli#1333 — `app key list --scopes`: the same active-key rows plus the scopes
 # each key holds. Separate operations from AppKeysMetadata so the default
 # listing keeps #1057's metadata-only selection (no scopes, no host uses).
-query AppKeysScopes($appRef: ID!, $limit: Int!, $offset: Int!) {
-  appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysScopes(
+  $appRef: ID!
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
     hasMore
+    nextCursor
     total
     # @genqlient(typename: "AppKeysScopesRows1595")
     items {
@@ -391,9 +414,16 @@ query AppKeysScopes($appRef: ID!, $limit: Int!, $offset: Int!) {
 # cli#1333 — `app key list --scopes --host-uses N`: adds each key's newest N
 # host uses (cor:agt:070:07), read through hostUsesPage (cli#3134) so total and
 # hasMore come with them. N is always sent here, so no omitempty.
-query AppKeysScopesHostUses($appRef: ID!, $usesLimit: Int!, $limit: Int!, $offset: Int!) {
-  appKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {
+query AppKeysScopesHostUses(
+  $appRef: ID!
+  $usesLimit: Int!
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  appKeysPage(appRef: $appRef, limit: $limit, after: $after) {
     hasMore
+    nextCursor
     total
     # @genqlient(typename: "AppKeysScopesHostUsesRows1595")
     items {
@@ -445,9 +475,16 @@ mutation RegenerateAppKey($appRef: ID!) {
 }
 
 # cli#1595: explicitly instructed documents; ordinary and instructed documents remain separate.
-query AppKeysMetadataInstructed($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-  appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysMetadataInstructed(
+  $appRef: ID!
+  $instruction: ActInstructionInput!
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
     hasMore
+    nextCursor
     total
     # @genqlient(typename: "AppKeysMetadataRows1595")
     items {
@@ -461,9 +498,16 @@ query AppKeysMetadataInstructed($appRef: ID!, $instruction: ActInstructionInput!
   }
 }
 
-query AppKeysScopesInstructed($appRef: ID!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-  appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysScopesInstructed(
+  $appRef: ID!
+  $instruction: ActInstructionInput!
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
     hasMore
+    nextCursor
     total
     # @genqlient(typename: "AppKeysScopesRows1595")
     items {
@@ -483,9 +527,17 @@ query AppKeysScopesInstructed($appRef: ID!, $instruction: ActInstructionInput!, 
   }
 }
 
-query AppKeysScopesHostUsesInstructed($appRef: ID!, $usesLimit: Int!, $instruction: ActInstructionInput!, $limit: Int!, $offset: Int!) {
-  appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, offset: $offset) {
+query AppKeysScopesHostUsesInstructed(
+  $appRef: ID!
+  $usesLimit: Int!
+  $instruction: ActInstructionInput!
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  appKeysPage(appRef: $appRef, instruction: $instruction, limit: $limit, after: $after) {
     hasMore
+    nextCursor
     total
     # @genqlient(typename: "AppKeysScopesHostUsesRows1595")
     items {
@@ -529,8 +581,8 @@ mutation RevokeAppKeyInstructed($id: ID!, $instruction: ActInstructionInput!) {
 # @genqlient(for: "NodeFilter.approvalState", omitempty: true)
 # @genqlient(for: "NodeFilter.memoryClasses", omitempty: true)
 # @genqlient(for: "NodeFilter.nodeType", omitempty: true)
-# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/hadron-memory/hadron-cli/internal/api/gqltypes.NodeTypeList")
-# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/hadron-memory/hadron-cli/internal/api/gqltypes.LocList")
+# @genqlient(for: "NodeFilter.nodeTypes", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.NodeTypeList")
+# @genqlient(for: "NodeFilter.locs", omitempty: true, bind: "github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.LocList")
 # @genqlient(for: "NodeFilter.objectType", omitempty: true)
 # @genqlient(for: "NodeFilter.tags", omitempty: true)
 # @genqlient(for: "NodeFilter.isRunnable", omitempty: true)

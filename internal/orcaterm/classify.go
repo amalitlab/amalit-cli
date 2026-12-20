@@ -1,6 +1,6 @@
 package orcaterm
 
-// The terminal half of `hadron orca terminal status` (cli#1187): one screen
+// The terminal half of `amalit orca terminal status` (cli#1187): one screen
 // and one Orca terminal row in, a status out. This is the ONE classifier;
 // the screen rules it stands on (ReadComposer, IdleProof, ScreenAgentFamily)
 // are the ones delivery and guardedpush already run, so there is no second
@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // Observation is what one terminal's screen proves. The dark rule's
@@ -40,6 +40,9 @@ type Observation struct {
 	// reach a report or a log; terminalstatus.Result.Detail is never marshalled.
 	Detail string
 }
+
+// UnmatchedPrefix opens a Detail that names the unmatched screen row.
+const UnmatchedPrefix = "could not match: "
 
 func held(family string) Observation {
 	return Observation{Status: ts.Locked, Prompt: ts.PromptUnknown, Reason: ts.Unrecognized, Family: family}
@@ -116,10 +119,19 @@ func Classify(t Terminal, sc *Screen, now time.Time) Observation {
 			obs.Status, obs.Reason = ts.Busy, ""
 		}
 	}
+	// cli#3880: a plan-mode session is held by name. A running turn there is
+	// busy, as in any other mode.
+	if InPlanMode(sc, family) {
+		if live == Busy {
+			obs.Status, obs.Reason = ts.Busy, ""
+		} else {
+			obs.Reason = ts.PlanMode
+		}
+	}
 	obs.LastTurnAt = LastTurnAt(sc, family, now)
 	if obs.Reason == ts.Unrecognized {
 		if line := UnmatchedLine(sc.Tail, family); line != "" {
-			obs.Detail = "could not match: " + line
+			obs.Detail = UnmatchedPrefix + line
 		}
 	}
 	return obs
@@ -399,7 +411,13 @@ func endsIn529ResendHint(sc *Screen, family string) bool {
 // placeholder's cursor cell `R` is no draft; under a harness API 529 the whole
 // phrase "Resend your message to try again" is no draft (`R` is not lifted
 // there). In both the failed turn is over, so a proof that is not Busy reads Idle.
+// The same holds under the dim "Try" hint (cli#3852): the session has had no
+// prompt, so whatever chrome sits above the box is not a running turn.
 func liftedPlaceholderReading(sc *Screen, family string, now time.Time, state Composer, live Liveness) (Composer, Liveness) {
+	// The composer half of the hint is ReadComposer's, which needs no clock.
+	if showsTryHint(sc, family) && live != Busy {
+		live = Idle
+	}
 	if endsIn529ResendHint(sc, family) {
 		// cli#3750: the failed turn is over and the composer is empty; the
 		// "draft" is the harness's own hint. A caller that asks only for

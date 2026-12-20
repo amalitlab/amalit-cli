@@ -5,12 +5,12 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/instruction"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -65,7 +65,7 @@ means unknown (not visible to you), never false. The server withholds all four
 fields from a reader who may see only the worker's profile.
 
 ` + s3InstructionHelp,
-		Example: "  hadron team worker leave-alone Iris --app acme.com:eng --json\n  hadron team worker leave-alone Iris --on --reason maintenance --app acme.com:eng\n  hadron team worker leave-alone Iris --off --instruction task:hrn:agenttask:hrn:app:acme.com:eng:AT0.12",
+		Example: "  amalit team worker leave-alone Iris --app acme.com:eng --json\n  amalit team worker leave-alone Iris --on --reason maintenance --app acme.com:eng\n  amalit team worker leave-alone Iris --off --instruction task:hrn:agenttask:hrn:app:acme.com:eng:AT0.12",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reading := !cmd.Flags().Changed("on") && !cmd.Flags().Changed("off")
@@ -179,16 +179,16 @@ func newCmdTeamApp(f *cmdutil.Factory) *cobra.Command {
 		Use:   "sweep-mode [OFF|OBSERVE|APPLY]",
 		Short: "Show or change the App's host sweep mode",
 		Long: `The sweep mode says what the host sweep may do for this App. The host sweep is
-a pass a host runs about once a minute ('hadron team host sweep'): it compares
+a pass a host runs about once a minute ('amalit team host sweep'): it compares
 each worker's desired state with what is actually running on the host.
   OFF      (the default) the sweep acts on no workers of this App
   OBSERVE  it compares and records what it found, and changes nothing
   APPLY    it may also repair what it can, such as relaunching a worker session
            that is proven absent
 Use OBSERVE to see what APPLY would do before turning it on. Read what a host's
-sweeps found with 'hadron team host sweep-runs --host <id>' (newest first: what
-each pass planned, applied, skipped or failed; 'hadron team host list' shows the
-host ids), and any alarms the server raised with 'hadron team events --alarms'.
+sweeps found with 'amalit team host sweep-runs --host <id>' (newest first: what
+each pass planned, applied, skipped or failed; 'amalit team host list' shows the
+host ids), and any alarms the server raised with 'amalit team events --alarms'.
 This command only records the mode and does not launch or stop any process.
 
 With no argument it reads the App's sweep mode; with one, it sets it as the App
@@ -199,7 +199,7 @@ refused, exit 2). A non-manager gets FORBIDDEN (exit 8); ask the App manager to
 set the mode.
 
 ` + s3InstructionHelp,
-		Example: "  hadron team app sweep-mode --app acme.com:eng --json\n  hadron team app sweep-mode OBSERVE --app acme.com:eng",
+		Example: "  amalit team app sweep-mode --app acme.com:eng --json\n  amalit team app sweep-mode OBSERVE --app acme.com:eng",
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 && cmd.Flags().Changed("instruction") {

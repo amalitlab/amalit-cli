@@ -18,8 +18,8 @@ func TestSliceCRound1Fails1054(t *testing.T) {
 			"under accounts:", "accounts: - label: claude-main", "family: codex", "family (a model-family token)",
 		}, nil},
 		{[]string{"team", "health", "sweep"}, []string{
-			"hadron team health sweep --config ./host.yaml",
-			"hadron team health sweep --config ./host.yaml --dry-run=false",
+			"amalit team health sweep --config ./host.yaml",
+			"amalit team health sweep --config ./host.yaml --dry-run=false",
 			"same host YAML as for \"team host run\"",
 			"key_file", "worktrees_root",
 			// cli#3717: the example is one the loader accepts (no exec-path launch).

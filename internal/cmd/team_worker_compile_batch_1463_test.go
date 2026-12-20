@@ -1,6 +1,6 @@
 package cmd
 
-// cli#1463: `hadron team worker compile` with no worker compiles the App's
+// cli#1463: `amalit team worker compile` with no worker compiles the App's
 // boot prompts in one batch. Changed sources only by default, decided by the
 // server's RECOMPILE_AVAILABLE lint on each compiled node (cor:agt:040:13);
 // --all forces every live worker; a dry run unless --apply; never approves.
@@ -15,8 +15,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const batchApp = "hrn:app:acme.com:eng-team"
@@ -326,7 +326,7 @@ func TestBatchCompileApplyClassifiesEachWorker(t *testing.T) {
 	if ann["compiledNodeRef"] != cptr("w-ann") || ann["revision"] != float64(4) {
 		t.Fatalf("compiled entry lacks ref/revision: %v", ann)
 	}
-	if ann["approveCommand"] != "hadron node approve "+cptr("w-ann")+" --revision 4" {
+	if ann["approveCommand"] != "amalit node approve "+cptr("w-ann")+" --revision 4" {
 		t.Fatalf("approve line wrong: %v", ann["approveCommand"])
 	}
 	if d.Skipped[0]["code"] != "BOOT_PROMPT_NO_SOURCE" || d.Failed[0]["code"] != "BOOT_PROMPT_SOURCE_INVALID" {
@@ -501,7 +501,7 @@ func TestBatchCompileFlagsNeedNoWorkerArgument(t *testing.T) {
 
 func TestBatchCompileHumanOutputPrintsApproveLinesNeverRunsThem(t *testing.T) {
 	_, out, _, _ := runBatch(t, batchTeam(), "--apply")
-	if !strings.Contains(out, "hadron node approve "+cptr("w-ann")+" --revision 4") {
+	if !strings.Contains(out, "amalit node approve "+cptr("w-ann")+" --revision 4") {
 		t.Fatalf("approve line missing: %s", out)
 	}
 	if !strings.Contains(out, "nothing was approved") {

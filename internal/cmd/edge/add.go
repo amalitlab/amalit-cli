@@ -6,11 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
@@ -41,6 +40,12 @@ edge rm take:
 
   ✓ created  findings:flaky-ci → start-here  (routes-to)  <edge-id>
 
+With --json the edge also carries sourceEdgeSetSeq: the starting node's edge-set
+marker after this save. A node read (amalit node get --json) whose edgeSetSeq is
+at least as large reflects this edge. 0 is a real marker; null means the edge is
+held in another memory than its starting node or the server is older than the
+marker, and a client given null re-reads the node's edges.
+
 The edge's loc (its address inside the memory) is <from-loc>:<name>:<to-loc>
 unless you set --loc, and it must be unique in the memory: creating the same
 link twice fails and creates nothing. A node that does not exist, or that
@@ -53,9 +58,9 @@ Settings for automation (optional; an ordinary link needs none of them):
                 (no condition: always). It may read memory.*, chat.*, agent.*,
                 message.data.*, now() and today().
   --data        any JSON value stored on the edge for your own use`,
-		Example: `  hadron edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
-  hadron edge create --from hrn:node:acme.com:kb:findings:flaky-ci --to hrn:node:acme.com:ops:runbook --name documents
-  hadron edge create -m hrn:mem:acme.com:kb --from intake --to triage --name next --runnable --priority 1 --condition '{"==":[{"var":"message.data.kind"},"bug"]}'`,
+		Example: `  amalit edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
+  amalit edge create --from hrn:node:acme.com:kb:findings:flaky-ci --to hrn:node:acme.com:ops:runbook --name documents
+  amalit edge create -m hrn:mem:acme.com:kb --from intake --to triage --name next --runnable --priority 1 --condition '{"==":[{"var":"message.data.kind"},"bug"]}'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Validate local input before any network round-trip.
@@ -112,27 +117,14 @@ Settings for automation (optional; an ordinary link needs none of them):
 				runnableArg = &runnable
 			}
 
-			resp, err := gen.CreateEdge(cmd.Context(), client, sourceID, targetID, name, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg)
+			e, err := api.CreateEdgeWithMarker(cmd.Context(), client, sourceID, targetID, name, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg)
 			if err != nil {
 				return api.MapError(err)
 			}
-			if resp.CreateEdge == nil {
+			if e == nil {
 				return exitcode.Newf(exitcode.Error, "createEdge returned no edge")
 			}
-
-			e := resp.CreateEdge
-			// #781: an endpoint is null when its memory is unreadable to the
-			// caller; a just-created edge is normally fully readable, but guard
-			// against nil rather than panicking.
-			sid, sloc := "", ""
-			if e.Source != nil {
-				sid, sloc = e.Source.Id, e.Source.Loc
-			}
-			tid, tloc := "", ""
-			if e.Target != nil {
-				tid, tloc = e.Target.Id, e.Target.Loc
-			}
-			dto := edgeDTOFrom(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, sid, sloc, tid, tloc)
+			dto := edgeDTOFrom(e)
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ created", output.SafeCell(dto.SourceLoc+" → "+dto.TargetLoc), output.SafeCell("("+cmdutil.EdgeDisplay(e.Name, e.Loc)+")"), output.SafeCell(dto.ID))

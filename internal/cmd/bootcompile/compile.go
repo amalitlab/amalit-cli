@@ -9,11 +9,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -57,11 +57,11 @@ func NewWorker(f *cmdutil.Factory, resolve func(*cobra.Command, string, func(str
 func newCommand(f *cmdutil.Factory, kind string, resolve func(*cobra.Command, string, func(string) error) (string, error), batch Batch) *cobra.Command {
 	var noSetPointer, all, apply, asWorker bool
 	var only []string
-	use, example := "compile <agent>", "  hadron agent compile hrn:agent:acme.com:iris"
+	use, example := "compile <agent>", "  amalit agent compile hrn:agent:acme.com:iris"
 	target := "Agent's system memory"
 	if kind == "app" {
 		use = "compile <app> <agent>"
-		example = "  hadron app agent compile hrn:app:acme.com:eng-team hrn:agent:acme.com:iris"
+		example = "  amalit app agent compile hrn:app:acme.com:eng-team hrn:agent:acme.com:iris"
 		target = "App's install memory for this Agent"
 	}
 	recipe := ""
@@ -75,19 +75,19 @@ BEFORE YOU COMPILE: write the prompt. The source is the node boot:source (role
 boot-prompt) in the Agent's system memory; with no source the server refuses
 (exit 5). Compile turns that source into a compiled node (boot:compiled), and
 that is all it does. Three separate steps:
-  1. write the source          hadron node update ... (loc boot:source)
-  2. hadron agent compile <agent>
-  3. hadron node approve <compiled node>   (a compile alone is not served)
+  1. write the source          amalit node update ... (loc boot:source)
+  2. amalit agent compile <agent>
+  3. amalit node approve <compiled node>   (a compile alone is not served)
 
 `
 	case "app":
 		before = `
 BEFORE YOU COMPILE: the Agent needs a source prompt: the node boot:source (role
 boot-prompt) in its system memory; with none the server refuses (exit 5). This
-App's own customisation of the Agent lives in the App's install memory ("hadron
+App's own customisation of the Agent lives in the App's install memory ("amalit
 app agent customize" shows it). Compile turns the source the server selects into
 a compiled node in that install memory, and that is all it does. Three separate
-steps: write the source, run this command, then "hadron node approve <compiled
+steps: write the source, run this command, then "amalit node approve <compiled
 node>"; a compile alone is not served. The pointer (the setting that names which
 compiled node is served as the boot prompt) is set by a compile by default.
 
@@ -97,17 +97,17 @@ compiled node is served as the boot prompt) is set by a compile by default.
 		use = "compile [<worker>]"
 		example = `  # Every worker whose sources changed since its last compile: a dry run,
   # then compile, then approve each printed revision after reading it
-  hadron team worker compile --app acme.com:eng-team
-  hadron team worker compile --app acme.com:eng-team --apply
-  hadron team worker compile --app acme.com:eng-team --only Iris,Theo --apply
+  amalit team worker compile --app acme.com:eng-team
+  amalit team worker compile --app acme.com:eng-team --apply
+  amalit team worker compile --app acme.com:eng-team --only Iris,Theo --apply
 
   # 1. write the worker's source (needs its id: team worker get Iris --json)
-  hadron node add --install hrn:app:acme.com:eng-team/hrn:agent:acme.com:backend-engineer \
+  amalit node add --install hrn:app:acme.com:eng-team/hrn:agent:acme.com:backend-engineer \
       --loc boot:workers:<worker-id>:source --role boot-prompt --name "Iris boot" \
       --content "You are {{worker.name}}, the {{worker.role}}. ..."
   # 2. compile it (sets the worker's pointer), then 3. approve what it printed
-  hadron team worker compile Iris --app acme.com:eng-team
-  hadron node approve hrn:node:acme.com:eng-team-install:boot:workers:<worker-id>:compiled`
+  amalit team worker compile Iris --app acme.com:eng-team
+  amalit node approve hrn:node:acme.com:eng-team-install:boot:workers:<worker-id>:compiled`
 		target = "worker's App install memory"
 		recipe = `
 
@@ -158,7 +158,7 @@ own code.`
 	}
 	pointerHelp := "The pointer is set by default; --no-set-pointer leaves it unchanged."
 	if kind == "agent" {
-		pointerHelp = "The pointer is the setting that names which compiled node is served as the boot\nprompt (\"hadron agent set-boot-prompt\" sets it by hand). A compile sets it by\ndefault; --no-set-pointer leaves it unchanged."
+		pointerHelp = "The pointer is the setting that names which compiled node is served as the boot\nprompt (\"amalit agent set-boot-prompt\" sets it by hand). A compile sets it by\ndefault; --no-set-pointer leaves it unchanged."
 	}
 	refsHelp := "Agent and App references are ids or fully-qualified URNs."
 	switch kind {

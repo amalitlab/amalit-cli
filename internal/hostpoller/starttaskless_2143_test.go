@@ -41,7 +41,7 @@ func TestWorkerStartWithNoTaskLaunchesWithTheRecoverPrompt2143(t *testing.T) {
 				t.Fatalf("orca launches = %d, exec launches = %d", len(rec.specs), len(host.launches))
 			}
 			s := rec.specs[0]
-			if !strings.Contains(s.Prompt, "hadron team session start") || !strings.Contains(s.Prompt, "hadron team session recover") {
+			if !strings.Contains(s.Prompt, "amalit team session start") || !strings.Contains(s.Prompt, "amalit team session recover") {
 				t.Fatalf("the prompt must bind, then recover: %q", s.Prompt)
 			}
 			for _, bad := range []string{"team task start", "--resume"} {

@@ -8,8 +8,8 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // The KIND-SPECIFIC authoring doors (hadron-server #1201, shipped in #1203).
@@ -216,7 +216,7 @@ func UpdateSpecNode(ctx context.Context, client graphql.Client, input *gen.Updat
 //
 // The degradation is safe and loud: if the server later un-governs a kind, this
 // refuses a write that would now succeed — a visible Usage error naming
-// `hadron api` as the way through, rather than a silent wrong result.
+// `amalit api` as the way through, rather than a silent wrong result.
 func GovernedKindConflict(role *string, isRunnable bool) []string {
 	if kinds := governedKinds(role, isRunnable); len(kinds) > 1 {
 		return kinds
@@ -267,7 +267,7 @@ func governedKinds(role *string, isRunnable bool) []string {
 //
 // It exists because the gate is a property of the NODE, not of the command: any
 // caller that can set `role` or `isRunnable` can produce a governed node, and
-// `hadron node add --runnable` does exactly that. Before this, that command sent
+// `amalit node add --runnable` does exactly that. Before this, that command sent
 // a runnable node to the generic surface and was refused — a live break wider
 // than the authoring commands, found by @codex on #614 and reproduced against
 // the server before being believed.
@@ -331,7 +331,7 @@ func refuseTouched(touched []string) error {
 		return nil
 	}
 	return exitcode.Newf(exitcode.Usage,
-		"this write touches two governed kinds — %s — and each door is exempt from its OWN kind only, so every one of them refuses it. Change one kind at a time, or write it with `hadron api` if the server's register has changed",
+		"this write touches two governed kinds — %s — and each door is exempt from its OWN kind only, so every one of them refuses it. Change one kind at a time, or write it with `amalit api` if the server's register has changed",
 		strings.Join(touched, " AND "))
 }
 

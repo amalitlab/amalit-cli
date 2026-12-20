@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type bulkApprovalDTO struct {
@@ -65,7 +65,7 @@ It approves as you, and from a worktree bound to a worker session it says so
 once on stderr.
 
 It asks for confirmation on a terminal; without a terminal, pass --yes.`,
-		Example: `  hadron memory approve-all -m hrn:mem:micromentor.org:specs-draft --yes --json`,
+		Example: `  amalit memory approve-all -m hrn:mem:micromentor.org:specs-draft --yes --json`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(memory) == "" {

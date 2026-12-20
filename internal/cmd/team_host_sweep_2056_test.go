@@ -68,7 +68,7 @@ func TestHostUpRecordFailureNamesAnAbsentKey2156(t *testing.T) {
 	if err := os.WriteFile(cfg, []byte(strings.Replace(string(raw0), "host.key", "absent.key", 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HADRON_HOST_KEY", "")
+	t.Setenv("AMALIT_HOST_KEY", "")
 	_, raw, err := fx.run("--config", cfg, "--run-id", "run:replay")
 	if err != nil {
 		t.Fatalf("record failure changed reconcile result: %v", err)

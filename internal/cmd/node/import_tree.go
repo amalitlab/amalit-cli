@@ -15,11 +15,11 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // treeImportOpts carries the recursive-mode (`-r`) inputs — mapping a local
@@ -379,7 +379,7 @@ func (e *treeExecutor) create(n *planNode) (string, error) {
 		}
 	}
 
-	input := &gen.CreateNodeInput{MemoryRef: e.memory, Loc: n.loc, Name: n.name}
+	input := &gen.CreateNodeInput{MemoryRef: e.memory, Loc: n.loc, Name: n.name, AuthoredWith: cmdutil.AuthoredWith(e.ctx)}
 	if n.content != "" {
 		input.Content = &n.content
 	}
@@ -447,12 +447,12 @@ func (e *treeExecutor) resolveExistingID(loc string) (string, bool, error) {
 	}
 	filter := &gen.NodeFilter{MemoryRefs: []string{e.memory}, LocPrefix: &loc}
 	sortLoc := gen.NodeSortLoc
-	return findExactLoc(loc, func(limit, offset int) ([]*api.ListNode, error) {
+	return findExactLoc(loc, func(limit, offset int) ([]*api.ListNode, *bool, error) {
 		page, err := api.FindNodes(e.ctx, e.client, nil, nil, filter, &sortLoc, nil, &limit, &offset)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return page.Nodes, nil
+		return page.Nodes, page.HasMore, nil
 	})
 }
 

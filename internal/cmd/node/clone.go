@@ -5,10 +5,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdClone(f *cmdutil.Factory) *cobra.Command {
@@ -34,8 +34,8 @@ Give the destination exactly one of:
 Copies the node's own fields plus the outgoing edges that naturally resolve
 at the destination; incoming edges are not copied. Fails loudly if a node
 already occupies the destination loc.`,
-		Example: `  hadron node clone hrn:node:acme.com:kb:templates:base --to-urn hrn:node:acme.com:kb:findings:new
-  hadron node clone templates:base -m hrn:mem:acme.com:kb --to-memory hrn:mem:acme.com:sandbox`,
+		Example: `  amalit node clone hrn:node:acme.com:kb:templates:base --to-urn hrn:node:acme.com:kb:findings:new
+  amalit node clone templates:base -m hrn:mem:acme.com:kb --to-memory hrn:mem:acme.com:sandbox`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Validate the destination flags before touching the network, so a

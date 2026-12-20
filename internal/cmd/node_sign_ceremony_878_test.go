@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/node"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/node"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // ceremonyURLField asserts the server's ceremonyUrl came through --json

@@ -12,9 +12,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // taskWarningRegisterDTO is where the App's register maps a warning's code:
@@ -74,6 +74,11 @@ func writeTaskMutationSchedule(f *cmdutil.Factory, task taskDTO, warnings []task
 	if f.JSON {
 		return nil
 	}
+	return writeTaskWarnings(f, warnings)
+}
+
+// writeTaskWarnings prints one stderr line per warning.
+func writeTaskWarnings(f *cmdutil.Factory, warnings []taskWarningDTO) error {
 	for _, w := range warnings {
 		where := ""
 		if w.Register != nil {

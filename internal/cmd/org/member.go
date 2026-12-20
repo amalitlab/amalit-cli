@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdMember(f *cmdutil.Factory) *cobra.Command {
@@ -22,10 +22,12 @@ func newCmdMember(f *cmdutil.Factory) *cobra.Command {
 
 member add puts an existing user in the org at once, with no invitation and
 no notification. To bring in someone by a link they accept themselves, use
-hadron org invite create. Adding, changing and removing members needs ADMIN or
-OWNER in the org. Roles, highest first: OWNER, ADMIN, CONTRIBUTOR, READER.`,
-		Example: `  hadron org member list acme.com
-  hadron org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
+amalit org invite create. Adding, changing and removing members needs ADMIN or
+OWNER in the org, with one exception: giving the OWNER role, or changing or
+removing an OWNER, needs an OWNER (or a platform admin); an ADMIN manages
+ADMINs and below. Roles, highest first: OWNER, ADMIN, CONTRIBUTOR, READER.`,
+		Example: `  amalit org member list acme.com
+  amalit org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
 	}
 	cmd.AddCommand(newCmdMemberLs(f))
 	cmd.AddCommand(newCmdMemberAdd(f))
@@ -46,8 +48,8 @@ The table shows USER ID, NAME, EMAIL and ROLE. ROLE is filled in only for your
 own row, unless you are an ADMIN or OWNER of the org or a platform admin.
 --json gives an array of {id, role, canInvite, user}; the user id is what
 member set-role and member rm take.`,
-		Example: `  hadron org member list acme.com
-  hadron org member list hrn:org:acme.com --json`,
+		Example: `  amalit org member list acme.com
+  amalit org member list hrn:org:acme.com --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -91,15 +93,24 @@ func newCmdMemberAdd(f *cmdutil.Factory) *cobra.Command {
 		Use:   "add <org> --user <user> --role <role>",
 		Short: "Add a user to an organization",
 		Long: `Add an existing user to an organization with a role, at once. No invitation
-is created and no message is sent. Needs ADMIN or OWNER in the org; an ADMIN
-may add an OWNER.
+is created and no message is sent. Needs ADMIN or OWNER in the org; adding
+someone as OWNER needs an OWNER (or a platform admin), and an ADMIN is
+refused (exit 8).
 
 <org> is the org's id, URN or root. --user is the user's id, email, handle or
-hrn:user:<handle> (hadron user search finds them). Someone removed earlier is
+hrn:user:<handle> (amalit user search finds them). Someone removed earlier is
 reinstated. A user who is already a member is refused: use member set-role to
-change their role.`,
-		Example: `  hadron user search alice
-  hadron org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
+change their role.
+
+Adding someone as OWNER: where the server's passkey confirmation is on, they
+are not added in the call. The command prints a link and
+says it is pending and exits 5; open the link and approve with your passkey
+(amalit never completes it). With no passkey registered it says to register one
+first (exit 8); a worker session, an App key, a run or an impersonation cannot
+confirm (exit 2). --json errors carry serverCode, requestId and ceremonyUrl. Any
+other role is added in the call, as before.`,
+		Example: `  amalit user search alice
+  amalit org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseRole(role)
@@ -112,7 +123,7 @@ change their role.`,
 			}
 			resp, err := gen.AddOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return api.MapError(err)
+				return ownerGrantError(err, "adding the user to the organization as OWNER", "")
 			}
 			if resp.AddOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
@@ -133,15 +144,26 @@ func newCmdMemberSetRole(f *cmdutil.Factory) *cobra.Command {
 		Use:   "set-role <org> --user <user> --role <role>",
 		Short: "Change a member's role",
 		Long: `Replace a member's org role; the change applies at once and there is no
-prompt. Needs ADMIN or OWNER in the org; an ADMIN may promote to or demote from
-OWNER. The org's last OWNER cannot be demoted. Demoting an ADMIN or OWNER to
+prompt. Needs ADMIN or OWNER in the org; promoting to OWNER, or changing an
+OWNER's role, needs an OWNER (or a platform admin), and an ADMIN is refused
+(exit 8), including when promoting themselves. The org's last OWNER cannot be
+demoted. Demoting an ADMIN or OWNER to
 CONTRIBUTOR or READER revokes the invitations they sent.
 
 <org> is the org's id, URN or root; --user is the member's id, email, handle
-or hrn:user:<handle> (see hadron org member list). Someone who is not a member
-is refused: use member add.`,
-		Example: `  hadron org member list acme.com
-  hadron org member set-role acme.com --user alice@acme.com --role ADMIN`,
+or hrn:user:<handle> (see amalit org member list). Someone who is not a member
+is refused: use member add.
+
+Promoting to OWNER someone who is not one already: where the server's passkey
+confirmation is on, the role is not changed in the call. The
+command prints a link and says it is pending and exits 5; open the link and
+approve with your passkey (amalit never completes it). With no passkey
+registered it says to register one first (exit 8); a worker session, an App key,
+a run or an impersonation cannot confirm (exit 2). --json errors carry
+serverCode, requestId and ceremonyUrl. Any other role change is made in the
+call, as before.`,
+		Example: `  amalit org member list acme.com
+  amalit org member set-role acme.com --user alice@acme.com --role ADMIN`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := parseRole(role)
@@ -154,7 +176,7 @@ is refused: use member add.`,
 			}
 			resp, err := gen.UpdateOrgMember(cmd.Context(), client, args[0], user, r)
 			if err != nil {
-				return api.MapError(err)
+				return ownerGrantError(err, "making the member an OWNER of the organization", "")
 			}
 			if resp.UpdateOrgMember == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no member")
@@ -177,21 +199,24 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"remove"},
 		Short:   "Remove a user from an organization",
 		Long: `Remove a member from an organization. Needs ADMIN or OWNER in the org;
-you may remove yourself. The org's last OWNER cannot be removed.
+removing an OWNER needs an OWNER (or a platform admin), and an ADMIN is
+refused (exit 8). You may remove yourself. The org's last OWNER cannot be
+removed.
 
 The member loses the access their membership gave them, at once. The
 invitations they sent are revoked. App grants they hold in the org's Apps are
 ended for good: re-adding them does not bring those back. Their organization
-action grants (` + "`hadron grant`" + `) also stop applying, but apply again if they are
+action grants (` + "`amalit grant`" + `) also stop applying, but apply again if they are
 re-added while the grant is unrevoked and unexpired. Their content is not
-touched. Removing someone already removed succeeds again.
+touched. Removing someone already removed succeeds again, except for a former
+OWNER: an ADMIN is refused there too.
 
 <org> is the org's id, URN or root; --user is the member's id, email, handle
 or hrn:user:<handle>. On a terminal it asks for confirmation; in a script or
 agent pass --yes, or it refuses with exit 2.`,
-		Example: `  hadron org member list acme.com
-  hadron org member rm acme.com --user alice@acme.com
-  hadron org member rm acme.com --user alice@acme.com --yes`,
+		Example: `  amalit org member list acme.com
+  amalit org member rm acme.com --user alice@acme.com
+  amalit org member rm acme.com --user alice@acme.com --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -202,7 +227,7 @@ agent pass --yes, or it refuses with exit 2.`,
 				return err
 			}
 			if _, err := gen.RemoveOrgMember(cmd.Context(), client, args[0], user); err != nil {
-				return api.MapError(err)
+				return cmdutil.OrgOwnerRoleForbiddenGuidance(err)
 			}
 			dto := map[string]string{"org": args[0], "user": user, "status": "removed"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -242,4 +267,11 @@ func emitMember(f *cmdutil.Factory, verb, memberID, role string, user gen.UserFi
 		_, err := fmt.Fprintf(w, "%s %s as %s\n", verb, label, role)
 		return err
 	})
+}
+
+// ownerGrantError maps the error of a door that grants the OWNER role (member add, member set-role, invite create). A
+// passkey confirmation answer (cli#3936) is told as pending; any other refusal keeps the owner-role guidance it had.
+// Only a grant of OWNER can be staged, so the server never answers these for another role.
+func ownerGrantError(err error, what, after string) error {
+	return cmdutil.ConfirmableActError(err, what, after, cmdutil.OrgOwnerRoleForbiddenGuidance)
 }

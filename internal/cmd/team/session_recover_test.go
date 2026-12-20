@@ -105,7 +105,7 @@ func TestRenderRecoverMentionsAreCountAndRangeOnly3584(t *testing.T) {
 	if strings.Contains(out, "SECRET-BODY") {
 		t.Errorf("a mention body was printed:\n%s", out)
 	}
-	for _, want := range []string{"20", "#110", "#129", "hadron team chat read --mentions-me --since 100 --all"} {
+	for _, want := range []string{"20", "#110", "#129", "amalit team chat read --mentions-me --since 100 --all"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("mentions line lacks %q:\n%s", want, out)
 		}
@@ -120,7 +120,7 @@ func TestRenderRecoverMentionsAreCountAndRangeOnly3584(t *testing.T) {
 		t.Errorf("exactly 500 behind is not past 500:\n%s", out)
 	}
 	zero := renderRecoverText(t, mentionsDTO(0, 100))
-	if !strings.Contains(zero, "mentions after watermark #100: 0") || strings.Contains(zero, "hadron team chat read") {
+	if !strings.Contains(zero, "mentions after watermark #100: 0") || strings.Contains(zero, "amalit team chat read") {
 		t.Errorf("none prints the count 0 and no read command:\n%s", zero)
 	}
 	more := mentionsDTO(20, 150)

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/approvalhash"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/approvalhash"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#879 — `node signatures --check` rebuilds each record's v3 payload and

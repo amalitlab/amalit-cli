@@ -240,7 +240,9 @@ func TestFinishWithChild3588OldServerGetKeepsTheWholeTask(t *testing.T) {
 		t.Fatalf("choice: newer %v, older %v", want["finishWithChild"], got["finishWithChild"])
 	}
 	want["finishWithChild"] = nil
-	want["endConditions"] = nil // cli#3612: unknown on a server that lacks the field, [] on the newer one
+	want["endConditions"] = nil   // cli#3612: unknown on a server that lacks the field, [] on the newer one
+	delete(want, "waitingReason") // cli#4030: both keys are absent, not null, on a server without the mark
+	delete(want, "waitingUntil")
 	if !reflect.DeepEqual(want, got) {
 		t.Fatalf("legacy get changed the task:\nnewer %v\nolder %v", want, got)
 	}

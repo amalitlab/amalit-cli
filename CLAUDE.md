@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-`hadron` is a Go CLI (cobra) for the Hadron AI-memory platform, used both by humans and by AI agents shelling out to it. Module `github.com/hadron-memory/hadron-cli`, entrypoint `cmd/hadron/main.go`; it talks to hadron-server over GraphQL.
+`amalit` is a Go CLI (cobra) for the Hadron AI-memory platform, used both by humans and by AI agents shelling out to it. Module `github.com/amalitlab/amalit-cli/v2`, entrypoint `cmd/amalit/main.go` (the CLI was named `hadron` until v2.0.0, #4130); it talks to hadron-server over GraphQL.
 
 ## Use of Hadron
 
@@ -30,7 +30,7 @@ don't batch to end-of-session.
 ## Commands
 
 ```sh
-make build      # version-stamped binary at bin/hadron (ldflags from `git describe`)
+make build      # version-stamped binary at bin/amalit (ldflags from `git describe`)
 make test       # go test ./...
 make lint       # golangci-lint run (gofmt is gated here — a diff fails the build)
 make conflict-markers-check  # fail on a committed conflict-marker line in any tracked file (CI gate)
@@ -41,7 +41,7 @@ make schema-check  # fail if the committed snapshot is stale vs ../hadron-server
 ```
 
 - Run one test: `go test ./internal/cmd/ -run TestSpecGet -v` (any `<pkg> -run <name>`).
-- Run the dev binary: `./bin/hadron <cmd>` (e.g. `./bin/hadron memory ls --json`). `--server <url>` points at a non-default backend; auth via `hadron auth login` or the `HADRON_TOKEN` env var.
+- Run the dev binary: `./bin/amalit <cmd>` (e.g. `./bin/amalit memory ls --json`). `--server <url>` points at a non-default backend; auth via `amalit auth login` or the `AMALIT_TOKEN` env var.
 
 ## GraphQL codegen pipeline (read before touching the API layer)
 
@@ -62,7 +62,7 @@ Every command supports `--json`, and those shapes are a stable public contract t
 
 - Commands marshal **explicit DTO structs defined in the command package** — never genqlient structs — so `--json` stays stable across regenerations. Initialize slices to `[]T{}` (not nil) so empty fields render as `[]`, not `null`.
 - Render via `output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {...})`: JSON when `--json`, else the human/table branch (`output.NewTable`).
-- Exit codes are a documented contract in `internal/exitcode`; route GraphQL/transport errors through `api.MapError(err)` and usage/not-found through `exitcode.Newf(exitcode.Usage, …)` — don't return raw errors. `hadron agentic-usage` (embedded `internal/cmd/agentic/agentic-usage.md`) prints the full contract; update it when adding commands.
+- Exit codes are a documented contract in `internal/exitcode`; route GraphQL/transport errors through `api.MapError(err)` and usage/not-found through `exitcode.Newf(exitcode.Usage, …)` — don't return raw errors. `amalit agentic-usage` (embedded `internal/cmd/agentic/agentic-usage.md`) prints the full contract; update it when adding commands.
 
 ## Command structure
 

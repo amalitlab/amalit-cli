@@ -9,11 +9,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // applyEntryDTO is one template rule's outcome. `rule` is the rule in force
@@ -103,10 +103,10 @@ On the single-memory path, a rule referencing a task that was since deleted
 refuses the whole apply (exit 5; fix it with template update); bulk reports
 such failures per memory (exit 1). Skipped entries
 are part of the report, not failures: the exit code is 0.`,
-		Example: `  hadron memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run
-  hadron memory config template apply tmpl_123 hrn:mem:acme.com:kb --yes --json
-  hadron memory config template apply tmpl_123 acme.com:kb acme.com:docs --dry-run
-  hadron memory config template apply tmpl_123 --memories-file failed-memories.txt --yes --json`,
+		Example: `  amalit memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run
+  amalit memory config template apply tmpl_123 hrn:mem:acme.com:kb --yes --json
+  amalit memory config template apply tmpl_123 acme.com:kb acme.com:docs --dry-run
+  amalit memory config template apply tmpl_123 --memories-file failed-memories.txt --yes --json`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			templateRef := strings.TrimSpace(args[0])

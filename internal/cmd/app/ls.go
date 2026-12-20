@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // appDTO is the stable --json shape for an App.
@@ -53,11 +53,11 @@ It is org-less by definition, so it does not combine with --org and your
 active organization is not consulted. An App-key caller gets an empty list:
 this is a question about a user. (To CREATE an App in this slice, see
 ` + "`app install --owner-me`" + `.)`,
-		Example: `  hadron app list --org acme.com
-  hadron app list --owned-by-me
-  hadron app list --owned-by-me --json
-  hadron app list --agent hrn:agent:acme.com:iris
-  hadron app list --org acme.com --agent hrn:agent:acme.com:iris`,
+		Example: `  amalit app list --org acme.com
+  amalit app list --owned-by-me
+  amalit app list --owned-by-me --json
+  amalit app list --agent hrn:agent:acme.com:iris
+  amalit app list --org acme.com --agent hrn:agent:acme.com:iris`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// An explicit Agent may select the readable cross-org slice; otherwise

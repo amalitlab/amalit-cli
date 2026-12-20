@@ -1,4 +1,4 @@
-// Package question is the `hadron question` group: question logs and the
+// Package question is the `amalit question` group: question logs and the
 // questions asked in them (hadron-server #1641; hadron-cli#2465, which replaces
 // the `decision` group of hadron-cli#1335).
 //
@@ -20,11 +20,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // NewCmdQuestion is the group constructor, wired in internal/cmd/root.go.
@@ -44,7 +44,7 @@ URGENT; a tier is ANSWERED, APPROVED or SIGNED.
 
 Each command makes one server call and passes references exactly as typed (ID
 or URN). The server decides who may do what; a refusal exits with its code.
-This group replaces hadron decision, which was renamed.`,
+This group replaces amalit decision, which was renamed.`,
 	}
 	cmd.AddCommand(
 		newCmdLog(f),
@@ -114,7 +114,7 @@ func newCmdLogCreate(f *cmdutil.Factory) *cobra.Command {
 		Use:   "create <memory> --loc <loc> --decider <user-id>... [--eligible <user-id>...] [--name <name>] [--prefix <prefix>]",
 		Short: "Create a question log in a Memory",
 		Long: `Create a question log at --loc in a Memory. --decider names the default
-deciders by user ID (hadron user search lists them; repeat it or separate with
+deciders by user ID (amalit user search lists them; repeat it or separate with
 commas); each must be a user who can write the Memory. --eligible names who else a question may name as a
 decider; omitted, only the default deciders are eligible. --prefix sets the code prefix (Q gives QA, QB, …);
 omitted, the server uses Q.
@@ -122,7 +122,7 @@ omitted, the server uses Q.
 The server decides who may create a log (management rights on the Memory, or
 the owner role in its App) and refuses encrypted, git-mirrored, system and
 anonymous Memories.`,
-		Example: `  hadron question log create hrn:mem:acme.com:eng --loc questions --decider u_123 --prefix R`,
+		Example: `  amalit question log create hrn:mem:acme.com:eng --loc questions --decider u_123 --prefix R`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			memoryRef, err := refArg("memory", args[0])
@@ -172,8 +172,8 @@ func newCmdLogList(f *cmdutil.Factory) *cobra.Command {
 the log to ask a question in. An unknown App or Memory gives an empty list, not
 an error, so an empty list is not proof that none exists. Give exactly one of
 --app and --memory.`,
-		Example: `  hadron question log list --app hrn:app:acme.com:ops
-  hadron question log list --memory hrn:mem:acme.com:eng --json`,
+		Example: `  amalit question log list --app hrn:app:acme.com:ops
+  amalit question log list --memory hrn:mem:acme.com:eng --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -233,7 +233,7 @@ func newCmdLogGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:     "get <log>",
 		Short:   "Show a question log's settings",
-		Example: `  hadron question log get hrn:node:acme.com:eng:questions --json`,
+		Example: `  amalit question log get hrn:node:acme.com:eng:questions --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			logRef, err := refArg("log", args[0])
@@ -264,12 +264,12 @@ func newCmdLogSetDeciders(f *cmdutil.Factory) *cobra.Command {
 		Use:   "set-deciders <log> --decider <user-id>... [--eligible <user-id>...] --expected-revision <n> --reason <text>",
 		Short: "Replace a question log's deciders",
 		Long: `Replace a log's default deciders (and, with --eligible, its other eligible
-deciders), by user ID (hadron user search lists them), as an audited revision of the log. Questions already asked keep
+deciders), by user ID (amalit user search lists them), as an audited revision of the log. Questions already asked keep
 their deciders. Without --eligible the other eligible deciders are kept;
 --eligible "" clears them. --expected-revision is the revision you read
 (question log get shows it); a different current revision is refused and
 nothing changes.`,
-		Example: `  hadron question log set-deciders hrn:node:acme.com:eng:questions --decider u_123 --expected-revision 4 --reason "Ada took over"`,
+		Example: `  amalit question log set-deciders hrn:node:acme.com:eng:questions --decider u_123 --expected-revision 4 --reason "Ada took over"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			logRef, err := refArg("log", args[0])
@@ -361,7 +361,7 @@ AskQuestionInput, passed through unchanged:
   noRecommendation  {"reason": "..."} when none is given. With options give
                     one of these two, not both (QUESTION_INVALID, exit 2),
                     and not neither one (QUESTION_RECOMMENDATION_MISSING)
-  deciders          decider user IDs (hadron user search lists them); narrows
+  deciders          decider user IDs (amalit user search lists them); narrows
                     the log's default deciders, never widens past its
                     eligible set
   assignee          a decider the question is routed to (--assignee); routing
@@ -374,7 +374,7 @@ AskQuestionInput, passed through unchanged:
                     ANSWERED_UNCONFIRMED
                     until a decider's passkey signature exists. Passkey signing
                     of questions is not built, so an authorizes: true question
-                    cannot complete today (hadron node sign signs a node's
+                    cannot complete today (amalit node sign signs a node's
                     content, not an answer)
   authorizes        true when this question grants an authorization
   grant             the authorization a grant question carries, as JSON
@@ -386,7 +386,7 @@ AskQuestionInput, passed through unchanged:
 --title, --background, --tier, --priority and --assignee override the file's
 value. Keys are exact and case-sensitive, and a key given twice is refused.
 Every field's exact shape is AskQuestionInput in the server's schema, published
-at https://github.com/hadron-memory/hadron-cli/blob/main/schema/schema.graphql.
+at https://github.com/amalitlab/amalit-cli/blob/main/schema/schema.graphql.
 The server validates the object (QUESTION_INVALID names each bad field by JSON
 pointer) and decides who may ask: any writer of the log's Memory.
 
@@ -402,7 +402,7 @@ next code, so asking again can create a second question.
 		Example: `  cat > ask.json <<'EOF'
 {"title":"Pick a database","options":[{"key":"pg","label":"Postgres","whyChoose":"we run it"},{"key":"my","label":"MySQL"}],"recommendation":{"key":"pg","reason":"we run it already"}}
 EOF
-  hadron question ask hrn:node:acme.com:eng:questions --input-file ask.json --priority HIGH`,
+  amalit question ask hrn:node:acme.com:eng:questions --input-file ask.json --priority HIGH`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			logRef, err := refArg("log", args[0])
@@ -481,7 +481,7 @@ passed through unchanged:
 
   title, tier, priority, background, whyNow, assignee, neededBy, defaultAction,
   options, yesno, recommendation, noRecommendation   as for question ask (what
-             the tiers mean: hadron question ask --help)
+             the tiers mean: amalit question ask --help)
   blocks, sources, specsTouched, specsMustChange   replace that whole list; each
              entry a reference: {"ref": "<an issue or PR reference>"}, {"node": "<id or
              URN>"} or {"spec": "<citation>"}
@@ -508,11 +508,11 @@ Nothing is resent: read the question with question get before trying again. A
 refusal before the mutation ran keeps its ordinary exit, and a connection that
 never opened is "could not reach the server" (also exit 7) with no claim about
 the amend.`,
-		Example: `  hadron question amend hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "clarify" --title "Pick a primary database"
+		Example: `  amalit question amend hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "clarify" --title "Pick a primary database"
   cat > amend.json <<'EOF'
 {"assignee":null,"specsTouched":[{"spec":"<a spec citation>"}]}
 EOF
-  hadron question amend hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "reroute" --input-file amend.json`,
+  amalit question amend hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "reroute" --input-file amend.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := refArg("question", args[0])
@@ -654,9 +654,9 @@ or 5xx, a dropped connection, and any reply whose body shows the question or an 
 below the mutation are the unknown ones above. A connection that never opened is "could
 not reach the server" (7) with no claim about the answer. In the unknown cases the answer
 may have been recorded.`,
-		Example: `  hadron question answer hrn:node:acme.com:eng:questions:QA --expected-revision 3 --option pg
-  hadron question answer hrn:node:acme.com:eng:questions:QA --expected-revision 4 --option my --reason "the team prefers it now" --text "MySQL, with a read replica"
-  echo "needs a different approach" | hadron question answer hrn:node:acme.com:eng:questions:QA --expected-revision 3 --text-file -`,
+		Example: `  amalit question answer hrn:node:acme.com:eng:questions:QA --expected-revision 3 --option pg
+  amalit question answer hrn:node:acme.com:eng:questions:QA --expected-revision 4 --option my --reason "the team prefers it now" --text "MySQL, with a read replica"
+  echo "needs a different approach" | amalit question answer hrn:node:acme.com:eng:questions:QA --expected-revision 3 --text-file -`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := refArg("question", args[0])
@@ -718,7 +718,7 @@ may have been recorded.`,
 			// outcome is unconfirmed (in either output mode) and must be read back
 			// before retrying.
 			if !answerConfirmed(q, input, expected) {
-				return exitcode.Newf(exitcode.Error, "the server's reply does not show the answer you gave as the standing answer, so the outcome of this answer is unconfirmed; read it with `hadron question get <question>` before retrying (the ref given is not shown)")
+				return exitcode.Newf(exitcode.Error, "the server's reply does not show the answer you gave as the standing answer, so the outcome of this answer is unconfirmed; read it with `amalit question get <question>` before retrying (the ref given is not shown)")
 			}
 			// The heading names the standing answer the server RETURNED, not what was
 			// requested.
@@ -775,7 +775,7 @@ server's message). 408, 409, any other 4xx or 5xx, a dropped connection, and any
 whose body shows the question or an error below the mutation are the unknown ones
 above. A connection that never opened is "could not reach the server" (7) with no claim
 about the retraction. In the unknown cases the retraction may have been recorded.`,
-		Example: `  hadron question retract hrn:node:acme.com:eng:questions:QA --expected-revision 4 --reason "wrong click"`,
+		Example: `  amalit question retract hrn:node:acme.com:eng:questions:QA --expected-revision 4 --reason "wrong click"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := refArg("question", args[0])
@@ -801,7 +801,7 @@ about the retraction. In the unknown cases the retraction may have been recorded
 			// "Pending again" is only claimed when the returned question has no
 			// standing answer; otherwise the outcome is unconfirmed.
 			if !retractionConfirmed(q, expected) {
-				return exitcode.Newf(exitcode.Error, "the server's reply does not show the retraction (no standing answer, a retraction entry last, a newer revision), so the outcome is unconfirmed; read it with `hadron question get <question>` before retrying (the ref given is not shown)")
+				return exitcode.Newf(exitcode.Error, "the server's reply does not show the retraction (no standing answer, a retraction entry last, a newer revision), so the outcome is unconfirmed; read it with `amalit question get <question>` before retrying (the ref given is not shown)")
 			}
 			return output.Write(f.IOStreams, f.JSON, q, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "✓ answer taken back; %s is pending again\n", output.SafeCell(q.Code)); err != nil {
@@ -825,8 +825,8 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 		Short: "Show a question",
 		Long: `Show a question by ID or URN, or by its code (QA) within --log. The revision it
 prints is the --expected-revision of the next amend, answer, retract or withdraw.`,
-		Example: `  hadron question get hrn:node:acme.com:eng:questions:QA
-  hadron question get QA --log hrn:node:acme.com:eng:questions --json`,
+		Example: `  amalit question get hrn:node:acme.com:eng:questions:QA
+  amalit question get QA --log hrn:node:acme.com:eng:questions --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			arg, err := refArg("question", args[0])
@@ -861,12 +861,12 @@ prints is the --expected-revision of the next amend, answer, retract or withdraw
 }
 
 func newCmdList(f *cmdutil.Factory) *cobra.Command {
-	var app, logRef, tier, sort, assignee, askedByWorker, askedByApp, answeredSince string
+	var app, logRef, tier, sort, assignee, askedByWorker, askedByApp, answeredSince, search string
 	var states, priorities []string
 	var awaitingMe, authorizes, answered, unassigned, askedByMe bool
 	var limit, offset int
 	cmd := &cobra.Command{
-		Use:     "list (--app <app> | --log <log> | --awaiting-me) [--answered[=false]] [--state <s>...] [--priority <p>...] [--tier <t>] [--assignee <user>] [--unassigned] [--asked-by-me] [--asked-by-worker <worker-ref>] [--asked-by-app <app-ref>] [--answered-since <time>] [--authorizes[=false]] [--sort <s>] [--limit <n>] [--offset <n>]",
+		Use:     "list (--app <app> | --log <log> | --awaiting-me) [--answered[=false]] [--state <s>...] [--priority <p>...] [--tier <t>] [--assignee <user>] [--unassigned] [--asked-by-me] [--asked-by-worker <worker-ref>] [--asked-by-app <app-ref>] [--answered-since <time>] [--authorizes[=false]] [--search <text>] [--sort <s>] [--limit <n>] [--offset <n>]",
 		Aliases: []string{"ls"},
 		Short:   "List the questions of an App or a log, or those awaiting you",
 		Long: `List the questions of one App (--app: every question in the Memories of that App
@@ -875,7 +875,8 @@ you decide across every Memory you can read. Give at least one of the three (--a
 may stand alone or sit beside --app or --log), and not --app with --log. One page per call: --limit (server default 20) and --offset page
 through; total counts every match. The server derives each state before
 filtering; a list above 5000 candidates refuses a filter
-(QUESTION_LOG_TOO_LARGE_FOR_FILTER).
+(QUESTION_LOG_TOO_LARGE_FOR_FILTER). --search is a filter too, so it does not
+get around that limit: a scope over 5000 questions is refused however few match.
 
 --app, --log and --awaiting-me are the SCOPE; everything below is a filter on it.
 Every filter is sent only when its flag was given:
@@ -891,15 +892,22 @@ Every filter is sent only when its flag was given:
   --asked-by-worker, --asked-by-app   asked by that worker or App (by id or URN)
   --answered-since     answered at or after this time (RFC 3339)
   --authorizes         keeps grant questions; --authorizes=false keeps the others
+  --search <text>      keep questions whose code or title contains the text: it
+                       matches code and title only (not backgrounds, options or
+                       answers), ignores case, and treats % and _ as plain text.
+                       Surrounding spaces are trimmed by the server, over 200
+                       characters is refused, and an empty or blank text is a
+                       usage error here (the server would read it as no search)
   --sort               PORTAL_DEFAULT (the server default), CODE, ASKED_AT_DESC,
                        ASKED_AT_ASC, PRIORITY_DESC or ANSWERED_AT_DESC
 
 The table is CODE STATE PRIORITY TIER ASSIGNEE REV TITLE; "N of M" goes to stderr.
 ASSIGNEE is the effective assignee: the explicit one, else the holder of the worker that
 asked (so it can be inferred, not named by the asker), else a dash.`,
-		Example: `  hadron question list --app hrn:app:acme.com:ops --answered=false --priority HIGH,URGENT
-  hadron question list --awaiting-me --json
-  hadron question list --log hrn:node:acme.com:eng:questions --asked-by-me --answered-since 2026-11-01T00:00:00Z`,
+		Example: `  amalit question list --app hrn:app:acme.com:ops --answered=false --priority HIGH,URGENT
+  amalit question list --awaiting-me --json
+  amalit question list --app hrn:app:acme.com:ops --search "rotate key" --answered=false
+  amalit question list --log hrn:node:acme.com:eng:questions --asked-by-me --answered-since 2026-11-01T00:00:00Z`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -921,6 +929,11 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 				if fl.Changed(b.name) && strings.TrimSpace(b.val) == "" {
 					return exitcode.Newf(exitcode.Usage, "--%s is empty: give an id", b.name)
 				}
+			}
+			if fl.Changed("search") && strings.TrimSpace(search) == "" {
+				// The server reads empty or blank as "no search": an empty shell
+				// variable would list everything. The length is the server's to judge.
+				return exitcode.Newf(exitcode.Usage, "--search is empty: give the text to look for in a code or title")
 			}
 			var sinceVar *string
 			if fl.Changed("answered-since") {
@@ -963,24 +976,57 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.Questions(cmd.Context(), client,
-				optString(cmd, "app", app), optString(cmd, "log", logRef),
-				boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
-				sinceVar, boolFlag("asked-by-me", &askedByMe),
-				optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
-				optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
-				stateVals, tierPtr, priorityVals, sortPtr, intFlag("limit", &limit), intFlag("offset", &offset))
-			if err != nil {
-				return api.MapError(err)
-			}
-			if resp.Questions == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no question page")
-			}
-			page := questionPageDTO{Total: resp.Questions.Total, Items: []questionDTO{}}
-			for _, it := range resp.Questions.Items {
-				if it != nil {
-					page.Items = append(page.Items, questionFrom(&it.QuestionFields))
+			// Without --search the plain Questions document goes out: it does not
+			// name `search`, so a server that lacks the argument still lists (#3989).
+			var total int
+			var found []*gen.QuestionFields
+			if fl.Changed("search") {
+				resp, err := gen.QuestionsSearch(cmd.Context(), client, search,
+					optString(cmd, "app", app), optString(cmd, "log", logRef),
+					boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
+					sinceVar, boolFlag("asked-by-me", &askedByMe),
+					optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
+					optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
+					stateVals, tierPtr, priorityVals, sortPtr, intFlag("limit", &limit), intFlag("offset", &offset))
+				if err != nil {
+					if api.IsUnknownGraphQLArgument(err, "search", "Query.questions") {
+						return exitcode.Newf(exitcode.Usage, "this server does not support --search on question list (its questions query has no search argument); upgrade the server or list without --search")
+					}
+					return api.MapError(err)
 				}
+				if resp.Questions == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no question page")
+				}
+				total = resp.Questions.Total
+				for _, it := range resp.Questions.Items {
+					if it != nil {
+						found = append(found, &it.QuestionFields)
+					}
+				}
+			} else {
+				resp, err := gen.Questions(cmd.Context(), client,
+					optString(cmd, "app", app), optString(cmd, "log", logRef),
+					boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
+					sinceVar, boolFlag("asked-by-me", &askedByMe),
+					optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
+					optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
+					stateVals, tierPtr, priorityVals, sortPtr, intFlag("limit", &limit), intFlag("offset", &offset))
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp.Questions == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no question page")
+				}
+				total = resp.Questions.Total
+				for _, it := range resp.Questions.Items {
+					if it != nil {
+						found = append(found, &it.QuestionFields)
+					}
+				}
+			}
+			page := questionPageDTO{Total: total, Items: []questionDTO{}}
+			for _, qf := range found {
+				page.Items = append(page.Items, questionFrom(qf))
 			}
 			return output.Write(f.IOStreams, f.JSON, page, func(w io.Writer) error {
 				t := output.NewTable(w, "CODE", "STATE", "PRIORITY", "TIER", "ASSIGNEE", "REV", "TITLE")
@@ -1017,6 +1063,7 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 	fl.StringVar(&askedByApp, "asked-by-app", "", "keep the questions this App asked, by id or URN")
 	fl.StringVar(&answeredSince, "answered-since", "", "keep questions answered at or after this time (RFC 3339)")
 	fl.BoolVar(&authorizes, "authorizes", false, "keep grant questions (=false keeps the others)")
+	fl.StringVar(&search, "search", "", "keep questions whose code or title contains this text (case-insensitive; % and _ are plain text)")
 	fl.StringVar(&sort, "sort", "", "PORTAL_DEFAULT, CODE, ASKED_AT_DESC, ASKED_AT_ASC, PRIORITY_DESC or ANSWERED_AT_DESC")
 	fl.IntVar(&limit, "limit", 0, "page size (server default 20)")
 	fl.IntVar(&offset, "offset", 0, "skip this many matches")
@@ -1030,7 +1077,7 @@ func newCmdVerify(f *cmdutil.Factory) *cobra.Command {
 		Long: `Re-render a question from its stored payload and check it against its content,
 data and approval: the findings behind its state. An empty findings list with
 state DECIDED is a ruling you may rely on.`,
-		Example: `  hadron question verify hrn:node:acme.com:eng:questions:QA --json`,
+		Example: `  amalit question verify hrn:node:acme.com:eng:questions:QA --json`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := refArg("question", args[0])
@@ -1091,7 +1138,7 @@ Nothing is resent: read the question with question get before trying again. A
 refusal before the mutation ran keeps its ordinary exit, and a connection that
 never opened is "could not reach the server" (also exit 7) with no claim about
 the withdrawal.`,
-		Example: `  hadron question withdraw hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "no longer needed" --yes`,
+		Example: `  amalit question withdraw hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "no longer needed" --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := refArg("question", args[0])
@@ -1149,7 +1196,7 @@ means the purge happened (check the ref is the one you meant); one that is
 still there means it did not. A refusal before the mutation ran keeps its
 ordinary exit, and a connection that never opened is "could not reach the
 server" (also exit 7) with no claim about the purge.`,
-		Example: `  hadron question purge hrn:node:acme.com:eng:questions:QC --reason "test data" --yes`,
+		Example: `  amalit question purge hrn:node:acme.com:eng:questions:QC --reason "test data" --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := refArg("question", args[0])
@@ -1168,7 +1215,7 @@ server" (also exit 7) with no claim about the purge.`,
 			}
 			// A purged question no longer exists, so reading it back is how the outcome shows:
 			// "not found" means the purge happened.
-			readBack := "read it with `hadron question get <question>` (the ref given is not shown): a question that is not found most likely means the purge happened (check that the ref is the one you meant), one that is still there means it did not"
+			readBack := "read it with `amalit question get <question>` (the ref given is not shown): a question that is not found most likely means the purge happened (check that the ref is the one you meant), one that is still there means it did not"
 			resp, err := gen.PurgeUnansweredQuestion(cmd.Context(), client, ref, reason)
 			if err != nil {
 				return questionWriteError(err, "purgeUnansweredQuestion", "purge", readBack, resp != nil && resp.PurgeUnansweredQuestion != nil && *resp.PurgeUnansweredQuestion)
@@ -1341,7 +1388,7 @@ func helpWords(text string) []string {
 // differently. logRef is the log as it should appear in the command: the placeholder <log>, in the
 // error and in the help, never the ref typed (#2898 policy).
 func AskReadBack(logRef string) string {
-	return "list the log with `hadron question list --log " + logRef + " --json` and look for the title you sent, matching askedBy and askedAt when titles repeat (the listing is paged: use --limit and --offset) before asking again"
+	return "list the log with `amalit question list --log " + logRef + " --json` and look for the title you sent, matching askedBy and askedAt when titles repeat (the listing is paged: use --limit and --offset) before asking again"
 }
 
 // questionWriteError maps a failed question write (ask, amend, answer, retract, withdraw,
@@ -1383,5 +1430,5 @@ func questionWriteNotConfirmed(what, readBack, why string, cause error) error {
 // readBackQuestion is the read-back sentence for a write on an existing question. It names the
 // form of the ref, never the ref typed (#2898 policy).
 func readBackQuestion() string {
-	return "read the question with `hadron question get <question>` before trying again (the ref given is not shown)"
+	return "read the question with `amalit question get <question>` before trying again (the ref given is not shown)"
 }

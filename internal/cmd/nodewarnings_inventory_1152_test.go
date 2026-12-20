@@ -26,8 +26,8 @@ import (
 var nodeWriteAdviceRoots1152 = []string{
 	"createNode", "createSpecNode", "createTaskNode", "createReviewNode", "createAssetReferenceNode",
 	"updateNode", "updateSpecNode", "updateTaskNode", "updateReviewNode",
-	"importNode", "mergeNodes", "cloneNode", "moveNode", "updateNodeData", "restoreNode", "restoreNodeRevision",
-	"searchReplaceInNodes", "searchReplaceInSpecNodes",
+	"importNode", "mergeNodes", "cloneNode", "moveNode", "updateNodeData", "updateNodeProperties", "retireSpec", "restoreNode", "restoreNodeRevision",
+	"searchReplaceInNodes", "searchReplaceInSpecNodes", "updateNodes",
 }
 
 // stubRun1152 runs a stub command through the real installNodeWriteWarnings path.
@@ -158,7 +158,6 @@ var nodeMutationExclusions1152 = map[string]string{
 	// Not evaluated in #1152 (its scope is the set above): whether the provider
 	// carries plain-pin advice for these three is its own check.
 	"extractParentNodeToMemory": "UNVERIFIED: not evaluated for advice",
-	"updateNodeProperties":      "UNVERIFIED: not evaluated for advice (properties, not content)",
 	// cli#398: spec new's allocation creates an EMPTY placeholder; the
 	// authored content is written by its one guarded updateSpecNode fill, which
 	// is in the advice set. Whether the provider attaches plain-pin advice to
@@ -177,7 +176,8 @@ func nodeMutationRoots1152(doc *ast.QueryDocument) map[string]bool {
 		for _, sel := range set {
 			switch s := sel.(type) {
 			case *ast.Field:
-				if strings.Contains(strings.ToLower(s.Name), "node") {
+				// retireSpec writes a node without saying so in its name (cli#3749).
+				if strings.Contains(strings.ToLower(s.Name), "node") || s.Name == "retireSpec" {
 					roots[s.Name] = true
 				}
 			case *ast.InlineFragment:

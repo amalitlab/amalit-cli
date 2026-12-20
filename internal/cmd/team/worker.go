@@ -13,15 +13,15 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/bootpreview"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/lintwarn"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/servedprompt"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/instruction"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/bootpreview"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/lintwarn"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/servedprompt"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdWorker(f *cmdutil.Factory) *cobra.Command {
@@ -32,9 +32,10 @@ func newCmdWorker(f *cmdutil.Factory) *cobra.Command {
 		Long: `A worker is the NAMED CASTING of an installed agent into this App:
 "Iris" is the backend-engineer agent cast into the
 eng-team App. The name is unique per App and binds to this one casting
-forever — retiring a worker keeps its name reserved (PR trailers and chat
-history reference it), so there is no rename, and ` + "`worker rm`" + ` only removes
-a casting that never did anything.
+forever: a name, once a worker's, stays reserved for that worker. The worker
+can be renamed (` + "`worker rename`" + `), and its URN never changes; retiring keeps
+its names reserved (PR trailers and chat history reference them), and
+` + "`worker rm`" + ` only removes a casting that never did anything.
 
 The worker carries the identity; the agent carries the reusable persona
 dressing (role + prompt template, edited with ` + "`agent update`" + `). One agent
@@ -66,6 +67,8 @@ RELATED, NOT HERE:
 	cmd.AddCommand(newCmdWorkerTerminalTitle(f))
 	cmd.AddCommand(servedprompt.NewWorker(f))
 	cmd.AddCommand(newCmdWorkerUpdate(f))
+	cmd.AddCommand(newCmdWorkerRename(f))
+	cmd.AddCommand(newCmdWorkerLoad(f))
 	cmd.AddCommand(newCmdWorkerChangeAgent(f))
 	cmd.AddCommand(newCmdWorkerSetReportsTo(f))
 	cmd.AddCommand(newCmdWorkerSetBootPrompt(f))
@@ -147,11 +150,11 @@ func newCmdWorkerCast(f *cmdutil.Factory) *cobra.Command {
 a member of the App whose role is not reader, or the owner of a user-owned
 App. A pure App key may not. A refusal here is that rule (exit 8, FORBIDDEN):
 ask an App manager to cast it, or to raise your access. The agent must already
-be INSTALLED in the App (` + "`hadron app agent list <app>`" + `).
+be INSTALLED in the App (` + "`amalit app agent list <app>`" + `).
 
 Try it first: --dry-run (below) runs the same checks and creates nothing. After
 the cast, bind the worker to start driving it:
-` + "`hadron team session start --as <name> --app <app> --tool <tool>`" + `.
+` + "`amalit team session start --as <name> --app <app> --tool <tool>`" + `.
 
 Casting is one server call. The server finds the agent, takes the name and
 creates the worker's working memory. --agent names the agent directly, and it
@@ -161,10 +164,10 @@ ref resolves, the install is what is missing, so pass an installed ref).
 (none: WORKER_AGENT_NOT_FOUND, exit 4; several: WORKER_AGENT_AMBIGUOUS, exit 2;
 the server never guesses).
 
---name IS REQUIRED. A name is PERMANENT for this App
-— retirement and uninstall never free it — so it is
-chosen, never derived: the server will not invent a permanent identifier
-nobody picked. A cast without one refuses WORKER_NAME_REQUIRED. The claim
+--name IS REQUIRED. A name, once a worker's, stays reserved for that worker
+in this App — retirement, uninstall and a rename never free it — so it is
+chosen, never derived: the server will not invent an identifier
+nobody picked. A badly chosen one is corrected with ` + "`worker rename`" + `. A cast without one refuses WORKER_NAME_REQUIRED. The claim
 is one attempt, and WORKER_NAME_TAKEN is the answer rather than a retry;
 ` + "`worker list --include-retired`" + ` shows what is already taken —
 retired workers keep their names, so the default listing under-reports it.
@@ -196,7 +199,7 @@ is made for the address.
 
 For per-worker boot customisation write boot:workers:<id>:source (role
 boot-prompt) in the App install memory, then compile and approve it with
-hadron team worker compile and hadron node approve.
+amalit team worker compile and amalit node approve.
 
 REPORTING CHOICE. Choose deliberately: --reports-to <worker> names
 the worker this one reports to (a worker name, URN or id), and --no-team
@@ -230,10 +233,10 @@ The team App comes from the persistent --app flag (or the configured App
 context).
 
 ` + instruction.StaffingHelp("workers.staff"),
-		Example: `  hadron team worker cast --app acme.com:eng-team --role backend-engineer --name Iris --reports-to Ada --dry-run
-  hadron team worker cast --app acme.com:eng-team --role backend-engineer --name Iris --reports-to Ada
-  hadron team worker cast --app acme.com:eng-team --agent hrn:agent:acme.com:qa --name Uma --no-team
-  hadron team session start --as Iris --app acme.com:eng-team --tool claude-code`,
+		Example: `  amalit team worker cast --app acme.com:eng-team --role backend-engineer --name Iris --reports-to Ada --dry-run
+  amalit team worker cast --app acme.com:eng-team --role backend-engineer --name Iris --reports-to Ada
+  amalit team worker cast --app acme.com:eng-team --agent hrn:agent:acme.com:qa --name Uma --no-team
+  amalit team session start --as Iris --app acme.com:eng-team --tool claude-code`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#1594: parsed first — exit 2 with nothing sent — and, with
@@ -269,7 +272,7 @@ context).
 			// TrimSpace while sending the raw value let `--name " Iris "` past
 			// the guard and cast a worker whose name literally carries the
 			// spaces — and that name is PERMANENT for the App
-			// (cor:agt:020:02), so there is no rename and `worker rm` only
+			// (cor:agt:020:02): a rename does not free it, and `worker rm` only
 			// helps while the worker has never been used. Treating whitespace
 			// as non-semantic for the check and as semantic on the wire is the
 			// worst of both: it also produces a WORKER_NAME_TAKEN nobody can
@@ -284,7 +287,7 @@ context).
 				// incomplete answer is the failure this whole message exists to
 				// avoid.
 				return exitcode.Newf(exitcode.Usage,
-					"--name is required: a worker name is permanent for this App, so it is chosen rather than derived — pass --name <n> (`hadron team worker list --include-retired` shows the names already taken; retired workers keep theirs)")
+					"--name is required: a name stays reserved for its worker in this App, so it is chosen rather than derived — pass --name <n> (`amalit team worker list --include-retired` shows the names already taken; retired workers keep theirs)")
 			}
 			reportsToArg, noTeamArg, err := castChoiceFlags(cmd, reportsTo, noTeam)
 			if err != nil {
@@ -374,12 +377,12 @@ context).
 	}
 	cmd.Flags().StringVar(&role, "role", "", "cast by role: the single installed agent whose persona role matches (not with --agent)")
 	cmd.Flags().StringVar(&agentRef, "agent", "", "cast this agent (ID or URN; must be installed in the App); its persona role is the worker's role (not with --role)")
-	cmd.Flags().StringVar(&name, "name", "", "the worker's name — REQUIRED, and permanent for this App")
+	cmd.Flags().StringVar(&name, "name", "", "the worker's name — REQUIRED; stays reserved for this worker in this App")
 	cmd.Flags().StringVar(&reportsTo, "reports-to", "", "the worker this one reports to (name, URN or id); choose this or --no-team, never both")
 	cmd.Flags().BoolVar(&noTeam, "no-team", false, "record that this worker has no reporting head; choose this or --reports-to, never both")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "preview the cast (name, agent, composed prompt) without creating anything; reserves nothing")
 	cmd.Flags().StringVar(&instructionRaw, "instruction", "", instruction.StaffingFlagUsage)
-	cmdutil.RetireFlags(cmd, "a worker's boot customisation is now a node: write boot:workers:<id>:source (role boot-prompt) in the App install memory (hadron node update), compile it with `hadron team worker compile <worker>`, then have the App's manager approve the compiled node with `hadron node approve <compiled-node-ref>`",
+	cmdutil.RetireFlags(cmd, "a worker's boot customisation is now a node: write boot:workers:<id>:source (role boot-prompt) in the App install memory (amalit node update), compile it with `amalit team worker compile <worker>`, then have the App's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",
 		cmdutil.RetiredFlag{Name: "prompt-override"}, cmdutil.RetiredFlag{Name: "clear-prompt-override", Bool: true})
 	return cmd
 }
@@ -392,7 +395,7 @@ func newCmdWorkerList(f *cmdutil.Factory) *cobra.Command {
 		Short:   "The team's staff — this App's workers",
 		Long: `List the App's workers: the named castings of agents, who are the team's staff.
 To see which agents are installed in the App (the pool workers are cast from),
-use ` + "`hadron app agent list`" + `. The team App resolves from --app (or the
+use ` + "`amalit app agent list`" + `. The team App resolves from --app (or the
 configured App context), falling back to the worktree binding's team memory.
 
 That resolution is ambient, so the human output opens with the App it
@@ -437,8 +440,8 @@ available to you": never "nobody", and never "idle". An age can
 under-report on a session the server reaped rather than one that was
 ended deliberately: the reap overwrites the last heartbeat, so the worker
 reads as MORE idle than it was, never less.`,
-		Example: `  hadron team worker list --app acme.com:eng-team
-  hadron team worker list --include-retired --json`,
+		Example: `  amalit team worker list --app acme.com:eng-team
+  amalit team worker list --include-retired --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -856,8 +859,13 @@ THE FIELDS:
   terminal       the host's latest terminal report: status (busy, idle,
                  locked, dark), reason, its age from checkedAt, the host and
                  the prompt shape; "—" when never reported or not available to
-                 you. --json adds terminal (the whole object, or null). An older
-                 server without it reads as null.
+                 you; also "—" when the report is from a host the worker is no
+                 longer assigned to, and "no sweep" for a stale report from a
+                 host that runs no sweep (a withheld sweepMode is not OFF
+                 and an empty run history still reads "no sweep"; see
+                 'team roster' for the rules). --json adds terminal (the whole
+                 object as sent, or null). An older server without it reads
+                 as null.
   quiet age      for NO_SESSION IDLE only: time since lastActiveAt, by this
                  computer's clock, for display only; it never classifies
                  idleness or availability. It truncates (never rounds) to
@@ -918,8 +926,8 @@ the App's manager.
 To stop expecting checks, give it no task, or mark it unavailable
 (` + "`team availability set`" + `). Availability itself shows in ` + "`team availability get`" + `,
 and every worker's state in ` + "`team roster`" + `.`,
-		Example: `  hadron team worker get Iris --app acme.com:eng-team
-  hadron team worker get hrn:worker:acme.com:eng-team:iris --json`,
+		Example: `  amalit team worker get Iris --app acme.com:eng-team
+  amalit team worker get hrn:worker:acme.com:eng-team:iris --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var w gen.WorkerFields
@@ -1123,7 +1131,11 @@ and every worker's state in ` + "`team roster`" + `.`,
 				}
 				// Always printed: a dash is the documented answer for never
 				// reported, masked or an older server (cli#1375).
-				fmt.Fprintf(out, "  terminal: %s\n", terminalDetail(dto.Terminal, time.Now()))
+				// cli#3787: the same left-host / no-sweep rule as the roster cell;
+				// --json carries the raw report.
+				termNow := time.Now()
+				hostCtx := loadTerminalHostContext(cmd.Context(), client, dto.AppID, []terminalRef{{WorkerID: dto.ID, Terminal: dto.Terminal}}, termNow)
+				fmt.Fprintf(out, "  terminal: %s\n", hostCtx.detail(dto.ID, dto.Terminal, termNow))
 				// Availability provenance (cli#1911): nothing for a null, which
 				// is withheld or no record — never "available", never filled
 				// from `team availability get`.
@@ -1291,8 +1303,8 @@ needs no App. On a terminal it asks first; without one, --yes is required
 (exit 2 otherwise). The App the change targets is the worker's own.
 
 ` + instruction.StaffingHelp("workers.staff"),
-		Example: `  hadron team worker retire Iris --app acme.com:eng-team --yes
-  hadron team worker retire Iris --app acme.com:eng-team --yes --instruction task:hrn:agenttask:hrn:app:acme.com:eng-team:AT0.12`,
+		Example: `  amalit team worker retire Iris --app acme.com:eng-team --yes
+  amalit team worker retire Iris --app acme.com:eng-team --yes --instruction task:hrn:agenttask:hrn:app:acme.com:eng-team:AT0.12`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := staffingInstruction(cmd, f, instructionRaw)
@@ -1407,8 +1419,8 @@ With --instruction the preview is NOT write-free: it records one claim event
 and bumps the fences, as an instructed cast preview does.
 
 ` + instruction.StaffingHelp("workers.staff"),
-		Example: `  hadron team worker rm Irsi --yes --confirm-no-external-attribution
-  hadron team worker rm Irsi --dry-run`,
+		Example: `  amalit team worker rm Irsi --yes --confirm-no-external-attribution
+  amalit team worker rm Irsi --dry-run`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Refused before any request: the preview sends no attestation, so
@@ -1978,8 +1990,8 @@ holder whose user record you may not read is still named. Their display
 name may be withheld — an admin releasing a colleague who has LEFT the
 org is the ordinary case — and the receipt falls back to their @handle,
 then to their id.`,
-		Example: `  hadron team worker release Iris
-  hadron team worker release hrn:worker:acme.com:eng-team:iris --yes`,
+		Example: `  amalit team worker release Iris
+  amalit team worker release hrn:worker:acme.com:eng-team:iris --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -2420,7 +2432,7 @@ App other than the worker's refuses before any write (exit 2).
 <name-or-id>: a NAME resolves within --app, the App context or the binding; an
 id or worker URN needs no App. Per-worker boot instructions are a different
 thing: see ` + "`team worker compile --help`" + `.`,
-		Example: `  hadron team worker update Iris --app acme.com:eng-team \
+		Example: `  amalit team worker update Iris --app acme.com:eng-team \
       --signature '— [{{worker.name}}, {{worker.role}}]({{worker.url}})' \
       --trailer 'Worker: {{worker.name}} <{{worker.url}}>'`,
 		Args: cobra.ExactArgs(1),
@@ -2462,7 +2474,7 @@ thing: see ` + "`team worker compile --help`" + `.`,
 	cmd.Flags().StringVar(&signature, "signature", "", `replace the signature template ("" stores an empty one)`)
 	cmd.Flags().StringVar(&trailer, "trailer", "", `replace the commit-trailer template ("" stores an empty one)`)
 	cmd.Flags().StringVar(&instruction, "instruction", "", instructionFlagUsage)
-	cmdutil.RetireFlags(cmd, "a worker's boot customisation is now a node: write boot:workers:<id>:source (role boot-prompt) in the App install memory (hadron node update), compile it with `hadron team worker compile <worker>`, then have the App's manager approve the compiled node with `hadron node approve <compiled-node-ref>`",
+	cmdutil.RetireFlags(cmd, "a worker's boot customisation is now a node: write boot:workers:<id>:source (role boot-prompt) in the App install memory (amalit node update), compile it with `amalit team worker compile <worker>`, then have the App's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",
 		cmdutil.RetiredFlag{Name: "prompt-override"}, cmdutil.RetiredFlag{Name: "clear-prompt-override", Bool: true})
 	return cmd
 }
@@ -2552,7 +2564,7 @@ func placementText(placement *string, reportsToID *string) string {
 		if reportsToID != nil && *reportsToID != "" {
 			return "reports to " + *reportsToID
 		}
-		return "reports to a worker (`hadron team worker get` shows which)"
+		return "reports to a worker (`amalit team worker get` shows which)"
 	case "NO_TEAM":
 		return "no team (recorded choice)"
 	case "UNSET":

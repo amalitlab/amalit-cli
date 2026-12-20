@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // linkUserDTO is the stable --json shape for `memory link-user`. It carries
@@ -35,8 +35,8 @@ used it without an account signs up, so the notes they made as a guest become
 theirs instead of expiring.
 
 Requires an APP KEY. The server gates this on the calling App, so a personal
-user token is refused; authenticate with the App's key (HADRON_TOKEN, or
-` + "`hadron auth login --with-token`" + `). The memory must be a user/anonymous memory
+user token is refused; authenticate with the App's key (AMALIT_TOKEN, or
+` + "`amalit auth login --with-token`" + `). The memory must be a user/anonymous memory
 belonging to that same App's organization.
 
 --external-user is the App's OWN identifier for the end user, not a Hadron user
@@ -55,7 +55,7 @@ Two effects are worth planning for:
 Passing --data-key-file (or --data-key -) additionally encrypts the memory at rest in the same
 transaction: every node's content, abstract, and data are rewritten as
 ciphertext and the memory lands private and owned by that user. Like
-` + "`hadron memory encrypt`" + `, this is ONE-WAY — there is no decrypt command — so
+` + "`amalit memory encrypt`" + `, this is ONE-WAY — there is no decrypt command — so
 keep the key. Put it in a file only you can read (` + "`--data-key-file`" + `, "-" reads piped
 stdin and is refused on a terminal, where a paste would echo; a file that group
 or others can access is refused) to keep it out of shell
@@ -68,10 +68,10 @@ memory is still linked but stays unencrypted, and the command fails to say so.
 
 Because the promotion is irreversible, this prompts on a terminal and requires
 --yes when run non-interactively.`,
-		Example: `  hadron memory link-user hrn:mem:acme.com:anon-7f3 --external-user 'auth0|abc123' --yes
-  printf '%s' "$DATA_KEY" | hadron memory link-user hrn:mem:acme.com:anon-7f3 \
+		Example: `  amalit memory link-user hrn:mem:acme.com:anon-7f3 --external-user 'auth0|abc123' --yes
+  printf '%s' "$DATA_KEY" | amalit memory link-user hrn:mem:acme.com:anon-7f3 \
     --external-user 'auth0|abc123' --data-key-file - --yes --json
-  hadron memory link-user hrn:mem:acme.com:anon-7f3 --external-user 'auth0|abc123' \
+  amalit memory link-user hrn:mem:acme.com:anon-7f3 --external-user 'auth0|abc123' \
     --data-key-file ~/.anon.key --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 )
 
 func toolAccount3227(t *testing.T, body string) hostfacts.Entry {
@@ -189,5 +189,30 @@ func TestAgentToolStateRoundTripAndLegacy3227(t *testing.T) {
 	}
 	if got := reloaded.agentTool("old"); got != "" {
 		t.Fatalf("legacy tool after save = %q", got)
+	}
+}
+
+// cli#4017: when the recorded launch tool overrides the configured family, the
+// recipient says so, so a mismatch is not blamed on the config.
+func TestRecipientNamesALaunchRecordThatOverridesTheConfig4017(t *testing.T) {
+	fx := newPlatform3237(t, iris3237())
+	fx.tree("r1", "/orca/hadron-cli/iris")
+	fx.account("work", hostfacts.Entry{Family: "claude", AgentTool: "claude-code"})
+	step(t, fx.p)
+	if r, ok := fx.p.recipient("id-w-iris"); !ok || r.TUI != "claude" || r.TUIFromLaunch {
+		t.Fatalf("configured only: %+v, %v", r, ok)
+	}
+	for tool, from := range map[string]bool{"claude": false, "codex": true} {
+		if err := fx.p.state.recordAgent("id-w-iris", "hadron-cli/iris", 7, "", tool); err != nil {
+			t.Fatal(err)
+		}
+		r, ok := fx.p.recipient("id-w-iris")
+		want := ""
+		if from {
+			want = "claude"
+		}
+		if !ok || r.TUI != tool || r.TUIFromLaunch != from || r.ConfiguredTUI != want {
+			t.Fatalf("launched %s: %+v, %v", tool, r, ok)
+		}
 	}
 }

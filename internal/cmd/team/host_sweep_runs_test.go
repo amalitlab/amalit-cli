@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostup"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func TestSweepRecordUsesOnlyHostKeyAndCodeLines2056(t *testing.T) {
@@ -65,7 +65,7 @@ func TestSweepRecordUsesOnlyHostKeyAndCodeLines2056(t *testing.T) {
 	for i := 0; i < 60; i++ {
 		res.Failed = append(res.Failed, hostup.Item{WorkerID: fmt.Sprintf("worker-%d", i), Worker: "SECRET NAME", Reason: "free text SECRET", Detail: "never send SECRET"})
 	}
-	t.Setenv("HADRON_TOKEN", "manager-must-not-be-used")
+	t.Setenv("AMALIT_TOKEN", "manager-must-not-be-used")
 	for i := 0; i < 2; i++ {
 		got := recordSweepRun(context.Background(), f, cfg, "test-app", "orca1", "replay:1", time.Now(), true, res)
 		if !got.Recorded {
@@ -146,7 +146,7 @@ func TestSweepInstallUsesOneMinuteUnitsWithoutCredential2056(t *testing.T) {
 	io, _, _ := output.Test()
 	f := &cmdutil.Factory{IOStreams: io}
 	c := newCmdTeamHostSweep(f)
-	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/hadron"})
+	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/amalit"})
 	if err := c.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestSweepHistoryEmptyAndMalformed2056(t *testing.T) {
 			defer srv.Close()
 			io, out, _ := output.Test()
 			f := &cmdutil.Factory{IOStreams: io, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team", JSON: true}
-			t.Setenv("HADRON_TOKEN", "reader-key")
+			t.Setenv("AMALIT_TOKEN", "reader-key")
 			c := newCmdTeamHostSweepRuns(f)
 			c.SetArgs([]string{"--host", "orca1"})
 			err := c.Execute()
@@ -353,7 +353,7 @@ func TestSweepHistoryRequiresHostBeforeNetwork2295(t *testing.T) {
 			defer srv.Close()
 			streams, out, _ := output.Test()
 			f := &cmdutil.Factory{IOStreams: streams, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team", JSON: true}
-			t.Setenv("HADRON_TOKEN", "synthetic-reader-2295")
+			t.Setenv("AMALIT_TOKEN", "synthetic-reader-2295")
 			c := newCmdTeamHostSweepRuns(f)
 			c.SilenceErrors, c.SilenceUsage = true, true
 			c.SetArgs(append([]string{"--limit", "10"}, tc.args...))
@@ -386,7 +386,7 @@ func TestSweepInstallRefusesAnotherIntervalWithoutWrites2153(t *testing.T) {
 	streams, _, _ := output.Test()
 	c := newCmdTeamHostSweep(&cmdutil.Factory{IOStreams: streams})
 	c.SilenceErrors, c.SilenceUsage = true, true
-	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/hadron", "--interval", "5m"})
+	c.SetArgs([]string{"install", "--config", cfg, "--bin", "/usr/bin/amalit", "--interval", "5m"})
 	err := c.Execute()
 	if err == nil || exitcode.FromError(err) != exitcode.Usage || !strings.Contains(err.Error(), "sweep interval is fixed at 1m") {
 		t.Fatalf("err = %v, want a usage refusal naming the fixed interval", err)

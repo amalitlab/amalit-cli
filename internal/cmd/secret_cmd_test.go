@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const secretJSON = `{"id":"sec_1","ownerType":"user","ownerId":"u1","name":"github-token","kind":"generic",

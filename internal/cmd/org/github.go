@@ -9,14 +9,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// hadron-cli#2512 — `hadron org github` (a #67 parity slice, gap #60).
+// hadron-cli#2512 — `amalit org github` (a #67 parity slice, gap #60).
 //
 // Invariants this file keeps (each pinned in internal/cmd/org_github_2512_test.go):
 //   - Each verb sends exactly ONE mutation with the org ref as typed (the
@@ -128,9 +128,9 @@ The org is an id or URN passed to the server as typed. Every command prints
 the resulting githubAppId, githubInstallationId and hasGithubAppPrivateKey;
 --json returns {id, urn, githubAppId, githubInstallationId,
 hasGithubAppPrivateKey}.`,
-		Example: `  hadron org github link acme.com --installation-id 998877
-  hadron org github set-app acme.com --app-id 12345 --private-key-file ./app.key
-  hadron org github unlink acme.com`,
+		Example: `  amalit org github link acme.com --installation-id 998877
+  amalit org github set-app acme.com --app-id 12345 --private-key-file ./app.key
+  amalit org github unlink acme.com`,
 	}
 	cmd.AddCommand(newCmdGithubLink(f))
 	cmd.AddCommand(newCmdGithubUnlink(f))
@@ -155,8 +155,8 @@ integer. One mutation is sent, never retried. On success the org's
 githubAppId, githubInstallationId and hasGithubAppPrivateKey are printed;
 --json returns {id, urn, githubAppId, githubInstallationId,
 hasGithubAppPrivateKey}.`,
-		Example: `  hadron org github link acme.com --installation-id 998877
-  hadron org github link hrn:org:acme.com --installation-id 998877 --json`,
+		Example: `  amalit org github link acme.com --installation-id 998877
+  amalit org github link hrn:org:acme.com --installation-id 998877 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			org := strings.TrimSpace(args[0])
@@ -204,8 +204,8 @@ id or URN, passed as typed. One mutation is sent, never retried. On success
 the org prints with githubAppId, githubInstallationId unset and
 hasGithubAppPrivateKey false; --json returns {id, urn, githubAppId,
 githubInstallationId, hasGithubAppPrivateKey}.`,
-		Example: `  hadron org github unlink acme.com
-  hadron org github unlink acme.com --yes`,
+		Example: `  amalit org github unlink acme.com
+  amalit org github unlink acme.com --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			org := strings.TrimSpace(args[0])
@@ -258,8 +258,8 @@ keyless variant). The org is an id or URN, passed as typed. One mutation is
 sent, never retried. On success the org's githubAppId,
 githubInstallationId and hasGithubAppPrivateKey are printed; --json returns
 {id, urn, githubAppId, githubInstallationId, hasGithubAppPrivateKey}.`,
-		Example: `  hadron org github set-app acme.com --app-id 12345 --private-key-file ./github-app.key
-  hadron org github set-app acme.com --app-id 12345 --private-key-file - < github-app.key`,
+		Example: `  amalit org github set-app acme.com --app-id 12345 --private-key-file ./github-app.key
+  amalit org github set-app acme.com --app-id 12345 --private-key-file - < github-app.key`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			org := strings.TrimSpace(args[0])

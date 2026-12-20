@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // The write guards on a proposed node body (cli#873). Both exist because a
@@ -74,7 +74,7 @@ func RefuseGetHeaderPrefix(body, forceFlag string) error {
 	}
 	first, _, _ := strings.Cut(body, "\n")
 	return exitcode.Newf(exitcode.Usage,
-		"the new body starts with the metadata header a text-mode `node get` / `spec get` prints (%q, then its loc or URN line), so saving it would store the header IN the body — nothing was written. Read the body to edit with `hadron node get <ref> --body-only` (or `hadron spec get <citation> --body-only`), which prints the stored body and nothing else. If the header really is meant to be content, pass %s",
+		"the new body starts with the metadata header a text-mode `node get` / `spec get` prints (%q, then its loc or URN line), so saving it would store the header IN the body — nothing was written. Read the body to edit with `amalit node get <ref> --body-only` (or `amalit spec get <citation> --body-only`), which prints the stored body and nothing else. If the header really is meant to be content, pass %s",
 		strings.TrimSuffix(first, "\r"), forceFlag)
 }
 

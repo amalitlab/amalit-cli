@@ -11,7 +11,7 @@ import sys
 import tempfile
 import threading
 
-BINARY = str(Path(sys.argv[1] if len(sys.argv) > 1 else 'bin/hadron').resolve())
+BINARY = str(Path(sys.argv[1] if len(sys.argv) > 1 else 'bin/amalit').resolve())
 SETTINGS = dict(batchWindowSeconds=120, busyDelaySeconds=600,
                 stuckWindowSeconds=900, darkAlarmWindowSeconds=1800,
                 checkPeriodSeconds=600, failedChecksToOverdue=2)
@@ -64,7 +64,7 @@ count = 0
 try:
     with tempfile.TemporaryDirectory(prefix='delivery-settings-cli-') as work:
         env = os.environ.copy()
-        env.update(HADRON_TOKEN='hdr_user_synthetic', HADRON_SERVER='', XDG_CONFIG_HOME=work, HOME=work)
+        env.update(AMALIT_TOKEN='hdr_user_synthetic', AMALIT_SERVER='', XDG_CONFIG_HOME=work, HOME=work)
 
         def run(args, mode=True, code=0):
             global count
@@ -115,7 +115,7 @@ try:
                 if mode:
                     assert json.loads(result.stdout)['error']['message'] == MESSAGE
                 else:
-                    assert result.stderr.strip() == 'hadron: ' + MESSAGE, result.stderr
+                    assert result.stderr.strip() == 'amalit: ' + MESSAGE, result.stderr
                 assert len(calls) == 1 and calls[0]['operationName'] == 'TeamDeliverySettingsSet'
                 result, calls = run(['get'], mode, code)
                 assert len(calls) == 1 and calls[0]['operationName'] == 'TeamDeliverySettings'

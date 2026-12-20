@@ -1,0 +1,85 @@
+# cli#3979: `amalit app pii` (hadron-server#6321). The list read is
+# AppPiiAccessList in pii_access.graphql (cli#3792); these are the rest.
+
+mutation SetAppPiiAccessList($appRef: ID!, $entries: [PiiAccessListEntryInput!]!) {
+  setAppPiiAccessList(appRef: $appRef, entries: $entries) {
+    appId
+    revision
+    entries {
+      kind
+      pattern
+    }
+  }
+}
+
+query AppSecurityReviewers($appRef: ID!) {
+  appSecurityReviewers(appRef: $appRef) {
+    userId
+    name
+  }
+}
+
+mutation SetAppSecurityReviewers($appRef: ID!, $userRefs: [ID!]!) {
+  setAppSecurityReviewers(appRef: $appRef, userRefs: $userRefs) {
+    userId
+    name
+  }
+}
+
+# An omitted page argument is absent, never null: the server reads absence as
+# "the default page" and the first page.
+query PiiAccessRecords(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $limit: Int
+) {
+  piiAccessRecords(appRef: $appRef, after: $after, limit: $limit) {
+    hasMore
+    endCursor
+    items {
+      id
+      kind
+      recordedAt
+      actor {
+        id
+        kind
+        name
+        erased
+      }
+      toolName
+      harness
+      path
+      sessionId
+      listRevision
+      missedCount
+      gapFirstAt
+      gapLastAt
+      entries {
+        kind
+        pattern
+      }
+      reviewerUserIds
+    }
+  }
+}
+
+# The caller's deleted Apps that still have a record (cli#4082, server#6837).
+# Page arguments are absent when omitted, as for PiiAccessRecords.
+query DeletedAppsWithPiiAccessRecord(
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $limit: Int
+) {
+  deletedAppsWithPiiAccessRecord(after: $after, limit: $limit) {
+    hasMore
+    endCursor
+    items {
+      appId
+      name
+      deletedAt
+    }
+  }
+}

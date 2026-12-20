@@ -19,7 +19,7 @@ name: Schema drift
 # access, check-tools wants corpus access and no server checkout.
 #
 # Setup: add a repo secret HADRON_SERVER_RO_TOKEN — a token (fine-grained PAT
-# with Contents: Read on hadron-memory/hadron-server, or equivalent) so this job
+# with Contents: Read on amalitlab/hadron-server, or equivalent) so this job
 # can check out the private server repo. Without it the job no-ops with a notice
 # so forks and unconfigured clones stay green. The spec-check-tools job needs
 # HADRON_SPECS_TOKEN — a Hadron token with read access to the specs corpus —
@@ -94,14 +94,14 @@ jobs:
         run: |
           set -euo pipefail
           command -v gh >/dev/null || { echo "::error::the gh CLI is not installed on this runner"; exit 1; }
-          sha=$(gh api repos/hadron-memory/hadron-server/commits/HEAD --jq .sha) || {
-            echo "::error::cannot resolve hadron-memory/hadron-server HEAD with HADRON_SERVER_RO_TOKEN; there is no hand-kept fallback"
+          sha=$(gh api repos/amalitlab/hadron-server/commits/HEAD --jq .sha) || {
+            echo "::error::cannot resolve amalitlab/hadron-server HEAD with HADRON_SERVER_RO_TOKEN; there is no hand-kept fallback"
             exit 1
           }
           [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "::error::hadron-server HEAD resolved to '$sha', not a full commit sha"; exit 1; }
           manifest="$RUNNER_TEMP/sdl-export-files.txt"
           if ! gh api -H 'Accept: application/vnd.github.raw' \
-              "repos/hadron-memory/hadron-server/contents/scripts/sdl-export-files.txt?ref=$sha" >"$manifest"; then
+              "repos/amalitlab/hadron-server/contents/scripts/sdl-export-files.txt?ref=$sha" >"$manifest"; then
             echo "::error::hadron-server@$sha has no scripts/sdl-export-files.txt that HADRON_SERVER_RO_TOKEN can read (hadron-server#4916 adds it); there is no hand-kept fallback for the SDL files"
             exit 1
           fi
@@ -134,7 +134,7 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
-          repository: hadron-memory/hadron-server
+          repository: amalitlab/hadron-server
           token: ${{ secrets.HADRON_SERVER_RO_TOKEN }}
           ref: ${{ steps.manifest.outputs.sha }}
           path: .hadron-server
@@ -196,7 +196,7 @@ jobs:
             SDL_EXPORT="cat $RUNNER_TEMP/server-sdl.graphql"
 
       # Same cross-repo checkout, second drift axis: the registered-tool manifest
-      # `hadron spec check-tools` embeds. Pure grep over the tool-source files (every module
+      # `amalit spec check-tools` embeds. Pure grep over the tool-source files (every module
       # under src/mcp, since registration is split across them, plus the runner tools; in the
       # per-module folders after hadron-server#6153) —
       # no server install needed. continue-on-error so both checks always run and
@@ -254,7 +254,7 @@ jobs:
             exit 0
           fi
           gh issue create --title "$title" --body "$(cat <<EOF
-          The nightly check found that the committed \`internal/cmd/spec/mcp-tools.txt\` manifest — the registered hadron_* tool names \`hadron spec check-tools\` embeds — is out of sync with hadron-server's tool registries (a tool added/removed/renamed).
+          The nightly check found that the committed \`internal/cmd/spec/mcp-tools.txt\` manifest — the registered hadron_* tool names \`amalit spec check-tools\` embeds — is out of sync with hadron-server's tool registries (a tool added/removed/renamed).
 
           Refresh locally and open a PR:
 
@@ -349,7 +349,7 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
-          repository: hadron-memory/hadron-server
+          repository: amalitlab/hadron-server
           token: ${{ secrets.HADRON_SERVER_RO_TOKEN }}
           ref: ${{ steps.pins.outputs.sha }}
           path: .hadron-server
@@ -429,7 +429,7 @@ jobs:
 
   # The third question, and the one that had never been asked (#641): the checks
   # above keep our COPIES of the server's contract current; this one asks whether
-  # the SPECS CITE TOOLS THAT EXIST. `hadron spec check-tools` reads the manifest
+  # the SPECS CITE TOOLS THAT EXIST. `amalit spec check-tools` reads the manifest
   # embedded at build time plus the specs corpus, so unlike its neighbours it
   # needs a Hadron credential and NO server checkout — which is why it is a
   # separate job rather than another step.
@@ -492,11 +492,11 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         continue-on-error: true
         env:
-          HADRON_TOKEN: ${{ secrets.HADRON_SPECS_TOKEN }}
+          AMALIT_TOKEN: ${{ secrets.HADRON_SPECS_TOKEN }}
         run: |
-          go build -o "$RUNNER_TEMP/hadron" ./cmd/hadron
+          go build -o "$RUNNER_TEMP/amalit" ./cmd/amalit
           set +e
-          "$RUNNER_TEMP/hadron" spec check-tools -m "$SPECS_MEMORY" --json > findings.json
+          "$RUNNER_TEMP/amalit" spec check-tools -m "$SPECS_MEMORY" --json > findings.json
           code=$?
           set -e
           echo "check-tools exited $code"
@@ -535,7 +535,7 @@ jobs:
             echo "Reproduce:"
             echo
             echo '```sh'
-            echo "hadron spec check-tools -m \"$SPECS_MEMORY\" --json"
+            echo "amalit spec check-tools -m \"$SPECS_MEMORY\" --json"
             echo '```'
             echo
             echo "A citation is permanent, so a node describing a REMOVED tool may want a"

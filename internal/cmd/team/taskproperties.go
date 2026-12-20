@@ -11,7 +11,7 @@ package team
 import (
 	"encoding/json"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // parsePropertiesFlag turns --properties' value into the JSON to send: the

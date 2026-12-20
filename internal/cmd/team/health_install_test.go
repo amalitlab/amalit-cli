@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/healthsched"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/healthsched"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -117,7 +117,7 @@ func TestHealthInstallStatusUninstallJSON(t *testing.T) {
 	orcaOnPath(t)
 	_, run, home := healthHarness(t, "systemctl")
 	cfg := hostConfig(t, "")
-	out, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/hadron", "--json")
+	out, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/amalit", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,13 +129,13 @@ func TestHealthInstallStatusUninstallJSON(t *testing.T) {
 	// #2017/#2027: the scheduled sweep applies (tab titles and duplicate
 	// fixes), so the entry carries --dry-run=false — appended after --config
 	// by the Job args (the #2036 mechanism this branch adopts for #2027 too).
-	if !strings.Contains(string(unit), `ExecStart="/usr/local/bin/hadron" "team" "health" "sweep" "--config" "`+cfg+`" "--dry-run=false"`) || strings.Contains(string(unit), "SENTINELKEY") {
+	if !strings.Contains(string(unit), `ExecStart="/usr/local/bin/amalit" "team" "health" "sweep" "--config" "`+cfg+`" "--dry-run=false"`) || strings.Contains(string(unit), "SENTINELKEY") {
 		t.Fatalf("unit %s", unit)
 	}
 
 	out, _, err = run("status", "--json")
 	var st map[string]any
-	if err != nil || json.Unmarshal([]byte(out), &st) != nil || st["installed"] != true || st["interval"] != "5m0s" || st["binary"] != "/usr/local/bin/hadron" || st["orca"] == nil || st["lastRun"] == nil {
+	if err != nil || json.Unmarshal([]byte(out), &st) != nil || st["installed"] != true || st["interval"] != "5m0s" || st["binary"] != "/usr/local/bin/amalit" || st["orca"] == nil || st["lastRun"] == nil {
 		t.Fatalf("%v %s", err, out)
 	}
 
@@ -185,7 +185,7 @@ func TestHealthInstallUsageRefusals(t *testing.T) {
 func TestHealthInstallRefusesWhenOrcaDoesNotResolve(t *testing.T) {
 	t.Setenv("PATH", "/nonexistent")
 	hf, run, home := healthHarness(t, "systemctl")
-	_, _, err := run("install", "--config", hostConfig(t, ""), "--interval", "5m", "--bin", "/usr/local/bin/hadron")
+	_, _, err := run("install", "--config", hostConfig(t, ""), "--interval", "5m", "--bin", "/usr/local/bin/amalit")
 	if code(err) != exitcode.Usage || !strings.Contains(err.Error(), "orca") {
 		t.Fatalf("got %d %v", code(err), err)
 	}
@@ -204,7 +204,7 @@ func TestHealthInstallAcceptsOrcaBinWithoutOrcaOnPath(t *testing.T) {
 	orca := filepath.Join(t.TempDir(), "orca")
 	_ = os.WriteFile(orca, []byte("#!/bin/sh\n"), 0o755)
 	_, run, _ := healthHarness(t, "systemctl")
-	out, _, err := run("install", "--config", hostConfig(t, orca), "--interval", "5m", "--bin", "/usr/local/bin/hadron", "--json")
+	out, _, err := run("install", "--config", hostConfig(t, orca), "--interval", "5m", "--bin", "/usr/local/bin/amalit", "--json")
 	if err != nil || !strings.Contains(out, `"orca": "`+orca+`"`) {
 		t.Fatalf("%v %s", err, out)
 	}
@@ -214,14 +214,14 @@ func TestHealthInstallNoSchedulerAndCronIntervalAreExit2(t *testing.T) {
 	orcaOnPath(t)
 	cfg := hostConfig(t, "")
 	_, run, home := healthHarness(t)
-	if _, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/hadron"); code(err) != exitcode.Usage {
+	if _, _, err := run("install", "--config", cfg, "--interval", "5m", "--bin", "/usr/local/bin/amalit"); code(err) != exitcode.Usage {
 		t.Fatalf("no scheduler: %d %v", code(err), err)
 	}
 	if _, err := os.Stat(filepath.Join(home, ".config")); err == nil {
 		t.Error("wrote files")
 	}
 	hf, run, _ := healthHarness(t, "crontab")
-	if _, _, err := run("install", "--config", cfg, "--interval", "7m", "--bin", "/usr/local/bin/hadron"); code(err) != exitcode.Usage || hf.crontab != "" {
+	if _, _, err := run("install", "--config", cfg, "--interval", "7m", "--bin", "/usr/local/bin/amalit"); code(err) != exitcode.Usage || hf.crontab != "" {
 		t.Fatalf("cron 7m: %d %v %q", code(err), err, hf.crontab)
 	}
 }
@@ -229,7 +229,7 @@ func TestHealthInstallNoSchedulerAndCronIntervalAreExit2(t *testing.T) {
 func TestHealthStatusUnderCronSaysUnknown(t *testing.T) {
 	orcaOnPath(t)
 	_, run, _ := healthHarness(t, "crontab")
-	if _, _, err := run("install", "--config", hostConfig(t, ""), "--interval", "15m", "--bin", "/usr/local/bin/hadron"); err != nil {
+	if _, _, err := run("install", "--config", hostConfig(t, ""), "--interval", "15m", "--bin", "/usr/local/bin/amalit"); err != nil {
 		t.Fatal(err)
 	}
 	out, _, _ := run("status")
@@ -360,7 +360,7 @@ func TestHealthInstallKeepsTheWrittenConfigPath2674(t *testing.T) {
 		t.Fatal(err)
 	}
 	written := root + "/link/../host.yaml"
-	out, _, err := run("install", "--config", written, "--interval", "5m", "--bin", "/usr/local/bin/hadron", "--json")
+	out, _, err := run("install", "--config", written, "--interval", "5m", "--bin", "/usr/local/bin/amalit", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestHealthInstallKeepsTheWrittenConfigPath2674(t *testing.T) {
 	if werr != nil {
 		t.Fatal(werr)
 	}
-	out2, _, err := run("install", "--config", "link/../host.yaml", "--interval", "5m", "--bin", "/usr/local/bin/hadron", "--json")
+	out2, _, err := run("install", "--config", "link/../host.yaml", "--interval", "5m", "--bin", "/usr/local/bin/amalit", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}

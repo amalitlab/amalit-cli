@@ -1,5 +1,5 @@
 // Package api wraps the Hadron GraphQL endpoint: a genqlient client
-// for typed operations, a raw escape hatch for `hadron api`, and the
+// for typed operations, a raw escape hatch for `amalit api`, and the
 // mapping from transport/GraphQL errors to exit codes.
 package api
 
@@ -21,8 +21,8 @@ import (
 	"github.com/vektah/gqlparser/v2/gqlerror"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/urlsec"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 const graphqlPath = "/graphql"
@@ -35,7 +35,7 @@ const EnvAllowHTTP = urlsec.EnvAllowHTTP
 // server URL — cleartext credentials are trivially captured by an on-path
 // attacker on the shared CI/dev machines this CLI runs on (#114). Carve-outs:
 // a loopback host (local dev, incl. the test httptest servers) and
-// HADRON_ALLOW_HTTP=1 (a trusted self-hosted backend). An empty token means no
+// AMALIT_ALLOW_HTTP=1 (a trusted self-hosted backend). An empty token means no
 // credential rides, so the check is a no-op — anonymous http is allowed.
 func RequireSecureURL(serverURL, token string) error {
 	if token == "" {
@@ -43,7 +43,9 @@ func RequireSecureURL(serverURL, token string) error {
 	}
 	u, err := url.Parse(serverURL)
 	if err != nil {
-		return err
+		// Neither the URL nor the parse cause is printed: "invalid port" and
+		// "invalid URL escape" quote the start of a mistyped password (cli#3823).
+		return fmt.Errorf("invalid server URL: %s", urlsec.Unreadable)
 	}
 	if schemeIsSecure(u) {
 		return nil
@@ -54,7 +56,7 @@ func RequireSecureURL(serverURL, token string) error {
 	}
 	return exitcode.Newf(exitcode.Usage,
 		"refusing to send credentials to %s over %s — use https, or set %s=1 for a trusted local/self-hosted server",
-		serverURL, scheme, EnvAllowHTTP)
+		urlsec.RedactURL(u), scheme, EnvAllowHTTP)
 }
 
 // URLIsSecure is schemeIsSecure for a caller outside this package: the same
@@ -64,7 +66,7 @@ func RequireSecureURL(serverURL, token string) error {
 func URLIsSecure(u *url.URL) bool { return schemeIsSecure(u) }
 
 // schemeIsSecure reports whether the bearer token may ride on u: https, an http
-// loopback host, or — via the HADRON_ALLOW_HTTP escape hatch — cleartext http.
+// loopback host, or — via the AMALIT_ALLOW_HTTP escape hatch — cleartext http.
 // The scheme is allow-listed explicitly: a loopback host must NOT green-light a
 // token on ftp/ssh/vscode/other non-HTTP schemes (which url.Hostname() would
 // still report as "localhost").
@@ -95,7 +97,7 @@ func withSecureRedirects(client *http.Client) *http.Client {
 		}
 		if !schemeIsSecure(req.URL) {
 			return fmt.Errorf("%w: refusing to follow a redirect to %s over %s — the bearer token would be sent in cleartext",
-				ErrRedirectPolicy, req.URL.Redacted(), req.URL.Scheme)
+				ErrRedirectPolicy, urlsec.RedactURL(req.URL), req.URL.Scheme)
 		}
 		// Preserve the net/http default cap of 10 hops (overridden once we set
 		// CheckRedirect ourselves).
@@ -149,7 +151,7 @@ func checkSessionRedirect(req *http.Request, via []*http.Request) error {
 	if via[0].Method == http.MethodPost {
 		bodySession, err := postBodyCarriesSessionRef(via[0])
 		if err != nil {
-			return fmt.Errorf("%w: cannot inspect a GraphQL POST before redirecting it to %s: %v", ErrRedirectPolicy, req.URL.Redacted(), err)
+			return fmt.Errorf("%w: cannot inspect a GraphQL POST before redirecting it to %s: %v", ErrRedirectPolicy, urlsec.RedactURL(req.URL), err)
 		}
 		hasCredential = hasCredential || bodySession
 	}
@@ -157,7 +159,7 @@ func checkSessionRedirect(req *http.Request, via []*http.Request) error {
 		return nil
 	}
 	if crossHost || !schemeIsSecure(req.URL) {
-		return fmt.Errorf("%w: refusing to forward a session- or key-bearing request to %s", ErrRedirectPolicy, req.URL.Redacted())
+		return fmt.Errorf("%w: refusing to forward a session- or key-bearing request to %s", ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 	}
 	return nil
 }
@@ -232,7 +234,7 @@ func documentIsMutation(query string) bool {
 // target so the operator can fix the --server URL.
 func refuseReplayedRedirect(req *http.Request) error {
 	return fmt.Errorf("%w: the server redirected this request to %s; it is sent once and never replayed, so nothing was sent there — check the --server URL",
-		ErrRedirectPolicy, req.URL.Redacted())
+		ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 }
 
 // ErrRedirectPolicy marks a refusal WE made about a redirect, as opposed to a
@@ -282,7 +284,9 @@ func (d *bearerDoer) Do(req *http.Request) (*http.Response, error) {
 	}
 	resp, err := d.inner.Do(req)
 	if err != nil {
-		return resp, err
+		// The *url.Error quotes the request URL, and its cause can quote a
+		// redirect Location (cli#3823).
+		return resp, urlsec.RedactErr(err, req.URL.String(), ErrRedirectPolicy)
 	}
 	if hc, ok := req.Context().Value(headerCaptureKey{}).(*headerCapture); ok {
 		hc.h = resp.Header.Clone()
@@ -355,14 +359,14 @@ func checkInitialSessionRequest(req *http.Request) error {
 	if sessionFrom(req.Context()) != "" || req.Header.Get(SessionHeader) != "" ||
 		operationKeyFrom(req.Context()) != "" || req.Header.Get(OperationKeyHeader) != "" ||
 		HasMemoryKeys(req.Context()) || req.Header.Get(MemoryKeysHeader) != "" {
-		return fmt.Errorf("%w: refusing to send a session- or key-bearing request to %s", ErrRedirectPolicy, req.URL.Redacted())
+		return fmt.Errorf("%w: refusing to send a session- or key-bearing request to %s", ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 	}
 	carriesSession, err := postBodyCarriesSessionRef(req)
 	if err != nil {
-		return fmt.Errorf("%w: cannot inspect a GraphQL POST before sending it to %s: %v", ErrRedirectPolicy, req.URL.Redacted(), err)
+		return fmt.Errorf("%w: cannot inspect a GraphQL POST before sending it to %s: %v", ErrRedirectPolicy, urlsec.RedactURL(req.URL), err)
 	}
 	if carriesSession {
-		return fmt.Errorf("%w: refusing to send a sessionRef-bearing request to %s", ErrRedirectPolicy, req.URL.Redacted())
+		return fmt.Errorf("%w: refusing to send a sessionRef-bearing request to %s", ErrRedirectPolicy, urlsec.RedactURL(req.URL))
 	}
 	return nil
 }
@@ -453,7 +457,7 @@ func selectionHasSessionRef(selections ast.SelectionSet) bool {
 // Every practical gateway 5xx was reported as a refusal: exit 1, no
 // idempotency caveat, on the failure class #394 exists to separate.
 //
-// Asking the body directly also makes this path agree with `hadron api`'s
+// Asking the body directly also makes this path agree with `amalit api`'s
 // (`transportStatus`), which has always classified an HTML 502 correctly. That
 // divergence is what hid the bug: the same question was answered two ways, and
 // only the answer nobody tested was wrong.
@@ -554,6 +558,20 @@ type gatewayError struct {
 
 const gatewaySnippetMax = 120
 
+// HTTPStatusOf is the HTTP status of a gateway or non-200 answer carried by err, or 0 when err holds none (a
+// refusal inside a 200 answer, or a request that never got one). Call it on the RAW error (hadron-cli#4064).
+func HTTPStatusOf(err error) int {
+	var ge *gatewayError
+	if errors.As(err, &ge) {
+		return ge.status
+	}
+	var he *graphql.HTTPError
+	if errors.As(err, &he) {
+		return he.StatusCode
+	}
+	return 0
+}
+
 func (e *gatewayError) Error() string {
 	snippet := strings.Join(strings.Fields(string(e.body)), " ")
 	if len(snippet) > gatewaySnippetMax {
@@ -574,7 +592,8 @@ func Endpoint(serverURL string) string {
 // authenticating with token (may be empty for anonymous calls).
 func NewClient(serverURL, token string, httpClient *http.Client, opts ...ClientOption) (graphql.Client, error) {
 	if _, err := url.ParseRequestURI(serverURL); err != nil {
-		return nil, err
+		// *url.Error quotes the whole URL, query and userinfo included.
+		return nil, fmt.Errorf("invalid server URL %s", urlsec.Redact(serverURL))
 	}
 	if err := RequireSecureURL(serverURL, token); err != nil {
 		return nil, err
@@ -617,6 +636,7 @@ func (c *nullSafeGraphQLClient) MakeRequest(ctx context.Context, req *graphql.Re
 	}
 	switch e := err.(type) {
 	case gqlerror.List: // HTTP 200
+		hideClaimReason(ctx, e)
 		recordGraphQLErrorShape(ctx, e)
 		clean := nonNullGraphQLErrors(e)
 		resp.Errors = clean
@@ -628,6 +648,7 @@ func (c *nullSafeGraphQLClient) MakeRequest(ctx context.Context, req *graphql.Re
 		}
 		return withHeaderRequestID(clean, hc.h)
 	case *graphql.HTTPError: // non-200 with a parsed GraphQL body
+		hideClaimReason(ctx, e.Response.Errors)
 		recordGraphQLErrorShape(ctx, e.Response.Errors)
 		if len(e.Response.Errors) == 0 {
 			return err

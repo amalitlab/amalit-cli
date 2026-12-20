@@ -8,11 +8,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // appJoinDTO is the stable --json shape of a plain `app join` (not --check,
@@ -57,7 +57,7 @@ is withheld or the server predates the field.
 
 Joining yourself is closed unless the App's primary Agent opts in by naming the
 role self-joiners get. Then you get that role, never owner. To add someone with
-another role, an App member manager uses "hadron app member add". The server
+another role, an App member manager uses "amalit app member add". The server
 refuses, and the CLI prints its message unchanged with a nonzero exit, when
 self-join is closed (or the App has no installed Agent), the App has reached
 its member limit, the App is not found or is uninstalled, the Agent's policy
@@ -70,9 +70,9 @@ prints the same and exits 0. Prints "✓ You are a member of <App> with role
 <role>" and the date you became a member; --json is the membership (app, appId,
 appUrn, appName, user, role, createdAt, isOrgExternal). With --check, --json
 is instead {selfJoin: {state, role}} (role only when supplied) or {selfJoin: null}.`,
-		Example: `  hadron app join hrn:app:acme.com:eng-team
-  hadron app join hrn:app:acme.com:eng-team --check
-  hadron app join hrn:app:acme.com:eng-team --json`,
+		Example: `  amalit app join hrn:app:acme.com:eng-team
+  amalit app join hrn:app:acme.com:eng-team --check
+  amalit app join hrn:app:acme.com:eng-team --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, err := cmdutil.CanonicalAppRef("<app-ref>", args[0])
@@ -161,7 +161,7 @@ The server decides who may leave. A worker needs an instruction or its own
 app.members grant (below); a session acting as someone else, an App's own
 automated run, or a session the server cannot tie to one person is refused. Each
 refusal is printed unchanged with a nonzero exit.`,
-		Example: `  hadron app leave hrn:app:acme.com:eng-team --yes`,
+		Example: `  amalit app leave hrn:app:acme.com:eng-team --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := memberInstruction(cmd, f)

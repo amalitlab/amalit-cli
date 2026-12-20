@@ -12,11 +12,11 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // exportNodeSummaryDTO is the stable --json shape when exporting to a file.
@@ -38,7 +38,7 @@ func newCmdExport(f *cmdutil.Factory) *cobra.Command {
 		Short: "Export a single node to a portable file (markdown, JSON, or PDF)",
 		Long: `Export one node by its fully-qualified URN (hrn:node:<root>:<slug>:<loc>) to a
 self-contained file you can review, edit, move, and import back with
-` + "`hadron node import`" + ` — into the same memory, a different memory, or a
+` + "`amalit node import`" + ` — into the same memory, a different memory, or a
 fresh server.
 
 The markdown carries two self-describing keys (loc, memory) so a lone file
@@ -47,7 +47,7 @@ JSON object.
 
 The file is rendered by the server (one renderer shared with the portal and
 every other API client), so the bytes are identical everywhere; it round-trips
-back through ` + "`hadron node import`" + `. An older server without export
+back through ` + "`amalit node import`" + `. An older server without export
 support is refused with a message saying so.
 
 --format pdf renders a PDF server-side (the same renderer the portal's
@@ -68,12 +68,12 @@ and prints the content only, and the CLI cannot tell, so check the file.
 Writes to stdout by default (so it composes in a pipe with node import);
 -o <file> writes a file instead. When --out ends in .md, .json, or .pdf and
 --format is unset, the format is inferred from the extension.`,
-		Example: `  hadron node export hrn:node:acme.com:kb:findings:flaky-ci            # markdown to stdout
-  hadron node export hrn:node:acme.com:kb:findings:flaky-ci -o flaky.md
-  hadron node export hrn:node:acme.com:kb:findings:flaky-ci --format json -o flaky.json
-  hadron node export hrn:node:acme.com:kb:findings:flaky-ci --format pdf -o flaky.pdf
-  hadron node export hrn:node:acme.com:kb:findings:flaky-ci --section metadata --section content
-  hadron node export hrn:node:acme.com:kb:x | hadron node import -m hrn:mem:acme.com:kb2 -`,
+		Example: `  amalit node export hrn:node:acme.com:kb:findings:flaky-ci            # markdown to stdout
+  amalit node export hrn:node:acme.com:kb:findings:flaky-ci -o flaky.md
+  amalit node export hrn:node:acme.com:kb:findings:flaky-ci --format json -o flaky.json
+  amalit node export hrn:node:acme.com:kb:findings:flaky-ci --format pdf -o flaky.pdf
+  amalit node export hrn:node:acme.com:kb:findings:flaky-ci --section metadata --section content
+  amalit node export hrn:node:acme.com:kb:x | amalit node import -m hrn:mem:acme.com:kb2 -`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Export-only: resolveDocFormat is shared with `node import`, where

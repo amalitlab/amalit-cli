@@ -423,7 +423,7 @@ func TestRecordedActivityHelpLabel(t *testing.T) {
 // The server is a read-only fixture; no real worker operation is performed.
 func TestCompiledRecordedActivityLabel(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "hadron")
-	build := exec.Command("go", "build", "-o", binary, "../../cmd/hadron")
+	build := exec.Command("go", "build", "-o", binary, "../../cmd/amalit")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}

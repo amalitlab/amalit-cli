@@ -10,7 +10,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func gqlErr(code string) error {
@@ -130,6 +130,14 @@ func TestMapError(t *testing.T) {
 		{"TASK_ROLE_NOT_RUNNABLE", gqlErr("TASK_ROLE_NOT_RUNNABLE"), exitcode.Usage},
 		{"GRANT_NOT_PENDING", gqlErr("GRANT_NOT_PENDING"), exitcode.Conflict},
 		{"GRANT_EXPIRED", gqlErr("GRANT_EXPIRED"), exitcode.Conflict},
+		{"GRANT_NOT_RECORDABLE", gqlErr("GRANT_NOT_RECORDABLE"), exitcode.Conflict},
+		{"GRANT_PENDING", gqlErr("GRANT_PENDING"), exitcode.Conflict},
+		{"GRANT_SPENT", gqlErr("GRANT_SPENT"), exitcode.Conflict},
+		{"GRANT_REVOKED", gqlErr("GRANT_REVOKED"), exitcode.Conflict},
+		{"GRANT_WITHDRAWN", gqlErr("GRANT_WITHDRAWN"), exitcode.Conflict},
+		{"GRANT_HOLDER_GONE", gqlErr("GRANT_HOLDER_GONE"), exitcode.Conflict},
+		{"GRANT_NOT_STARTED", gqlErr("GRANT_NOT_STARTED"), exitcode.Conflict},
+		{"GRANT_NOT_COVERING", gqlErr("GRANT_NOT_COVERING"), exitcode.Forbidden},
 		{"GRANT_TERMS_UNREPRESENTABLE", gqlErr("GRANT_TERMS_UNREPRESENTABLE"), exitcode.Conflict},
 
 		{"nil", nil, exitcode.OK},
@@ -439,10 +447,11 @@ func TestMapError(t *testing.T) {
 		{"task blocker cycle", gqlErr("TASK_BLOCKER_CYCLE"), exitcode.Conflict},
 		{"task invalid transition", gqlErr("TASK_INVALID_TRANSITION"), exitcode.Conflict},
 		{"task ended", gqlErr("TASK_ENDED"), exitcode.Conflict},
-		{"seat verdict required", gqlErr("SEAT_VERDICT_REQUIRED"), exitcode.Conflict},                   // cli#3209
-		{"memory urn conflict", gqlErr("MEMORY_URN_CONFLICT"), exitcode.Conflict},                       // cli#3184
-		{"app memory slug fixed", gqlErr("APP_MEMORY_SLUG_FIXED"), exitcode.Usage},                      // cli#3280
-		{"retired grant door", gqlErr("DOOR_RETIRED"), exitcode.Usage},                                  // cli#3319: hadron-server#5404
+		{"seat verdict required", gqlErr("SEAT_VERDICT_REQUIRED"), exitcode.Conflict}, // cli#3209
+		{"memory urn conflict", gqlErr("MEMORY_URN_CONFLICT"), exitcode.Conflict},     // cli#3184
+		{"app memory slug fixed", gqlErr("APP_MEMORY_SLUG_FIXED"), exitcode.Usage},    // cli#3280
+		{"retired grant door", gqlErr("DOOR_RETIRED"), exitcode.Usage},                // cli#3319: hadron-server#5404
+		{"account login cap 3962", gqlErr("ACCOUNT_LOGIN_LIMIT_REACHED"), exitcode.Conflict},
 		{"secret change app limit", gqlErr("SECRET_CHANGE_APP_LIMIT"), exitcode.Conflict},               // cli#3280
 		{"secret change requester limit", gqlErr("SECRET_CHANGE_REQUESTER_LIMIT"), exitcode.Conflict},   // cli#3305: the sibling cap's class
 		{"app user memory already exists", gqlErr("APP_USER_MEMORY_ALREADY_EXISTS"), exitcode.Conflict}, // cli#3184 (the _ALREADY_EXISTS suffix rule)
@@ -755,7 +764,7 @@ func httpErrWithCode(status int, code string) error {
 }
 
 // #563: a non-200 that carries a typed envelope is classified by the code, not
-// the status — matching `hadron api`'s raw path. Without an envelope the status
+// the status — matching `amalit api`'s raw path. Without an envelope the status
 // still decides.
 func TestMapErrorPrefersEnvelopeCodeOverHTTPStatus(t *testing.T) {
 	cases := []struct {

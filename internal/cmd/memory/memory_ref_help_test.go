@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // walk visits cmd and every command beneath it.
@@ -65,7 +65,7 @@ func TestMemoryRefCommandsDocumentAcceptedForms(t *testing.T) {
 // leave the command described only by the boilerplate (#282, first reported
 // on `memory share list`, which has its own Long since cli#1051).
 func TestMemoryRefHelpPromotesShortWhenLongIsEmpty(t *testing.T) {
-	const path = "memory share set-role"
+	const path = "memory subscription set-role"
 	var target *cobra.Command
 	walk(NewCmdMemory(cmdutil.NewFactory()), func(cmd *cobra.Command) {
 		if cmd.CommandPath() == path {

@@ -19,17 +19,17 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // Own prefixes of a typed wake line. With Prefix they are what a deliverer
 // recognizes as its own leftover in a composer.
 const (
-	TickPrefix = "[hadron tick]"
-	TaskPrefix = "[hadron task]"
+	TickPrefix = "[amalit tick]"
+	TaskPrefix = "[amalit task]"
 	// StopPrefix opens a stop notice's line (hadron-cli#1629,
 	// cor:agt:090:04).
-	StopPrefix = "[hadron stop]"
+	StopPrefix = "[amalit stop]"
 )
 
 // StopDropped is the event reason logged, once per notice, when a halt's
@@ -88,9 +88,14 @@ type TaskReason struct {
 	// printed first on the TASK line ahead of the short id. Empty falls back
 	// to the full id and is never invented.
 	Handle string
-	// AlarmType is a task-less alarm's closed type code from the server
-	// (e.g. delivery.stuck), shown as given.
+	// AlarmType is an alarm's closed type code from the server (e.g.
+	// delivery.stuck, stall.no-progress), shown as given for a task-less
+	// alarm.
 	AlarmType string
+	// SubjectWorkerID is the worker an alarm concerns (the stalled or dark
+	// worker), not the chain position it woke. It starts a verify-then-wake
+	// check (hadron-cli#3740); "" starts none and is never guessed.
+	SubjectWorkerID string
 	// QuestionCode is, for an ANSWERED event, the code of the question that
 	// was answered (DueTaskReason.questionCode, e.g. QA3). Never the answer:
 	// the server does not send it. Empty for every other event.
@@ -423,7 +428,7 @@ func (d *Deliverer) emitWake(w Wake, r Recipient, o Outcome) Outcome {
 // (cli#3777): it carries what the proof names, never the proof.
 func (d *Deliverer) emitWakeAck(w Wake, r Recipient, o Outcome, ack *WakeAck) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: w.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Wake: true, Ack: ack})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: w.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o), ResolvedBy: r.resolvedBy, Wake: true, Ack: ack})
 	}
 	return o
 }
@@ -530,13 +535,18 @@ func (d *Deliverer) deliverWakeLocked(ctx context.Context, w Wake, r Recipient, 
 
 	l := line{
 		text: RenderWakeWith(untyped, w.TickText), busyDeadline: w.BusyDeadline, deadlineRequired: true,
-		emit: func(o Outcome) Outcome { return d.emitWake(w, r, o) },
+		typing:     wakeTyping(untyped),
+		enterAgain: true,
+		emit:       func(o Outcome) Outcome { return d.emitWake(w, r, o) },
 		// A wake hold is local: S5's hold is a batch event.
 		hold: func(reason, terminal string) Outcome {
 			return d.emitWake(w, r, Outcome{Kind: Held, Reason: reason, Terminal: terminal})
 		},
 	}
 	handle, o, ok := d.typeLine(ctx, l, &r, stillOwner)
+	if o.resettle {
+		return d.deliverWakeLocked(ctx, w, r, stillOwner)
+	}
 	if !ok {
 		d.flagDroppedHalts(r, untyped, o)
 		return o
@@ -632,7 +642,7 @@ func (d *Deliverer) flagDroppedHalts(r Recipient, untyped []WakeReason, o Outcom
 		}
 		if d.Emit != nil {
 			d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: "stop:HALT:" + c.Stop.EventID,
-				Kind: Held, Reason: reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Wake: true})
+				Kind: Held, Reason: reason, Terminal: o.Terminal, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o), ResolvedBy: r.resolvedBy, Wake: true})
 		}
 	}
 }

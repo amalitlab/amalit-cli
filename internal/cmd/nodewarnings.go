@@ -3,9 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -25,6 +25,9 @@ import (
 //     evidence in the #2470 gate), so a file name containing include syntax
 //     lands as an include and draws plain-pin advice. Normal file names draw none:
 //     the server advises on include detection, not unconditionally.
+//   - updateNodeProperties and retireSpec are in the set (cli#3749): both take the
+//     authoredWith claim, so both answer node.write.task-used-missing when a worker
+//     session names no task (hadron-server#6623, taskUsed.ts).
 //   - updateNodeRevision is left out on purpose: it edits a revision's label only
 //     and writes no content.
 //
@@ -37,8 +40,8 @@ func installNodeWriteWarnings(cmd *cobra.Command, f *cmdutil.Factory) {
 			ctx, sink := api.WithWarningSinkForFields(original,
 				"createNode", "createSpecNode", "createTaskNode", "createReviewNode", "createAssetReferenceNode",
 				"updateNode", "updateSpecNode", "updateTaskNode", "updateReviewNode",
-				"importNode", "mergeNodes", "cloneNode", "moveNode", "updateNodeData", "restoreNode", "restoreNodeRevision",
-				"searchReplaceInNodes", "searchReplaceInSpecNodes")
+				"importNode", "mergeNodes", "cloneNode", "moveNode", "updateNodeData", "updateNodeProperties", "retireSpec", "restoreNode", "restoreNodeRevision",
+				"searchReplaceInNodes", "searchReplaceInSpecNodes", "updateNodes")
 			cmd.SetContext(ctx)
 			defer cmd.SetContext(original)
 			if err := run(cmd, args); err != nil {

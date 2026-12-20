@@ -51,7 +51,7 @@ func footerBinary(t *testing.T) string {
 		}
 		footerBinDir = dir
 		footerBin = filepath.Join(dir, "hadron")
-		if out, err := exec.Command("go", "build", "-o", footerBin, "../../cmd/hadron").CombinedOutput(); err != nil {
+		if out, err := exec.Command("go", "build", "-o", footerBin, "../../cmd/amalit").CombinedOutput(); err != nil {
 			footerBinErr = string(out)
 		}
 	})
@@ -173,7 +173,7 @@ func TestDeliveryFooterRendersOnStderrOnly(t *testing.T) {
 				if got.stdout != base.stdout || got.code != base.code || got.posts != base.posts {
 					t.Fatalf("stdout/exit/request count must not change:\nbase %q %d %d\ngot  %q %d %d", base.stdout, base.code, base.posts, got.stdout, got.code, got.posts)
 				}
-				if want := "3 messages waiting; pull with hadron team chat inbox\n"; !strings.HasSuffix(got.stderr, want) || strings.Count(got.stderr, "messages waiting") != 1 {
+				if want := "3 messages waiting; pull with amalit team chat inbox\n"; !strings.HasSuffix(got.stderr, want) || strings.Count(got.stderr, "messages waiting") != 1 {
 					t.Fatalf("stderr = %q, want one line ending %q", got.stderr, want)
 				}
 				if strings.Contains(base.stderr, "waiting") {
@@ -203,7 +203,7 @@ func TestDeliveryFooterOmittedUnlessPositiveExactCount(t *testing.T) {
 		"complete missing": `{"hadron":{"deliveryPending":{"v":1,"count":3}}}`,
 		"not an object":    `{"hadron":{"deliveryPending":3}}`,
 		"array":            `{"hadron":{"deliveryPending":[1,3]}}`,
-		"hadron a string":  `{"hadron":"deliveryPending"}`,
+		"amalit a string":  `{"hadron":"deliveryPending"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			base := runFooterCLI(t, p.responses, "", p.args...)
@@ -228,7 +228,7 @@ func TestDeliveryFooterNeverAccompaniesAFailure(t *testing.T) {
 func TestDeliveryFooterSingular(t *testing.T) {
 	p := footerPaths(t)["non-team agent get"]
 	got := runFooterCLI(t, p.responses, `{"hadron":{"deliveryPending":{"v":1,"count":1,"complete":true}}}`, p.args...)
-	if !strings.HasSuffix(got.stderr, "1 message waiting; pull with hadron team chat inbox\n") {
+	if !strings.HasSuffix(got.stderr, "1 message waiting; pull with amalit team chat inbox\n") {
 		t.Fatalf("stderr = %q", got.stderr)
 	}
 }
@@ -256,7 +256,7 @@ func TestDeliveryFooterAcrossSeveralRequests(t *testing.T) {
 	if base.posts < 3 {
 		t.Fatalf("fixture must make several requests, made %d", base.posts)
 	}
-	const tail = " waiting; pull with hadron team chat inbox\n"
+	const tail = " waiting; pull with amalit team chat inbox\n"
 	for name, tc := range map[string]struct {
 		exts []string
 		want string // "" = no footer

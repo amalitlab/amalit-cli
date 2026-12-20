@@ -13,8 +13,8 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 	"github.com/vektah/gqlparser/v2/validator"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const agentJSON = `{"id":"agt1","urn":"acme.com::support-bot","name":"Support Bot","description":null,
@@ -406,7 +406,7 @@ func TestAgentRmWithYes(t *testing.T) {
 // newlines — the characters a shell argument mangles. --system-prompt-file
 // carries it verbatim, which is the whole point:
 // a prompt documenting CLI usage is full of backticks BY NATURE, and inline
-// they are command substitution the shell runs before hadron sees them.
+// they are command substitution the shell runs before amalit sees them.
 
 // --system-prompt - reads the template from stdin, so it can be piped or
 // heredoc'd rather than quoted.
@@ -435,7 +435,7 @@ func TestAgentRetiredPersonaPromptFlagsRefuseBeforeRequest(t *testing.T) {
 				gql, captured := captureGraphQL(t, map[string]string{})
 				f, _ := testFactory(t)
 				if !signedIn {
-					t.Setenv("HADRON_TOKEN", "")
+					t.Setenv("AMALIT_TOKEN", "")
 				}
 				root := NewRootCmd(f)
 				root.SetArgs(append(tc.args, "--server", gql.URL))

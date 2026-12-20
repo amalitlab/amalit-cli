@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#2492: `app key scope grant` and its revoke twin dereferenced the
@@ -88,7 +88,7 @@ func TestAppKeyScope2492NoResultExitsOneNamingIt(t *testing.T) {
 					// SilenceErrors means nothing prints inside Execute
 					// itself, so route the returned error through the
 					// production renderer, the way cmd.Execute does: text
-					// mode gets "hadron: <message>" on stderr; --json keeps
+					// mode gets "amalit: <message>" on stderr; --json keeps
 					// stdout a single document, so the envelope — message
 					// included — IS the channel there.
 					rf, rout := testFactory(t)
@@ -110,10 +110,10 @@ func TestAppKeyScope2492NoResultExitsOneNamingIt(t *testing.T) {
 							t.Errorf("envelope = %q, want %q in it", rout.String(), c.want)
 						}
 					} else {
-						// Item 3: pin the whole "hadron: <message>" line the
+						// Item 3: pin the whole "amalit: <message>" line the
 						// comment promises, and that stdout stays empty.
-						if stderr := errOutString2523(t, rf.IOStreams); !strings.HasPrefix(stderr, "hadron: ") || !strings.Contains(stderr, "hadron: "+c.want) {
-							t.Errorf("stderr = %q, want it to begin \"hadron: \" and carry %q", stderr, "hadron: "+c.want)
+						if stderr := errOutString2523(t, rf.IOStreams); !strings.HasPrefix(stderr, "amalit: ") || !strings.Contains(stderr, "amalit: "+c.want) {
+							t.Errorf("stderr = %q, want it to begin \"amalit: \" and carry %q", stderr, "amalit: "+c.want)
 						}
 						if rout.String() != "" {
 							t.Errorf("rendered stdout must be empty in text mode, got %q", rout.String())

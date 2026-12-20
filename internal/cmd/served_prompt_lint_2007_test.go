@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/lintwarn"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/lintwarn"
 )
 
 // cli#2007: served-record lint (ServedPrompt.currentLint). Worker served-prompt

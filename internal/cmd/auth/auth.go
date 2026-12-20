@@ -1,10 +1,10 @@
-// Package auth implements `hadron auth ...`.
+// Package auth implements `amalit auth ...`.
 package auth
 
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 func NewCmdAuth(f *cmdutil.Factory) *cobra.Command {
@@ -15,20 +15,20 @@ func NewCmdAuth(f *cmdutil.Factory) *cobra.Command {
 credentials the CLI uses. Everything here applies to the current server: the
 default one, or the one --server names.
 
-  Sign in:            hadron auth login   (then: hadron auth status)
-  Who am I:           hadron auth whoami
-  Sign out:           hadron auth logout
-  Automation / CI:    hadron auth token create, then HADRON_TOKEN or
-                      hadron auth login --with-token
-  Your grants:        hadron auth grants (across Apps, as the person)
-  Your passkeys:      hadron auth passkey list, and
-                      hadron auth passkey revoke-page (where to remove one)
-  Support (admins):   hadron auth impersonate <user> --org <org>, and
-                      hadron auth impersonate --stop
+  Sign in:            amalit auth login   (then: amalit auth status)
+  Who am I:           amalit auth whoami
+  Sign out:           amalit auth logout
+  Automation / CI:    amalit auth token create, then AMALIT_TOKEN or
+                      amalit auth login --with-token
+  Your grants:        amalit auth grants (across Apps, as the person)
+  Your passkeys:      amalit auth passkey list, and
+                      amalit auth passkey revoke-page (where to remove one)
+  Support (admins):   amalit auth impersonate <user> --org <org>, and
+                      amalit auth impersonate --stop
 
-Which credential a command uses, in order: the HADRON_TOKEN environment
+Which credential a command uses, in order: the AMALIT_TOKEN environment
 variable, then a live impersonation session, then the login stored for the
-server (OS keychain, or ~/.config/hadron/auth.json without one).`,
+server (OS keychain, or ~/.config/amalit/auth.json without one).`,
 	}
 	cmd.AddCommand(newCmdLogin(f))
 	cmd.AddCommand(newCmdLogout(f))

@@ -5,10 +5,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // accessHelp is the shared "which command gives access" guide on the member,
@@ -46,6 +46,10 @@ type memberDTO struct {
 type shareDTO struct {
 	Role    string        `json:"role"`
 	Grantee accessUserDTO `json:"grantee"`
+	// EndsAt is null for a share that never ends. Ended is the server's
+	// answer on its own clock; it is never derived here (cli#3996).
+	EndsAt *string `json:"endsAt"`
+	Ended  bool    `json:"ended"`
 }
 
 // subscriptionDTO is the stable --json shape for a memory subscription — an
@@ -146,7 +150,14 @@ func emitMember(f *cmdutil.Factory, verb string, dto memberDTO) error {
 
 func emitShare(f *cmdutil.Factory, verb string, dto shareDTO) error {
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-		_, err := fmt.Fprintf(w, "%s %s as %s\n", verb, accessLabel(dto.Grantee), dto.Role)
+		end := ""
+		switch {
+		case dto.Ended:
+			end = ", ended " + output.SafeCell(accessDash(dto.EndsAt)) + " (no access until the end time is renewed or cleared)"
+		case dto.EndsAt != nil:
+			end = ", ends " + output.SafeCell(*dto.EndsAt)
+		}
+		_, err := fmt.Fprintf(w, "%s %s as %s%s\n", verb, accessLabel(dto.Grantee), dto.Role, end)
 		return err
 	})
 }

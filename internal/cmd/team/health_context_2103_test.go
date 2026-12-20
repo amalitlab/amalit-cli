@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/contextsize"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/contextsize"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 // A numeric-only projection of a real orca1 claude-glm / glm-5.3 record.
@@ -29,7 +30,9 @@ func health2103Transcript(t *testing.T, root, cwd string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(root, strings.NewReplacer("/", "-", "\\", "-", ":", "-", ".", "-").Replace(cwd))
+	// Claude Code's naming, as contextsize.claudeProjectDir spells it: every non-alphanumeric byte becomes
+	// "-" (macOS temp paths carry "_", cli#3848).
+	dir := filepath.Join(root, regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(cwd, "-"))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

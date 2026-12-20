@@ -7,10 +7,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -43,7 +43,7 @@ name exits 2; delete the old one first.
 --owner <org id or URN> and an org ADMIN or OWNER role (else exit 8).
 --scope app needs --owner <app id or URN>; the server decides who may create
 it, and the value is stored as its first version. See
-hadron secret for who can then use it.
+amalit secret for who can then use it.
 
 --kind generic stores any string, which the agent's model can read (for a
 user or org secret; a run never resolves an App secret). Add
@@ -63,7 +63,7 @@ creation itself is staged for a passkey ceremony, so the command prints the
 request id and the ceremony URL and never says "created" — nothing exists
 until a person signs it. --protected=false asks for the default outright
 (unprotected). Protection never changes without a signed request: the
---protected creation above stages one, and hadron secret protect changes
+--protected creation above stages one, and amalit secret protect changes
 protection for an existing secret. The request names the protected argument,
 so --protected needs a server from 2026-11-21, when the argument reached
 server main; without the flag the request is unchanged from before the flag
@@ -73,8 +73,8 @@ change.
 
 Prints "✓ created secret <name>  <kind>/<id>  owner <type> <id>"; --json gives
 id, ownerType, ownerId, name, kind, metadata and the created/updated fields.`,
-		Example: `  printf '%s' "$GITHUB_TOKEN" | hadron secret create --name github-token --scope user --kind generic --value-file -
-  hadron secret create --name poll-auth --scope org --owner hrn:org:acme.com \
+		Example: `  printf '%s' "$GITHUB_TOKEN" | amalit secret create --name github-token --scope user --kind generic --value-file -
+  amalit secret create --name poll-auth --scope org --owner hrn:org:acme.com \
     --kind webfetch-auth --type bearer --url-prefix https://api.example.com/ --value-file @token.txt`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := refuseDetachedProtectedValue(cmd, args); err != nil {
@@ -149,12 +149,12 @@ id, ownerType, ownerId, name, kind, metadata and the created/updated fields.`,
 			// did not get the unprotected create asked for.
 			if prot != nil && *prot {
 				return exitcode.Newf(exitcode.Unavailable,
-					"the server answered with the created secret instead of staging it for a passkey, which createSecret(protected: true) does not do; it reports protected: %t. The secret exists, and the protection you asked for is not confirmed — it may be unprotected: check it with: hadron secret get %s",
+					"the server answered with the created secret instead of staging it for a passkey, which createSecret(protected: true) does not do; it reports protected: %t. The secret exists, and the protection you asked for is not confirmed — it may be unprotected: check it with: amalit secret get %s",
 					fields.Protected, cmdutil.ShellQuote(output.SafeCell(dto.ID)))
 			}
 			if prot != nil && !*prot && fields.Protected {
 				return exitcode.Newf(exitcode.Unavailable,
-					"the server answered with the created secret reporting protected: true, which createSecret(protected: false) does not do. The secret exists, and the protection you asked for is not confirmed — it may be protected: check it with: hadron secret get %s",
+					"the server answered with the created secret reporting protected: true, which createSecret(protected: false) does not do. The secret exists, and the protection you asked for is not confirmed — it may be protected: check it with: amalit secret get %s",
 					cmdutil.ShellQuote(output.SafeCell(dto.ID)))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {

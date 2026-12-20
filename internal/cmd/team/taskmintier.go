@@ -1,6 +1,6 @@
 package team
 
-import "github.com/hadron-memory/hadron-cli/internal/exitcode"
+import "github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 
 // Syntax only; the server owns matching and requirement validity.
 func validateTaskMinTier(tier string) error {

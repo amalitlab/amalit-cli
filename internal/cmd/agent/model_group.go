@@ -6,11 +6,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -53,7 +53,7 @@ const modelGroupLong = `A model group is a named list of model patterns (lowerca
 ? one character) matched against a worker session's self-reported model. It is
 a matching input only, never an authorization input. The Agent declares its
 groups. An App that has this Agent as its Team Agent may override one by name
-or add its own (see "hadron app model-group"). A Team Agent is the Agent a team
+or add its own (see "amalit app model-group"). A Team Agent is the Agent a team
 App installs to hold the team's shared definitions, such as its roles and its
 team chat.
 
@@ -79,7 +79,7 @@ const (
 // modelGroupWriteContext is the context the one mutation is sent with (cli#3624,
 // cor:agt:080:35): carrying the bound worker session when this worktree is bound, the person's
 // own when it is not, and an error (exit 2, no mutation sent) when the binding cannot be trusted.
-// It is the ticker-template writes' resolver (agentWriteSession) called at the moment of sending:
+// It is the ticker-template writes' resolver (personWriteSession) called at the moment of sending:
 // for delete that is AFTER the confirmation, because the resolver may send its read of the bound
 // session's end (#914) and the gate allows no request before the prompt is answered; delete guards
 // the gap with a request-free binding snapshot taken before the prompt and compared after it.
@@ -92,12 +92,12 @@ func modelGroupWriteContext(ctx context.Context, f *cmdutil.Factory, approved *s
 		return nil, exitcode.Newf(exitcode.Usage, "this worktree's session binding is incomplete (no session id), so no mutation was sent. Run it outside a bound worktree to act as yourself")
 	}
 	// A worker is refused these writes, so there is no "rerun as the worker" advice to give.
-	wctx, err := agentWriteSession(ctx, f, modelGroupWriteSubject, modelGroupWriteRemedy,
+	wctx, err := personWriteSession(ctx, f, modelGroupWriteSubject, modelGroupWriteRemedy,
 		"The server refuses a worker this write; "+modelGroupWriteRemedy)
 	if err != nil {
 		return nil, err
 	}
-	sendCtx, err := templateWriteContext(ctx, wctx)
+	sendCtx, err := guardedWriteContext(ctx, wctx)
 	if err != nil {
 		return nil, err
 	}
@@ -112,9 +112,9 @@ func modelGroupWriteContext(ctx context.Context, f *cmdutil.Factory, approved *s
 	return sendCtx, nil
 }
 
-// modelGroupWriteError maps a write's error: SESSION_NOT_LIVE keeps its conflict mapping and fixed
+// agentWriteError maps a write's error: SESSION_NOT_LIVE keeps its conflict mapping and fixed
 // next step (as the template writes), every other code its own exit with the server code kept.
-func modelGroupWriteError(err error) error {
+func agentWriteError(err error) error {
 	if api.OnlyErrorCodes(err, "SESSION_NOT_LIVE") {
 		return templateWriteError(err)
 	}
@@ -149,7 +149,7 @@ func newCmdAgentModelGroupList(f *cmdutil.Factory) *cobra.Command {
 		Short:   "List the model groups an Agent declares",
 		Long: `List the Agent's own model groups by name, as stored: name, patterns and
 updatedAt. There is no origin here; App overrides are not applied. To see the
-groups in force in an App, use hadron app model-group list.
+groups in force in an App, use amalit app model-group list.
 
 This is a management read. An Agent you cannot read is not found (exit 4); one
 you can read but do not manage is refused (exit 8).
@@ -158,8 +158,8 @@ JSON is an array of {name, patterns, updatedAt} ([] when there are none);
 patterns is [] for a group with no patterns.
 
 ` + modelGroupLong,
-		Example: `  hadron agent model-group list hrn:agent:acme.com:iris
-  hadron agent model-group list hrn:agent:acme.com:iris --json`,
+		Example: `  amalit agent model-group list hrn:agent:acme.com:iris
+  amalit agent model-group list hrn:agent:acme.com:iris --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := agentRefArg(args[0])
@@ -211,8 +211,8 @@ and never retried. JSON is the stored group {name, patterns, updatedAt}, as
 the server returns it (lowercased).
 
 ` + modelGroupLong + modelGroupWriteLong,
-		Example: `  hadron agent model-group set hrn:agent:acme.com:iris frontier --pattern 'claude-opus-*' --pattern 'gpt-6*'
-  hadron agent model-group set hrn:agent:acme.com:iris parked`,
+		Example: `  amalit agent model-group set hrn:agent:acme.com:iris frontier --pattern 'claude-opus-*' --pattern 'gpt-6*'
+  amalit agent model-group set hrn:agent:acme.com:iris parked`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := agentRefArg(args[0])
@@ -232,7 +232,7 @@ the server returns it (lowercased).
 			}
 			resp, err := gen.SetAgentModelGroup(ctx, client, ref, args[1], list)
 			if err != nil {
-				return modelGroupWriteError(err)
+				return agentWriteError(err)
 			}
 			g := resp.SetAgentModelGroup
 			if g == nil {
@@ -272,7 +272,7 @@ own list. A name the Agent does not declare is refused by the server
 One mutation is sent and never retried. JSON is {agent, name, deleted}.
 
 ` + modelGroupLong + modelGroupWriteLong,
-		Example: `  hadron agent model-group delete hrn:agent:acme.com:iris parked --yes`,
+		Example: `  amalit agent model-group delete hrn:agent:acme.com:iris parked --yes`,
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref, err := agentRefArg(args[0])
@@ -315,7 +315,7 @@ One mutation is sent and never retried. JSON is {agent, name, deleted}.
 			}
 			resp, err := gen.DeleteAgentModelGroup(ctx, client, ref, name)
 			if err != nil {
-				return modelGroupWriteError(err)
+				return agentWriteError(err)
 			}
 			if !resp.DeleteAgentModelGroup {
 				return exitcode.Newf(exitcode.Error, "the server did not confirm the deletion; list the Agent's groups before retrying")

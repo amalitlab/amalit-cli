@@ -3,7 +3,7 @@ package cmdutil
 import (
 	"strings"
 
-	urn "github.com/hadron-memory/urn-lib-go"
+	urn "github.com/amalitlab/urn-lib-go"
 )
 
 const (

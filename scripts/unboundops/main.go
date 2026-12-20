@@ -41,7 +41,7 @@ import (
 
 	gql "github.com/vektah/gqlparser/v2/ast"
 
-	"github.com/hadron-memory/hadron-cli/internal/coveragematrix"
+	"github.com/amalitlab/amalit-cli/v2/internal/coveragematrix"
 )
 
 const (

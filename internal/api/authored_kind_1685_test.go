@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 )
 
 func TestAuthoredKindDoors1685(t *testing.T) {
@@ -18,9 +20,9 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 		for _, action := range []string{"Create", "Update", "Clear"} {
 			for _, claimSet := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/%s/%t", door, action, claimSet), func(t *testing.T) {
-					var claim *gen.AuthoredWithInput
+					var claim *gqltypes.AuthoredWithInput
 					if claimSet {
-						claim = &gen.AuthoredWithInput{Task: "task1", Revision: 4}
+						claim = &gqltypes.AuthoredWithInput{Task: "task1", Revision: intp3749(4)}
 					}
 					expectedAction := action
 					if action == "Clear" {
@@ -55,9 +57,15 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 						}
 						raw, present := vars["authoredWith"]
 						if claimSet {
-							var got gen.AuthoredWithInput
-							if json.Unmarshal(raw, &got) != nil || got != *claim {
+							var got gqltypes.AuthoredWithInput
+							if json.Unmarshal(raw, &got) != nil || !reflect.DeepEqual(got, *claim) {
 								t.Errorf("claim dropped: %s", raw)
+							}
+							// Independent of the production type: exactly task and revision, no reason
+							// (not even null), and a zero revision still present.
+							var keys map[string]json.RawMessage
+							if json.Unmarshal(raw, &keys) != nil || len(keys) != 2 || keys["task"] == nil || keys["revision"] == nil {
+								t.Errorf("claim wire keys must be exactly task and revision: %s", raw)
 							}
 						} else if present {
 							t.Errorf("unset claim emitted: %s", raw)
@@ -105,3 +113,5 @@ func TestAuthoredKindDoors1685(t *testing.T) {
 		}
 	}
 }
+
+func intp3749(n int) *int { return &n }

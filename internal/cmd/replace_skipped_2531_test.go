@@ -128,7 +128,7 @@ func TestReplaceTextShowsSkippedCount2531(t *testing.T) {
 				t.Fatalf("the Skipped line must not claim skipped nodes still have the old text: %q", lines[1])
 			}
 			// One source for the protected kinds: the help, not this line (cli#2642).
-			if strings.Contains(lines[1], "comments") || !strings.Contains(lines[1], "hadron replace text --help") {
+			if strings.Contains(lines[1], "comments") || !strings.Contains(lines[1], "amalit replace text --help") {
 				t.Fatalf("the Skipped line must point at the help and not list the kinds: %q", lines[1])
 			}
 		})

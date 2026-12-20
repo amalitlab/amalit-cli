@@ -3,10 +3,10 @@ package scope
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -20,8 +20,8 @@ A NAME resolves in an App's context (App > Agent > organization), taken from
 the persistent --app flag or the active App. An ID needs no context.
 
 Only the memories you may read are listed; the rest are reported as a count.`,
-		Example: `  hadron scope get research --app hrn:app:acme.com:dev-team
-  hadron scope get 01a0a702033c7099b23cbd358cd0c269`,
+		Example: `  amalit scope get research --app hrn:app:acme.com:dev-team
+  amalit scope get 01a0a702033c7099b23cbd358cd0c269`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

@@ -23,13 +23,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostcred"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type call3237 struct {
@@ -145,7 +145,7 @@ func stateHome3237(t *testing.T) string {
 
 func run3237(t *testing.T, json bool, args ...string) (string, string, error) {
 	t.Helper()
-	t.Setenv("HADRON_TOKEN", "hdr_person_must_not_be_used")
+	t.Setenv("AMALIT_TOKEN", "hdr_person_must_not_be_used")
 	io, _, _ := output.Test()
 	out, errOut := &strings.Builder{}, &strings.Builder{}
 	io.Out, io.ErrOut = output.Tracked(out), errOut
@@ -277,19 +277,19 @@ func TestHostRunPlatformRefusalsNameTheFixAndNoKey3237(t *testing.T) {
 				return platformAnswer3237("app-OTHER", "host-1", "SERVER")
 			}
 			return ""
-		}, exitcode.AuthRequired, "join again with `hadron team host join --replace`"},
+		}, exitcode.AuthRequired, "join again with `amalit team host join --replace`"},
 		{"host not found", func(op string) string {
 			if op == "HostRunPlatform" {
 				return `{"errors":[{"message":"host ` + key1 + ` not found","extensions":{"code":"HOST_NOT_FOUND"}}],"data":null}`
 			}
 			return ""
-		}, exitcode.NotFound, "join again with `hadron team host join --replace`"},
+		}, exitcode.NotFound, "join again with `amalit team host join --replace`"},
 		{"setup source HOST", func(op string) string {
 			if op == "HostRunPlatform" {
 				return platformAnswer3237("app-1", "host-1", "HOST")
 			}
 			return ""
-		}, exitcode.Conflict, "hadron team host setup --source SERVER"},
+		}, exitcode.Conflict, "amalit team host setup --source SERVER"},
 		{"server without V1", func(op string) string {
 			if op == "HostRunPlatform" {
 				return `{"errors":[{"message":"Cannot query field \"agentTeamHost\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`
@@ -454,7 +454,7 @@ func TestHostRunPlatformNarrowsByAppAndServer3237(t *testing.T) {
 		f := &cmdutil.Factory{AppFlag: tc.app, ServerFlag: tc.server}
 		got, err := narrowEntries(f, entries)
 		if tc.err {
-			if exitcode.FromError(err) != exitcode.AuthRequired || !strings.Contains(err.Error(), "hadron team host join") {
+			if exitcode.FromError(err) != exitcode.AuthRequired || !strings.Contains(err.Error(), "amalit team host join") {
 				t.Errorf("app=%q server=%q: want exit 3 naming join, got %v", tc.app, tc.server, err)
 			}
 			for _, k := range []string{key1, key2} {
@@ -477,7 +477,7 @@ func TestHostRunPlatformNarrowsByAppAndServer3237(t *testing.T) {
 			t.Errorf("--app %s: a form the store cannot match is a usage error naming the App id, got %v", app, err)
 		}
 	}
-	if _, err := narrowEntries(&cmdutil.Factory{}, nil); exitcode.FromError(err) != exitcode.AuthRequired || !strings.Contains(err.Error(), "hadron team host join") {
+	if _, err := narrowEntries(&cmdutil.Factory{}, nil); exitcode.FromError(err) != exitcode.AuthRequired || !strings.Contains(err.Error(), "amalit team host join") {
 		t.Errorf("no credential: want exit 3 naming join, got %v", err)
 	}
 }
@@ -500,7 +500,7 @@ func TestHostRunPlatformStoreRefusalIsExit3WithNoKey3237(t *testing.T) {
 
 func createOp3237(status string) string {
 	return `{"id":"o1","appId":"app-1","hostId":"host-1","type":"worktree.create",
-		"args":{"repo":"hadron-memory/hadron-cli","baseBranch":"main","branchName":"judy/new","label":"new"},
+		"args":{"repo":"amalitlab/hadron-cli","baseBranch":"main","branchName":"judy/new","label":"new"},
 		"workerId":"wkr-judy","worker":{"id":"wkr-judy","name":"Judy"},"status":"` + status + `","issuedBy":"USER",
 		"issuedByUserId":"u1","issuedByWorkerId":null,"issuedAt":"2026-11-27T12:00:00Z","collectedAt":"2026-11-27T12:00:01Z",
 		"finishedAt":null,"result":null,"failureReason":null,"launchGrant":null}`

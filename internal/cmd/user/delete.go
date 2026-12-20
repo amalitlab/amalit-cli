@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // userDeleteDTO is the stable --json shape for `user delete`. user is the
@@ -22,7 +22,7 @@ type userDeleteDTO struct {
 	User    *string `json:"user"`
 }
 
-// newCmdDelete builds `hadron user delete [--user <ref>] [--reason <text>]
+// newCmdDelete builds `amalit user delete [--user <ref>] [--reason <text>]
 // --yes` over deleteUser (#1344). Who may delete whom is the server's rule
 // (cor:api:240:01): the CLI sends the ref and the reason and maps whatever the
 // server answers. In particular it never says whether a named user exists — a
@@ -51,10 +51,17 @@ user, and optional for your own account. It asks for confirmation on a
 terminal; in a script or agent pass --yes, or it refuses with exit 2.
 
 After deleting your own account, your stored sign-in no longer works: run
-hadron auth logout to clear it. --json prints {"deleted": true, "user": <the
---user you named, or null for your own account>}.`,
-		Example: `  hadron user delete --yes                                   # your own account
-  hadron user delete --user @old-handle --reason "GDPR erasure request" --yes`,
+amalit auth logout to clear it. --json prints {"deleted": true, "user": <the
+--user you named, or null for your own account>}.
+
+Where the server's passkey confirmation is on, nothing is deleted in the call: the command prints a link and says it is pending, reports
+no deletion and exits 5. Open the link and approve with your passkey; amalit
+never completes it. With no passkey registered it says to register one first
+(exit 8); a worker session, an App key, a run or an impersonation cannot
+confirm and nothing is staged (exit 2). --json errors carry serverCode,
+requestId and ceremonyUrl.`,
+		Example: `  amalit user delete --yes                                   # your own account
+  amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			named := cmd.Flags().Changed("user")
@@ -69,10 +76,12 @@ hadron auth logout to clear it. --json prints {"deleted": true, "user": <the
 				return err
 			}
 			what := "your account"
+			deletingWhat := "deleting your account"
 			var refArg, reasonArg *string
 			var shown *string
 			if named {
 				what = "account " + userRef
+				deletingWhat = "deleting the named account" // the typed ref is not echoed (cli#3114)
 				refArg = &userRef
 				shown = &userRef
 			}
@@ -84,7 +93,7 @@ hadron auth logout to clear it. --json prints {"deleted": true, "user": <the
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
 			if err != nil {
-				return api.MapErrorKeepingCode(err)
+				return cmdutil.ConfirmableActError(err, deletingWhat, "Nothing is deleted until you complete it.", api.MapErrorKeepingCode)
 			}
 			if resp == nil || !resp.DeleteUser {
 				return exitcode.Newf(exitcode.Error, "server did not confirm the deletion")
@@ -92,7 +101,7 @@ hadron auth logout to clear it. --json prints {"deleted": true, "user": <the
 			dto := userDeleteDTO{Deleted: true, User: shown}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if !named {
-					_, err := fmt.Fprintln(w, "✓ Deleted your account. Your sign-in no longer works: run hadron auth logout to clear it.")
+					_, err := fmt.Fprintln(w, "✓ Deleted your account. Your sign-in no longer works: run amalit auth logout to clear it.")
 					return err
 				}
 				_, err := fmt.Fprintf(w, "✓ Deleted account %s\n", output.SafeCell(userRef))

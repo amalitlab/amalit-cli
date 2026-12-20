@@ -5,12 +5,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // AckTimeout bounds one acknowledgement or hold report, which is sent even
@@ -42,11 +43,44 @@ type Recipient struct {
 	// "codex"), when the host knows it. Empty means the screen's own family
 	// and Orca's agent identity must agree instead.
 	TUI string
+	// TUIFromLaunch: TUI is the tool the poller last launched, which overrides
+	// a different configured one, kept in ConfiguredTUI ("" when none).
+	TUIFromLaunch bool
+	ConfiguredTUI string
 	// Worktrees are its registered worktrees, absolute.
 	Worktrees []string
 
 	// resolvedBy is set by Deliver once the terminal is found (Event).
 	resolvedBy string
+	// mismatchedFamily is the terminal's family when it is not TUI, set just
+	// before the family-mismatch hold that reports it (cli#4017).
+	mismatchedFamily string
+}
+
+// terminalFamily, configFamily and launchedFamily are an event's family
+// fields: empty on every outcome but a family-mismatch hold (or its failed report).
+func (r Recipient) terminalFamily(o Outcome) string {
+	if o.Reason != HoldFamilyMismatch {
+		return ""
+	}
+	return r.mismatchedFamily
+}
+
+func (r Recipient) configFamily(o Outcome) string {
+	if o.Reason != HoldFamilyMismatch {
+		return ""
+	}
+	if r.TUIFromLaunch {
+		return r.ConfiguredTUI
+	}
+	return r.TUI
+}
+
+func (r Recipient) launchedFamily(o Outcome) string {
+	if o.Reason != HoldFamilyMismatch || !r.TUIFromLaunch {
+		return ""
+	}
+	return r.TUI
 }
 
 // Capabilities are what has been PROVEN on a scratch terminal, per TUI
@@ -105,6 +139,9 @@ type Outcome struct {
 	// Code is the server's error code behind a failed ack (cli#3300): a
 	// KnownCode or empty, never message text.
 	Code string
+	// resettle: an unproven typing was just recorded, so the delivery starts
+	// again from its records (cli#3789). Never returned to a caller.
+	resettle bool
 }
 
 // Event is one line of what delivery did, for the operator.
@@ -129,6 +166,11 @@ type Event struct {
 	// Code: the server's error code behind a failed ack, a KnownCode or
 	// empty; never message text (cli#3300).
 	Code string
+	// TerminalFamily and ConfigFamily are set on a family-mismatch hold only
+	// (cli#4017): what the terminal runs, and what the config's tui says.
+	// LaunchedFamily is the poller's last launch tool when that, not the
+	// config, is what the terminal was held against.
+	TerminalFamily, ConfigFamily, LaunchedFamily string
 	// Ack: what a wake's proof names and what became of its ack (cli#3777);
 	// nil on every other event.
 	Ack *WakeAck
@@ -162,9 +204,19 @@ type Deliverer struct {
 	// acknowledged once all its TICK and TASK reasons are typed. Off, C1
 	// acknowledges only a proof with no MENTION reason and no channels.
 	AckMixed bool
+	// Unproven remembers the lines typed without proof of submission
+	// (cli#3789). Required, like Records and WakeRecords: New, the only
+	// constructor delivery uses, sets all three.
+	Unproven *Unproven
+	// Unrecognized keeps the unmatched row of an unrecognized hold on this
+	// host (cli#3902). nil keeps nothing.
+	Unrecognized *Unrecognized
 	// StopDrops is the dropped-halt outbox (hadron-cli#1629). nil records
 	// nothing, and a drop is then logged as unrecorded.
 	StopDrops *StopOutbox
+	// StallRecords holds verify-then-wake verdicts (hadron-cli#3740),
+	// host-side only. nil refuses every stall check.
+	StallRecords *StallRecords
 
 	mu sync.Mutex
 	// reported is the last hold reason reported per batch, so a hold is
@@ -259,18 +311,21 @@ func (d *Deliverer) pruneScreens(terms []orcaterm.Terminal) {
 func New(server Server, orca Terminals, stateDir string) *Deliverer {
 	return &Deliverer{
 		Server: server, Orca: orca,
-		Records:     &Records{Dir: filepath.Join(stateDir, "delivery", "records")},
-		WakeRecords: &WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")},
-		StopDrops:   &StopOutbox{Dir: StopOutboxDir(stateDir)},
-		LockDir:     filepath.Join(stateDir, "delivery", "locks"),
-		Bound:       BoundWorker, Now: time.Now, Budget: DefaultBudget,
+		Records:      &Records{Dir: filepath.Join(stateDir, "delivery", "records")},
+		WakeRecords:  &WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")},
+		Unproven:     &Unproven{Dir: filepath.Join(stateDir, "delivery", "unproven")},
+		Unrecognized: &Unrecognized{Path: filepath.Join(stateDir, "delivery", UnrecognizedFile)},
+		StopDrops:    &StopOutbox{Dir: StopOutboxDir(stateDir)},
+		StallRecords: &StallRecords{Dir: StallRecordsDir(stateDir)},
+		LockDir:      filepath.Join(stateDir, "delivery", "locks"),
+		Bound:        BoundWorker, Now: time.Now, Budget: DefaultBudget,
 		Caps: Proven(),
 	}
 }
 
 func (d *Deliverer) emit(b Batch, r Recipient, o Outcome) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o)})
 	}
 	return o
 }
@@ -366,10 +421,16 @@ func (d *Deliverer) deliverLocked(ctx context.Context, b Batch, r Recipient, sti
 
 	l := line{
 		text: b.Text, interrupt: b.Interrupt, busyDeadline: b.BusyDeadline,
-		emit: func(o Outcome) Outcome { return d.emit(b, r, o) },
-		hold: func(reason, terminal string) Outcome { return d.hold(ctx, b, r, reason, terminal) },
+		typing: unprovenTyping{BatchKey: b.BatchKey, Ranges: b.Ranges},
+		emit:   func(o Outcome) Outcome { return d.emit(b, r, o) },
+		hold:   func(reason, terminal string) Outcome { return d.hold(ctx, b, r, reason, terminal) },
 	}
 	handle, o, ok := d.typeLine(ctx, l, &r, stillOwner)
+	// Once only: settle drops the memory before it asks for this, and fails
+	// otherwise.
+	if o.resettle {
+		return d.deliverLocked(ctx, b, r, stillOwner)
+	}
 	if !ok {
 		return o
 	}
@@ -484,6 +545,12 @@ func (d *Deliverer) reconcile(ctx context.Context, b Batch, r Recipient) (o Outc
 type line struct {
 	text      string
 	interrupt bool
+	// typing is what the text carries, remembered when its submission is not
+	// proven.
+	typing unprovenTyping
+	// enterAgain lets typeLine send Enter alone once when the send's own Enter
+	// did not submit the line (cli#4051).
+	enterAgain bool
 	// busyDeadline is when a working or unproven agent stops deferring the
 	// line. deadlineRequired: a zero one holds as timing-unavailable rather
 	// than typing at once.
@@ -502,6 +569,13 @@ func (d *Deliverer) typeLine(ctx context.Context, l line, r *Recipient, stillOwn
 	// shown no output since, may keep the line held or deferred without
 	// another `orca` process. It never lets one go out: once the line would
 	// be typed, or its composer touched, the evidence is read again (#2181).
+	// The composer is ours from the read it is judged on to the receipt:
+	// `team push` waits, and is waited for (cli#3822).
+	release, busy := claimComposers(r.Worktrees)
+	if busy {
+		return "", l.emit(Outcome{Kind: Deferred, Reason: "push-in-progress"}), false
+	}
+	defer release()
 	var ev evidence
 	ev.cacheOK = true
 	handle, o, ok = d.typeLineOn(ctx, l, r, stillOwner, &ev)
@@ -513,27 +587,74 @@ func (d *Deliverer) typeLine(ctx context.Context, l line, r *Recipient, stillOwn
 
 // evidence says how a typeLine pass may read screens: cacheOK allows a
 // remembered one; needFresh is set by a pass that stopped because it would
-// have acted on one.
+// have acted on one. seen, when not nil, collects the screens a pass reads;
+// with noReads the pass judges only those and reads none.
 type evidence struct {
 	cacheOK   bool
 	usedCache bool
 	needFresh bool
+	seen      map[string]seenScreen
+	noReads   bool
+}
+
+// seenScreen is a screen this pass read, with the process it was read from:
+// a handle that now names another process has no screen here. A row with no
+// process id cannot show which process it is, so it has none either.
+type seenScreen struct {
+	sc          *orcaterm.Screen
+	incarnation string
 }
 
 func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillOwner func() bool, ev *evidence) (handle string, o Outcome, ok bool) {
-	term, sc, family, o, ok := d.recipientTerminal(ctx, l, *r, ev)
+	term, sc, family, o, ok := d.recipientTerminal(ctx, l, r, ev)
 	if !ok {
 		return "", o, false
 	}
+	defer func() { d.noteScreen(*r, term, sc, o, ok) }()
 	// Every later event of this delivery says how the terminal was found.
 	r.resolvedBy = "identity"
 	if term.Identity() == "" {
 		r.resolvedBy = "screen"
 	}
+	if err := d.takePushErase(r.WorkerID, term.WorktreePath); err != nil {
+		return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
+	}
+	// cli#3880: plan mode holds before the composer is judged. Our own leftover
+	// there would otherwise get an Enter or backspaces.
+	if orcaterm.InPlanMode(sc, family) {
+		return "", l.hold(HoldPlanMode, term.Handle), false
+	}
 	state, leftover := orcaterm.ReadComposerAt(sc, family, d.Now(), OwnPrefixes...)
 	enterOnly := false
+	// A collapsed line reads as a draft: it is ours only when it is the very
+	// placeholder our typing left (cli#3841).
+	var paste pasteMemo
+	if state == orcaterm.ComposerDraft || state == orcaterm.ComposerEmpty {
+		if m := d.Unproven.paste(r.WorkerID); state == orcaterm.ComposerDraft && m.ownPaste(term.Handle, sc.Draft) {
+			state, leftover, paste = orcaterm.ComposerOwn, sc.Draft, m
+		} else {
+			d.forgetChangedPaste(r.WorkerID, sc.Draft)
+		}
+	}
 	switch state {
 	case orcaterm.ComposerEmpty:
+		// A line typed earlier without proof has left the composer: it counts
+		// as typed, so it is recorded before anything else is typed
+		// (cli#3789).
+		pending, err := d.Unproven.list(r.WorkerID)
+		if err != nil {
+			return "", l.emit(Outcome{Kind: Failed, Reason: "records-unreadable", Terminal: term.Handle}), false
+		}
+		if len(pending) > 0 {
+			if ev.usedCache {
+				ev.needFresh = true
+				return "", Outcome{}, false
+			}
+			if err := d.settle(r.WorkerID, settleable(pending), d.Now()); err != nil {
+				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: term.Handle}), false
+			}
+			return "", Outcome{resettle: true}, false
+		}
 	case orcaterm.ComposerDraft:
 		return "", l.hold(HoldDraft, term.Handle), false
 	case orcaterm.ComposerQuestion:
@@ -543,13 +664,29 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 			ev.needFresh = true
 			return "", Outcome{}, false
 		}
-		if orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text) {
+		current := orcaterm.Normalize(leftover) == orcaterm.Normalize(l.text)
+		if paste.Paste != "" {
+			current = paste.LineDigest == lineDigest(l.text)
+		}
+		var pending []unprovenTyping
+		if current {
+			// Unread, the memory cannot say whether backspaces are on the
+			// way for this line: no key is sent.
+			var err error
+			if pending, err = d.Unproven.list(r.WorkerID); err != nil {
+				return "", l.emit(Outcome{Kind: Failed, Reason: "records-unreadable", Terminal: term.Handle}), false
+			}
+		}
+		// A line we set out to erase is not submitted with Enter: the
+		// backspaces may be buffered ahead of it, and Enter reports no turn.
+		// It is erased again and typed afresh (cli#3806).
+		if current && !slices.ContainsFunc(pending, erasing) {
 			// Our current text is already typed: submit it, never retype.
 			if !d.Caps.EnterOnly[family] {
 				return "", l.hold(HoldNotSubmitted, term.Handle), false
 			}
 			enterOnly = true
-		} else if o, cleared := d.clearOwn(ctx, l, term.Handle, family, leftover, stillOwner); !cleared {
+		} else if o, cleared := d.clearOwn(ctx, l, r.WorkerID, term.Handle, family, leftover, stillOwner); !cleared {
 			return "", o, false
 		}
 	default:
@@ -579,29 +716,90 @@ func (d *Deliverer) typeLineOn(ctx context.Context, l line, r *Recipient, stillO
 	// Past this point a send may have happened, and a send cannot be undone:
 	// the rest finishes even while stopping, each step bounded.
 	fin := context.WithoutCancel(ctx)
+	if !enterOnly {
+		d.Unproven.forgetPaste(r.WorkerID)
+	}
 	rc := d.Orca.Send(fin, term.Handle, l.text, orcaterm.SendOptions{Interrupt: l.interrupt, EnterOnly: enterOnly})
 	d.forgetScreen(term.Handle)
 	if !rc.Accepted {
 		return "", l.hold(HoldNotSubmitted, term.Handle), false
 	}
 	if !rc.TurnStarted {
+		// Remembered before the confirming read, which can take a whole call
+		// bound: a poller that dies here must not type the line again.
+		d.Unproven.add(r.WorkerID, l.typing)
 		after := d.Orca.ReadScreen(fin, term.Handle)
-		if st, _ := orcaterm.ReadComposer(after, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
+		st, shown := orcaterm.ReadComposer(after, family, OwnPrefixes...)
+		// Only the send that typed the line says which placeholder is ours.
+		if !enterOnly && st == orcaterm.ComposerDraft {
+			d.notePaste(r.WorkerID, term.Handle, family, after.Draft, l.text)
+		}
+		if !enterOnly && l.enterAgain && stillOwner() && d.enterWouldSubmit(after, family, term.Handle, r.WorkerID, l.text, st, shown) {
+			// cli#4051: the line is there and the agent idle, so the Enter
+			// that went with the text was lost. Enter alone, once: the text is
+			// not typed again (cor:agt:080:12).
+			again := d.Orca.Send(fin, term.Handle, l.text, orcaterm.SendOptions{EnterOnly: true})
+			d.forgetScreen(term.Handle)
+			if again.Accepted {
+				after = d.Orca.ReadScreen(fin, term.Handle)
+				st, _ = orcaterm.ReadComposer(after, family, OwnPrefixes...)
+			}
+		}
+		if st != orcaterm.ComposerEmpty {
 			// Accepted but not provably submitted: no record, never re-typed.
-			// The next attempt finds our own leftover.
+			// The next attempt finds our own leftover, or an empty composer.
 			return "", l.hold(HoldNotSubmitted, term.Handle), false
 		}
 	}
+	// Submitted: the composer holds nothing of ours, so whatever was unproven
+	// is settled too. A failure keeps it for the next empty composer. The
+	// placeholder is forgotten: one that reads the same later is a person's.
+	d.Unproven.forgetPaste(r.WorkerID)
+	if pending, err := d.Unproven.list(r.WorkerID); err == nil && len(pending) > 0 {
+		_ = d.settle(r.WorkerID, pending, d.Now())
+	}
 	return term.Handle, Outcome{}, true
+}
+
+// enterWouldSubmit says a second Enter can only submit the line just typed
+// (cli#4051): Claude, where Enter alone is proven; a screen read after the send
+// that shows exactly that line, or the placeholder this send left for it; and
+// the agent idle, not in plan mode. A menu, dialog or question reads as neither
+// own text nor our placeholder.
+func (d *Deliverer) enterWouldSubmit(sc *orcaterm.Screen, family, handle, workerID, text string, st orcaterm.Composer, shown string) bool {
+	if family != "claude" || !d.Caps.EnterOnly[family] || orcaterm.InPlanMode(sc, family) {
+		return false
+	}
+	switch st {
+	case orcaterm.ComposerOwn:
+		if orcaterm.Normalize(shown) != orcaterm.Normalize(text) {
+			return false
+		}
+	case orcaterm.ComposerDraft:
+		if m := d.Unproven.paste(workerID); !m.ownPaste(handle, sc.Draft) || m.LineDigest != lineDigest(text) {
+			return false
+		}
+	default:
+		return false
+	}
+	live, _ := orcaterm.IdleProofAt(sc, family, d.Now())
+	return live == orcaterm.Idle
 }
 
 // clearOwn empties a composer holding our own OLDER leftover with
 // ClearKeys, and re-reads to prove it empty. Orca has no clear operation
 // (hadron-cli:findings:orca-terminal-has-no-clear-operation); a family whose
-// clear is not proven holds instead.
-func (d *Deliverer) clearOwn(ctx context.Context, l line, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
+// clear is not proven holds instead. The line is marked as being erased before
+// the backspaces go out (cli#3806), and the mark is kept until a read shows the
+// composer empty: Orca taking them is not the composer having applied them, and
+// a line still shown must not be submitted with Enter (cli#3825). So too for a
+// clear Orca did not confirm. An empty composer then drops it unrecorded.
+func (d *Deliverer) clearOwn(ctx context.Context, l line, workerID, handle, family, leftover string, stillOwner func() bool) (Outcome, bool) {
 	if !d.Caps.Clear[family] || leftover == "" || !stillOwner() {
 		return l.hold(HoldNotSubmitted, handle), false
+	}
+	if err := d.Unproven.markErasing(workerID); err != nil {
+		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
 	}
 	rc := d.Orca.Send(ctx, handle, ClearKeys(leftover), orcaterm.SendOptions{NoEnter: true})
 	d.forgetScreen(handle)
@@ -612,13 +810,16 @@ func (d *Deliverer) clearOwn(ctx context.Context, l line, handle, family, leftov
 	if st, _ := orcaterm.ReadComposer(sc, family, OwnPrefixes...); st != orcaterm.ComposerEmpty {
 		return l.hold(HoldNotSubmitted, handle), false
 	}
+	if err := d.Unproven.drop(workerID); err != nil {
+		return l.emit(Outcome{Kind: Failed, Reason: "records-unwritable", Terminal: handle}), false
+	}
 	return Outcome{}, true
 }
 
 // recipientTerminal finds the one agent terminal for r, looked up fresh: in
 // a registered worktree, an agent (never a shell), one of them only, bound
 // to r, showing the expected interface.
-func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, ev *evidence) (orcaterm.Terminal, *orcaterm.Screen, string, Outcome, bool) {
+func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r *Recipient, ev *evidence) (orcaterm.Terminal, *orcaterm.Screen, string, Outcome, bool) {
 	var none orcaterm.Terminal
 	// A shared list may keep a line held; it may not send. A list another
 	// delivery made, or a screen remembered, sends the line round again with
@@ -657,7 +858,7 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 		}
 	}
 	if len(plains) > 0 {
-		c, ok := d.claims(r)
+		c, ok := d.claims(*r)
 		if !ok {
 			// No view of the other workers: neither (b) nor (c) can be
 			// judged, so nothing is typed.
@@ -669,7 +870,7 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 			if d.Bound(dir) != r.WorkerID {
 				return none, nil, "", l.hold(HoldBindingMismatch, ""), false
 			}
-			t, reason, handle, ok := d.plainTerminal(terms, dir, r, c)
+			t, reason, handle, ok := d.plainTerminal(terms, dir, *r, c)
 			if !ok {
 				return none, nil, "", l.hold(reason, handle), false
 			}
@@ -694,8 +895,22 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 	}
 	var agents []agentTerm
 	for _, t := range inTree {
-		sc, cached := d.screenOf(ctx, t, ev.cacheOK)
-		ev.usedCache = ev.usedCache || cached
+		var sc *orcaterm.Screen
+		if ev.noReads {
+			m, known := ev.seen[t.Handle]
+			if !known || t.IncarnationID == "" || m.incarnation != t.IncarnationID {
+				// Nothing says what it is now, so it may be a second agent.
+				return none, nil, "", l.hold(HoldScreenUnknown, t.Handle), false
+			}
+			sc = m.sc
+		} else {
+			var cached bool
+			sc, cached = d.screenOf(ctx, t, ev.cacheOK)
+			ev.usedCache = ev.usedCache || cached
+			if ev.seen != nil {
+				ev.seen[t.Handle] = seenScreen{sc, t.IncarnationID}
+			}
+		}
 		fam := orcaterm.ScreenAgentFamily(sc)
 		if fam == "" && t.Identity() == "" {
 			continue // a shell: never a recipient
@@ -722,7 +937,9 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 	// The interface: the screen's own family, else Orca's identity (a dialog
 	// can hide the agent's chrome). Falling back is safe: without that chrome
 	// the composer is never proven empty, so the screen holds, under its
-	// real reason. Two disagreeing signals hold.
+	// real reason. Two disagreeing signals hold, and so does no family at all:
+	// neither screen can be trusted. A trusted family that is not the
+	// configured tui is a wrong config, held by its own name (cli#4017).
 	family, id := a.family, a.t.Identity()
 	if family == "" {
 		family = id
@@ -731,7 +948,13 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r Recipient, 
 	if want == "" {
 		want = id
 	}
-	if family == "" || family != want || (id != "" && a.family != "" && id != a.family) {
+	switch {
+	case family == "" || (id != "" && a.family != "" && id != a.family):
+		return none, nil, "", l.hold(HoldScreenUnknown, a.t.Handle), false
+	case r.TUI != "" && family != r.TUI:
+		r.mismatchedFamily = family
+		return none, nil, "", l.hold(HoldFamilyMismatch, a.t.Handle), false
+	case family != want:
 		return none, nil, "", l.hold(HoldScreenUnknown, a.t.Handle), false
 	}
 	return a.t, a.sc, family, Outcome{}, true
@@ -759,7 +982,7 @@ func canonical(p string) string {
 	return filepath.Clean(p)
 }
 
-// bindingFileName is the worktree session binding `hadron team session
+// bindingFileName is the worktree session binding `amalit team session
 // start` writes into the worktree's git directory.
 const bindingFileName = "hadron-team-session.json"
 

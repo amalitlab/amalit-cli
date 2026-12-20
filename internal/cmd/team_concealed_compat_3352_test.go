@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3352: hadron-server's formatGraphQLError (#2087/#2091) rewrites every
@@ -20,7 +20,7 @@ const concealedCoercion3352 = `{"errors":[{"message":"Invalid GraphQL variable i
 // version-skew refusal that names no field it cannot see.
 func TestResumeConcealedCoercionIsAVersionSkewRefusal3352(t *testing.T) {
 	dir := teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	path := writeBinding(t, dir)
 	stubs := map[string]string{
 		"GetBoundSessionLiveness": `{"data":{"session":{"id":"s-new","startedAt":"2026-08-11T10:00:00Z","endedAt":null,"isLive":false}}}`,
@@ -40,7 +40,7 @@ func TestResumeConcealedCoercionIsAVersionSkewRefusal3352(t *testing.T) {
 	if err == nil || exitCodeFor(err) != exitcode.Usage {
 		t.Fatalf("err = %v (exit %d), want a usage-class version-skew refusal", err, exitCodeFor(err))
 	}
-	for _, w := range []string{"hadron ", "older or newer", "upgrade", "--as", "No claim was consumed", "not retried"} {
+	for _, w := range []string{"amalit ", "older or newer", "upgrade", "--as", "No claim was consumed", "not retried"} {
 		if !strings.Contains(err.Error(), w) {
 			t.Errorf("the refusal must say %q: %v", w, err)
 		}
@@ -63,7 +63,7 @@ func TestResumeConcealedCoercionIsAVersionSkewRefusal3352(t *testing.T) {
 // concealed answer says nothing about version skew: it stays the plain error.
 func TestResumeConcealedCoercionWithoutAnExpectedWorkerIsNotSkew3352(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, _ := captureGraphQL(t, map[string]string{"ResumeTeamSession": concealedCoercion3352})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)

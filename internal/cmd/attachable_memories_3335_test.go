@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gqltypes"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3335: `app attachable-memories` reads Query.attachableMemories and
@@ -337,7 +337,7 @@ func TestAgentUpdate3335FailuresOfEitherRequest(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	if findCall(t, calls, "SetAgentDefaultChatHome").Vars["defaultChatHome"] != "PERSONAL" || !strings.Contains(stderr, "default chat home was already set") {
+	if findCall(t, calls, "SetAgentDefaultChatHome").Vars["defaultChatHome"] != "PERSONAL" || !strings.Contains(stderr, "earlier changes in this command were already written") {
 		t.Fatalf("partial failure must be named:\n%s", stderr)
 	}
 }

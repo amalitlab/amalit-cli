@@ -3,14 +3,15 @@ package auth
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type whoamiResult struct {
@@ -46,10 +47,10 @@ email, handle and platform roles (--json adds the user id, principal type and,
 during impersonation, the session).
 
 It asks the server, so it fails with exit 3 when you are not signed in or the
-credential is rejected; run hadron auth login. Use hadron auth status to ask
+credential is rejected; run amalit auth login. Use amalit auth status to ask
 whether this request's credential authenticates without returning a profile.`,
-		Example: `  hadron auth whoami
-  hadron auth whoami --json`,
+		Example: `  amalit auth whoami
+  amalit auth whoami --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -61,7 +62,7 @@ whether this request's credential authenticates without returning a profile.`,
 				return api.MapError(err)
 			}
 			if resp.AuthContext == nil {
-				return exitcode.Newf(exitcode.AuthRequired, "token was not accepted — run `hadron auth login`")
+				return exitcode.Newf(exitcode.AuthRequired, "token was not accepted — run `amalit auth login`")
 			}
 			ac := resp.AuthContext
 
@@ -127,12 +128,19 @@ whether this request's credential authenticates without returning a profile.`,
 					if actor == "" {
 						actor = "another admin"
 					}
-					_, err := fmt.Fprintf(w,
-						"%s — IMPERSONATED (read-only), org %s, as %s, expires %s\n",
+					line = fmt.Sprintf("%s — IMPERSONATED (read-only), org %s, as %s, expires %s",
 						line, dto.Impersonation.OrganizationID, actor, dto.Impersonation.ExpiresAt)
-					return err
 				}
-				_, err := fmt.Fprintln(w, line)
+				// Always both lines: "none" says the account has none, where a
+				// missing line would read as not shown (#3791).
+				handle, roles := "none", "none"
+				if dto.Handle != "" {
+					handle = "@" + dto.Handle
+				}
+				if len(dto.Roles) > 0 {
+					roles = strings.Join(dto.Roles, ", ")
+				}
+				_, err := fmt.Fprintf(w, "%s\nhandle: %s\nroles: %s\n", line, handle, roles)
 				return err
 			})
 		},

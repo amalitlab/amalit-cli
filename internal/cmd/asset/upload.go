@@ -13,11 +13,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // uploadTimeout bounds the presigned PUT. Matched to the download timeout:
@@ -68,9 +69,9 @@ copies.
 
 --agent-request <id> marks the upload as one an agent asked for (upload
 intent AGENT_REQUEST) and sends the id of that request with it.`,
-		Example: `  hadron asset upload ./report.pdf -m hrn:mem:acme.com:kb
-  hadron asset upload ./notes.md -m hrn:mem:acme.com:kb --description "meeting notes"
-  hadron asset upload ./data -m hrn:mem:acme.com:kb --mime application/json --name data.json`,
+		Example: `  amalit asset upload ./report.pdf -m hrn:mem:acme.com:kb
+  amalit asset upload ./notes.md -m hrn:mem:acme.com:kb --description "meeting notes"
+  amalit asset upload ./data -m hrn:mem:acme.com:kb --mime application/json --name data.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if memory == "" {
@@ -189,7 +190,7 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 
 	req, err := http.NewRequestWithContext(cmd.Context(), http.MethodPut, b.PutUrl, fh)
 	if err != nil {
-		return exitcode.Newf(exitcode.Error, "build upload request: %v", err)
+		return exitcode.Newf(exitcode.Error, "build upload request: %v", urlsec.RedactErr(err, b.PutUrl))
 	}
 	// ContentLength must be set explicitly: an *os.File is not one of the body
 	// types net/http can length-detect, and a chunked PUT breaks the signature.
@@ -206,12 +207,12 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 	}
 	resp, err := (&http.Client{Timeout: uploadTimeout}).Do(req)
 	if err != nil {
-		return exitcode.Newf(exitcode.Error, "upload: %v", err)
+		return exitcode.Newf(exitcode.Error, "upload: %v", urlsec.RedactErr(err, b.PutUrl))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		body, fault := api.ReadPlainHTTPFault(resp.Header, resp.Body, 512)
+		note, fault := storageErrorNote(resp.Header, resp.Body)
 		if fault != nil {
 			return fault
 		}
@@ -219,8 +220,7 @@ func putBytes(cmd *cobra.Command, f *cmdutil.Factory, src string, size int64, b 
 		if resp.StatusCode == http.StatusForbidden {
 			hint = fmt.Sprintf(" (the presigned upload expired at %s — re-run)", b.ExpiresAt)
 		}
-		return exitcode.Newf(exitcode.Error, "upload rejected by storage: %s%s\n%s",
-			resp.Status, hint, strings.TrimSpace(string(body)))
+		return exitcode.Newf(exitcode.Error, "%s", withStorageNote("upload rejected by storage: "+storageStatus(resp.StatusCode)+hint, note))
 	}
 	return nil
 }

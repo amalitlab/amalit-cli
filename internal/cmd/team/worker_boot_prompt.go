@@ -6,14 +6,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// newCmdWorkerSetBootPrompt backs `hadron team worker set-boot-prompt`
+// newCmdWorkerSetBootPrompt backs `amalit team worker set-boot-prompt`
 // (cli#916 C2, #2045 S8): a customised worker's boot-prompt pointer. One
 // mutation, nodeRef always on the wire (an explicit null clears). The App's
 // manager acts as themselves (R23): setWorkerBootPrompt is deliberately not
@@ -48,8 +48,8 @@ Exit codes: 2 for a node that is not a compiled prompt, has the wrong role or
 is in the wrong memory; 4 when the node is missing or not readable (one answer
 for both); 8 when you may not manage the App.`,
 		Example: `  # point at what ` + "`team worker compile Iris --no-set-pointer`" + ` printed
-  hadron team worker set-boot-prompt Iris hrn:node:acme.com:eng-team-install:boot:workers:<worker-id>:compiled --app acme.com:eng-team
-  hadron team worker set-boot-prompt Iris --clear --app acme.com:eng-team`,
+  amalit team worker set-boot-prompt Iris hrn:node:acme.com:eng-team-install:boot:workers:<worker-id>:compiled --app acme.com:eng-team
+  amalit team worker set-boot-prompt Iris --clear --app acme.com:eng-team`,
 		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			nodeRef, err := cmdutil.BootPromptNodeRef(memory, args[1:], clear)

@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // deletedDTO is the stable --json shape for a delete.
@@ -25,7 +25,7 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"delete"},
 		Short:   "Delete a registered Home Assistant instance (org admin)",
 		Long: `Delete a registered Home Assistant instance for good. You must be an admin or
-owner of its organization. <id> is the ID column of "hadron ha list".
+owner of its organization. <id> is the ID column of "amalit ha list".
 
 This cannot be undone, and nothing is repaired: a node whose data.tools still
 names one of its ops (ha__<slug>__<op>) makes its runs fail until you edit it.
@@ -37,8 +37,8 @@ it belongs to an organization you cannot manage; the server does not say which.
 
 Prints "✓ deleted Home Assistant instance <id>"; --json prints
 {"id": "<id>", "status": "deleted"}.`,
-		Example: `  hadron ha rm <instance-id>
-  hadron ha rm <instance-id> --yes --json`,
+		Example: `  amalit ha rm <instance-id>
+  amalit ha rm <instance-id> --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
@@ -49,7 +49,7 @@ Prints "✓ deleted Home Assistant instance <id>"; --json prints
 			if err != nil {
 				return err
 			}
-			const check = "hadron ha get <instance-id>"
+			const check = "amalit ha get <instance-id>"
 			resp, err := gen.DeleteHomeAssistantInstance(cmd.Context(), client, id)
 			if err != nil {
 				return writeError(err, check, "")

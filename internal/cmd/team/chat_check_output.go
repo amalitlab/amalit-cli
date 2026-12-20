@@ -38,7 +38,7 @@ func publishCheckArtifactWithSync(cache string, a checkArtifact, notice io.Write
 	if err = os.MkdirAll(cache, 0700); err != nil {
 		return "", fmt.Errorf("cannot create artifact cache")
 	}
-	dir, err := os.MkdirTemp(cache, "hadron-chat-check-")
+	dir, err := os.MkdirTemp(cache, "amalit-chat-check-")
 	if err != nil {
 		return "", fmt.Errorf("cannot create private artifact directory")
 	}

@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
 	"github.com/spf13/cobra"
 )
 
@@ -44,11 +44,11 @@ func managerWriteContext(cmd *cobra.Command, ref string, claim *gen.ActInstructi
 	ctx, _, err := instructed(cmd.Context(), "", ref)
 	return ctx, err
 }
-func setManagerDeliverySettings(ctx context.Context, client graphql.Client, ref string, batch, busy, stuck, check, dark, host, failed *int, claim *gen.ActInstructionInput) (*gen.TeamDeliverySettingsSetResponse, error) {
+func setManagerDeliverySettings(ctx context.Context, client graphql.Client, ref string, batch, busy, stuck, check, dark, host, wakeCeiling, failed *int, claim *gen.ActInstructionInput) (*gen.TeamDeliverySettingsSetResponse, error) {
 	if claim == nil {
-		return gen.TeamDeliverySettingsSet(ctx, client, ref, batch, busy, stuck, check, dark, host, failed)
+		return gen.TeamDeliverySettingsSet(ctx, client, ref, batch, busy, stuck, check, dark, host, wakeCeiling, failed)
 	}
-	r, err := gen.TeamDeliverySettingsSetInstructed(ctx, client, ref, batch, busy, stuck, check, dark, host, failed, claim)
+	r, err := gen.TeamDeliverySettingsSetInstructed(ctx, client, ref, batch, busy, stuck, check, dark, host, wakeCeiling, failed, claim)
 	if r == nil {
 		return nil, err
 	}

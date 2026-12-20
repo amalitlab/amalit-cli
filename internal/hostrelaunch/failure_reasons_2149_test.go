@@ -68,7 +68,7 @@ func TestFinalGuardCensusErrorIsNotProcessVerification2149(t *testing.T) {
 	}
 	f.runner.Sweep = 2
 	out, err := f.runner.Execute(context.Background(), f.target)
-	if err == nil || out.Status != Skipped || out.Reason != Unproven || out.FailureReason != "" || f.starts != 0 {
+	if err == nil || out.Status != Skipped || out.Reason != UnprovenProcess || out.FailureReason != "" || f.starts != 0 {
 		t.Fatalf("prelaunch observation mislabeled: %+v %v starts=%d", out, err, f.starts)
 	}
 }

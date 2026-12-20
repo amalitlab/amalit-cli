@@ -3,7 +3,8 @@ package team
 // `team host run|status` — the host poller (hadron-cli#831, cor:agt:070):
 // the host's own side of host operations. It authenticates with an App key
 // carrying host:operate for ONE host (cor:agt:070:04), read from the host
-// configuration's key_file — never from HADRON_TOKEN or the token store,
+// configuration's key_file, or with none from the joined host's stored
+// credential (internal/hostkey) — never from AMALIT_TOKEN or the token store,
 // which the agents it launches use as their holder's own credential, and
 // never from an environment variable. The poller never puts the key in a
 // launched agent's environment, argv or files: worker.start hands it the
@@ -32,14 +33,15 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostkey"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hostServer is the poller's Server over GraphQL, with the host key.
@@ -60,6 +62,12 @@ type hostServer struct {
 	// selector again every refusedReprobeEvery, so an upgrade while the host
 	// runs is noticed.
 	noSelectorAt atomic.Int64
+	// noAlarmAt is when this server rejected DueTaskReason.alarm on the wake
+	// read (hadron-server#6262, hadron-cli#3740) while the read without it
+	// was the fallback (unix nanos; 0 = not pinned). Wakes then come from
+	// DueWakesNoAlarm, and the full read is tried again every
+	// refusedReprobeEvery.
+	noAlarmAt atomic.Int64
 	// now dates a batch read, for its proof's expiry; time.Now when nil.
 	now func() time.Time
 }
@@ -251,29 +259,41 @@ func writeHostConfigWarnings(w io.Writer, cfg *hostpoller.Config) {
 // loadHostPoller reads the configuration and the key, and builds the client
 // the poller uses: the host key only, and no session header (a session on a
 // host call is refused APP_KEY_SESSION_BOUND).
-func loadHostPoller(f *cmdutil.Factory, path string) (*hostpoller.Config, string, *hostServer, error) {
+func loadHostPoller(ctx context.Context, f *cmdutil.Factory, path string) (*hostpoller.Config, hostkey.Key, *hostServer, error) {
+	none := hostkey.Key{}
 	if strings.TrimSpace(path) == "" {
-		return nil, "", nil, exitcode.Newf(exitcode.Usage, "--config is required: the host configuration file")
+		return nil, none, nil, exitcode.Newf(exitcode.Usage, "--config is required: the host configuration file")
 	}
 	cfg, err := hostpoller.LoadConfig(path)
 	if err != nil {
-		return nil, "", nil, exitcode.New(exitcode.Usage, err)
+		return nil, none, nil, exitcode.New(exitcode.Usage, err)
 	}
-	key, err := cfg.ReadHostKey()
+	key, err := hostkey.Resolve(ctx, f, cfg)
 	if err != nil {
-		return nil, "", nil, exitcode.New(exitcode.AuthRequired, err)
+		return nil, none, nil, err
 	}
-	server := cfg.Server
-	if server == "" {
-		if server, err = f.Server(); err != nil {
-			return nil, "", nil, err
-		}
-	}
-	client, err := api.NewClient(server, key, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
+	client, err := api.NewClient(key.Server, key.Value, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialHostKey))
 	if err != nil {
-		return nil, "", nil, err
+		return nil, none, nil, err
 	}
-	return cfg, key, &hostServer{client: client, app: cfg.App, serverURL: server}, nil
+	return cfg, key, &hostServer{client: client, app: cfg.App, serverURL: key.Server}, nil
+}
+
+// sweepHostState removes, as a run of this host starts, what a killed run left
+// of screen text in its state directory (cli#3917). It runs whether or not
+// delivery is on.
+func sweepHostState(cfg *hostpoller.Config) {
+	if cfg.StateFile != "" {
+		delivery.SweepUnrecognized(cfg.DeliveryStateDir())
+	}
+}
+
+// newConfigPoller is `host run --config`'s poller: it scrubs from a launched agent every key hostkey named.
+func newConfigPoller(cfg *hostpoller.Config, srv *hostServer, state *hostpoller.State, key hostkey.Key, emit func(hostpoller.Event)) *hostpoller.Poller {
+	p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key.Value, emit)
+	p.SetScrubKeys(key.Scrub)
+	sweepHostState(cfg)
+	return p
 }
 
 func newCmdTeamHostRun(f *cmdutil.Factory) *cobra.Command {
@@ -284,12 +304,12 @@ func newCmdTeamHostRun(f *cmdutil.Factory) *cobra.Command {
 		Short: "Run this host's poller: register, collect, carry out, report",
 		Long: `WITH NO --config (hadron-server 0.47.0 or later): the host takes its workers
 from the platform. Make the machine a host once with
-` + "`hadron team host join`" + `, which stores the host's key; then
-` + "`hadron team host run`" + ` runs one poller for each host this machine
+` + "`amalit team host join`" + `, which stores the host's key; then
+` + "`amalit team host run`" + ` runs one poller for each host this machine
 joined (narrow with --app <App id> and --server <url>). Each poll reads the
 host's settings (label, poll interval, delivery) and the workers the App
 placed on it, using only the host's key, and finds each worker's workdir
-among Orca's worktrees (` + "`hadron team host doctor`" + ` shows what this
+among Orca's worktrees (` + "`amalit team host doctor`" + ` shows what this
 machine has). An account a worker names is looked up in the accounts file
 when the worker starts. worktree.create goes through ` + "`orca worktree create`" + `.
 No account program or account directory is sent, and workers register
@@ -312,12 +332,24 @@ is retried with backoff, except under --once.
 
 WITH --config: the host file, as below (until the file is retired).
 
-QUICKSTART — the smallest working setup is four steps:
+ON A JOINED MACHINE leave key_file out: the key ` + "`amalit team host join`" + `
+stored is used, with no re-keying. Exactly one stored credential must match
+the file's server (server, else --server or the configured one; scheme,
+host, port, path and query all count), its app
+(an id, or a URN: each of that server's stored keys is then asked which App
+it is for) and, once the state file records a host id, that host; none or
+several is exit 3. The key goes to the URL it was issued at. ` + "`host status`" + `,
+` + "`host availability`" + `, the health sweep and ` + "`orca terminal status --config`" + `
+resolve it the same way. A key_file, when set, always wins, and one that
+cannot be read is refused. A poller on a stored key holds the host's run
+lock, so a second ` + "`host run`" + ` of that host is exit 5.
+
+QUICKSTART — with a key of your own, the smallest working setup is four steps:
 
 1. Mint the host's key (writes a 0600 file; that file is key_file below):
-   hadron app key create <app-ref> --out /etc/hadron/host.key
+   amalit app key create <app-ref> --out /etc/hadron/host.key
 2. Let that key act as this host (once, as the App's manager):
-   hadron app key scope grant <key-id> host:operate --host-id <host-id>
+   amalit app key scope grant <key-id> host:operate --host-id <host-id>
 3. Write host.yaml (minimal; the full shape is at the bottom of this page):
 
    app: hrn:app:<root>:<slug>
@@ -334,9 +366,9 @@ QUICKSTART — the smallest working setup is four steps:
    orca_launch:
      orca_bin: /usr/bin/orca
 
-4. Try one poll: hadron team host run --config host.yaml --once — then drop
+4. Try one poll: amalit team host run --config host.yaml --once — then drop
    --once to keep the host running. Each step prints its own errors; the
-   key grant is checked by ` + "`hadron team host status --config host.yaml`" + `.
+   key grant is checked by ` + "`amalit team host status --config host.yaml`" + `.
 
 Events print one per line, for example
   09:12:01 collected worktree.create 01H…
@@ -354,7 +386,7 @@ reports every outcome. One poller per host or container.
                    orca worktree create in the Orca repository of that
                    name; a taken branch name fails)
   worker.start     launch the worker's agent through an Orca terminal in a
-                   registered worktree with HADRON_LAUNCH_GRANT, then report
+                   registered worktree with AMALIT_LAUNCH_GRANT, then report
                    once the agent's session binds (team session start reads
                    the grant);
                    refused before launching when any process is working in the
@@ -393,7 +425,7 @@ reports every outcome. One poller per host or container.
                    proof
                    MODEL REPORT. Before each launch (a relaunch too) the
                    poller adds a Stop hook running
-                   ` + "`hadron team session sync-model --hook`" + ` to
+                   ` + "`amalit team session sync-model --hook`" + ` to
                    the worktree's .claude/settings.local.json (Claude
                    family) or to hooks.json in the account's (else the
                    worker's) codex_home. It only adds to the file: one it
@@ -403,7 +435,7 @@ reports every outcome. One poller per host or container.
                    info/exclude, so the tree stays clean. A hook that cannot
                    be installed is logged and never stops the launch. Codex
                    runs the hook only once it is trusted (/hooks). The
-                   launch also sets HADRON_RECORD_TRANSCRIPT, so the bind
+                   launch also sets AMALIT_RECORD_TRANSCRIPT, so the bind
                    records the transcript the hook reads, and the first
                    prompt passes --model only for a full model id, never an
                    alias such as opus. A relaunch does not bind again, so its
@@ -490,11 +522,16 @@ It needs all of:
   - a systemd user bus (` + "`systemctl --user`" + `) that shows exactly one
     running own-user orca-daemon scope
   - a successful ` + "`orca terminal list`" + `
-Without the bus, exactly one scope and the terminal list, it refuses
-RELAUNCH_UNPROVEN. Readiness is rechecked before spending each attempt; the
-persistent limit is three per worker per rolling hour. Restart preserves that
-budget but requires two fresh absence observations. A proven context-reset
-exit instead uses its own cap of 12 per worker per rolling hour; past it the local reason is RELAUNCH_RESET_LIMITED, reported as CAP_REACHED.
+A missing proof refuses with a code naming it: RELAUNCH_UNPROVEN_USER_BUS
+(no bus for systemctl --user; a poller run as a system unit must set
+XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS), _SYSTEMD, _DAEMON_SCOPE,
+_TERMINAL_LIST, _HOST_READ, _JOURNAL, _WORKTREE, _BINDING or _PROCESS. Its
+event line is written once, then only when it changes. Readiness is rechecked
+before spending each attempt; the persistent limit is three per worker per
+rolling hour. Restart preserves that budget but requires two fresh absence
+observations. A proven context-reset exit instead uses its own cap of 12 per
+worker per rolling hour; past it the local reason is RELAUNCH_RESET_LIMITED,
+reported as CAP_REACHED.
 Launch uses the profile and a fresh recover prompt, never --resume or session
 start. Only its own pinned process can pass verification or be stopped on
 failure.
@@ -522,13 +559,15 @@ Non-Linux hosts close no unidentified tab. No old terminal is reused.
 
 
 THE HOST KEY is never put in a launched agent's environment, argv or files.
-It is read only from key_file, which must be mode 0600 or tighter — never
-from HADRON_TOKEN, the token store, or any environment variable. The agent
-gets the parent environment minus HADRON_TOKEN, HADRON_HOST_KEY,
-HADRON_LAUNCH_GRANT and any variable carrying the key, plus its own grant,
+It is read only from key_file, which must be mode 0600 or tighter, or with no
+key_file from the host credential store (0600) — never from AMALIT_TOKEN, the
+token store, or any environment variable. The agent
+gets the parent environment minus AMALIT_TOKEN, AMALIT_HOST_KEY,
+AMALIT_LAUNCH_GRANT and any variable carrying the key, plus its own grant,
 and binds on its holder's own stored token. An agent running as the SAME OS
 user as the poller can still read key_file itself: run the poller as its own
-user, with key_file readable by that user only, to close that.
+user, with key_file (or the credential store) readable by that user only, to
+close that.
 
 WHERE AN OCCUPANT IS NAMED (Linux /proc; without /proc, as on macOS and
 Windows, none are named), its
@@ -559,10 +598,11 @@ The configuration (YAML):
   label: orca1                      # default: hostname
   poll_interval_seconds: 30
   key_file: /etc/hadron/host.key    # an App key with host:operate, mode 0600
+                                    # leave out on a joined machine
   worktrees_root: /srv/worktrees
   state_file: /var/lib/hadron/host-state.json   # default: beside the config
   repos:
-    hadron-memory/hadron-cli: /srv/repos/hadron-cli
+    amalitlab/hadron-cli: /srv/repos/hadron-cli
   workers:
     jonas:                          # name in the App, URN or id
       family: claude
@@ -626,7 +666,7 @@ root (a sticky directory lets anyone add one).
 Moving a host from the Orca attention router: see
 docs/how-to/move-from-the-attention-router-to-the-host-poller.md — in a
 hadron-cli checkout, or at
-https://github.com/hadron-memory/hadron-cli/blob/main/docs/how-to/move-from-the-attention-router-to-the-host-poller.md
+https://github.com/amalitlab/amalit-cli/blob/main/docs/how-to/move-from-the-attention-router-to-the-host-poller.md
 (not shipped with the installed CLI). Preparing a config authorizes no
 cutover.
 
@@ -653,6 +693,18 @@ A held delivery is not reported to the
 server: it raises no server alarm, and team host
 status shows it as UNREPORTED.
 
+When a delivery is held, or deferred as busy, on a screen that "amalit orca
+terminal status" reads as unrecognized, the row it could not match (at most 80
+characters of screen text) is kept in delivery/unrecognized.json beside the
+state file: one entry per worker, the last such episode, still there after the
+hold ends. The file has mode 0600, readable by its owner only on Linux and
+macOS; on Windows that mode sets no ACL, so no owner-only access is set and
+the file has the permissions its directory gives it. This command puts the row
+nowhere else: not in its output, its status or anything it sends the server.
+A run killed while writing can leave a .unrecognized-* copy beside the file;
+the next start of this host, or the next write, tries to remove it. A copy that
+cannot be removed stays until a later try succeeds.
+
 A single message longer than 131,071 bytes of UTF-8 cannot be typed (orca
 terminal send carries text as one argument). It fails as too-long-to-type,
 is never truncated or acknowledged, and stays due. The server delivers the
@@ -660,17 +712,25 @@ oldest message first, so it BLOCKS all later chat delivery to that worker.
 
 --once runs a single poll and waits for what it collected. Events print one
 per line; --json prints each as a JSON object.`,
-		Example: `  hadron team host run --config host.yaml --once
-  hadron team host run --config /etc/hadron/host.yaml`,
+		Example: `  amalit team host run --config host.yaml --once
+  amalit team host run --config /etc/hadron/host.yaml`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("config") {
 				// No --config: run from the platform (hadron-cli#3237). With it, the path below is unchanged.
 				return runPlatformHosts(cmd, f, once)
 			}
-			cfg, key, srv, err := loadHostPoller(f, configPath)
+			cfg, key, srv, err := loadHostPoller(cmd.Context(), f, configPath)
 			if err != nil {
 				return err
+			}
+			// A stored key is a joined host's: one poller per host, as with no --config.
+			if key.Stored != nil {
+				lk, err := lockHostRun(*key.Stored)
+				if err != nil {
+					return err
+				}
+				defer func() { _ = lk.Unlock() }()
 			}
 			writeHostConfigWarnings(f.IOStreams.ErrOut, cfg)
 			// Only implemented declarations avoid the unsupported warning
@@ -687,7 +747,7 @@ per line; --json prints each as a JSON object.`,
 				return exitcode.Newf(exitcode.Usage, "%s: %v", configPath, err)
 			}
 			emit := hostEventPrinter(f)
-			p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key, emit)
+			p := newConfigPoller(cfg, srv, state, key, emit)
 			if cfg.Delivery.Enabled {
 				wireDelivery(p, cfg, srv, emit)
 			}
@@ -811,12 +871,22 @@ func hostEventPrinter(f *cmdutil.Factory) func(hostpoller.Event) {
 }
 
 type hostStatusWorkerDTO struct {
-	Worker     string   `json:"worker"`
-	Family     string   `json:"family"`
-	Launch     []string `json:"launch"`
-	End        []string `json:"end"`
-	Worktrees  []string `json:"worktrees"`
-	LeaveAlone *bool    `json:"leaveAlone"`
+	Worker    string   `json:"worker"`
+	Family    string   `json:"family"`
+	Launch    []string `json:"launch"`
+	End       []string `json:"end"`
+	Worktrees []string `json:"worktrees"`
+	// AbsentWorktrees and UncheckedWorktrees are listed or created for the
+	// worker and not registered: the first are not on disk, the second could not
+	// be checked and may be there (hadron-cli#3946).
+	AbsentWorktrees    []string `json:"absentWorktrees"`
+	UncheckedWorktrees []string `json:"uncheckedWorktrees"`
+	LeaveAlone         *bool    `json:"leaveAlone"`
+	// PIIHook is whether the worker's access to personal data is recorded
+	// (cli#3792): at-launch, installed, needs-setup or not-covered.
+	PIIHook string `json:"piiHook"`
+	// PIIHookDetail is what is missing; null when nothing is.
+	PIIHookDetail *string `json:"piiHookDetail"`
 }
 
 type hostStatusDTO struct {
@@ -877,9 +947,18 @@ type hostDeliveryWorkerDTO struct {
 	ResolvedBy       string `json:"resolvedBy"`
 	// LastFor says whether the last event was a batch's or a wake's.
 	LastFor string `json:"lastFor"`
-	// TicksUnacked counts tick and task reasons typed and confirmed whose
-	// ack has not landed: never retyped, acked when the proof allows.
+	// TicksUnacked, TasksUnacked and StopsUnacked count, by kind, the reasons
+	// typed and confirmed whose ack has not landed: never retyped, acked when
+	// the proof allows.
 	TicksUnacked int `json:"ticksUnacked"`
+	TasksUnacked int `json:"tasksUnacked"`
+	StopsUnacked int `json:"stopsUnacked"`
+	// ConfirmedUnackedUnavailable and TypedUnackedUnavailable say the store
+	// behind those counts could not be listed (cli#3795): the counts above
+	// are then 0 and mean nothing. The first covers ConfirmedUnacked, the
+	// second the three typed counts, which one store holds.
+	ConfirmedUnackedUnavailable bool `json:"confirmedUnackedUnavailable"`
+	TypedUnackedUnavailable     bool `json:"typedUnackedUnavailable"`
 	// Unreported: the last event was a hold the server was not told about
 	// (cli#940): no server hold, alarm or escalation exists for it.
 	Unreported bool `json:"unreported"`
@@ -897,10 +976,20 @@ type hostDeliveryWorkerDTO struct {
 	// no wake for the worker, or the poller may have stopped or its reads
 	// failed (see the STALE and wakes lines).
 	NotRevisited bool `json:"notRevisited"`
-	// NoScreen is null unless the worker's wakes were held as screen-unknown for
-	// 15 minutes (Orca gives no screen): the terminal handle to open, since
+	// NoScreen is null unless the worker's wakes were held as screen-unknown or
+	// family-mismatch for 15 minutes: the terminal handle to open, since
 	// when, and how many wakes wait. Nothing is typed into that terminal.
 	NoScreen *hostNoScreenDTO `json:"noScreen"`
+	// FamilyMismatch is null unless the newest event is a family-mismatch hold
+	// (cli#4017): the family the terminal runs, the configured one ("" when none),
+	// and the poller's last launch tool when the hold is against that instead.
+	FamilyMismatch *hostFamilyMismatchDTO `json:"familyMismatch"`
+}
+
+type hostFamilyMismatchDTO struct {
+	Terminal string  `json:"terminal"`
+	Config   string  `json:"config"`
+	Launched *string `json:"launched"`
 }
 
 type hostNoScreenDTO struct {
@@ -911,9 +1000,23 @@ type hostNoScreenDTO struct {
 
 // screenUnknownHint says what a held screen-unknown means, in the status line
 // that shows it (cli#2623): the code alone read as a screen problem when most
-// of its causes are in the host's setup. The four are the four ways the
+// of its causes are in the host's setup. These are the ways the
 // deliverer returns it (internal/delivery/deliver.go).
-const screenUnknownHint = "the poller could not confirm this worker's terminal: no agent terminal in its worktree, one that is not connected or writable, an agent whose family differs from the worker's tui in the config, or a screen it cannot classify"
+const screenUnknownHint = "the poller could not confirm this worker's terminal: no agent terminal in its worktree, one that is not connected or writable, no agent family it can trust, or a screen it cannot classify"
+
+// familyExpectation says what a mismatched terminal was held against, and the
+// remedy that clears that hold. Editing the config alone is never offered: a
+// launch record that agreed with the old value overrides the new one.
+func familyExpectation(m hostFamilyMismatchDTO) string {
+	if m.Launched == nil {
+		return "the config says " + m.Config + " (relaunch it on " + m.Config + ", or change its configured or assigned family and relaunch it through the poller)"
+	}
+	configured := "the config says " + m.Config
+	if m.Config == "" {
+		configured = "the config names none"
+	}
+	return "the poller last launched it on " + *m.Launched + " (" + configured + "; relaunch it on " + *m.Launched + ", or relaunch it through the poller, changing its configured or assigned family first if that is wrong)"
+}
 
 // heldTooLong is when `team host status` flags a worker's run of holds
 // (cli#1178): the #2746 class held workers for two days with no readable
@@ -968,18 +1071,35 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		if ns := w.NoScreen; ns != nil && now.Sub(w.At) <= delivery.NoScreenGap {
 			row.NoScreen = &hostNoScreenDTO{Terminal: shaped(safeTerminal, ns.Terminal), Since: ns.Since.UTC().Format(time.RFC3339), Pending: ns.Pending}
 		}
-		if list, err := recs.List(id); err == nil {
-			row.ConfirmedUnacked = len(list)
+		if m := w.FamilyMismatch; m != nil {
+			row.FamilyMismatch = &hostFamilyMismatchDTO{Terminal: shaped(safeFamily, m.Terminal), Config: m.Config}
+			if m.Config != "" {
+				row.FamilyMismatch.Config = shaped(safeFamily, m.Config)
+			}
+			if m.Launched != "" {
+				launched := shaped(safeFamily, m.Launched)
+				row.FamilyMismatch.Launched = &launched
+			}
 		}
+		confirmed, err := recs.List(id)
+		row.ConfirmedUnacked, row.ConfirmedUnackedUnavailable = len(confirmed), err != nil
 		row.LastFor = "batch"
 		if w.Wake {
 			row.LastFor = "wake"
 		}
-		if list, err := wakes.List(id); err == nil {
-			for _, r := range list {
-				if r.State == delivery.WakeTyped {
-					row.TicksUnacked++
-				}
+		typed, err := wakes.List(id)
+		row.TypedUnackedUnavailable = err != nil
+		for _, r := range typed {
+			if r.State != delivery.WakeTyped {
+				continue
+			}
+			switch r.Kind() {
+			case delivery.WakeTick:
+				row.TicksUnacked++
+			case delivery.WakeTask:
+				row.TasksUnacked++
+			case delivery.WakeStop:
+				row.StopsUnacked++
 			}
 		}
 		d.Workers = append(d.Workers, row)
@@ -1029,15 +1149,33 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 		if wk.LastKind == string(delivery.Held) && wk.LastReason == delivery.HoldScreenUnknown {
 			held += ", SCREEN UNKNOWN: " + screenUnknownHint
 		}
+		if m := wk.FamilyMismatch; m != nil {
+			held += ", FAMILY MISMATCH: the terminal runs " + m.Terminal + ", " + familyExpectation(*m)
+		}
 		if ns := wk.NoScreen; ns != nil {
-			held += ", NO SCREEN since " + ns.Since + ": " + strconv.Itoa(ns.Pending) + " pending, open terminal " + ns.Terminal + " in Orca (nothing is typed into it)"
+			label := ", NO SCREEN since "
+			if wk.FamilyMismatch != nil {
+				label = ", NOTHING TYPED since "
+			}
+			held += label + ns.Since + ": " + strconv.Itoa(ns.Pending) + " pending, open terminal " + ns.Terminal + " in Orca (nothing is typed into it)"
 		}
 		if wk.NotRevisited {
 			held += ", NOT RE-EVALUATED recently: no newer local delivery event, so the hold shown may be stale (its cause is not known from this record)"
 		}
-		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %d, ticks typed-unacked %d, resolved by %s\n",
-			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held, wk.ConfirmedUnacked, wk.TicksUnacked, orDash(wk.ResolvedBy))
+		confirmed, typed := wk.ConfirmedUnackedUnavailable, wk.TypedUnackedUnavailable
+		fmt.Fprintf(w, "  %s: %s %s (%s)%s at %s (%s ago)%s, confirmed-unacked %s, ticks typed-unacked %s, tasks typed-unacked %s, stops typed-unacked %s, resolved by %s\n",
+			wk.Worker, wk.LastKind, wk.LastReason, wk.LastFor, unreported, *wk.LastAt, time.Duration(wk.LastAgeSeconds)*time.Second, held,
+			countText(wk.ConfirmedUnacked, confirmed), countText(wk.TicksUnacked, typed), countText(wk.TasksUnacked, typed), countText(wk.StopsUnacked, typed), orDash(wk.ResolvedBy))
 	}
+}
+
+// countText is a count as `team host status` prints it: a store that could not
+// be listed has no number (cli#3795).
+func countText(n int, unavailable bool) string {
+	if unavailable {
+		return "unavailable"
+	}
+	return strconv.Itoa(n)
 }
 
 func orDash(s string) string {
@@ -1051,12 +1189,14 @@ func newCmdTeamHostStatus(f *cmdutil.Factory) *cobra.Command {
 	var configPath string
 	cmd := &cobra.Command{
 		Use: "status --config <host.yaml>",
-		Example: `  hadron team host status --config /etc/hadron/host.yaml
-  hadron team host status --config host.yaml --json`,
+		Example: `  amalit team host status --config /etc/hadron/host.yaml
+  amalit team host status --config host.yaml --json`,
 		Short: "Check a host configuration and show its registration",
 		Long: `Check a host poller's configuration and key, and show what it would
 register (each worker's family, launch and end argv, and worktrees, created
-ones included), the worktrees it keeps because a worker.end on them failed,
+ones included), the worktrees it does not register because they are not on disk
+(absentWorktrees in --json) or could not be checked, so may be there
+(uncheckedWorktrees), the worktrees it keeps because a worker.end on them failed,
 and the host's registration as the server holds it, found by the host id
 saved at the poller's last registration (a label is not unique). It changes
 nothing.
@@ -1068,6 +1208,12 @@ A summary line, "Leave-alone markers unreadable: N" (leaveAloneUnreadableCount
 in --json, always present), counts the workers whose marker is unknown, for
 whatever reason; it says the marker information is incomplete, not why.
 
+piiHook in --json says whether a worker's access to personal data is recorded by the
+pre-tool hook: at-launch (the poller adds it when it launches the worker), installed (it
+is in the worker's Codex home; whether Codex trusts it is not known here), needs-setup
+(run ` + "`team session install-pii-hook`" + `), or not-covered (no hook point is known for the
+family). Each worker that is not at-launch gets a line saying what is missing.
+
 Displayed host/app labels, worker rows, registration metadata and read errors
 replace controls with spaces and cap each value at 256 runes. Use --json for
 original values. This does not describe kept-worktree diagnostics.
@@ -1077,8 +1223,11 @@ each worker's newest event (outcome, reason code, time and age), when its
 current run of holds began, and HELD OVER 30m once that run is older than
 30 minutes without a delivery. A hold with the code screen-unknown also prints
 SCREEN UNKNOWN and what it can mean (no agent terminal in the worker's
-worktree, one not connected or writable, an agent family that differs from the
-worker's tui, or a screen it cannot classify). After 15 minutes of such holds
+worktree, one not connected or writable, no agent family it can trust, or a
+screen it cannot classify). A hold with the code family-mismatch means the
+terminal was read and its family is not the one expected: the configured tui, or
+the tool this poller last launched, which overrides it. It prints FAMILY
+MISMATCH saying which (familyMismatch in --json). After 15 minutes of either
 with wakes or chat batches pending, the poller reports the worker once as locked (reason
 no_screen) and logs one delivery-no-screen event naming the terminal, since
 when and how many wakes wait; it never types into a terminal it cannot see. A held worker is re-evaluated every cycle; a
@@ -1089,7 +1238,7 @@ wake for that worker, or the poller stopped or its reads failed). Codes only: no
 proof.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, _, srv, err := loadHostPoller(f, configPath)
+			cfg, _, srv, err := loadHostPoller(cmd.Context(), f, configPath)
 			if err != nil {
 				return err
 			}
@@ -1113,7 +1262,21 @@ proof.`,
 				w := cfg.Workers[ref]
 				trees := append(append([]string{}, w.Worktrees...), created[ref]...)
 				sort.Strings(trees)
-				dto.Workers[i] = hostStatusWorkerDTO{Worker: ref, Family: w.Family, Launch: append([]string{}, w.Launch...), End: append([]string{}, w.End...), Worktrees: dedupe(trees)}
+				dto.Workers[i] = hostStatusWorkerDTO{Worker: ref, Family: w.Family, Launch: append([]string{}, w.Launch...), End: append([]string{}, w.End...), Worktrees: []string{}, AbsentWorktrees: []string{}, UncheckedWorktrees: []string{}}
+				if hook, detail := cfg.PIIHookState(ref); detail != "" {
+					dto.Workers[i].PIIHook, dto.Workers[i].PIIHookDetail = hook, &detail
+				} else {
+					dto.Workers[i].PIIHook = hook
+				}
+				for _, tree := range dedupe(trees) {
+					list := &dto.Workers[i].Worktrees
+					if err := (hostpoller.ExecHost{}).CheckDirectory(cfg.WorktreePath(tree)); hostpoller.DirectoryAbsent(err) {
+						list = &dto.Workers[i].AbsentWorktrees
+					} else if err != nil {
+						list = &dto.Workers[i].UncheckedWorktrees
+					}
+					*list = append(*list, tree)
+				}
 				jobs <- i
 			}
 			close(jobs)
@@ -1183,6 +1346,19 @@ proof.`,
 					return err
 				}
 				fmt.Fprintf(w, "Leave-alone markers unreadable: %d\n", dto.LeaveAloneUnreadableCount)
+				for _, wk := range dto.Workers {
+					for _, tree := range wk.AbsentWorktrees {
+						fmt.Fprintf(w, "not on disk, so not registered: %s (%s)\n", output.SafeCell(tree), output.SafeCell(wk.Worker))
+					}
+					for _, tree := range wk.UncheckedWorktrees {
+						fmt.Fprintf(w, "could not be checked, so not registered: %s (%s)\n", output.SafeCell(tree), output.SafeCell(wk.Worker))
+					}
+				}
+				for _, wk := range dto.Workers {
+					if wk.PIIHookDetail != nil {
+						fmt.Fprintf(w, "personal-data access hook %s (%s): %s\n", wk.PIIHook, output.SafeCell(wk.Worker), *wk.PIIHookDetail)
+					}
+				}
 				for _, tok := range sortedKeys(dto.Kept) {
 					fmt.Fprintf(w, "kept: %s (%s)\n", tok, dto.Kept[tok])
 				}

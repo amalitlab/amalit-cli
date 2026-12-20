@@ -5,7 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const (
@@ -45,7 +46,7 @@ func searchSurfaces() []searchSurface {
 				return append([]string{"team", "chat", "search", "--app", "hrn:app:acme.com:team"}, extra...)
 			},
 			refVar: "appRef", refWant: "hrn:app:acme.com:team",
-			hint: "hadron team chat read --server SRV --app hrn:app:acme.com:team --since 141 --limit 1",
+			hint: "amalit team chat read --server SRV --app hrn:app:acme.com:team --since 141 --limit 1",
 		},
 		{
 			name: "channel", op: "ChannelMessageSearch", field: "channelMessageSearch",
@@ -53,7 +54,7 @@ func searchSurfaces() []searchSurface {
 				return append([]string{"channel", "search", "c1"}, extra...)
 			},
 			refVar: "channelRef", refWant: "c1",
-			hint: "hadron channel read --server SRV c1 --since 141 --limit 1",
+			hint: "amalit channel read --server SRV c1 --since 141 --limit 1",
 		},
 	}
 }
@@ -70,7 +71,7 @@ func runSearch(t *testing.T, s searchSurface, response string, extra ...string) 
 	if raw := captured[s.op]; raw != nil {
 		_ = json.Unmarshal(raw, &vars)
 	}
-	return vars, strings.ReplaceAll(out.String(), srv.URL, "SRV"), f.IOStreams.ErrOut.(*strings.Builder).String(), err
+	return vars, strings.ReplaceAll(strings.ReplaceAll(out.String(), cmdutil.ShellQuote(srv.URL), "SRV"), srv.URL, "SRV"), f.IOStreams.ErrOut.(*strings.Builder).String(), err
 }
 
 func TestC1327SearchRequestAndRendering(t *testing.T) {
@@ -290,7 +291,7 @@ func TestC1327TeamHintOmitsAppWhenOnlyBound(t *testing.T) {
 	if n := len(stopCalls(calls, "TeamChatSearch")); n != 1 {
 		t.Fatalf("search calls %d", n)
 	}
-	want := "hadron team chat read --server " + srv.URL + " --since 141 --limit 1"
+	want := "amalit team chat read --server " + cmdutil.ShellQuote(srv.URL) + " --since 141 --limit 1"
 	if !strings.Contains(out.String(), want) || strings.Contains(out.String(), "--app") {
 		t.Errorf("hint %q want %q without --app", out.String(), want)
 	}

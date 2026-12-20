@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdLs(f *cmdutil.Factory) *cobra.Command {
@@ -27,7 +27,7 @@ func newCmdLs(f *cmdutil.Factory) *cobra.Command {
 whose loc is msg:010 or starts with msg:010:, at any depth. A node is a spec
 only when its role is "spec" or "spec.*". A "spec" tag alone is not
 governed: it stays visible, marked "not governed" (JSON governed: false).
-Repair with hadron node update <node-urn> --role spec.
+Repair with amalit node update <node-urn> --role spec.
 
 By default every matching spec is listed (the query is paged to
 exhaustion). Pass --limit (with optional --offset) to display one page
@@ -50,9 +50,9 @@ included. The CLI does not match roles locally or fall back on older servers.
 The value need not be a spec role: nodes that carry it are listed under the
 same columns, spec or not, and the CLI does not check it. Omit --role to keep
 the normal tag/role union. An empty --role is refused.`,
-		Example: `  hadron spec list -m hrn:mem:micromentor.org:platform-specs
-  hadron spec list -m hrn:mem:micromentor.org:platform-specs --prefix msg:010 --json
-  hadron spec list -m hrn:mem:micromentor.org:platform-specs --role spec.rule --approved --json`,
+		Example: `  amalit spec list -m hrn:mem:micromentor.org:platform-specs
+  amalit spec list -m hrn:mem:micromentor.org:platform-specs --prefix msg:010 --json
+  amalit spec list -m hrn:mem:micromentor.org:platform-specs --role spec.rule --approved --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			roleGiven := cmd.Flags().Changed("role")
@@ -70,7 +70,7 @@ the normal tag/role union. An empty --role is refused.`,
 			if err != nil {
 				return err
 			}
-			// Honor the spec default (hadron spec use / active memory) even
+			// Honor the spec default (amalit spec use / active memory) even
 			// when -m is omitted, so a bare `list` scopes to the configured
 			// corpus instead of scanning every accessible memory. With nothing
 			// configured, ref is "" and the list stays unscoped.
@@ -228,7 +228,7 @@ the normal tag/role union. An empty --role is refused.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to list (ID or fully-qualified URN; default: the memory from spec use, else every memory you can read)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to list (ID or fully-qualified URN; default: the memory from spec use, else every memory you can read but unrelated public ones)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "filter by citation prefix (e.g. msg:010)")
 	cmd.Flags().StringVar(&role, "role", "", "server role-family filter, passed verbatim; excludes legacy tag-only specs")
 	cmd.Flags().IntVar(&limit, "limit", 0, "maximum number of specs to display (default: all)")

@@ -2,15 +2,15 @@ package team
 
 import (
 	"encoding/json"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/contextsize"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/contextsize"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
 const health2063OK = `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1","urn":"u"}],"refused":[]}}}`

@@ -11,12 +11,12 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// hadron-cli#1879 / hadron-server#2973 PR 2: `hadron org signing`. These pins
+// hadron-cli#1879 / hadron-server#2973 PR 2: `amalit org signing`. These pins
 // use an ORDERED request log (op, raw variables, X-Hadron-Session header) rather
 // than captureGraphQL, which keeps only the last variables per operation, drops
 // the headers and cannot show ordering (review:assert-the-query-not-the-capture).

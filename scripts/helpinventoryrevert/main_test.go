@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/helpinventory"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/helpinventory"
 	"github.com/spf13/cobra"
 )
 
@@ -121,7 +121,7 @@ func TestDeletedAssessedRowIsCaughtOnlyWhileItsCommandExists2699(t *testing.T) {
 	commit(t, dir, hdr+"| `other` |  |  | y | #1 | h9 |  | unread |  |\n", "pr: a bad resolution drops the assessed row")
 
 	bad, _, err := check(dir, "main", "pr", map[string]bool{"a": true, "other": true})
-	if err != nil || len(bad) != 1 || !strings.Contains(bad[0], "`a`") || !strings.Contains(bad[0], "hadron a") || !strings.Contains(bad[0], "deleted") {
+	if err != nil || len(bad) != 1 || !strings.Contains(bad[0], "`a`") || !strings.Contains(bad[0], "amalit a") || !strings.Contains(bad[0], "deleted") {
 		t.Fatalf("a deleted assessed row for a surviving command must be named with its command: %v %v", bad, err)
 	}
 	bad, _, err = check(dir, "main", "pr", map[string]bool{"other": true})
@@ -167,7 +167,7 @@ func TestRealCommandTreeSpellingMatchesTheInventory2699(t *testing.T) {
 // helpWalk enumerates the pages exactly the way scripts/gen-help-inventory.sh does, but
 // in-process: from the root, read the first "Available Commands:" block of each page's help,
 // one name per line indented by two spaces, and recurse, except below help and completion. The
-// generator reads `hadron <path> --help`; this reads the usage text cobra prints for the same
+// generator reads `amalit <path> --help`; this reads the usage text cobra prints for the same
 // command (the block lives in the usage template), after cobra has added its own help and
 // completion commands, which it does when a command runs.
 func helpWalk(root *cobra.Command) map[string]bool {

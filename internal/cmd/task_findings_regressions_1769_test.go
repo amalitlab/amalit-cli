@@ -60,7 +60,7 @@ func TestTaskFindingsLostFinish1769(t *testing.T) {
 			if exitCodeFor(err) != 7 || finishes.Load() != 1 || out.Len() != 0 {
 				t.Fatalf("exit=%d mutation count=%d out=%q err=%v", exitCodeFor(err), finishes.Load(), out.String(), err)
 			}
-			for _, want := range []string{"state may have changed", "hadron team task findings", "do not resend automatically"} {
+			for _, want := range []string{"state may have changed", "amalit team task findings", "do not resend automatically"} {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("lost-write advice lacks %q: %v", want, err)
 				}

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2788: org subscribe/revoke and the paged Agent subscription reads.
@@ -437,7 +437,8 @@ func TestSubscriptionWriteErrorBelowTheFieldIsUnknownOutcome2788(t *testing.T) {
 		verb, op, field string
 		args            []string
 	}{
-		{"add", "SubscribeOrgToAgent", "createAgentOrgGrant", []string{"add", "--org", "o", "--agent", "a"}},
+		// cli#4043: add answers on its successor, so the answering field is the successor's.
+		{"add", "SubscribeOrgToAgent", "createAgentOrgGrantWithGrantReport", []string{"add", "--org", "o", "--agent", "a"}},
 		{"revoke", "UnsubscribeOrgFromAgent", "revokeAgentOrgGrant", []string{"revoke", "a", "--org", "o", "--yes"}},
 	} {
 		below := refusalAt2788("FORBIDDEN", c.field, "agentId")

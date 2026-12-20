@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#1759 row 2 (Riana §10 P3 on #1632): PublicGraphQLClient records
-// the credential it really sent, so a public command (`hadron find`) refusing an
-// HADRON_TOKEN or impersonation credential never gets the stored-login remedy.
+// the credential it really sent, so a public command (`amalit find`) refusing an
+// AMALIT_TOKEN or impersonation credential never gets the stored-login remedy.
 // A stored user login is on the machine in every case. The control is a stored
 // login actually sent, which keeps exactly one remedy. Failure messages name
 // the case, never a token.

@@ -5,10 +5,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -173,6 +173,6 @@ thread <id>", then the comment as comment get shows it. --json prints
 {outcome, threadId, composedQuote, comment}; threadId is the new comment's id
 when started and your existing thread's id when replied.`
 
-const addExample = `  hadron comment add onboarding -m hrn:mem:acme.com:kb --body "Step 3 is out of date"
-  hadron comment add hrn:node:acme.com:kb:onboarding --body-file notes.md --json
-  echo "Still wrong in revision 4." | hadron comment add hrn:node:acme.com:kb:onboarding --body -`
+const addExample = `  amalit comment add onboarding -m hrn:mem:acme.com:kb --body "Step 3 is out of date"
+  amalit comment add hrn:node:acme.com:kb:onboarding --body-file notes.md --json
+  echo "Still wrong in revision 4." | amalit comment add hrn:node:acme.com:kb:onboarding --body -`

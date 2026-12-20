@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // encryptDTO is the stable --json shape for a memory-encryption result.
@@ -74,11 +74,11 @@ content as ciphertext and cannot be undone from the CLI" on a terminal; --yes
 skips the question and is required when input is not a terminal (otherwise
 exit 2).`,
 		Example: `  (umask 077; openssl rand -base64 32 > diary.key)   # keep this file safe, mode 600
-  hadron memory encrypt hrn:mem:jane:diary --data-key-file diary.key --yes
-  hadron memory encrypt hrn:mem:jane:diary --data-key-file - --yes < diary.key
-  hadron memory encrypt hrn:mem:jane:diary --passphrase-file ~/.diary-pass --yes
-  hadron node get entries:today -m hrn:mem:jane:diary --unlock hrn:mem:jane:diary
-  hadron node get entries:today -m hrn:mem:jane:diary --unlock hrn:mem:jane:diary --unlock-passphrase-file ~/.diary-pass`,
+  amalit memory encrypt hrn:mem:jane:diary --data-key-file diary.key --yes
+  amalit memory encrypt hrn:mem:jane:diary --data-key-file - --yes < diary.key
+  amalit memory encrypt hrn:mem:jane:diary --passphrase-file ~/.diary-pass --yes
+  amalit node get entries:today -m hrn:mem:jane:diary --unlock hrn:mem:jane:diary
+  amalit node get entries:today -m hrn:mem:jane:diary --unlock hrn:mem:jane:diary --unlock-passphrase-file ~/.diary-pass`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cmd.SetContext(api.WithoutKeyMaterial(cmd.Context()))

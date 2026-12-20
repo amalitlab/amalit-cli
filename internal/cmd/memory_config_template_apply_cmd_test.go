@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#716 slice 3: `memory config template apply` over hadron-server#1334's
@@ -270,7 +270,7 @@ func TestMemoryConfigRuleLockedIsAConflictNamingUnlock(t *testing.T) {
 			if got := exitCodeFor(err); got != exitcode.Conflict {
 				t.Errorf("exit = %d, want %d", got, exitcode.Conflict)
 			}
-			if err == nil || !strings.Contains(err.Error(), "hadron memory config rule unlock <memory> <role>") {
+			if err == nil || !strings.Contains(err.Error(), "amalit memory config rule unlock <memory> <role>") {
 				t.Errorf("the refusal must name the unlock command, got %v", err)
 			}
 		})

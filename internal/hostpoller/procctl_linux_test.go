@@ -5,7 +5,10 @@ package hostpoller
 import (
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -277,5 +280,51 @@ func TestSignalWithAFailedReadingAfterTheSendStands1043(t *testing.T) {
 	}
 	if _, err := cmd.Process.Wait(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Alive must see an exited, not yet reaped process as gone: signal 0 passes on it (cli#3948, BLIND delta 5).
+func TestOrcaAgentAliveSeesAnExitedUnreapedChildAsGone3948(t *testing.T) {
+	pc := LinuxProcessControl{}
+	run := startSleeper(t)
+	h, err := pc.Observe(run.Process.Pid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	if a := (&OrcaAgent{l: OrcaLauncher{Proc: pc}, h: h, done: make(chan struct{})}); !a.Alive() {
+		t.Fatal("a running process reads alive")
+	}
+
+	// a child that is observed while it runs, then killed and left unreaped: deterministic, never a skip
+	cmd := startSleeper(t)
+	dh, err := pc.Observe(cmd.Process.Pid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dh.Close()
+	a := &OrcaAgent{l: OrcaLauncher{Proc: pc}, h: dh, done: make(chan struct{})}
+	if !a.Alive() {
+		t.Fatal("the observed child reads alive while it runs")
+	}
+	if err := cmd.Process.Signal(syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	zombie := false
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline) && !zombie; time.Sleep(10 * time.Millisecond) {
+		b, _ := os.ReadFile("/proc/" + strconv.Itoa(cmd.Process.Pid) + "/stat")
+		if i := strings.LastIndex(string(b), ") "); i >= 0 && strings.HasPrefix(string(b)[i+2:], "Z") {
+			zombie = true
+		}
+	}
+	if !zombie {
+		t.Fatal("the killed child never reached the exited-unreaped (zombie) state")
+	}
+	t0 := mustNow(t, pc)
+	if _, err := dh.SignalWithin(0, t0, time.Hour, pc.Now); err != nil {
+		t.Fatalf("premise: signal 0 passes on an unreaped exited process: %v", err)
+	}
+	if a.Alive() {
+		t.Error("an exited, unreaped process reads alive")
 	}
 }

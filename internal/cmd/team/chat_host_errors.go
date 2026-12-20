@@ -3,8 +3,8 @@ package team
 import (
 	"errors"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 type postRegistrationState string
@@ -22,9 +22,9 @@ func postHostPreflightFailure(err error, call string) error {
 	var reg postRegistrationState
 	if errors.As(err, &reg) {
 		if reg == postNotLive {
-			return exitcode.Newf(exitcode.Conflict, "host registration is not live; check hadron team host status --config <host.yaml>; nothing posted")
+			return exitcode.Newf(exitcode.Conflict, "host registration is not live; check amalit team host status --config <host.yaml>; nothing posted")
 		}
-		return exitcode.Newf(exitcode.Conflict, "this host is not registered; use hadron team host run --config <host.yaml> to register, then check hadron team host status --config <host.yaml>; nothing posted")
+		return exitcode.Newf(exitcode.Conflict, "this host is not registered; use amalit team host run --config <host.yaml> to register, then check amalit team host status --config <host.yaml>; nothing posted")
 	}
 	code := exitcode.FromError(api.MapError(err))
 	var classified interface{ DeliveryCode() string }

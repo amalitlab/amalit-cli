@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const modelLogSessionJSON = `{"data":{"updateSession":{"id":"s-new","agentId":"agt1","workerId":"wkr1","userId":"u1",
@@ -80,7 +80,7 @@ func TestSessionLogReportsServerStoredMilestoneModel(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{
 				"UpdateTeamSession": modelLogSessionJSON,
 				"RecordTeamWork": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-					"tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+					"tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 					"at":"2026-08-13T10:00:00Z","detail":null,"model":` + stored + `}}}`,
 			})
 			args := []string{"team", "session", "log", "--pr", "371", "--json", "--server", gql.URL}
@@ -144,7 +144,7 @@ func TestSessionLogModelOldServerCompatibility(t *testing.T) {
 		"UpdateTeamSession": modelLogSessionJSON,
 		"RecordTeamWork":    `{"errors":[{"message":"Cannot query field \"model\" on type \"TeamWorkItem\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 		"RecordTeamWorkLegacy": `{"data":{"recordTeamWork":{"nodeId":"w1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris",
-			"tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"worked-on",
+			"tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"worked-on",
 			"at":"2026-08-13T10:00:00Z","detail":null}}}`,
 	})
 	f, out := testFactory(t)
@@ -186,9 +186,9 @@ func TestSessionLogRejectsBlankExplicitModelBeforeAnyRequest(t *testing.T) {
 func TestSessionListProvenanceKeepsEachMilestoneModel(t *testing.T) {
 	teamGitDir(t)
 	items := `{"data":{"teamWorkItems":{"total":3,"items":[
-		{"nodeId":"w1","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z","detail":null,"model":"initial-model"},
-		{"nodeId":"w2","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"pushed","at":"2026-08-14T10:00:00Z","detail":null,"model":"switched-model"},
-		{"nodeId":"w3","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr","ref":"hadron-memory/hadron-cli#371","action":"reviewed","at":"2026-08-15T10:00:00Z","detail":null,"model":null}]}}}`
+		{"nodeId":"w1","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z","detail":null,"model":"initial-model"},
+		{"nodeId":"w2","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"pushed","at":"2026-08-14T10:00:00Z","detail":null,"model":"switched-model"},
+		{"nodeId":"w3","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"reviewed","at":"2026-08-15T10:00:00Z","detail":null,"model":null}]}}}`
 	started := strings.Replace(endedSessionJSON, `"llmModel":null`, `"llmModel":"initial-model"`, 1)
 	gql, _ := captureGraphQL(t, sessionRenderStubs(map[string]string{
 		"TeamMemoryApp":  `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
@@ -197,7 +197,7 @@ func TestSessionListProvenanceKeepsEachMilestoneModel(t *testing.T) {
 	}))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371", "-m", "acme.com::eng-team", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestSessionListProvenanceKeepsEachMilestoneModel(t *testing.T) {
 	}
 	f, out = testFactory(t)
 	root = NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371", "-m", "acme.com::eng-team", "--server", gql.URL})
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "acme.com::eng-team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -236,12 +236,12 @@ func TestSessionListProvenanceReadsOldServerWithoutModel(t *testing.T) {
 		"TeamWorkItems": `{"errors":[{"message":"Unknown field \"model\" on type \"TeamWorkItem\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 		"TeamWorkItemsLegacy": `{"data":{"teamWorkItems":{"total":1,"items":[
 			{"nodeId":"w1","sessionId":"s-done","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"pr",
-			"ref":"hadron-memory/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z","detail":null}]}}}`,
+			"ref":"amalitlab/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z","detail":null}]}}}`,
 		"GetTeamSession": `{"data":{"session":` + endedSessionJSON + `}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "list", "--pr", "hadron-memory/hadron-cli#371", "-m", "acme.com::eng-team", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "acme.com::eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("legacy provenance read: %v", err)
 	}

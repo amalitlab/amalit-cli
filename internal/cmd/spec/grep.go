@@ -11,11 +11,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // specMatchDTO is the stable --json shape for one grep hit: a citation, which
@@ -46,10 +46,10 @@ abstract are searched; restrict with --field content|abstract.
 
 grep is deliberately broad (no word-boundary): use it to discover every place a
 token appears — including inside longer tokens — then rewrite precisely with
-` + "`hadron spec replace`" + `, which is word-boundary-aware by default.`,
-		Example: `  hadron spec grep h-read-node -m hrn:mem:hadronmemory.com:specs
-  hadron spec grep 'hadron_[a-z_]+' -m hrn:mem:hadronmemory.com:specs --regex --json
-  hadron spec grep TODO -m hrn:mem:hadronmemory.com:specs --prefix cor:api --field content`,
+` + "`amalit spec replace`" + `, which is word-boundary-aware by default.`,
+		Example: `  amalit spec grep h-read-node -m hrn:mem:hadronmemory.com:specs
+  amalit spec grep 'hadron_[a-z_]+' -m hrn:mem:hadronmemory.com:specs --regex --json
+  amalit spec grep TODO -m hrn:mem:hadronmemory.com:specs --prefix cor:api --field content`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix, err := validateSpecPrefix(prefix, cmd.Flags().Changed("prefix"))
@@ -159,7 +159,7 @@ token appears — including inside longer tokens — then rewrite precisely with
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "restrict to a citation prefix (that node + its descendants)")
 	cmd.Flags().StringVar(&field, "field", "", "restrict to one field: content or abstract (default: both)")
 	cmd.Flags().BoolVar(&useRegex, "regex", false, "treat <pattern> as an RE2 regular expression instead of a literal")

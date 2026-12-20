@@ -9,14 +9,14 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// hadron-cli#1879 / hadron-server#2973 PR 2: `hadron org signing`.
+// hadron-cli#1879 / hadron-server#2973 PR 2: `amalit org signing`.
 //
 // Invariants this file exists to keep (each has a pin in
 // internal/cmd/org_signing_2973_test.go):
@@ -40,7 +40,7 @@ const (
 		"(not a worker session or an App key), can read or change its boot-prompt signing switch"
 
 	signingStaleMsg = "the preview changed or expired (it is valid for 10 minutes) before the switch was sent; " +
-		"nothing changed. Run `hadron org signing on <org>` again to review the current preview"
+		"nothing changed. Run `amalit org signing on <org>` again to review the current preview"
 
 	signingDriftMsg = "the preview changed while it was being read; nothing was sent"
 
@@ -130,9 +130,9 @@ key or an impersonation is refused, and so is anyone else.
 organization never reads as protected where it is not. <org> is passed to the
 server as given (an id, URN or root such as acme.com) and is never looked up
 first: an unknown organization and a non-admin get the same refusal (exit 8).`,
-		Example: `  hadron org signing get acme.com
-  hadron org signing preview acme.com --all
-  hadron org signing on acme.com`,
+		Example: `  amalit org signing get acme.com
+  amalit org signing preview acme.com --all
+  amalit org signing on acme.com`,
 	}
 	cmd.AddCommand(newCmdSigningGet(f))
 	cmd.AddCommand(newCmdSigningPreview(f))
@@ -149,8 +149,8 @@ func newCmdSigningGet(f *cmdutil.Factory) *cobra.Command {
 whether that is actually in force (enforced). When required is on but enforced
 is off, this deployment does not ship signing and the switch has no effect yet.
 Needs ADMIN or OWNER of the organization, signed in as yourself.`,
-		Example: `  hadron org signing get acme.com
-  hadron org signing get acme.com --json`,
+		Example: `  amalit org signing get acme.com
+  amalit org signing get acme.com --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -175,7 +175,7 @@ Needs ADMIN or OWNER of the organization, signed in as yourself.`,
 
 // unsignedStopsRemedy is the one remedy both `signing preview` and `signing
 // on` print for an UNSIGNED_STOPS row, so the two help pages cannot drift.
-const unsignedStopsRemedy = "approve its compiled node (hadron team\nworker approve), then ask for its signature: hadron node sign <COMPILED NODE>,\nthe node the preview names in its COMPILED NODE column. A person completes the\nrequest with their passkey on the signing page; the CLI never signs."
+const unsignedStopsRemedy = "approve its compiled node (amalit team\nworker approve), then ask for its signature: amalit node sign <COMPILED NODE>,\nthe node the preview names in its COMPILED NODE column. A person completes the\nrequest with their passkey on the signing page; the CLI never signs."
 
 func newCmdSigningPreview(f *cmdutil.Factory) *cobra.Command {
 	var first, after string
@@ -195,10 +195,10 @@ To get a prompt out of UNSIGNED_STOPS, ` + unsignedStopsRemedy + `
 A plain preview reads ONE server page (20 rows) and prints how to get more.
 --all reads every page; --first and --after choose a page by hand (--all
 cannot be combined with them). This is read-only: to switch on, use
-hadron org signing on, which fetches and shows the full preview itself.`,
-		Example: `  hadron org signing preview acme.com
-  hadron org signing preview acme.com --all
-  hadron org signing preview acme.com --after <cursor>`,
+amalit org signing on, which fetches and shows the full preview itself.`,
+		Example: `  amalit org signing preview acme.com
+  amalit org signing preview acme.com --all
+  amalit org signing preview acme.com --after <cursor>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var firstN *int
@@ -270,8 +270,8 @@ If the preview changed or expired (10 minutes) before the switch was sent, it
 answers exit 5 and nothing changes: run this command again. Needs ADMIN or
 OWNER of the organization, signed in as yourself. stdout carries one document:
 the new status plus the preview you were shown.`,
-		Example: `  hadron org signing on acme.com
-  hadron org signing on acme.com --yes --json`,
+		Example: `  amalit org signing on acme.com
+  amalit org signing on acme.com --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -313,7 +313,7 @@ the new status plus the preview you were shown.`,
 			}
 			s := resp.SetOrgBootPromptSigning
 			if s == nil {
-				return exitcode.Newf(exitcode.Error, "server returned an empty setOrgBootPromptSigning result; run `hadron org signing get` to see the switch")
+				return exitcode.Newf(exitcode.Error, "server returned an empty setOrgBootPromptSigning result; run `amalit org signing get` to see the switch")
 			}
 			dto := signingOnDTO{
 				Org: args[0], Required: s.Required, Enforced: s.Enforced, DeploymentSigns: s.DeploymentSigns,
@@ -338,8 +338,8 @@ boot prompts that are approved but not signed. No preview or token is needed,
 and switching off an already-off switch succeeds. It asks you to confirm;
 --yes skips the prompt, and a non-interactive run without --yes is refused
 (exit 2). Needs ADMIN or OWNER of the organization, signed in as yourself.`,
-		Example: `  hadron org signing off acme.com
-  hadron org signing off acme.com --yes --json`,
+		Example: `  amalit org signing off acme.com
+  amalit org signing off acme.com --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -356,7 +356,7 @@ and switching off an already-off switch succeeds. It asks you to confirm;
 			}
 			s := resp.SetOrgBootPromptSigning
 			if s == nil {
-				return exitcode.Newf(exitcode.Error, "server returned an empty setOrgBootPromptSigning result; run `hadron org signing get` to see the switch")
+				return exitcode.Newf(exitcode.Error, "server returned an empty setOrgBootPromptSigning result; run `amalit org signing get` to see the switch")
 			}
 			dto := signingStatusDTO{Org: args[0], Required: s.Required, Enforced: s.Enforced, DeploymentSigns: s.DeploymentSigns}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -393,9 +393,9 @@ const previewMinServerCommit = "cac6c05c6"
 
 // signingOlderServerMsg: the preview request is what the server refused, so it
 // says no signing change was sent, not that nothing was.
-const signingOlderServerMsg = "this server is older than this hadron build needs for the boot-prompt signing preview: " +
+const signingOlderServerMsg = "this server is older than this amalit build needs for the boot-prompt signing preview: " +
 	"it does not serve one or both of agentUrn and workerUrn (needs hadron-server at or after " + previewMinServerCommit + "). " +
-	"The preview was refused and no signing change was sent. Upgrade the server, or use an older hadron build"
+	"The preview was refused and no signing change was sent. Upgrade the server, or use an earlier release of this CLI"
 
 func fetchSigningPreviewPage(ctx context.Context, client graphql.Client, org string, first *int, after *string) (previewPage, error) {
 	resp, err := gen.OrgBootPromptSigningPreview(ctx, client, org, first, after)

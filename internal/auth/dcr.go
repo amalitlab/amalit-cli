@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // registerClient performs RFC 7591 dynamic client registration. The
@@ -17,7 +17,7 @@ import (
 // the exact 127.0.0.1:<port> redirect URI of this run.
 func registerClient(ctx context.Context, httpClient *http.Client, registrationEndpoint, redirectURI string) (string, error) {
 	payload, err := json.Marshal(map[string]any{
-		"client_name":                "hadron-cli",
+		"client_name":                "amalit-cli",
 		"redirect_uris":              []string{redirectURI},
 		"grant_types":                []string{"authorization_code"},
 		"response_types":             []string{"code"},
@@ -28,20 +28,26 @@ func registerClient(ctx context.Context, httpClient *http.Client, registrationEn
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, registrationEndpoint, bytes.NewReader(payload))
 	if err != nil {
-		return "", err
+		return "", urlsec.RedactErr(err, registrationEndpoint)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Error, "client registration failed: %v", err)
+		return "", exitcode.Newf(exitcode.Error, "client registration failed: %v", urlsec.RedactErr(err, registrationEndpoint))
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, oversized, rerr := api.ReadBoundedBody(resp.Body)
+	if rerr != nil || oversized {
+		// Never classify or echo a partial or oversized body (cli#3882).
+		ok := resp.StatusCode == http.StatusCreated || resp.StatusCode == http.StatusOK
+		return "", exitcode.Newf(exitcode.Error, "%s",
+			unusableBody("client registration", "client registration response", resp.StatusCode, ok, rerr))
+	}
 	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
 		if fault := api.PlainHTTPInternalFault(resp.Header, body); fault != nil {
 			return "", fault
 		}
-		return "", exitcode.Newf(exitcode.Error, "client registration returned HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(body))
+		return "", exitcode.Newf(exitcode.Error, "client registration returned HTTP %d: %s", resp.StatusCode, echoedBody(body))
 	}
 	var out struct {
 		ClientID string `json:"client_id"`

@@ -11,13 +11,13 @@ import (
 )
 
 // Memory.lastSyncReport (hadron-cli#1014; provider hadron-server#2366,
-// src/integrations/github/syncReport.ts) is JSON text — version 1, version 2
-// since hadron-server#3612's reviewed vocabulary, or version 3 since
-// hadron-server#5154 (cor:int:010:01; read here since hadron-cli#3506) — the
-// server writes after
-// every sync attempt, or null after a clean completed one. The CLI renders it
-// and never repairs it: anything it cannot read is "report unavailable",
-// never a clean or a failed claim of its own.
+// src/integrations/github/syncReport.ts) is JSON text the server writes after
+// every sync attempt, or null after a clean completed one. It is version 1,
+// version 2 since hadron-server#3612's reviewed vocabulary, or version 3 since
+// hadron-server#5154 (cor:int:010:01; read here since hadron-cli#3506), up to
+// version 7 (hadron-cli#3527, #3961, #4011). The CLI renders it and never
+// repairs it: anything it cannot read is "report unavailable", never a clean
+// or a failed claim of its own.
 
 // syncReportDTO is the parsed report in `memory get --json`; Version carries
 // the wire version.
@@ -125,20 +125,29 @@ func parseSyncReport(raw *string) (*syncReportDTO, string) {
 // attestation kind (hadron-server#3612); version 3 adds the `oversize` kind
 // and the OWNER_LIMIT_REACHED report code (hadron-server#5154); version 4 adds
 // the `reserved_key` kind (code JSON_KEY_RESERVED, hadron-server#5753) and
-// no report code, and failed reports are unchanged. The label map
+// no report code, and failed reports are unchanged; version 5 adds the
+// `instruction_placement` kind (INSTRUCTION_ROLE_INVALID,
+// INSTRUCTION_NOT_IN_SYSTEM_MEMORY; hadron-server#6153) and version 6 the
+// `spec_placement` kind (SPEC_NOT_ALLOWED_IN_AGENT_MEMORY; hadron-server#6638),
+// neither with a report code (hadron-cli#3961); version 7 adds the code
+// SPEC_NOT_ALLOWED_IN_MEMORY to that kind (a spec refused in a memory that is part of
+// an App, or a personal or private one; hadron-server#6780, hadron-cli#4011), and
+// version 6's codes stay closed. The label map
 // is shared: an earlier version can never carry a later kind or code, because
 // its table refuses it.
 var (
 	syncKindLabels = map[string]string{
-		"protected":            "protected",
-		"object_type_rejected": "object type rejected",
-		"undeclared_role":      "undeclared role",
-		"invalid_include":      "invalid include",
-		"deferred":             "deferred",
-		"held_move":            "move held",
-		"attestation_refused":  "attestation refused",
-		"oversize":             "too large",
-		"reserved_key":         "reserved key",
+		"protected":             "protected",
+		"object_type_rejected":  "object type rejected",
+		"undeclared_role":       "undeclared role",
+		"invalid_include":       "invalid include",
+		"deferred":              "deferred",
+		"held_move":             "move held",
+		"attestation_refused":   "attestation refused",
+		"oversize":              "too large",
+		"reserved_key":          "reserved key",
+		"instruction_placement": "instruction placement",
+		"spec_placement":        "spec placement",
 	}
 	syncEntryCodesV1 = map[string]map[string]bool{
 		"protected":            {"PROTECTED_LOC": true, "PROTECTED_COMMENT": true, "PROTECTED_BOOT_PROMPT": true, "PROTECTED_QUESTION": true},
@@ -162,6 +171,15 @@ var (
 	syncEntryCodesV4 = mergeEntryCodes(syncEntryCodesV3, map[string]map[string]bool{
 		"reserved_key": {"JSON_KEY_RESERVED": true},
 	})
+	syncEntryCodesV5 = mergeEntryCodes(syncEntryCodesV4, map[string]map[string]bool{
+		"instruction_placement": {"INSTRUCTION_ROLE_INVALID": true, "INSTRUCTION_NOT_IN_SYSTEM_MEMORY": true},
+	})
+	syncEntryCodesV6 = mergeEntryCodes(syncEntryCodesV5, map[string]map[string]bool{
+		"spec_placement": {"SPEC_NOT_ALLOWED_IN_AGENT_MEMORY": true},
+	})
+	syncEntryCodesV7 = mergeEntryCodes(syncEntryCodesV6, map[string]map[string]bool{
+		"spec_placement": {"SPEC_NOT_ALLOWED_IN_AGENT_MEMORY": true, "SPEC_NOT_ALLOWED_IN_MEMORY": true},
+	})
 	// syncReportCodesBase is the report-level code set of versions 1 and 2.
 	syncReportCodesBase = map[string]bool{"SYNC_FAILED": true, "BAD_USER_INPUT": true}
 	syncReportCodesV3   = map[string]bool{"SYNC_FAILED": true, "BAD_USER_INPUT": true, "OWNER_LIMIT_REACHED": true}
@@ -178,6 +196,9 @@ var (
 		2: {entryCodes: syncEntryCodesV2, reportCodes: syncReportCodesBase},
 		3: {entryCodes: syncEntryCodesV3, reportCodes: syncReportCodesV3},
 		4: {entryCodes: syncEntryCodesV4, reportCodes: syncReportCodesV3},
+		5: {entryCodes: syncEntryCodesV5, reportCodes: syncReportCodesV3},
+		6: {entryCodes: syncEntryCodesV6, reportCodes: syncReportCodesV3},
+		7: {entryCodes: syncEntryCodesV7, reportCodes: syncReportCodesV3},
 	}
 )
 

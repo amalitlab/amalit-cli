@@ -11,18 +11,18 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func faultStorage(t *testing.T) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Request-Id", "h-9")
+		w.Header().Set("X-Request-Id", "66666666-7777-4888-9999-aaaaaaaaaaaa")
 		w.WriteHeader(500)
-		_, _ = w.Write([]byte(`{"error":"secret stack","code":"INTERNAL_SERVER_ERROR","requestId":"r-42"}`))
+		_, _ = w.Write([]byte(`{"error":"secret stack","code":"INTERNAL_SERVER_ERROR","requestId":"11111111-2222-4333-8444-555555555555"}`))
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -33,7 +33,7 @@ func assertFault(t *testing.T, err error) {
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	if exitcode.FromError(err) != exitcode.Error || !strings.Contains(err.Error(), "request id: r-42") || strings.Contains(err.Error(), "secret stack") {
+	if exitcode.FromError(err) != exitcode.Error || !strings.Contains(err.Error(), "request id: 11111111-2222-4333-8444-555555555555") || strings.Contains(err.Error(), "secret stack") {
 		t.Errorf("want exit 1, the id, no raw text; got %v", err)
 	}
 }
@@ -69,7 +69,7 @@ func TestOversizedBodyIsNeverEchoedOrClassified(t *testing.T) {
 		"code after the pad":            `{"error":"` + pad + `","code":"INTERNAL_SERVER_ERROR"}`,
 		"typed code quoting the marker": `{"code":"FORBIDDEN","note":"INTERNAL_SERVER_ERROR","error":"` + pad + `"}`,
 	} {
-		for _, header := range []string{"r-42", ""} {
+		for _, header := range []string{"11111111-2222-4333-8444-555555555555", ""} {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if header != "" {
 					w.Header().Set("X-Request-Id", header)

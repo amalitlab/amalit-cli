@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRm(f *cmdutil.Factory) *cobra.Command {
@@ -19,7 +19,7 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <id>",
 		Aliases: []string{"delete"},
 		Short:   "Delete a schedule",
-		Example: `  hadron schedule rm sch_123 --yes`,
+		Example: `  amalit schedule rm sch_123 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, fmt.Sprintf("schedule %s", args[0])); err != nil {

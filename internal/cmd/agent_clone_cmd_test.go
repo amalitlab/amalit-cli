@@ -3,7 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -299,7 +299,7 @@ func TestAgentClone998LostResponseGuidanceIsCloneSpecific(t *testing.T) {
 		t.Fatal(err)
 	}
 	stderr := f.IOStreams.ErrOut.(*strings.Builder).String()
-	for _, want := range []string{"outcome unknown", "hadron agent list --org", "does not retry"} {
+	for _, want := range []string{"outcome unknown", "amalit agent list --org", "does not retry"} {
 		if !strings.Contains(stderr, want) {
 			t.Fatalf("missing %q: %s", want, stderr)
 		}

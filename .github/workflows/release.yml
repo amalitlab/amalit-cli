@@ -1,9 +1,8 @@
 name: Release
 
 # Cut a release for every v* tag: cross-platform archives + checksums on
-# the GitHub Release, and (once HOMEBREW_TAP_TOKEN is configured and
-# skip_upload flipped in .goreleaser.yaml) a cask bump pushed to
-# hadron-memory/homebrew-tap.
+# the GitHub Release, and a cask bump pushed to
+# amalitlab/homebrew-amalit-cli (.goreleaser.yaml homebrew_casks).
 
 on:
   push:
@@ -36,10 +35,9 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # PAT with write access to hadron-memory/homebrew-tap. The
-          # default GITHUB_TOKEN cannot push to a sibling repo; until
-          # this secret exists the cask stanza stays skip_upload: true
-          # and the cask is bumped manually.
+          # PAT with write access to amalitlab/homebrew-amalit-cli. The
+          # default GITHUB_TOKEN cannot push to a sibling repo, so the
+          # fallback below fails the cask upload and the release.
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN || secrets.GITHUB_TOKEN }}
           # macOS codesign + notarize (#158). The goreleaser notarize block is
           # gated on MACOS_SIGN_P12 being set, so these stay empty (and signing is

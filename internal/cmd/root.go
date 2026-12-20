@@ -1,4 +1,4 @@
-// Package cmd assembles the hadron command tree and owns the single
+// Package cmd assembles the amalit command tree and owns the single
 // error → exit-code → rendering path.
 package cmd
 
@@ -16,66 +16,67 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/build"
-	accesscmd "github.com/hadron-memory/hadron-cli/internal/cmd/access"
-	admincmd "github.com/hadron-memory/hadron-cli/internal/cmd/admin"
-	agentcmd "github.com/hadron-memory/hadron-cli/internal/cmd/agent"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	aiconfigcmd "github.com/hadron-memory/hadron-cli/internal/cmd/aiconfig"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/apicmd"
-	appcmd "github.com/hadron-memory/hadron-cli/internal/cmd/app"
-	assetcmd "github.com/hadron-memory/hadron-cli/internal/cmd/asset"
-	authcmd "github.com/hadron-memory/hadron-cli/internal/cmd/auth"
-	automationcmd "github.com/hadron-memory/hadron-cli/internal/cmd/automation"
-	billingcmd "github.com/hadron-memory/hadron-cli/internal/cmd/billing"
-	calendarcmd "github.com/hadron-memory/hadron-cli/internal/cmd/calendar"
-	channelcmd "github.com/hadron-memory/hadron-cli/internal/cmd/channel"
-	chatcmd "github.com/hadron-memory/hadron-cli/internal/cmd/chat"
-	codingcmd "github.com/hadron-memory/hadron-cli/internal/cmd/coding"
-	commentcmd "github.com/hadron-memory/hadron-cli/internal/cmd/comment"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/configcmd"
-	connectioncmd "github.com/hadron-memory/hadron-cli/internal/cmd/connection"
-	conversationcmd "github.com/hadron-memory/hadron-cli/internal/cmd/conversation"
-	discoverycmd "github.com/hadron-memory/hadron-cli/internal/cmd/discovery"
-	drivecmd "github.com/hadron-memory/hadron-cli/internal/cmd/drive"
-	edgecmd "github.com/hadron-memory/hadron-cli/internal/cmd/edge"
-	emailcmd "github.com/hadron-memory/hadron-cli/internal/cmd/email"
-	grantcmd "github.com/hadron-memory/hadron-cli/internal/cmd/grant"
-	hacmd "github.com/hadron-memory/hadron-cli/internal/cmd/ha"
-	mcpservercmd "github.com/hadron-memory/hadron-cli/internal/cmd/mcpserver"
-	memorycmd "github.com/hadron-memory/hadron-cli/internal/cmd/memory"
-	nodecmd "github.com/hadron-memory/hadron-cli/internal/cmd/node"
-	objectcmd "github.com/hadron-memory/hadron-cli/internal/cmd/object"
-	orcacmd "github.com/hadron-memory/hadron-cli/internal/cmd/orca"
-	orgcmd "github.com/hadron-memory/hadron-cli/internal/cmd/org"
-	policycmd "github.com/hadron-memory/hadron-cli/internal/cmd/policy"
-	questioncmd "github.com/hadron-memory/hadron-cli/internal/cmd/question"
-	quotacmd "github.com/hadron-memory/hadron-cli/internal/cmd/quota"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/replacecmd"
-	runcmd "github.com/hadron-memory/hadron-cli/internal/cmd/run"
-	schedulecmd "github.com/hadron-memory/hadron-cli/internal/cmd/schedule"
-	scopecmd "github.com/hadron-memory/hadron-cli/internal/cmd/scope"
-	searchcmd "github.com/hadron-memory/hadron-cli/internal/cmd/search"
-	secretcmd "github.com/hadron-memory/hadron-cli/internal/cmd/secret"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/serverinfo"
-	skillcmd "github.com/hadron-memory/hadron-cli/internal/cmd/skill"
-	slackcmd "github.com/hadron-memory/hadron-cli/internal/cmd/slack"
-	speccmd "github.com/hadron-memory/hadron-cli/internal/cmd/spec"
-	taskcmd "github.com/hadron-memory/hadron-cli/internal/cmd/task"
-	teamcmd "github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	telegramcmd "github.com/hadron-memory/hadron-cli/internal/cmd/telegram"
-	tickercmd "github.com/hadron-memory/hadron-cli/internal/cmd/ticker"
-	ticketcmd "github.com/hadron-memory/hadron-cli/internal/cmd/ticket"
-	upgradecmd "github.com/hadron-memory/hadron-cli/internal/cmd/upgrade"
-	usagecmd "github.com/hadron-memory/hadron-cli/internal/cmd/usage"
-	usercmd "github.com/hadron-memory/hadron-cli/internal/cmd/user"
-	versioncmd "github.com/hadron-memory/hadron-cli/internal/cmd/version"
-	webhookcmd "github.com/hadron-memory/hadron-cli/internal/cmd/webhook"
-	webpollcmd "github.com/hadron-memory/hadron-cli/internal/cmd/webpoll"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/build"
+	accesscmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/access"
+	admincmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/admin"
+	agentcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/agent"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	aiconfigcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/aiconfig"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/apicmd"
+	appcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/app"
+	assetcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/asset"
+	authcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/auth"
+	automationcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/automation"
+	billingcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/billing"
+	calendarcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/calendar"
+	channelcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/channel"
+	chatcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/chat"
+	codingcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/coding"
+	commentcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/comment"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/configcmd"
+	connectioncmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/connection"
+	conversationcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/conversation"
+	discoverycmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/discovery"
+	drivecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/drive"
+	edgecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/edge"
+	emailcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/email"
+	grantcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/grant"
+	hacmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/ha"
+	mcpservercmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/mcpserver"
+	memorycmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/memory"
+	nodecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/node"
+	objectcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/object"
+	orcacmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
+	orgcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/org"
+	policycmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/policy"
+	questioncmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/question"
+	quotacmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/quota"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/replacecmd"
+	runcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/run"
+	schedulecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/schedule"
+	scopecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/scope"
+	searchcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/search"
+	secretcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/secret"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/serverinfo"
+	skillcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/skill"
+	slackcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/slack"
+	speccmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/spec"
+	taskcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/task"
+	teamcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	telegramcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/telegram"
+	tickercmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/ticker"
+	ticketcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/ticket"
+	upgradecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/upgrade"
+	usagecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/usage"
+	usercmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/user"
+	versioncmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/version"
+	webhookcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/webhook"
+	webpollcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/webpoll"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func NewRootCmd(f *cmdutil.Factory) *cobra.Command {
@@ -84,6 +85,7 @@ func NewRootCmd(f *cmdutil.Factory) *cobra.Command {
 	f.WorkerWriteSession = teamcmd.WorkerWriteSession(f)
 	f.WorkerSessionIfBound = teamcmd.WorkerSessionIfBound(f)
 	f.BindingSnapshot = teamcmd.BindingSnapshot(f)
+	f.TaskUseClaim = teamcmd.TaskUseClaim(f)
 	f.NoteApprovingAsPerson = teamcmd.ApprovalAsPersonNote(f)
 	f.InstructedContext = teamcmd.CredentialInstructionContext(f)
 	f.BeginServerTargetInstructedWrite = teamcmd.BeginServerTargetInstructedWrite(f)
@@ -93,32 +95,32 @@ func NewRootCmd(f *cmdutil.Factory) *cobra.Command {
 	}
 	var unlock cmdutil.UnlockFlags
 	root := &cobra.Command{
-		Use:   "hadron <command> <subcommand>",
+		Use:   "amalit <command> <subcommand>",
 		Short: "The Hadron platform CLI",
 		Long: `Read and write your Hadron memory from the command line. A memory is a
 collection of notes (nodes) joined by links (edges); an App bundles memories,
 agents and settings for a team or product.
 
 Getting started:
-  hadron auth login          sign in (opens your browser)
-  hadron auth status         check that you are signed in (needs the network)
-  hadron server-info         check the server answers (works signed out)
-  hadron memory list         see the memories you can read
-  hadron search "<words>"    find notes across them
+  amalit auth login          sign in (opens your browser)
+  amalit auth status         check that you are signed in (needs the network)
+  amalit server-info         check the server answers (works signed out)
+  amalit memory list         see the memories you can read
+  amalit search "<words>"    find notes across them
 
 Which server, App and memory a command uses: by default the hosted server
 (https://srv.hadronmemory.com) and no App. A setting saved with
-'hadron config set' (or 'app set-active', 'memory set-active', 'org use',
+'amalit config set' (or 'app set-active', 'memory set-active', 'org use',
 'scope use') applies to every later command until you change it, including
-the saved org and search scope; 'hadron config list' shows them. The
+the saved org and search scope; 'amalit config list' shows them. The
 --server and --app flags override the saved setting for one command; the
-HADRON_SERVER environment variable overrides the saved server too.
+AMALIT_SERVER environment variable overrides the saved server too.
 
 --json prints machine-readable JSON instead of text on commands that have a
-JSON form (most do); 'hadron agentic-usage' documents every shape. -v and
---version print the same line as 'hadron version'.
+JSON form (most do); 'amalit agentic-usage' documents every shape. -v and
+--version print the same line as 'amalit version'.
 
-If this directory was bound to a named worker with 'hadron team session
+If this directory was bound to a named worker with 'amalit team session
 start' (an automated teammate on a shared team), your node and edge writes
 are also recorded against that worker once the binding is verified. If you
 never ran that command, this does not apply to you.`,
@@ -153,14 +155,14 @@ never ran that command, this does not apply to you.`,
 		},
 		// #393: `--version` and `-v` are what a human reaches for first —
 		// setting Version registers both (cobra takes the free `v` shorthand),
-		// and the template reproduces `hadron version`'s human line so the two
-		// spellings agree. `hadron version` stays the fuller surface (--json,
+		// and the template reproduces `amalit version`'s human line so the two
+		// spellings agree. `amalit version` stays the fuller surface (--json,
 		// Go/OS/arch); this is the quick spelling. Output routes through the
 		// factory streams (SetOut/SetErr below) so it is not written straight
 		// to os.Stdout.
 		Version: build.Version,
 	}
-	root.SetVersionTemplate("hadron {{.Version}} (" + build.Commit + ", " + build.Date + ")\n")
+	root.SetVersionTemplate("amalit {{.Version}} (" + build.Commit + ", " + build.Date + ")\n")
 	root.SetOut(f.IOStreams.Out)
 	root.SetErr(f.IOStreams.ErrOut)
 
@@ -186,7 +188,9 @@ never ran that command, this does not apply to you.`,
 	root.AddCommand(discoverycmd.NewCmdMarketplace(f))
 	root.AddCommand(edgecmd.NewCmdEdge(f))
 	root.AddCommand(commentcmd.NewCmd(f, commentcmd.ConnectGraphQL(f)))
-	root.AddCommand(taskcmd.NewCmdTask(f))
+	task := taskcmd.NewCmdTask(f)
+	task.AddCommand(teamcmd.NewCmdTaskUse(f))
+	root.AddCommand(task)
 	root.AddCommand(chatcmd.NewCmdChat(f))
 	root.AddCommand(conversationcmd.NewCmdConversation(f))
 	root.AddCommand(channelcmd.NewCmdChannel(f))
@@ -233,7 +237,7 @@ never ran that command, this does not apply to you.`,
 	root.AddCommand(serverinfo.NewCmdServerInfo(f))
 	root.AddCommand(agentic.NewCmdAgenticUsage(f))
 
-	installAuthoredWith(root)
+	installAuthoredWith(root, f)
 	installNodeWriteWarnings(root, f)
 	describeGeneratedCommands(root)
 	return root
@@ -250,18 +254,18 @@ func describeGeneratedCommands(root *cobra.Command) {
 		switch c.Name() {
 		case "help":
 			c.Short = "Show help for any command"
-			c.Long = `Show the help page for a command. 'hadron help <command>' and
-'hadron <command> --help' print the same page; every command takes --help.
+			c.Long = `Show the help page for a command. 'amalit help <command>' and
+'amalit <command> --help' print the same page; every command takes --help.
 
 For the full reference an AI assistant uses (every command, the --json shapes
-and exit codes), see 'hadron agentic-usage'.`
-			c.Example = `  hadron help node create
-  hadron node create --help`
+and exit codes), see 'amalit agentic-usage'.`
+			c.Example = `  amalit help node create
+  amalit node create --help`
 		case "completion":
 			c.Short = "Print a tab-completion script for your shell"
-			c.Long = `Print a script that lets your shell complete hadron commands and flags
+			c.Long = `Print a script that lets your shell complete amalit commands and flags
 when you press Tab. It only prints the script; nothing changes until you load
-it. Run 'hadron completion <shell> --help' for how to install it in bash, zsh,
+it. Run 'amalit completion <shell> --help' for how to install it in bash, zsh,
 fish or powershell. 'echo $SHELL' tells you which shell you use.`
 			describeBashCompletion(c)
 			describeZshCompletion(c)
@@ -277,33 +281,33 @@ func describeBashCompletion(completion *cobra.Command) {
 		if c.Name() != "bash" {
 			continue
 		}
-		c.Long = `Print the bash completion script for hadron.
+		c.Long = `Print the bash completion script for amalit.
 
 The script needs the 'bash-completion' package. If it is not installed, get it
 from your operating system's package manager.
 
 To load completions in your current shell session:
 
-	source <(hadron completion bash)
+	source <(amalit completion bash)
 
 To load them in every new session, do one of the following once.
 
 Linux, for your user only (no root needed; bash-completion 2.11 or later):
 
 	mkdir -p ~/.local/share/bash-completion/completions
-	hadron completion bash > ~/.local/share/bash-completion/completions/hadron
+	amalit completion bash > ~/.local/share/bash-completion/completions/amalit
 
 Linux, for every user. Only root can write to /etc/bash_completion.d/, so a
 plain '>' redirect there is refused; write the file through sudo:
 
-	hadron completion bash | sudo tee /etc/bash_completion.d/hadron > /dev/null
+	amalit completion bash | sudo tee /etc/bash_completion.d/amalit > /dev/null
 
 macOS:
 
-	hadron completion bash > $(brew --prefix)/etc/bash_completion.d/hadron
+	amalit completion bash > $(brew --prefix)/etc/bash_completion.d/amalit
 
 With an older version of bash-completion, the per-user path is not searched:
-use the root-owned /etc line above, or add 'source <(hadron completion bash)'
+use the root-owned /etc line above, or add 'source <(amalit completion bash)'
 to your ~/.bashrc.
 
 Then start a new shell.`
@@ -318,7 +322,7 @@ func describeZshCompletion(completion *cobra.Command) {
 		if c.Name() != "zsh" {
 			continue
 		}
-		c.Long = `Print the zsh completion script for hadron.
+		c.Long = `Print the zsh completion script for amalit.
 
 If shell completion is not already enabled in your environment, enable it once:
 
@@ -326,7 +330,7 @@ If shell completion is not already enabled in your environment, enable it once:
 
 To load completions in your current shell session:
 
-	source <(hadron completion zsh)
+	source <(amalit completion zsh)
 
 To load them in every new session, do one of the following once.
 
@@ -334,18 +338,18 @@ Linux, for your user only (no root needed). Put the script in a directory of
 your own and add that directory to fpath in ~/.zshrc, before the compinit line:
 
 	mkdir -p ~/.zfunc
-	hadron completion zsh > ~/.zfunc/_hadron
+	amalit completion zsh > ~/.zfunc/_amalit
 	fpath=(~/.zfunc $fpath)
 
 Linux, for every user. The first fpath directory is often a system
 directory that usually needs root, so a plain '>' redirect there can be refused;
 write the file through sudo:
 
-	hadron completion zsh | sudo tee "${fpath[1]}/_hadron" > /dev/null
+	amalit completion zsh | sudo tee "${fpath[1]}/_amalit" > /dev/null
 
 macOS:
 
-	hadron completion zsh > $(brew --prefix)/share/zsh/site-functions/_hadron
+	amalit completion zsh > $(brew --prefix)/share/zsh/site-functions/_amalit
 
 Then start a new shell.`
 	}
@@ -355,6 +359,23 @@ Then start a new shell.`
 func Execute() int {
 	f := cmdutil.NewFactory()
 	root := NewRootCmd(f)
+
+	// Neither check runs for a command that reads no settings, so a person who is
+	// told to rename a variable, or whose copy failed, can still read --help,
+	// `version`, the contract and tab completion (#4130).
+	if readsSettings(os.Args[1:]) {
+		// An old HADRON_* setting would otherwise be ignored without a word (#4130).
+		if err := legacyEnvRefusal(os.LookupEnv); err != nil {
+			f.JSON = argsWantJSON(os.Args[1:])
+			return renderError(f, err)
+		}
+
+		// The first amalit run on a machine copies hadron's directories (#4130).
+		if err := migrateFromHadron(config.MigrateFromLegacy, f.IOStreams.ErrOut); err != nil {
+			f.JSON = argsWantJSON(os.Args[1:])
+			return renderError(f, err)
+		}
+	}
 
 	// Catch an unknown subcommand before cobra dispatches — it would
 	// otherwise print the group's help and exit 0 (#232). This runs
@@ -386,7 +407,7 @@ func writeDeliveryFooter(f *cmdutil.Factory) {
 	if n == 1 {
 		noun = "message"
 	}
-	_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "%d %s waiting; pull with hadron team chat inbox\n", n, noun)
+	_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "%d %s waiting; pull with amalit team chat inbox\n", n, noun)
 }
 
 // renderFailure is the post-Execute half of the failure path, extracted so a
@@ -565,6 +586,10 @@ func renderError(f *cmdutil.Factory, err error) int {
 				break
 			}
 		}
+		// cli#3749: a refusal about the task a write followed keeps the server's code.
+		if claimCode := api.ClaimRefusalCode(err); claimCode != "" {
+			failure["serverCode"] = claimCode
+		}
 		// #1327/#936: chat-search and team-tag refusals span exits, so they are keyed
 		// on the code itself rather than the exit; a ledger replay conflict (#3071)
 		// is told apart from other conflicts the same way.
@@ -611,6 +636,14 @@ func renderError(f *cmdutil.Factory, err error) int {
 		var staged interface{ StagedSecretChange() (string, string) }
 		if errors.As(err, &staged) {
 			id, url := staged.StagedSecretChange()
+			failure["requestId"] = output.ExactJSONString(id)
+			failure["ceremonyUrl"] = output.ExactJSONString(url)
+		}
+		// cli#3936: an act (an API token, an account deletion, an OWNER grant) the server staged for a passkey
+		// confirmation. Same two keys and the same exactness; the two kinds never occur together.
+		var stagedAct interface{ StagedActConfirmation() (string, string) }
+		if errors.As(err, &stagedAct) {
+			id, url := stagedAct.StagedActConfirmation()
 			failure["requestId"] = output.ExactJSONString(id)
 			failure["ceremonyUrl"] = output.ExactJSONString(url)
 		}
@@ -695,6 +728,11 @@ func renderError(f *cmdutil.Factory, err error) int {
 			failure["requestId"] = output.ExactJSONString(id)
 			failure["ceremonyUrl"] = output.ExactJSONString(url)
 		}
+		if errors.As(err, &stagedAct) {
+			id, url := stagedAct.StagedActConfirmation()
+			failure["requestId"] = output.ExactJSONString(id)
+			failure["ceremonyUrl"] = output.ExactJSONString(url)
+		}
 		// cli#2758 likewise: a person's passkey-page link (revealUrl) decodes to the server's exact
 		// bytes (a pin of #2882), and goes on the wire as ExactJSONString too. The neutralising loop
 		// above must not turn it into spaces.
@@ -741,7 +779,7 @@ func renderError(f *cmdutil.Factory, err error) int {
 					message += fmt.Sprintf(" (%s: %s)", key, output.SafeLine(fmt.Sprint(value), 256))
 				}
 			}
-			fmt.Fprintf(f.IOStreams.ErrOut, "hadron: %s\n", output.SafeError(message))
+			fmt.Fprintf(f.IOStreams.ErrOut, "amalit: %s\n", output.SafeError(message))
 			// cli#1264: a clone refusal's blockers, one per line, after the answer.
 			writeBlockerLines(f.IOStreams.ErrOut, api.CloneAgentBlockerLines(err))
 		}
@@ -764,19 +802,19 @@ func writeBlockerLines(w io.Writer, lines []string) {
 // came from the token store (cli#875). It is deliberately generic: a 401 is not
 // proof that a sign-in was cancelled (#1897 R66), so it never says why. The CLI
 // does not retry and does not delete the stored token; re-login replaces it.
-const storedCredentialHint = "your stored credential was refused; run `hadron auth login`"
+const storedCredentialHint = "your stored credential was refused; run `amalit auth login`"
 
 // withStoredCredentialHint adds storedCredentialHint when the failure is
-// AuthRequired, the message does not already name `hadron auth login` as its
+// AuthRequired, the message does not already name `amalit auth login` as its
 // remedy, and every credential this invocation actually SENT was the stored
 // user login (cli#1624). It reads the send-time record, never a second token
-// lookup: HADRON_TOKEN, an impersonation token (even one purged since), a host
+// lookup: AMALIT_TOKEN, an impersonation token (even one purged since), a host
 // key or an explicit token gets no stored-login remedy, and neither does a
 // failure before any request or after a mix of credentials, whose provenance
 // is unknown.
 func withStoredCredentialHint(f *cmdutil.Factory, code int, err error) error {
 	if code != exitcode.AuthRequired || errors.Is(err, exitcode.ErrSilent) ||
-		strings.Contains(err.Error(), "hadron auth login") {
+		strings.Contains(err.Error(), "amalit auth login") {
 		return err
 	}
 	if !f.Credentials().Only(api.CredentialStoredUser) {

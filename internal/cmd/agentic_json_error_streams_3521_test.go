@@ -11,8 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/agentic"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#3521: under --json, a failure that wrote nothing to stdout puts its
@@ -145,11 +146,11 @@ func TestSessionEndHandoffRescueJSONEnvelopeOnStdout3521(t *testing.T) {
 	}
 	// The retry details, carried in the envelope.
 	for _, want := range []string{
-		"was NOT recorded",    // the server answered: a fact, not a guess
-		"--handoff-file",      // the retry reads the rescued file
-		path,                  // ... this one
-		"--session s-new",     // the bound session it ends
-		"--server " + gql.URL, // the server the failed call used
+		"was NOT recorded", // the server answered: a fact, not a guess
+		"--handoff-file",   // the retry reads the rescued file
+		path,               // ... this one
+		"--session s-new",  // the bound session it ends
+		"--server " + cmdutil.ShellQuote(gql.URL), // the server the failed call used
 		"--json",              // an agent chose --json; the retry keeps it
 		"cannot double-write", // why retrying is safe
 	} {

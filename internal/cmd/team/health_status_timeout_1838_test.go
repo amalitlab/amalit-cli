@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller/hostyaml"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller/hostyaml"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // #1838: the sweep's status read had a fixed 2-minute deadline that a full
@@ -303,7 +303,11 @@ func sweepStoresN(t *testing.T, n int, mk func(rows, dir string) healthStatusRea
 	var deadline time.Duration
 	inner := mk("["+strings.Join(rows, ",")+"]", dir)
 	stubNoTabs(t)
+	f.ServerFlag = srv.URL
 	c := newCmdTeamHealthWithReader(f, func(ctx context.Context, p string, cfg *hostpoller.Config) ([]byte, int, error) {
+		if got, _ := ctx.Value(healthStatusServerKey{}).(string); got != srv.URL {
+			t.Errorf("the status read was not told the sweep's --server: %q (cli#3781)", got)
+		}
 		deadline = healthStatusTimeout(ctx)
 		return inner(ctx, p, cfg)
 	})

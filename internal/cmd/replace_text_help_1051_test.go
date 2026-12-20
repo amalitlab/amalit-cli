@@ -55,7 +55,7 @@ func TestReplaceTextHelpDefinesSkippedNodesAndHowToCheck1051(t *testing.T) {
 		"governed nodes: specs, reviews, questions and runnable tasks (spec edit and spec replace change specs)",
 		"compiled boot prompts (a compile writes them: team worker compile)",
 		"nodes under a Channel's reserved address (channel list prints it)",
-		`To check that the old text is gone, search for it afterwards: hadron search "<old>" -m <memory> lists the notes that still mention it (search also matches by meaning, so read the hits).`,
+		`To check that the old text is gone, search for it afterwards: amalit search "<old>" -m <memory> lists the notes that still mention it (search also matches by meaning, so read the hits).`,
 		"Pass --reason so the revision is easy to find; without it the revision carries no label of yours.",
 		// cli#2642: the preview before the question and what --max-nodes counts.
 		"Before the question, the terminal shows the same totals, Skipped line and table that the command prints afterwards, on stderr.",

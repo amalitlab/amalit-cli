@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#721 — the server's ROLE_GOVERNED refusal exits 2. The envelopes below
@@ -20,7 +20,7 @@ const roleGovernedMultiJSON = `{"errors":[{"message":"This write edits a RUNNABL
 
 // The single-kind form: a generic write that edits a task.
 const roleGovernedJSON = `{"errors":[{"message":"This write edits a RUNNABLE node, which only updateTaskNode may update. Authoring or retiring something the platform will execute is not the same act as writing prose; the generic node surface does not reach it. From the CLI, ` +
-	"`hadron node update`" + ` routes to it by itself.","extensions":{"code":"ROLE_GOVERNED","kind":"task","strength":"capability","door":"updateTaskNode","mcpDoor":null,"op":"update","refusal":"edits"}}]}`
+	"`amalit node update`" + ` routes to it by itself.","extensions":{"code":"ROLE_GOVERNED","kind":"task","strength":"capability","door":"updateTaskNode","mcpDoor":null,"op":"update","refusal":"edits"}}]}`
 
 const kindReadFailedJSON = `{"errors":[{"message":"transient","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
 
@@ -87,7 +87,7 @@ func TestServerRoleGovernedRefusalOfARevisionRestoreExitsTwo(t *testing.T) {
 	assertRoleGoverned(t, root.Execute(), "no door restores a revision")
 }
 
-// `hadron api` shares the mapper, so the raw path exits 2 as well — the
+// `amalit api` shares the mapper, so the raw path exits 2 as well — the
 // contract says so (@copilot on #726).
 func TestRawAPIRoleGovernedExitsTwo(t *testing.T) {
 	gql := graphQLAlways(t, http.StatusOK, roleGovernedJSON)
@@ -95,6 +95,6 @@ func TestRawAPIRoleGovernedExitsTwo(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"api", "{ __typename }", "--server", gql.URL})
 	if got := exitCodeFor(root.Execute()); got != exitcode.Usage {
-		t.Errorf("`hadron api` must exit %d on ROLE_GOVERNED, got %d", exitcode.Usage, got)
+		t.Errorf("`amalit api` must exit %d on ROLE_GOVERNED, got %d", exitcode.Usage, got)
 	}
 }

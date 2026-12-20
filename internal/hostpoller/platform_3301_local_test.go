@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/delivery"
-	"github.com/hadron-memory/hadron-cli/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
 )
 
 // realTree3301 makes <tmp>/<repo>/<name> on disk and adds it as an Orca worktree of repoID, so EvalSymlinks
@@ -304,7 +304,7 @@ func TestAnEndPromptScrubsEveryStoredKey3301(t *testing.T) {
 	step(t, fx.p)
 	other := "hk_other_hosts_key_3301"
 	fx.p.SetScrubKeys([]string{hostKey, other})
-	t.Setenv("HADRON_SCRUB_PIN_3301", other)
+	t.Setenv("AMALIT_SCRUB_PIN_3301", other)
 	c := *fx.p.config()
 	ws := map[string]WorkerConfig{}
 	for k, v := range c.Workers {

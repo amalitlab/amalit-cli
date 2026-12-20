@@ -8,10 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // flowDTO is the stable --json shape of `connection flow`: every field is
@@ -27,7 +27,7 @@ func newCmdFlow(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "flow <flow-id>",
 		Short: "Show where a connect flow is: pending, connected or failed",
-		Long: `Read the state of a connection flow started by "hadron connection connect",
+		Long: `Read the state of a connection flow started by "amalit connection connect",
 once. <flow-id> is the "flowId" in that command's result (and its start notice).
 
 The answer is one of: PENDING (consent has not finished), CONNECTED (with the
@@ -39,8 +39,8 @@ exit code. Reading writes nothing and is safe to repeat.
 Only the user who started the flow can read it, for one hour from the start. An
 unknown flow id, an expired one and another user's all get the same refusal
 (exit 8), so the command cannot tell you which it was.`,
-		Example: `  hadron connection flow 7f3c1a90-0000-4000-8000-000000000000
-  hadron connection flow <flow-id> --json`,
+		Example: `  amalit connection flow 7f3c1a90-0000-4000-8000-000000000000
+  amalit connection flow <flow-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])

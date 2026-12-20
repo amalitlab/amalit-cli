@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
@@ -32,9 +32,9 @@ nodes reference it in data.tools. Only the fields you pass change.
 (repeatable) replaces the tool allowlist; --clear-allow empties it (exposing
 every tool the server advertises). --enabled / --disabled toggle the server's
 active state.`,
-		Example: `  hadron mcp-server update mcp_123 --url https://mcp.example.com/v2
-  hadron mcp-server update mcp_123 --header 'Authorization: Bearer sk-new'
-  hadron mcp-server update mcp_123 --clear-allow --disabled`,
+		Example: `  amalit mcp-server update mcp_123 --url https://mcp.example.com/v2
+  amalit mcp-server update mcp_123 --header 'Authorization: Bearer sk-new'
+  amalit mcp-server update mcp_123 --clear-allow --disabled`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Gate on flag presence (Changed), not the parsed value, so an explicit

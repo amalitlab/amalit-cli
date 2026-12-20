@@ -13,9 +13,9 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	questioncmd "github.com/hadron-memory/hadron-cli/internal/cmd/question"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	questioncmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/question"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#2565 (the 25 unread group-1051 rows): every example on those pages is run
@@ -32,7 +32,7 @@ import (
 // pages2565 is the row list of the issue (every unread group:1051 page at main
 // 3b858969) as it stands now: the pages the question group replaced (cli#2465) are
 // named by their new path, and one that never was on that list may sit here too.
-// A page is named by its command path under `hadron`.
+// A page is named by its command path under `amalit`.
 var pages2565 = []string{
 	"comment add",
 	"question",
@@ -123,7 +123,7 @@ func exampleFileBody2565(flag string) string {
 func collect2565Pages(root *cobra.Command, paths []string) (pages []*cobra.Command, missing []string) {
 	for _, path := range paths {
 		c, _, err := root.Find(strings.Split(path, " "))
-		if err != nil || c == nil || c.CommandPath() != "hadron "+path {
+		if err != nil || c == nil || c.CommandPath() != "amalit "+path {
 			missing = append(missing, path)
 			continue
 		}
@@ -269,14 +269,14 @@ func uncovered2565(pages []string, results []exampleResult, allow map[string]str
 }
 
 // pipeIntoHadronLines2565 returns example lines that do not themselves start
-// with "hadron" but pipe into one (echo "..." | hadron comment add ... --body
-// -): the hadron segment is run, the way a reader's shell would run it, with
+// with "hadron" but pipe into one (echo "..." | amalit comment add ... --body
+// -): the amalit segment is run, the way a reader's shell would run it, with
 // the pipe feeding --body -.
 func pipeIntoHadronLines2565(block string) []string {
 	var cmds []string
 	for _, raw := range strings.Split(block, "\n") {
 		line := strings.TrimSpace(raw)
-		if strings.HasPrefix(line, "hadron ") || !strings.Contains(line, " | hadron ") {
+		if strings.HasPrefix(line, "amalit ") || !strings.Contains(line, " | amalit ") {
 			continue
 		}
 		cmds = append(cmds, line)
@@ -298,7 +298,7 @@ func Test2565HelpExamplesAreWired(t *testing.T) {
 
 	var results []exampleResult
 	for _, page := range pages {
-		path := strings.TrimPrefix(page.CommandPath(), "hadron ")
+		path := strings.TrimPrefix(page.CommandPath(), "amalit ")
 		heredocs, err := heredocFiles2565(page.Example)
 		if err != nil {
 			t.Errorf("%s: %v", path, err)
@@ -306,7 +306,7 @@ func Test2565HelpExamplesAreWired(t *testing.T) {
 		lines := append(exampleLines(page.Example), pipeIntoHadronLines2565(page.Example)...)
 		usedHeredocs := map[string]bool{}
 		for _, line := range lines {
-			// A pipeline is run one hadron command at a time (the other tools, such as
+			// A pipeline is run one amalit command at a time (the other tools, such as
 			// jq or echo, are not ours); a trailing "> file" redirect is the shell's,
 			// not the command's, so it is dropped and the command run as it would be.
 			var segments []string
@@ -314,14 +314,14 @@ func Test2565HelpExamplesAreWired(t *testing.T) {
 			for _, seg := range strings.Split(line, " | ") {
 				seg = strings.TrimSpace(seg)
 				seg = stripRedirect2565(seg)
-				if strings.HasPrefix(seg, "hadron ") {
+				if strings.HasPrefix(seg, "amalit ") {
 					segments = append(segments, seg)
 				}
 			}
 			for _, ex := range segments {
 				res := exampleResult{Page: path, Example: ex, Mode: "fixture"}
 				if hadPipe {
-					res.Mode = "fixture (the hadron command of a pipeline; the pipe feeds its stdin)"
+					res.Mode = "fixture (the amalit command of a pipeline; the pipe feeds its stdin)"
 				}
 				noPlaceholders := ex
 				for {
@@ -611,7 +611,7 @@ func Test2565HeredocInputsAreValidQuestionInput(t *testing.T) {
 	root := NewRootCmd(f)
 	for _, path := range []string{"question ask", "question amend"} {
 		c, _, err := root.Find(strings.Split(path, " "))
-		if err != nil || c == nil || c.CommandPath() != "hadron "+path {
+		if err != nil || c == nil || c.CommandPath() != "amalit "+path {
 			t.Errorf("page not found in the command tree: %s", path)
 			continue
 		}

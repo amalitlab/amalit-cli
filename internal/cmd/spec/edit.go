@@ -13,11 +13,11 @@ import (
 	"github.com/aymanbagabas/go-udiff"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // editResultDTO is the --json shape for `spec edit`. Changed is the overall
@@ -353,16 +353,16 @@ used for. It is refused alongside --abstract/--abstract-file (replacing the
 abstract re-fingerprints it anyway), on a spec with no abstract at all, and on
 a legacy abstract past the server cap — re-affirming replaces it, and a
 replacement over the cap is rejected.`,
-		Example: `  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs
-  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --dry-run
+		Example: `  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs
+  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --dry-run
   # NODE_ID and HASH are the values the dry run reported for this spec.
-  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --content-file body.md --expected-revision 7 --expected-node-id "$NODE_ID" --expected-proposal-hash "$HASH"
-  cat rewrite.md | hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --content -
-  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --abstract-file abstract.md
-  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --description-file description.md
-  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --content-file body.md --abstract-still-accurate
-  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --abstract-still-accurate
-  hadron spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --title "Writers may comment" --dry-run`,
+  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --content-file body.md --expected-revision 7 --expected-node-id "$NODE_ID" --expected-proposal-hash "$HASH"
+  cat rewrite.md | amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --content -
+  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --abstract-file abstract.md
+  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --description-file description.md
+  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --content-file body.md --abstract-still-accurate
+  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --abstract-still-accurate
+  amalit spec edit msg:010:02 -m hrn:mem:micromentor.org:platform-specs --title "Writers may comment" --dry-run`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if _, err := validateSpecLoc(args[0]); err != nil {
@@ -683,14 +683,14 @@ replacement over the cap is rejected.`,
 			// can vouch for — the check api.UpdateSpecNode made, kept now that
 			// the edit reads the payload itself (@codex on #781).
 			if resp == nil || resp.UpdateSpecNode == nil {
-				return exitcode.Newf(exitcode.Error, "updateSpecNode returned no node (the citation given is not shown) — the write can't be confirmed; check with `hadron spec get <citation> -m <memory>`")
+				return exitcode.Newf(exitcode.Error, "updateSpecNode returned no node (the citation given is not shown) — the write can't be confirmed; check with `amalit spec get <citation> -m <memory>`")
 			}
 			if proposal.nameChanged() {
 				// Report the name the server STORED, not the one asked for: a
 				// response that disagrees is not a write this command can vouch
 				// for (cli#810).
 				if resp.UpdateSpecNode.Name != newName {
-					return exitcode.Newf(exitcode.Error, "the spec was written, but the server returned the name %q, not the requested one (the citation and title given are not shown) — the retitle can't be confirmed; check with `hadron spec get <citation> -m <memory>`",
+					return exitcode.Newf(exitcode.Error, "the spec was written, but the server returned the name %q, not the requested one (the citation and title given are not shown) — the retitle can't be confirmed; check with `amalit spec get <citation> -m <memory>`",
 						resp.UpdateSpecNode.Name)
 				}
 				result.Name = resp.UpdateSpecNode.Name
@@ -717,12 +717,12 @@ replacement over the cap is rejected.`,
 			}
 			if outcome == reaffirmNotRefreshed {
 				return exitcode.Newf(exitcode.Error,
-					"the spec (the citation given is not shown) was written, but the server left its abstract fingerprint stale — the re-affirmation did not persist (hadron-server#1408). Check with `hadron spec lint <citation> -m <memory>`")
+					"the spec (the citation given is not shown) was written, but the server left its abstract fingerprint stale — the re-affirmation did not persist (hadron-server#1408). Check with `amalit spec lint <citation> -m <memory>`")
 			}
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by hadron spec use, then the active memory)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVarP(&content, "content", "c", "", `replace the body with this value ("-" reads piped stdin, refused from a terminal) instead of opening $EDITOR`)
 	cmd.Flags().StringVar(&contentFile, "content-file", "", "replace the body with a file's contents instead of opening $EDITOR")
 	cmd.Flags().BoolVar(&allowEmpty, "allow-empty", false, "accept a zero-byte --content-file (or empty piped --content -) as a deliberately empty body; without it that is refused, since a failed upstream command leaves exactly that file")
@@ -1000,7 +1000,7 @@ func renderEditResult(w io.Writer, r editResultDTO, beforeBody, afterBody string
 		case r.ApprovalStatus != nil:
 			renderSpecApproval(&indentWriter{w: w}, r.ApprovalStatus)
 		default:
-			fmt.Fprintf(w, "  note: the title is part of the approval hash (cor:dmo:120:01); the approval status could not be read back — check with `hadron spec get %s -m %s`\n", r.Citation, checkMemory)
+			fmt.Fprintf(w, "  note: the title is part of the approval hash (cor:dmo:120:01); the approval status could not be read back — check with `amalit spec get %s -m %s`\n", r.Citation, checkMemory)
 		}
 	}
 	if r.AbstractReaffirmed {
@@ -1013,7 +1013,7 @@ func renderEditResult(w io.Writer, r editResultDTO, beforeBody, afterBody string
 		case *r.AbstractVerification == reaffirmNotRefreshed:
 			fmt.Fprintln(w, "  abstract: re-affirmation sent, but the server's stored fingerprint does NOT match this body — verification NOT refreshed")
 		default:
-			fmt.Fprintf(w, "  abstract: re-affirmation sent, but the server returned no fingerprint, so a refresh can't be confirmed — check with `hadron spec lint %s -m %s`\n", r.Citation, checkMemory)
+			fmt.Fprintf(w, "  abstract: re-affirmation sent, but the server returned no fingerprint, so a refresh can't be confirmed — check with `amalit spec lint %s -m %s`\n", r.Citation, checkMemory)
 		}
 	}
 	// Only nudge about the abstract when the body changed but a kept abstract

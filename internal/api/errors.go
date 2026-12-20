@@ -14,8 +14,8 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // serverError renders a GraphQL failure as the server's own message and
@@ -33,7 +33,7 @@ import (
 // field an argument landed in, a name they never typed, which reads as though
 // some unrelated argument is at fault:
 //
-//	hadron: input:3: workers workers URN "hadron-dev-team" is not fully qualified.
+//	amalit: input:3: workers workers URN "hadron-dev-team" is not fully qualified.
 //
 // Two things about that are worse than they look, both measured rather than
 // reasoned. The field name appears TWICE when the server's own message opens
@@ -270,7 +270,7 @@ func cleaned(err error) error {
 //
 // It is also the ONE place the server's refusal is rendered for a human
 // (#566). Every `exitcode.New` below wraps through `cleaned`, so the message
-// that reaches `hadron: %s` — and the `--json` error envelope, which renders
+// that reaches `amalit: %s` — and the `--json` error envelope, which renders
 // the same string — is what the server said, with none of genqlient's
 // document-location scaffolding around it.
 // FederatedRefsNotSupported is the CLI's own text for FEDERATION_NOT_SUPPORTED
@@ -350,7 +350,7 @@ func mapError(err error) error {
 	// A curated command sends a query baked into this binary, so a GraphQL
 	// *validation* failure means the CLI and server disagree on the schema —
 	// version skew, not a user mistake. Turn the raw 400/envelope into one
-	// actionable line (#136). (`hadron api` runs user-authored queries and
+	// actionable line (#136). (`amalit api` runs user-authored queries and
 	// doesn't go through MapError, so its validation errors surface verbatim.)
 	// cli#3732: Apollo's selection cap is a request-size refusal that arrives
 	// shaped like a validation failure; say so before the skew check blames the
@@ -358,7 +358,7 @@ func mapError(err error) error {
 	if detail, ok := selectionLimitRefusalMessage(err); ok {
 		msg := "the server refused this request as too large (its selection limit, GRAPHQL_MAX_SELECTIONS) — " +
 			"this is not a CLI/server version mismatch. Send a smaller request (fewer items per call); " +
-			"if a `hadron` command sent it, report the command."
+			"if a `amalit` command sent it, report the command."
 		msg += " (server said: " + detail + ")"
 		// The server code rides on the error itself: most commands call MapError,
 		// not MapErrorKeepingCode, and the task-command mapper re-maps a plain
@@ -378,9 +378,9 @@ func mapError(err error) error {
 		// Direction-neutral: skew can be a stale CLI against a newer server OR a
 		// newer CLI against an older self-hosted server — recommending only a CLI
 		// upgrade would misdirect the latter.
-		msg := "the server rejected a query this `hadron` build sends — the CLI and server schema versions are out of sync. " +
-			"Update whichever is behind: upgrade the CLI (`hadron upgrade` shows how), or the server if it is self-hosted. " +
-			"`hadron version` shows the CLI build."
+		msg := "the server rejected a query this `amalit` build sends — the CLI and server schema versions are out of sync. " +
+			"Update whichever is behind: upgrade the CLI (`amalit upgrade` shows how), or the server if it is self-hosted. " +
+			"`amalit version` shows the CLI build."
 		if detail := firstGraphQLMessage(err); detail != "" {
 			msg += " (server said: " + detail + ")"
 		}
@@ -398,7 +398,7 @@ func mapError(err error) error {
 	// before the status switch, because it is the ONLY class that is safe to
 	// retry blind — and, after a write, the only one whose outcome is unknown.
 	// Curated commands don't tell MapError whether they sent a mutation, so
-	// the write caveat is stated conditionally rather than omitted; `hadron
+	// the write caveat is stated conditionally rather than omitted; `amalit
 	// api` knows and says it definitely (see RawGraphQL).
 	if isCancelled(err) {
 		return cancelledError(err) // cli#3708
@@ -436,12 +436,12 @@ func mapError(err error) error {
 
 	for _, e := range graphQLErrors(err) {
 		if extensionCode(e) == "ROLE_GOVERNED" && e.Extensions["kind"] == "comment" {
-			return exitcode.New(exitcode.Usage, &serverError{msg: strings.Join(ServerMessages(err), "; ") + " — use `hadron comment` for comment writes", err: err})
+			return exitcode.New(exitcode.Usage, &serverError{msg: strings.Join(ServerMessages(err), "; ") + " — use `amalit comment` for comment writes", err: err})
 		}
 		// cli#1268: the server's sentence names its wire arg (agentRef); every
 		// CLI caller of a manual run spells that --agent.
 		if extensionCode(e) == "RUN_AGENT_REQUIRED" {
-			return exitcode.New(exitcode.Usage, &serverError{msg: strings.Join(ServerMessages(err), "; ") + " — pass --agent <ID or URN> (list them with `hadron app agent list <app>`)", err: err})
+			return exitcode.New(exitcode.Usage, &serverError{msg: strings.Join(ServerMessages(err), "; ") + " — pass --agent <ID or URN> (list them with `amalit app agent list <app>`)", err: err})
 		}
 	}
 
@@ -451,7 +451,7 @@ func mapError(err error) error {
 		// classified by its extensions.code, not by the HTTP status — otherwise
 		// a 403/404 (or a 400 that is not schema skew) with a typed code
 		// silently downgrades to the generic status mapping on the curated
-		// path, while `hadron api`'s raw path already asks the envelope first
+		// path, while `amalit api`'s raw path already asks the envelope first
 		// regardless of status. The status switch is the fallback for a body
 		// with no code (a proxy's HTML 404, an unparsed envelope). Schema-skew
 		// and transport failures are handled above. A 5xx whose envelope parsed can
@@ -512,16 +512,16 @@ const apolloContextFailurePrefix = "Context creation failed: "
 // only helps from a CLI that requests `account` (v0.15.0+), and a portal key
 // is the one route that needs no CLI upgrade.
 const MCPOnlyRemedy = "This key was issued for MCP clients only, and the CLI needs one with the `account` scope. " +
-	"Sign in again with `hadron auth logout && hadron auth login` (hadron v0.15.0 or later requests `account`), " +
-	"or create a key on the portal's API keys page (/app/account/api-keys) and run `hadron auth login --with-token` with it. " +
-	"If the key comes from HADRON_TOKEN, replace that variable instead."
+	"Sign in again with `amalit auth logout && amalit auth login` (amalit requests `account`, as hadron did from v0.15.0), " +
+	"or create a key on the portal's API keys page (/app/account/api-keys) and run `amalit auth login --with-token` with it. " +
+	"If the key comes from AMALIT_TOKEN, replace that variable instead."
 
 // UnsupportedScopeRemedy is appended for a key whose OAuth grant carries a
 // scope this server does not support: it is refused everywhere, so the only
 // fix is a new credential (server#1306).
-const UnsupportedScopeRemedy = "Sign in again with `hadron auth logout && hadron auth login`, " +
-	"or create a key on the portal's API keys page (/app/account/api-keys) and run `hadron auth login --with-token` with it. " +
-	"If the key comes from HADRON_TOKEN, replace that variable instead."
+const UnsupportedScopeRemedy = "Sign in again with `amalit auth logout && amalit auth login`, " +
+	"or create a key on the portal's API keys page (/app/account/api-keys) and run `amalit auth login --with-token` with it. " +
+	"If the key comes from AMALIT_TOKEN, replace that variable instead."
 
 // ScopeRefusal names why the server refused a credential by its OAuth scope.
 // Its values are also `auth token validate`'s rejectedReason.
@@ -859,6 +859,34 @@ func IsFrameworkValidationOnlyFor(err error, names ...string) bool {
 	return true
 }
 
+// IsErrorOnlyAtOrUnder reports whether err is a GraphQL error envelope in which
+// EVERY error is attached to the response path given or to a field below it (for
+// example "memory", "vectorIndex" also matches memory.vectorIndex.failed, where a
+// non-null subfield errored and nulled its parent). Whole path segments are
+// compared, so memory.vectorIndexEnabled is not under memory.vectorIndex. A
+// server answers one field with an error and the rest of the response is
+// intact, so a caller that can stand that field missing may carry on with the
+// data; an error anywhere else, or one with no path, is still the operation's
+// failure (hadron-cli#4022). An empty path names no field and matches nothing
+// (hadron-cli#4045).
+func IsErrorOnlyAtOrUnder(err error, path ...string) bool {
+	list := graphQLErrors(err)
+	if len(path) == 0 || len(list) == 0 {
+		return false
+	}
+	for _, e := range list {
+		if e == nil || len(e.Path) < len(path) {
+			return false
+		}
+		for i, want := range path {
+			if e.Path[i] != ast.PathName(want) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // IsFrameworkValidationRejectingSuccessor reports whether err is the framework
 // rejecting a document that selects a mutation field newer than the server: an
 // envelope in which EVERY error is a GRAPHQL_VALIDATION_FAILED refusal, each one
@@ -1090,20 +1118,20 @@ func admissionRefusal(err error) (msg, code string, ok bool) {
 				what = "query size limit " + max + " bytes, QUERY_TOO_LARGE"
 			}
 			msg = "the server refused this request as too large (" + what + ")" + tail +
-				". Send a smaller request; if a `hadron` command sent it, report the command."
+				". Send a smaller request; if a `amalit` command sent it, report the command."
 		case "QUERY_TOO_COMPLEX":
 			what := "QUERY_TOO_COMPLEX"
 			if limit != "" && max != "" {
 				what = "its " + limit + " limit, max " + max + ", QUERY_TOO_COMPLEX"
 			}
 			msg = "the server refused this request as too complex (" + what + ")" + tail +
-				". Split it into smaller requests; if a `hadron` command sent it, report the command."
+				". Split it into smaller requests; if a `amalit` command sent it, report the command."
 		case "GRAPHQL_PARSE_FAILED":
 			if !isTokenCapMessage(e.Message) {
 				continue
 			}
 			msg = "the server refused this request as too long (its token limit, GRAPHQL_PARSE_FAILED)" + tail +
-				" or a syntax error. Send a smaller request; if a `hadron` command sent it, report the command."
+				" or a syntax error. Send a smaller request; if a `amalit` command sent it, report the command."
 		default:
 			continue
 		}
@@ -1495,6 +1523,25 @@ func ExtensionCount(err error, code string) int {
 
 func codeForExtension(code string) int {
 	switch {
+	// cli#3749 (hadron-server#6623, cor:dmo:060:16): the refusals about the role
+	// task a write says it followed. Each has an exit of its own, because the next
+	// action differs: name a task or none, name another task, add the reason, or
+	// name the node's author task. Literal rows ahead of the suffix rules:
+	// TASK_USED_REQUIRED would ride _REQUIRED into usage, though on a command
+	// without the flags no argument can answer it.
+	case code == "TASK_USED_REQUIRED":
+		return exitcode.TaskUsedRequired
+	case code == "TASK_USED_NOT_IN_LIST":
+		return exitcode.TaskUsedNotInList
+	case code == "TASK_USED_NONE_NEEDS_REASON":
+		return exitcode.TaskUsedNeedsReason
+	case code == "AUTHORING_ATTESTATION_MISSING":
+		return exitcode.AuthoringClaimMissing
+	// cli#3557 (hadron-server#5839): a purge of named Agents refused whole
+	// because a live row still refers to one (or a system memory could not be
+	// purged). The state blocks it until the blockers are cleared: a conflict.
+	case code == "AGENT_PURGE_REFUSED":
+		return exitcode.Conflict
 	// Content-validation reports (#1706 / server #1332): caller-provided
 	// revision/task inputs, server-owned configuration state and identity.
 	case code == "CONTENT_VALIDATION_REPORTER_UNKNOWN" || code == "CONTENT_VALIDATION_REPORTER_IS_AUTHOR":
@@ -1508,7 +1555,7 @@ func codeForExtension(code string) int {
 	case code == "INSTALL_TARGET_CHANGED":
 		return exitcode.Conflict
 	// Question refusals (hadron-server #1641, src/lib/questions/index.ts
-	// QuestionRefusalCode; `hadron question`, cli#1335, cli#2465). QUESTION_NOT_FOUND and
+	// QuestionRefusalCode; `amalit question`, cli#1335, cli#2465). QUESTION_NOT_FOUND and
 	// QUESTION_LOG_NOT_FOUND ride the _NOT_FOUND suffix rule (4).
 	// Who-may refusals are permissions, so 8:
 	case code == "QUESTION_FORBIDDEN" || code == "QUESTION_NOT_DECIDER" ||
@@ -1553,7 +1600,15 @@ func codeForExtension(code string) int {
 		code == "TASK_INTEGRATION_TEAM_UNKNOWN" || code == "GITHUB_INVALID_ARGUMENT" || code == "PROPERTIES_KEY_RESERVED" ||
 		// cli#3551: a __proto__ key in JSON a memory, node, edge or task write sends (hadron-server#5760),
 		// the same caller-input refusal as PROPERTIES_KEY_RESERVED from the other writers: 2.
-		code == "JSON_KEY_RESERVED":
+		code == "JSON_KEY_RESERVED" ||
+		// cli#3961 (hadron-server#6638, cor:dmo:060:01): a write that would bring a spec into an
+		// Agent's own system memory is refused from every door (agent create/update --system-memory,
+		// node create/update/move/restore, merge, import, spec new, agent clone). The caller picks
+		// another memory or drops the spec: 2, mapped once here for all of them.
+		code == "SPEC_NOT_ALLOWED_IN_AGENT_MEMORY" ||
+		// cli#4011 (hadron-server#6780): the sibling refusal for a memory that is part of an App, or a
+		// personal or private memory. The same caller-input class: 2, the server's message unchanged.
+		code == "SPEC_NOT_ALLOWED_IN_MEMORY":
 		return exitcode.Usage
 	case code == "GITHUB_PERMISSION_MISSING" || code == "GITHUB_REPOSITORY_NOT_ALLOWED" || code == "TASK_CLAIM_PRINCIPAL_UNSUPPORTED":
 		return exitcode.Forbidden
@@ -1703,6 +1758,10 @@ func codeForExtension(code string) int {
 	// above: there is no _LIMIT_REACHED suffix rule.
 	case code == "OWNER_LIMIT_REACHED":
 		return exitcode.Conflict
+	// An App's cap on stored account logins (hadron-server#6688; hadron-cli#3962).
+	// The App's state: a login must be removed before a new one fits.
+	case code == "ACCOUNT_LOGIN_LIMIT_REACHED":
+		return exitcode.Conflict
 	// App member writes (cli#956, cor:dmo:050:04): a role the primary Agent's
 	// policy does not list is an argument the caller fixes; the member cap and
 	// the last-owner guard hold until the App's membership changes.
@@ -1772,13 +1831,13 @@ func codeForExtension(code string) int {
 	// startChat does not identify the App (hadron-server#5394, cor:cht:010:02, cli#3310): the
 	// caller has neither an App credential nor the optional appRef (the CLI's global --app),
 	// or names another App than the credential's. The caller fixes the call by naming the
-	// right App, so it is a usage error (this also sets `hadron api`'s exit code), and the
+	// right App, so it is a usage error (this also sets `amalit api`'s exit code), and the
 	// server's message, which says how, passes through. A literal row: no suffix rule matches.
 	case code == "CHAT_APP_NOT_IDENTIFIED":
 		return exitcode.Usage
 	// cli#3319: a server between hadron-server#5404 and #5446 answers DOOR_RETIRED, with extensions.replacement naming
 	// the signed grant action, at the retired unsigned-grant doors. The CLI's own commands for them are gone (cli#3489);
-	// the row stays for a raw `hadron api` call against such a server. Nothing a retry could change, and the caller fixes
+	// the row stays for a raw `amalit api` call against such a server. Nothing a retry could change, and the caller fixes
 	// it by using the replacement, so it is a usage error with the server's message.
 	case code == "DOOR_RETIRED":
 		return exitcode.Usage
@@ -1821,7 +1880,7 @@ func codeForExtension(code string) int {
 	// surfaces draw these codes: link-user's operation key (#847), and the
 	// global --unlock header (#1234), whose path-less context-time refusal is
 	// typed earlier, in unlockRefusal; this table is the fallback (a resolver's
-	// code, or the raw `hadron api` path).
+	// code, or the raw `amalit api` path).
 	case code == "BAD_UNLOCK_INPUT" || code == "WRONG_KEY":
 		return exitcode.Usage
 	// hadron-cli#1234: --unlock named a memory that is not encrypted. The
@@ -1850,7 +1909,7 @@ func codeForExtension(code string) int {
 	// recreate a deleted Channel whose address stays reserved — and none is a
 	// permission (8) or a transient (7). Holger ruled all three exit 2, like
 	// ROLE_GOVERNED (team chat #1697, cli#727). `extensions.channelLive` tells
-	// the reservation apart, without an exit split — visible through `hadron
+	// the reservation apart, without an exit split — visible through `amalit
 	// api`; the curated commands print the server's message, which says it.
 	case code == "LOC_PROTECTED":
 		return exitcode.Usage
@@ -2006,6 +2065,13 @@ func codeForExtension(code string) int {
 	case strings.HasSuffix(code, "_AMBIGUOUS") || strings.HasSuffix(code, "_NOT_INSTALLED") ||
 		strings.HasSuffix(code, "_TOO_LARGE") || strings.HasSuffix(code, "_REQUIRED"):
 		return exitcode.Usage
+	// The cast's and the rename's name rules (cli#3920): a reserved name is the
+	// caller's argument, a name too close to another worker's is a state
+	// conflict like WORKER_NAME_TAKEN.
+	case code == "WORKER_NAME_RESERVED" || code == "WORKER_NAME_RESERVED_TEAM_PREFIX":
+		return exitcode.Usage
+	case code == "WORKER_NAME_CONFUSABLE":
+		return exitcode.Conflict
 	// Invalid reporting inputs must be changed by the caller.
 	case code == "WORKER_REPORTS_TO_SELF" || code == "WORKER_REPORTS_TO_CYCLE" || code == "WORKER_REPORTS_TO_OTHER_APP":
 		return exitcode.Usage
@@ -2308,6 +2374,16 @@ func codeForExtension(code string) int {
 		return exitcode.Usage
 	case code == "GRANT_NOT_PENDING" || code == "GRANT_EXPIRED" || code == "GRANT_TERMS_UNREPRESENTABLE":
 		return exitcode.Conflict
+	// cli#3885 (recordGrantUse, hadron-server#6405): the grant cannot take this
+	// use as it stands (its state, or its enforcement level): 5. Retrying blind
+	// does not help; a pending or not-yet-started grant can be used later.
+	// GRANT_NOT_COVERING is a value outside the signed terms, so the caller is
+	// not permitted the act: 8.
+	case code == "GRANT_NOT_RECORDABLE" || code == "GRANT_PENDING" || code == "GRANT_SPENT" || code == "GRANT_REVOKED" ||
+		code == "GRANT_WITHDRAWN" || code == "GRANT_HOLDER_GONE" || code == "GRANT_NOT_STARTED":
+		return exitcode.Conflict
+	case code == "GRANT_NOT_COVERING":
+		return exitcode.Forbidden
 	// A selection of grants (requestGrantSelectionSignature, cor:acl:140:07;
 	// cli#3197): the list itself is the caller's input, which it fixes: 2. The
 	// per-grant codes are the one-grant request's, mapped above.
@@ -2618,4 +2694,68 @@ func ErrorDetails(err error) []ErrorDetail {
 		}
 	}
 	return out
+}
+
+// PurgeBlocker is one blocking-reference kind and its count, as the server sent it.
+type PurgeBlocker struct {
+	Kind  string
+	Count int
+}
+
+// PurgeRefusal is one refused ref of an AGENT_PURGE_REFUSED, with its blockers.
+type PurgeRefusal struct {
+	Ref      string
+	Blockers []PurgeBlocker
+}
+
+// AgentPurgeRefusal is a decoded AGENT_PURGE_REFUSED: the refused refs, the
+// server's extensions.refused exactly as sent, and whether it decoded cleanly.
+// Malformed is true when `refused` is absent, not a list, or any entry lacks a
+// string ref, a list of blockers or an integer count: the caller must then say
+// the details could not be read, never read an empty list as "no ref named".
+type AgentPurgeRefusal struct {
+	Refused   []PurgeRefusal
+	Raw       any
+	Malformed bool
+}
+
+// AgentPurgeRefused extracts an AGENT_PURGE_REFUSED (hadron-server#5839,
+// cli#3557) from err; ok is false for any other error. A valid empty list is the
+// refusal that names no ref (a system memory could not be purged). Call it
+// BEFORE MapError wraps the error.
+func AgentPurgeRefused(err error) (AgentPurgeRefusal, bool) {
+	for _, e := range graphQLErrors(err) {
+		if e == nil || extensionCode(e) != "AGENT_PURGE_REFUSED" {
+			continue
+		}
+		out := AgentPurgeRefusal{Refused: []PurgeRefusal{}, Raw: e.Extensions["refused"]}
+		list, isList := out.Raw.([]any)
+		if !isList {
+			out.Malformed = true
+			return out, true
+		}
+		for _, item := range list {
+			m, _ := item.(map[string]any)
+			r := PurgeRefusal{Blockers: []PurgeBlocker{}}
+			var okRef, okBl bool
+			r.Ref, okRef = m["ref"].(string)
+			bl, okList := m["blockers"].([]any)
+			okBl = okList
+			for _, b := range bl {
+				bm, _ := b.(map[string]any)
+				kind, okKind := bm["kind"].(string)
+				n, okN := bm["count"].(float64)
+				if !okKind || strings.TrimSpace(kind) == "" || !okN || n != float64(int(n)) || n < 0 {
+					okBl = false
+				}
+				r.Blockers = append(r.Blockers, PurgeBlocker{Kind: kind, Count: int(n)})
+			}
+			if !okRef || strings.TrimSpace(r.Ref) == "" || !okBl {
+				out.Malformed = true
+			}
+			out.Refused = append(out.Refused, r)
+		}
+		return out, true
+	}
+	return AgentPurgeRefusal{}, false
 }

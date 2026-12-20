@@ -9,6 +9,7 @@ query HostRelaunchSnapshot($appRef: String!, $hostId: String!) {
     workers {
       workerId
       family
+      lifecycle
       desired
       reason
       openSessionId

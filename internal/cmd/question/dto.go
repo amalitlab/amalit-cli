@@ -1,7 +1,7 @@
 package question
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // The --json shapes of the question group. They are a public contract, so they

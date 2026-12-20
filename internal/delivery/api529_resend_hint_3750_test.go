@@ -3,7 +3,7 @@ package delivery
 import (
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // cli#3750: a worker whose last turn ended on an API 529 shows an empty

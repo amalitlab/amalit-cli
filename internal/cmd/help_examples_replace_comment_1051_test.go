@@ -9,10 +9,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#1051: every example in the help of `hadron replace` and `hadron comment`
+// cli#1051: every example in the help of `amalit replace` and `amalit comment`
 // and their subcommands is run through the real command tree against a local fixture
 // server, the same mode as the app/agent walk (#1053 slice 1): the fixture
 // answers every GraphQL operation with an empty data object, so this verifies
@@ -88,12 +88,12 @@ func TestReplaceCommentHelpExamplesAreWired1051(t *testing.T) {
 	}
 	examples := 0
 	for _, page := range pages {
-		path := strings.TrimPrefix(page.CommandPath(), "hadron ")
+		path := strings.TrimPrefix(page.CommandPath(), "amalit ")
 		for _, line := range exampleLines(page.Example) {
 			segments := []string{}
 			for _, seg := range strings.Split(line, " | ") {
 				seg = strings.TrimSpace(seg)
-				if strings.HasPrefix(seg, "hadron ") {
+				if strings.HasPrefix(seg, "amalit ") {
 					segments = append(segments, seg)
 				}
 			}

@@ -11,11 +11,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"go.yaml.in/yaml/v3"
 )
 
-// The accounts file (hadron-server#5210's note, settled): ~/.config/hadron/accounts.yaml in the CLI's config
+// The accounts file (hadron-server#5210's note, settled): ~/.config/amalit/accounts.yaml in the CLI's config
 // directory on Linux and macOS, mode 0600. It names the extra accounts a host can launch an agent under:
 //
 //	accounts:
@@ -68,7 +68,7 @@ type Accounts struct {
 }
 
 // AccountsError is a refusal of the file. It names the file and, where it applies, the entry and key.
-// NeedsNewer marks a reserved key: the file is not wrong, this hadron is too old for it.
+// NeedsNewer marks a reserved key: the file is not wrong, this amalit is too old for it.
 type AccountsError struct {
 	Path       string
 	Entry      string
@@ -102,7 +102,7 @@ func LoadAccounts(path string) (Accounts, error) {
 		return out, &AccountsError{Path: path, Msg: "cannot read the accounts file: " + err.Error()}
 	}
 	if st.Mode()&os.ModeSymlink != 0 {
-		return out, &AccountsError{Path: path, Msg: "the accounts file is a symlink; hadron does not read it through one, so replace the link with the file itself"}
+		return out, &AccountsError{Path: path, Msg: "the accounts file is a symlink; amalit does not read it through one, so replace the link with the file itself"}
 	}
 	if !st.Mode().IsRegular() {
 		return out, &AccountsError{Path: path, Msg: "the accounts file is not a regular file; replace it with one (mode 0600)"}
@@ -183,7 +183,7 @@ func newer(path, entry, key string) *AccountsError {
 		where = fmt.Sprintf("entry %q: the key %q", entry, key)
 	}
 	return &AccountsError{Path: path, Entry: entry, Key: key, NeedsNewer: true,
-		Msg: where + " needs a newer hadron (this version does not know it yet): upgrade hadron"}
+		Msg: where + " needs a newer release (this version does not know it yet): upgrade amalit"}
 }
 
 func loadEntries(path string, n *yaml.Node, out *Accounts) error {

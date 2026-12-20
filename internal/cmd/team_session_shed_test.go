@@ -2,12 +2,13 @@ package cmd
 
 import (
 	"encoding/json"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#952: `team session shed` — the checkpoint node, the recovery
@@ -20,6 +21,7 @@ type shedRig struct {
 	captured map[string]json.RawMessage
 	// dynamic, when set, answers an op first (a stateful answer, such as a retry that succeeds; cli#3360).
 	dynamic func(op string) (string, bool)
+	server  *httptest.Server // for a test that puts a proxy in front (cli#3749)
 }
 
 func (r *shedRig) count(op string) int {
@@ -62,7 +64,7 @@ func shedServer(t *testing.T, override map[string]string) (string, *shedRig) {
 		case "CheckChatCursor":
 			return `{"data":{"channelReadState":{"channelId":"ch1","channelIncarnation":1,"cursorIncarnation":1,"lastSeenSeq":41432}}}`
 		case "TeamWorkItems":
-			return `{"data":{"teamWorkItems":{"total":1,"items":[{"nodeId":"n1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"issue","ref":"hadron-memory/hadron-cli#952","action":"started","at":"2026-10-27T20:00:00Z","detail":null,"model":null}]}}}`
+			return `{"data":{"teamWorkItems":{"total":1,"items":[{"nodeId":"n1","sessionId":"s-new","workerId":"wkr1","workerName":"Iris","tool":"github","kind":"issue","ref":"amalitlab/hadron-cli#952","action":"started","at":"2026-10-27T20:00:00Z","detail":null,"model":null}]}}}`
 		case "GetWorkerContinuity":
 			return `{"data":{"worker":{"continuity":{"status":"CURRENT","handoff":{"urn":"hrn:node:acme.com:iris:sheds:old","loc":"sheds:old","content":null,"createdAt":"2026-10-20T00:00:00Z"},"previousSession":null}}}}`
 		case "CreateNode":
@@ -85,7 +87,7 @@ func shedServer(t *testing.T, override map[string]string) (string, *shedRig) {
 	}
 	gql, c := captureGraphQLFunc(t, respond)
 	captured = c
-	rig.captured = c
+	rig.captured, rig.server = c, gql
 	return gql.URL, rig
 }
 
@@ -230,7 +232,7 @@ func TestSessionShedPrintPromptMutatesNothing(t *testing.T) {
 	if !strings.Contains(out, "whoami --check") || !strings.Contains(out, "team session start") {
 		t.Errorf("the prompt names the recovery commands: %s", out)
 	}
-	if _, err := os.Stat(filepath.Join(os.Getenv("HADRON_TEAM_GIT_DIR"), "hadron-team-shed.json")); err == nil {
+	if _, err := os.Stat(filepath.Join(os.Getenv("AMALIT_TEAM_GIT_DIR"), "hadron-team-shed.json")); err == nil {
 		t.Error("--print-prompt must not stamp the cooldown")
 	}
 	rig2url, rig2 := shedServer(t, nil)
@@ -307,7 +309,7 @@ func TestSessionShedPromptCitesOnlyRegisteredCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(named, "`hadron team session take-checkpoint`") {
+	if !strings.Contains(named, "`amalit team session take-checkpoint`") {
 		t.Fatalf("the named-checkpoint prompt cites the take:\n%s", named)
 	}
 	out += named
@@ -315,11 +317,11 @@ func TestSessionShedPromptCitesOnlyRegisteredCommands(t *testing.T) {
 	root := NewRootCmd(f)
 	found := 0
 	for _, line := range strings.Split(out, "\n") {
-		i := strings.Index(line, "`hadron ")
+		i := strings.Index(line, "`amalit ")
 		if i < 0 {
 			continue
 		}
-		cited := line[i+len("`hadron "):]
+		cited := line[i+len("`amalit "):]
 		cited = cited[:strings.Index(cited, "`")]
 		var path, flags []string
 		for _, w := range strings.Fields(cited) {

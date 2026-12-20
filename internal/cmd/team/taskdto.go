@@ -12,10 +12,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // taskPartyDTO is the sanitized party projection: a worker's name and URN, or
@@ -312,7 +312,7 @@ func writtenTaskRef(handle, id string) string {
 // writeAnswerUncertain wraps a refused answer of a command that already wrote,
 // naming every task the answer carried so the caller can verify each.
 func writeAnswerUncertain(err error, tasks ...string) error {
-	return exitcode.Newf(exitcode.FromError(err), "%s; the write may already have taken effect (task %s): check it with `hadron team task get <task>` before retrying, and do not resend automatically", err.Error(), strings.Join(tasks, ", "))
+	return exitcode.Newf(exitcode.FromError(err), "%s; the write may already have taken effect (task %s): check it with `amalit team task get <task>` before retrying, and do not resend automatically", err.Error(), strings.Join(tasks, ", "))
 }
 
 // taskDTOFrom projects a task's shared fields. It refuses a malformed dependency

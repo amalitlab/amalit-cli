@@ -5,11 +5,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdAttach(f *cmdutil.Factory) *cobra.Command {
@@ -45,13 +45,16 @@ one) gets them past it. A user-owned App
 (one with no organization) takes the same memories: there is no organization to
 match, so your own personal or private memory (made with memory set --owner-me)
 can be attached like any other memory you can read. Attaching the same memory
-again changes nothing. To remove an attachment, use memory detach.
+again changes nothing. To remove an attachment, use memory detach; the memory's
+owner can list them with memory attachments, and so can an administrator or
+owner of its organization for the organization's knowledge, group and app
+memories.
 
 Memory and App references accept an ID or a URN, with or without the hrn:
 prefix. --agent is ignored by current servers, which attach the memory to the
 App as a whole; an older server still needs it.`,
-		Example: `  hadron memory attach hrn:mem:acme.com:handbook --app hrn:app:acme.com:coach
-  hadron memory attach hrn:mem:acme.com:team-wiki --app acme.com:coach --json`,
+		Example: `  amalit memory attach hrn:mem:acme.com:handbook --app hrn:app:acme.com:coach
+  amalit memory attach hrn:mem:acme.com:team-wiki --app acme.com:coach --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if app == "" {

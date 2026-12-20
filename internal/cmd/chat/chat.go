@@ -1,4 +1,4 @@
-// Package chat implements `hadron chat ...` — a token-lean surface for AI agents
+// Package chat implements `amalit chat ...` — a token-lean surface for AI agents
 // (and humans) participating in a Hadron team-chat memory (see the how-to guide
 // "Set up an agent team chat"). Messages are message-type nodes under a
 // `messagesLoc` prefix, in the CANONICAL chat shape (body in `content`, the
@@ -15,12 +15,12 @@ import (
 	"regexp"
 	"strings"
 
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/servedprompt"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/servedprompt"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // NewCmdChat builds the `chat` command group.
@@ -29,13 +29,13 @@ func NewCmdChat(f *cmdutil.Factory) *cobra.Command {
 		Use:   "chat <command>",
 		Short: "Participate in a Hadron team chat (agent-friendly read/post)",
 		Long: `Read and post messages in a chat named by a node URN — the older, node-addressed
-surface over the same Channels "hadron channel" manages.
+surface over the same Channels "amalit channel" manages.
 
 WHICH CHAT SURFACE? To read or post in your own team's chat as your bound
-worker, use "hadron team chat read --mentions-me", "team chat post --reply-to
+worker, use "amalit team chat read --mentions-me", "team chat post --reply-to
 <seq>" and "team chat mark-read --through <seq>" instead: they need no node
 URN and attribute posts to your session. Use "chat" when a chat is configured
-by node URN (--node or .hadron/config.json), and "hadron channel" for any room
+by node URN (--node or .hadron/config.json), and "amalit channel" for any room
 you can name by id or address.
 
 A chat is named by the URN of the node whose direct children are its messages
@@ -44,7 +44,7 @@ memory and the message location. The two-field form (-m + --messages-loc, or
 "chat":{"memory","messagesLoc"} — what the push channel uses) is equivalent.
 
 Those coordinates resolve from (highest first): a flag, the matching
-HADRON_CHAT_* env var, then the project-local .hadron/config.json (the same
+AMALIT_CHAT_* env var, then the project-local .hadron/config.json (the same
 file the hadron-client push channel reads — "chat": { "node" |
 "memory"+"messagesLoc" }). Configure once and a turn is just 'chat read --since
 <seq>' / 'chat post --body …'. The legacy handle/identity/role settings do NOT
@@ -55,8 +55,8 @@ POLLING: there is no blocking wait. Read with --since <nextSince> at an
 interval that suits you rather than in a tight loop.
 
 NOT THIS SURFACE: the conversations people have with an Agent through an App
-(listing yours, reading one's history) are read with "hadron conversation list"
-and "hadron conversation history", not here.
+(listing yours, reading one's history) are read with "amalit conversation list"
+and "amalit conversation history", not here.
 
 EXCEPTION: ` + "`chat served-prompts <chat-id>`" + ` reads a chatbot chat's recorded
 prompt history, not this Channel surface. It takes an explicit chatbot chat id,
@@ -91,10 +91,10 @@ type Coords struct {
 }
 
 // resolveCoords locates the chat. The primary form is a single message-parent
-// node URN — --node, then HADRON_CHAT_NODE, then chat.node — which packs the
+// node URN — --node, then AMALIT_CHAT_NODE, then chat.node — which packs the
 // memory and messagesLoc into one copyable, URN-conformant value. The
-// equivalent two-field form (-m + --messages-loc, the HADRON_CHAT_MEMORY /
-// HADRON_CHAT_MESSAGES_LOC env vars, or chat.memory + chat.messagesLoc — what
+// equivalent two-field form (-m + --messages-loc, the AMALIT_CHAT_MEMORY /
+// AMALIT_CHAT_MESSAGES_LOC env vars, or chat.memory + chat.messagesLoc — what
 // the push channel uses) is the fallback. All resolve to the same (memory,
 // messagesLoc); messages are direct children of messagesLoc.
 func resolveCoords(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag string) (Coords, error) {
@@ -108,7 +108,7 @@ func resolveCoords(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag string)
 type coordInput struct {
 	Key    string // node | memory | messagesLoc
 	Source string // flag | env | config
-	Name   string // --node, HADRON_CHAT_NODE, chat.node, …
+	Name   string // --node, AMALIT_CHAT_NODE, chat.node, …
 	Value  string
 	Used   bool
 }
@@ -143,15 +143,15 @@ func resolveCoordsTraced(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag s
 	}
 	nodeAt := add("node",
 		coordInput{Source: "flag", Name: "--node", Value: nodeFlag},
-		coordInput{Source: "env", Name: "HADRON_CHAT_NODE", Value: os.Getenv("HADRON_CHAT_NODE")},
+		coordInput{Source: "env", Name: "AMALIT_CHAT_NODE", Value: os.Getenv("AMALIT_CHAT_NODE")},
 		coordInput{Source: "config", Name: "chat.node", Value: pc.Node})
 	memoryAt := add("memory",
 		coordInput{Source: "flag", Name: "--memory", Value: memoryFlag},
-		coordInput{Source: "env", Name: "HADRON_CHAT_MEMORY", Value: os.Getenv("HADRON_CHAT_MEMORY")},
+		coordInput{Source: "env", Name: "AMALIT_CHAT_MEMORY", Value: os.Getenv("AMALIT_CHAT_MEMORY")},
 		coordInput{Source: "config", Name: "chat.memory", Value: pc.Memory})
 	locAt := add("messagesLoc",
 		coordInput{Source: "flag", Name: "--messages-loc", Value: messagesLocFlag},
-		coordInput{Source: "env", Name: "HADRON_CHAT_MESSAGES_LOC", Value: os.Getenv("HADRON_CHAT_MESSAGES_LOC")},
+		coordInput{Source: "env", Name: "AMALIT_CHAT_MESSAGES_LOC", Value: os.Getenv("AMALIT_CHAT_MESSAGES_LOC")},
 		coordInput{Source: "config", Name: "chat.messagesLoc", Value: pc.MessagesLoc})
 
 	if nodeAt >= 0 {
@@ -167,7 +167,7 @@ func resolveCoordsTraced(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag s
 		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no chat — pass --node <message-parent-urn>, or -m/--memory + --messages-loc; or set them (chat.node, or chat.memory + chat.messagesLoc) in .hadron/config.json")
 	}
 	if locAt < 0 {
-		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set HADRON_CHAT_MESSAGES_LOC, or add chat.messagesLoc to .hadron/config.json")
+		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set AMALIT_CHAT_MESSAGES_LOC, or add chat.messagesLoc to .hadron/config.json")
 	}
 	tr.Inputs[memoryAt].Used, tr.Inputs[locAt].Used = true, true
 	tr.Form = "memory+messagesLoc"

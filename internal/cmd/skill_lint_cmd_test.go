@@ -11,12 +11,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/nodedoc"
-	"github.com/hadron-memory/hadron-cli/internal/skilldoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/nodedoc"
+	"github.com/amalitlab/amalit-cli/v2/internal/skilldoc"
 )
 
-// Fixtures for `hadron skill lint`. Memory mem1 is org-owned with a prefix;
+// Fixtures for `amalit skill lint`. Memory mem1 is org-owned with a prefix;
 // mem2 is org-owned WITHOUT one; mem3 is user-owned (no org at all).
 const (
 	skillMemOrg      = `{"data":{"memory":{"id":"mem1","urn":"hrn:mem:hadronmemory.com:core","name":"Core","class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"tags":[],"maxRevCount":null,"createdAt":"2026-06-11T00:00:00Z","updatedAt":"2026-06-11T00:00:00Z"}}}`

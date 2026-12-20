@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostpoller"
-	"github.com/hadron-memory/hadron-cli/internal/orcaterm"
-	"github.com/hadron-memory/hadron-cli/internal/testagentpid"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
 // The real entry point uses os.Executable. Re-enter this test binary as the
@@ -30,7 +30,7 @@ import (
 // Explicit delivery.orca_bin fixtures still execute normally.
 func TestMain(m *testing.M) {
 	// cli#3516: no test may signal the agent running the suite (this package
-	// holds reset-context's read of HADRON_AGENT_PID). Refuse to run rather
+	// holds reset-context's read of AMALIT_AGENT_PID). Refuse to run rather
 	// than run with the agent's pid in reach.
 	if err := testagentpid.Clear(); err != nil {
 		fmt.Fprintf(os.Stderr, "agent pid sandbox: %v\n", err)
@@ -40,14 +40,14 @@ func TestMain(m *testing.M) {
 	failIfPrivateOrca2786()
 	runAmbientTrap2786()
 	failIfUnclaimed2786()
-	if os.Getenv("HADRON_TEST_HEALTH_CHILD") == "1" && len(os.Args) > 1 && os.Args[1] == "orca" {
+	if os.Getenv("AMALIT_TEST_HEALTH_CHILD") == "1" && len(os.Args) > 1 && os.Args[1] == "orca" {
 		const key = "SYNTHETIC_ENTRY_KEY_1181"
 		for _, value := range os.Environ() {
 			if strings.Contains(value, key) {
 				os.Exit(41)
 			}
 		}
-		for _, name := range []string{"HADRON_TOKEN", "HADRON_HOST_KEY", "HADRON_LAUNCH_GRANT"} {
+		for _, name := range []string{"AMALIT_TOKEN", "AMALIT_HOST_KEY", "AMALIT_LAUNCH_GRANT"} {
 			if os.Getenv(name) != "" {
 				os.Exit(42)
 			}
@@ -75,8 +75,24 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, "installing inert test Orca:", err)
 		os.Exit(1)
 	}
+	// cli#4130: no test may write into the developer's real config or state
+	// home. A lock file left in ~/.config/amalit makes the first real amalit
+	// run on that machine skip copying hadron's settings. A test that needs
+	// its own home still calls t.Setenv, which overrides this.
+	home, err := os.MkdirTemp("", "amalit-team-tests-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sandbox:", err)
+		os.Exit(1)
+	}
+	for _, v := range []string{"XDG_CONFIG_HOME", "XDG_STATE_HOME"} {
+		if err := os.Setenv(v, filepath.Join(home, v)); err != nil {
+			fmt.Fprintln(os.Stderr, "sandbox:", err)
+			os.Exit(1)
+		}
+	}
 	code := m.Run()
 	cleanup()
+	_ = os.RemoveAll(home)
 	os.Exit(code)
 }
 
@@ -89,10 +105,10 @@ var inertOrcaRunner2342 orcaterm.Runner = func(context.Context, []string) orcate
 }
 
 func TestHealth1181ProductionStatusEntry(t *testing.T) {
-	t.Setenv("HADRON_TEST_HEALTH_CHILD", "1")
-	t.Setenv("HADRON_TOKEN", "AMBIENT_DECOY")
-	t.Setenv("HADRON_HOST_KEY", "SYNTHETIC_ENTRY_KEY_1181")
-	t.Setenv("HADRON_LAUNCH_GRANT", "GRANT_DECOY")
+	t.Setenv("AMALIT_TEST_HEALTH_CHILD", "1")
+	t.Setenv("AMALIT_TOKEN", "AMBIENT_DECOY")
+	t.Setenv("AMALIT_HOST_KEY", "SYNTHETIC_ENTRY_KEY_1181")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "GRANT_DECOY")
 	t.Setenv("CONTAINS_KEY", "prefix-SYNTHETIC_ENTRY_KEY_1181-suffix")
 	t.Setenv("PATH", "SYNTHETIC_PATH_1181")
 	d := t.TempDir()

@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/connection"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/connection"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Escaped spellings of connectURL, built from explicit escape sequences in raw
@@ -423,13 +423,15 @@ func apiDetached(err error) error {
 // message, exit code and serverCode, and never the link.
 func TestCompiledConnectErrorSinksStayRedactedAndPublic(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "hadron")
-	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/hadron").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", binary, "../../cmd/amalit").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
-	// A stand-in launcher so no real browser can start.
+	// Stand-in launchers so no real browser can start: xdg-open on Linux, open on macOS (cli#3848).
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "xdg-open"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-		t.Fatal(err)
+	for _, launcher := range []string{"xdg-open", "open"} {
+		if err := os.WriteFile(filepath.Join(bin, launcher), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	testFactory(t) // isolated config/token environment for the subprocess

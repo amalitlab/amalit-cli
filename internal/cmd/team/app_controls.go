@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/instruction"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/instruction"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -65,63 +65,99 @@ type appGrantDTO struct {
 }
 
 // appGrantHelpIntro opens both add and rm; the verb-specific paragraph follows.
-const appGrantHelpIntro = `A named App grant is one permission, from a short fixed list, held by one
-worker in an App. It is separate from worker action grants ('hadron team grant
-request') and from organization action grants ('hadron grant').`
+const appGrantHelpIntro = `A named App grant is one permission, from a short fixed list, held in an App.
+TICKER_SUBSCRIBE_WORKERS is an App grant held by one worker. WORKERS_STAFF and
+APP_MEMBERS are signed grants of the actions workers.staff and app.members: a
+worker or an Agent installed in the App holds one, and it allows nothing until
+a person signs it. All three are separate from the other worker
+action grants ('amalit team grant request') and from organization action grants
+('amalit grant').`
 
 const appGrantAddHelp = `
 
 add is person-only: the CLI always sends it as the signed-in person, never as a
 worker session, so a worker cannot give itself a grant. The server refuses a
-caller who does not manage the App (FORBIDDEN, exit 8), so a person who manages
-the App must run it. Giving a grant the worker already holds changes nothing.`
+caller who does not manage the App (exit 8), so a person who manages the App
+must run it.
+
+TICKER_SUBSCRIBE_WORKERS is given at once; giving it to a worker that already
+holds it changes nothing. WORKERS_STAFF and APP_MEMBERS make a pending grant of
+the action (as 'amalit team grant create' does) and need --reason, which is
+shown to the person who signs; the stderr line names the next step, 'amalit
+team grant request-signature <grant-id>'. No unsigned grant of either name is
+made. add does not look for one the holder already has: each call makes a new
+pending grant ('amalit team grant app-list' shows the App's grants). These two
+need a server from 2026-12-16 or later with grant signing switched on; an older
+one refuses the action (GRANT_ACTION_UNKNOWN, exit 2).`
 
 const appGrantRmHelp = `
 
-rm takes a permission away; it takes effect at the worker's next call. By
+rm takes a permission away; it takes effect at the holder's next call. By
 default it is sent as the signed-in person, so a person who manages the App must
-run it (the server refuses anyone else with FORBIDDEN, exit 8). Only rm accepts
---instruction, for an AI worker acting on its holder's say-so (described below).`
+run it (the server refuses anyone else, exit 8). Only rm accepts --instruction,
+for an AI worker acting on its holder's say-so (described below).
+
+For WORKERS_STAFF and APP_MEMBERS, rm reads all of the App's grants and revokes
+every pending or active one of that action the holder has; an expired or spent
+grant already allows nothing and is left as it is. A grant that ends between
+the read and its revoke is not counted, and a stderr note names it and its
+state; a revoke that leaves a grant pending or active fails the command. For a
+worker rm also revokes an App grant of the name given before the move to signed
+grants, if one is live; that row is printed as an App grant, never as a signed
+grant. A server that no longer knows the old name has no such row. When nothing
+was revoked, rm exits 4.`
 
 const appGrantHelp = `
 
 The names are a closed list:
   TICKER_SUBSCRIBE_WORKERS  subscribe and unsubscribe other workers of the App,
-                            at any cadence.
-  WORKERS_STAFF             casting, retiring and deleting workers without a
-                            person at the keyboard; the holder's own staffing
-                            rights still apply.
-  APP_MEMBERS               adding and removing App members the same way; the
-                            holder's own member-management rights still apply.
+                            at any cadence. Held by a worker.
+  WORKERS_STAFF             the action workers.staff: casting, retiring and
+                            deleting workers without a person at the keyboard;
+                            the holder's own staffing rights still apply.
+  APP_MEMBERS               the action app.members: adding and removing App
+                            members the same way; the holder's own
+                            member-management rights still apply.
 "Without a person at the keyboard" means an action run by an automation or
-agent rather than a signed-in person. The last two grants are recorded now; the
-server may not yet enforce them for such an action, and this CLI adds no gating
-of its own.
+agent rather than a signed-in person.
 
-Pass the worker as an id or URN; it goes to the server as given. --app selects
-the App; otherwise the configured App or the binding supplies it. --json prints
-the returned grant: id, appId, workerId, name, grantedAt and revokedAt (null
-until revoked). That returned grant is the only confirmation: no command lists
-named App grants yet.`
+--holder says who holds it: worker (the default) or agent (WORKERS_STAFF and
+APP_MEMBERS only). Pass a worker as an id, URN or name in the App, and an Agent
+as an id or URN. For TICKER_SUBSCRIBE_WORKERS the worker goes to the server as
+given; for the other two it is read once, because a signed grant names its
+holder by id. --app selects the App; otherwise the configured App or the binding
+supplies it.
+
+--json for TICKER_SUBSCRIBE_WORKERS prints the returned App grant: id, appId,
+workerId, name, grantedAt and revokedAt (null until revoked). For WORKERS_STAFF
+and APP_MEMBERS, add prints the pending grant with the fields 'amalit team grant
+create' prints, and rm prints {grants:[...], appGrant:{...}|null}: the signed
+grants it revoked, and the earlier App grant it revoked, if any. 'amalit team
+grant app-list' lists the App's signed grants; no command lists App grants of
+the old kind.`
 
 func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
-	verb, short := "add", "Give a worker a named App grant"
+	verb, short := "add", "Give a worker or an Agent a named App grant"
 	if remove {
-		verb, short = "rm", "Revoke a worker's named App grant"
+		verb, short = "rm", "Revoke a named App grant from a worker or an Agent"
 	}
 	var yes bool
+	var holder, reason string
 	lead := appGrantAddHelp
 	if remove {
 		lead = appGrantRmHelp
 	}
-	c := &cobra.Command{Use: verb + " <worker-ref> <name>", Short: short, Long: appGrantHelpIntro + lead + appGrantHelp, Example: "  hadron team grant " + verb + " hrn:worker:acme.com:eng:iris WORKERS_STAFF --app acme.com:eng", Args: cobra.ExactArgs(2)}
+	c := &cobra.Command{Use: verb + " <holder-ref> <name>", Short: short, Long: appGrantHelpIntro + lead + appGrantHelp, Example: appGrantExample(verb), Args: cobra.ExactArgs(2)}
 	if remove {
 		c.Long += "\n\nrm prompts on a terminal; otherwise pass --yes.\nWith --instruction and a prompt, the App is selected once from --app, the\nconfigured App, or the worktree binding; that exact App is confirmed and sent.\nAn older worktree binding that records no App needs --app or a configured App\nfor this instructed interactive path (exit 2 before any prompt or request).\nThe plain path and instructed --yes path retain their existing scope resolution."
 		c.Flags().BoolVar(&yes, "yes", false, "skip the revocation confirmation")
 		// The shared body says "Needs server 2026-11-04 or later", so the flag
 		// states the same version (cli#2607 item 4), not the commit.
 		instruction.AddManagerFlag(c, managerInstructionMinimum)
+	} else {
+		c.Flags().StringVar(&reason, "reason", "", "why the grant is given, shown to the person who signs (WORKERS_STAFF and APP_MEMBERS only; required for them)")
 	}
+	c.Flags().StringVar(&holder, "holder", "worker", "who holds it: worker, or agent (an Agent installed in the App; WORKERS_STAFF and APP_MEMBERS only)")
 	c.RunE = func(cmd *cobra.Command, args []string) error {
 		var claim *gen.ActInstructionInput
 		var instructed InstructedWrite
@@ -143,6 +179,19 @@ func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
 			}
 			return exitcode.Newf(exitcode.Usage, "name must be one of %s", strings.Join(known, ", "))
 		}
+		_, folded := foldedAppGrantActions[name]
+		if holder != "worker" && holder != "agent" {
+			return exitcode.Newf(exitcode.Usage, "--holder takes worker or agent")
+		}
+		if !folded && holder != "worker" {
+			return exitcode.Newf(exitcode.Usage, "TICKER_SUBSCRIBE_WORKERS is held by a worker only; --holder agent is for WORKERS_STAFF and APP_MEMBERS")
+		}
+		if !remove && !folded && cmd.Flags().Changed("reason") {
+			return exitcode.Newf(exitcode.Usage, "--reason is for WORKERS_STAFF and APP_MEMBERS, which a person signs; TICKER_SUBSCRIBE_WORKERS takes none")
+		}
+		if !remove && folded && strings.TrimSpace(reason) == "" {
+			return exitcode.Newf(exitcode.Usage, "--reason is required for WORKERS_STAFF and APP_MEMBERS: it is shown to the person who signs the grant")
+		}
 		if remove && !yes && !f.IOStreams.IsInputTerminal() {
 			return cmdutil.Confirm(f.IOStreams, false, "")
 		}
@@ -154,7 +203,7 @@ func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := cmdutil.Confirm(f.IOStreams, false, fmt.Sprintf("Revoke grant %s from worker %s in App %s?", output.SafeCell(args[1]), output.SafeCell(args[0]), output.SafeCell(s.Ref))); err != nil {
+			if err := cmdutil.Confirm(f.IOStreams, false, fmt.Sprintf("Revoke grant %s from %s %s in App %s?", output.SafeCell(args[1]), holder, output.SafeCell(args[0]), output.SafeCell(s.Ref))); err != nil {
 				return err
 			}
 			// Keep the existing post-consent ended-session advisory, but never
@@ -171,7 +220,7 @@ func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
 		}
 		label := lazyAppLabel(cmd.Context(), f, s)
 		if remove && !yes && claim == nil {
-			if e := cmdutil.Confirm(f.IOStreams, false, fmt.Sprintf("Revoke grant %s from worker %s in App %s?", output.SafeCell(args[1]), output.SafeCell(args[0]), label())); e != nil {
+			if e := cmdutil.Confirm(f.IOStreams, false, fmt.Sprintf("Revoke grant %s from %s %s in App %s?", output.SafeCell(args[1]), holder, output.SafeCell(args[0]), label())); e != nil {
 				return e
 			}
 		}
@@ -181,6 +230,9 @@ func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
 			if e != nil {
 				return e
 			}
+			if folded {
+				return rmFoldedGrant(cmd.Context(), f, client, ctx, s.Ref, holder, args[0], name, claim)
+			}
 			r, e := revokeManagerAppGrant(ctx, client, s.Ref, args[0], name, claim)
 			if e != nil {
 				return api.MapError(e)
@@ -188,6 +240,8 @@ func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
 			if r != nil && r.RevokeAppGrant != nil {
 				g = &r.RevokeAppGrant.TeamAppGrantFields
 			}
+		} else if folded {
+			return addFoldedGrant(cmd.Context(), f, client, s.Ref, holder, args[0], reason, name)
 		} else {
 			r, e := gen.TeamAppGrantAdd(cmd.Context(), client, s.Ref, args[0], name)
 			if e != nil {
@@ -224,9 +278,9 @@ func newCmdTeamTicker(f *cmdutil.Factory) *cobra.Command {
 	root := &cobra.Command{Use: "ticker <command>", Short: "App ticker controls", Long: `A ticker is a recurring wake: a worker subscribed to one is woken on its
 cadence to take a turn — the platform's own alternative to an external cron
 poking an agent. This group holds the App's ticker settings. Around it:
-` + "`hadron team wakes`" + ` lists and acknowledges the wakes due now;
-` + "`hadron team wake-settings`" + ` shows a worker's subscriptions and pause;
-` + "`hadron team pause`" + ` pauses the App's regular wakes.`}
+` + "`amalit team wakes`" + ` lists and acknowledges the wakes due now;
+` + "`amalit team wake-settings`" + ` shows a worker's subscriptions and pause;
+` + "`amalit team pause`" + ` pauses the App's regular wakes.`}
 	settings := &cobra.Command{Use: "settings <command>", Short: "Show or change the App's ticker settings"}
 	settings.AddCommand(newCmdTeamTickerSettingsGet(f))
 	c := &cobra.Command{Use: "set", Short: "Change only the ticker setting fields supplied", Long: `Change App ticker settings: --min-cadence-seconds (the floor no ticker in
@@ -244,7 +298,7 @@ live cap 1–100, and a nonnegative daily wake budget. The self-subscription
 cadence must be between the shared floor and 86400 seconds; raising the
 floor above an existing ticker's cadence is refused. One more check names a
 value this command has no flag for, because it lives elsewhere: delivery's stuck
-window (` + "`hadron team delivery-settings`" + `) must exceed its busy delay plus
+window (` + "`amalit team delivery-settings`" + `) must exceed its busy delay plus
 this floor. These are current server limits, not client-side authorization or
 validation.
 
@@ -254,11 +308,11 @@ field (including one carrying only =false) is refused before any request,
 because it would change nothing.
 Standby is not a ticker setting; there is no standby switch to configure
 here. To read the current values, use
-` + "`hadron team ticker settings get`" + `.
+` + "`amalit team ticker settings get`" + `.
 On success the output is the App line and one settings line ending
 ` + "`(derived: true|false)`" + ` (see ` + "`settings get`" + ` for the fields' meaning).
 --json prints minCadenceSeconds, liveCap, selfSubscribeCadenceSeconds,
-dailyWakeBudget and dailyWakeBudgetDerived.`, Example: "  hadron team ticker settings set --live-cap 10 --app acme.com:eng\n  hadron team ticker settings set --clear-wake-daily-budget", Args: cobra.NoArgs}
+dailyWakeBudget and dailyWakeBudgetDerived.`, Example: "  amalit team ticker settings set --live-cap 10 --app acme.com:eng\n  amalit team ticker settings set --clear-wake-daily-budget", Args: cobra.NoArgs}
 	var raw [4]string
 	names := []string{"min-cadence-seconds", "live-cap", "self-subscribe-cadence-seconds", "wake-daily-budget"}
 	var clear bool
@@ -356,10 +410,10 @@ than the App setting it; the CLI never works it out itself. Any App
 participant may read. Output is one line, for example
   ticker settings: minimum cadence 60s; live cap 20; self-subscribe cadence 300s; daily wake budget 500 (derived)
 To change a value, use
-` + "`hadron team ticker settings set`" + `.
+` + "`amalit team ticker settings set`" + `.
 --json prints minCadenceSeconds, liveCap, selfSubscribeCadenceSeconds,
 dailyWakeBudget and dailyWakeBudgetDerived.`,
-		Example: "  hadron team ticker settings get --app acme.com:eng\n  hadron team ticker settings get --json",
+		Example: "  amalit team ticker settings get --app acme.com:eng\n  amalit team ticker settings get --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			s, client, e := controlsClient(cmd, f)
@@ -390,4 +444,13 @@ dailyWakeBudget and dailyWakeBudgetDerived.`,
 			})
 		},
 	}
+}
+
+func appGrantExample(verb string) string {
+	if verb == "add" {
+		return "  amalit team grant add hrn:worker:acme.com:eng:iris TICKER_SUBSCRIBE_WORKERS --app acme.com:eng\n" +
+			"  amalit team grant add hrn:agent:acme.com:lead WORKERS_STAFF --holder agent --reason 'staff the team' --app acme.com:eng"
+	}
+	return "  amalit team grant rm hrn:worker:acme.com:eng:iris TICKER_SUBSCRIBE_WORKERS --yes --app acme.com:eng\n" +
+		"  amalit team grant rm hrn:agent:acme.com:lead WORKERS_STAFF --holder agent --yes --app acme.com:eng"
 }

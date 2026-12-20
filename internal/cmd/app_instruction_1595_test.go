@@ -1,9 +1,9 @@
 package cmd
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 	"os"
 	"reflect"
 	"strings"
@@ -85,9 +85,9 @@ func TestCredential1595MalformedBeforeRequests(t *testing.T) {
 }
 
 var ordinaryDocuments1595 = map[string]string{
-	"AppKeysMetadata":       "\nquery AppKeysMetadata ($appRef: ID!, $limit: Int!, $offset: Int!) {\n\tappKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {\n\t\thasMore\n\t\ttotal\n\t\titems {\n\t\t\tid\n\t\t\tkeyPreview\n\t\t\tlabel\n\t\t\tcreatedAt\n\t\t\tlastUsedAt\n\t\t\trevokedAt\n\t\t}\n\t}\n}\n",
-	"AppKeysScopes":         "\nquery AppKeysScopes ($appRef: ID!, $limit: Int!, $offset: Int!) {\n\tappKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {\n\t\thasMore\n\t\ttotal\n\t\titems {\n\t\t\tid\n\t\t\tkeyPreview\n\t\t\tlabel\n\t\t\tcreatedAt\n\t\t\tlastUsedAt\n\t\t\trevokedAt\n\t\t\tscopes {\n\t\t\t\tscope\n\t\t\t\thostId\n\t\t\t\tgrantedAt\n\t\t\t\tgrantedBy\n\t\t\t}\n\t\t}\n\t}\n}\n",
-	"AppKeysScopesHostUses": "\nquery AppKeysScopesHostUses ($appRef: ID!, $usesLimit: Int!, $limit: Int!, $offset: Int!) {\n\tappKeysPage(appRef: $appRef, limit: $limit, offset: $offset) {\n\t\thasMore\n\t\ttotal\n\t\titems {\n\t\t\tid\n\t\t\tkeyPreview\n\t\t\tlabel\n\t\t\tcreatedAt\n\t\t\tlastUsedAt\n\t\t\trevokedAt\n\t\t\tscopes {\n\t\t\t\tscope\n\t\t\t\thostId\n\t\t\t\tgrantedAt\n\t\t\t\tgrantedBy\n\t\t\t}\n\t\t\thostUsesPage(limit: $usesLimit) {\n\t\t\t\titems {\n\t\t\t\t\thostId\n\t\t\t\t\taction\n\t\t\t\t\tcount\n\t\t\t\t\toperationId\n\t\t\t\t\trefusedCode\n\t\t\t\t\tusedAt\n\t\t\t\t}\n\t\t\t\ttotal\n\t\t\t\thasMore\n\t\t\t}\n\t\t}\n\t}\n}\n",
+	"AppKeysMetadata":       "\nquery AppKeysMetadata ($appRef: ID!, $limit: Int!, $after: String) {\n\tappKeysPage(appRef: $appRef, limit: $limit, after: $after) {\n\t\thasMore\n\t\tnextCursor\n\t\ttotal\n\t\titems {\n\t\t\tid\n\t\t\tkeyPreview\n\t\t\tlabel\n\t\t\tcreatedAt\n\t\t\tlastUsedAt\n\t\t\trevokedAt\n\t\t}\n\t}\n}\n",
+	"AppKeysScopes":         "\nquery AppKeysScopes ($appRef: ID!, $limit: Int!, $after: String) {\n\tappKeysPage(appRef: $appRef, limit: $limit, after: $after) {\n\t\thasMore\n\t\tnextCursor\n\t\ttotal\n\t\titems {\n\t\t\tid\n\t\t\tkeyPreview\n\t\t\tlabel\n\t\t\tcreatedAt\n\t\t\tlastUsedAt\n\t\t\trevokedAt\n\t\t\tscopes {\n\t\t\t\tscope\n\t\t\t\thostId\n\t\t\t\tgrantedAt\n\t\t\t\tgrantedBy\n\t\t\t}\n\t\t}\n\t}\n}\n",
+	"AppKeysScopesHostUses": "\nquery AppKeysScopesHostUses ($appRef: ID!, $usesLimit: Int!, $limit: Int!, $after: String) {\n\tappKeysPage(appRef: $appRef, limit: $limit, after: $after) {\n\t\thasMore\n\t\tnextCursor\n\t\ttotal\n\t\titems {\n\t\t\tid\n\t\t\tkeyPreview\n\t\t\tlabel\n\t\t\tcreatedAt\n\t\t\tlastUsedAt\n\t\t\trevokedAt\n\t\t\tscopes {\n\t\t\t\tscope\n\t\t\t\thostId\n\t\t\t\tgrantedAt\n\t\t\t\tgrantedBy\n\t\t\t}\n\t\t\thostUsesPage(limit: $usesLimit) {\n\t\t\t\titems {\n\t\t\t\t\thostId\n\t\t\t\t\taction\n\t\t\t\t\tcount\n\t\t\t\t\toperationId\n\t\t\t\t\trefusedCode\n\t\t\t\t\tusedAt\n\t\t\t\t}\n\t\t\t\ttotal\n\t\t\t\thasMore\n\t\t\t}\n\t\t}\n\t}\n}\n",
 	"RevokeAppKey":          "\nmutation RevokeAppKey ($id: ID!) {\n\trevokeAppKey(id: $id)\n}\n",
 	"RevokeAppKeyScope":     "\nmutation RevokeAppKeyScope ($id: ID!, $scope: String!) {\n\trevokeAppKeyScope(id: $id, scope: $scope) {\n\t\t... AppKeyScopesFields\n\t}\n}\nfragment AppKeyScopesFields on AppKey {\n\tid\n\tappId\n\tlabel\n\trevokedAt\n\tscopes {\n\t\tscope\n\t\thostId\n\t\tgrantedAt\n\t\tgrantedBy\n\t}\n}\n",
 }
@@ -148,7 +148,7 @@ func TestCredential1595RebindDuringClientSetup(t *testing.T) {
 			teamGitDir(t)
 			writeTeamBindingIn(t, os.Getenv(team.GitDirEnv), srv.URL)
 			f, _ := testFactory(t)
-			t.Setenv("HADRON_TOKEN", "")
+			t.Setenv("AMALIT_TOKEN", "")
 			f.TokenStoreFn = func() store.Store {
 				rewriteBinding1592(t, func(b map[string]any) { b["sessionId"] = "successor" })
 				return memStore{auth.Host(srv.URL): "hdr_user_test"}

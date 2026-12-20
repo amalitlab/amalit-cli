@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 const provenanceApp1682 = "hrn:app:acme.com:support"
@@ -142,11 +142,11 @@ func TestAppAgentProvenanceSchemaSkew1682(t *testing.T) {
 				} else if out != "" {
 					t.Fatalf("success output on refusal: %s", out)
 				}
-				want := "the server rejected a query this `hadron` build sends — the CLI and server schema versions are out of sync. " +
-					"Update whichever is behind: upgrade the CLI (`hadron upgrade` shows how), or the server if it is self-hosted. " +
-					"`hadron version` shows the CLI build. (server said: Cannot query field \"installMethod\" on type \"AppAgent\".)"
+				want := "the server rejected a query this `amalit` build sends — the CLI and server schema versions are out of sync. " +
+					"Update whichever is behind: upgrade the CLI (`amalit upgrade` shows how), or the server if it is self-hosted. " +
+					"`amalit version` shows the CLI build. (server said: Cannot query field \"installMethod\" on type \"AppAgent\".)"
 				if !asJSON {
-					want = "hadron: " + want + "\n"
+					want = "amalit: " + want + "\n"
 				}
 				if message != want {
 					t.Fatalf("mapped refusal=%q want%q", message, want)

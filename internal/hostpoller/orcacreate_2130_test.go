@@ -44,7 +44,7 @@ func TestOrcaLaunchStartsNoAgentWhenTheCreateReplyIsLostOrMalformed2130(t *testi
 			gateTries = 10
 			t.Cleanup(func() { gateTries = old })
 			l := orcaLauncherFor(t, f)
-			a, err := l.Launch(context.Background(), OrcaLaunchSpec{Argv: []string{agentBin, PromptArg}, Dir: wt, Prompt: "go", Env: []string{"HADRON_LAUNCH_GRANT=hlg_secret"}})
+			a, err := l.Launch(context.Background(), OrcaLaunchSpec{Argv: []string{agentBin, PromptArg}, Dir: wt, Prompt: "go", Env: []string{"AMALIT_LAUNCH_GRANT=hlg_secret"}})
 			if err == nil || a != nil {
 				t.Fatalf("an ambiguous create must fail with no agent: agent=%v err=%v", a, err)
 			}

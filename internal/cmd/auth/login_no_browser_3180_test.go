@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	authflow "github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	authflow "github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func runLogin3180(t *testing.T, args ...string) (authflow.LoginOptions, int, error) {

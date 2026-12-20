@@ -44,8 +44,8 @@ var ungovernedFiles = map[string][]string{
 var authoringPkgs = []string{"spec", "coding"}
 
 const (
-	genPkgPath = "github.com/hadron-memory/hadron-cli/internal/api/gen"
-	apiPkgPath = "github.com/hadron-memory/hadron-cli/internal/api"
+	genPkgPath = "github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	apiPkgPath = "github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
 // A structural guard, because the fixture-keyed command tests cannot provide
@@ -181,7 +181,7 @@ func importedPackages(file *ast.File) map[string]string {
 func TestAuthoringGuardCanSeeAGenericCreate(t *testing.T) {
 	if len(scanAuthoringWrites(t, filepath.Join("..", "cmd", "node"))) == 0 {
 		t.Fatal("the guard's matcher found no generic createNode anywhere, so its silence on the " +
-			"authoring packages means nothing — `hadron node add` still uses it")
+			"authoring packages means nothing — `amalit node add` still uses it")
 	}
 }
 

@@ -8,9 +8,9 @@ import (
 	"strconv"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // ReadNodeBatch preserves the NodeBatch projection when its selected-edge
@@ -33,7 +33,7 @@ func ReadNodeBatch(ctx context.Context, client graphql.Client, refs []string, me
 		if prefix != nil {
 			subject = "prefix " + output.SanitizeLine(*prefix)
 		}
-		return nil, &nodeBatchEdgeCapRefusal{exitcode.Newf(exitcode.Usage, "%s exceeds the nodeBatch selected-edge cap (%s); no complete edge set was read. Read each direction in pages with hadron edge list --source <node-ref> and hadron edge list --target <node-ref>; for a prefix, use narrower prefixes or explicit refs", subject, max)}
+		return nil, &nodeBatchEdgeCapRefusal{exitcode.Newf(exitcode.Usage, "%s exceeds the nodeBatch selected-edge cap (%s); no complete edge set was read. Read each direction in pages with amalit edge list --source <node-ref> and amalit edge list --target <node-ref>; for a prefix, use narrower prefixes or explicit refs", subject, max)}
 	}
 	mid := len(refs) / 2
 	left, err := ReadNodeBatch(ctx, client, refs[:mid], nil, nil)

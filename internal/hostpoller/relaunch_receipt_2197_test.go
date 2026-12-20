@@ -1,7 +1,7 @@
 package hostpoller
 
 import (
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 	"testing"
 )
 

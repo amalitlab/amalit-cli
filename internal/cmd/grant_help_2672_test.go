@@ -15,7 +15,7 @@ func TestGrantHelpNamesTheOrgGrantRetiringAndTeamGrant2672(t *testing.T) {
 			t.Fatal(err)
 		}
 		help := c.Short + "\n" + c.Long
-		for _, want := range []string{"organization", "retiring", "hadron team grant"} {
+		for _, want := range []string{"organization", "retiring", "amalit team grant"} {
 			if !strings.Contains(help, want) {
 				t.Errorf("%v help lacks %q", path, want)
 			}

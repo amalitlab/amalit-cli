@@ -9,7 +9,7 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 const faultBody = `{"errors":[{"message":"secret stack","extensions":{"code":"INTERNAL_SERVER_ERROR","requestId":"r-123"}}]}`

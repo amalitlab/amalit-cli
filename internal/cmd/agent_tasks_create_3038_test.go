@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/pflag"
 
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // hadron-cli#3038: the five polish items on `agent tasks create` (follow-ups to cli#2990 / PR #3033). Items 1-4
@@ -44,7 +44,7 @@ func TestAgentTasksCreateZeroEdgeSuccessSaysSoOnStderr3038(t *testing.T) {
 		if run.err != nil {
 			t.Fatalf("json=%v: a zero-edge success must not fail: %v", jsonMode, run.err)
 		}
-		for _, want := range []string{"index edge", "hadron agent tasks list " + roleTaskAgentRef2990} {
+		for _, want := range []string{"index edge", "amalit agent tasks list " + roleTaskAgentRef2990} {
 			if !strings.Contains(run.errOut, want) {
 				t.Errorf("json=%v: the stderr note must contain %q, got %q", jsonMode, want, run.errOut)
 			}
@@ -102,7 +102,7 @@ func TestAgentTasksCreateNullResultIsTheLostAnswerClass3038(t *testing.T) {
 		"the server answered createTaskNode with no node and no error",
 		"so the outcome is unknown",
 		"the task may have been recorded",
-		"`hadron agent tasks list <agent>` before retrying",
+		"`amalit agent tasks list <agent>` before retrying",
 	} {
 		if run.err == nil || !strings.Contains(run.err.Error(), want) {
 			t.Errorf("the lost-answer message must contain %q: %v", want, run.err)

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	ts "github.com/hadron-memory/hadron-cli/internal/terminalstatus"
+	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
 
 // cli#3759: Claude Code's optional session survey sits above an empty composer.

@@ -1,3 +1,3 @@
-module github.com/hadron-memory/hadron-cli
+module github.com/amalitlab/amalit-cli/v2
 
 go 1.22

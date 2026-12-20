@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	urnlib "github.com/hadron-memory/urn-lib-go"
+	urnlib "github.com/amalitlab/urn-lib-go"
 )
 
 // A worked example is the one part of a spec a reader EXECUTES, so when prose

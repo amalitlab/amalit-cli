@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdClone(f *cmdutil.Factory) *cobra.Command {
@@ -37,8 +37,8 @@ clone is not linked to a git repository.
 Encrypted memories and agent system / app memories cannot be cloned.
 
 ` + copyHelp,
-		Example: `  hadron memory clone acme.com:project-kb --target-urn hrn:mem:acme.com:project-kb-fork
-  hadron memory clone acme.com:project-kb --target-urn hrn:mem:other-org:project-kb`,
+		Example: `  amalit memory clone acme.com:project-kb --target-urn hrn:mem:acme.com:project-kb-fork
+  amalit memory clone acme.com:project-kb --target-urn hrn:mem:other-org:project-kb`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// The gate used to be `strings.Contains(targetURN, "::")`, which

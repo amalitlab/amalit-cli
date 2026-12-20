@@ -1,4 +1,4 @@
-# `hadron team` — workers and sessions (Worker model, #428 / hadron-server#974).
+# `amalit team` — workers and sessions (Worker model, #428 / hadron-server#974).
 #
 # The named identity ("Iris") is the WORKER: the casting of an installed Agent into an App
 # (cor:dmo:050:11, cor:agt:020:01). A worker IS addressable — hrn:worker:<root>:<app-slug>:<slug>
@@ -600,7 +600,7 @@ query Workers(
   }
 }
 
-# `hadron team chat` (#369 slice 2) — the team group chat as a PLATFORM
+# `amalit team chat` (#369 slice 2) — the team group chat as a PLATFORM
 # operation (hadron-server#939/#941, Worker envelope since #974, spec
 # cor:agt:020:04): the server owns placement (chats:team in the Team Agent's
 # shared app memory, bootstrapped on first post), atomic seq allocation,
@@ -794,7 +794,7 @@ fragment TeamSessionFields on Session {
 # the refreshed field still needs its omitempty line (the #139 trap).
 # @genqlient(for: "SessionInput.plan", omitempty: true)
 # launchGrant (#1709 slice 2, hadron-cli#831): sent only with --launch-grant or
-# HADRON_LAUNCH_GRANT, so an ordinary start never puts `"launchGrant": null` on the wire.
+# AMALIT_LAUNCH_GRANT, so an ordinary start never puts `"launchGrant": null` on the wire.
 # @genqlient(for: "SessionInput.launchGrant", omitempty: true)
 mutation StartTeamSession(
   $input: SessionInput!
@@ -1360,7 +1360,7 @@ mutation UpdateWorkerSigningInstructed(
   }
 }
 
-# `hadron team chat mark-read`: advance the bound worker's own cursor. The
+# `amalit team chat mark-read`: advance the bound worker's own cursor. The
 # GraphQL twin of hadron_team_chat_mark_read (same server helper, pinned to
 # one caller-owned live session) — deliberately NOT the wider
 # advanceChannelReadState, which is not pinned to one session.
@@ -1506,6 +1506,7 @@ query WorkerReporting($ref: ID!) {
 fragment AppDeliverySettingsFields on AppDeliverySettings {
   darkAlarmWindowSeconds
   hostAlarmWindowSeconds
+  wakeCeilingAlarmSeconds
   batchWindowSeconds
   busyDelaySeconds
   stuckWindowSeconds
@@ -1531,6 +1532,8 @@ mutation TeamDeliverySettingsSet(
   # @genqlient(omitempty: true)
   $hostAlarmWindowSeconds: Int
   # @genqlient(omitempty: true)
+  $wakeCeilingAlarmSeconds: Int
+  # @genqlient(omitempty: true)
   $failedChecksToOverdue: Int
 ) {
   setAppDeliverySettings(appRef: $appRef, input: {
@@ -1540,6 +1543,7 @@ mutation TeamDeliverySettingsSet(
     checkPeriodSeconds: $checkPeriodSeconds
     darkAlarmWindowSeconds: $darkAlarmWindowSeconds
     hostAlarmWindowSeconds: $hostAlarmWindowSeconds
+    wakeCeilingAlarmSeconds: $wakeCeilingAlarmSeconds
     failedChecksToOverdue: $failedChecksToOverdue
   }) { ...AppDeliverySettingsFields }
 }

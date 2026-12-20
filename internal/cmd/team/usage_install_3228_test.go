@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 func TestUsageInstallAcceptsNewFamily3228(t *testing.T) {
@@ -16,7 +16,7 @@ func TestUsageInstallAcceptsNewFamily3228(t *testing.T) {
 	if err := os.WriteFile(cfg, []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := usageRun(&cmdutil.Factory{}, "install", "--config", cfg, "--interval", "15m", "--bin", "/usr/local/bin/hadron")
+	_, _, err := usageRun(&cmdutil.Factory{}, "install", "--config", cfg, "--interval", "15m", "--bin", "/usr/local/bin/amalit")
 	if err != nil {
 		t.Fatal(err)
 	}

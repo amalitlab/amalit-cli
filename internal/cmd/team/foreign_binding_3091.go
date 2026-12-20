@@ -11,7 +11,7 @@ import (
 	"unicode"
 
 	"github.com/Khan/genqlient/graphql"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // Every worker on a host shares one OS user, so the cwd's binding says whose
@@ -26,7 +26,7 @@ import (
 
 // ForeignBindingOptInEnv names the explicit opt-in: set to 1 to act through
 // another worktree's binding on purpose.
-const ForeignBindingOptInEnv = "HADRON_ALLOW_FOREIGN_BINDING"
+const ForeignBindingOptInEnv = "AMALIT_ALLOW_FOREIGN_BINDING"
 
 // invokerWorkspaceEnv is the launcher's per-terminal worktree signal.
 const invokerWorkspaceEnv = "ORCA_WORKSPACE_ID"

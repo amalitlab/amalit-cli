@@ -10,7 +10,7 @@ import (
 func TestSessionStartReportsEffort2199(t *testing.T) {
 	for _, effort := range []string{"HIGH", "NOT_APPLICABLE"} {
 		teamGitDir(t)
-		t.Setenv("HADRON_LAUNCH_GRANT", "hlg_abc")
+		t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_abc")
 		gql, captured := captureGraphQL(t, launchGrantStubs())
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
@@ -27,7 +27,7 @@ func TestSessionStartReportsEffort2199(t *testing.T) {
 
 func TestSessionStartOmitsEffortByDefault2199(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "hlg_abc")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_abc")
 	gql, captured := captureGraphQL(t, launchGrantStubs())
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
@@ -42,7 +42,7 @@ func TestSessionStartOmitsEffortByDefault2199(t *testing.T) {
 
 func TestSessionStartRefusesAnUnknownEffort2199(t *testing.T) {
 	teamGitDir(t)
-	t.Setenv("HADRON_LAUNCH_GRANT", "hlg_abc")
+	t.Setenv("AMALIT_LAUNCH_GRANT", "hlg_abc")
 	gql, _ := captureGraphQL(t, launchGrantStubs())
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)

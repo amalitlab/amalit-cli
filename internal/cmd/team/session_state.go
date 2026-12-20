@@ -6,8 +6,8 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // The server's canonical per-session states (Session.state, cor:agt:020:13),
@@ -98,13 +98,13 @@ func stateLine(d whoamiDTO) string {
 		}
 		return "live"
 	case stateLapsed:
-		return fmt.Sprintf("LAPSED at %s — open but not live; rebind with `hadron team session start --as %s`", at(), d.WorkerName)
+		return fmt.Sprintf("LAPSED at %s — open but not live; rebind with `amalit team session start --as %s`", at(), d.WorkerName)
 	case stateDormant:
 		return "DORMANT — not resumable by any agent act; its human holder must rebind"
 	case stateEnded:
 		if d.Active != nil && *d.Active {
 			// Hard-expired before the reap: the row is still open, the session is not.
-			return fmt.Sprintf("ENDED — expired and not yet reaped by the server; rebind with `hadron team session start --as %s`", d.WorkerName)
+			return fmt.Sprintf("ENDED — expired and not yet reaped by the server; rebind with `amalit team session start --as %s`", d.WorkerName)
 		}
 		return livenessLine(d)
 	}

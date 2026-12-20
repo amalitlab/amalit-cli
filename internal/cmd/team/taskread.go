@@ -16,11 +16,12 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // taskStatusDoc is the one help-text spelling of the status set.
@@ -134,6 +135,14 @@ found", exit 4, exactly like a missing one (no existence oracle).
 
 On a server without finish-with-child, the choice is unknown (null in JSON).
 
+The "waiting:" line shows the waiting mark (` + "`task set-waiting`" + `) beside the status,
+never as it: the task stays STARTED. It prints the reason and the end time as
+the server answers (the server answers none once the end has passed), or "none".
+--json carries waitingReason and waitingUntil, both null when there is no mark.
+On a server without the mark the line reads "unknown (older server)" and both
+keys are left out of --json; the other fields are still shown. ` + "`task list`" + `
+does not show the mark.
+
 The "end conditions:" line lists the task's end conditions (PR_FROZEN,
 SEATS_STARTED), "none" when it has none; --json carries endConditions as an
 array, [] when empty. On a server without the field it reads "unknown (older
@@ -142,7 +151,7 @@ server)" and endConditions is null. See ` + "`task create --help`" + `.
 Text output neutralises terminal controls and bounds displayed values. Multiline
 values keep line breaks with indented continuations; --json carries complete,
 original values.`,
-		Example: "  hadron team task get AT0.7\n  hadron team task get AT0.7 --json\n  hadron team task get AT0.7 --clones-limit 50 --clones-offset 50",
+		Example: "  amalit team task get AT0.7\n  amalit team task get AT0.7 --json\n  amalit team task get AT0.7 --clones-limit 50 --clones-offset 50",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := checkTaskPage(clonesLimit, clonesOffset); err != nil {
@@ -157,12 +166,23 @@ original values.`,
 				return err
 			}
 			resp, err := gen.AgentTaskGet(cmd.Context(), client, taskId, clonesLimit, clonesOffset)
-			knownFinishWithChild, knownEndConditions := true, true
-			if api.IsFrameworkValidationOnlyFor(err, "finishWithChild", "endConditions") {
+			knownFinishWithChild, knownEndConditions, knownWaiting := true, true, true
+			if api.IsFrameworkValidationOnlyFor(err, "waitingReason", "waitingUntil") {
+				// cli#4030: a server that lacks only the waiting mark keeps the
+				// finish-with-child choice and the end conditions.
+				knownWaiting = false
+				nw, nwErr := gen.AgentTaskGetNoWaiting(cmd.Context(), client, taskId, clonesLimit, clonesOffset)
+				if nwErr != nil {
+					return mapTaskError(nwErr)
+				}
+				if resp, err = convertTaskGet(nw.AgentTask); err != nil {
+					return err
+				}
+			} else if api.IsFrameworkValidationOnlyFor(err, "finishWithChild", "endConditions", "waitingReason", "waitingUntil") {
 				// A ladder of older documents: a server with finishWithChild but not
 				// endConditions keeps the choice (cli#3612); one with neither falls to
 				// the legacy document and both read as unknown.
-				knownEndConditions = false
+				knownEndConditions, knownWaiting = false, false
 				mid, midErr := gen.AgentTaskGetNoEndConditions(cmd.Context(), client, taskId, clonesLimit, clonesOffset)
 				switch {
 				case midErr == nil:
@@ -199,6 +219,11 @@ original values.`,
 				conditions := endConditionStrings(resp.AgentTask.EndConditions)
 				detail.EndConditions = &conditions
 			}
+			if knownWaiting {
+				// Printed as the server answers: it returns null for both once the
+				// mark has ended, so the CLI reads no clock (cli#4030).
+				detail.taskWaitingMark = &taskWaitingMark{WaitingReason: resp.AgentTask.WaitingReason, WaitingUntil: resp.AgentTask.WaitingUntil}
+			}
 			if src := resp.AgentTask.ClonedFrom; src != nil {
 				detail.ClonedFrom = &taskDependencyDTO{ID: src.Id, Handle: src.Handle, Title: src.Title, Status: string(src.Status)}
 			}
@@ -225,6 +250,9 @@ original values.`,
 				if _, err := fmt.Fprintf(w, "  end conditions: %s\n", renderEndConditions(detail.EndConditions)); err != nil {
 					return err
 				}
+				if _, err := fmt.Fprintf(w, "  waiting: %s\n", renderWaitingMark(detail.taskWaitingMark)); err != nil {
+					return err
+				}
 				return renderCloneLinks(w, detail)
 			})
 		},
@@ -238,10 +266,38 @@ original values.`,
 // (cli#1565). Other task commands keep taskDTO, so their shape does not move.
 type taskDetailDTO struct {
 	taskDTO
-	FinishWithChild *bool                  `json:"finishWithChild"`
-	EndConditions   *[]string              `json:"endConditions"`
-	ClonedFrom      *taskDependencyDTO     `json:"clonedFrom"`
-	Clones          *taskDependencyPageDTO `json:"clones"`
+	FinishWithChild *bool     `json:"finishWithChild"`
+	EndConditions   *[]string `json:"endConditions"`
+	// The mark (cli#4030): nil on a server without it, and then both keys are
+	// absent; otherwise both are present, null when the task carries no mark.
+	*taskWaitingMark
+	ClonedFrom *taskDependencyDTO     `json:"clonedFrom"`
+	Clones     *taskDependencyPageDTO `json:"clones"`
+}
+
+// taskWaitingMark is the waiting mark under the server's field names.
+type taskWaitingMark struct {
+	WaitingReason *string `json:"waitingReason"`
+	WaitingUntil  *string `json:"waitingUntil"`
+}
+
+// renderWaitingMark words the mark for `task get`. A nil mark is a server
+// that cannot say, which is not the same as no mark.
+func renderWaitingMark(m *taskWaitingMark) string {
+	switch {
+	case m == nil:
+		return "unknown (older server)"
+	case m.WaitingReason == nil && m.WaitingUntil == nil:
+		return "none"
+	}
+	why, until := "(no reason given)", "(no end given)"
+	if m.WaitingReason != nil {
+		why = output.SafeLine(*m.WaitingReason, 2048)
+	}
+	if m.WaitingUntil != nil {
+		until = output.SafeCell(*m.WaitingUntil)
+	}
+	return why + " until " + until
 }
 
 // renderCloneLinks prints the clone links after the task detail. "replaces"
@@ -504,12 +560,14 @@ func taskListScope(ctx context.Context, f *cmdutil.Factory) (appScope, *binding,
 
 func newCmdTeamTaskList(f *cmdutil.Factory) *cobra.Command {
 	var statuses []string
+	var project string
 	var assignee, owner, creator, parent, tag, team, staleOver, text string
 	var queued, rootsOnly, tree, overdue, matchFailed, unresolved bool
 	var tagsAny, tagsAll []string
 	var source, externalID, refTarget, refKind string
 	var times [6]string
 	var limit, offset int
+	var after string
 	cmd := &cobra.Command{
 		Use:     "list",
 		Aliases: []string{"ls"},
@@ -523,16 +581,27 @@ ID, STATUS, PRIORITY (1 = highest), BLOCKED, BLOCKED BY and BLOCKS (counts),
 TITLE, OWNER and ASSIGNEE ("(queued)" for a task waiting with no assignee,
 "—" for none); columns are added when a row has the project marker, a minimum
 tier, model groups, a finish-by time or a match failure. --json is the list of tasks, each with the
-same fields. --limit/--offset page (default 20, cap 200); the server's hasMore
-says whether rows remain past the page, and the continuation names the exact
---offset.
+same fields. --limit pages (default 20, cap 200); the server's hasMore says
+whether rows remain past the page.
+
+PAGING. When rows remain, stderr names the cursor that continues the list:
+"continue with --after <cursor>". Pass it back with the same filters. A list
+that changes between pages then gives no skipped and no repeated task, which
+--offset cannot promise. --json carries the same cursor as nextCursor (null when
+no task remains), beside tasks, total and hasMore. --after is never combined
+with --offset (exit 2, nothing sent), and a cursor the server refuses (one it did
+not hand out, or from another App or filter) is its error, never an empty list.
+An older server hands out no cursor: nextCursor is left
+out of --json, the continuation names --offset, and --after is refused (exit 2).
 
 FILTERS. All combine with AND, except that repeated --status values are
 alternatives (--status PENDING --status STARTED lists both). --status takes
 PENDING, BACKLOG, STARTED, FINISHED or CANCELLED. --assignee, --owner and
 --creator name a party (worker:<id, URN or name> or user:<id or handle>);
 --queued keeps only pending tasks with no assignee; --roots-only drops
-children; --parent lists one task's children. --text matches a
+children; --project
+lists a project task and the tasks under it (an older server refuses it,
+exit 2). --parent lists one task's children. --text matches a
 case-insensitive substring of title and description only; the server trims it
 and refuses a blank or over-200-character value (BAD_USER_INPUT, exit 2).
 Tags: --tag filters by one tag, and --tag-any (at least one) and --tag-all
@@ -610,10 +679,10 @@ lastEventId, pages}. Both markers are absent on a complete walk.
 staleOverSeconds, tasks}, each task the plain task plus ownerTeam/assigneeTeam
 (team|outside|unknown|user|null), match (party|descendant), ageSeconds and
 ageFrom; --tree changes text only.`,
-		Example: `  hadron team task list --app acme.com:eng-team --assignee worker:Iris --status PENDING --status STARTED
-  hadron team task list --app acme.com:eng-team --queued
-  hadron team task list --app acme.com:eng-team --text "release notes" --status PENDING
-  hadron team task list --app acme.com:eng-team --team=worker:Iris --tree --stale-over 1h`,
+		Example: `  amalit team task list --app acme.com:eng-team --assignee worker:Iris --status PENDING --status STARTED
+  amalit team task list --app acme.com:eng-team --queued
+  amalit team task list --app acme.com:eng-team --text "release notes" --status PENDING
+  amalit team task list --app acme.com:eng-team --team=worker:Iris --tree --stale-over 1h`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			var textArg *string
@@ -658,6 +727,10 @@ ageFrom; --tree changes text only.`,
 				return listTeamTasks(ctx, f, scope, b, teamTaskQuery{team: team, status: wanted, staleOver: stale, tree: tree, text: textArg})
 			}
 			if err := checkTaskPage(limit, offset); err != nil {
+				return err
+			}
+			afterArg, err := checkAfterFlag(cmd, after)
+			if err != nil {
 				return err
 			}
 			var status []gen.AgentTaskStatus
@@ -728,13 +801,26 @@ ageFrom; --tree changes text only.`,
 				}
 				parent = q
 			}
+			var projectIn *string
+			if cmd.Flags().Changed("project") {
+				if project == "" {
+					return exitcode.Newf(exitcode.Usage, "--project takes a task ref, got an empty value")
+				}
+				q, err := qualifyTaskRef(f, project)
+				if err != nil {
+					return err
+				}
+				projectIn = &q
+			}
 			scope, _, err := taskListScope(ctx, f)
 			if err != nil {
 				return err
 			}
 			return listTasks(ctx, f, scope, taskListQuery{
+				project:  projectIn,
 				assignee: assigneeIn, owner: ownerIn, creator: creatorIn, parent: optStr(parent), queued: optBool(queued),
 				rootsOnly: optBool(rootsOnly), status: status, tag: optStr(tag), text: textArg, limit: limit, offset: offset,
+				after: afterArg, cursor: true,
 				matchFailed: matchFailedIn,
 				unresolved:  unresolvedIn,
 				tagsAny:     nilIfEmpty(tagsAny), tagsAll: nilIfEmpty(tagsAll), source: optStr(source), externalID: optStr(externalID), reference: refFilter, overdue: overdueIn,
@@ -748,6 +834,7 @@ ageFrom; --tree changes text only.`,
 	cmd.Flags().StringVar(&creator, "creator", "", "creator party filter (worker:<…> / user:<…>); not with --team")
 	cmd.Flags().StringVar(&owner, "owner", "", "party filter (worker:<…> / user:<…>)")
 	cmd.Flags().StringVar(&parent, "parent", "", "list this task's children")
+	cmd.Flags().StringVar(&project, "project", "", "a project task and the tasks under it, not those under a nested project; not with --team")
 	cmd.Flags().StringVar(&tag, "tag", "", "tag filter")
 	cmd.Flags().StringArrayVar(&tagsAny, "tag-any", nil, "match at least one of these tags, repeatable (a comma is part of the tag)")
 	cmd.Flags().StringArrayVar(&tagsAll, "tag-all", nil, "match every one of these tags, repeatable (a comma is part of the tag)")
@@ -766,11 +853,30 @@ ageFrom; --tree changes text only.`,
 	cmd.Flags().BoolVar(&rootsOnly, "roots-only", false, "drop child tasks")
 	cmd.Flags().IntVar(&limit, "limit", taskListDefaultLimit, "page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "page offset")
+	cmd.Flags().StringVar(&after, "after", "", "continue after this cursor, as printed by the previous page (never with --offset)")
 	cmd.Flags().StringVar(&team, "team", "", "a coordinator's team view: bare for the bound worker, or --team=worker:<ref>")
 	cmd.Flags().Lookup("team").NoOptDefVal = teamFlagBound
 	cmd.Flags().BoolVar(&tree, "tree", false, "with --team: render parent/child trees")
 	cmd.Flags().StringVar(&staleOver, "stale-over", "", "with --team: keep PENDING/STARTED tasks idle longer than this duration (e.g. 1h)")
 	return cmd
+}
+
+// checkAfterFlag validates --after before anything is sent (#3986, hadron-server#2753):
+// the cursor is never combined with --offset (explicit 0 included, so a script
+// that always passes it fails loudly) and is never empty. The limit is already
+// held to 1..200 by checkTaskPage, which also covers the server's "limit of 0
+// or less" refusal. Returns the cursor to send, nil when the flag is not given.
+func checkAfterFlag(cmd *cobra.Command, after string) (*string, error) {
+	if !cmd.Flags().Changed("after") {
+		return nil, nil
+	}
+	if cmd.Flags().Changed("offset") {
+		return nil, exitcode.Newf(exitcode.Usage, "--after continues from a cursor and --offset from a row count: pass one of them, not both")
+	}
+	if strings.TrimSpace(after) == "" {
+		return nil, exitcode.Newf(exitcode.Usage, "--after takes the cursor a previous page printed; the value given is empty")
+	}
+	return &after, nil
 }
 
 // taskListQuery is one AgentTaskList request's filters and page.
@@ -780,6 +886,14 @@ type taskListQuery struct {
 	queued, rootsOnly        *bool
 	status                   []gen.AgentTaskStatus
 	limit, offset            int
+	// project routes the read through AgentTaskListProject (#3916).
+	project *string
+	// after is --after (#3986): the cursor to continue from, never with offset.
+	after *string
+	// cursor reads through the cursor documents (`team task list` only): the
+	// page then carries nextCursor, and an older server keeps the offset
+	// documents. Every other reader of taskListPage stays on offset.
+	cursor bool
 	// The #1250 filters; any one set routes the read through AgentTaskListFiltered.
 	tagsAny, tagsAll              []string
 	source                        *string
@@ -836,6 +950,12 @@ type taskPageInfo struct {
 	Total   int
 	HasMore bool
 	Served  int
+	// NextCursor is the server's cursor for the next page (hadron-server#2753,
+	// cor:api:120:05), read only through the cursor documents. CursorServed says
+	// the server answered one of those, so a null NextCursor then means "no task
+	// remains" and not "this server has no cursor".
+	NextCursor   *string
+	CursorServed bool
 }
 
 // malformedTaskPage refuses an agentTasksPage answer that cannot be trusted:
@@ -865,6 +985,12 @@ func taskPageOf[E any, I interface {
 	if len(items) == 0 && info.HasMore {
 		return nil, taskPageInfo{}, malformedTaskPage("an empty page claims more remain")
 	}
+	// A cursor page says null exactly when no task remains (cor:api:120:05): more
+	// rows with no cursor cannot be continued, and an offset made up from here
+	// would send the reader back to rows already read.
+	if info.CursorServed && info.HasMore && (info.NextCursor == nil || *info.NextCursor == "") {
+		return nil, taskPageInfo{}, malformedTaskPage("more tasks remain but there is no cursor to continue from")
+	}
 	tasks := []taskDTO{}
 	for i, it := range items {
 		if it == nil {
@@ -889,6 +1015,46 @@ func taskPageOf[E any, I interface {
 // It returns the page's metadata so callers never guess completeness from a
 // full page (cli#2734).
 func taskListPage(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
+	// The project document carries after and nextCursor itself: a server with
+	// projectRef is newer than the cursor, so there is nothing to fall back to.
+	if q.project != nil {
+		off := &q.offset
+		if q.after != nil {
+			off = nil
+		}
+		r, err := gen.AgentTaskListProject(ctx, client, appRef, q.after, q.unresolved, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
+			q.matchFailed, &q.limit, off, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
+			q.status, q.tag, q.tagsAll, q.tagsAny, q.text, q.creator, q.project)
+		if err != nil {
+			return nil, taskPageInfo{}, mapFindingError(err)
+		}
+		if r.AgentTasksPage == nil {
+			return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+		}
+		return taskPageOf(r.AgentTasksPage.Items, cursorInfo(r.AgentTasksPage.Total, r.AgentTasksPage.HasMore, r.AgentTasksPage.NextCursor),
+			func(t *gen.AgentTaskListProjectAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+				return t.AgentTaskFields
+			})
+	}
+	if !q.cursor {
+		return taskListPageOffset(ctx, client, appRef, q)
+	}
+	tasks, info, err := taskListPageCursor(ctx, client, appRef, q)
+	if !errors.Is(err, errTaskCursorUnsupported) {
+		return tasks, info, err
+	}
+	// A server from before hadron-server#2753 rejected the document before it ran
+	// (nothing was read). A cursor the user gave cannot be honoured there, and is
+	// never turned into a first page: that would read as the list's start.
+	if q.after != nil {
+		return nil, taskPageInfo{}, exitcode.Newf(exitcode.Usage, "this server cannot follow a task cursor (it predates hadron-server#2753): nothing was read; page with --offset instead of --after")
+	}
+	return taskListPageOffset(ctx, client, appRef, q)
+}
+
+// taskListPageOffset is the page by limit and offset, through the documents an
+// older server still answers.
+func taskListPageOffset(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
 	if q.creator != nil {
 		r, err := gen.AgentTaskListCreator(ctx, client, appRef, q.unresolved, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
 			q.matchFailed, &q.limit, &q.offset, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
@@ -960,6 +1126,109 @@ func taskListPage(ctx context.Context, client graphql.Client, appRef string, q t
 		})
 }
 
+// errTaskCursorUnsupported marks a cursor read an older server rejected before it
+// ran. It is raised from the raw GraphQL error, before the mappers turn that into a
+// schema-mismatch message, and never reaches the user: taskListPage answers it.
+var errTaskCursorUnsupported = errors.New("the server does not serve task cursors")
+
+// cursorReadError maps a cursor read's error: the older server's rejection of the
+// cursor documents becomes the sentinel, anything else (a refused cursor included)
+// goes through the document's own mapper unchanged.
+func cursorReadError(err error, mapper func(error) error) error {
+	if api.IsAgentTasksCursorUnsupported(err) {
+		return errTaskCursorUnsupported
+	}
+	return mapper(err)
+}
+
+// cursorInfo is a cursor document's page metadata: the server's cursor, null when
+// no task remains.
+func cursorInfo(total int, hasMore bool, next *string) taskPageInfo {
+	return taskPageInfo{Total: total, HasMore: hasMore, NextCursor: next, CursorServed: true}
+}
+
+// taskListPageCursor reads one page through the cursor documents (hadron-server#2753):
+// the same filters as taskListPageOffset, `after` for the continuation, and
+// nextCursor on the page. The server refuses a cursor it did not hand out
+// (BAD_USER_INPUT); that error is returned as it is, never as an empty page.
+func taskListPageCursor(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
+	// A cursor and an offset are never sent together, offset 0 included: the
+	// variable carries omitempty, which drops only a nil pointer.
+	off := &q.offset
+	if q.after != nil {
+		off = nil
+	}
+	if q.creator != nil {
+		r, err := gen.AgentTaskListCreatorCursor(ctx, client, appRef, q.after, q.unresolved, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
+			q.matchFailed, &q.limit, off, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
+			q.status, q.tag, q.tagsAll, q.tagsAny, q.text, q.creator)
+		if err != nil {
+			return nil, taskPageInfo{}, cursorReadError(err, mapFindingError)
+		}
+		if r.AgentTasksPage == nil {
+			return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+		}
+		return taskPageOf(r.AgentTasksPage.Items, cursorInfo(r.AgentTasksPage.Total, r.AgentTasksPage.HasMore, r.AgentTasksPage.NextCursor),
+			func(t *gen.AgentTaskListCreatorCursorAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+				return t.AgentTaskFields
+			})
+	}
+	if q.unresolved != nil {
+		r, err := gen.AgentTaskListUnresolvedCursor(ctx, client, appRef, q.after, q.unresolved, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
+			q.matchFailed, &q.limit, off, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
+			q.status, q.tag, q.tagsAll, q.tagsAny, q.text)
+		if err != nil {
+			return nil, taskPageInfo{}, cursorReadError(err, mapFindingError)
+		}
+		if r.AgentTasksPage == nil {
+			return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+		}
+		return taskPageOf(r.AgentTasksPage.Items, cursorInfo(r.AgentTasksPage.Total, r.AgentTasksPage.HasMore, r.AgentTasksPage.NextCursor),
+			func(t *gen.AgentTaskListUnresolvedCursorAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+				return t.AgentTaskFields
+			})
+	}
+	if q.filtered() {
+		resp, err := gen.AgentTaskListFilteredCursor(ctx, client, appRef, q.after, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
+			q.matchFailed, &q.limit, off, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
+			q.status, q.tag, q.tagsAll, q.tagsAny, q.text)
+		if err != nil {
+			return nil, taskPageInfo{}, cursorReadError(err, mapTaskError)
+		}
+		if resp.AgentTasksPage == nil {
+			return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+		}
+		return taskPageOf(resp.AgentTasksPage.Items, cursorInfo(resp.AgentTasksPage.Total, resp.AgentTasksPage.HasMore, resp.AgentTasksPage.NextCursor),
+			func(t *gen.AgentTaskListFilteredCursorAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+				return t.AgentTaskFields
+			})
+	}
+	if q.text != nil {
+		resp, err := gen.AgentTaskListTextCursor(ctx, client, appRef, q.after, q.assignee, &q.limit, off, q.owner, q.parent, q.queued, q.rootsOnly, q.status, q.tag, q.text)
+		if err != nil {
+			return nil, taskPageInfo{}, cursorReadError(err, mapTaskError)
+		}
+		if resp.AgentTasksPage == nil {
+			return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+		}
+		return taskPageOf(resp.AgentTasksPage.Items, cursorInfo(resp.AgentTasksPage.Total, resp.AgentTasksPage.HasMore, resp.AgentTasksPage.NextCursor),
+			func(t *gen.AgentTaskListTextCursorAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+				return t.AgentTaskFields
+			})
+	}
+	resp, err := gen.AgentTaskListCursor(ctx, client, appRef, q.after, q.assignee, &q.limit, off, q.owner, q.parent, q.queued, q.rootsOnly, q.status, q.tag)
+	if err != nil {
+		return nil, taskPageInfo{}, cursorReadError(err, mapTaskError)
+	}
+	if resp.AgentTasksPage == nil {
+		return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+	}
+	return taskPageOf(resp.AgentTasksPage.Items, cursorInfo(resp.AgentTasksPage.Total, resp.AgentTasksPage.HasMore, resp.AgentTasksPage.NextCursor),
+		func(t *gen.AgentTaskListCursorAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+			return t.AgentTaskFields
+		})
+}
+
 // taskListPageDTO is `task list` and `task mine` --json (cli#2734): the page
 // object — tasks (never null, [] when the page is empty), the total they were
 // counted against, and whether rows remain past this page. Breaking change
@@ -968,6 +1237,23 @@ type taskListPageDTO struct {
 	Tasks   []taskDTO `json:"tasks"`
 	Total   int       `json:"total"`
 	HasMore bool      `json:"hasMore"`
+	// NextCursor (#3986) is the cursor that continues the list, or null when no
+	// task remains. Present only when the server answered a cursor read: left out,
+	// the server predates hadron-server#2753 and --offset is the way to continue.
+	NextCursor json.RawMessage `json:"nextCursor,omitempty"`
+}
+
+// nextCursorRaw is the DTO's nextCursor: null or the cursor, and nothing when the
+// server did not answer a cursor read.
+func nextCursorRaw(info taskPageInfo) json.RawMessage {
+	if !info.CursorServed {
+		return nil
+	}
+	if info.NextCursor == nil {
+		return json.RawMessage("null")
+	}
+	b, _ := json.Marshal(*info.NextCursor)
+	return b
 }
 
 // listTasks is `task list`'s request and render, shared with `task mine`
@@ -982,7 +1268,7 @@ func listTasks(ctx context.Context, f *cmdutil.Factory, scope appScope, q taskLi
 	if err != nil {
 		return err
 	}
-	return output.Write(f.IOStreams, f.JSON, taskListPageDTO{Tasks: tasks, Total: info.Total, HasMore: info.HasMore}, func(w io.Writer) error {
+	return output.Write(f.IOStreams, f.JSON, taskListPageDTO{Tasks: tasks, Total: info.Total, HasMore: info.HasMore, NextCursor: nextCursorRaw(info)}, func(w io.Writer) error {
 		// Unconditionally, and before the rows (#470): an empty list
 		// is the normal steady state of a quiet App, and without this
 		// line "no tasks" and "another team's App" look identical.
@@ -1077,6 +1363,12 @@ func listTasks(ctx context.Context, f *cmdutil.Factory, scope appScope, q taskLi
 		// total and the exact --offset that continues the walk. A page that
 		// merely happens to be full is the last page when hasMore is false,
 		// and an explicit --limit does not suppress the server's truth.
+		if info.HasMore && info.NextCursor != nil {
+			// #3986: the server's cursor continues the list without skipping or
+			// repeating a task that changed in between; --offset cannot promise that.
+			_, err := fmt.Fprintf(f.IOStreams.ErrOut, "more tasks remain of %d total: continue with --after %s\n", info.Total, output.SafeLine(*info.NextCursor, 1<<16))
+			return err
+		}
 		if info.HasMore {
 			// The continuation is offset + the ROWS SERVED, not offset+limit
 			// (cor:api:120:04, the cli#1919 events precedent): a short page
@@ -1108,11 +1400,11 @@ in the bound worker's App, with the same output. The filters are fixed.
 --limit/--offset page (default 20, cap 200); the server's hasMore says whether rows remain past the page, and the continuation names the exact --offset.
 
 It needs a worker session binding: without one, start a session with
-` + "`hadron team session start`" + ` (see its --help for resuming a session
+` + "`amalit team session start`" + ` (see its --help for resuming a session
 versus binding a worker for the first time). --app may name the bound App (by id, URN
 or <root>:<slug>) but no other: "mine" never means another App, and the
 binding's server must be the one this call targets.`,
-		Example: "  hadron team task mine\n  hadron team task mine --json",
+		Example: "  amalit team task mine\n  amalit team task mine --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -1124,13 +1416,13 @@ binding's server must be the one this call targets.`,
 				return err
 			}
 			if b == nil {
-				return exitcode.Newf(exitcode.Usage, "`task mine` lists the bound worker's tasks, and this worktree has no worker session — start one with `hadron team session start`")
+				return exitcode.Newf(exitcode.Usage, "`task mine` lists the bound worker's tasks, and this worktree has no worker session — start one with `amalit team session start`")
 			}
 			if b.SessionID == "" || b.WorkerID == "" || b.AppID == "" {
-				return exitcode.Newf(exitcode.Usage, "the worker session binding does not record its session, worker and App — re-run `hadron team session start`")
+				return exitcode.Newf(exitcode.Usage, "the worker session binding does not record its session, worker and App — re-run `amalit team session start`")
 			}
 			if !bindingServerMatches(f, b) {
-				return exitcode.Newf(exitcode.Usage, "the worker session is bound on %s, and this call targets another server (not shown) — `task mine` reads only the bound server", b.Server)
+				return exitcode.Newf(exitcode.Usage, "the worker session is bound on %s, and this call targets another server (not shown) — `task mine` reads only the bound server", urlsec.Redact(b.Server))
 			}
 			// --app may restate the bound App in any spelling: compared by
 			// identity, and the query below stays on the bound id.
@@ -1203,7 +1495,7 @@ openAlarmsIncomplete:true (a missing openAlarms then means unknown, not none).
 
 Text cells neutralise terminal controls and are bounded; --json carries
 complete, original values.`,
-		Example: "  hadron team task tree AT1",
+		Example: "  amalit team task tree AT1",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

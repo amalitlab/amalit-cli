@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
 
 // These snapshots are captured from main 5face16e before the rendering change.
@@ -267,7 +267,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 		{"session-whoami-multiple", []string{"session", "whoami"}, fixed(unbound), "TeamSessionsPage", []cellAttack{
 			{"worker", "Iris"},
 			{"role", "backend-engineer"},
-			{"repo", "hadron-memory/hadron-cli"},
+			{"repo", "amalitlab/hadron-cli"},
 			{"started-at", "2026-08-11T09:00:00Z"},
 			{"id", "s-old"},
 		}},
@@ -375,7 +375,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 			{"retired-id", "wkr2"},
 			{"retired-role", "qa"},
 		}},
-		{"session-provenance", []string{"session", "list", "--pr", "hadron-memory/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, fixed(base), "GetTeamSession", []cellAttack{
+		{"session-provenance", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, fixed(base), "GetTeamSession", []cellAttack{
 			{"worker", "Iris"},
 			{"role", "backend-engineer"},
 			{"user", "hrn:user:holger"},
@@ -384,7 +384,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 			{"started-at", "2026-08-11T09:00:00Z"},
 			{"id", "s-old"},
 		}},
-		{"session-worklog", []string{"session", "list", "--pr", "hadron-memory/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, fixed(base), "TeamWorkItems", []cellAttack{
+		{"session-worklog", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, fixed(base), "TeamWorkItems", []cellAttack{
 			{"action", "opened"},
 			{"at", "2026-08-13T10:00:00Z"},
 			{"tool", "github"},
@@ -392,18 +392,18 @@ func TestTeamSafeCells1101(t *testing.T) {
 			// s.ID (session-provenance/id already attacks that field), never
 			// the item's own sessionId — attacking the item id lands nowhere.
 		}},
-		{"session-provenance-model", []string{"session", "list", "--pr", "hadron-memory/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, provenanceStamped, "GetTeamSession", []cellAttack{
+		{"session-provenance-model", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, provenanceStamped, "GetTeamSession", []cellAttack{
 			{"model", "glm-5.3"},
 			{"transcript", "/mark/transcript.jsonl"},
 		}},
-		{"session-worklog-model", []string{"session", "list", "--pr", "hadron-memory/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, worklogStamped, "TeamWorkItems", []cellAttack{
+		{"session-worklog-model", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, worklogStamped, "TeamWorkItems", []cellAttack{
 			{"model", "glm-5.3"},
 		}},
 		{"session-list", []string{"session", "list"}, fixed(base), "TeamSessionsPage", []cellAttack{
 			{"worker", "Iris"},
 			{"role", "backend-engineer"},
 			{"user", "hrn:user:holger"},
-			{"repo", "hadron-memory/hadron-cli"},
+			{"repo", "amalitlab/hadron-cli"},
 			{"started-at", "2026-08-11T09:00:00Z"},
 			{"tool", "claude-code"},
 			{"id", "s-old"},

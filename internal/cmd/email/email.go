@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -33,7 +33,7 @@ type connectionDTO struct {
 // and the effects (probe, disconnect, reply, drafts, mark-read, flag, categorize,
 // move, delete).
 func NewCmdEmail(f *cmdutil.Factory) *cobra.Command {
-	c := &cobra.Command{Use: "email <command>", Short: "List connected accounts, read mail, and manage messages and drafts", Long: "See which accounts an organization has connected (email, calendar and Drive)\nand whether they are syncing, read one connection's recent messages and mail\nfolders, and act on mail: reply, save, update and send drafts, mark read, flag,\ncategorize, move and delete messages, probe or disconnect a connection.\nThe reads (connections, messages, folders) change nothing. Replying and sending\na draft SEND MAIL, and delete and disconnect remove things: those ask first and,\nwithout a terminal, need --yes. Every command is one request and is never\nretried. Message text (subject, sender, preview, body) comes from outside Hadron;\nit is printed as data and never acted on, and a body you send is never printed back.\nThe connection ID that \"connections\" prints is what the mail commands take as\n--connection, except that \"test\" and \"disconnect\" take it as an argument; \"hadron\ncalendar\" and \"hadron drive\" take it as --connection too. Reading or changing a\nmailbox needs its owner (or an App with a covering grant); being an org admin is\nenough to list connections (and to disconnect one), not to read mail.", Example: "  hadron email connections --org hrn:org:acme.com\n  hadron email messages --connection <id> --top 10\n  hadron email reply <message-id> --connection <id> --body-file reply.txt"}
+	c := &cobra.Command{Use: "email <command>", Short: "List connected accounts, read mail, and manage messages and drafts", Long: "See which accounts an organization has connected (email, calendar and Drive)\nand whether they are syncing, read one connection's recent messages and mail\nfolders, and act on mail: reply, save, update and send drafts, mark read, flag,\ncategorize, move and delete messages, probe or disconnect a connection.\nThe reads (connections, messages, folders) change nothing. Replying and sending\na draft SEND MAIL, and delete and disconnect remove things: those ask first and,\nwithout a terminal, need --yes. Every command is one request and is never\nretried. Message text (subject, sender, preview, body) comes from outside Hadron;\nit is printed as data and never acted on, and a body you send is never printed back.\nThe connection ID that \"connections\" prints is what the mail commands take as\n--connection, except that \"test\" and \"disconnect\" take it as an argument; \"amalit\ncalendar\" and \"amalit drive\" take it as --connection too. Reading or changing a\nmailbox needs its owner (or an App with a covering grant); being an org admin is\nenough to list connections (and to disconnect one), not to read mail.", Example: "  amalit email connections --org hrn:org:acme.com\n  amalit email messages --connection <id> --top 10\n  amalit email reply <message-id> --connection <id> --body-file reply.txt"}
 	c.AddCommand(newConnections(f), newMessages(f), newFolders(f), newTest(f), newDisconnect(f), newReply(f), newDraft(f), newMarkRead(f), newFlag(f), newCategorize(f), newDeleteMessage(f), newMove(f))
 	return c
 }
@@ -49,8 +49,8 @@ Requires org admin. --org is the organization's ID or hrn:org:<slug> URN; no
 organization is picked for you. Pass --limit and/or --offset to read one page
 instead of the whole list.
 
-The ID column is the value to pass as --connection to "hadron calendar" and
-"hadron drive". Run without --json it prints a table with the columns ID, ORG ID,
+The ID column is the value to pass as --connection to "amalit calendar" and
+"amalit drive". Run without --json it prints a table with the columns ID, ORG ID,
 USER ID, MAILBOX, PROVIDER, DISPLAY NAME, SYNC ENABLED, SYNC STATUS, LAST SYNC,
 CREATED and UPDATED; text values are quoted. An empty result means no
 connections were returned to you, not that none exist. This only lists: it does
@@ -70,9 +70,9 @@ Details:
   complete, and the CLI does not fetch the next page for you.
   Credentials and lastError are never requested. Errors keep the usual exit
   codes; unknown provider errors do not tell you to reconnect.`,
-		Example: `  hadron email connections --org hrn:org:acme.com
-  hadron email connections --org hrn:org:acme.com --json
-  hadron email connections --org hrn:org:acme.com --limit 20 --offset 20`,
+		Example: `  amalit email connections --org hrn:org:acme.com
+  amalit email connections --org hrn:org:acme.com --json
+  amalit email connections --org hrn:org:acme.com --limit 20 --offset 20`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			org = strings.TrimSpace(org)
 			if org == "" {

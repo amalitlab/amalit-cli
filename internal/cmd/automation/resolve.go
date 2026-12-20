@@ -8,8 +8,8 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // selection is the one trigger a command acts on.
@@ -72,7 +72,7 @@ func resolveSelection(ctx context.Context, client graphql.Client, app string, ar
 	}
 	switch len(matches) {
 	case 0:
-		return nil, exitcode.Newf(exitcode.NotFound, "no automation with that name in the App, or it is not visible to you (the name given is not shown); run `hadron automation list`")
+		return nil, exitcode.Newf(exitcode.NotFound, "no automation with that name in the App, or it is not visible to you (the name given is not shown); run `amalit automation list`")
 	case 1:
 		r := matches[0]
 		return &selection{

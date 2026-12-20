@@ -13,11 +13,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -103,13 +103,13 @@ code, e.g. an invalid token). This command does not check any of them.
 One request is sent and never retried. If its answer is lost, the outcome is
 unknown: the bot may be registered even though nothing was confirmed — a lost
 registration answer can even leave a bot registered on the Telegram side that
-Hadron cannot see. "hadron telegram status" lists the
+Hadron cannot see. "amalit telegram status" lists the
 connections you can see, one page at a time, so follow its --offset hint
 before deciding the bot is not connected.
-On success it shows the connection the way "hadron telegram get" does (never a
+On success it shows the connection the way "amalit telegram get" does (never a
 token). Connecting a bot that was disconnected registers it again.`,
-		Example: `  hadron telegram connect --app hrn:app:acme.com:assistant --bot-token-file ./bot.token
-  printf %s "$BOT_TOKEN" | hadron telegram connect --app acme.com:assistant --bot-token-file - --json`,
+		Example: `  amalit telegram connect --app hrn:app:acme.com:assistant --bot-token-file ./bot.token
+  printf %s "$BOT_TOKEN" | amalit telegram connect --app acme.com:assistant --bot-token-file - --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			appRef := strings.TrimSpace(app)
@@ -139,7 +139,7 @@ token). Connecting a bot that was disconnected registers it again.`,
 			// that could be carried into the command and echo a mistaken token; the
 			// submitted token itself is still redacted from every error below.)
 			// Prose first, the command last: nothing may follow it on the line.
-			where := "The listing is paged, so follow its --offset hint before deciding the bot is not connected. Check with:\n  hadron telegram status"
+			where := "The listing is paged, so follow its --offset hint before deciding the bot is not connected. Check with:\n  amalit telegram status"
 			resp, err := gen.CreateTelegramConnection(cmd.Context(), client, canonicalAppRef, bot)
 			if err != nil {
 				return redactConnectError(err, secrets, where)
@@ -169,17 +169,17 @@ token). Connecting a bot that was disconnected registers it again.`,
 				if cmdutil.HasControlOrFormatCharacter(v.Id) {
 					// No command is suggested: get/status refuse this same status, and the
 					// id cannot be named safely. Upgrade, or an administrator removes it.
-					return exitcode.Newf(exitcode.Unavailable, "the server answered with a connection id this CLI will not print (it contains control characters) and a status it does not recognize (a newer server?); upgrade hadron, or ask the server's administrator to remove that registration")
+					return exitcode.Newf(exitcode.Unavailable, "the server answered with a connection id this CLI will not print (it contains control characters) and a status it does not recognize (a newer server?); upgrade amalit, or ask the server's administrator to remove that registration")
 				}
-				return exitcode.Newf(exitcode.Unavailable, "the server answered with connection id %s and a status this CLI does not recognize (a newer server?), so it cannot be read back here: upgrade hadron, or remove the registration with: hadron telegram disconnect -- %s", cmdutil.ShellQuote(v.Id), cmdutil.ShellQuote(v.Id))
+				return exitcode.Newf(exitcode.Unavailable, "the server answered with connection id %s and a status this CLI does not recognize (a newer server?), so it cannot be read back here: upgrade amalit, or remove the registration with: amalit telegram disconnect -- %s", cmdutil.ShellQuote(v.Id), cmdutil.ShellQuote(v.Id))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				// Two literal formats, never a variable format string (go vet's
 				// printf check; a variable would misrender any future % in it).
 				name := output.SafeCell(strconv.Quote(dto.DisplayName))
 				if dto.Status == "ERROR" {
-					// ERROR is a recorded failure (see "hadron telegram --help"), not success.
-					if _, e := fmt.Fprintf(w, "! registered Telegram bot %s, but the server has recorded a failure (status ERROR; see \"hadron telegram --help\")\n", name); e != nil {
+					// ERROR is a recorded failure (see "amalit telegram --help"), not success.
+					if _, e := fmt.Fprintf(w, "! registered Telegram bot %s, but the server has recorded a failure (status ERROR; see \"amalit telegram --help\")\n", name); e != nil {
 						return e
 					}
 				} else if _, e := fmt.Fprintf(w, "✓ connected Telegram bot %s\n", name); e != nil {
@@ -199,10 +199,10 @@ func newDisconnect(f *cmdutil.Factory) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "disconnect <connection-id> [--yes]",
 		Short: "Remove a Telegram bot connection (org ADMIN)",
-		Long: `Remove one Telegram bot connection, by its ID (from "hadron telegram status").
+		Long: `Remove one Telegram bot connection, by its ID (from "amalit telegram status").
 The server marks the connection deleted and tries to remove the stored bot
 token and the Telegram-side registration on its side (best effort; it does not
-say how far it got). Connecting the bot again with "hadron telegram connect"
+say how far it got). Connecting the bot again with "amalit telegram connect"
 registers it anew.
 
 On a terminal this asks first; declining the prompt exits 6 (Cancelled) and
@@ -212,9 +212,9 @@ OWNER); this command does not check it. An unknown ID, one in another
 organization, and one visible only to a revoked member are refused the same
 way (exit 4), so a refusal does not tell you whether the connection exists for
 someone else. One request is sent and never retried: if its answer is lost,
-read the connection with "hadron telegram get" before trying again.`,
-		Example: `  hadron telegram disconnect 01a1... --yes
-  hadron telegram disconnect 01a1... --yes --json`,
+read the connection with "amalit telegram get" before trying again.`,
+		Example: `  amalit telegram disconnect 01a1... --yes
+  amalit telegram disconnect 01a1... --yes --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])
@@ -222,7 +222,7 @@ read the connection with "hadron telegram get" before trying again.`,
 				return exitcode.Newf(exitcode.Usage, "give a nonempty connection id")
 			}
 			// Not ConfirmDeletion: its "cannot be undone" is false here. The server
-			// soft-deletes, and "hadron telegram connect" registers the bot again.
+			// soft-deletes, and "amalit telegram connect" registers the bot again.
 			if err := cmdutil.Confirm(f.IOStreams, yes, "Disconnect Telegram connection "+strconv.Quote(id)+"? The server marks it deleted and tries to remove the stored bot token and the Telegram-side registration (best effort, not reported); connecting the bot again registers it anew"); err != nil {
 				return err
 			}

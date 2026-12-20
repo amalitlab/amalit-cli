@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // A display transformation must never silently become an action argument.
@@ -20,12 +20,12 @@ func copyArgumentsUnchanged(values ...string) bool {
 
 func roleDefinitionHint(role, platform string) string {
 	if !copyArgumentsUnchanged(role) {
-		return "command omitted because the role was altered for display; use `hadron app agent list <app> --json` for the original persona role"
+		return "command omitted because the role was altered for display; use `amalit app agent list <app> --json` for the original persona role"
 	}
 	if platform == "windows" {
-		return "create a definition for this persona role; read the original with `hadron app agent list <app> --json`"
+		return "create a definition for this persona role; read the original with `amalit app agent list <app> --json`"
 	}
-	return "create one with `hadron team role create -- " + shellQuote(role) + "`"
+	return "create one with `amalit team role create -- " + shellQuote(role) + "`"
 }
 
 func writeHostCursorHint(w io.Writer, cursor, platform string) error {

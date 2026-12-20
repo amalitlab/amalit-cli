@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/cmd/team"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // #548 — `team chat read` gains a BACKWARD cursor.
@@ -282,12 +282,12 @@ func TestTeamChatReadRefusesCursorsThatCanOnlyBeEmpty(t *testing.T) {
 // documented conflict with an auth error. A guard that can answer before a
 // client exists must.
 func TestTeamChatReadRefusesBadCursorsWhenSignedOut(t *testing.T) {
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	srv, seen := chatServer(t)
 	f, _ := testFactory(t)
 	// testFactory sets a token; clear it AFTER, since it is what makes this
 	// caller signed out and the fixture would otherwise mask the branch.
-	t.Setenv("HADRON_TOKEN", "")
+	t.Setenv("AMALIT_TOKEN", "")
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "chat", "read", "--app", "acme.com:eng-team",
 		"--limit", "0", "--server", srv.URL})

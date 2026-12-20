@@ -14,12 +14,14 @@ import (
 
 	"github.com/Khan/genqlient/graphql"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/auth"
-	"github.com/hadron-memory/hadron-cli/internal/auth/store"
-	"github.com/hadron-memory/hadron-cli/internal/config"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
 // WorkerWriteContext checks the captured binding immediately before a write.
@@ -79,6 +81,10 @@ type Factory struct {
 	// binding did not change while a confirmation prompt waited.
 	BindingSnapshot func(ctx context.Context) (string, error)
 
+	// TaskUseClaim is installed by the root (cli#3749): the claim `amalit task use`
+	// recorded for this worktree's worker session, nil when there is none.
+	TaskUseClaim func(ctx context.Context) *gqltypes.AuthoredWithInput
+
 	// NoteApprovingAsPerson is installed by the root (cli#1843). An approval on
 	// the default path calls it just before its mutation: from a worktree bound
 	// to a worker session it prints one stderr note (once per run) that the
@@ -132,7 +138,7 @@ func (f *Factory) Config() (*config.Config, error) {
 }
 
 // Server resolves the server base URL: --server flag, then
-// HADRON_SERVER env, then config, then the hosted default.
+// AMALIT_SERVER env, then config, then the hosted default.
 func (f *Factory) Server() (string, error) {
 	if f.ServerFlag != "" {
 		return f.ServerFlag, nil
@@ -157,13 +163,13 @@ func (f *Factory) App() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// `hadron app set-active` refuses a malformed value at write time, so
+	// `amalit app set-active` refuses a malformed value at write time, so
 	// this catches only a hand-edited config — but it catches it with the
 	// remedy, where the server's refusal would name a GraphQL field the user
 	// never saw (#540).
 	app, err := CanonicalAppRef("the configured App context", cfg.App())
 	if err != nil {
-		return "", exitcode.Newf(exitcode.Usage, "%v (`hadron config get app` shows the configured value; `hadron app set-active <ref>` replaces it)", err)
+		return "", exitcode.Newf(exitcode.Usage, "%v (`amalit config get app` shows the configured value; `amalit app set-active <ref>` replaces it)", err)
 	}
 	return app, nil
 }
@@ -183,7 +189,7 @@ func (f *Factory) NoteAppIsContextOnly(scope string) {
 		return
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut,
-		"note: --app sets the App context and does NOT scope this listing — these are %s, not the App's roster. Use `hadron app agent list %s` for the installed agents, or `hadron team worker list --app %s` for the staff.\n",
+		"note: --app sets the App context and does NOT scope this listing — these are %s, not the App's roster. Use `amalit app agent list %s` for the installed agents, or `amalit team worker list --app %s` for the staff.\n",
 		scope, f.AppFlag, f.AppFlag)
 }
 
@@ -195,7 +201,7 @@ func (f *Factory) TokenStore() store.Store {
 }
 
 // Token returns the active token and its source for the resolved
-// server ("" source when unauthenticated). HADRON_TOKEN is checked
+// server ("" source when unauthenticated). AMALIT_TOKEN is checked
 // before the token store so CI never triggers a keyring probe.
 func (f *Factory) Token() (string, auth.TokenSource, error) {
 	if env := os.Getenv(store.EnvToken); env != "" {
@@ -207,7 +213,7 @@ func (f *Factory) Token() (string, auth.TokenSource, error) {
 	}
 	// Admin impersonation: a LIVE stored impersonation token supersedes the
 	// admin's own credential (so every command runs read-only as the target).
-	// HADRON_TOKEN still wins above — an explicit env credential is never
+	// AMALIT_TOKEN still wins above — an explicit env credential is never
 	// silently overridden. An expired stored token is deleted inside
 	// ResolveImpersonationToken and we fall through to the real credential.
 	if impToken := auth.ResolveImpersonationToken(f.TokenStore(), server); impToken != "" {
@@ -280,7 +286,7 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 		return nil, err
 	}
 	if source == auth.SourceNone {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `hadron auth login` or set %s", server, store.EnvToken)
+		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s", urlsec.Redact(server), store.EnvToken)
 	}
 	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
 		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))
@@ -380,6 +386,39 @@ func (f *Factory) ResolveWorkerSessionIfBoundForPersonOnly(ctx context.Context, 
 	ctx = context.WithValue(ctx, workerWriteRemedyKey{}, remedy)
 	ctx = context.WithValue(ctx, personOnlyWorkerWriteKey{}, true)
 	return f.ResolveWorkerSessionIfBound(ctx, targetApps...)
+}
+
+// PersonOnlyWriteSession resolves this worktree's worker session for a call that is
+// a person's own act (no --as-worker flag), BEFORE any request or prompt, and
+// returns the guard the call makes right before it sends. subject and remedy are the
+// wording of its refusals; boundRecovery is the whole advice after "no write was
+// sent." when the worktree became bound during a prompt. Bound: the guard re-verifies
+// the binding and attaches its session; the resolver does not decide authority, the
+// server does. Unbound (a person acts, with no session): the guard re-checks that the
+// worktree is still unbound, so a binding that appeared during a prompt stops the call
+// instead of a worker's worktree sending as the person. A binding that cannot be read,
+// is incomplete or names another server is an error (exit 2, nothing sent), now or at
+// the guard. Agent-management writes (cli#3623) and `app pii` (cli#3979) share it.
+func PersonOnlyWriteSession(ctx context.Context, f *Factory, subject, remedy, boundRecovery string) (WorkerWriteContext, error) {
+	wctx, err := f.ResolveWorkerSessionIfBoundForPersonOnly(ctx, subject, remedy)
+	if err != nil || wctx != nil {
+		return wctx, err
+	}
+	return func(ctx context.Context, _ ...string) (context.Context, error) {
+		now, err := f.ResolveWorkerSessionIfBoundForPersonOnly(ctx, subject, remedy)
+		if err != nil {
+			return nil, err
+		}
+		// A valid new binding has been through the resolver, which sends
+		// #914's read of that session's end (allowed, Xylon at 25ceb07f), so
+		// this refusal says no WRITE was sent, not that nothing was.
+		if now != nil {
+			return nil, exitcode.Newf(exitcode.Usage,
+				"this worktree became bound to a worker session after %s began as yours; no write was sent. %s",
+				subject, boundRecovery)
+		}
+		return ctx, nil
+	}, nil
 }
 
 // BindingSnapshotOf builds a binding snapshot string; BindingSnapshotSession reads the session id

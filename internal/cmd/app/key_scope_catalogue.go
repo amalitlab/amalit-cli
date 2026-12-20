@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -33,8 +33,8 @@ This is what can be granted, not what you may do: changing a key's scopes stays
 with whoever manages the App. Text prints a table in the server's order; --json
 is an array of {"scope", "description", "requiresHostId"}, [] when the server
 lists none.`,
-		Example: `  hadron app key scope catalogue
-  hadron app key scope catalogue --json`,
+		Example: `  amalit app key scope catalogue
+  amalit app key scope catalogue --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

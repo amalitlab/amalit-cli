@@ -6,11 +6,11 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -58,15 +58,15 @@ changes. Scheduling by a worker requires human authorization or the applicable
 grant; the server decides admission.
 
 ADOPTABLE means the server would accept this schedule as it is: the usual next
-step is "hadron schedule create" with the same arguments. The hash identifies
-exactly the automation you saw, and is what "hadron automation" commands take to
+step is "amalit schedule create" with the same arguments. The hash identifies
+exactly the automation you saw, and is what "amalit automation" commands take to
 approve a reviewed automation. CANNOT_BE_ADOPTED means it would be refused; the
 reason is MEMORY_UNREADABLE (a memory it needs cannot be read) or OTHER.
 
 preview does not validate policy or scope; create may refuse them even after an ADOPTABLE preview.
 --name, --scope and --policy are not preview inputs and are not accepted here.
 
-The other flags mean what they do on "hadron schedule create". --app takes an id
+The other flags mean what they do on "amalit schedule create". --app takes an id
 or URN, defaulting to your App context; --entry is a fully-qualified node URN
 (the legacy org::memory::loc form is also accepted).
 Give exactly one of --cron (five fields, evaluated in --tz, default UTC) or
@@ -86,7 +86,7 @@ forbidden); a transport failure exits 7. With --json an ADOPTABLE or
 CANNOT_BE_ADOPTED result is {outcome,hash,reason,summary} (hash and summary are
 null for CANNOT_BE_ADOPTED, reason is null for ADOPTABLE; summary lists are
 arrays, empty when empty), and a refusal is the error envelope
-{"error":{"code":8,"message":...}}.`, Example: `  hadron schedule preview --app acme.com:ops --entry hrn:node:acme.com:ops:tasks:digest --cron '0 6 * * *' --json`, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+{"error":{"code":8,"message":...}}.`, Example: `  amalit schedule preview --app acme.com:ops --entry hrn:node:acme.com:ops:tasks:digest --cron '0 6 * * *' --json`, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		if cmd.Flags().Changed("cron") == cmd.Flags().Changed("run-at") {
 			return exitcode.Newf(exitcode.Usage, "give exactly one of --cron or --run-at")
 		}

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hadron-memory/hadron-cli/internal/hostrelaunch"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
 
 // hadron-cli#2816: C5's fresh reads about ONE worker — the guards under the
@@ -423,10 +423,10 @@ func TestAnExitPassReadsOnlyTheExitedWorker2816(t *testing.T) {
 				if len(unproven) != 0 {
 					t.Fatalf("the exit pass logged %+v; a worker the platform does not show as desired here is nothing to relaunch", unproven)
 				}
-			} else if len(unproven) != 1 || unproven[0].Kind != "relaunch-unproven" || unproven[0].Outcome != "skipped" || unproven[0].Detail != hostrelaunch.Unproven {
+			} else if len(unproven) != 1 || unproven[0].Kind != "relaunch-unproven" || unproven[0].Outcome != "skipped" || unproven[0].Detail != hostrelaunch.UnprovenHostRead {
 				// p.log carries the code in Detail; the relaunch kind's own
 				// logger is what fills Reason as well.
-				t.Fatalf("the exit pass logged %+v, want one skipped/%s", unproven, hostrelaunch.Unproven)
+				t.Fatalf("the exit pass logged %+v, want one skipped/%s", unproven, hostrelaunch.UnprovenHostRead)
 			}
 			if f.source.workerReads != 1 || f.source.snapshotReads != 1 {
 				t.Fatalf("host-wide reads=%d per-worker reads=%d, want 1 and 1", f.source.snapshotReads, f.source.workerReads)

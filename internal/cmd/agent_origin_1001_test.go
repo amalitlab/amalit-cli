@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 func TestAgentOrigin1001Selection(t *testing.T) {
@@ -55,6 +55,16 @@ func TestAgentOrigin1001(t *testing.T) {
 					if req.OperationName == "GetAgentOpenTaskLimit" {
 						w.Header().Set("Content-Type", "application/json")
 						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","openTaskLimit":1}}}`))
+						return
+					}
+					if req.OperationName == "GetAgentWaitingTaskWeight" {
+						w.Header().Set("Content-Type", "application/json")
+						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","waitingTaskWeight":1}}}`))
+						return
+					}
+					if req.OperationName == "GetAgentMayEditAnyTask" {
+						w.Header().Set("Content-Type", "application/json")
+						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","mayEditAnyTask":false}}}`))
 						return
 					}
 					if req.OperationName == "GetAgentContextCap" {

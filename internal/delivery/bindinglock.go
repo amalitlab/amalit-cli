@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// bindingLockFileName is the lock `hadron team session start` (and every other
+// bindingLockFileName is the lock `amalit team session start` (and every other
 // binding writer) holds while it changes a worktree's binding: the same file
 // internal/cmd/team locks, beside the binding, never the binding itself (a
 // rename would replace the locked inode).
@@ -36,6 +36,125 @@ var ErrBindingLockBusy = errors.New("the worktree's session binding is being wri
 // locks are opened under normal OS permissions. An unreadable .git pointer
 // is an error: nothing can be said about who writes there.
 func LockBinding(worktree string, wait time.Duration) (release func(), err error) {
+	return lockInBindingDir(worktree, bindingLockFileName, wait)
+}
+
+// RemoveBinding removes worktree's session binding while it still names
+// workerID and sessionID, under the binding lock. No binding is no error.
+func RemoveBinding(worktree, workerID, sessionID string) error {
+	release, err := LockBinding(worktree, 5*time.Second)
+	if err != nil {
+		return err
+	}
+	defer release()
+	worker, session := boundIDs(worktree)
+	if worker == "" && session == "" {
+		return nil
+	}
+	if worker != workerID || session != sessionID {
+		return errors.New("the worktree's session binding names another worker or session, so it was left")
+	}
+	return os.Remove(BindingPath(worktree))
+}
+
+// BindingPath is the file that holds worktree's session binding.
+func BindingPath(worktree string) string {
+	dir, state := bindingDir(worktree)
+	if state == bindingDirPlain {
+		dir = filepath.Join(worktree, plainCacheName)
+	}
+	return filepath.Join(dir, bindingFileName)
+}
+
+// moveLockFileName is held by one `team host move` target run over a worktree
+// from its binding read until the agent it launched has bound. It is not the
+// binding lock: that agent takes the binding lock to write the binding.
+const moveLockFileName = "hadron-host-move.lock"
+
+// ErrMoveLockBusy: another move run holds the worktree.
+var ErrMoveLockBusy = errors.New("another `team host move` is launching in this worktree")
+
+// moveLockWait is how long LockMove retries a held lock before refusing,
+// whoever holds it (hadron-cli#3809). MoveLockHeld holds it (shared) only for
+// the instant of its test, so a move that meets the probe waits it out instead
+// of being refused as if another move ran. Against another move run, which
+// holds the lock for minutes, it is refused after the wait, or takes the lock
+// if that run released it within the wait (the same as starting after it).
+var moveLockWait = 2 * time.Second
+
+// LockMove takes the worktree's host-move lock, retrying for at most
+// moveLockWait: long enough to outlast a MoveLockHeld probe; a move run still
+// holding the lock after it is refused with ErrMoveLockBusy.
+func LockMove(worktree string) (release func(), err error) {
+	release, err = lockInBindingDir(worktree, moveLockFileName, moveLockWait)
+	if errors.Is(err, ErrBindingLockBusy) {
+		return nil, ErrMoveLockBusy
+	}
+	return release, err
+}
+
+// lockBusyHook, when set, runs each time a lock attempt finds the lock held;
+// a test waits on it to know a taker really met the holder.
+var lockBusyHook func(name string)
+
+// moveProbeHook runs while MoveLockHeld holds its shared test lock; a test
+// starts a LockMove there.
+var moveProbeHook func()
+
+// MoveLockHeld reports whether a `team host move` run holds the worktree's
+// host-move lock (hadron-cli#3809). Held means the kernel lock: the lock file
+// stays on disk after every move, so a file nobody locks is not held. The
+// test creates nothing (a missing location or file is simply not held) and
+// keeps nothing: it takes a shared lock without waiting and drops it at once.
+// That instant is the only time it can collide with a move, which LockMove
+// waits out (moveLockWait). A worktree with no binding location has no
+// move lock. An unusable location is an error, so the caller fails closed.
+func MoveLockHeld(worktree string) (bool, error) {
+	dir, state := bindingDir(worktree)
+	switch state {
+	case bindingDirNone:
+		return false, nil
+	case bindingDirUnusable:
+		return false, errors.New("the worktree's .git pointer cannot be read")
+	case bindingDirPlain:
+		dir = filepath.Join(worktree, plainCacheName)
+	}
+	info, err := os.Lstat(dir)
+	if errors.Is(err, os.ErrNotExist) && state == bindingDirPlain {
+		return false, nil // no cache yet: no move has locked here
+	}
+	if err != nil {
+		// Report the failure as itself (permission, I/O, gone): it is not a
+		// not-a-directory refusal (hadron-cli#3827 F2).
+		return false, fmt.Errorf("the host-move lock was not read because checking the session binding location failed: %w", err)
+	}
+	if !info.IsDir() {
+		return false, errors.New("the session binding location is not a plain directory (a link or a file?), so the host-move lock was not read")
+	}
+	f, err := openExistingLockFile(dir, moveLockFileName)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = f.Close() }() // closing drops the shared lock
+	if info, err := f.Stat(); err != nil {
+		return false, fmt.Errorf("reading the host-move lock's file type: %w", err)
+	} else if !info.Mode().IsRegular() {
+		return false, errors.New("the host-move lock is not a regular file, so it was not read")
+	}
+	ok, err := tryLockShared(f)
+	if err != nil {
+		return false, fmt.Errorf("reading the host-move lock: %w", err)
+	}
+	if ok && moveProbeHook != nil {
+		moveProbeHook()
+	}
+	return !ok, nil
+}
+
+func lockInBindingDir(worktree, name string, wait time.Duration) (release func(), err error) {
 	dir, state := bindingDir(worktree)
 	var beforeCreate func() error
 	switch state {
@@ -67,7 +186,13 @@ func LockBinding(worktree string, wait time.Duration) (release func(), err error
 	}
 	// Whatever holds the lock must be a real directory, never a link into
 	// somewhere the poller should not create files.
-	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+	info, err := os.Lstat(dir)
+	if err != nil {
+		// Report the failure as itself (permission, I/O, gone): it is not a
+		// not-a-directory refusal (hadron-cli#3837, as the probe since #3827).
+		return nil, fmt.Errorf("the session binding lock was not taken because checking the session binding location failed: %w", err)
+	}
+	if !info.IsDir() {
 		return nil, errors.New("the session binding location is not a plain directory (a link or a file?), so it was not locked")
 	}
 	// The directory was checked above for a clear refusal; the open below does
@@ -77,7 +202,7 @@ func LockBinding(worktree string, wait time.Duration) (release func(), err error
 	if lockOpenHook != nil {
 		lockOpenHook(dir)
 	}
-	f, err := openLockFile(dir, bindingLockFileName, beforeCreate)
+	f, err := openLockFile(dir, name, beforeCreate)
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +219,9 @@ func LockBinding(worktree string, wait time.Duration) (release func(), err error
 		}
 		if ok {
 			return func() { _ = f.Close() }, nil // closing releases it
+		}
+		if lockBusyHook != nil {
+			lockBusyHook(name)
 		}
 		if !time.Now().Before(deadline) {
 			_ = f.Close()
@@ -121,4 +249,4 @@ func refusesAttributes(attrs uint32) error {
 // may be removed only while every user of the lock stays stopped for the whole
 // deletion, since a user that locked the old inode would not exclude one that
 // locks a new file (#2327).
-const LockUsersHint = "every lock user (the hadron team session commands, chat reads, watermarks and mark-read that check or write the binding, and the host poller's stop and relaunch paths) stays stopped for the whole deletion"
+const LockUsersHint = "every lock user (the amalit team session commands, amalit task use, chat reads, watermarks and mark-read that check or write the binding, the host poller's stop and relaunch paths, and team host move's stop) stays stopped for the whole deletion"

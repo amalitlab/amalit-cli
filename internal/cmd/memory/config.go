@@ -7,14 +7,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api"
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// `hadron memory config …` — a memory's config: its node-role rules
+// `amalit memory config …` — a memory's config: its node-role rules
 // (hadron-server#1325 part b, cli#716 slice 1). Templates and applying them are
 // later slices (#1325 part c, #1334); nothing here mocks them.
 //
@@ -157,7 +157,7 @@ every time, as product specs are.
 
 A rule for a role can name:
   - the runnable task that writes such nodes (--author-task) and the one that
-    checks them (--validation-task); see hadron task run
+    checks them (--validation-task); see amalit task run
   - who may write them: all, admin or owner (--writers)
   - whether a sub-role must have its own rule (--strict-sub-roles); otherwise
     spec.rule falls back to the rule for spec
@@ -169,9 +169,9 @@ config template apply.
 Only the memory's managers can read or change it: the owner of a personal or
 private memory, otherwise its user owner or an org ADMIN/OWNER. Anyone else
 gets the same answer as for a memory that does not exist (exit 4).`,
-		Example: `  hadron memory config get hrn:mem:acme.com:kb
-  hadron memory config rule add hrn:mem:acme.com:kb spec --writers admin
-  hadron memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run`,
+		Example: `  amalit memory config get hrn:mem:acme.com:kb
+  amalit memory config rule add hrn:mem:acme.com:kb spec --writers admin
+  amalit memory config template apply tmpl_123 hrn:mem:acme.com:kb --dry-run`,
 	}
 	cmd.AddCommand(newCmdConfigGet(f))
 	cmd.AddCommand(newCmdConfigRule(f))
@@ -199,8 +199,8 @@ A "Skipped org defaults" table lists the rules an organization's default
 templates meant to give this memory but could not, at creation (a reference
 deleted, unreadable to the organization or not a task). It is a record, not
 a rule in force: repoint or add the rule yourself.`,
-		Example: `  hadron memory config get hrn:mem:acme.com:kb
-  hadron memory config get hrn:mem:acme.com:kb --json`,
+		Example: `  amalit memory config get hrn:mem:acme.com:kb
+  amalit memory config get hrn:mem:acme.com:kb --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

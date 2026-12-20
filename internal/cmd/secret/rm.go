@@ -6,10 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/hadron-memory/hadron-cli/internal/api/gen"
-	"github.com/hadron-memory/hadron-cli/internal/cmdutil"
-	"github.com/hadron-memory/hadron-cli/internal/exitcode"
-	"github.com/hadron-memory/hadron-cli/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 func newCmdRm(f *cmdutil.Factory) *cobra.Command {
@@ -19,22 +19,22 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"delete"},
 		Short:   "Delete a secret",
 		Long: `Delete a secret permanently; the value cannot be recovered. Name it by the
-id from hadron secret list, or by URN: hrn:secret:<org or user handle>:<name> (an App secret by its id).
+id from amalit secret list, or by URN: hrn:secret:<org or user handle>:<name> (an App secret by its id).
 You can delete your own user secrets, and an org's if you are its ADMIN or
 OWNER. An App secret is deleted with every version it keeps, by whoever the
 server allows. A protected App secret is not deleted by this command: the
 deletion is staged until a person signs it with a passkey, and the command prints
-the request id and the ceremony URL and exits 5 (see hadron secret protect and
-hadron secret change get). An unknown or already-deleted secret exits 4.
+the request id and the ceremony URL and exits 5 (see amalit secret protect and
+amalit secret change get). An unknown or already-deleted secret exits 4.
 
 Nothing checks whether a secret is still in use. Runs that need it fail from
 then on, or pick up a secret of the same name from the org instead of the user.
 
 On a terminal it asks for confirmation; in a script or agent pass --yes, or it
 refuses with exit 2.`,
-		Example: `  hadron secret list --scope user
-  hadron secret rm hrn:secret:alice:github-token
-  hadron secret rm 01a18cf643247d0fa261f320ec74d878 --yes`,
+		Example: `  amalit secret list --scope user
+  amalit secret rm hrn:secret:alice:github-token
+  amalit secret rm 01a18cf643247d0fa261f320ec74d878 --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := args[0]
