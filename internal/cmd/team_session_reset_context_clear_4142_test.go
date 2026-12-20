@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -150,7 +151,7 @@ func TestResetContextClearTextSaysWhatHappensNext4142(t *testing.T) {
 	if err != nil || !strings.Contains(out, "clear-pending") && !strings.Contains(out, "cleared") {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "end your turn") {
+	if !strings.Contains(strings.ToLower(out), "end your turn") {
 		t.Errorf("the agent is told to end its turn so the helper finds an idle prompt: %q", out)
 	}
 }
@@ -229,5 +230,69 @@ func TestResetContextHelpAndAgenticUsageAgreeOnTheClearPath4142(t *testing.T) {
 	}
 	if h := helpOf("orca", "terminal", "context", "reset"); !strings.Contains(h, "clears or relaunches") {
 		t.Errorf("orca terminal context reset points at the reset that clears or relaunches: %s", h)
+	}
+}
+
+// The hidden helper end to end: a request beside the binding, a fake `orca` on PATH that shows an idle Claude Code
+// terminal, the real hidden flag. It types /clear, then the trigger, in that order, records cleared, and removes
+// the request. (Nothing here ends anything.)
+func TestResetContextClearHelperRunsEndToEndAgainstAFakeOrca4142(t *testing.T) {
+	bindWorktree(t)
+	dir := os.Getenv(team.GitDirEnv)
+	worktree := t.TempDir()
+	if real, err := filepath.EvalSymlinks(worktree); err == nil {
+		worktree = real
+	}
+	bin := t.TempDir()
+	log := filepath.Join(bin, "orca.log")
+	list, _ := json.Marshal(map[string]any{"ok": true, "result": map[string]any{"terminals": []map[string]any{
+		{"handle": "term_c", "worktreePath": worktree, "agentIdentity": "claude", "connected": true, "writable": true, "incarnationId": "inc-1"},
+	}}})
+	rule := strings.Repeat("─", 60)
+	read, _ := json.Marshal(map[string]any{"ok": true, "result": map[string]any{"terminal": map[string]any{"source": "screen", "tail": []string{
+		"⏺ Done.", "✻ Worked for 1m 10s · done 3:54 PM", rule, "❯ ", rule, "  ⏵⏵ bypass permissions on (shift+tab to cycle)"}}}})
+	send := `{"ok":true,"result":{"send":{"accepted":true,"prompt":{"stages":["submitted","turn_started"]}}}}`
+	for name, body := range map[string]string{"list.json": string(list), "read.json": string(read), "send.json": send} {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	script := "#!/bin/sh\necho \"$@\" >> " + log + "\ncase \"$2\" in list) cat " + filepath.Join(bin, "list.json") + ";; read) cat " + filepath.Join(bin, "read.json") + ";; send) cat " + filepath.Join(bin, "send.json") + ";; esac\n"
+	if err := os.WriteFile(filepath.Join(bin, "orca"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	req := `{"version":1,"sessionId":"sess1","workerId":"wkr1","checkpoint":"hrn:node:acme.com:iris:checkpoints:2026-12-20-090958","handle":"term_c","worktree":` + strconv.Quote(worktree) + `,"startedAt":"2026-12-20T09:09:58Z"}`
+	if err := os.WriteFile(filepath.Join(dir, "hadron-team-reset-request.json"), []byte(req), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "reset-context", "--clear-helper"})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("the helper: %v", err)
+	}
+	raw, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sends []string
+	for _, l := range strings.Split(string(raw), "\n") {
+		if strings.HasPrefix(l, "terminal send") {
+			sends = append(sends, l)
+		}
+	}
+	if len(sends) != 2 || !strings.Contains(sends[0], "--text /clear --enter") || !strings.Contains(sends[1], "session boot-prompt") {
+		t.Fatalf("/clear, then the trigger: %q", sends)
+	}
+	rec, err := os.ReadFile(filepath.Join(dir, "hadron-team-reset-status.json"))
+	if err != nil || !strings.Contains(string(rec), `"outcome":"cleared"`) || !strings.Contains(string(rec), `"sessionId":"sess1"`) {
+		t.Fatalf("the record: %v %s", err, rec)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "hadron-team-reset-request.json")); !os.IsNotExist(err) {
+		t.Errorf("the request is gone once the record is written: %v", err)
+	}
+	if info, _ := os.Stat(filepath.Join(dir, "hadron-team-reset-status.json")); info == nil || info.Mode().Perm() != 0o600 {
+		t.Errorf("the record is 0600: %v", info)
 	}
 }

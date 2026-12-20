@@ -34,7 +34,7 @@ screen of any other agent is refused (unrecognized). Its conversation is gone
 afterwards: nothing is saved first, no checkpoint is written and the worker
 session is not touched.
 A worker resetting itself uses amalit team session reset-context instead,
-which writes a checkpoint and relaunches.
+which writes a checkpoint, then clears or relaunches.
 
 It types only into a terminal that is idle at an EMPTY prompt: no turn
 running, nothing typed, no menu, dialog or question on screen, and an agent

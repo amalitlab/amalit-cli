@@ -2,10 +2,12 @@ package orca
 
 import (
 	"context"
+	"path/filepath"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
 // hadron-cli#4142 (PR B): the clear-based `team session reset-context` types two lines into its own terminal from a
@@ -73,6 +75,134 @@ func NewTypingClient(f *cmdutil.Factory) *orcaterm.Client {
 }
 
 // TypeAtEmptyPrompt waits for the terminal to be idle at an empty prompt, checks again on a fresh read, and types.
+//
+// Each look is a fresh list and screen. A look decides one of three things: type (the terminal shows an agent with
+// a clear command, idle, nothing in its prompt box), stop (a dialog, or the handle is no longer this agent in this
+// worktree and process), or wait (busy, a draft, a usage limit, a screen it cannot read). Waiting is bounded by the
+// deadline; after it nothing is typed. The second look must find the same handle, worktree, process and family
+// still ready; a terminal that is merely busy again goes back to waiting, one that changed stops.
 func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep, c TypeClock) TypeResult {
-	return TypeResult{Outcome: TypeTimeout}
+	res := TypeResult{Incarnation: s.Incarnation}
+	sawDraft := false
+	for {
+		if ctx.Err() != nil || !c.Now().Before(c.Deadline) {
+			res.Outcome = TypeTimeout
+			if sawDraft {
+				res.Outcome = TypeDraft
+			}
+			return res
+		}
+		sawDraft = false
+		first := lookAt(ctx, client, s, res.Incarnation, c.Now())
+		if first.incarnation != "" {
+			res.Incarnation = first.incarnation
+		}
+		switch first.verdict {
+		case lookStop:
+			res.Outcome = first.outcome
+			return res
+		case lookWait:
+			sawDraft = first.draft
+		case lookReady:
+			second := lookAt(ctx, client, s, res.Incarnation, c.Now())
+			switch {
+			case second.verdict == lookStop:
+				res.Outcome = second.outcome
+				return res
+			case second.verdict == lookReady && second.family == first.family:
+				res.Family = first.family
+				return typeNow(ctx, client, s, res)
+			}
+			// Busy or changed shape again between the two looks: back to waiting.
+		}
+		if err := c.Sleep(ctx, c.Poll); err != nil {
+			res.Outcome = TypeTimeout
+			return res
+		}
+	}
+}
+
+type lookVerdict int
+
+const (
+	lookWait lookVerdict = iota
+	lookReady
+	lookStop
+)
+
+type lookResult struct {
+	verdict     lookVerdict
+	outcome     TypeOutcome // for lookStop
+	family      string
+	incarnation string
+	draft       bool
+}
+
+// lookAt reads the terminal once: a fresh list for the handle (worktree and process must be the expected ones),
+// then a fresh screen.
+func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc string, now time.Time) lookResult {
+	terms, err := client.List(ctx)
+	if err != nil {
+		return lookResult{verdict: lookWait} // Orca not answering is not an answer; the deadline bounds it
+	}
+	t := terminalByHandle(terms, s.Handle)
+	if t == nil || t.IncarnationID == "" || !samePath(t.WorktreePath, s.Worktree) || (wantInc != "" && t.IncarnationID != wantInc) {
+		return lookResult{verdict: lookStop, outcome: TypeMismatch}
+	}
+	for _, other := range terms {
+		if other.Handle != t.Handle && other.Connected && other.Identity() != "" && samePath(other.WorktreePath, s.Worktree) {
+			// Another chat in this worktree: nothing the helper can prove says which one this reset belongs to.
+			return lookResult{verdict: lookStop, outcome: TypeMismatch}
+		}
+	}
+	sc := client.ReadScreen(ctx, t.Handle)
+	p := probed{now: now}
+	p.read(*t, sc, orcaterm.Classify(*t, sc, now))
+	out := lookResult{incarnation: t.IncarnationID, family: p.family}
+	r := resetRefusal(p)
+	if r == nil {
+		out.verdict = lookReady
+		return out
+	}
+	switch *r {
+	case tp.MenuOrQuestion:
+		out.verdict, out.outcome = lookStop, TypeBlockedDialog
+	case tp.NoAgent, tp.BareShell:
+		out.verdict, out.outcome = lookStop, TypeMismatch
+	case tp.Draft:
+		out.verdict, out.draft = lookWait, true
+	default: // busy, a usage limit, a screen not yet readable
+		out.verdict = lookWait
+	}
+	return out
+}
+
+// typeNow sends the step's text for the family the two looks agreed on.
+func typeNow(ctx context.Context, client *orcaterm.Client, s TypeStep, res TypeResult) TypeResult {
+	text, ok := s.Text(res.Family)
+	if !ok {
+		res.Outcome = TypeMismatch
+		return res
+	}
+	rc := client.Send(ctx, s.Handle, text, orcaterm.SendOptions{})
+	switch {
+	case !rc.Accepted:
+		res.Outcome, res.OrcaCode = TypeNotStarted, rc.ErrCode
+	case s.NeedTurn && !rc.TurnStarted:
+		res.Outcome = TypeNotStarted
+	default:
+		res.Outcome = TypeSent
+	}
+	return res
+}
+
+// samePath reports whether two paths name one directory; Orca and the caller may spell it through different
+// symlinks (/tmp and /private/tmp on a Mac).
+func samePath(a, b string) bool {
+	if a == b {
+		return true
+	}
+	ra, errA := filepath.EvalSymlinks(a)
+	rb, errB := filepath.EvalSymlinks(b)
+	return errA == nil && errB == nil && ra == rb
 }

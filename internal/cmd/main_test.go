@@ -39,6 +39,10 @@ func TestMain(m *testing.M) {
 		fmt.Fprintf(os.Stderr, "agent pid sandbox: %v\n", err)
 		os.Exit(1)
 	}
+	// hadron-cli#4142: nor may a test inherit the terminal of the agent running the suite. A reset-context run
+	// with ORCA_TERMINAL_HANDLE set takes the clear path (a helper typing into that terminal); a test that
+	// wants it sets the variable itself.
+	_ = os.Unsetenv(team.OrcaTerminalHandleEnv)
 	dir, err := os.MkdirTemp("", "hadron-cmd-tests-")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "sandbox: %v\n", err)

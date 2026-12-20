@@ -88,9 +88,9 @@ func stepClock(limit time.Duration) (TypeClock, *time.Time) {
 	return c, &now
 }
 
-func clearStep(worktree string) TypeStep {
+func clearStep() TypeStep {
 	return TypeStep{
-		Handle: "term_c", Worktree: worktree,
+		Handle: "term_c", Worktree: "/w/claude",
 		Text: func(family string) (string, bool) { return ClearCommandFor(family) },
 	}
 }
@@ -103,7 +103,7 @@ func TestTypeWaitsForAnEmptyPromptAndTypesOnce4142(t *testing.T) {
 		listFn:  oneTerm("/w/claude"),
 	}
 	c, _ := stepClock(10 * time.Minute)
-	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep("/w/claude"), c)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), c)
 	if got.Outcome != TypeSent || got.Family != "claude" {
 		t.Fatalf("want sent for claude, got %+v", got)
 	}
@@ -119,7 +119,7 @@ func TestTypeWaitsForAnEmptyPromptAndTypesOnce4142(t *testing.T) {
 func TestTypeNeverTypesIntoADialog4142(t *testing.T) {
 	s := &scriptOrca{screens: [][]string{menuScreen}, listFn: oneTerm("/w/claude")}
 	c, _ := stepClock(10 * time.Minute)
-	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep("/w/claude"), c)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), c)
 	if got.Outcome != TypeBlockedDialog {
 		t.Fatalf("want blocked_dialog, got %+v", got)
 	}
@@ -136,7 +136,7 @@ func TestTypeTimesOutWhileBusyAndWhileADraftStaysAndTypesNothing4142(t *testing.
 		t.Run(name, func(t *testing.T) {
 			s := &scriptOrca{screens: c.screen, listFn: oneTerm("/w/claude")}
 			clock, now := stepClock(5 * time.Minute)
-			got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep("/w/claude"), clock)
+			got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), clock)
 			if got.Outcome != c.want {
 				t.Fatalf("want %s, got %+v", c.want, got)
 			}
@@ -160,7 +160,7 @@ func TestTypeRequiresATurnStartWhenAsked4142(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := &scriptOrca{screens: [][]string{idleScreen}, listFn: oneTerm("/w/claude"), stages: c.stages}
-			step := clearStep("/w/claude")
+			step := clearStep()
 			step.NeedTurn = true
 			clock, _ := stepClock(time.Minute)
 			if got := TypeAtEmptyPrompt(context.Background(), s.client(), step, clock); got.Outcome != c.want {
@@ -171,7 +171,7 @@ func TestTypeRequiresATurnStartWhenAsked4142(t *testing.T) {
 	// A send Orca refuses is not_started with its code, whatever NeedTurn says.
 	s := &scriptOrca{screens: [][]string{idleScreen}, listFn: oneTerm("/w/claude"), refuse: true}
 	clock, _ := stepClock(time.Minute)
-	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep("/w/claude"), clock)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), clock)
 	if got.Outcome != TypeNotStarted || got.OrcaCode != "terminal_busy" {
 		t.Fatalf("a refused send is not_started with Orca's code, got %+v", got)
 	}
@@ -186,7 +186,7 @@ func TestTypeRefusesAChangedIncarnationBetweenTheCheckAndTheSend4142(t *testing.
 		return []map[string]any{m}
 	}}
 	clock, _ := stepClock(time.Minute)
-	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep("/w/claude"), clock)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), clock)
 	if got.Outcome != TypeMismatch {
 		t.Fatalf("want terminal_mismatch, got %+v", got)
 	}
@@ -198,7 +198,7 @@ func TestTypeRefusesAChangedIncarnationBetweenTheCheckAndTheSend4142(t *testing.
 func TestTypeRefusesAHandleOutsideTheWorktree4142(t *testing.T) {
 	s := &scriptOrca{screens: [][]string{idleScreen}, listFn: oneTerm("/w/someone-else")}
 	clock, _ := stepClock(time.Minute)
-	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep("/w/claude"), clock)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), clock)
 	if got.Outcome != TypeMismatch {
 		t.Fatalf("want terminal_mismatch, got %+v", got)
 	}
@@ -210,15 +210,39 @@ func TestTypeRefusesAHandleOutsideTheWorktree4142(t *testing.T) {
 func TestTypeRefusesAGoneTerminalAndAKnownIncarnationThatChanged4142(t *testing.T) {
 	gone := &scriptOrca{screens: [][]string{idleScreen}, listFn: func(int) []map[string]any { return nil }}
 	clock, _ := stepClock(time.Minute)
-	if got := TypeAtEmptyPrompt(context.Background(), gone.client(), clearStep("/w/claude"), clock); got.Outcome != TypeMismatch {
+	if got := TypeAtEmptyPrompt(context.Background(), gone.client(), clearStep(), clock); got.Outcome != TypeMismatch {
 		t.Fatalf("a terminal that is not listed: %+v", got)
 	}
 	// A second step is given the incarnation the first one saw; a different process refuses.
 	s := &scriptOrca{screens: [][]string{idleScreen}, listFn: oneTerm("/w/claude")}
-	step := clearStep("/w/claude")
+	step := clearStep()
 	step.Incarnation = "inc-from-the-first-step"
 	clock, _ = stepClock(time.Minute)
 	if got := TypeAtEmptyPrompt(context.Background(), s.client(), step, clock); got.Outcome != TypeMismatch || len(s.sends()) != 0 {
 		t.Fatalf("a different process than the first step saw: %+v, sends %q", got, s.sends())
+	}
+}
+
+// Two agent terminals in one worktree: the handle in an environment cannot be told apart from the other chat by
+// anything the helper can prove, so it types into neither.
+func TestTypeRefusesWhenAnotherAgentTerminalSharesTheWorktree4142(t *testing.T) {
+	s := &scriptOrca{screens: [][]string{idleScreen}, listFn: func(int) []map[string]any {
+		return []map[string]any{term("term_c", "/w/claude", "claude"), term("term_other", "/w/claude", "claude")}
+	}}
+	clock, _ := stepClock(time.Minute)
+	got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), clock)
+	if got.Outcome != TypeMismatch {
+		t.Fatalf("want terminal_mismatch, got %+v", got)
+	}
+	if n := len(s.sends()); n != 0 {
+		t.Fatalf("nothing is typed when the chat cannot be told from another; %d sends", n)
+	}
+	// A bare shell beside the agent (no agent identity) is not another chat.
+	s = &scriptOrca{screens: [][]string{idleScreen}, listFn: func(int) []map[string]any {
+		return []map[string]any{term("term_c", "/w/claude", "claude"), term("term_sh", "/w/claude", "")}
+	}}
+	clock, _ = stepClock(time.Minute)
+	if got := TypeAtEmptyPrompt(context.Background(), s.client(), clearStep(), clock); got.Outcome != TypeSent {
+		t.Fatalf("a shell next to the agent does not block the clear: %+v", got)
 	}
 }

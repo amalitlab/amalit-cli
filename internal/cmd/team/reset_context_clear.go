@@ -2,12 +2,22 @@ package team
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // hadron-cli#4142 (PR B): the clear-based self reset. A worker that no host launched (a hand-started chat on a
@@ -71,13 +81,15 @@ type resetStatus struct {
 
 // clearTriggerText is the one line typed after the clear: it boots the cleared context from the boot prompt, then
 // the checkpoint, the order of the recovery prompt (#3620).
-func clearTriggerText() string { return "" }
+func clearTriggerText() string {
+	return "[amalit reset] Your context was cleared. Run `amalit team session boot-prompt` and follow it, then run `amalit team session take-checkpoint` once and read what it names as status only."
+}
 
 // typeStep is orca.TypeAtEmptyPrompt; a variable only so a test stands in for Orca.
 var typeStep = orca.TypeAtEmptyPrompt
 
 // startClearHelper starts the detached helper; a variable only so a test counts and orders the call.
-var startClearHelper = func(ctx context.Context, req clearRequest) error { return nil }
+var startClearHelper = spawnClearHelper
 
 // clearHelperDeps are the helper's seams.
 type clearHelperDeps struct {
@@ -87,13 +99,158 @@ type clearHelperDeps struct {
 	now    func() time.Time
 }
 
-// runClearHelperWith is the helper's whole job for one request.
+// runClearHelperWith is the helper's whole job for one request: type the clear, then the trigger, each only at an
+// idle empty prompt of the terminal the parent named, and record what became of it. It never pins, signals or ends
+// an agent: a clear that did not start sends no trigger, and nothing is retried.
 func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest) resetStatus {
-	return resetStatus{}
+	st := resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt}
+	finish := func(outcome, code string) resetStatus {
+		st.Outcome, st.OrcaCode, st.FinishedAt = outcome, code, d.now()
+		if d.record != nil {
+			_ = d.record(st) // a record that cannot be written leaves the request in place: --status says pending
+		}
+		return st
+	}
+	stop := func(r orca.TypeResult, notStarted string) resetStatus {
+		switch r.Outcome {
+		case orca.TypeBlockedDialog:
+			return finish(resetBlockedDialog, "")
+		case orca.TypeDraft:
+			return finish(resetDraft, "")
+		case orca.TypeMismatch:
+			return finish(resetTerminalMismatch, "")
+		case orca.TypeNotStarted:
+			return finish(notStarted, r.OrcaCode)
+		}
+		return finish(resetTimeout, "")
+	}
+	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor, NeedTurn: true}, d.clock)
+	if first.Outcome != orca.TypeSent {
+		return stop(first, resetClearNotStarted)
+	}
+	// Let the agent finish clearing: its screen can still show the old idle prompt for a moment after the command
+	// was accepted, and the trigger belongs in the fresh context, not the old one.
+	if d.clock.Sleep != nil {
+		_ = d.clock.Sleep(ctx, d.clock.Poll)
+	}
+	second := typeStep(ctx, d.client, orca.TypeStep{
+		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
+		Text: func(string) (string, bool) { return clearTriggerText(), true },
+	}, d.clock)
+	if second.Outcome != orca.TypeSent {
+		return stop(second, resetTriggerNotStarted)
+	}
+	return finish(resetCleared, "")
 }
 
-// clearHelperDepsFor is the helper's real seams.
-func clearHelperDepsFor(f *cmdutil.Factory) clearHelperDeps { return clearHelperDeps{} }
+// clearHelperDepsFor is the helper's real seams: Orca, the clock, and the record written under the binding's lock.
+func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
+	now := time.Now
+	return clearHelperDeps{
+		client: orca.NewTypingClient(f),
+		clock: orca.TypeClock{
+			Now: now, Poll: clearHelperPoll, Deadline: now().Add(clearHelperDeadline),
+			Sleep: func(ctx context.Context, d time.Duration) error {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(d):
+					return nil
+				}
+			},
+		},
+		record: func(st resetStatus) error {
+			if err := writeResetStatus(loc, st); err != nil {
+				return err
+			}
+			return removeClearRequest(loc)
+		},
+		now: now,
+	}
+}
+
+// runClearHelper is the hidden `reset-context --clear-helper`: the detached process. It acts only on the request
+// the parent left beside the binding (0600, under the binding's lock); it reads no environment of its own for the
+// terminal, and prints nothing.
+func runClearHelper(ctx context.Context, f *cmdutil.Factory) error {
+	loc, err := locateBinding(ctx, false)
+	if err != nil {
+		return err
+	}
+	req, ok, err := readClearRequest(loc)
+	if err != nil {
+		return err
+	}
+	if !ok || req.Version != 1 || req.Handle == "" || req.Worktree == "" {
+		return exitcode.Newf(exitcode.Usage, "no clear is pending for this worktree")
+	}
+	runClearHelperWith(ctx, clearHelperDepsFor(f, loc), req)
+	return nil
+}
+
+// ---- the request and the record: beside the binding, 0600, written under its lock ----
+
+func writeBindingJSON(loc bindingLoc, name string, v any) error {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return withBindingLockAt(loc, func(h cacheHandle) error { return h.writeAtomic(name, raw) })
+}
+
+func writeClearRequest(loc bindingLoc, req clearRequest) error {
+	return writeBindingJSON(loc, resetRequestFile, req)
+}
+
+func writeResetStatus(loc bindingLoc, st resetStatus) error {
+	return writeBindingJSON(loc, resetStatusFile, st)
+}
+
+func removeClearRequest(loc bindingLoc) error {
+	return withBindingLockAt(loc, func(h cacheHandle) error {
+		if err := h.remove(resetRequestFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	})
+}
+
+func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
+	raw, err := os.ReadFile(filepath.Join(loc.dir, resetRequestFile)) // #nosec G304 -- beside the binding
+	if errors.Is(err, fs.ErrNotExist) {
+		return clearRequest{}, false, nil
+	}
+	if err != nil {
+		return clearRequest{}, false, err
+	}
+	var req clearRequest
+	if err := json.Unmarshal(raw, &req); err != nil {
+		return clearRequest{}, false, fmt.Errorf("the clear request is not readable: %w", err)
+	}
+	return req, true, nil
+}
+
+// readResetStatus is what became of the last clear: the helper's record, "pending" while its request stands
+// (the helper runs, or died; it never outlives clearHelperDeadline), or "none".
+func readResetStatus(loc bindingLoc) (resetStatus, error) {
+	if req, ok, err := readClearRequest(loc); err != nil {
+		return resetStatus{}, err
+	} else if ok {
+		return resetStatus{Version: req.Version, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, Outcome: resetPending}, nil
+	}
+	raw, err := os.ReadFile(filepath.Join(loc.dir, resetStatusFile)) // #nosec G304 -- beside the binding
+	if errors.Is(err, fs.ErrNotExist) {
+		return resetStatus{Outcome: resetNone}, nil
+	}
+	if err != nil {
+		return resetStatus{}, err
+	}
+	var st resetStatus
+	if err := json.Unmarshal(raw, &st); err != nil {
+		return resetStatus{}, fmt.Errorf("the reset record is not readable: %w", err)
+	}
+	return st, nil
+}
 
 // orcaHandle is this process's terminal handle, "" when none.
 func orcaHandle() string { return os.Getenv(OrcaTerminalHandleEnv) }
@@ -106,13 +263,90 @@ func SetClearHelperStarterForTest(fn func(handle, checkpoint string) error) func
 	return func() { startClearHelper = old }
 }
 
-// writeClearRequest, removeClearRequest, writeResetStatus and readResetStatus keep the request and the record
-// beside the binding, 0600, under its lock.
-func writeClearRequest(loc bindingLoc, req clearRequest) error { return nil }
-func removeClearRequest(loc bindingLoc) error                  { return nil }
-func writeResetStatus(loc bindingLoc, st resetStatus) error    { return nil }
+// clearPendingText is the receipt's text for the clear path: the agent's part is to end its turn.
+const clearPendingText = "clear-pending: a helper clears this conversation once its prompt is idle and empty, then types one line that boots the cleared context from the checkpoint. End your turn now and run nothing more. What became of it: `amalit team session reset-context --status`."
 
-// readResetStatus is the record, or a pending / none one when there is no record yet.
-func readResetStatus(loc bindingLoc) (resetStatus, error) {
-	return resetStatus{Outcome: resetNone}, nil
+// startClear starts the helper, AFTER the receipt is out: a receipt that could not be written starts nothing (the
+// agent has not been told), and a helper that cannot start is said on stderr so the agent clears itself. The
+// request is written first, under the binding's lock; the helper acts on nothing else.
+func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetContextDTO, receiptErr error) {
+	fail := func(why string) {
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: team session reset-context: %s: type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.\n", why)
+	}
+	if receiptErr != nil {
+		fail("the receipt could not be written, so no helper was started")
+		return
+	}
+	loc, err := locateBinding(ctx, false)
+	b, _, berr := readBindingFile(ctx)
+	worktree, werr := clearWorktree(ctx)
+	if err != nil || berr != nil || b == nil || b.SessionID == "" || werr != nil || d.Node == nil {
+		fail("the clear helper could not be started (no readable binding or worktree)")
+		return
+	}
+	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}
+	if err := writeClearRequest(loc, req); err != nil {
+		fail("the clear helper could not be started (its request could not be written)")
+		return
+	}
+	if err := startClearHelper(ctx, req); err != nil {
+		_ = removeClearRequest(loc)
+		_ = writeResetStatus(loc, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: o.now().UTC(), Outcome: resetHelperNotStarted})
+		fail("the clear helper could not be started")
+	}
+}
+
+// clearWorktree is this worktree's root with symlinks resolved, the path Orca must report for the terminal.
+func clearWorktree(ctx context.Context) (string, error) {
+	out, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(strings.TrimSpace(string(out)))
+}
+
+// resetStatusDTO is the stable --json of `reset-context --status`.
+type resetStatusDTO struct {
+	Outcome    string  `json:"outcome"`
+	SessionID  *string `json:"sessionId"`
+	Checkpoint *string `json:"checkpoint"`
+	StartedAt  *string `json:"startedAt"`
+	FinishedAt *string `json:"finishedAt"`
+	OrcaCode   *string `json:"orcaCode"`
+}
+
+func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
+	loc, err := locateBinding(ctx, false)
+	if err != nil {
+		return err
+	}
+	st, err := readResetStatus(loc)
+	if err != nil {
+		return exitcode.Newf(exitcode.Error, "%v", err)
+	}
+	str := func(s string) *string {
+		if s == "" {
+			return nil
+		}
+		return &s
+	}
+	ts := func(t time.Time) *string {
+		if t.IsZero() {
+			return nil
+		}
+		s := t.UTC().Format(time.RFC3339)
+		return &s
+	}
+	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode)}
+	return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
+		line := "last clear-based reset: " + d.Outcome
+		if d.Checkpoint != nil {
+			line += " (checkpoint " + *d.Checkpoint + ")"
+		}
+		if d.OrcaCode != nil {
+			line += " [orca: " + *d.OrcaCode + "]"
+		}
+		_, e := fmt.Fprintln(w, line)
+		return e
+	})
 }
