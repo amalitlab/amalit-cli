@@ -1,12 +1,22 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/gofrs/flock"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
+
+// LockWait is how long WithLock waits for another amalit process to release the
+// config lock before it gives up. The holders are short (a file write, a
+// keychain call), but a keychain call can block on an unlock prompt, and
+// without a bound every other amalit process would hang behind it (#4158).
+var LockWait = 30 * time.Second
 
 // WriteFileAtomic writes data to path atomically and with exactly perm,
 // replacing any existing file. It refuses to write through a symlink, and
@@ -51,14 +61,24 @@ func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
 // `amalit` processes (AI agents shell out in parallel). The OS releases the
 // lock when the process exits, so a crash never leaves a stale lock. The lock
 // file is separate from the data files it guards.
+//
+// The wait is bounded by LockWait: past it fn does not run, and the error
+// (exit 5) names the lock file, so the person can see what holds it.
 func WithLock(fn func() error) error {
 	dir, err := EnsureDir()
 	if err != nil {
 		return err
 	}
-	lock := flock.New(filepath.Join(dir, ".lock"))
-	if err := lock.Lock(); err != nil {
-		return err
+	path := filepath.Join(dir, ".lock")
+	lock := flock.New(path)
+	ctx, cancel := context.WithTimeout(context.Background(), LockWait)
+	defer cancel()
+	ok, err := lock.TryLockContext(ctx, 25*time.Millisecond)
+	if err != nil && ctx.Err() == nil {
+		return err // the lock file itself could not be opened or locked
+	}
+	if !ok {
+		return exitcode.Newf(exitcode.Conflict, "another amalit process has held the config lock %s for more than %s (a keychain unlock prompt, a stopped process?); finish or stop it and try again", path, LockWait.Round(time.Second))
 	}
 	defer func() { _ = lock.Unlock() }()
 	return fn()
