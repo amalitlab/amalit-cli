@@ -30921,6 +30921,19 @@ var AllAppGrantName = []AppGrantName{
 	AppGrantNameWorkersStaff,
 }
 
+// #7219 — which AppGrant rows appWorkerGrants returns: LIVE rows have no revokedAt, REVOKED rows have one.
+type AppGrantState string
+
+const (
+	AppGrantStateLive    AppGrantState = "LIVE"
+	AppGrantStateRevoked AppGrantState = "REVOKED"
+)
+
+var AllAppGrantState = []AppGrantState{
+	AppGrantStateLive,
+	AppGrantStateRevoked,
+}
+
 // AppKeyScopeCatalogueAppKeyScopeCatalogueAppKeyScopeInfo includes the requested fields of the GraphQL type AppKeyScopeInfo.
 // The GraphQL type's documentation follows.
 //
@@ -39008,6 +39021,8 @@ type CastWorkerPreviewCastWorkerPreview struct {
 	Prompt            *string             `json:"prompt"`
 	TeamPlacement     WorkerTeamPlacement `json:"teamPlacement"`
 	ReportsToWorkerId *string             `json:"reportsToWorkerId"`
+	// #1620 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): set when the name is all lower case or all upper case; the name is still stored exactly as typed. Null otherwise. Wording is Tunable.
+	NameWarning *string `json:"nameWarning"`
 }
 
 // GetName returns CastWorkerPreviewCastWorkerPreview.Name, and is useful for accessing the field via an interface.
@@ -39035,6 +39050,9 @@ func (v *CastWorkerPreviewCastWorkerPreview) GetReportsToWorkerId() *string {
 	return v.ReportsToWorkerId
 }
 
+// GetNameWarning returns CastWorkerPreviewCastWorkerPreview.NameWarning, and is useful for accessing the field via an interface.
+func (v *CastWorkerPreviewCastWorkerPreview) GetNameWarning() *string { return v.NameWarning }
+
 // CastWorkerPreviewInstructedCastWorkerPreview includes the requested fields of the GraphQL type CastWorkerPreview.
 // The GraphQL type's documentation follows.
 //
@@ -39056,6 +39074,8 @@ type CastWorkerPreviewInstructedCastWorkerPreview struct {
 	Prompt            *string             `json:"prompt"`
 	TeamPlacement     WorkerTeamPlacement `json:"teamPlacement"`
 	ReportsToWorkerId *string             `json:"reportsToWorkerId"`
+	// #1620 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): set when the name is all lower case or all upper case; the name is still stored exactly as typed. Null otherwise. Wording is Tunable.
+	NameWarning *string `json:"nameWarning"`
 }
 
 // GetName returns CastWorkerPreviewInstructedCastWorkerPreview.Name, and is useful for accessing the field via an interface.
@@ -39082,6 +39102,9 @@ func (v *CastWorkerPreviewInstructedCastWorkerPreview) GetTeamPlacement() Worker
 func (v *CastWorkerPreviewInstructedCastWorkerPreview) GetReportsToWorkerId() *string {
 	return v.ReportsToWorkerId
 }
+
+// GetNameWarning returns CastWorkerPreviewInstructedCastWorkerPreview.NameWarning, and is useful for accessing the field via an interface.
+func (v *CastWorkerPreviewInstructedCastWorkerPreview) GetNameWarning() *string { return v.NameWarning }
 
 // CastWorkerPreviewInstructedResponse is returned by CastWorkerPreviewInstructed on success.
 type CastWorkerPreviewInstructedResponse struct {
@@ -121439,6 +121462,117 @@ type TeamAppIdentityResponse struct {
 // GetApp returns TeamAppIdentityResponse.App, and is useful for accessing the field via an interface.
 func (v *TeamAppIdentityResponse) GetApp() *TeamAppIdentityApp { return v.App }
 
+// TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage includes the requested fields of the GraphQL type AppGrantsPage.
+// The GraphQL type's documentation follows.
+//
+// #7219 — a page of AppGrant rows (hrn:node:hadronmemory.com:specs:cor:api:120:04); total counts every row the filters match.
+type TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage struct {
+	Total int                                                             `json:"total"`
+	Items []*TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant `json:"items"`
+}
+
+// GetTotal returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage) GetItems() []*TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant {
+	return v.Items
+}
+
+// TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant includes the requested fields of the GraphQL type AppGrant.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a narrow, named permission held by one worker (hrn:node:hadronmemory.com:specs:cor:agt:080:24).
+type TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant struct {
+	Id        string                                                              `json:"id"`
+	Name      AppGrantName                                                        `json:"name"`
+	GrantedAt string                                                              `json:"grantedAt"`
+	RevokedAt *string                                                             `json:"revokedAt"`
+	App       *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp    `json:"app"`
+	Worker    *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker `json:"worker"`
+}
+
+// GetId returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetId() string { return v.Id }
+
+// GetName returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant.Name, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetName() AppGrantName {
+	return v.Name
+}
+
+// GetGrantedAt returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant.GrantedAt, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetGrantedAt() string {
+	return v.GrantedAt
+}
+
+// GetRevokedAt returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant.RevokedAt, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetRevokedAt() *string {
+	return v.RevokedAt
+}
+
+// GetApp returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant.App, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetApp() *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp {
+	return v.App
+}
+
+// GetWorker returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant.Worker, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetWorker() *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker {
+	return v.Worker
+}
+
+// TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp struct {
+	Id string `json:"id"`
+}
+
+// GetId returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp) GetId() string { return v.Id }
+
+// TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker struct {
+	Id string `json:"id"`
+}
+
+// GetId returns TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker) GetId() string {
+	return v.Id
+}
+
+// TeamAppWorkerGrantsResponse is returned by TeamAppWorkerGrants on success.
+type TeamAppWorkerGrantsResponse struct {
+	// #7219 (hrn:node:hadronmemory.com:specs:cor:agt:080:24, hrn:node:hadronmemory.com:specs:cor:api:120:04): the AppGrant rows of one App, all three names, live and revoked, newest first (grantedAt, then id), for whoever manages the App as a person (the reach appGrants gives). name and state narrow the rows (absent = all). limit is clamped like every list (default 20, at most 200; 0 returns the count only), offset is floored at 0. Anyone else (a member who does not manage, an outsider, an App key, a run, an impersonation, a worker session) and an unknown or deleted App get the same empty page, never an error. Only revokedAt tells a live row from a revoked one: WORKERS_STAFF and APP_MEMBERS rows allow nothing whether live or not. The wider audience hrn:node:hadronmemory.com:specs:cor:agt:080:24 proposes (anyone who can see the App's workers) is not built; today only the manager reads.
+	AppWorkerGrants *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage `json:"appWorkerGrants"`
+}
+
+// GetAppWorkerGrants returns TeamAppWorkerGrantsResponse.AppWorkerGrants, and is useful for accessing the field via an interface.
+func (v *TeamAppWorkerGrantsResponse) GetAppWorkerGrants() *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage {
+	return v.AppWorkerGrants
+}
+
 // TeamAttendeeRegisterAttendeeRegisterRegisterViewRow includes the requested fields of the GraphQL type RegisterViewRow.
 // The GraphQL type's documentation follows.
 //
@@ -167493,6 +167627,30 @@ type __TeamAppIdentityInput struct {
 // GetAppRef returns __TeamAppIdentityInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__TeamAppIdentityInput) GetAppRef() string { return v.AppRef }
 
+// __TeamAppWorkerGrantsInput is used internally by genqlient
+type __TeamAppWorkerGrantsInput struct {
+	AppRef string         `json:"appRef"`
+	Limit  *int           `json:"limit,omitempty"`
+	Offset *int           `json:"offset,omitempty"`
+	Name   *AppGrantName  `json:"name,omitempty"`
+	State  *AppGrantState `json:"state,omitempty"`
+}
+
+// GetAppRef returns __TeamAppWorkerGrantsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamAppWorkerGrantsInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __TeamAppWorkerGrantsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamAppWorkerGrantsInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamAppWorkerGrantsInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamAppWorkerGrantsInput) GetOffset() *int { return v.Offset }
+
+// GetName returns __TeamAppWorkerGrantsInput.Name, and is useful for accessing the field via an interface.
+func (v *__TeamAppWorkerGrantsInput) GetName() *AppGrantName { return v.Name }
+
+// GetState returns __TeamAppWorkerGrantsInput.State, and is useful for accessing the field via an interface.
+func (v *__TeamAppWorkerGrantsInput) GetState() *AppGrantState { return v.State }
+
 // __TeamAttendeeRegisterInput is used internally by genqlient
 type __TeamAttendeeRegisterInput struct {
 	AppRef    string  `json:"appRef"`
@@ -186436,6 +186594,7 @@ query CastWorkerPreview ($appRef: ID!, $agentRef: ID, $role: String, $name: Stri
 		prompt
 		teamPlacement
 		reportsToWorkerId
+		nameWarning
 	}
 }
 `
@@ -186493,6 +186652,7 @@ query CastWorkerPreviewInstructed ($appRef: ID!, $agentRef: ID, $role: String, $
 		prompt
 		teamPlacement
 		reportsToWorkerId
+		nameWarning
 	}
 }
 `
@@ -218988,6 +219148,65 @@ func TeamAppIdentity(
 	}
 
 	data_ = &TeamAppIdentityResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamAppWorkerGrants.
+const TeamAppWorkerGrants_Operation = `
+query TeamAppWorkerGrants ($appRef: String!, $limit: Int, $offset: Int, $name: AppGrantName, $state: AppGrantState) {
+	appWorkerGrants(appRef: $appRef, limit: $limit, offset: $offset, name: $name, state: $state) {
+		total
+		items {
+			id
+			name
+			grantedAt
+			revokedAt
+			app {
+				id
+			}
+			worker {
+				id
+			}
+		}
+	}
+}
+`
+
+// cli#4119: the pre-fold App grant rows of one App (hadron-server#7219, #7257),
+// all three AppGrantName values, live and revoked. TRANSITIONAL: hadron-server#6159
+// retires the AppGrant record and this read with it; the command that sends it
+// treats a server without the field as "gone", not as a failure.
+// name and state are optional filters; an omitted variable is the server's "all".
+func TeamAppWorkerGrants(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+	name *AppGrantName,
+	state *AppGrantState,
+) (data_ *TeamAppWorkerGrantsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamAppWorkerGrants",
+		Query:  TeamAppWorkerGrants_Operation,
+		Variables: &__TeamAppWorkerGrantsInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+			Name:   name,
+			State:  state,
+		},
+	}
+
+	data_ = &TeamAppWorkerGrantsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

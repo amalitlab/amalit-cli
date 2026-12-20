@@ -103,6 +103,11 @@ type castPreviewDTO struct {
 	// not an authorization; the cast decides.
 	TeamPlacement     string  `json:"teamPlacement"`
 	ReportsToWorkerID *string `json:"reportsToWorkerId"`
+	// NameWarning is the server's warning that the name is all lower case or
+	// all upper case (hadron-server#1620, cor:agt:020:02; cli#3926). The name
+	// is still taken exactly as typed. Absent when there is none, and from a
+	// server before the field, so an older server's answer reads the same.
+	NameWarning *string `json:"nameWarning,omitempty"`
 }
 
 // The Long text names ALL THREE agent-resolution refusals with their exit
@@ -223,7 +228,10 @@ provider first, including self-hosted or staging servers.
 --dry-run (castWorkerPreview) runs the cast's EXACT resolution —
 same arguments, same typed refusals — up to but not
 including the writes, and shows what would be created: the name, the
-agent, the composed prompt. A refusal on the dry run IS the answer that
+agent, the composed prompt. A name that is all lower case or all upper case
+gets the server's warning ("warning: ..." in the text, nameWarning in
+--json, absent when there is none or the server predates it); the name is
+still taken exactly as typed. A refusal on the dry run IS the answer that
 the real cast would refuse the same way. THE PREVIEW RESERVES NOTHING:
 no lease exists, so a previewed name may be gone at cast time. With
 --instruction the preview is NOT write-free: an admitted instructed preview
@@ -311,9 +319,13 @@ context).
 					Prompt:            p.Prompt,
 					TeamPlacement:     string(p.TeamPlacement),
 					ReportsToWorkerID: p.ReportsToWorkerId,
+					NameWarning:       nonEmpty(p.NameWarning),
 				}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 					fmt.Fprintf(w, "would cast %s%s — agent %s (%s)\n", dto.Name, roleSuffix(dto.Role), dto.AgentName, dto.AgentID)
+					if dto.NameWarning != nil {
+						fmt.Fprintf(w, "warning: %s\n", *dto.NameWarning)
+					}
 					fmt.Fprintf(w, "%s\n", previewPlacementText(dto.TeamPlacement, dto.ReportsToWorkerID))
 					if dto.Prompt != nil && *dto.Prompt != "" {
 						fmt.Fprintf(w, "\n%s\n", *dto.Prompt)
@@ -2576,4 +2588,12 @@ func placementText(placement *string, reportsToID *string) string {
 // RetireConfirmPrompt is the question `worker retire` asks before it acts.
 func RetireConfirmPrompt(name, id string) string {
 	return fmt.Sprintf("Retire worker %s (%s)? It stops working; it keeps its name. A never-used casting can be removed with `worker rm` instead.", name, id)
+}
+
+// nonEmpty is s, or nil when s is nil or empty: a blank warning is no warning, in the text and in --json alike.
+func nonEmpty(s *string) *string {
+	if s == nil || *s == "" {
+		return nil
+	}
+	return s
 }
