@@ -33,7 +33,7 @@ func TestCheckBatchAcceptsTheServersHeader4145(t *testing.T) {
 func TestCheckBatchRefusesTheRenamedHeader4145(t *testing.T) {
 	renamed := strings.Replace(serverBatchOne, "[hadron chat]", "[amalit chat]", 1)
 	if err := CheckBatch(serverBatch(renamed)); !errors.Is(err, ErrMalformed) {
-		t.Errorf("a batch opening [amalit chat] must be malformed (no second prefix), got %v", err)
+		t.Errorf("a batch opening [hadron chat] must be malformed (no second prefix), got %v", err)
 	}
 }
 
