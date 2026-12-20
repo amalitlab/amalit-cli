@@ -1,0 +1,21 @@
+# cli#4119: the pre-fold App grant rows of one App (hadron-server#7219, #7257),
+# all three AppGrantName values, live and revoked. TRANSITIONAL: hadron-server#6159
+# retires the AppGrant record and this read with it; the command that sends it
+# treats a server without the field as "gone", not as a failure.
+# name and state are optional filters; an omitted variable is the server's "all".
+query TeamAppWorkerGrants(
+  $appRef: String!
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $name: AppGrantName
+  # @genqlient(omitempty: true)
+  $state: AppGrantState
+) {
+  appWorkerGrants(appRef: $appRef, limit: $limit, offset: $offset, name: $name, state: $state) {
+    total
+    items { id name grantedAt revokedAt app { id } worker { id } }
+  }
+}

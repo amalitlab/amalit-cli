@@ -85,10 +85,14 @@ The pre-fold row is printed as the `AppGrant` it is, never as a `Grant`.
 
 ## Not done here
 
-- There is no server read that lists `AppGrant` rows, so the CLI cannot list a
-  pre-fold row, and no command has ever listed named App grants. Acceptance 3's
-  "stays listed" is therefore not delivered here: the row stays revocable, and
-  `rm` reports it when it revokes it. Listing it needs a server read first
-  (hadron-server#7219).
+- ~~There is no server read that lists `AppGrant` rows.~~ Done in cli#4119: the
+  server read exists (`appWorkerGrants`, hadron-server#7219 / #7257) and
+  `amalit team grant app-worker-list <app>` lists the App's named App grant rows,
+  pre-fold WORKERS_STAFF and APP_MEMBERS included, as App grant records (never as
+  signed Grants, never as active or allowing: only `revokedAt` tells live from
+  revoked). An empty page says "none are visible to you", since only a person who
+  manages the App gets rows. The command is transitional: hadron-server#6159
+  retires the record and the read, and a server without it is answered with one
+  sentence naming #6159 and no trace. Acceptance 3's "stays listed" is delivered.
 - The signing ceremony and the production re-sign step (cor:agt:080:24 "Sign
   again") stay out of scope.
