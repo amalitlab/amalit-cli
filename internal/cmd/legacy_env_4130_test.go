@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -106,6 +107,17 @@ func TestLegacyEnvRefusalFromTheBinary4130(t *testing.T) {
 	if code != exitcode.Usage || json.Unmarshal([]byte(strings.TrimSpace(raw)), &doc) != nil || !strings.Contains(doc.Error.Message, "AMALIT_TOKEN") {
 		t.Fatalf("exit %d, want the --json error shape: stdout %q stderr %q", code, stdout, stderr)
 	}
+	// #4143 item 3: a flag's value is not the command, so a value that spells
+	// one cannot skip the refusal.
+	for _, args := range [][]string{
+		{"--server", "version", "config", "list"},
+		{"--app", "-h", "config", "list"},
+		{"--server=version", "config", "list"},
+	} {
+		if _, stderr, code := run(args...); code != exitcode.Usage || !strings.HasPrefix(stderr, "amalit: HADRON_TOKEN is set") {
+			t.Errorf("%v: exit %d, stderr %q; want the refusal", args, code, stderr)
+		}
+	}
 	// A command that reads no settings still runs, so the person can read what to rename.
 	if stdout, stderr, code = run("version", "--json"); code != 0 || !json.Valid([]byte(stdout)) || stderr != "" {
 		t.Fatalf("version with HADRON_TOKEN set: exit %d, stdout %q, stderr %q", code, stdout, stderr)
@@ -129,13 +141,23 @@ func TestReadsSettings4130(t *testing.T) {
 		"--server x memory ls": true,
 		"upgrade":              true,
 		"node get -- --help":   true,
-		"--server x version":   true, // a flag value reads as the command: fail safe
+		"--server x version":   false, // a flag value is skipped, so the command is version
+		// #4143 item 3: a flag's value is never the command.
+		"--server version memory ls": true,
+		"--app -h memory ls":         true,
+		"--app --help memory ls":     true,
+		"--server=version memory ls": true,
+		"--unlock x memory ls":       true,
+		"--server x --json version":  false,
+		"--json version memory ls":   false,
+		"--server x -h":              false,
+		"--app a completion bash":    false,
 	} {
 		var a []string
 		if args != "" {
 			a = strings.Fields(args)
 		}
-		if got := readsSettings(a); got != want {
+		if got := readsSettings(NewRootCmd(cmdutil.NewFactory()), a); got != want {
 			t.Errorf("readsSettings(%q) = %v, want %v", args, got, want)
 		}
 	}
