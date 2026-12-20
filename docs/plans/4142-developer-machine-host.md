@@ -9,9 +9,12 @@ real Mac, which is outside these PRs. The user-facing page is
 ## The problem
 
 A team's chat and task wakes reach an agent because `team host run` types them
-into the agent's Orca terminal. That poller refused every OS but Linux, because
+into the agent's Orca terminal. The poller that takes its workers from the
+platform (`team host run` with no `--config`) refused every OS but Linux, because
 launching, relaunching and ending an agent read `/proc` and Linux process
-groups. A developer on a Mac therefore could not receive anything, and an agent
+groups. (A `--config` host file with no worker that launches already ran
+elsewhere; it is the one a Mac user with no platform-sourced host could use.) A
+developer on a Mac therefore could not receive the team's chat that way, and an agent
 they started by hand could not reset its context without ending the process,
 which no host would relaunch.
 
@@ -98,7 +101,8 @@ dirty tree (a clear touches no files and the recovery prompt runs `git status`).
 ### Contract change
 
 `reset-context --json` `exit` gains `"clear-pending"`, which is **not** success.
-Exit codes are unchanged. Agents that switch on `exit` must handle it. **The
+The process **exits 0** on this path, so a script must read `exit` in the JSON;
+exit codes are otherwise unchanged (5 for a refused terminal check, 2 for usage). Agents that switch on `exit` must handle it. **The
 consumer is updated separately:** the reset skill (the Hadron task
 `base-agent-system:tasks:reset-my-context`) is routed by the coordinator, so an
 agent on the old skill meets `clear-pending` before its instructions name it.
@@ -107,10 +111,17 @@ The receipt text itself tells the agent to end its turn and run nothing more.
 ### Delivery and the helper
 
 Host delivery and the clear helper take **no lock against each other**. Each
-types only at an idle, empty prompt, and looks again just before typing; the
-helper also refuses when the terminal's Orca incarnation changed between its
-looks. A chat line delivered between the clear and the trigger lands in the fresh
-conversation and is read after the boot. A coordinating lock was not built.
+types only at an idle, empty prompt, and looks again just before typing; that is
+check-then-type, so two typers can both pass. The helper also refuses when the
+terminal's Orca incarnation changed between its looks. Two known windows:
+
+- Between the checkpoint and `/clear`, a chat batch delivered into the old
+  conversation is erased by the clear (the chat stays on the server).
+- Between the clear and the trigger, a chat line that lands first is submitted
+  first and read by the fresh agent **before** it has booted; the helper then
+  waits for an idle empty prompt and types the trigger. Order is not guaranteed.
+
+A coordinating lock was not built.
 
 ## Limits and known follow-ups
 

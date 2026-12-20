@@ -205,13 +205,25 @@ beside the session binding (mode 0600; no screen or prompt text).
 The reset keeps the worker's binding, session and worktree: it is a shed, never
 the end of the session.
 
-Two things to know. **Host delivery and the helper take no lock against each
-other**: each types only at an idle, empty prompt and looks again before it
-types, so a chat line delivered between the clear and the trigger lands in the
-fresh conversation and is read after the boot. And **an agent whose instructions
-predate `clear-pending`** (the reset skill, a Hadron task, is updated separately)
-may not know it means "end your turn and run nothing more"; the receipt's text
-says so.
+Things to know:
+
+- **The command exits 0 on this path**, and the receipt says `clear-pending`,
+  which is *not* success. A script must read `exit` in the JSON, not the process
+  exit code.
+- **Host delivery and the helper take no lock against each other.** Each types
+  only at an idle, empty prompt and looks again just before typing, but that is
+  check-then-type: two typers can both pass the check, and the window is not
+  closed. Two orderings matter:
+  - *Between the checkpoint and the clear:* a chat batch delivered into the old
+    conversation is erased by the clear. The chat itself stays on the server;
+    after the boot, read the team chat to its head.
+  - *Between the clear and the trigger:* a chat line that lands first in the empty
+    prompt is submitted first, so the fresh agent reads it **before** it has
+    booted; the helper then waits for an idle empty prompt and types the trigger.
+    This is a known gap, not a guarantee of order.
+- **An agent whose instructions predate `clear-pending`** (the reset skill, a
+  Hadron task, is updated separately; no date is committed here) may not know it
+  means "end your turn and run nothing more"; the receipt's text says so.
 
 > **To confirm on a real Mac:** that Orca accepts `/clear` as a typed line and
 > that the helper then types the trigger. If it did not, the record says
@@ -247,7 +259,7 @@ real Claude Code `SessionStart` yet.
 | You see | It means |
 | --- | --- |
 | `team host run` exits 3 | no joined host (run `join`), or the key no longer answers (`join --replace`) |
-| `team host run` exits 5, "setup source is HOST" | run `team host setup --source SERVER` (after the assignments) |
+| `team host run` exits 5, "setup source is HOST" | run `team host setup --source SERVER` after the assignments exist. It is App-wide: read step 2 first |
 | `team host run` exits 10 | Orca is not on this machine or did not answer |
 | a message never arrives | the worker is unassigned, its workdir is not a worktree Orca knows (`team host doctor --host`), a dialog is up, or the prompt box holds text |
 | `--status` stays `pending` | the helper is running, or died unrecorded. Wait: the record reads `timeout` after 15 minutes and a new reset then works (a second reset inside the window starts no helper, known gap amalit-cli#4173). To go on now, type `/clear` yourself (`/new` for Codex), then run `amalit team session boot-prompt` |
