@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 267: 236 command, 9 gap, 22 excluded
+[Query] 267: 237 command, 8 gap, 22 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -108,7 +108,7 @@ chatEffectiveToolChoice  command chat tool-choice
 chatHistory  command conversation history
 chatServedPrompts  command chat served-prompts
 chatToolChoiceFor  command ai-config tool-choice
-chatTurnLimitMaximums  gap #3709
+chatTurnLimitMaximums  command agent get
 checkNodeSchema  command node check-schema
 comment  command comment get
 commentThreads  command comment list
@@ -697,7 +697,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 49: 29 gap, 20 excluded
+[Arguments] 47: 27 gap, 20 excluded
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -719,11 +719,9 @@ Mutation.createTicker(input.eventTag)  gap #3944
 Mutation.finishAgentTask(result.carriedWords)  gap #3980
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.updateAgent(chatTurnLimits)  gap #3709
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
-Mutation.updateApp(chatTurnLimits)  gap #3709
 Mutation.updateApp(role)  excluded deprecated: the App's own role was removed (cli#2515, ruled in cli#2497); the server still accepts and ignores it until its notice period ends, so the CLI refuses the flag locally (exit 2, cli#2515) and never puts a role on the wire
 Mutation.updateApp(teamDarkWindowSeconds)  gap #3912
 Mutation.updateEdge(type)  gap #4150
