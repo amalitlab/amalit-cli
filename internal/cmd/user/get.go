@@ -149,7 +149,7 @@ the read (exit 2) and nothing is printed.`,
 				case len(dto.OrganizationMemberships) > 0:
 					fmt.Fprintln(w, "  organizations:")
 					for _, m := range dto.OrganizationMemberships {
-						fmt.Fprintf(w, "    %s  %s  %s\n", output.SafeCell(m.Organization.Name), output.SafeCell(m.Organization.URN), output.SafeCell(m.Role))
+						fmt.Fprintf(w, "    %s (%s)  %s\n", output.SafeCell(m.Organization.Name), output.SafeCell(m.Organization.URN), output.SafeCell(m.Role))
 					}
 				case visible:
 					fmt.Fprintln(w, "  organizations: none")
