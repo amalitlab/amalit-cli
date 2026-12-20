@@ -18,6 +18,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -568,6 +569,7 @@ func newCmdTeamTaskList(f *cmdutil.Factory) *cobra.Command {
 	var times [6]string
 	var limit, offset int
 	var after string
+	var sortFlags []string
 	cmd := &cobra.Command{
 		Use:     "list",
 		Aliases: []string{"ls"},
@@ -583,6 +585,18 @@ TITLE, OWNER and ASSIGNEE ("(queued)" for a task waiting with no assignee,
 tier, model groups, a finish-by time or a match failure. --json is the list of tasks, each with the
 same fields. --limit pages (default 20, cap 200); the server's hasMore says
 whether rows remain past the page.
+
+SORTING. --sort <field>[:asc|desc] orders the whole list, not the page, and is
+repeatable: the first key orders it and each later one breaks ties, the task's
+id last. The fields are title, status, createdAt, updatedAt, startBy and
+finishBy; a missing time sorts last in both directions; the direction is asc
+unless given. Left out, the server's order (newest first) stands. A field twice
+is the server's refusal (BAD_USER_INPUT, exit 2). The server hands out no
+cursor on a sorted page and refuses --after with a sort, so a sorted list
+pages by --offset (stderr names the offset and the same --sort to repeat), and
+every page needs the same --sort and filters. An older server does not take
+--sort: exit 2, nothing read. --sort does not
+combine with --team or --after.
 
 PAGING. When rows remain, stderr names the cursor that continues the list:
 "continue with --after <cursor>". Pass it back with the same filters. A list
@@ -680,6 +694,7 @@ staleOverSeconds, tasks}, each task the plain task plus ownerTeam/assigneeTeam
 (team|outside|unknown|user|null), match (party|descendant), ageSeconds and
 ageFrom; --tree changes text only.`,
 		Example: `  amalit team task list --app acme.com:eng-team --assignee worker:Iris --status PENDING --status STARTED
+  amalit team task list --app acme.com:eng-team --status PENDING --sort status --sort createdAt:desc
   amalit team task list --app acme.com:eng-team --queued
   amalit team task list --app acme.com:eng-team --text "release notes" --status PENDING
   amalit team task list --app acme.com:eng-team --team=worker:Iris --tree --stale-over 1h`,
@@ -730,6 +745,10 @@ ageFrom; --tree changes text only.`,
 				return err
 			}
 			afterArg, err := checkAfterFlag(cmd, after)
+			if err != nil {
+				return err
+			}
+			sortIn, err := parseTaskSort(cmd, sortFlags, afterArg)
 			if err != nil {
 				return err
 			}
@@ -820,7 +839,7 @@ ageFrom; --tree changes text only.`,
 				project:  projectIn,
 				assignee: assigneeIn, owner: ownerIn, creator: creatorIn, parent: optStr(parent), queued: optBool(queued),
 				rootsOnly: optBool(rootsOnly), status: status, tag: optStr(tag), text: textArg, limit: limit, offset: offset,
-				after: afterArg, cursor: true,
+				after: afterArg, cursor: true, sort: sortIn, sortFlags: sortFlags,
 				matchFailed: matchFailedIn,
 				unresolved:  unresolvedIn,
 				tagsAny:     nilIfEmpty(tagsAny), tagsAll: nilIfEmpty(tagsAll), source: optStr(source), externalID: optStr(externalID), reference: refFilter, overdue: overdueIn,
@@ -854,11 +873,56 @@ ageFrom; --tree changes text only.`,
 	cmd.Flags().IntVar(&limit, "limit", taskListDefaultLimit, "page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "page offset")
 	cmd.Flags().StringVar(&after, "after", "", "continue after this cursor, as printed by the previous page (never with --offset)")
+	cmd.Flags().StringArrayVar(&sortFlags, "sort", nil, cmdutil.SortFlagUsage(taskSortFields())+"; pages by --offset, never with --after or --team")
 	cmd.Flags().StringVar(&team, "team", "", "a coordinator's team view: bare for the bound worker, or --team=worker:<ref>")
 	cmd.Flags().Lookup("team").NoOptDefVal = teamFlagBound
 	cmd.Flags().BoolVar(&tree, "tree", false, "with --team: render parent/child trees")
 	cmd.Flags().StringVar(&staleOver, "stale-over", "", "with --team: keep PENDING/STARTED tasks idle longer than this duration (e.g. 1h)")
 	return cmd
+}
+
+// taskSortFields are the AgentTaskSortField values the schema offers, the only keys --sort takes.
+func taskSortFields() []string {
+	out := make([]string, 0, len(gen.AllAgentTaskSortField))
+	for _, f := range gen.AllAgentTaskSortField {
+		out = append(out, string(f))
+	}
+	return out
+}
+
+// sortDirections are the SortDirection values.
+var sortDirections = []string{string(gqltypes.SortDirectionAsc), string(gqltypes.SortDirectionDesc)}
+
+// sortDirectionOf is a parsed key's direction as the wire input, nil when none was given (the server's asc).
+func sortDirectionOf(k cmdutil.SortKey) *gqltypes.SortDirection {
+	if k.Direction == "" {
+		return nil
+	}
+	d := gqltypes.SortDirection(k.Direction)
+	return &d
+}
+
+// parseTaskSort reads --sort before anything is sent (cli#4126): keys only from the schema's enum, and never with
+// --after, which the server refuses together with a sort (it hands out no cursor on a sorted page).
+func parseTaskSort(cmd *cobra.Command, values []string, after *string) ([]*gen.AgentTaskSortInput, error) {
+	if !cmd.Flags().Changed("sort") {
+		return nil, nil
+	}
+	if after != nil {
+		return nil, exitcode.Newf(exitcode.Usage, "--sort pages by --offset: the server hands out no cursor on a sorted page and refuses --after with a sort (nothing was sent)")
+	}
+	keys, err := cmdutil.ParseSortKeys("--sort", values, taskSortFields(), sortDirections)
+	if err != nil {
+		return nil, err
+	}
+	if len(keys) == 0 {
+		return nil, exitcode.Newf(exitcode.Usage, "--sort takes <field>[:asc|desc]; the value given is empty (nothing was sent)")
+	}
+	out := make([]*gen.AgentTaskSortInput, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, &gen.AgentTaskSortInput{Field: gen.AgentTaskSortField(k.Field), Direction: sortDirectionOf(k)})
+	}
+	return out, nil
 }
 
 // checkAfterFlag validates --after before anything is sent (#3986, hadron-server#2753):
@@ -890,6 +954,10 @@ type taskListQuery struct {
 	project *string
 	// after is --after (#3986): the cursor to continue from, never with offset.
 	after *string
+	// sort is --sort (cli#4126): the whole list in this order, read through the sorted document, by offset. sortFlags
+	// are the values as given, repeated on the continuation line.
+	sort      []*gen.AgentTaskSortInput
+	sortFlags []string
 	// cursor reads through the cursor documents (`team task list` only): the
 	// page then carries nextCursor, and an older server keeps the offset
 	// documents. Every other reader of taskListPage stays on offset.
@@ -1015,6 +1083,11 @@ func taskPageOf[E any, I interface {
 // It returns the page's metadata so callers never guess completeness from a
 // full page (cli#2734).
 func taskListPage(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
+	// A sorted list reads through its own document (an older server rejects one that names `sort`), by offset: the
+	// server returns no cursor on a sorted page and refuses `after` with `sort` (cli#4126).
+	if len(q.sort) > 0 {
+		return taskListPageSorted(ctx, client, appRef, q)
+	}
 	// The project document carries after and nextCursor itself: a server with
 	// projectRef is newer than the cursor, so there is nothing to fall back to.
 	if q.project != nil {
@@ -1050,6 +1123,28 @@ func taskListPage(ctx context.Context, client graphql.Client, appRef string, q t
 		return nil, taskPageInfo{}, exitcode.Newf(exitcode.Usage, "this server cannot follow a task cursor (it predates hadron-server#2753): nothing was read; page with --offset instead of --after")
 	}
 	return taskListPageOffset(ctx, client, appRef, q)
+}
+
+// taskListPageSorted is the page of a sorted list: the one document that carries every filter and `sort`, offset
+// paging, hasMore for the continuation. A server from before hadron-server#6967 rejects it before anything is read;
+// that is told apart and answered in fixed words, every other error (a field twice, BAD_USER_INPUT) is shown as is.
+func taskListPageSorted(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
+	r, err := gen.AgentTaskListSorted(ctx, client, appRef, q.unresolved, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
+		q.matchFailed, &q.limit, &q.offset, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
+		q.status, q.tag, q.tagsAll, q.tagsAny, q.text, q.creator, q.project, q.sort)
+	if err != nil {
+		if api.IsSortUnsupported(err) {
+			return nil, taskPageInfo{}, exitcode.Newf(exitcode.Usage, "this server does not take --sort (it is too old): nothing was read; list without --sort")
+		}
+		return nil, taskPageInfo{}, mapFindingError(err)
+	}
+	if r.AgentTasksPage == nil {
+		return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+	}
+	return taskPageOf(r.AgentTasksPage.Items, taskPageInfo{Total: r.AgentTasksPage.Total, HasMore: r.AgentTasksPage.HasMore},
+		func(t *gen.AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+			return t.AgentTaskFields
+		})
 }
 
 // taskListPageOffset is the page by limit and offset, through the documents an
@@ -1376,7 +1471,7 @@ func listTasks(ctx context.Context, f *cmdutil.Factory, scope appScope, q taskLi
 			// offset+limit would skip limit-len rows. Served is the page's own
 			// row count, so the offset sent is the server's. On stderr with
 			// the other continuation lines, so stdout stays the table alone.
-			_, err := fmt.Fprintf(f.IOStreams.ErrOut, "more tasks remain of %d total: continue with --offset %d\n", info.Total, q.offset+info.Served)
+			_, err := fmt.Fprintf(f.IOStreams.ErrOut, "more tasks remain of %d total: continue with --offset %d%s\n", info.Total, q.offset+info.Served, sortContinuation(q.sortFlags))
 			return err
 		}
 		return nil
@@ -1863,4 +1958,14 @@ func convertTaskGet(task any) (*gen.AgentTaskGetResponse, error) {
 		return nil, err
 	}
 	return resp, nil
+}
+
+// sortContinuation repeats the --sort values on a continuation line: every page of a sorted list needs the same sort.
+func sortContinuation(values []string) string {
+	var b strings.Builder
+	for _, v := range values {
+		b.WriteString(" --sort ")
+		b.WriteString(output.SafeLine(v, 256))
+	}
+	return b.String()
 }
