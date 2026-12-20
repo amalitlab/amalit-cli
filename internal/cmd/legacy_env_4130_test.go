@@ -18,6 +18,14 @@ func lookupFrom4130(env map[string]string) func(string) (string, bool) {
 
 // #4130: the rename to amalit is a hard cut, so an old HADRON_* setting is never
 // read; it is refused by name instead of being ignored without a word.
+// Only a token has a second way out (the browser login); another variable has none.
+func TestLegacyEnvUnsetHintIsForTheTokenOnly4130(t *testing.T) {
+	err := legacyEnvRefusal(lookupFrom4130(map[string]string{"HADRON_SERVER": "https://x"}))
+	if err == nil || strings.Contains(err.Error(), "unset") {
+		t.Fatalf("a non-token refusal carries the sign-in hint: %v", err)
+	}
+}
+
 func TestLegacyEnvIsRefusedByName4130(t *testing.T) {
 	cases := map[string]struct {
 		env  map[string]string
@@ -25,7 +33,7 @@ func TestLegacyEnvIsRefusedByName4130(t *testing.T) {
 	}{
 		"none":               {map[string]string{}, nil},
 		"new only":           {map[string]string{"AMALIT_TOKEN": "t"}, nil},
-		"old token":          {map[string]string{"HADRON_TOKEN": "secret-value"}, []string{"HADRON_TOKEN is set", "AMALIT_TOKEN"}},
+		"old token":          {map[string]string{"HADRON_TOKEN": "secret-value"}, []string{"HADRON_TOKEN is set", "AMALIT_TOKEN", "unset HADRON_TOKEN", "amalit auth login"}},
 		"old empty":          {map[string]string{"HADRON_TOKEN": ""}, nil},
 		"both set, new wins": {map[string]string{"HADRON_TOKEN": "a", "AMALIT_TOKEN": "b"}, nil},
 		// An empty AMALIT_* is read as unset (a CI secret not defined yet), so

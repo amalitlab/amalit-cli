@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -57,9 +58,15 @@ func legacyEnvRefusal(lookup func(string) (string, bool)) error {
 	if len(found) == 1 {
 		subject, it = olds[0]+" is", "it"
 	}
+	// A token in the environment is how a person keeps several accounts, so the
+	// rename is right for them; someone who wants the browser login must unset it.
+	hint := ""
+	if slices.Contains(found, "TOKEN") {
+		hint = " To sign in with `amalit auth login` instead, unset HADRON_TOKEN (AMALIT_TOKEN overrides a stored login)."
+	}
 	return exitcode.Newf(exitcode.Usage,
-		"%s set, but this CLI is amalit since v2.0.0 and reads %s instead (hadron-cli#4130). Rename %s in your environment, then run the command again. Nothing was run",
-		subject, strings.Join(news, ", "), it)
+		"%s set, but this CLI is amalit since v2.0.0 and reads %s instead (hadron-cli#4130). Rename %s in your environment, then run the command again.%s Nothing was run",
+		subject, strings.Join(news, ", "), it, hint)
 }
 
 // argsWantJSON reports whether --json is among args before a "--", for an
