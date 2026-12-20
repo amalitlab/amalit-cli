@@ -170,9 +170,15 @@ func TestReadsSettings4130(t *testing.T) {
 		"node create -h":               false,
 		"node create --help":           false,
 		"memory create --name version": true,
-		"--json version memory ls":     false,
-		"--server x -h":                false,
-		"--app a completion bash":      false,
+		// A subcommand's own SHORTHAND value, alone and in a group (#4158 LOCAL F1, F4).
+		"node create -c -h":        true,
+		"node create -c --help":    true,
+		"node create -c-h":         true,
+		"node rm -rm -h foo":       true,
+		"node rm -r -h":            false,
+		"--json version memory ls": false,
+		"--server x -h":            false,
+		"--app a completion bash":  false,
 	} {
 		var a []string
 		if args != "" {

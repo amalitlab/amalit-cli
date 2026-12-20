@@ -132,8 +132,16 @@ func readsSettings(root *cobra.Command, args []string) bool {
 				i++ // its value, whatever it spells
 			}
 		case strings.HasPrefix(a, "-") && len(a) > 1:
-			if len(a) == 2 && takesValue(a[1:], true) {
-				i++
+			// A group of shorthands (-abc): a letter that takes a value ends the
+			// group, and the rest of the group is that value. Only when it is the
+			// last letter is the value the next argument.
+			for j := 1; j < len(a); j++ {
+				if takesValue(a[j:j+1], true) {
+					if j == len(a)-1 {
+						i++
+					}
+					break
+				}
 			}
 		case !command:
 			switch a {
