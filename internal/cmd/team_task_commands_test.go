@@ -135,16 +135,18 @@ const workerAvailabilityRecordJSON = `{"worker":{"id":"wkr2","kind":"WORKER","na
 // App answers every task-surface operation.
 func taskResponses() map[string]string {
 	return map[string]string{
-		"AgentTaskCreate":            `{"data":{"createAgentTask":` + taskFieldsJSON + `}}`,
-		"AgentTaskAssign":            `{"data":{"assignAgentTask":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskReassign":          `{"data":{"reassignAgentTask":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskStart":             `{"data":{"startAgentTask":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskProgress":          `{"data":{"recordAgentTaskProgress":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskFinish":            `{"data":{"finishAgentTask":` + finishedTaskFieldsJSON + `}}`,
-		"AgentTaskCancel":            `{"data":{"cancelAgentTask":` + finishedTaskFieldsJSON + `}}`,
-		"AgentTaskPark":              `{"data":{"parkAgentTask":` + backlogTaskFieldsJSON + `}}`,
-		"AgentTaskReady":             `{"data":{"makeAgentTaskReady":` + taskFieldsJSON + `}}`,
-		"AgentTaskGet":               `{"data":{"agentTask":` + taskFieldsJSON + `}}`,
+		"AgentTaskCreate":   `{"data":{"createAgentTask":` + taskFieldsJSON + `}}`,
+		"AgentTaskAssign":   `{"data":{"assignAgentTask":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskReassign": `{"data":{"reassignAgentTask":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskStart":    `{"data":{"startAgentTask":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskProgress": `{"data":{"recordAgentTaskProgress":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskFinish":   `{"data":{"finishAgentTask":` + finishedTaskFieldsJSON + `}}`,
+		"AgentTaskCancel":   `{"data":{"cancelAgentTask":` + finishedTaskFieldsJSON + `}}`,
+		"AgentTaskPark":     `{"data":{"parkAgentTask":` + backlogTaskFieldsJSON + `}}`,
+		"AgentTaskReady":    `{"data":{"makeAgentTaskReady":` + taskFieldsJSON + `}}`,
+		"AgentTaskGet":      `{"data":{"agentTask":` + taskFieldsJSON + `}}`,
+		// cli#3761: `task get` asks this of a task that has a result; nobody carried the words here.
+		"AgentTaskCarried":           `{"data":{"agentTask":{"id":"task1","result":{"carriedWords":null,"carriedBy":null}}}}`,
 		"AgentTaskList":              taskPage2734(taskFieldsJSON, 1, false),
 		"AgentTaskTree":              `{"data":{"agentTaskTree":[` + taskFieldsJSON + `]}}`,
 		"AgentTeamEventsPage":        `{"data":{"agentTeamEventsPage":{"events":[` + eventFieldsJSON + `],"hasMore":false,"nextCursor":null}}}`,
