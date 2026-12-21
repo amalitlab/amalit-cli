@@ -10,13 +10,16 @@ package shippedtext
 
 import (
 	"bufio"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -59,36 +62,49 @@ func loadDisabled(t *testing.T) *regexp.Regexp {
 		t.Fatal(err)
 	}
 	defer func() { _ = f.Close() }()
+	names, err := parseDisabled(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) != wantDisabledCount {
+		t.Fatalf("testdata lists %d tool names, want exactly %d (plan mcp-team-cut, ruling M5-R1)", len(names), wantDisabledCount)
+	}
+	for i, n := range names {
+		names[i] = regexp.QuoteMeta(n)
+	}
+	return regexp.MustCompile(`\b(?:hadron|amalit)_(?:` + strings.Join(names, "|") + `)\b`)
+}
+
+// parseDisabled reads the disabled list and returns each name without its
+// prefix. The list is kept in the hadron_ spelling, and a disabled tool is
+// disabled under either prefix (cli#4250), so the same tool in both spellings
+// is a duplicate (cli#4266).
+func parseDisabled(r io.Reader) ([]string, error) {
 	var names []string
 	seen := map[string]bool{}
-	sc := bufio.NewScanner(f)
+	sc := bufio.NewScanner(r)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		if seen[line] {
-			t.Fatalf("duplicate name %q in testdata", line)
-		}
-		seen[line] = true
-		// cli#4250: the list is kept in the hadron_ spelling; a disabled tool is
-		// disabled under either prefix.
 		rest, ok := strings.CutPrefix(line, "hadron_")
 		if !ok {
 			rest, ok = strings.CutPrefix(line, "amalit_")
 		}
 		if !ok {
-			t.Fatalf("testdata name %q has neither tool prefix", line)
+			return nil, fmt.Errorf("testdata name %q has neither tool prefix", line)
 		}
-		names = append(names, regexp.QuoteMeta(rest))
+		if seen[rest] {
+			return nil, fmt.Errorf("duplicate name %q in testdata", line)
+		}
+		seen[rest] = true
+		names = append(names, rest)
 	}
 	if err := sc.Err(); err != nil {
-		t.Fatalf("read testdata: %v", err)
+		return nil, fmt.Errorf("read testdata: %w", err)
 	}
-	if len(names) != wantDisabledCount {
-		t.Fatalf("testdata lists %d tool names, want exactly %d (plan mcp-team-cut, ruling M5-R1)", len(names), wantDisabledCount)
-	}
-	return regexp.MustCompile(`\b(?:hadron|amalit)_(?:` + strings.Join(names, "|") + `)\b`)
+	return names, nil
 }
 
 // unscannedPaths are the only paths the walk skips outright, each exact and
@@ -353,5 +369,19 @@ func TestGuardCatchesADisabledName(t *testing.T) {
 		if got := re.MatchString(tc.in); got != tc.want {
 			t.Errorf("MatchString(%q) = %v, want %v", tc.in, got, tc.want)
 		}
+	}
+}
+
+// cli#4266 F9: one tool listed under both prefixes would count twice towards
+// wantDisabledCount.
+func TestParseDisabledRefusesBothSpellings(t *testing.T) {
+	for _, list := range []string{"hadron_a\nhadron_a\n", "hadron_a\namalit_a\n", "amalit_a\nhadron_a\n"} {
+		if names, err := parseDisabled(strings.NewReader(list)); err == nil || !strings.Contains(err.Error(), "duplicate") {
+			t.Errorf("%q: names = %v, err = %v; want a duplicate error", list, names, err)
+		}
+	}
+	names, err := parseDisabled(strings.NewReader("# c\n\nhadron_a\namalit_b\n"))
+	if err != nil || !slices.Equal(names, []string{"a", "b"}) {
+		t.Errorf("names = %v, err = %v; want [a b]", names, err)
 	}
 }

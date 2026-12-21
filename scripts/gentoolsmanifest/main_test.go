@@ -184,12 +184,10 @@ func TestRunnerToolSurvivesDisabledMCPName(t *testing.T) {
 // An identifier that merely ends in the alias name is not the alias.
 func TestAliasBoundary(t *testing.T) {
 	root := fixture(t)
-	write(t, root, "src/mcp/boundaryTools.ts", "const off = offTeamTool(server);\nserver.tool('hadron_kept_b', 'd', {}, h);\nturnoff('hadron_kept_b2', 'd', {}, h);\nserver.tool('hadron_kept_b3', 'd', {}, h);\nx.off('hadron_kept_b4', 'd', {}, h);\n")
-	set := names(t, root)
-	for _, n := range []string{"hadron_kept_b", "hadron_kept_b2", "hadron_kept_b3", "hadron_kept_b4"} {
-		if set[n] != 1 {
-			t.Errorf("%s wrongly treated as disabled: %v", n, set)
-		}
+	write(t, root, "src/mcp/boundaryTools.ts", "const off = offTeamTool(server);\noff('hadron_gone_b', 'd', {}, h);\nturnoff('hadron_kept_b2', 'd', {}, h);\nx.off('hadron_kept_b4', 'd', {}, h);\n")
+	disabled := disabledSet(t, root)
+	if !disabled["hadron_gone_b"] || disabled["hadron_kept_b2"] || disabled["hadron_kept_b4"] {
+		t.Errorf("only the alias itself disables: %v", disabled)
 	}
 }
 

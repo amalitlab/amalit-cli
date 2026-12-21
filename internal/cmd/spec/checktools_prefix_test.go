@@ -2,6 +2,7 @@ package spec
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -36,5 +37,16 @@ func TestListed(t *testing.T) {
 		if got := listed(set, name); got != want {
 			t.Errorf("listed(%q) = %v, want %v", name, got, want)
 		}
+	}
+}
+
+// cli#4266: a tool registered under both prefixes is one tool in the report.
+func TestToolCount(t *testing.T) {
+	set := map[string]bool{"hadron_both": true, "amalit_both": true, "hadron_old": true, "amalit_new": true}
+	if got := toolCount(set); got != 3 {
+		t.Errorf("toolCount = %d, want 3", got)
+	}
+	if got := cleanReport(set, 0); !strings.Contains(got, "checked against 3 registered tools)") {
+		t.Errorf("report = %q, want a count of 3", got)
 	}
 }

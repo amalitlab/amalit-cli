@@ -26,10 +26,11 @@
 # stays. Two shapes of the helper are read, lexically and exhaustively:
 #   (const|let) <alias> = <HELPER>(…)      then   <alias>(  '<tool>', …
 #   <HELPER>(…)(  '<tool>', …                       (the direct form)
-# Supported source layout (what the extractor can and cannot see): one opener per
-# line, with the quoted name on the opener line or the line right after it. A
-# second opener on the same line, a comment or blank line between the opener and
-# its name, or a name built by an expression is NOT read; scripts cannot detect
+# Supported source layout (what the extractor can and cannot see): the quoted
+# name is the opener's first argument, on the opener line or the line right after
+# it. A comment or blank line of its own between the opener and its name, or a
+# name built by an expression, is NOT read (the disabled-helper reader also reads
+# only one opener per line); scripts cannot detect
 # that, so the cross-check is the printed disabled set (GEN_TOOLS_PRINT_DISABLED=1)
 # against internal/shippedtext/testdata/disabled_mcp_tools.txt at the deployed SHA.
 # The generator refuses (exit 2) when the helper is not found or disables
@@ -138,17 +139,38 @@ HEADER
 
 # Byte collation is part of the generated artifact, independent of caller locale.
 {
-  # MCP tools: the name is the first argument to server.tool(, on the line that
-  # immediately follows the call opener (or on the same line). Every non-test
+  # MCP tools: the name is the first argument to server.tool(, on the opener's
+  # line or, when nothing but a comment follows the opener, the line after it.
+  # A quoted name anywhere else, such as in a description, is not one
+  # (cli#4266). Every non-test
   # module under the MCP directories is read, nested ones included, because
   # registration is split across modules (hadron-cli#901). Test files register fixtures, not
   # tools. Accept single or double quotes and digits in the name; `|| :` so a
-  # zero-match grep doesn't abort under `set -o pipefail` (an actually-empty
+  # failed pipeline doesn't abort under `set -o pipefail` (an actually-empty
   # result is caught downstream — the embed-sanity test and the drift diff both
   # fail loudly on an empty manifest).
   find "${mcp[@]}" -type f -name '*.ts' ! -name '*.test.ts' -print0 \
-    | xargs -0 grep -h -A1 -E 'server\.tool\(' \
-    | grep -oE "['\"](hadron|amalit)_[a-z0-9_]+['\"]" | tr -d "'\"" \
+    | xargs -0 awk '
+      # Prints the tool name str starts with, past spaces and block comments.
+      function leading(str,   m) {
+        while (sub(/^[[:space:]]*\/\*[^*]*\*\//, "", str)) {}
+        if (match(str, /^[[:space:]]*["\047](hadron|amalit)_[a-z0-9_]+["\047]/)) {
+          m = substr(str, RSTART, RLENGTH)
+          gsub(/[[:space:]"\047]/, "", m)
+          print m
+        }
+      }
+      FNR == 1 { pending = 0 }
+      {
+        if (pending) { leading($0); pending = 0 }
+        rest = $0
+        while (match(rest, /server\.tool\(/)) {
+          rest = substr(rest, RSTART + RLENGTH)
+          if (rest ~ /^[[:space:]]*(\/\/.*|\/\*.*\*\/[[:space:]]*)?$/) pending = 1
+          else leading(rest)
+        }
+      }
+    ' \
     | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$disabled") || :
 
   # Runner tools: the RunToolDef.name field. (Runner/integration tools under
