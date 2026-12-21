@@ -239,10 +239,11 @@ func TestLaunchThatCannotStartLeavesARecordAndNoRequest4173(t *testing.T) {
 // (d) The helper's final record names the checkpoint its request holds at the end, not the one it started with.
 func TestHelpersFinalRecordNamesTheRequestsLatestCheckpoint4173(t *testing.T) {
 	loc := bindingLoc{dir: t.TempDir()}
-	if err := writeClearRequest(loc, req4173(cpTwo, 0)); err != nil { // the parent moved it while the helper ran
+	own := req4173(cpTwo, 0)
+	if err := writeClearRequest(loc, own); err != nil { // the parent moved it while the helper ran
 		t.Fatal(err)
 	}
-	st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, Outcome: resetCleared}
+	st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: own.StartedAt, Outcome: resetCleared}
 	if err := recordClearResult(loc)(st); err != nil {
 		t.Fatal(err)
 	}
@@ -373,5 +374,73 @@ func TestStandingHelperWhoseRequestCannotBeMovedSaysSo4173(t *testing.T) {
 	}
 	if got := launch4173(t, loc, req4173(cpTwo, 0)); got != clearStandingHelperUnmoved {
 		t.Fatalf("a failed move is not reported as a moved one: %v", got)
+	}
+}
+
+// Item 3 of #4219: a helper that outlived its deadline must not adopt the checkpoint of, or remove the request of, a
+// newer helper. The request is this helper's when it has the helper's session and start time.
+func TestHelperRecordLeavesAnotherHelpersRequestAlone4219(t *testing.T) {
+	for name, mut := range map[string]func(*clearRequest){
+		"another start time": func(r *clearRequest) { r.StartedAt = r.StartedAt.Add(time.Hour) },
+		"another session":    func(r *clearRequest) { r.SessionID = "sess-2" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			loc := bindingLoc{dir: t.TempDir()}
+			mine := req4173(cpOne, time.Minute)
+			newer := mine
+			newer.Checkpoint = cpTwo
+			mut(&newer)
+			if err := writeClearRequest(loc, newer); err != nil {
+				t.Fatal(err)
+			}
+			st := resetStatus{Version: 1, SessionID: mine.SessionID, Checkpoint: cpOne, StartedAt: mine.StartedAt, Outcome: resetTimeout}
+			if err := recordClearResult(loc)(st); err != nil {
+				t.Fatal(err)
+			}
+			if r, ok, _ := readClearRequest(loc); !ok || r.Checkpoint != cpTwo {
+				t.Fatalf("the newer helper's request stands untouched: %+v %v", r, ok)
+			}
+			if got, _ := readResetStatus(loc); got.Outcome != resetPending || got.Checkpoint != cpTwo {
+				t.Fatalf("--status still answers for the newer request: %+v", got)
+			}
+		})
+	}
+}
+
+// Item 4 of #4219: a helper that has exited but is not yet reaped (a zombie; a container with no init that reaps) is
+// not running. Linux reads the state from /proc/<pid>/stat.
+func TestZombieHelperIsNotAlive4219(t *testing.T) {
+	if _, err := os.Stat("/proc/self/stat"); err != nil {
+		t.Skip("no /proc")
+	}
+	cmd := exec.Command("sh", "-c", "exit 0")
+	if err := cmd.Start(); err != nil {
+		t.Skip("no sh")
+	}
+	defer func() { _ = cmd.Wait() }()
+	pid := cmd.Process.Pid
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) { // the child exits at once and stays a zombie until Wait
+		if raw, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat"); err == nil && procStateOf(string(raw)) == 'Z' {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if pidAlive(pid) {
+		t.Fatal("an exited, unreaped process is not a running helper")
+	}
+}
+
+func TestProcStateReadsFieldThreeAfterTheLastParenthesis4219(t *testing.T) {
+	for line, want := range map[string]byte{
+		"12 (sh) Z 1 2 3":        'Z',
+		"12 (a b) c) S 1 2 3":    'S',
+		"12 (x) R 1":             'R',
+		"garbage without parens": 0,
+		"12 (x)":                 0,
+	} {
+		if got := procStateOf(line); got != want {
+			t.Errorf("%q: got %q want %q", line, got, want)
+		}
 	}
 }

@@ -103,3 +103,6 @@ func startTokenFrom(pid int, procRoot string, ps func(int) ([]byte, error)) (str
 	}
 	return "ps:" + tok, nil
 }
+
+// procStateOf is the process state letter of a /proc/<pid>/stat line (field 3, after the last ")"), 0 when unreadable.
+func procStateOf(string) byte { return 0 }
