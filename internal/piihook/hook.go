@@ -201,8 +201,11 @@ func (h *Hook) queue(ctx context.Context, s store, fn func(*queue)) error {
 func (h *Hook) forget(s store, q *queue) bool {
 	kept := q.Taken[:0:0]
 	for _, name := range q.Taken {
+		if !ownFile(name) {
+			continue // a name from a damaged or planted queue is never removed
+		}
 		if err := removeFile(s.path(name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			s.log("%s could not be removed (%v); its rows are not sent again", name, err)
+			s.log("%s could not be removed (%v); its rows are not sent again", name, cause(err))
 			kept = append(kept, name)
 		}
 	}
@@ -225,10 +228,10 @@ func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
 	// in, and what it saved of the queue or the cache is superseded.
 	names := s.aside()
 	for _, name := range s.stale() {
-		if strings.HasPrefix(name, asidePrefix) {
+		if strings.HasPrefix(name, asidePrefix) || strings.HasPrefix(name, sentPrefix) {
 			names = append(names, name)
 		} else if err := removeFile(s.path(name)); err != nil {
-			s.log("%s was left by a killed run and could not be removed (%v)", name, err)
+			s.log("%s was left by a killed run and could not be removed (%v)", name, cause(err))
 		} else {
 			s.log("removed a file a run was killed while writing")
 		}
@@ -239,7 +242,7 @@ func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
 			continue
 		}
 		if files >= maxAside || ctx.Err() != nil {
-			break // the next run takes in the rest
+			break // the next run takes in the rest; markers come first
 		}
 		files++
 		var a queue
@@ -439,7 +442,7 @@ func (h *Hook) drain(ctx context.Context, s store) {
 			if rowID != 0 {
 				mark.Done = []int{rowID}
 			}
-			if err := s.setAside(mark); err != nil {
+			if err := s.setAsideAs(sentPrefix, mark); err != nil {
 				s.log("%s was sent and could not be marked as sent; it may be sent again", what)
 			}
 			return

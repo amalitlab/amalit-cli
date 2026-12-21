@@ -26,6 +26,9 @@ const (
 	// locked: one file per run, so that writing it needs no lock.
 	asidePrefix  = "hadron-pii-missed-"
 	asidePattern = asidePrefix + "*"
+	// sentPrefix names what a drain set aside to say that it sent a row; it is
+	// listed and applied before any set-aside rows.
+	sentPrefix = "hadron-pii-sent-"
 	// tmpPattern names what a run killed before its rename leaves behind: the
 	// queue's, the cache's and a set-aside file's temporary file.
 	tmpPattern = "hadron-pii-*.tmp"
@@ -191,8 +194,10 @@ func rename(tmp, name string) error {
 
 // setAside keeps a queue's additions in a file of their own, which the next run
 // that holds the lock takes in. The file has its name only once it is whole.
-func (s store) setAside(q queue) error {
-	tmp, err := s.temp(asidePattern+".tmp", q)
+func (s store) setAside(q queue) error { return s.setAsideAs(asidePrefix, q) }
+
+func (s store) setAsideAs(prefix string, q queue) error {
+	tmp, err := s.temp(prefix+"*.tmp", q)
 	if err != nil {
 		return err
 	}
@@ -210,7 +215,38 @@ func (s store) aside() (names []string) {
 			names = append(names, e.Name())
 		}
 	}
+	for _, e := range entries { // markers go first
+		if ok, _ := filepath.Match(sentPrefix+"*.json", e.Name()); ok {
+			names = slices.Insert(names, 0, e.Name())
+		}
+	}
 	return names
+}
+
+// ownFile reports whether name is a bare name of a file this hook sets aside,
+// the only kind it ever removes on the strength of what a file says.
+func ownFile(name string) bool {
+	if name != filepath.Base(name) {
+		return false
+	}
+	for _, p := range []string{asidePrefix, sentPrefix} {
+		for _, ext := range []string{".json", ".tmp"} {
+			if ok, _ := filepath.Match(p+"*"+ext, name); ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// cause is err without the path an operating-system error carries: the log
+// holds no paths.
+func cause(err error) error {
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		return pe.Err
+	}
+	return err
 }
 
 // stale lists the temporary files no live run can still be writing.

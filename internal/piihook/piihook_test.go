@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -652,7 +653,7 @@ func (f *fake) files(t *testing.T) (names []string) {
 		t.Fatal(err)
 	}
 	for _, e := range all {
-		if strings.HasPrefix(e.Name(), "hadron-pii-missed-") {
+		if strings.HasPrefix(e.Name(), "hadron-pii-missed-") || strings.HasPrefix(e.Name(), "hadron-pii-sent-") {
 			names = append(names, e.Name())
 		}
 	}
@@ -1159,5 +1160,86 @@ func TestAnUnremovableKilledRunsFileIsLogged(t *testing.T) {
 	f.read("x")
 	if !strings.Contains(f.logged(t), "hadron-pii-queue.json.k.tmp was left by a killed run and could not be removed") {
 		t.Fatalf("log %q", f.logged(t))
+	}
+}
+
+// A name in the queue's Taken list that is not one of the hook's own set-aside
+// files is never removed.
+func TestAPlantedTakenNameIsNeverRemoved(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.read("d/a")
+	victim := filepath.Join(f.Dir, "victim.txt")
+	if err := os.WriteFile(victim, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	q := f.stored(t)
+	q.Taken = []string{"victim.txt", "../" + filepath.Base(f.Dir) + "/victim.txt", queueFile}
+	if err := (store{dir: f.Dir, now: f.Now}).write(queueFile, q); err != nil {
+		t.Fatal(err)
+	}
+	f.read("x")
+	for _, p := range []string{victim, filepath.Join(f.Dir, queueFile)} {
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("removed %s: %v", p, err)
+		}
+	}
+}
+
+// A sent marker is applied however many set-aside files there are.
+func TestASentMarkerIsAppliedBeforeTheCapOnFiles(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.read("d/a")
+	id := f.stored(t).Rows[0].ID
+	for i := range maxAside + 20 {
+		f.putAside(t, fmt.Sprintf("hadron-pii-missed-%03d.json", i), queue{Rows: []waiting{f.waitingRow(fmt.Sprintf("d/m%d", i), time.Minute)}})
+	}
+	f.putAside(t, "hadron-pii-sent-1.json", queue{Done: []int{id}})
+	if got := (store{dir: f.Dir}).aside(); got[0] != "hadron-pii-sent-1.json" {
+		t.Fatalf("a marker is not listed first: %v", got[:2])
+	}
+	f.pass(time.Hour, nil)
+	f.read("x")
+	for _, r := range f.rows {
+		if r.Path == "d/a" {
+			t.Fatal("d/a was sent again")
+		}
+	}
+}
+
+// The files a queue took in stay named when another owner's queue is dropped.
+func TestTakenNamesSurviveADropOfAnotherOwnersQueue(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.putAside(t, "hadron-pii-missed-a.json", queue{Rows: []waiting{f.waitingRow("d/a", time.Minute)}, Gap: gap{Count: 1, First: f.at, Last: f.at}})
+	failRemoval(t, "hadron-pii-missed-")
+	f.err = errors.New("down")
+	f.read("x")
+	f.WorkerID, f.SessionID = "w2", "s2"
+	f.pass(time.Hour, nil)
+	for range 3 {
+		f.read("x")
+	}
+	if n := strings.Count(f.logged(t), "of another App"); len(f.rows) != 0 || n > 1 {
+		t.Fatalf("rows %v, %d drops logged: the file was taken in again", f.rows, n)
+	}
+}
+
+// The log holds no path, also for a removal that fails.
+func TestAFailedRemovalIsLoggedWithoutAPath(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.putAside(t, "hadron-pii-missed-a.json", queue{Rows: []waiting{f.waitingRow("d/a", time.Minute)}})
+	real := removeFile
+	removeFile = func(name string) error {
+		return &fs.PathError{Op: "remove", Path: name, Err: errors.New("permission denied")}
+	}
+	t.Cleanup(func() { removeFile = real })
+	f.read("x")
+	if log := f.logged(t); !strings.Contains(log, "permission denied") || strings.Contains(log, f.Dir) {
+		t.Fatalf("log %q", log)
 	}
 }
