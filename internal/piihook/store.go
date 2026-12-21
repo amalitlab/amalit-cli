@@ -24,7 +24,22 @@ const (
 	drainFile = "hadron-pii-drain.lock"
 	// asidePattern names what a run could not put in the queue because it was
 	// locked: one file per run, so that writing it needs no lock.
-	asidePattern = "hadron-pii-missed-*"
+	asidePrefix  = "hadron-pii-missed-"
+	asidePattern = asidePrefix + "*"
+	// sentPrefix names what a drain set aside to say that it sent a row; it is
+	// listed and applied before any set-aside rows.
+	sentPrefix = "hadron-pii-sent-"
+	// tmpPattern names what a run killed before its rename leaves behind: the
+	// queue's, the cache's and a set-aside file's temporary file.
+	tmpPattern = "hadron-pii-*.tmp"
+	// staleTmp is how old a temporary file is before no live run can still be
+	// writing it: a run is bounded by budget and lockWait, far below this.
+	staleTmp = time.Minute
+	// maxAside bounds the files one run takes in, so that a directory full of
+	// them cannot hold the lock for long.
+	maxAside = 100
+	// maxLooked bounds the files one queue change opens, read or not.
+	maxLooked = 4 * maxAside
 	// maxLog starts the log again once it is this long.
 	maxLog = 256 << 10
 )
@@ -52,6 +67,15 @@ type queue struct {
 	Sending  gap       `json:"sending"` // the gap row being sent, kept until it arrives
 	Failures int       `json:"failures"`
 	RetryAt  time.Time `json:"retryAt"`
+	// Taken names the set-aside files whose rows are in this queue and which
+	// are not yet removed, so that a removal that fails does not take them in
+	// again and post one access twice. A name goes once its file is gone.
+	Taken []string `json:"taken,omitempty"`
+	// Done and GapSent are only in a set-aside file: what a drain sent but could
+	// not remove from the queue because it was locked. The next run that holds
+	// the lock removes them, so that the row is not sent again.
+	Done    []int `json:"done,omitempty"`
+	GapSent bool  `json:"gapSent,omitempty"`
 }
 
 type waiting struct {
@@ -90,7 +114,7 @@ func (g *gap) merge(o gap) {
 }
 
 func (q *queue) empty() bool {
-	return len(q.Rows) == 0 && q.Gap.Count == 0 && q.Sending.Count == 0
+	return len(q.Rows) == 0 && q.Gap.Count == 0 && q.Sending.Count == 0 && len(q.Taken) == 0
 }
 
 type store struct {
@@ -111,6 +135,9 @@ func (s store) locked(ctx context.Context, fn func() error) error {
 	defer cancel()
 	lk := flock.New(s.path(lockFile), flock.SetPermissions(0o600))
 	ok, err := lk.TryLockContext(ctx, 5*time.Millisecond)
+	if err != nil && !errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, context.Canceled) {
+		return err // the lock file cannot be opened: not another process holding it
+	}
 	if err != nil || !ok {
 		return errLocked
 	}
@@ -169,13 +196,18 @@ func rename(tmp, name string) error {
 
 // setAside keeps a queue's additions in a file of their own, which the next run
 // that holds the lock takes in. The file has its name only once it is whole.
-func (s store) setAside(q queue) error {
-	tmp, err := s.temp(asidePattern+".tmp", q)
+func (s store) setAside(q queue) error { return s.setAsideAs(asidePrefix, q) }
+
+func (s store) setAsideAs(prefix string, q queue) error {
+	tmp, err := s.temp(prefix+"*.tmp", q)
 	if err != nil {
 		return err
 	}
 	return rename(tmp, strings.TrimSuffix(tmp, ".tmp")+".json")
 }
+
+// removeFile is os.Remove; tests replace it to fail a removal.
+var removeFile = os.Remove
 
 // aside lists what was set aside and not yet taken in.
 func (s store) aside() (names []string) {
@@ -185,6 +217,60 @@ func (s store) aside() (names []string) {
 			names = append(names, e.Name())
 		}
 	}
+	var markers []string // they go first
+	for _, e := range entries {
+		if ok, _ := filepath.Match(sentPrefix+"*.json", e.Name()); ok {
+			markers = append(markers, e.Name())
+		}
+	}
+	return append(markers, names...)
+}
+
+// ownFile reports whether name is a bare name of a file this hook sets aside,
+// the only kind it ever removes on the strength of what a file says.
+func ownFile(name string) bool {
+	if name != filepath.Base(name) {
+		return false
+	}
+	for _, p := range []string{asidePrefix, sentPrefix} {
+		for _, ext := range []string{".json", ".tmp"} {
+			if ok, _ := filepath.Match(p+"*"+ext, name); ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// cause is err without the path an operating-system error carries: the log
+// holds no paths.
+func cause(err error) error {
+	var pe *fs.PathError
+	var le *os.LinkError
+	var se *os.SyscallError
+	switch {
+	case errors.As(err, &pe):
+		return pe.Err
+	case errors.As(err, &le):
+		return le.Err
+	case errors.As(err, &se):
+		return se.Err
+	}
+	return err
+}
+
+// stale lists the temporary files no live run can still be writing.
+func (s store) stale() (names []string) {
+	entries, _ := os.ReadDir(s.dir)
+	for _, e := range entries {
+		if ok, _ := filepath.Match(tmpPattern, e.Name()); !ok {
+			continue
+		}
+		if fi, err := e.Info(); err == nil && time.Since(fi.ModTime()) > staleTmp {
+			names = append(names, e.Name())
+		}
+	}
+	slices.Sort(names)
 	return names
 }
 
@@ -204,29 +290,39 @@ func (s store) changeCache(ctx context.Context, fn func(*cache)) {
 }
 
 // changeQueue runs fn on the queue and saves it, or removes the file once
-// nothing is left in it. What fn returns runs once that is done, still locked.
-func (s store) changeQueue(ctx context.Context, fn func(*queue) (saved func())) error {
+// nothing is left in it. What fn returns runs once that is done, still locked;
+// when it reports true it changed the queue again, and that is saved too.
+func (s store) changeQueue(ctx context.Context, fn func(*queue) (saved func(*queue) bool)) error {
 	return s.locked(ctx, func() error {
 		var q queue
 		if err := s.read(queueFile, &q); err != nil {
-			var io *fs.PathError
-			if errors.As(err, &io) {
+			var pe *fs.PathError
+			if errors.As(err, &pe) {
 				return err // it may be readable the next time
 			}
 			q = queue{}
 			s.log("the queue file was damaged and was discarded")
 		}
 		saved := fn(&q)
-		if q.empty() {
-			if err := os.Remove(s.path(queueFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-				return err
-			}
-		} else if err := s.write(queueFile, q); err != nil {
+		if err := s.persist(&q); err != nil {
 			return err
 		}
-		saved()
+		if saved(&q) {
+			_ = s.persist(&q) // a failure leaves what the next run clears
+		}
 		return nil
 	})
+}
+
+// persist saves the queue, or removes its file once nothing is left in it.
+func (s store) persist(q *queue) error {
+	if q.empty() {
+		if err := os.Remove(s.path(queueFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	return s.write(queueFile, *q)
 }
 
 // trim drops what is past the retry window or over the size bound, oldest
