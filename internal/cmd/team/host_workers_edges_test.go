@@ -42,11 +42,10 @@ func withoutWorkerUrn(t *testing.T, s string) string {
 func TestHostWorkersRetriesWithoutWorkerUrn(t *testing.T) {
 	rowA := workerRow("w1", "Jonas", "", []string{placedHost("h1", true, "2026-12-21T01:00:00Z", "")}, 1, false, nil, 0, false)
 	rowB := workerRow("w2", "Ada", "", nil, 0, false, []string{regHost("h2", false, "2026-12-19T00:00:00Z", "")}, 1, false)
-	noURN := func(s string) string { return withoutWorkerUrn(t, s) }
 	t.Run("drain", func(t *testing.T) {
 		server, calls := hostListPageFake(t, map[string][]string{
 			"HostWorkerView":      {workerUrnRejected},
-			"HostWorkerViewNoUrn": {noURN(workersPageBody([]string{rowA}, 2, true)), noURN(workersPageBody([]string{rowB}, 2, false))},
+			"HostWorkerViewNoUrn": {withoutWorkerUrn(t, workersPageBody([]string{rowA}, 2, true)), withoutWorkerUrn(t, workersPageBody([]string{rowB}, 2, false))},
 			"TeamAppIdentity":     {workersLabel},
 		})
 		out, err := hostWorkersRun(t, server)
@@ -65,7 +64,7 @@ func TestHostWorkersRetriesWithoutWorkerUrn(t *testing.T) {
 	t.Run("single page json", func(t *testing.T) {
 		server, calls := hostListPageFake(t, map[string][]string{
 			"HostWorkerView":      {workerUrnRejected},
-			"HostWorkerViewNoUrn": {noURN(workersPageBody([]string{rowA}, 1, false))},
+			"HostWorkerViewNoUrn": {withoutWorkerUrn(t, workersPageBody([]string{rowA}, 1, false))},
 		})
 		out, err := hostWorkersRun(t, server, "--json", "--limit", "5")
 		if err != nil {
@@ -223,8 +222,14 @@ func TestHostWorkersMoreWithNoRowsServedIsSaid(t *testing.T) {
 	}
 	jsonOut, err := hostWorkersRun(t, server, "--offset", "40", "--json")
 	var page hostWorkerPageDTO
-	if err != nil || json.Unmarshal([]byte(jsonOut), &page) != nil || !page.HasMore || page.NextOffset != nil || len(page.Items) != 0 {
-		t.Errorf("--json keeps hasMore true, no items and a null nextOffset: %v\n%s", err, jsonOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if uerr := json.Unmarshal([]byte(jsonOut), &page); uerr != nil {
+		t.Fatalf("--json is not one document: %v\n%s", uerr, jsonOut)
+	}
+	if !page.HasMore || page.NextOffset != nil || len(page.Items) != 0 {
+		t.Errorf("--json keeps hasMore true, no items and a null nextOffset:\n%s", jsonOut)
 	}
 }
 
@@ -255,6 +260,34 @@ func TestHostWorkersWithoutWorkerUrnIsSaidOnStderr(t *testing.T) {
 				}
 				if has := strings.Contains(errOut, note+"\n"); has != format.wantNote {
 					t.Errorf("stderr has the note = %v, want %v: %q", has, format.wantNote, errOut)
+				}
+				if format.wantNote {
+					if !strings.Contains(out, "worker: Jonas\n") {
+						t.Errorf("the worker row is still shown:\n%s", out)
+					}
+				} else {
+					// The help promises workerUrn is null in --json when the server cannot return it: the key is
+					// present, and null.
+					var items []map[string]any
+					if len(mode.args) == 0 {
+						if uerr := json.Unmarshal([]byte(out), &items); uerr != nil {
+							t.Fatalf("--json drain is not an array of rows: %v\n%s", uerr, out)
+						}
+					} else {
+						var page struct {
+							Items []map[string]any `json:"items"`
+						}
+						if uerr := json.Unmarshal([]byte(out), &page); uerr != nil {
+							t.Fatalf("--json page is not one document: %v\n%s", uerr, out)
+						}
+						items = page.Items
+					}
+					if len(items) != 1 || items[0]["workerName"] != "Jonas" {
+						t.Fatalf("the worker row is still shown: %v", items)
+					}
+					if v, ok := items[0]["workerUrn"]; !ok || v != nil {
+						t.Errorf("workerUrn is present and null in --json: %v (present %v)", v, ok)
+					}
 				}
 				if strings.Contains(errOut, "hadron-server#") || strings.Contains(out, "note:") {
 					t.Errorf("no tracker id on stderr and nothing of the note on stdout: stderr %q stdout %q", errOut, out)
@@ -415,23 +448,39 @@ func TestHostWorkersNullHostEntryIsNamed(t *testing.T) {
 	}
 }
 
-// The no-URN note is written before the data and its write error is returned: with stderr broken on
-// a server without workerUrn, the text-mode command fails (exit 1) instead of ignoring the error;
-// --json writes no note, so it is unaffected (amalit-cli#4286, LOCAL F1/F2).
+// The no-URN note is written before the data and its write error is returned, on both call sites (the
+// drain and the single page): with stderr broken on a server without workerUrn, the text-mode command
+// fails with a non-empty error and writes no rows, instead of ignoring the error; --json writes no
+// note, so it is unaffected (amalit-cli#4286, the note's write error is not swallowed).
 func TestHostWorkersNoUrnNoteWriteErrorFailsTheCommand(t *testing.T) {
 	row := withoutWorkerUrn(t, workerRow("w1", "Jonas", "", nil, 0, false, nil, 0, false))
 	broken := func(f *cmdutil.Factory) { f.IOStreams.ErrOut = brokenWriter{} }
-	for name, args := range map[string][]string{"text": nil, "json": {"--json"}} {
-		t.Run(name, func(t *testing.T) {
-			server, _ := hostListPageFake(t, map[string][]string{
-				"HostWorkerView":      {workerUrnRejected},
-				"HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)},
-				"TeamAppIdentity":     {workersLabel},
+	for _, mode := range []struct {
+		name string
+		args []string
+	}{{"drain", nil}, {"single page", []string{"--limit", "1"}}} {
+		for _, format := range []struct {
+			name    string
+			args    []string
+			wantErr bool
+		}{{"text", nil, true}, {"json", []string{"--json"}, false}} {
+			t.Run(mode.name+" "+format.name, func(t *testing.T) {
+				server, _ := hostListPageFake(t, map[string][]string{
+					"HostWorkerView":      {workerUrnRejected},
+					"HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)},
+					"TeamAppIdentity":     {workersLabel},
+				})
+				out, _, err := hostWorkersRunWith(t, server, broken, append(append([]string{}, mode.args...), format.args...)...)
+				if (err != nil) != format.wantErr {
+					t.Fatalf("err = %v, want an error: %v", err, format.wantErr)
+				}
+				if format.wantErr && strings.TrimSpace(out) != "" {
+					t.Errorf("a failed note writes no rows:\n%s", out)
+				}
+				if !format.wantErr && !strings.Contains(out, `"workerName": "Jonas"`) && !strings.Contains(out, `"workerName":"Jonas"`) {
+					t.Errorf("--json still writes the row:\n%s", out)
+				}
 			})
-			_, _, err := hostWorkersRunWith(t, server, broken, args...)
-			if (err != nil) != (name == "text") {
-				t.Errorf("%s: err = %v", name, err)
-			}
-		})
+		}
 	}
 }
