@@ -414,3 +414,24 @@ func TestHostWorkersNullHostEntryIsNamed(t *testing.T) {
 		t.Errorf("--json keeps its shape: %v\n%s", err, jsonOut)
 	}
 }
+
+// The no-URN note is written before the data and its write error is returned: with stderr broken on
+// a server without workerUrn, the text-mode command fails (exit 1) instead of ignoring the error;
+// --json writes no note, so it is unaffected (amalit-cli#4286, LOCAL F1/F2).
+func TestHostWorkersNoUrnNoteWriteErrorFailsTheCommand(t *testing.T) {
+	row := withoutWorkerUrn(t, workerRow("w1", "Jonas", "", nil, 0, false, nil, 0, false))
+	broken := func(f *cmdutil.Factory) { f.IOStreams.ErrOut = brokenWriter{} }
+	for name, args := range map[string][]string{"text": nil, "json": {"--json"}} {
+		t.Run(name, func(t *testing.T) {
+			server, _ := hostListPageFake(t, map[string][]string{
+				"HostWorkerView":      {workerUrnRejected},
+				"HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)},
+				"TeamAppIdentity":     {workersLabel},
+			})
+			_, _, err := hostWorkersRunWith(t, server, broken, args...)
+			if (err != nil) != (name == "text") {
+				t.Errorf("%s: err = %v", name, err)
+			}
+		})
+	}
+}

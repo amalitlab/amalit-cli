@@ -37,6 +37,12 @@ func hostWorkersRun(t *testing.T, server string, args ...string) (string, error)
 // hostWorkersRunBoth is hostWorkersRun that also returns stderr.
 func hostWorkersRunBoth(t *testing.T, server string, args ...string) (string, string, error) {
 	t.Helper()
+	return hostWorkersRunWith(t, server, nil, args...)
+}
+
+// hostWorkersRunWith lets a test change the factory (for example break a stream) before the run.
+func hostWorkersRunWith(t *testing.T, server string, tweak func(*cmdutil.Factory), args ...string) (string, string, error) {
+	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	if err := os.MkdirAll(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"), 0o700); err != nil {
 		t.Fatalf("the test config dir: %v", err)
@@ -46,6 +52,9 @@ func hostWorkersRunBoth(t *testing.T, server string, args ...string) (string, st
 	f.AppFlag = "hrn:app:acme.com:ops"
 	io, out, errOut := output.Test()
 	f.IOStreams = io
+	if tweak != nil {
+		tweak(f)
+	}
 	root := &cobra.Command{Use: "host", SilenceUsage: true, SilenceErrors: true}
 	root.PersistentFlags().BoolVar(&f.JSON, "json", false, "")
 	root.AddCommand(newCmdTeamHostWorkers(f))
