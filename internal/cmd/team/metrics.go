@@ -5,11 +5,13 @@ package team
 // the server's, and the CLI never adds up, regroups, filters or relabels one.
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"strings"
 	"time"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -80,6 +82,10 @@ type metricsChildStatusDTO struct {
 type metricsProjectRowDTO struct {
 	Project  metricsProjectDTO       `json:"project"`
 	Children []metricsChildStatusDTO `json:"children"`
+	// Set only when the server has the fields; lastActivityAt is null when the
+	// server counted no event (metrics_projects.go).
+	Blockers       *metricsBlockersDTO `json:"blockers,omitempty"`
+	LastActivityAt **string            `json:"lastActivityAt,omitempty"`
 }
 
 type metricsProjectsDTO struct {
@@ -114,6 +120,8 @@ type metricsDTO struct {
 	Projects     *metricsProjectsDTO     `json:"projects"`
 	Workers      metricsWorkersDTO       `json:"workers"`
 	Flow         *metricsFlowDTO         `json:"flow"`
+	// Left out when the server has no such field; null when it is not visible.
+	ProjectsNotStarted **metricsNotStartedDTO `json:"projectsNotStarted,omitempty"`
 }
 
 const teamMetricsHelp = `Show a team's computed task and worker flow: the server's teamMetrics
@@ -135,7 +143,17 @@ The reports:
                         once, under its nearest marked project. Only STARTED
                         projects are listed, so the rows do not add up to
                         all tasks. The server sends no project total, so
-                        the heading says how many are shown.
+                        the heading says how many are shown. Each project
+                        also has its blockers (one line per blocked task and
+                        open blocker, with each assignee; "unassigned" without
+                        one; a cut-short list says so) and its last activity:
+                        the latest task or assignment event of a task under
+                        it. It leaves out edits, warnings, alarms and the
+                        project task's own events; "no activity" means none
+                        was counted.
+  Projects not started  pending projects with at least one open, assigned
+                        member task, each with when it was created and its
+                        age as the server computes it.
   Workers               active, idle, overdue and inop. A worker can be in
                         several, so the four never add up to a head count.
   Flow in the window    tasks completed and tasks started in [since, until),
@@ -148,18 +166,61 @@ out, the server reads the last 7 days up to now, and the window printed is the
 one the server used. A window longer than 31 days is refused by the server
 (exit 2); since after until is refused here, before any request.
 
-A report this caller may not see (the three task reports, for someone who may
-read the roster but not the App's tasks) prints "not visible to you" and is
-null in --json, never zero. An App this caller cannot read is answered as a
+A report this caller may not see (the task reports, for someone who may read
+the roster but not the App's tasks) prints "not visible to you" and is null in
+--json, never zero. A blocker list and a last activity are never "not visible". An App this caller cannot read is answered as a
 missing App (exit 4).
 
 --json prints the server's shape field for field: lists are [] when empty and
-a hidden report is null.
+a hidden report is null. A server without blockers, last activity and projects
+not started still gets the other reports: the text says those are not available
+and --json leaves the keys out (it never sends null for a field the server does
+not have, because null means not visible).
 
 Exit codes: 0 read; 2 a bad flag, a window the server refuses, or a server
 that does not serve what the query selects — teamMetrics itself (one from
 before 2026-11-22) or the counts' named field (one from before
 2026-11-24); 4 no such App or not readable; 1 a server fault.`
+
+// readTeamMetrics reads the report with the server#6313 fields, and without them
+// from a server that rejects them: only that validation rejection falls back,
+// never another error.
+func readTeamMetrics(ctx context.Context, client graphql.Client, appRef string, since, until *string) (metricsDTO, error) {
+	full, err := gen.TeamMetricsFull(ctx, client, appRef, since, until)
+	if err == nil {
+		if full.TeamMetrics == nil {
+			return metricsDTO{}, noTeamMetrics()
+		}
+		return metricsFromFull(full.TeamMetrics)
+	}
+	if !api.IsFrameworkValidationRejectingSuccessor(err, "projectsNotStarted", metricsOtherFallbackFields, metricsFallbackTypes) {
+		return metricsDTO{}, metricsReadError(err)
+	}
+	resp, err := gen.TeamMetrics(ctx, client, appRef, since, until)
+	if err != nil {
+		return metricsDTO{}, metricsReadError(err)
+	}
+	if resp.TeamMetrics == nil {
+		return metricsDTO{}, noTeamMetrics()
+	}
+	return metricsFromGen(resp.TeamMetrics)
+}
+
+func noTeamMetrics() error {
+	return exitcode.Newf(exitcode.Error, "the server returned no metrics (teamMetrics was null)")
+}
+
+func metricsReadError(err error) error {
+	if api.IsFrameworkValidationOnlyFor(err, "teamMetrics") {
+		return api.WithServerCode(exitcode.Newf(exitcode.Usage,
+			"this server does not serve teamMetrics (it predates 2026-11-22); nothing was read"), err)
+	}
+	if api.IsFrameworkValidationOnlyFor(err, "named") {
+		return api.WithServerCode(exitcode.Newf(exitcode.Usage,
+			"this server does not serve the counts' named field (it predates 2026-11-24, server#4992); nothing was read"), err)
+	}
+	return api.MapErrorKeepingCode(err)
+}
 
 func newCmdTeamMetrics(f *cmdutil.Factory) *cobra.Command {
 	var since, until string
@@ -205,22 +266,7 @@ func newCmdTeamMetrics(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := gen.TeamMetrics(ctx, client, scope.Ref, sinceArg, untilArg)
-			if err != nil {
-				if api.IsFrameworkValidationOnlyFor(err, "teamMetrics") {
-					return api.WithServerCode(exitcode.Newf(exitcode.Usage,
-						"this server does not serve teamMetrics (it predates 2026-11-22); nothing was read"), err)
-				}
-				if api.IsFrameworkValidationOnlyFor(err, "named") {
-					return api.WithServerCode(exitcode.Newf(exitcode.Usage,
-						"this server does not serve the counts' named field (it predates 2026-11-24, server#4992); nothing was read"), err)
-				}
-				return api.MapErrorKeepingCode(err)
-			}
-			if resp.TeamMetrics == nil {
-				return exitcode.Newf(exitcode.Error, "the server returned no metrics (teamMetrics was null)")
-			}
-			dto, err := metricsFromGen(resp.TeamMetrics)
+			dto, err := readTeamMetrics(ctx, client, scope.Ref, sinceArg, untilArg)
 			if err != nil {
 				return err
 			}
@@ -473,6 +519,7 @@ func renderMetrics(w io.Writer, dto metricsDTO, ids bool) error {
 				counts = "no child tasks"
 			}
 			line(1, "%s: %s", projectLabel(it.Project), counts)
+			renderProjectExtras(line, it)
 			for _, ch := range it.Children {
 				if ids && len(ch.Tasks.IDs) > 0 {
 					line(2, "%s", output.SafeCell(ch.Status))
@@ -485,6 +532,7 @@ func renderMetrics(w io.Writer, dto metricsDTO, ids bool) error {
 		}
 	}
 	line(0, "")
+	renderNotStarted(line, dto, projectLabel)
 
 	wk := dto.Workers
 	line(0, "Workers: active %d, idle %d, overdue %d, inop %d   (a worker can be in several)",

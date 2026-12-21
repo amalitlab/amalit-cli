@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 267: 237 command, 8 gap, 22 excluded
+[Query] 267: 239 command, 6 gap, 22 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -159,7 +159,7 @@ hostRegistrations  command team host list
 hostRegistrationsPage  command team host list
 hostSetup  command team host setup
 hostSweepRuns  command team host sweep-runs
-hostWorkerView  gap #3959
+hostWorkerView  command team host workers
 impersonationSession  command admin impersonation get
 impersonationSessions  command admin impersonation list
 installMemory  command node list
@@ -168,7 +168,7 @@ latestAppRun  command run latest
 marketplaceAgents  command marketplace agents
 marketplaceMemories  command marketplace memories
 marketplaceOrganizations  command marketplace orgs
-matchPaths  gap #3928
+matchPaths  command node match-paths
 mcpServer  command mcp-server get
 mcpServerTools  command mcp-server tools
 mcpServers  command mcp-server list
@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 399: 373 command, 10 gap, 16 excluded
+[Mutation] 399: 374 command, 9 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -519,7 +519,7 @@ registerHost  command team host run
 registerSessionCheckpoint  command team session shed
 reinstallApp  command app reinstall
 reinstallAppWithGrantReport  command app reinstall
-rejectAgentTask  gap #3670
+rejectAgentTask  command team task reject
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
 releaseWorker  command team worker release
@@ -717,7 +717,6 @@ Mutation.createTaskNode(input.edges.type)  gap #4150
 Mutation.finishAgentTask(result.carriedWords)  gap #3980
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.runChatTurn(retrievalQuery)  gap #4189
 Mutation.updateAgentMemoryRole(retrieval)  gap #1905
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)

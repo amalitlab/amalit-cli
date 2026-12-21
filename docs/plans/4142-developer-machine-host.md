@@ -139,11 +139,19 @@ A coordinating lock was not built.
 - **Not run on a real Mac.** The remaining unknown is Orca's behaviour for a
   typed slash command (accepted, and whether it reports a started turn); the
   clear step deliberately needs acceptance only.
-- amalit-cli#4173: a helper that dies leaves its request, so a second reset
-  inside 15 minutes starts none; and `--status` can name a checkpoint that
-  `take-checkpoint` will not return (it returns the last registered). Planned:
-  a pid plus start token in the request, and the request's checkpoint updated by
-  a second reset.
+- amalit-cli#4173 (as built): the request carries `helperPid` and `helperStart`
+  (field 22 of `/proc/<pid>/stat` on Linux, `ps -o lstart=` on macOS). A second
+  reset reads the request, judges the helper and writes the new request in one
+  step under the binding lock, so two resets at the same instant start one
+  helper. A helper is **dead** only when its pid is not running or runs with
+  another start token (a reused pid); **live** when the token still matches;
+  with no pid, no recorded token or a token that cannot be read it is
+  **unknown** and the 15-minute age rule judges, as before. A dead helper's
+  request is replaced and a new helper starts. While a helper stands, a second
+  reset starts none but moves the request's checkpoint to the new node, because
+  `take-checkpoint` returns the last one registered; the helper's final record
+  names the checkpoint its request holds at the end. The refusal says
+  `--status` and `/clear`. Neither path ends the session or rebinds.
 - amalit-cli#4166: the occupancy scan answers "nobody" on Windows (pre-existing).
 - Cross-repository, named and not done here: the update of the Hadron task
   `base-agent-system:tasks:reset-my-context` (the reset skill) is routed by the
