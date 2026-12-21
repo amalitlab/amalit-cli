@@ -76990,6 +76990,201 @@ func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowReg
 	return v.LostAt
 }
 
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage includes the requested fields of the GraphQL type HostWorkerViewPage.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one page of the host-by-worker view.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage struct {
+	Total   int                                                                          `json:"total"`
+	HasMore bool                                                                         `json:"hasMore"`
+	Items   []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow `json:"items"`
+}
+
+// GetTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.Total, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.HasMore, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.Items, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetItems() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow {
+	return v.Items
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow includes the requested fields of the GraphQL type HostWorkerViewRow.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one worker of the App (not retired) and the hosts that run it (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+// placedHosts are the hosts the platform placed the worker on; registeredOnly are hosts whose registration lists the
+// worker without a placement (a host running a worker nobody placed, or a lapsed, lost or removed host that lists it: a
+// removed host has no placement left and shows only here). Each list is bounded at 50 hosts in hostId order; its total is
+// the real count and its truncated flag says the list was cut.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow struct {
+	WorkerId                string                                                                                                                 `json:"workerId"`
+	WorkerName              string                                                                                                                 `json:"workerName"`
+	PlacedHosts             []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost        `json:"placedHosts"`
+	PlacedHostsTotal        int                                                                                                                    `json:"placedHostsTotal"`
+	PlacedHostsTruncated    bool                                                                                                                   `json:"placedHostsTruncated"`
+	RegisteredOnly          []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost `json:"registeredOnly"`
+	RegisteredOnlyTotal     int                                                                                                                    `json:"registeredOnlyTotal"`
+	RegisteredOnlyTruncated bool                                                                                                                   `json:"registeredOnlyTruncated"`
+}
+
+// GetWorkerId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetWorkerName returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerName, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerName() string {
+	return v.WorkerName
+}
+
+// GetPlacedHosts returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHosts, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHosts() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost {
+	return v.PlacedHosts
+}
+
+// GetPlacedHostsTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTotal() int {
+	return v.PlacedHostsTotal
+}
+
+// GetPlacedHostsTruncated returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTruncated() bool {
+	return v.PlacedHostsTruncated
+}
+
+// GetRegisteredOnly returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnly, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnly() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost {
+	return v.RegisteredOnly
+}
+
+// GetRegisteredOnlyTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTotal() int {
+	return v.RegisteredOnlyTotal
+}
+
+// GetRegisteredOnlyTruncated returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTruncated() bool {
+	return v.RegisteredOnlyTruncated
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost includes the requested fields of the GraphQL type HostWorkerViewPlacedHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host a worker is placed on. workdir and family are the placement's. live is as hostRegistrations derives it now;
+// lostAt is the stored lost time (stamped by the lost-host sweep and by host removal, cleared by a refresh), returned as is:
+// a host whose lapse window has passed but the sweep has not stamped reads live false and lostAt null. A placed host that
+// never registered reads live false with no refreshedAt.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Workdir     string  `json:"workdir"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt *string `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLabel() string {
+	return v.Label
+}
+
+// GetWorkdir returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Workdir, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetWorkdir() string {
+	return v.Workdir
+}
+
+// GetFamily returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetRefreshedAt() *string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost includes the requested fields of the GraphQL type HostWorkerViewRegisteredHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host whose registration lists the worker where it is not placed. family is the one the host listed; live and lostAt as on a placed host.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt string  `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLabel() string {
+	return v.Label
+}
+
+// GetFamily returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetRefreshedAt() string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewNoUrnResponse is returned by HostWorkerViewNoUrn on success.
+type HostWorkerViewNoUrnResponse struct {
+	// #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+	// `hostSetup` has the placements but no liveness, `hostRegistrations` the liveness but no placements, `agentTeamHosts`
+	// hosts without workers; this joins them per worker. One row per worker of the App that is not retired and is placed on a
+	// host or listed by any registration of the App (live, lapsed, lost or removed), in `workerId` order, paged as every list
+	// is (hrn:node:hadronmemory.com:specs:cor:api:120:04): `limit` defaults to 20, 0 returns the count only, a negative
+	// limit is 0 and a limit over 200 is served as 200 (never refused); `offset` below 0 is 0; `total` is the real count.
+	// Each row's two host lists are bounded at 50 hosts in `hostId` order, with the real total and a `truncated` flag.
+	// Whoever reads the App's tasks and events, the App's own key included. A host key reads only its own host (the read names
+	// none): the rows naming that host, and a worker's other hosts are not shown to it; a key whose `host:operate` was
+	// revoked is refused `FORBIDDEN`. A host key's read, a refused one included, is recorded as one use (hrn:node:hadronmemory.com:specs:cor:agt:070:07), `count` the worker rows returned. Reads only; it changes no placement.
+	HostWorkerView *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage `json:"hostWorkerView"`
+}
+
+// GetHostWorkerView returns HostWorkerViewNoUrnResponse.HostWorkerView, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnResponse) GetHostWorkerView() *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage {
+	return v.HostWorkerView
+}
+
 // HostWorkerViewResponse is returned by HostWorkerView on success.
 type HostWorkerViewResponse struct {
 	// #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
@@ -168681,6 +168876,22 @@ func (v *__HostWorkerViewInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __HostWorkerViewInput.Offset, and is useful for accessing the field via an interface.
 func (v *__HostWorkerViewInput) GetOffset() *int { return v.Offset }
 
+// __HostWorkerViewNoUrnInput is used internally by genqlient
+type __HostWorkerViewNoUrnInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __HostWorkerViewNoUrnInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __HostWorkerViewNoUrnInput.Limit, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __HostWorkerViewNoUrnInput.Offset, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetOffset() *int { return v.Offset }
+
 // __ImpersonationSessionInput is used internally by genqlient
 type __ImpersonationSessionInput struct {
 	Ref string `json:"ref"`
@@ -208250,6 +208461,72 @@ func HostWorkerView(
 	}
 
 	data_ = &HostWorkerViewResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by HostWorkerViewNoUrn.
+const HostWorkerViewNoUrn_Operation = `
+query HostWorkerViewNoUrn ($appRef: String!, $limit: Int, $offset: Int) {
+	hostWorkerView(appRef: $appRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			workerId
+			workerName
+			placedHosts {
+				hostId
+				label
+				workdir
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			placedHostsTotal
+			placedHostsTruncated
+			registeredOnly {
+				hostId
+				label
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			registeredOnlyTotal
+			registeredOnlyTruncated
+		}
+	}
+}
+`
+
+// amalit-cli#4235: the same read without workerUrn (hadron-server#7227), the retry for a server that
+// has hostWorkerView (#6367/#6664) but rejects the document that asks for workerUrn.
+func HostWorkerViewNoUrn(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *HostWorkerViewNoUrnResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostWorkerViewNoUrn",
+		Query:  HostWorkerViewNoUrn_Operation,
+		Variables: &__HostWorkerViewNoUrnInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &HostWorkerViewNoUrnResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
