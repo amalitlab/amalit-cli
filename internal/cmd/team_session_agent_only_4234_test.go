@@ -92,7 +92,7 @@ func TestSessionListAgentOnlyRowNamesTheAgent4234(t *testing.T) {
 		t.Fatal(err)
 	}
 	row := rowWith4234(t, out, "s-agent")
-	if !strings.Contains(row, "agent hrn:agent:acme.com:scout") {
+	if !strings.Contains(row, "agent:hrn:agent:acme.com:scout") {
 		t.Errorf("an agent-only row does not name its agent as one:\n%s", row)
 	}
 	if strings.Contains(row, "agt-scout") {
@@ -112,7 +112,7 @@ func TestSessionListLooksUpEachAgentOnce4234(t *testing.T) {
 		t.Errorf("agent lookups = %d for three rows of two agents, want 2", calls["SessionAgentLabel"])
 	}
 	for _, id := range []string{"s-agent", "s-agent2", "s-agent3"} {
-		if !strings.Contains(rowWith4234(t, out, id), "agent ") {
+		if !strings.Contains(rowWith4234(t, out, id), "agent:") {
 			t.Errorf("row %s does not say it is an agent:\n%s", id, out)
 		}
 	}
@@ -132,7 +132,7 @@ func TestSessionListAgentOnlyRowWithUnreadableAgentKeepsTheID4234(t *testing.T) 
 				t.Fatalf("an unreadable agent must not fail the listing: %v", err)
 			}
 			row := rowWith4234(t, out, "s-agent")
-			if !strings.Contains(row, "agent agt-scout") {
+			if !strings.Contains(row, "agent:agt-scout") {
 				t.Errorf("the row lacks the raw id marked as an agent:\n%s", row)
 			}
 		})
@@ -167,10 +167,10 @@ func TestSessionListWorkerRowsAreUnchangedAndAskForNoAgent4234(t *testing.T) {
 	if calls["SessionAgentLabel"] != 0 {
 		t.Errorf("worker rows made %d agent lookups, want none", calls["SessionAgentLabel"])
 	}
-	if row := rowWith4234(t, out, "s-old"); !strings.Contains(row, "Iris") || strings.Contains(row, "agent ") {
+	if row := rowWith4234(t, out, "s-old"); !strings.Contains(row, "Iris") || strings.Contains(row, "agent:") {
 		t.Errorf("a worker row changed:\n%s", row)
 	}
-	if row := rowWith4234(t, out, "s-hidden"); !strings.Contains(row, "wkr-hidden") || strings.Contains(row, "agent ") {
+	if row := rowWith4234(t, out, "s-hidden"); !strings.Contains(row, "wkr-hidden") || strings.Contains(row, "agent:") {
 		t.Errorf("a row with an unreadable worker changed (it shows the worker id as before):\n%s", row)
 	}
 }
@@ -197,7 +197,7 @@ func TestSessionProvenanceAgentOnlyRowNamesTheAgent4234(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row := rowWith4234(t, out, "s-agent"); !strings.Contains(row, "agent hrn:agent:acme.com:scout") {
+	if row := rowWith4234(t, out, "s-agent"); !strings.Contains(row, "agent:hrn:agent:acme.com:scout") {
 		t.Errorf("the provenance row does not name its agent:\n%s", out)
 	}
 	if calls["SessionAgentLabel"] != 1 {
@@ -210,7 +210,7 @@ func TestSessionProvenanceAgentOnlyRowNamesTheAgent4234(t *testing.T) {
 	if err != nil {
 		t.Fatalf("an unreadable agent failed the provenance read: %v", err)
 	}
-	if row := rowWith4234(t, out, "s-agent"); !strings.Contains(row, "agent agt-scout") {
+	if row := rowWith4234(t, out, "s-agent"); !strings.Contains(row, "agent:agt-scout") {
 		t.Errorf("the unreadable-agent provenance row lacks the raw id:\n%s", out)
 	}
 }
@@ -234,7 +234,7 @@ func TestSessionProvenanceWorkerRowsAreUnchanged4234(t *testing.T) {
 	if calls["SessionAgentLabel"] != 0 {
 		t.Errorf("a worker row made %d agent lookups", calls["SessionAgentLabel"])
 	}
-	if row := rowWith4234(t, out, "s-agent"); !strings.Contains(row, "Iris") || strings.Contains(row, "agent ") {
+	if row := rowWith4234(t, out, "s-agent"); !strings.Contains(row, "Iris") || strings.Contains(row, "agent:") {
 		t.Errorf("a worker row changed:\n%s", row)
 	}
 }
@@ -251,8 +251,9 @@ func TestSessionListHelpSaysAnAgentOnlySessionExists4234(t *testing.T) {
 	help := strings.Join(strings.Fields(out.String()), " ")
 	for name, want := range map[string]string{
 		"a session may have an agent and no worker": "A session may have an agent and no worker.",
-		"what the row shows":                        "Its WORKER cell reads \"agent\" and the agent's URN",
-		"the unreadable agent":                      "the raw agent id when you cannot read the agent",
+		"what the row shows":                        "Its WORKER cell reads agent:<URN>, or agent:<id> when you cannot read the agent",
+		"one word":                                  "(one word, so a script can split the table on whitespace)",
+		"a failed lookup warns":                     "prints one warning on stderr naming the kind of failure",
 		"--json is the ids":                         "--json keeps agentId and a null workerId and looks nothing up",
 	} {
 		if !strings.Contains(help, want) {

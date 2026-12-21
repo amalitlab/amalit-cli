@@ -8240,16 +8240,21 @@ existing installMethod/importer provider fields. A participant's ability to
 see a served identity does not grant access to the compiled content.
 
 
-### Agent-only sessions in `team session list` (cli#4234, hadron-server#7430)
+### Agent-only sessions in `team session list` (cli#4234, hadron-server#7430, cli#4271)
 
 A session may have an agent and no worker (an MCP session attached to an agent). In both
 `team session list` tables (the plain one and the `--pr`/`--issue`/`--commit`/`--branch`
-one) such a row's WORKER cell reads `agent <URN>`, or `agent <id>` when you cannot read the
-agent; ROLE is `—`. The agent is looked up (`agent(ref:)`, id or URN) once per distinct
-agent and only for the human table; `--json` looks nothing up and is unchanged:
-`agentId` set, `workerId`/`workerName`/`workerRole` null. A row with a worker, or one
-whose worker you cannot read, prints as before. `team session whoami` is unchanged
-(its server fallback lists worker-bound sessions only).
+one) such a row's WORKER cell reads `agent:<URN>`, or `agent:<id>` when you cannot read the
+agent (one word with no space, so a script can split the table on whitespace; it was
+`agent <URN>` before cli#4271); ROLE is `—`. The agent is looked up (`agent(ref:)`, id or
+URN) once per distinct agent and only for the human table; `--json` looks nothing up and is
+unchanged: `agentId` set, `workerId`/`workerName`/`workerRole` null. A lookup that fails for
+a reason other than an unreadable agent (credentials rejected, server unavailable or
+faulting) prints ONE warning on stderr naming the failure kind only, never whether the agent
+exists; the row still lists with the raw id and the exit code is unchanged. A row with a
+worker, or one whose worker you cannot read, prints as before (an empty worker name is `—`;
+the provenance table prints `—` for an unreadable worker, the plain table its worker id).
+`team session whoami` is unchanged (its server fallback lists worker-bound sessions only).
 
 ### Immutable task result findings (cli#1550)
 
