@@ -185,7 +185,7 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 func recordClearResult(loc bindingLoc) func(resetStatus) error {
 	return func(st resetStatus) error {
 		return withBindingLockAt(loc, func(h cacheHandle) error {
-			req, ok, rerr := readClearRequest(loc)
+			req, ok, rerr := h.readClearRequest()
 			if rerr != nil {
 				// Whose request it is cannot be told: leave it, and write nothing over it. The caller discards a failed
 				// record (the request stands and --status says so), so the error is returned for it to see, not hidden.
@@ -200,8 +200,10 @@ func recordClearResult(loc bindingLoc) func(resetStatus) error {
 				if req.Checkpoint != "" {
 					st.Checkpoint = req.Checkpoint
 				}
-			} else if prev, perr := readHelperRecord(loc); perr == nil && prev.StartedAt.After(st.StartedAt) {
-				// The newer helper already finished and removed its request: its record stands.
+			} else if prev, perr := h.readHelperRecord(); perr == nil && prev.StartedAt.After(st.StartedAt) {
+				// The newer helper already finished and removed its request: its record stands. "Newer" is the wall-clock
+				// start the requests carry (UTC, one machine, one worktree), so a clock stepped back between two resets
+				// can keep an older record; the next reset writes a fresh one, so it costs one stale status, nothing more.
 				return nil
 			}
 			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
@@ -268,6 +270,12 @@ func removeClearRequest(loc bindingLoc) error {
 
 func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
 	raw, err := os.ReadFile(filepath.Join(loc.dir, resetRequestFile)) // #nosec G304 -- beside the binding
+	return decodeClearRequest(raw, err)
+}
+
+// decodeClearRequest reads what a read of the request file gave: absent is (zero, false, nil); anything else that is
+// not a request is an error.
+func decodeClearRequest(raw []byte, err error) (clearRequest, bool, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return clearRequest{}, false, nil
 	}
@@ -285,6 +293,10 @@ func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
 // became of the last clear: the request first, then this record).
 func readHelperRecord(loc bindingLoc) (resetStatus, error) {
 	raw, err := os.ReadFile(filepath.Join(loc.dir, resetStatusFile)) // #nosec G304 -- beside the binding
+	return decodeHelperRecord(raw, err)
+}
+
+func decodeHelperRecord(raw []byte, err error) (resetStatus, error) {
 	if err != nil {
 		return resetStatus{}, err
 	}
@@ -415,7 +427,7 @@ const (
 func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func() time.Time) clearLaunch {
 	result := clearRequestNotWritten
 	lockErr := withBindingLockAt(loc, func(h cacheHandle) error {
-		if prev, ok, _ := readClearRequest(loc); ok && helperStands(prev, now()) {
+		if prev, ok, _ := h.readClearRequest(); ok && helperStands(prev, now()) {
 			// The cleared context takes the checkpoint registered LAST (`take-checkpoint`), so the pending request, and
 			// so --status, follows it.
 			prev.Checkpoint = req.Checkpoint
@@ -557,7 +569,15 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 	})
 }
 
-// readClearRequest and readHelperRecord on the handle: the same reads, for a caller that holds the lock.
-func (h cacheHandle) readClearRequest() (clearRequest, bool, error) { return readClearRequest(h.loc) }
+// readClearRequest and readHelperRecord on the handle: the same reads for a caller that holds the lock. They go
+// through the lock's handle (for a plain directory, the directory that was secured, #3876), so the decision is made
+// on the directory the write goes to, not on whatever the path names by then.
+func (h cacheHandle) readClearRequest() (clearRequest, bool, error) {
+	raw, err := h.readFile(resetRequestFile)
+	return decodeClearRequest(raw, err)
+}
 
-func (h cacheHandle) readHelperRecord() (resetStatus, error) { return readHelperRecord(h.loc) }
+func (h cacheHandle) readHelperRecord() (resetStatus, error) {
+	raw, err := h.readFile(resetStatusFile)
+	return decodeHelperRecord(raw, err)
+}
