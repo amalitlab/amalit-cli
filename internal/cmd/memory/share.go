@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -251,7 +250,7 @@ change the end time.`,
 			}
 			resp, err := gen.UpdateMemoryShareRole(cmd.Context(), client, memID, granteeID, r, endsAt)
 			if err != nil {
-				if r == nil && roleArgumentRequired(err) {
+				if r == nil && api.IsRequiredArgumentMissing(err, "role") {
 					// A server older than hadron-server#7258 requires the role. Nothing
 					// was written; the CLI does not fill one in from an earlier read.
 					return exitcode.Newf(exitcode.Usage, "this is an older server that still requires --role on share set-role; pass --role with the role the share has now to change only its end time")
@@ -270,16 +269,6 @@ change the end time.`,
 	end.register(cmd)
 	_ = cmd.MarkFlagRequired("grantee")
 	return cmd
-}
-
-// roleArgumentRequired reports whether err is exactly the validator refusing a
-// call that left out the role argument of updateMemoryShareRole: every error
-// is a GRAPHQL_VALIDATION_FAILED naming the "role" argument as required, so a
-// mixed or unrelated envelope keeps its own mapping. Only a server older than
-// the one that made role optional answers this way, and it wrote nothing.
-func roleArgumentRequired(err error) bool {
-	return api.IsGraphQLValidationOnlyFor(err, "role") &&
-		strings.Contains(err.Error(), "is required, but it was not provided")
 }
 
 func newCmdShareRm(f *cmdutil.Factory) *cobra.Command {

@@ -2759,3 +2759,29 @@ func AgentPurgeRefused(err error) (AgentPurgeRefusal, bool) {
 	}
 	return AgentPurgeRefusal{}, false
 }
+
+// IsRequiredArgumentMissing reports whether EVERY error in err is the
+// validator refusing a call that left out the required argument arg: code
+// GRAPHQL_VALIDATION_FAILED (or none), no path, and the message
+// `... argument "<arg>" of type "<T>!" is required, but it was not provided.`
+// Only an older server that still requires the argument answers so, before
+// executing anything. It reads each error's own message, never the rendered
+// error text, and a mixed envelope is not this (cli#4138).
+func IsRequiredArgumentMissing(err error, arg string) bool {
+	list := graphQLErrors(err)
+	if len(list) == 0 {
+		return false
+	}
+	for _, e := range list {
+		if e == nil || len(e.Path) != 0 {
+			return false
+		}
+		if code := extensionCode(e); code != "" && code != "GRAPHQL_VALIDATION_FAILED" {
+			return false
+		}
+		if !strings.Contains(e.Message, `argument "`+arg+`"`) || !strings.Contains(e.Message, "is required, but it was not provided") {
+			return false
+		}
+	}
+	return true
+}

@@ -158,3 +158,30 @@ func TestShareSetRoleOtherValidationRefusalKeepsItsMapping4138(t *testing.T) {
 		t.Fatalf("must not be reported as an older server: %v", err)
 	}
 }
+
+// The older-server message is recognised narrowly: a role error beside another
+// error, a refusal when --role was given, and a role validation error that is
+// not "required" all keep their own mapping.
+func TestShareSetRoleOlderServerDetectionIsNarrow4138(t *testing.T) {
+	req := `{"message":"Field \"updateMemoryShareRole\" argument \"role\" of type \"MemoryShareRole!\" is required, but it was not provided.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	other := `{"message":"Cannot query field \"nope\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	notRequired := `{"message":"Unknown argument \"role\" on field \"Mutation.updateMemoryShareRole\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	cases := []struct {
+		name string
+		body string
+		args []string
+	}{
+		{"role error plus another error", `{"errors":[` + req + `,` + other + `]}`, []string{"--ends-at", shareFuture}},
+		{"role was given", `{"errors":[` + req + `]}`, []string{"--role", "reader", "--ends-at", shareFuture}},
+		{"role validation error that is not required", `{"errors":[` + notRequired + `]}`, []string{"--ends-at", shareFuture}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, _, err := runShare3996(t, map[string]string{"GetUser": shareUser3996, setRoleOp4138: c.body},
+				append([]string{"set-role", shareMem3996, "--grantee", "usr1"}, c.args...)...)
+			if err == nil || strings.Contains(err.Error(), "older server") {
+				t.Fatalf("must not be reported as an older server: %v", err)
+			}
+		})
+	}
+}
