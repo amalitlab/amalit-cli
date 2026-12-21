@@ -209,6 +209,11 @@ second reset starts a fresh one at once. If nothing clears after a few minutes,
 read `--status`, or type `/clear` (`/new` for Codex) yourself and run
 `amalit team session boot-prompt`.
 
+On macOS, a helper that was already pending when the CLI was upgraded to this
+release carries a start token in the old format; a second reset inside its
+15 minutes may read it as dead and start another helper once. It is a one-off at
+the upgrade, bounded by the 15-minute rule.
+
 The reset keeps the worker's binding, session and worktree: it is a shed, never
 the end of the session.
 

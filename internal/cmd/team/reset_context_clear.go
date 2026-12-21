@@ -185,7 +185,13 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 func recordClearResult(loc bindingLoc) func(resetStatus) error {
 	return func(st resetStatus) error {
 		return withBindingLockAt(loc, func(h cacheHandle) error {
-			if req, ok, _ := readClearRequest(loc); ok {
+			req, ok, rerr := readClearRequest(loc)
+			if rerr != nil {
+				// Whose request it is cannot be told: leave it, and write nothing over it. The caller discards a failed
+				// record (the request stands and --status says so), so the error is returned for it to see, not hidden.
+				return rerr
+			}
+			if ok {
 				if req.SessionID != st.SessionID || !req.StartedAt.Equal(st.StartedAt) {
 					// Another helper's request (a newer reset, after this helper outlived its deadline): neither its
 					// checkpoint nor its request is this helper's to take or remove, and --status keeps answering for it.
@@ -194,6 +200,9 @@ func recordClearResult(loc bindingLoc) func(resetStatus) error {
 				if req.Checkpoint != "" {
 					st.Checkpoint = req.Checkpoint
 				}
+			} else if prev, perr := readStatusFile(loc); perr == nil && prev.StartedAt.After(st.StartedAt) {
+				// The newer helper already finished and removed its request: its record stands.
+				return nil
 			}
 			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
 				return err
@@ -270,6 +279,16 @@ func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
 		return clearRequest{}, false, fmt.Errorf("the clear request is not readable: %w", err)
 	}
 	return req, true, nil
+}
+
+// readStatusFile is the helper's record as written, with no reading of the request.
+func readStatusFile(loc bindingLoc) (resetStatus, error) {
+	raw, err := os.ReadFile(filepath.Join(loc.dir, resetStatusFile)) // #nosec G304 -- beside the binding
+	if err != nil {
+		return resetStatus{}, err
+	}
+	var st resetStatus
+	return st, json.Unmarshal(raw, &st)
 }
 
 // readResetStatus is what became of the last clear: the helper's record, "pending" while its request stands
@@ -361,12 +380,17 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 		return
 	}
 	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}
-	switch launchClear(ctx, loc, req, o.now) {
+	reportClearLaunch(f.IOStreams.ErrOut, launchClear(ctx, loc, req, o.now), fail)
+}
+
+// reportClearLaunch says on stderr what became of a launch, as the agent must read it.
+func reportClearLaunch(errOut io.Writer, r clearLaunch, fail func(string)) {
+	switch r {
 	case clearStandingHelper:
 		// One helper per worktree: a second would type a second clear into the same terminal.
-		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, and the pending clear now takes this checkpoint. End your turn. If nothing has cleared after a few minutes, `amalit team session reset-context --status` says what became of it; or type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
+		_, _ = fmt.Fprintln(errOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, and the pending clear now takes this checkpoint. End your turn. If nothing has cleared after a few minutes, `amalit team session reset-context --status` says what became of it; or type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
 	case clearStandingHelperUnmoved:
-		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, but the pending request could not be updated, so `--status` still names the earlier checkpoint (the cleared context takes this one, the latest registered). End your turn. If nothing has cleared after a few minutes, type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
+		_, _ = fmt.Fprintln(errOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, but the pending request could not be updated, so `--status` still names the earlier checkpoint (the cleared context takes this one, the latest registered). End your turn. If nothing has cleared after a few minutes, type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
 	case clearRequestNotWritten:
 		fail("the clear helper could not be started (its request could not be written)")
 	case clearHelperNotStarted:
