@@ -793,7 +793,7 @@ section between the markers.
 | `spec list` | ls |  | y | #1055 | 7db9631e1e5f |  | unread |  |
 | `spec new` | scaffold |  | y | #1055 | 6542b249013e |  | unread |  |
 | `spec register` | reg |  | y | #1055 | d1d07996dd0f | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec renumber` |  |  | y | #1055 | f26582cf7c93 |  | unread |  |
+| `spec renumber` |  |  | y | #1055 | b569db53f747 |  | unread |  |
 | `spec replace` |  |  | y | #1055 | d5fa9677714b |  | unread |  |
 | `spec rescind` |  |  | y | #1055 | a242e6e5e327 |  | unread |  |
 | `spec reserve` |  |  | y | #1055 | a9c3916ad90e |  | unread |  |
