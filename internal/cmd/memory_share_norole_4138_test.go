@@ -112,7 +112,49 @@ func TestShareSetRoleOlderServerRefusal4138(t *testing.T) {
 	if out != "" {
 		t.Errorf("no receipt may be printed, got %q", out)
 	}
-	if n := strings.Count(string(captured[setRoleOp4138]), "role"); n != 0 {
-		t.Errorf("the one request must carry no role, got %s", captured[setRoleOp4138])
+	var vars map[string]json.RawMessage
+	if err := json.Unmarshal(captured[setRoleOp4138], &vars); err != nil {
+		t.Fatalf("no %s call: %v", setRoleOp4138, err)
+	}
+	if role, present := vars["role"]; present {
+		t.Errorf("the one request must carry no role, got %s", role)
+	}
+}
+
+// An empty --role is a value, not an absent flag: refused locally, nothing sent.
+func TestShareSetRoleEmptyRoleRefused4138(t *testing.T) {
+	captured, _, err := runShare3996(t, setRoleResponses4138(), "set-role", shareMem3996, "--grantee", "usr1", "--role", "", "--ends-at", shareFuture)
+	if err == nil || exitCodeFor(err) != exitcode.Usage || len(captured) != 0 {
+		t.Fatalf("want a local usage error and no request, got %v %v", err, captured)
+	}
+}
+
+// The end-time flags still contradict each other without a role, and a role
+// beside --clear-ends-at sends both.
+func TestShareSetRoleEndFlagCombinations4138(t *testing.T) {
+	captured, _, err := runShare3996(t, setRoleResponses4138(), "set-role", shareMem3996, "--grantee", "usr1", "--ends-at", shareFuture, "--clear-ends-at")
+	if err == nil || exitCodeFor(err) != exitcode.Usage || len(captured) != 0 {
+		t.Fatalf("want a local usage error and no request, got %v %v", err, captured)
+	}
+	captured, _, err = runShare3996(t, setRoleResponses4138(), "set-role", shareMem3996, "--grantee", "usr1", "--role", "reader", "--clear-ends-at")
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	var vars map[string]json.RawMessage
+	if err := json.Unmarshal(captured[setRoleOp4138], &vars); err != nil {
+		t.Fatal(err)
+	}
+	if string(vars["role"]) != `"reader"` || string(vars["endsAt"]) != `null` {
+		t.Errorf("role=%s endsAt=%s, want \"reader\" and null", vars["role"], vars["endsAt"])
+	}
+}
+
+// Another validation refusal on a no-role call is not read as "older server".
+func TestShareSetRoleOtherValidationRefusalKeepsItsMapping4138(t *testing.T) {
+	refusal := `{"errors":[{"message":"Variable \"$endsAt\" got invalid value.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	_, _, err := runShare3996(t, map[string]string{"GetUser": shareUser3996, setRoleOp4138: refusal},
+		"set-role", shareMem3996, "--grantee", "usr1", "--ends-at", shareFuture)
+	if err == nil || strings.Contains(err.Error(), "older server") {
+		t.Fatalf("must not be reported as an older server: %v", err)
 	}
 }
