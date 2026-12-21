@@ -204,6 +204,7 @@ func TestMemoryAttachRefusalCodes3185(t *testing.T) {
 		"key, run, etc":   {"FORBIDDEN", "Forbidden", "", exitcode.Forbidden},
 		"not readable":    {"MEMORY_NOT_FOUND", "Memory not found", "", exitcode.NotFound},
 		"system memory":   {"UNSUPPORTED_MEMORY_CLASS", "A system memory cannot be attached to an App.", `,"memoryClass":"system"`, exitcode.Usage},
+		"app memory":      {"UNSUPPORTED_MEMORY_CLASS", "An App's own memory cannot be attached to an App.", `,"memoryClass":"app"`, exitcode.Usage},
 		"App uninstalled": {"APP_UNINSTALLED", "The App is uninstalled.", "", exitcode.Conflict},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -311,5 +312,20 @@ func TestMemoryAttach5xxValidationEnvelopeGetsNoAgentHint3603(t *testing.T) {
 		if got := exitCodeFor(err); got != tc.wantExit {
 			t.Errorf("%d: exit = %d, want %d: %v", tc.status, got, tc.wantExit, err)
 		}
+	}
+}
+
+// amalit-cli#4003: the help names both classes the server refuses (cor:dmo:060:22).
+func TestMemoryAttachHelpNamesBothRefusedClasses4003(t *testing.T) {
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetOut(out)
+	root.SetArgs([]string{"memory", "attach", "--help"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(out.String()), " ")
+	if !strings.Contains(flat, "a system memory and an App's own memory (class app) are refused") {
+		t.Errorf("help must name both refused classes, system and app:\n%s", out.String())
 	}
 }
