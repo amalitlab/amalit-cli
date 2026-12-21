@@ -398,12 +398,12 @@ func (h *Hook) drain(ctx context.Context, s store) {
 		var send func(context.Context) error
 		var sent func(*queue)
 		var rowID int // what is sent, for the marker
-		var gapSent bool
+		var rowSent, gapSent bool
 		what := "a queued access row"
 		switch {
 		case len(q.Rows) > 0:
 			next := q.Rows[0]
-			rowID = next.ID
+			rowID, rowSent = next.ID, true
 			send = func(ctx context.Context) error { return h.Access(ctx, next.Row) }
 			sent = func(q *queue) {
 				// By id: a take-in may have put older rows before it.
@@ -439,7 +439,7 @@ func (h *Hook) drain(ctx context.Context, s store) {
 			// It was sent, and the queue cannot say so now: the next run that
 			// holds the lock does, so that it is not sent again.
 			mark := queue{Server: h.Server, AppID: h.AppID, WorkerID: h.WorkerID, GapSent: gapSent}
-			if rowID != 0 {
+			if rowSent {
 				mark.Done = []int{rowID}
 			}
 			if err := s.setAsideAs(sentPrefix, mark); err != nil {

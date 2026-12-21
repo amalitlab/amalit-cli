@@ -1097,8 +1097,9 @@ func TestARowTakenInWhileTheDrainSendsDoesNotKeepTheSentRowQueued(t *testing.T) 
 		if !done {
 			done = true // a parallel run set an older row aside meanwhile, and another took it in
 			f.putAside(t, "hadron-pii-missed-old.json", queue{Rows: []waiting{f.waitingRow("d/old", 3*time.Hour)}})
-			(store{dir: f.Dir, now: f.Now}).changeCache(ctx, func(*cache) {})
-			_ = f.queue(ctx, store{dir: f.Dir, now: f.Now}, func(*queue) {})
+			if err := f.queue(ctx, store{dir: f.Dir, now: f.Now}, func(*queue) {}); err != nil {
+				t.Errorf("the take-in during the send failed: %v", err)
+			}
 		}
 		return access(ctx, r)
 	}

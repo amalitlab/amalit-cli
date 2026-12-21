@@ -215,12 +215,13 @@ func (s store) aside() (names []string) {
 			names = append(names, e.Name())
 		}
 	}
-	for _, e := range entries { // markers go first
+	var markers []string // they go first
+	for _, e := range entries {
 		if ok, _ := filepath.Match(sentPrefix+"*.json", e.Name()); ok {
-			names = slices.Insert(names, 0, e.Name())
+			markers = append(markers, e.Name())
 		}
 	}
-	return names
+	return append(markers, names...)
 }
 
 // ownFile reports whether name is a bare name of a file this hook sets aside,
@@ -243,8 +244,15 @@ func ownFile(name string) bool {
 // holds no paths.
 func cause(err error) error {
 	var pe *fs.PathError
-	if errors.As(err, &pe) {
+	var le *os.LinkError
+	var se *os.SyscallError
+	switch {
+	case errors.As(err, &pe):
 		return pe.Err
+	case errors.As(err, &le):
+		return le.Err
+	case errors.As(err, &se):
+		return se.Err
 	}
 	return err
 }
