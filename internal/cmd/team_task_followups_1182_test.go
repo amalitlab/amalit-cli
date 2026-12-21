@@ -412,6 +412,7 @@ func TestEveryTaskVerbRefusesAMalformedDependencyPage1182(t *testing.T) {
 		{"ready", fixed("team", "task", "ready", "task1"), "AgentTaskReady", true, one("makeAgentTaskReady"), taskResponses},
 		{"finish", fixed("team", "task", "finish", "task1", "--outcome", "succeeded", "--summary", "s", "--evidence", "https://ci.acme.com/1"), "AgentTaskFinish", true, one("finishAgentTask"), taskResponses},
 		{"hand-back", fixed("team", "task", "hand-back", "task1", "--code", "refused"), "AgentTaskHandBack", true, one("handBackAgentTask"), taskResponses},
+		{"reject", fixed("team", "task", "reject", "task1", "--code", "refused"), "AgentTaskReject", true, one("rejectAgentTask"), rejectResponses3670Plain},
 		{"release", fixed("team", "task", "release", "task1"), "AgentTaskRelease", true, one("releaseAgentTaskExternalId"), releaseResponses1962},
 		{"set-priority", fixed("team", "task", "set-priority", "AT1.4", "2"), "AgentTaskSetPriority", true, one("setAgentTaskPriority"), taskResponses},
 		{"add-blocker", fixed("team", "task", "add-blocker", "AT1.4", "AT1.2"), "AgentTaskAddBlocker", true, one("addAgentTaskBlocker"), taskResponses},

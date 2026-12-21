@@ -58,8 +58,9 @@ Where the server's passkey confirmation is on, nothing is deleted in the call: t
 no deletion and exits 5. Open the link and approve with your passkey; amalit
 never completes it. With no passkey registered it says to register one first
 (exit 8); a worker session, an App key, a run or an impersonation cannot
-confirm and nothing is staged (exit 2). --json errors carry serverCode,
-requestId and ceremonyUrl.`,
+confirm: the server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no link
+is offered (exit 8). --json errors carry serverCode, requestId and ceremonyUrl (and
+reason when the server refused it).`,
 		Example: `  amalit user delete --yes                                   # your own account
   amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,

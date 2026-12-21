@@ -343,19 +343,18 @@ func TestResetContextClearHelperIgnoresARequestOfAnotherSession4142(t *testing.T
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-reset-request.json"), []byte(req), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "orca"), []byte("#!/bin/sh\necho \"$@\" >> "+filepath.Join(bin, "log")+"\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// Typing is stubbed so a helper that wrongly acts fails this test at once (#4173): left real, it would wait out its
+	// 15-minute deadline for Orca.
+	typed := 0
+	t.Cleanup(team.SetClearTypingForTest(func(string) { typed++ }))
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "session", "reset-context", "--clear-helper"})
 	if err := root.Execute(); err == nil {
 		t.Errorf("a foreign request is refused")
 	}
-	if _, err := os.Stat(filepath.Join(bin, "log")); err == nil {
-		t.Errorf("orca was called for a request of another session")
+	if typed != 0 {
+		t.Errorf("the helper typed %d line(s) for a request of another session", typed)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "hadron-team-reset-request.json")); !os.IsNotExist(err) {
 		t.Errorf("the foreign request is dropped: %v", err)

@@ -68,9 +68,9 @@ func sendTeamStopSignalLift(ctx context.Context, client graphql.Client, appRef, 
 
 func sendWorkerWakeSettings(ctx context.Context, client graphql.Client, workerRef string, input *gen.WorkerWakeSettingsInput, claim *gen.ActInstructionInput) (*gen.SetWorkerWakeSettingsResponse, error) {
 	if claim == nil {
-		return gen.SetWorkerWakeSettings(ctx, client, workerRef, input)
+		return gen.SetWorkerWakeSettings(ctx, optionalOptOuts(client), workerRef, input)
 	}
-	r, err := gen.SetWorkerWakeSettingsInstructed(ctx, client, workerRef, input, claim)
+	r, err := gen.SetWorkerWakeSettingsInstructed(ctx, optionalOptOuts(client), workerRef, input, claim)
 	if r == nil {
 		return nil, err
 	}
@@ -96,9 +96,9 @@ func sendIssueHostOperation(ctx context.Context, client graphql.Client, input *g
 
 func sendTeamDueWakes(ctx context.Context, client graphql.Client, appRef string, workerRefs []string, first *int, after *string, accepts []gen.WakeKind, claim *gen.ActInstructionInput) (*gen.TeamDueWakesResponse, error) {
 	if claim == nil {
-		return gen.TeamDueWakes(ctx, client, appRef, workerRefs, first, after, accepts)
+		return gen.TeamDueWakes(ctx, optionalEventType(client), appRef, workerRefs, first, after, accepts)
 	}
-	r, err := gen.TeamDueWakesInstructed(ctx, client, appRef, workerRefs, first, after, accepts, claim)
+	r, err := gen.TeamDueWakesInstructed(ctx, optionalEventType(client), appRef, workerRefs, first, after, accepts, claim)
 	if r == nil {
 		return nil, err
 	}
@@ -107,9 +107,9 @@ func sendTeamDueWakes(ctx context.Context, client graphql.Client, appRef string,
 
 func sendTeamDueWakesPreview(ctx context.Context, client graphql.Client, appRef string, workerRefs []string, first *int, after *string, accepts []gen.WakeKind, claim *gen.ActInstructionInput) (*gen.TeamDueWakesPreviewResponse, error) {
 	if claim == nil {
-		return gen.TeamDueWakesPreview(ctx, client, appRef, workerRefs, first, after, accepts)
+		return gen.TeamDueWakesPreview(ctx, optionalEventType(client), appRef, workerRefs, first, after, accepts)
 	}
-	r, err := gen.TeamDueWakesPreviewInstructed(ctx, client, appRef, workerRefs, first, after, accepts, claim)
+	r, err := gen.TeamDueWakesPreviewInstructed(ctx, optionalEventType(client), appRef, workerRefs, first, after, accepts, claim)
 	if r == nil {
 		return nil, err
 	}
