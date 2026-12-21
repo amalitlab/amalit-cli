@@ -65,7 +65,7 @@ func serve3000(t *testing.T, memoryBody string, stubs map[string]string) (url st
 	}
 }
 
-const memFound3000 = `{"data":{"memory":{"id":"` + memID3000 + `","urn":"hrn:mem:acme.com:kb","name":"KB","isEncrypted":false}}}`
+const memFound3000 = `{"data":{"memory":{"id":"` + memID3000 + `","urn":"ama:mem:acme.com:kb","name":"KB","isEncrypted":false}}}`
 const memNull3000 = `{"data":{"memory":null}}`
 const resolveNode3000 = `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"` + memID3000 + `"}}}`
 
@@ -116,7 +116,7 @@ func TestNodeGetMemoryIDResolves3000(t *testing.T) {
 		t.Fatalf("want one GetMemory for the id, got %v", ops3000(c))
 	}
 	res := find3000(c, "ResolveUrn")
-	if len(res) != 1 || str3000(res[0], "urn") != "hrn:node:acme.com:kb:sheds:rolling-checkpoint" {
+	if len(res) != 1 || str3000(res[0], "urn") != "ama:node:acme.com:kb:sheds:rolling-checkpoint" {
 		t.Fatalf("the node was not resolved by the composed URN: %v", c)
 	}
 }
@@ -151,7 +151,7 @@ func TestNodeGetMemoryIDServerFaultIsNotARefusal3000(t *testing.T) {
 
 // Every other -m spelling is untouched: no extra memory read.
 func TestNodeGetMemoryURNFormsSendNoMemoryRead3000(t *testing.T) {
-	for _, m := range []string{"hrn:mem:acme.com:kb", "acme.com:kb", "acme.com::kb"} {
+	for _, m := range []string{"ama:mem:acme.com:kb", "acme.com:kb", "acme.com::kb"} {
 		url, calls := serve3000(t, memNull3000, map[string]string{"ResolveUrn": resolveNode3000, "GetNode": nodeGetJSON(testNodeURL)})
 		err := run3000(t, url, "node", "get", "-m", m, "start-here")
 		if err != nil && strings.Contains(err.Error(), "not a fully-qualified node URN") {
@@ -160,7 +160,7 @@ func TestNodeGetMemoryURNFormsSendNoMemoryRead3000(t *testing.T) {
 		if got := find3000(calls(), "GetMemory"); len(got) != 0 {
 			t.Fatalf("-m %s sent a memory read: %v", m, ops3000(calls()))
 		}
-		if got := find3000(calls(), "ResolveUrn"); len(got) != 1 || str3000(got[0], "urn") != "hrn:node:acme.com:kb:start-here" {
+		if got := find3000(calls(), "ResolveUrn"); len(got) != 1 || str3000(got[0], "urn") != "ama:node:acme.com:kb:start-here" {
 			t.Fatalf("-m %s did not resolve the composed URN: %v", m, ops3000(calls()))
 		}
 	}
@@ -186,7 +186,7 @@ func TestNodeGetBatchMemoryID3000(t *testing.T) {
 	}
 	var refs []string
 	_ = json.Unmarshal(nb[0].vars["refs"], &refs)
-	if len(refs) != 2 || refs[0] != "hrn:node:acme.com:kb:a:one" || refs[1] != "hrn:node:acme.com:kb:b:two" {
+	if len(refs) != 2 || refs[0] != "ama:node:acme.com:kb:a:one" || refs[1] != "ama:node:acme.com:kb:b:two" {
 		t.Fatalf("batch refs = %v", refs)
 	}
 }
@@ -198,8 +198,8 @@ func TestEdgeMemoryID3000(t *testing.T) {
 		args []string
 		urns []string
 	}{
-		{"edge ls", []string{"edge", "ls", "-m", memID3000, "sheds:x"}, []string{"hrn:node:acme.com:kb:sheds:x"}},
-		{"edge add", []string{"edge", "add", "-m", memID3000, "--from", "a:one", "--to", "b:two", "--name", "routes-to"}, []string{"hrn:node:acme.com:kb:a:one", "hrn:node:acme.com:kb:b:two"}},
+		{"edge ls", []string{"edge", "ls", "-m", memID3000, "sheds:x"}, []string{"ama:node:acme.com:kb:sheds:x"}},
+		{"edge add", []string{"edge", "add", "-m", memID3000, "--from", "a:one", "--to", "b:two", "--name", "routes-to"}, []string{"ama:node:acme.com:kb:a:one", "ama:node:acme.com:kb:b:two"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			url, calls := serve3000(t, memFound3000, map[string]string{"ResolveUrn": resolveNode3000})
@@ -245,8 +245,8 @@ func TestOtherNodeCommandsTakeAMemoryID3000(t *testing.T) {
 		args []string
 	}{
 		{"node update", []string{"node", "update", "-m", memID3000, "sheds:x", "--name", "N"}},
-		{"node move", []string{"node", "move", "-m", memID3000, "sheds:x", "--to-urn", "hrn:node:acme.com:kb:sheds:y"}},
-		{"node clone", []string{"node", "clone", "-m", memID3000, "sheds:x", "--to-urn", "hrn:node:acme.com:kb:sheds:y"}},
+		{"node move", []string{"node", "move", "-m", memID3000, "sheds:x", "--to-urn", "ama:node:acme.com:kb:sheds:y"}},
+		{"node clone", []string{"node", "clone", "-m", memID3000, "sheds:x", "--to-urn", "ama:node:acme.com:kb:sheds:y"}},
 		{"node export", []string{"node", "export", "-m", memID3000, "sheds:x"}},
 		{"node delete", []string{"node", "delete", "-m", memID3000, "sheds:x", "--yes"}},
 	} {
@@ -261,7 +261,7 @@ func TestOtherNodeCommandsTakeAMemoryID3000(t *testing.T) {
 				t.Fatalf("want one memory read, got %v", ops3000(c))
 			}
 			res := find3000(c, "ResolveUrn")
-			if len(res) == 0 || str3000(res[0], "urn") != "hrn:node:acme.com:kb:sheds:x" {
+			if len(res) == 0 || str3000(res[0], "urn") != "ama:node:acme.com:kb:sheds:x" {
 				t.Fatalf("the source was not resolved by the composed URN: %v", ops3000(c))
 			}
 		})
@@ -327,7 +327,7 @@ func TestNodeGetBatchUnresolvableMemoryID3000(t *testing.T) {
 func TestEdgeAddURNEndpointsNeverReadTheMemoryID3000(t *testing.T) {
 	url, calls := serve3000(t, "HTTP 502", map[string]string{"ResolveUrn": resolveNode3000})
 	err := run3000(t, url, "edge", "add", "-m", memID3000,
-		"--from", "hrn:node:acme.com:kb:a:one", "--to", "hrn:node:acme.com:kb:b:two", "--name", "routes-to")
+		"--from", "ama:node:acme.com:kb:a:one", "--to", "ama:node:acme.com:kb:b:two", "--name", "routes-to")
 	// The run's tail (the create, unstubbed here) may fail, but never as the 502 the memory
 	// read would have been: that read is not sent at all.
 	if err != nil && exitCodeFor(err) == exitcode.Unavailable {
@@ -345,8 +345,8 @@ func TestEdgeAddURNEndpointsNeverReadTheMemoryID3000(t *testing.T) {
 // One bare endpoint is enough to need the memory (either one), and it is still read exactly once.
 func TestEdgeAddOneBareEndpointReadsTheMemoryOnce3000(t *testing.T) {
 	for _, tc := range []struct{ name, from, to string }{
-		{"bare source", "a:one", "hrn:node:acme.com:kb:b:two"},
-		{"bare target", "hrn:node:acme.com:kb:a:one", "b:two"},
+		{"bare source", "a:one", "ama:node:acme.com:kb:b:two"},
+		{"bare target", "ama:node:acme.com:kb:a:one", "b:two"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			url, calls := serve3000(t, memFound3000, map[string]string{"ResolveUrn": resolveNode3000})

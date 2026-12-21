@@ -154,15 +154,15 @@ func TestChatRootRefPreservesEveryComposableMemorySpelling(t *testing.T) {
 		memory string
 		want   string
 	}{
-		{"flat v2 URN", "hrn:mem:acme.com:tc", "hrn:node:acme.com:tc:chats:api"},
-		{"legacy double-colon pair", "acme.com::tc", "hrn:node:acme.com:tc:chats:api"},
-		{"single-colon pair", "acme.com:tc", "hrn:node:acme.com:tc:chats:api"},
+		{"flat v2 URN", "ama:mem:acme.com:tc", "ama:node:acme.com:tc:chats:api"},
+		{"legacy double-colon pair", "acme.com::tc", "ama:node:acme.com:tc:chats:api"},
+		{"single-colon pair", "acme.com:tc", "ama:node:acme.com:tc:chats:api"},
 		{
 			// The one NodeURN cannot express; BatchNodeRef joins the legacy
 			// <memory>::<loc> form, which the server accepts forever (#239).
 			"compound app-mem",
 			"acme.com::myagent:app-mem:slug",
-			"hrn:node:acme.com::myagent:app-mem:slug::chats:api",
+			"ama:node:acme.com::myagent:app-mem:slug::chats:api",
 		},
 	}
 	for _, c := range cases {
@@ -183,7 +183,7 @@ func TestChatRootRefPreservesEveryComposableMemorySpelling(t *testing.T) {
 // a Channel at the wrong address — so it is refused rather than defaulted.
 func TestChatRootRefRefusesAMessagesLocWithNoParent(t *testing.T) {
 	if _, err := chatRootRef(context.Background(), nil,
-		Coords{Memory: "hrn:mem:acme.com:tc", MessagesLoc: "messages"}); err == nil {
+		Coords{Memory: "ama:mem:acme.com:tc", MessagesLoc: "messages"}); err == nil {
 		t.Error("a messages loc with no parent must be refused")
 	}
 }

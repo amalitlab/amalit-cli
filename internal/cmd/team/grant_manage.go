@@ -285,7 +285,7 @@ does not offer grant requests and grant signing, and exits 2.`,
 		},
 	}
 	fl := cmd.Flags()
-	fl.StringVar(&app, "app", "", "the App to create the grant in, as hrn:app:<root>:<slug>, <root>:<slug> or an App id (required)")
+	fl.StringVar(&app, "app", "", "the App to create the grant in, as ama:app:<root>:<slug>, <root>:<slug> or an App id (required)")
 	fl.StringVar(&action, "action", "", "the action to grant (required)")
 	fl.StringVar(&values, "values", "", "the action's parameters as a JSON object, or @file (required)")
 	fl.StringVar(&reason, "reason", "", "why the grant is made, shown to the signer (required)")
@@ -305,7 +305,7 @@ func newCmdTeamGrantAppList(f *cmdutil.Factory) *cobra.Command {
 		Long: `List one page of an App's grants, in every state, as the person who manages it:
 pending, active, spent, expired, revoked, withdrawn and holder gone. ('amalit team
 grant list' is different: it reads the bound worker's own grants.) <app> is an
-App ref (hrn:app:<root>:<slug>, <root>:<slug> or an id).
+App ref (ama:app:<root>:<slug>, <root>:<slug> or an id).
 
 ` + managerGrantFieldsHelp + `
 

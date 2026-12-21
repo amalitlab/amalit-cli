@@ -56,7 +56,7 @@ func canonicalResourceURN(kind, raw string) string {
 	}
 	// Already prefixed (with either scheme, and either the v1 or v2 type word):
 	// normalize the scheme and leave the body alone.
-	if normalized := urnlib.NormalizeScheme(value); strings.HasPrefix(normalized, "hrn:") {
+	if normalized := urnlib.NormalizeScheme(value); strings.HasPrefix(normalized, urnlib.CanonicalScheme+":") {
 		return normalized
 	}
 	// A bare STORED value may be v1-separated (acme.com::kb) — the stored

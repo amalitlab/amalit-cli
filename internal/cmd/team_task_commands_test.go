@@ -1522,7 +1522,7 @@ func TestTeamEventsRosterAvailabilityScopeLines(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(out, "app: hrn:app:acme.com:eng-team") {
+			if !strings.Contains(out, "app: ama:app:acme.com:eng-team") {
 				t.Fatalf("no scope line: %q", out)
 			}
 		})

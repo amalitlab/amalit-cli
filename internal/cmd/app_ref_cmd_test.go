@@ -27,21 +27,21 @@ func TestAppRefRefusedClientSideBeforeAnyRoundTrip(t *testing.T) {
 		{"team worker cast", []string{"team", "worker", "cast", "--app", bare, "--role", "qa", "--name", "Uma"}, "--app"},
 		{"team session list", []string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371", "--app", bare}, "--app"},
 		{"run list", []string{"run", "list", "--app", bare}, "--app"},
-		{"run trigger", []string{"run", "trigger", "--app", bare, "--entry", "hrn:node:acme.com:ops:tasks:x"}, "--app"},
+		{"run trigger", []string{"run", "trigger", "--app", bare, "--entry", "ama:node:acme.com:ops:tasks:x"}, "--app"},
 		{"schedule list", []string{"schedule", "list", "--app", bare}, "--app"},
 		{"webhook list", []string{"webhook", "list", "--app", bare}, "--app"},
-		{"task run", []string{"task", "run", "hrn:node:acme.com:kb:tasks:x", "--app", bare}, "--app"},
+		{"task run", []string{"task", "run", "ama:node:acme.com:kb:tasks:x", "--app", bare}, "--app"},
 		{"node import --task", []string{"node", "import", "--url", "https://ex.com/p", "-m", "acme.com:kb", "--loc", "clips:p",
-			"--task", "hrn:node:acme.com:kb:tasks:distill", "--app", bare}, "--app"},
-		{"memory attach", []string{"memory", "attach", "hrn:mem:acme.com:kb", "--app", bare, "--agent", "hrn:agent:acme.com:x"}, "--app"},
-		{"memory set (App-scoped create)", []string{"memory", "set", "--app", bare, "--agent", "hrn:agent:acme.com:x", "--class", "app", "--name", "Runbook"}, "--app"},
+			"--task", "ama:node:acme.com:kb:tasks:distill", "--app", bare}, "--app"},
+		{"memory attach", []string{"memory", "attach", "ama:mem:acme.com:kb", "--app", bare, "--agent", "ama:agent:acme.com:x"}, "--app"},
+		{"memory set (App-scoped create)", []string{"memory", "set", "--app", bare, "--agent", "ama:agent:acme.com:x", "--class", "app", "--name", "Runbook"}, "--app"},
 		{"connection grant create", []string{"connection", "grant", "create", "--connection", "conn_123", "--app", bare, "--scopes", "mail.read"}, "--app"},
 		{"ai-config create", []string{"ai-config", "create", "--app", bare, "--name", "x", "--provider", "p", "--model", "m"}, "--app"},
 		{"ai-config list", []string{"ai-config", "list", "--app", bare}, "--app"},
 		{"ticket mint", []string{"ticket", "mint", "--org", "acme.com", "--app", bare, "--action", "comm.outbound", "--count", "1"}, "--app"},
 		{"app agent list positional", []string{"app", "agent", "list", bare}, "<app-ref>"},
-		{"app agent add", []string{"app", "agent", "add", bare, "hrn:agent:acme.com:iris"}, "<app>"},
-		{"app agent remove", []string{"app", "agent", "remove", bare, "hrn:agent:acme.com:iris", "--yes"}, "<app>"},
+		{"app agent add", []string{"app", "agent", "add", bare, "ama:agent:acme.com:iris"}, "<app>"},
+		{"app agent remove", []string{"app", "agent", "remove", bare, "ama:agent:acme.com:iris", "--yes"}, "<app>"},
 		{"app uninstall", []string{"app", "uninstall", bare, "--yes"}, "<app-ref>"},
 		{"app delete", []string{"app", "delete", bare, "--yes"}, "<app-ref>"},
 		{"app reinstall", []string{"app", "reinstall", bare}, "<app-ref>"},
@@ -72,7 +72,7 @@ func TestAppRefRefusedClientSideBeforeAnyRoundTrip(t *testing.T) {
 			if strings.Contains(msg, `"`+bare+`"`) {
 				t.Errorf("message echoes the value:\n%s", msg)
 			}
-			for _, want := range []string{tc.source + " is not org-qualified", "hrn:app:<root>:<slug>", "<root>:<slug>", "an App id"} {
+			for _, want := range []string{tc.source + " is not org-qualified", "ama:app:<root>:<slug>", "<root>:<slug>", "an App id"} {
 				if !strings.Contains(msg, want) {
 					t.Errorf("message lacks %q:\n%s", want, msg)
 				}
@@ -92,10 +92,10 @@ func TestAppRefRefusedClientSideBeforeAnyRoundTrip(t *testing.T) {
 func TestAppRefIsCanonicalOnTheWire(t *testing.T) {
 	const id = "capp100000000000000000000"
 	for in, want := range map[string]string{
-		"acme.com:eng-team":          "hrn:app:acme.com:eng-team",
-		"acme.com::eng-team":         "hrn:app:acme.com:eng-team", // legacy separator: accepted, never advertised
-		"urn:app:acme.com::eng-team": "hrn:app:acme.com:eng-team", // v1 URN
-		"hrn:app:acme.com:eng-team":  "hrn:app:acme.com:eng-team",
+		"acme.com:eng-team":          "ama:app:acme.com:eng-team",
+		"acme.com::eng-team":         "ama:app:acme.com:eng-team", // legacy separator: accepted, never advertised
+		"urn:app:acme.com::eng-team": "ama:app:acme.com:eng-team", // v1 URN
+		"ama:app:acme.com:eng-team":  "ama:app:acme.com:eng-team",
 		id:                           id,
 	} {
 		gql, captured := captureGraphQL(t, map[string]string{"WorkersRoster": staffJSON})
@@ -125,14 +125,14 @@ func TestAppSetActiveStoresTheCanonicalForm(t *testing.T) {
 		t.Fatalf("set-active: %v", err)
 	}
 	var got map[string]string
-	if err := json.Unmarshal([]byte(out.String()), &got); err != nil || got["app"] != "hrn:app:acme.com:eng-team" {
+	if err := json.Unmarshal([]byte(out.String()), &got); err != nil || got["app"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("set-active should echo the stored canonical form, got %s (err %v)", out.String(), err)
 	}
 	cfg, err := f.Config()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.App() != "hrn:app:acme.com:eng-team" {
+	if cfg.App() != "ama:app:acme.com:eng-team" {
 		t.Errorf("stored app = %q, want the canonical form", cfg.App())
 	}
 }

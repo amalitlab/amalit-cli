@@ -99,7 +99,7 @@ func TestUnlock1234HeaderCarriesCanonicalMemoryAndPassphrase(t *testing.T) {
 		if err := json.Unmarshal([]byte(c.header), &entries); err != nil {
 			t.Fatalf("%s header %q: %v", c.op, c.header, err)
 		}
-		if len(entries) != 1 || entries[0]["memory"] != "hrn:mem:acme.com:diary" || entries[0]["passphrase"] != "pw one" || len(entries[0]) != 2 {
+		if len(entries) != 1 || entries[0]["memory"] != "ama:mem:acme.com:diary" || entries[0]["passphrase"] != "pw one" || len(entries[0]) != 2 {
 			t.Fatalf("%s entries %+v", c.op, entries)
 		}
 	}
@@ -218,7 +218,7 @@ func TestUnlock1234FilesPairInOrder(t *testing.T) {
 		"--unlock", "acme.com:b", "--unlock-passphrase-file", passFile1234(t, "pb", 0o400)); err != nil {
 		t.Fatal(err)
 	}
-	want := `[{"memory":"hrn:mem:acme.com:a","passphrase":"pa"},{"memory":"hrn:mem:acme.com:b","passphrase":"pb"}]`
+	want := `[{"memory":"ama:mem:acme.com:a","passphrase":"pa"},{"memory":"ama:mem:acme.com:b","passphrase":"pb"}]`
 	if len(*calls) == 0 || (*calls)[0].header != want {
 		t.Fatalf("got %+v want %s", *calls, want)
 	}
@@ -236,7 +236,7 @@ func TestUnlock1234TTYPromptPerMemoryNoEcho(t *testing.T) {
 	if err := run1234(t, f, srv, "memory", "ls", "--json", "--unlock", "acme.com:a", "--unlock", "acme.com:b"); err != nil {
 		t.Fatal(err)
 	}
-	if len(labels) != 2 || !strings.Contains(labels[0], "hrn:mem:acme.com:a") || !strings.Contains(labels[1], "hrn:mem:acme.com:b") {
+	if len(labels) != 2 || !strings.Contains(labels[0], "ama:mem:acme.com:a") || !strings.Contains(labels[1], "ama:mem:acme.com:b") {
 		t.Fatalf("labels %q", labels)
 	}
 	if len(*calls) == 0 || !strings.Contains((*calls)[0].header, "typed-") {

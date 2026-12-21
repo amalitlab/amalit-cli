@@ -144,7 +144,7 @@ func appByRefReply1619(id string) string {
 	if id == "" {
 		return `{"data":{"app":null}}`
 	}
-	return `{"data":{"app":{"id":"` + id + `","urn":"hrn:app:acme.com:ops","name":"Ops","appType":"CLOUD","description":null}}}`
+	return `{"data":{"app":{"id":"` + id + `","urn":"ama:app:acme.com:ops","name":"Ops","appType":"CLOUD","description":null}}}`
 }
 
 // Wolfgang's ruling on #2423: an explicit --app is never a silent no-op. For a
@@ -168,7 +168,7 @@ func TestSnapshotRevokeByIDExplicitAppScopesTheGrant1619(t *testing.T) {
 		{"URN resolving to another App", autoApp, appByRefReply1619(other), false, ""},
 		{"URN the caller cannot read", autoApp, appByRefReply1619(""), false, ""},
 		// root:slug is canonicalised to the URN before the one app(ref:) read, so the
-		// read carries "hrn:app:acme.com:ops", not the slug as typed (cli#2436, READ P2).
+		// read carries "ama:app:acme.com:ops", not the slug as typed (cli#2436, READ P2).
 		{"root:slug resolving to the grant's own App", "acme.com:ops", appByRefReply1619(grantApp1619), true, autoApp},
 		{"root:slug resolving to another App", "acme.com:ops", appByRefReply1619(other), false, autoApp},
 		{"root:slug the caller cannot read", "acme.com:ops", appByRefReply1619(""), false, autoApp},

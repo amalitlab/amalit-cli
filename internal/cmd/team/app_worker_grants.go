@@ -56,7 +56,7 @@ func newCmdTeamGrantAppWorkerList(f *cmdutil.Factory) *cobra.Command {
 		Long: `List the App grant rows of one App: the named AppGrant records
 (TICKER_SUBSCRIBE_WORKERS, and the pre-fold WORKERS_STAFF and APP_MEMBERS), live
 and revoked, newest first, as the person who manages it. <app> is an App ref
-(hrn:app:<root>:<slug>, <root>:<slug> or an id). 'amalit team grant app-list'
+(ama:app:<root>:<slug>, <root>:<slug> or an id). 'amalit team grant app-list'
 lists the signed Grants; these rows are not signed Grants and are not listed there.
 
 Each row is an App grant record: id, appId, workerId, name, grantedAt and

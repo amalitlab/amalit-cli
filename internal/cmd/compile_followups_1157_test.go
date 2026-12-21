@@ -62,9 +62,9 @@ func TestCompileEmptyResultIsExit1157(t *testing.T) {
 }
 
 func TestCompileInvalidAppRefZeroRequests1157(t *testing.T) {
-	for _, app := range []string{"hrn:agent:acme.com:iris", "not an app", "acme.com"} {
+	for _, app := range []string{"ama:agent:acme.com:iris", "not an app", "acme.com"} {
 		t.Run(app, func(t *testing.T) {
-			calls, out, err := runTeamTask(t, c1Responses(), "app", "agent", "compile", app, "hrn:agent:acme.com:support-bot")
+			calls, out, err := runTeamTask(t, c1Responses(), "app", "agent", "compile", app, "ama:agent:acme.com:support-bot")
 			if exitCodeFor(err) != 2 || len(*calls) != 0 || out != "" {
 				t.Fatalf("invalid App ref reached the server: %v calls=%v out=%q", err, *calls, out)
 			}
@@ -110,12 +110,12 @@ func TestCompileWorkerNameEmptyServerBindingRefused1157(t *testing.T) {
 }
 
 func TestCompileWorkerNameExplicitAppOverForeignBinding1157(t *testing.T) {
-	calls, out, err := c1ResolveRun(t, "foreign", "Iris", "--app", "hrn:app:acme.com:eng-team")
+	calls, out, err := c1ResolveRun(t, "foreign", "Iris", "--app", "ama:app:acme.com:eng-team")
 	if err != nil {
 		t.Fatal(err)
 	}
 	read := c2Mutation(t, calls, "GetWorkerInApp")
-	if read.Vars["appRef"] != "hrn:app:acme.com:eng-team" || read.Vars["ref"] != "Iris" || len(*calls) != 2 {
+	if read.Vars["appRef"] != "ama:app:acme.com:eng-team" || read.Vars["ref"] != "Iris" || len(*calls) != 2 {
 		t.Fatalf("explicit App lost to a foreign binding: %s calls=%d", read.RawVars, len(*calls))
 	}
 	if c2Mutation(t, calls, "CompileWorkerBootPrompt").Vars["workerRef"] != "wkr1" {

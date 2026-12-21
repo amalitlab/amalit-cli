@@ -71,7 +71,7 @@ func TestWorkerTerminalTitle1738(t *testing.T) {
 
 func TestWorkerTerminalTitleJSON1738(t *testing.T) {
 	fields := map[string]any{"name": "I[ris\n", "model": "\u202e[,]", "family": "glm", "role": nil, "teamPlacement": nil, "reportsTo": map[string]any{"id": "l", "name": "A,da", "urn": nil}, "reportsToRetired": true}
-	out, log, err := runTitle1738(t, `{"data":{"worker":`+titleWorker1738(t, fields)+`}}`, "hrn:worker:acme.com:eng-team:iris", "--json")
+	out, log, err := runTitle1738(t, `{"data":{"worker":`+titleWorker1738(t, fields)+`}}`, "ama:worker:acme.com:eng-team:iris", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestWorkerTerminalTitleNamedAndGateway1738(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Error(err)
 		}
-		if req.OperationName != "GetWorkerInApp" || req.Variables["appRef"] != "hrn:app:acme.com:eng-team" || strings.Contains(req.Query, "mutation ") {
+		if req.OperationName != "GetWorkerInApp" || req.Variables["appRef"] != "ama:app:acme.com:eng-team" || strings.Contains(req.Query, "mutation ") {
 			t.Errorf("request=%+v", req)
 		}
 		w.Header().Set("Content-Type", "application/json")

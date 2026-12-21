@@ -54,7 +54,7 @@ func TestUsage65LocAndNullableCost(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(calls["UsageEventsPage"], &vars)
-	if vars["loc"] != "a:b:c:d" || vars["memoryId"] != "hrn:mem:acme.com:kb" || vars["eventType"] != "read" || vars["limit"] != float64(1) {
+	if vars["loc"] != "a:b:c:d" || vars["memoryId"] != "ama:mem:acme.com:kb" || vars["eventType"] != "read" || vars["limit"] != float64(1) {
 		t.Fatal(vars)
 	}
 	for _, k := range []string{"nodeId", "offset"} {
@@ -102,7 +102,7 @@ func TestUsage65EmptyAndMemorySummary(t *testing.T) {
 	}
 	var v map[string]any
 	_ = json.Unmarshal(calls["MemoryUsageSummary"], &v)
-	if v["memoryRef"] != "hrn:mem:acme.com:kb" {
+	if v["memoryRef"] != "ama:mem:acme.com:kb" {
 		t.Fatal(v)
 	}
 }

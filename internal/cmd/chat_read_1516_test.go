@@ -209,7 +209,7 @@ func chatRowsReader1516(t *testing.T, rows map[string][]string, broken string) (
 			return
 		}
 		v := q.Variables
-		if len(v.Filter.MemoryIds) != 1 || v.Filter.MemoryIds[0] != "hrn:mem:acme.com:tc" || v.Filter.LocPrefix != "chats:api:messages:" || v.Limit != 200 {
+		if len(v.Filter.MemoryIds) != 1 || v.Filter.MemoryIds[0] != "ama:mem:acme.com:tc" || v.Filter.LocPrefix != "chats:api:messages:" || v.Limit != 200 {
 			t.Errorf("scope/page changed: %+v", v)
 		}
 		kind := "legacy"
@@ -259,7 +259,7 @@ func executeChat1516(t *testing.T, server string, since int, asJSON bool) (strin
 	t.Helper()
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	args := []string{"chat", "read", "--node", "hrn:node:acme.com:tc:chats:api:messages", "--since", strconv.Itoa(since), "--server", server}
+	args := []string{"chat", "read", "--node", "ama:node:acme.com:tc:chats:api:messages", "--since", strconv.Itoa(since), "--server", server}
 	if asJSON {
 		args = append(args, "--json")
 	}

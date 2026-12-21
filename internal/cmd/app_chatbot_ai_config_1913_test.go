@@ -15,9 +15,9 @@ import (
 // list are the server's, and a stub cannot prove them.
 
 const (
-	cb1913App    = "hrn:app:acme.com:support"
+	cb1913App    = "ama:app:acme.com:support"
 	cb1913Pin    = "cfg-own-1"
-	cb1913Meta   = `{"data":{"app":{"id":"app1","urn":"hrn:app:acme.com:support","name":"Support","appType":"TEAM","description":null}}}`
+	cb1913Meta   = `{"data":{"app":{"id":"app1","urn":"ama:app:acme.com:support","name":"Support","appType":"TEAM","description":null}}}`
 	cb1913Choice = `{"value":"cfg-own-1","name":"Support bot","isDefault":false,"isAppChatbotConfig":true,"provider":"anthropic","model":"claude-sonnet-5-5"}`
 	cb1913Other  = `{"value":"cfg-own-2","name":"Cheap bot","isDefault":false,"isAppChatbotConfig":false,"provider":"openai","model":"gpt-6-luna"}`
 	cb1913Dflt   = `{"value":"default","name":"default","isDefault":true,"isAppChatbotConfig":false,"provider":null,"model":null}`
@@ -39,7 +39,7 @@ func cb1913Set(id string) string {
 	if id != "" {
 		pin = `"` + id + `"`
 	}
-	return `{"data":{"setAppChatbotAiConfig":{"id":"app1","urn":"hrn:app:acme.com:support","chatbotAiConfigId":` + pin + `}}}`
+	return `{"data":{"setAppChatbotAiConfig":{"id":"app1","urn":"ama:app:acme.com:support","chatbotAiConfigId":` + pin + `}}}`
 }
 
 func cb1913Run(t *testing.T, responses map[string]string, args ...string) (string, map[string]json.RawMessage, func(string) int, error) {

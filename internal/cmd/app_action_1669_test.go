@@ -19,7 +19,7 @@ func runAction1669(t *testing.T, response string, args ...string) (string, int, 
 	srv, count, vars := countingGraphQL(t, map[string]string{"RecordAppAction": response})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs(append([]string{"app", "action", "record", "--app", "hrn:app:acme.com:x", "--server", srv.URL}, args...))
+	root.SetArgs(append([]string{"app", "action", "record", "--app", "ama:app:acme.com:x", "--server", srv.URL}, args...))
 	err := root.Execute()
 	if err != nil {
 		renderError(f, err)
@@ -39,7 +39,7 @@ func TestAppAction1669WireAndStates(t *testing.T) {
 		if err = json.Unmarshal(v, &m); err != nil {
 			t.Fatal(err)
 		}
-		if m["appRef"] != "hrn:app:acme.com:x" || m["code"] != "app.x.design.approved" {
+		if m["appRef"] != "ama:app:acme.com:x" || m["code"] != "app.x.design.approved" {
 			t.Fatal(string(v))
 		}
 		for _, k := range []string{"taskRef", "payload"} {
@@ -58,13 +58,13 @@ func TestAppAction1669WireAndStates(t *testing.T) {
 			t.Fatalf("dto %s %v", out, err)
 		}
 	}
-	_, n, v, err := runAction1669(t, response1669("MAPPED"), "app.x.design.approved", "--task", "hrn:agenttask:us.amalit.ai:team:AT0.7", "--payload", `{"ok":true}`)
+	_, n, v, err := runAction1669(t, response1669("MAPPED"), "app.x.design.approved", "--task", "ama:agenttask:us.amalit.ai:team:AT0.7", "--payload", `{"ok":true}`)
 	if err != nil || n != 1 {
 		t.Fatalf("%v %d", err, n)
 	}
 	var m map[string]any
 	_ = json.Unmarshal(v, &m)
-	if m["taskRef"] != "hrn:agenttask:us.amalit.ai:team:AT0.7" || m["payload"].(map[string]any)["ok"] != true {
+	if m["taskRef"] != "ama:agenttask:us.amalit.ai:team:AT0.7" || m["payload"].(map[string]any)["ok"] != true {
 		t.Fatal(string(v))
 	}
 }
@@ -91,7 +91,7 @@ func TestAppAction1669RefusalCode(t *testing.T) {
 		if asJSON {
 			args = append(args, "--json")
 		}
-		out, n, _, err := runAction1669(t, `{"errors":[{"message":"Invalid App action code","extensions":{"code":"APP_ACTION_CODE_INVALID","appUrn":"hrn:app:acme.com:x"}}]}`, args...)
+		out, n, _, err := runAction1669(t, `{"errors":[{"message":"Invalid App action code","extensions":{"code":"APP_ACTION_CODE_INVALID","appUrn":"ama:app:acme.com:x"}}]}`, args...)
 		if err == nil || n != 1 || serverCode1669(err) != "APP_ACTION_CODE_INVALID" || exitCodeFor(err) != exitcode.Usage {
 			t.Fatalf("%v %d", err, n)
 		}
@@ -108,13 +108,13 @@ func TestAppAction1669RefusalCode(t *testing.T) {
 		} else {
 			out = err.Error()
 		}
-		if !strings.Contains(out, "hrn:app:acme.com:x") || !strings.Contains(out, "APP_ACTION_CODE_INVALID") {
+		if !strings.Contains(out, "ama:app:acme.com:x") || !strings.Contains(out, "APP_ACTION_CODE_INVALID") {
 			t.Fatalf("refusal lost code or App: %s", out)
 		}
 	}
 }
 func TestAppAction1669MappedTask(t *testing.T) {
-	response := `{"data":{"recordAppAction":{"eventId":"ev1","action":{"code":"app.x.go","state":"MAPPED","taskLoc":"tasks:one","taskUrn":"hrn:agenttask:acme.com:x:AT0.7"}}}}`
+	response := `{"data":{"recordAppAction":{"eventId":"ev1","action":{"code":"app.x.go","state":"MAPPED","taskLoc":"tasks:one","taskUrn":"ama:agenttask:acme.com:x:AT0.7"}}}}`
 	for _, asJSON := range []bool{false, true} {
 		args := []string{"app.x.go"}
 		if asJSON {
@@ -124,23 +124,23 @@ func TestAppAction1669MappedTask(t *testing.T) {
 		if err != nil || n != 1 {
 			t.Fatalf("%v calls=%d", err, n)
 		}
-		if !strings.Contains(out, "tasks:one") || !strings.Contains(out, "hrn:agenttask:acme.com:x:AT0.7") || !strings.Contains(out, "MAPPED") {
+		if !strings.Contains(out, "tasks:one") || !strings.Contains(out, "ama:agenttask:acme.com:x:AT0.7") || !strings.Contains(out, "MAPPED") {
 			t.Fatalf("mapped fields lost: %s", out)
 		}
 		if asJSON {
 			var dto struct {
 				Action struct{ TaskLoc, TaskURN *string }
 			}
-			if json.Unmarshal([]byte(out), &dto) != nil || dto.Action.TaskLoc == nil || *dto.Action.TaskLoc != "tasks:one" || dto.Action.TaskURN == nil || *dto.Action.TaskURN != "hrn:agenttask:acme.com:x:AT0.7" {
+			if json.Unmarshal([]byte(out), &dto) != nil || dto.Action.TaskLoc == nil || *dto.Action.TaskLoc != "tasks:one" || dto.Action.TaskURN == nil || *dto.Action.TaskURN != "ama:agenttask:acme.com:x:AT0.7" {
 				t.Fatal(out)
 			}
 		}
 	}
 }
 func TestAppAction1669MappedTextSafe(t *testing.T) {
-	response := `{"data":{"recordAppAction":{"eventId":"ev1","action":{"code":"app.x.go","state":"MAPPED","taskLoc":"tasks:\u001bone","taskUrn":"hrn:agenttask:acme.com:x:AT0.7\u001b"}}}}`
+	response := `{"data":{"recordAppAction":{"eventId":"ev1","action":{"code":"app.x.go","state":"MAPPED","taskLoc":"tasks:\u001bone","taskUrn":"ama:agenttask:acme.com:x:AT0.7\u001b"}}}}`
 	out, n, _, err := runAction1669(t, response, "app.x.go")
-	if err != nil || n != 1 || strings.Contains(out, "\x1b") || !strings.Contains(out, "tasks: one") || !strings.Contains(out, "hrn:agenttask:acme.com:x:AT0.7") {
+	if err != nil || n != 1 || strings.Contains(out, "\x1b") || !strings.Contains(out, "tasks: one") || !strings.Contains(out, "ama:agenttask:acme.com:x:AT0.7") {
 		t.Fatalf("unsafe mapped text %q %v", out, err)
 	}
 }
@@ -150,7 +150,7 @@ func TestEvents1669CodePrefix(t *testing.T) {
 		srv, count, vars := countingGraphQL(t, map[string]string{"AgentTeamEventsPageUrn": `{"data":{"agentTeamEventsPage":{"events":[],"hasMore":false,"nextCursor":null}}}`})
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
-		args := []string{"team", "events", "--app", "hrn:app:acme.com:x", "--server", srv.URL, "--json"}
+		args := []string{"team", "events", "--app", "ama:app:acme.com:x", "--server", srv.URL, "--json"}
 		op := "AgentTeamEventsPageUrn"
 		if filtered {
 			args = append(args, "--code-prefix", "app.x.")

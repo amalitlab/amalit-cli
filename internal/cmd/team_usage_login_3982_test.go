@@ -189,7 +189,7 @@ func TestUsageLoginLsListsEveryPageInText3982(t *testing.T) {
 	if len(reads) != 3 {
 		t.Fatalf("want 3 page reads, got %d", len(reads))
 	}
-	if reads[0].Vars["appRef"] != "hrn:app:acme.com:eng" {
+	if reads[0].Vars["appRef"] != "ama:app:acme.com:eng" {
 		t.Errorf("appRef = %v", reads[0].Vars["appRef"])
 	}
 	if _, has := reads[0].Vars["first"]; has {
@@ -264,7 +264,7 @@ func TestUsageLoginRmSendsExactlyTheNamedLogin3982(t *testing.T) {
 	if len(rm) != 1 {
 		t.Fatalf("calls %+v", fk.calls)
 	}
-	want := map[string]any{"appRef": "hrn:app:acme.com:eng", "label": "team-main", "host": "orca1", "family": "claude"}
+	want := map[string]any{"appRef": "ama:app:acme.com:eng", "label": "team-main", "host": "orca1", "family": "claude"}
 	if !reflect.DeepEqual(rm[0].Vars["input"], want) {
 		t.Errorf("input = %#v", rm[0].Vars["input"])
 	}

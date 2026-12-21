@@ -1,4 +1,4 @@
-app: hrn:app:acme.com:eng-team — Eng Team (from the worktree binding)
+app: ama:app:acme.com:eng-team — Eng Team (from the worktree binding)
 
 reports to Eden [hrn:worker:acme.com:eng-team:eden] — 3 worker(s)
 WORKER  URN                                STATE      ROLE      FAMILY  LIVE

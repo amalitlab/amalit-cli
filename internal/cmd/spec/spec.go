@@ -12,6 +12,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"io"
 	"regexp"
 	"sort"
@@ -521,12 +522,7 @@ func (c Citation) ChildContract() (Citation, bool) {
 // untouched.
 func stripMemoryScheme(s string) string {
 	s = strings.TrimSpace(s)
-	for _, p := range []string{"hrn:memory:", "urn:memory:"} {
-		if strings.HasPrefix(s, p) {
-			return strings.TrimPrefix(s, p)
-		}
-	}
-	return s
+	return strings.TrimPrefix(urnlib.NormalizeScheme(s), "ama:memory:")
 }
 
 // memoryRefV1 normalizes any accepted memory spelling — including the flat
@@ -541,7 +537,7 @@ func stripMemoryScheme(s string) string {
 // isn't a plain <org>::<slug> pair passes through untouched.
 func memoryRefV1(ref string) string {
 	if root, slug, ok := cmdutil.MemoryParts(ref); ok {
-		return "hrn:memory:" + root + "::" + slug
+		return "ama:memory:" + root + "::" + slug
 	}
 	return strings.TrimSpace(ref)
 }

@@ -208,7 +208,7 @@ blockers first with ` + "`task get`" + `.
 Task references are ids or handles (AT1.2). Sign in first. --app names the App
 a bare handle belongs to, for every task argument. Without --app, a bare handle
 is refused (TASK_HANDLE_QUALIFY) when you belong to more than one App:
-pass --app, an id or a qualified handle such as hrn:agenttask:example.com:team:AT1.2.
+pass --app, an id or a qualified handle such as ama:agenttask:example.com:team:AT1.2.
 Success prints the returned task with its priority and dependency summaries;
 --json returns the same fields as structured data. A refusal prints its code
 and message with no task output. Each invocation sends one request and never
@@ -254,7 +254,7 @@ direction's total and hasMore — follow hasMore, never infer completeness from
 a short page. Refs are ids or handles. Sign in first. --app names the App a
 bare handle belongs to; without it, a bare handle is refused (TASK_HANDLE_QUALIFY) when you belong
 to more than one App (pass --app, an id or a qualified handle such as
-hrn:agenttask:example.com:team:AT1.2). Text prints each
+ama:agenttask:example.com:team:AT1.2). Text prints each
 direction's page and counts; --json returns id, blockedBy and blocks with
 items/total/hasMore. A hidden or missing task exits 4. Reads write nothing.`,
 		Example: "  amalit team task dependencies AT1.3\n  amalit team task dependencies AT1.3 --limit 20 --offset 20 --json",

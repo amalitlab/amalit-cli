@@ -13,8 +13,8 @@ import (
 
 const (
 	bound3037AppID = "capp100000000000000000000" // the bindingFixture's appId
-	bound3037URN   = "hrn:app:acme.com:dev-team"
-	bound3037Hnd   = "hrn:agenttask:acme.com:dev-team:AT0.7"
+	bound3037URN   = "ama:app:acme.com:dev-team"
+	bound3037Hnd   = "ama:agenttask:acme.com:dev-team:AT0.7"
 )
 
 func identity3037(id, urn string) string {
@@ -101,8 +101,8 @@ func TestBareHandleBindingDoesNotQualifyElsewhere3037(t *testing.T) {
 	}{
 		{"no binding: bare reaches the server", false, "AT0.7", merge3037(id, map[string]string{"AgentTaskGet": refusal}), "AT0.7"},
 		{"a task id is unchanged", true, "01a1c78a26947a15a374469a1ec1eea2", id, "01a1c78a26947a15a374469a1ec1eea2"},
-		{"a qualified handle is unchanged", true, "hrn:agenttask:other.com:team:AT0.7", id, "hrn:agenttask:other.com:team:AT0.7"},
-		{"the lookup names another App than the binding's", true, "AT0.7", map[string]string{"TeamAppIdentity": identity3037("capp199999999999999999999", "hrn:app:evil.example:other")}, "AT0.7"},
+		{"a qualified handle is unchanged", true, "ama:agenttask:other.com:team:AT0.7", id, "ama:agenttask:other.com:team:AT0.7"},
+		{"the lookup names another App than the binding's", true, "AT0.7", map[string]string{"TeamAppIdentity": identity3037("capp199999999999999999999", "ama:app:evil.example:other")}, "AT0.7"},
 		{"the lookup finds no App", true, "AT0.7", map[string]string{"TeamAppIdentity": `{"data":{"app":null}}`}, "AT0.7"},
 		{"the lookup fails", true, "AT0.7", map[string]string{"TeamAppIdentity": `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`}, "AT0.7"},
 	} {
@@ -154,7 +154,7 @@ func TestBareHandleBindingOfAnotherServerIsIgnored3037(t *testing.T) {
 // --app reaches every pr verb's task ref (it was ignored), by the same composer as `team task`; --app wins
 // over the binding (one source, no lookup); a task naming another App than --app is refused before any request.
 func TestPRVerbsHonorAppFlag3037(t *testing.T) {
-	const want = "hrn:agenttask:acme.com:dev-team:AT0.7"
+	const want = "ama:agenttask:acme.com:dev-team:AT0.7"
 	app := []string{"--app", bound3037URN}
 	for _, tc := range []struct {
 		name, op string
@@ -191,7 +191,7 @@ func TestPRVerbsHonorAppFlag3037(t *testing.T) {
 		})
 	}
 	t.Run("a task in another App than --app is refused before any request", func(t *testing.T) {
-		calls, out, err := runBound3037(t, true, nil, "coding", "pr", "readiness", "hrn:agenttask:other.com:team:AT0.7", "--head", sha3037, "--app", bound3037URN)
+		calls, out, err := runBound3037(t, true, nil, "coding", "pr", "readiness", "ama:agenttask:other.com:team:AT0.7", "--head", sha3037, "--app", bound3037URN)
 		if err == nil || len(*calls) != 0 || !strings.Contains(out+err.Error(), "names a task in another App") || strings.Contains(err.Error(), "other.com") {
 			t.Fatalf("want a usage refusal and no request: %v %d %s", err, len(*calls), out)
 		}

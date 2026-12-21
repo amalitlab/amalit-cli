@@ -7,16 +7,16 @@ func TestInstallRef(t *testing.T) {
 		ref, kind, want string
 		invalid         bool
 	}{
-		{"hrn:app:acme.com:team", "app", "hrn:app:acme.com:team", false},
-		{"hrn:app:acme.com::team", "app", "hrn:app:acme.com:team", false},
+		{"ama:app:acme.com:team", "app", "ama:app:acme.com:team", false},
+		{"ama:app:acme.com::team", "app", "ama:app:acme.com:team", false},
 		{"urn:agent:acme.com::bot", "agent", "urn:agent:acme.com::bot", false},
-		{"hrn:agent:acme.com:bot", "agent", "hrn:agent:acme.com:bot", false},
+		{"ama:agent:acme.com:bot", "agent", "ama:agent:acme.com:bot", false},
 		{"01a1815f9fc375348c31188474140ad5", "app", "01a1815f9fc375348c31188474140ad5", false},
 		{"", "app", "", true}, {"team", "app", "", true},
-		{"hrn:agent:acme.com:bot", "app", "", true},
-		{"hrn:app:acme.com:team", "agent", "", true},
-		{"hrn:agent:acme.com:", "agent", "", true},
-		{"hrn:app:acme.com:team:extra", "app", "", true},
+		{"ama:agent:acme.com:bot", "app", "", true},
+		{"ama:app:acme.com:team", "agent", "", true},
+		{"ama:agent:acme.com:", "agent", "", true},
+		{"ama:app:acme.com:team:extra", "app", "", true},
 	} {
 		t.Run(tc.ref+tc.kind, func(t *testing.T) {
 			got, err := InstallRef(tc.ref, tc.kind)
@@ -28,11 +28,11 @@ func TestInstallRef(t *testing.T) {
 }
 
 func TestParseInstallTarget(t *testing.T) {
-	target, err := ParseInstallTarget("hrn:app:acme.com:team/hrn:agent:acme.com:bot")
-	if err != nil || target.AppRef != "hrn:app:acme.com:team" || target.AgentRef != "hrn:agent:acme.com:bot" {
+	target, err := ParseInstallTarget("ama:app:acme.com:team/ama:agent:acme.com:bot")
+	if err != nil || target.AppRef != "ama:app:acme.com:team" || target.AgentRef != "ama:agent:acme.com:bot" {
 		t.Fatalf("wrong target: %#v %v", target, err)
 	}
-	for _, raw := range []string{"", "team/bot", "hrn:app:acme.com:team", "/hrn:agent:acme.com:bot", "hrn:app:acme.com:team/", "hrn:app:acme.com:team/hrn:agent:acme.com:bot/extra", "hrn:agent:acme.com:bot/hrn:app:acme.com:team"} {
+	for _, raw := range []string{"", "team/bot", "ama:app:acme.com:team", "/ama:agent:acme.com:bot", "ama:app:acme.com:team/", "ama:app:acme.com:team/ama:agent:acme.com:bot/extra", "ama:agent:acme.com:bot/ama:app:acme.com:team"} {
 		if got, err := ParseInstallTarget(raw); err == nil || got != nil {
 			t.Fatalf("accepted %q: %#v %v", raw, got, err)
 		}

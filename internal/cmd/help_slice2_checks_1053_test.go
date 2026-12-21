@@ -156,7 +156,7 @@ func TestSlice2QuotedReceiptsAreWhatTheCommandsPrint1053(t *testing.T) {
 	// The other receipt variant: no --app, the active App (its own fixture server,
 	// so the order of these checks does not matter).
 	{
-		gql, _ := captureGraphQL(t, map[string]string{"EnsureAppMember": `{"data":{"ensureAppMember":{"role":"member","createdAt":"2026-11-04T00:00:00Z","user":{"id":"usr1","handle":"ada","urn":"hrn:user:ada"}}}}`})
+		gql, _ := captureGraphQL(t, map[string]string{"EnsureAppMember": `{"data":{"ensureAppMember":{"role":"member","createdAt":"2026-11-04T00:00:00Z","user":{"id":"usr1","handle":"ada","urn":"ama:user:ada"}}}}`})
 		f, out := testFactory(t)
 		setActiveApp(t, joinApp1625)
 		root := NewRootCmd(f)
@@ -239,13 +239,13 @@ func TestSlice2ReceiptsAndJSONKeysMatchTheHelp1053(t *testing.T) {
 	revKeys := []string{"revisionLoc", "label", "published", "createdAt"}
 	const revSent = `--json is {"revisionLoc", "label", "published", "createdAt"}`
 	cases := []tc{
-		{name: "revision publish", page: []string{"agent", "revision", "publish"}, args: []string{"agent", "revision", "publish", "hrn:agent:acme.com:bot", "revisions:rev-7", "--version-label", "launch"},
+		{name: "revision publish", page: []string{"agent", "revision", "publish"}, args: []string{"agent", "revision", "publish", "ama:agent:acme.com:bot", "revisions:rev-7", "--version-label", "launch"},
 			resp: rev("publishRevision", "revisions:rev-7"), whole: "✓ published revision revisions:rev-7 (label launch, published: true)\n",
 			quote: []string{`"✓ published revision <loc> (label <label>, published: <true|false>)"`}, keys: revKeys, sent: revSent},
-		{name: "revision restore", page: []string{"agent", "revision", "restore"}, args: []string{"agent", "revision", "restore", "hrn:agent:acme.com:bot", "revisions:rev-5"},
+		{name: "revision restore", page: []string{"agent", "revision", "restore"}, args: []string{"agent", "revision", "restore", "ama:agent:acme.com:bot", "revisions:rev-5"},
 			resp: rev("restoreRevision", "revisions:rev-5"), whole: "✓ restored revision revisions:rev-5 (label launch, published: true)\n",
 			quote: []string{`"✓ restored revision <loc> (label <label>, published: <true|false>)"`}, keys: revKeys, sent: revSent},
-		{name: "member roles", page: []string{"app", "member", "roles"}, args: []string{"app", "member", "roles", "--app", "hrn:app:acme.com:team"},
+		{name: "member roles", page: []string{"app", "member", "roles"}, args: []string{"app", "member", "roles", "--app", "ama:app:acme.com:team"},
 			resp:  map[string]string{"AppMemberRoles": `{"data":{"app":{"availableMemberRoles":["owner","member"]}}}`},
 			whole: "owner\nmember\n", quote: []string{"Prints one role per line", "--json is an array of role strings"}, array: true},
 		{name: "key scope revoke", page: []string{"app", "key", "scope", "revoke"}, args: []string{"app", "key", "scope", "revoke", "key1", "host:operate"},
@@ -254,12 +254,12 @@ func TestSlice2ReceiptsAndJSONKeysMatchTheHelp1053(t *testing.T) {
 			quote: []string{`"✓ key <id> no longer holds <scope>"`, `"scopes: none"`},
 			keys:  []string{"id", "appId", "label", "revokedAt", "scopes"}, sent: `--json is {"id", "appId", "label", "revokedAt", "scopes"}`},
 		{name: "user create", page: []string{"app", "user", "create"}, args: []string{"app", "user", "create", "--external-id", "crm-1"},
-			resp:  map[string]string{"CreateAppUser": `{"data":{"createAppUser":{"id":"u1","handle":"ada","name":"Ada","urn":"hrn:user:ada","externalId":"crm-1"}}}`},
-			whole: "user u1  handle ada  name Ada  urn hrn:user:ada  external id crm-1\n",
+			resp:  map[string]string{"CreateAppUser": `{"data":{"createAppUser":{"id":"u1","handle":"ada","name":"Ada","urn":"ama:user:ada","externalId":"crm-1"}}}`},
+			whole: "user u1  handle ada  name Ada  urn ama:user:ada  external id crm-1\n",
 			quote: []string{"(id, handle, name, URN and external id"},
 			keys:  []string{"id", "handle", "name", "urn", "externalId"}, sent: "--json has the keys id, handle, name, urn and externalId"},
 		{name: "member add", page: []string{"app", "member", "add"}, args: []string{"app", "member", "add", "--user", "ada", "--role", "member", "--yes", "--app", joinApp1625},
-			resp:  map[string]string{"EnsureAppMember": `{"data":{"ensureAppMember":{"role":"member","createdAt":"2026-11-04T00:00:00Z","user":{"id":"usr1","handle":"ada","urn":"hrn:user:ada"}}}}`},
+			resp:  map[string]string{"EnsureAppMember": `{"data":{"ensureAppMember":{"role":"member","createdAt":"2026-11-04T00:00:00Z","user":{"id":"usr1","handle":"ada","urn":"ama:user:ada"}}}}`},
 			whole: "✓ ada is a member of " + joinApp1625 + " (from --app) with role member\n",
 			quote: []string{`"✓ <user> is a member of <App> (from --app) with role <role>"`},
 			keys:  []string{"app", "userRef", "user", "role", "createdAt", "status"}, sent: `--json is the membership (app, userRef, user, role, createdAt, status "member")`},

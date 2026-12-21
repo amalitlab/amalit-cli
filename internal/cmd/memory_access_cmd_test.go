@@ -160,11 +160,11 @@ func TestMemoryShareCreateResolvesGranteeRef(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	// The @handle sigil is stripped and resolved via user(ref: hrn:user:jane).
+	// The @handle sigil is stripped and resolved via user(ref: ama:user:jane).
 	var getUserVars map[string]any
 	_ = json.Unmarshal(captured["GetUser"], &getUserVars)
-	if getUserVars["ref"] != "hrn:user:jane" {
-		t.Errorf("a @handle must resolve via hrn:user:<handle>, got %v", getUserVars["ref"])
+	if getUserVars["ref"] != "ama:user:jane" {
+		t.Errorf("a @handle must resolve via ama:user:<handle>, got %v", getUserVars["ref"])
 	}
 	// The mutation receives the resolved PK, not the raw ref.
 	var vars map[string]any
@@ -322,7 +322,7 @@ func TestMemoryShareRmPassesMemoryRefWithoutLookup(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["DeleteMemoryShare"], &vars)
-	if vars["memoryRef"] != "hrn:mem:acme.com:kb" {
+	if vars["memoryRef"] != "ama:mem:acme.com:kb" {
 		t.Errorf("the URN should reach the server canonicalized, got %v", vars["memoryRef"])
 	}
 }

@@ -204,7 +204,7 @@ context reset has not ended, means detect and report only.
 by worker name; every worker launches through Orca, so each needs a
 launcher_profile whose account is in account_profiles, and an absolute
 disk_tmp; orca_launch.orca_bin is required):
-  app: hrn:app:acme.com:ops
+  app: ama:app:acme.com:ops
   key_file: ./host.key        # the host's App key, mode 0600; omit if joined
   worktrees_root: /home/me/work
   workers:

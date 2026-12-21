@@ -63,7 +63,7 @@ func GetHeaderPrefix(body string) bool {
 	if urnLine == "" || strings.ContainsAny(urnLine, " \t") {
 		return false
 	}
-	return strings.HasPrefix(urnLine, "hrn:node:") || strings.Count(urnLine, "::") >= 2
+	return HasURNType(urnLine, "node") || strings.Count(urnLine, "::") >= 2
 }
 
 // RefuseGetHeaderPrefix is the one refusal for a header-prefixed body, so

@@ -83,7 +83,7 @@ func usageFixture(t *testing.T) (cfg string, dirA, dirB string) {
 	 {"startTime":"2026-10-31T14:00:00.000Z","isGap":true,"totalTokens":0,"costUSD":0},
 	 {"startTime":"2026-10-31T16:00:00.000Z","isGap":false,"totalTokens":2000,"costUSD":2.25}]}`)
 	cfg = filepath.Join(root, "usage.yaml")
-	write(cfg, "memory: hrn:mem:acme.com:team\nhost: orca-1\naccounts:\n"+
+	write(cfg, "memory: ama:mem:acme.com:team\nhost: orca-1\naccounts:\n"+
 		"  - label: acct-a\n    configDir: "+dirA+"\n    family: claude\n    ccusageFile: "+ccu+"\n    workers: [Ada, Joshua]\n"+
 		"  - label: acct-b\n    configDir: "+dirB+"\n")
 	return cfg, dirA, dirB
@@ -124,7 +124,7 @@ func TestTeamUsageCollectWritesOneRecordPerAccount(t *testing.T) {
 		t.Fatalf("want 2 records, got %d", len(us.creates))
 	}
 	a, b := fieldsOf(t, us.creates[0]), fieldsOf(t, us.creates[1])
-	if us.creates[0]["objectType"] != "account-usage" || us.creates[0]["memoryRef"] != "hrn:mem:acme.com:team" {
+	if us.creates[0]["objectType"] != "account-usage" || us.creates[0]["memoryRef"] != "ama:mem:acme.com:team" {
 		t.Errorf("collection/memory: %v", us.creates[0])
 	}
 	if a["label"] != "acct-a" || a["fiveHourPct"] != 42.5 || a["sevenDayPct"] != float64(10) || a["fiveHourResetsAt"] != "2026-10-31T21:20:00Z" {
@@ -342,7 +342,7 @@ func TestTeamUsageShowComputesBurnRate(t *testing.T) {
 		`"not a record"`,
 	}
 	srv, _ := newUsageServer(t, `{"data":{"findObjects":{"objects":[`+strings.Join(objs, ",")+`],"total":6}}}`)
-	out, err := runUsage(t, srv.URL, "show", "-m", "hrn:mem:acme.com:team", "--json")
+	out, err := runUsage(t, srv.URL, "show", "-m", "ama:mem:acme.com:team", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestTeamUsageShowComputesBurnRate(t *testing.T) {
 
 func TestTeamUsageShowEmptyIsAnEmptyList(t *testing.T) {
 	srv, _ := newUsageServer(t, noObjects)
-	out, err := runUsage(t, srv.URL, "show", "-m", "hrn:mem:acme.com:team", "--json")
+	out, err := runUsage(t, srv.URL, "show", "-m", "ama:mem:acme.com:team", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +474,7 @@ func TestTeamUsageShowKeepsHostsApart(t *testing.T) {
 		`{"label":"primary","family":"claude","host":"h2","observedAt":"2090-10-31T19:00:00Z","fiveHourPct":90,"fiveHourResetsAt":"2090-10-31T21:20:00Z","workers":[],"workersConfigured":false,"schemaVersion":1}`,
 	}
 	srv, _ := newUsageServer(t, `{"data":{"findObjects":{"objects":[`+strings.Join(objs, ",")+`],"total":2}}}`)
-	out, err := runUsage(t, srv.URL, "show", "-m", "hrn:mem:acme.com:team", "--json")
+	out, err := runUsage(t, srv.URL, "show", "-m", "ama:mem:acme.com:team", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -41,7 +41,7 @@ func TestMemberWritesSendURNWithoutLookup3988(t *testing.T) {
 			if err := json.Unmarshal(captured[tc.op], &vars); err != nil {
 				t.Fatalf("%s was not sent: %v", tc.op, err)
 			}
-			if vars["memoryRef"] != "hrn:mem:acme.com:team" {
+			if vars["memoryRef"] != "ama:mem:acme.com:team" {
 				t.Errorf("the URN should reach the server canonicalized, got %v", vars["memoryRef"])
 			}
 		})

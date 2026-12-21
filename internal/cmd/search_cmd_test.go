@@ -243,7 +243,7 @@ func TestSearchNegativeLimitOffsetAreUsageErrors(t *testing.T) {
 const searchScopedJSON = `{"data":{"findNodes":{
 	"total":1,"degraded":null,"reason":null,
 	"scope":{"kind":"SCOPE","label":"research","source":"APP",
-		"ownerUrn":"hrn:app:acme.com:dev","memoryUrns":["hrn:mem:acme.com:papers"],
+		"ownerUrn":"ama:app:acme.com:dev","memoryUrns":["ama:mem:acme.com:papers"],
 		"droppedCount":2},
 	"hits":[{"score":0.9,"vector":{"abstractStale":false},"node":{
 		"id":"n1","memoryId":"m1","loc":"findings:x","name":"X","nodeType":"info",
@@ -261,7 +261,7 @@ func TestSearchScopePassesTheStringThrough(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 			f, _ := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"search", "q", "--scope", want, "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
+			root.SetArgs([]string{"search", "q", "--scope", want, "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)
 			}
@@ -302,7 +302,7 @@ func TestSearchDisclosesTheScopeItRanUnder(t *testing.T) {
 		gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--scope", "research", "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--scope", "research", "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -334,7 +334,7 @@ func TestSearchDisclosesTheScopeItRanUnder(t *testing.T) {
 			gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			args := []string{"search", "q", "--scope", "research", "--app", "hrn:app:acme.com:dev", "--server", gql.URL}
+			args := []string{"search", "q", "--scope", "research", "--app", "ama:app:acme.com:dev", "--server", gql.URL}
 			if mode == "long" {
 				args = append(args, "--long")
 			}
@@ -360,7 +360,7 @@ func TestSearchDisclosesTheScopeItRanUnder(t *testing.T) {
 // it did before #578, or every existing agent parsing this output breaks.
 func TestSearchUnscopedPrintsNoScopeLine(t *testing.T) {
 	unscoped := strings.Replace(searchScopedJSON, `"scope":{"kind":"SCOPE","label":"research","source":"APP",
-		"ownerUrn":"hrn:app:acme.com:dev","memoryUrns":["hrn:mem:acme.com:papers"],
+		"ownerUrn":"ama:app:acme.com:dev","memoryUrns":["ama:mem:acme.com:papers"],
 		"droppedCount":2},`, `"scope":null,`, 1)
 	gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": unscoped})
 	f, out := testFactory(t)
@@ -447,7 +447,7 @@ func TestSearchSendsTheAppContextWithTheScope(t *testing.T) {
 			root := NewRootCmd(f)
 			root.SetArgs([]string{
 				"search", "q", "--scope", scope,
-				"--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL,
+				"--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL,
 			})
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)
@@ -457,7 +457,7 @@ func TestSearchSendsTheAppContextWithTheScope(t *testing.T) {
 			if vars["scope"] != scope {
 				t.Fatalf("scope = %v, want %q", vars["scope"], scope)
 			}
-			if vars["appRef"] != "hrn:app:acme.com:dev" {
+			if vars["appRef"] != "ama:app:acme.com:dev" {
 				t.Errorf("appRef = %v — the App context must travel WITH the scope, not merely be validated", vars["appRef"])
 			}
 		})
@@ -475,7 +475,7 @@ func TestSearchOmitsTheAppContextWhenTheScopeDoesNotNeedIt(t *testing.T) {
 			root := NewRootCmd(f)
 			root.SetArgs([]string{
 				"search", "q", "--scope", scope,
-				"--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL,
+				"--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL,
 			})
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)
@@ -524,7 +524,7 @@ func TestSearchGlobalSendsTheActiveOrg(t *testing.T) {
 func TestSearchSendsTheActiveOrgOnlyForGlobal(t *testing.T) {
 	for _, args := range [][]string{
 		{"search", "q"},
-		{"search", "q", "--scope", "research", "--app", "hrn:app:acme.com:dev"},
+		{"search", "q", "--scope", "research", "--app", "ama:app:acme.com:dev"},
 		{"search", "q", "--scope", "0123456789abcdef0123456789abcdef"},
 	} {
 		t.Run(strings.Join(args[1:], " "), func(t *testing.T) {
@@ -573,7 +573,7 @@ func TestSearchAppliesTheDefaultScopeAndSaysSo(t *testing.T) {
 		gql, captured := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, _ := seed(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -588,7 +588,7 @@ func TestSearchAppliesTheDefaultScopeAndSaysSo(t *testing.T) {
 		gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, out := seed(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -609,7 +609,7 @@ func TestSearchAppliesTheDefaultScopeAndSaysSo(t *testing.T) {
 		gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, out := seed(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--app", "hrn:app:acme.com:dev", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--app", "ama:app:acme.com:dev", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}

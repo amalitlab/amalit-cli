@@ -12,14 +12,14 @@ import (
 )
 
 func TestFind1345(t *testing.T) {
-	for _, query := range []string{"0123456789abcdef0123456789abcdef", "hrn:mem:acme.com:kb", "plain name", "  x y  "} {
+	for _, query := range []string{"0123456789abcdef0123456789abcdef", "ama:mem:acme.com:kb", "plain name", "  x y  "} {
 		g, c := captureGraphQL(t, map[string]string{"GlobalSearch": `{"data":{"globalSearch":{"hits":[{"id":"one","entityType":"user","name":null,"urn":null,"score":1,"matchedField":"pk","description":null,"memoryId":null,"organizationId":null}],"total":1,"degraded":[],"scope":null}}}`})
 		f, out := testFactory(t)
 		cfg, err := f.Config()
 		if err != nil {
 			t.Fatal(err)
 		}
-		for k, v := range map[string]string{"app": "hrn:app:ambient.test:app", "org": "hrn:org:ambient.test", "scope": "ambient-scope"} {
+		for k, v := range map[string]string{"app": "ama:app:ambient.test:app", "org": "ama:org:ambient.test", "scope": "ambient-scope"} {
 			if err := cfg.Set(k, v); err != nil {
 				t.Fatal(err)
 			}
@@ -66,7 +66,7 @@ func TestFindOverrides1345(t *testing.T) {
 	g, c := captureGraphQL(t, map[string]string{"GlobalSearch": `{"data":{"globalSearch":{"hits":[],"total":0,"degraded":["content skipped"],"scope":null}}}`})
 	f, _ := testFactory(t)
 	r := NewRootCmd(f)
-	r.SetArgs([]string{"find", "q", "--field", "name,urn", "--entity-type", "agent,user", "--org", "hrn:org:acme.com", "--limit", "7", "--offset", "3", "--server", g.URL})
+	r.SetArgs([]string{"find", "q", "--field", "name,urn", "--entity-type", "agent,user", "--org", "ama:org:acme.com", "--limit", "7", "--offset", "3", "--server", g.URL})
 	if err := r.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestFindOverrides1345(t *testing.T) {
 	if err := json.Unmarshal(c["GlobalSearch"], &v); err != nil {
 		t.Fatal(err)
 	}
-	for k, w := range map[string]string{"fields": `["name","urn"]`, "entityTypes": `["agent","user"]`, "orgId": `"hrn:org:acme.com"`, "limit": "7", "offset": "3"} {
+	for k, w := range map[string]string{"fields": `["name","urn"]`, "entityTypes": `["agent","user"]`, "orgId": `"ama:org:acme.com"`, "limit": "7", "offset": "3"} {
 		if string(v[k]) != w {
 			t.Errorf("%s=%s", k, v[k])
 		}
@@ -83,7 +83,7 @@ func TestFindOverrides1345(t *testing.T) {
 func TestMarketplace1345(t *testing.T) {
 	for _, x := range []struct{ cmd, op, field string }{{"agents", "MarketplaceAgents", "marketplaceAgents"}, {"memories", "MarketplaceMemories", "marketplaceMemories"}, {"orgs", "MarketplaceOrganizations", "marketplaceOrganizations"}} {
 		t.Run(x.cmd, func(t *testing.T) {
-			g, c := captureGraphQL(t, map[string]string{x.op: `{"data":{"` + x.field + `":{"items":[{"id":"public1","name":"Public","urn":"hrn:mem:acme.com:kb","description":null}],"total":3}}}`})
+			g, c := captureGraphQL(t, map[string]string{x.op: `{"data":{"` + x.field + `":{"items":[{"id":"public1","name":"Public","urn":"ama:mem:acme.com:kb","description":null}],"total":3}}}`})
 			f, out := testFactory(t)
 			r := NewRootCmd(f)
 			r.SetArgs([]string{"marketplace", x.cmd, "--limit", "1", "--offset", "1", "--json", "--server", g.URL})
@@ -130,7 +130,7 @@ func TestDiscoveryRefusals1345(t *testing.T) {
 }
 
 func TestFindScope1345(t *testing.T) {
-	g, c := captureGraphQL(t, map[string]string{"GlobalSearch": `{"data":{"globalSearch":{"hits":[],"total":0,"degraded":[],"scope":{"kind":"scope","label":"work","source":"call","ownerUrn":"hrn:app:acme.com:ops","memoryUrns":[],"droppedCount":1}}}}`})
+	g, c := captureGraphQL(t, map[string]string{"GlobalSearch": `{"data":{"globalSearch":{"hits":[],"total":0,"degraded":[],"scope":{"kind":"scope","label":"work","source":"call","ownerUrn":"ama:app:acme.com:ops","memoryUrns":[],"droppedCount":1}}}}`})
 	f, out := testFactory(t)
 	r := NewRootCmd(f)
 	r.SetArgs([]string{"find", "q", "--scope", "work", "--app", "acme.com:ops", "--json", "--server", g.URL})
@@ -141,7 +141,7 @@ func TestFindScope1345(t *testing.T) {
 	if err := json.Unmarshal(c["GlobalSearch"], &v); err != nil {
 		t.Fatal(err)
 	}
-	if string(v["scope"]) != `"work"` || string(v["appRef"]) != `"hrn:app:acme.com:ops"` {
+	if string(v["scope"]) != `"work"` || string(v["appRef"]) != `"ama:app:acme.com:ops"` {
 		t.Fatal(v)
 	}
 	if !strings.Contains(out.String(), `"droppedCount": 1`) || !strings.Contains(out.String(), `"memoryUrns": []`) {
@@ -206,7 +206,7 @@ func TestDiscoveryFailures1345(t *testing.T) {
 }
 
 func TestCatalogueDescriptions1345(t *testing.T) {
-	g, _ := captureGraphQL(t, map[string]string{"MarketplaceAgents": `{"data":{"marketplaceAgents":{"items":[{"id":"a","name":"A","urn":"hrn:agent:acme.com:a","description":"public description","members":[{"email":"MUST-NOT-ECHO"}]},{"id":"b","name":"B","urn":"hrn:agent:acme.com:b","description":null}],"total":2}}}`})
+	g, _ := captureGraphQL(t, map[string]string{"MarketplaceAgents": `{"data":{"marketplaceAgents":{"items":[{"id":"a","name":"A","urn":"ama:agent:acme.com:a","description":"public description","members":[{"email":"MUST-NOT-ECHO"}]},{"id":"b","name":"B","urn":"ama:agent:acme.com:b","description":null}],"total":2}}}`})
 	f, out := testFactory(t)
 	r := NewRootCmd(f)
 	r.SetArgs([]string{"marketplace", "agents", "--json", "--server", g.URL})
@@ -265,7 +265,7 @@ func TestDiscoveryTerminalCells1345(t *testing.T) {
 		op, body string
 	}{
 		{[]string{"find", "q"}, "GlobalSearch", `{"data":{"globalSearch":{"hits":[{"id":"one","entityType":"user","name":"A\u001b[31mB","urn":null,"score":1,"matchedField":"pk","description":null,"memoryId":null,"organizationId":null}],"total":1,"degraded":[],"scope":null}}}`},
-		{[]string{"marketplace", "agents"}, "MarketplaceAgents", `{"data":{"marketplaceAgents":{"items":[{"id":"a","name":"A\u001b[31mB","urn":"hrn:agent:acme.com:a","description":null}],"total":1}}}`},
+		{[]string{"marketplace", "agents"}, "MarketplaceAgents", `{"data":{"marketplaceAgents":{"items":[{"id":"a","name":"A\u001b[31mB","urn":"ama:agent:acme.com:a","description":null}],"total":1}}}`},
 	} {
 		g, _ := captureGraphQL(t, map[string]string{tt.op: tt.body})
 		f, out := testFactory(t)
@@ -368,14 +368,14 @@ func TestFindAgentTaskRendering1897(t *testing.T) {
 		}
 	}
 	// urn is null in this slice: rendered as absent, never as a composed URN.
-	if strings.Contains(text, "hrn:agenttask") {
+	if strings.Contains(text, "ama:agenttask") {
 		t.Fatal(text)
 	}
 }
 
 // cli#1897: kinds without a handle keep a null handle (JSON) and a dash (table).
 func TestFindNonTaskHandleNull1897(t *testing.T) {
-	g, _ := captureGraphQL(t, map[string]string{"GlobalSearch": `{"data":{"globalSearch":{"hits":[{"id":"m1","entityType":"memory","name":"KB","urn":"hrn:mem:acme.com:kb","handle":null,"score":1,"matchedField":"name","description":null,"memoryId":null,"organizationId":null}],"total":1,"degraded":[],"scope":null}}}`})
+	g, _ := captureGraphQL(t, map[string]string{"GlobalSearch": `{"data":{"globalSearch":{"hits":[{"id":"m1","entityType":"memory","name":"KB","urn":"ama:mem:acme.com:kb","handle":null,"score":1,"matchedField":"name","description":null,"memoryId":null,"organizationId":null}],"total":1,"degraded":[],"scope":null}}}`})
 	f, out := testFactory(t)
 	r := NewRootCmd(f)
 	r.SetArgs([]string{"find", "kb", "--json", "--server", g.URL})
@@ -436,7 +436,7 @@ func TestFindOlderServerRejectsHandle1897(t *testing.T) {
 // GlobalSearch is stubbed: any other operation would fail the run).
 func TestFindAgentTaskNoHitIndistinguishable1897(t *testing.T) {
 	empty := `{"data":{"globalSearch":{"hits":[],"total":0,"degraded":[],"scope":null}}}`
-	for _, q := range []string{"AT0.404404", "hrn:agenttask:us.amalit.ai:hadron-dev-team:at0.8313", "nonexistent handle"} {
+	for _, q := range []string{"AT0.404404", "ama:agenttask:us.amalit.ai:hadron-dev-team:at0.8313", "nonexistent handle"} {
 		js, errOut, v := findAgentTask(t, q, empty, "--json")
 		want, _ := json.Marshal(q)
 		if string(v["query"]) != string(want) {

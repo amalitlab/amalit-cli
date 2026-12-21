@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/Khan/genqlient v0.8.1
-	github.com/amalitlab/urn-lib-go v0.0.26
+	github.com/amalitlab/urn-lib-go v0.0.27-0.20261221021025-c457a6366121
 	github.com/aymanbagabas/go-udiff v0.4.1
 	github.com/bmatcuk/doublestar/v4 v4.6.1
 	github.com/gofrs/flock v0.13.0

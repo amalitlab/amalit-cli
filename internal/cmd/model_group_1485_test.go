@@ -101,7 +101,7 @@ func TestModelGroupSetWithNoPatternSendsAnExplicitEmptyList(t *testing.T) {
 		args            []string
 	}{
 		{"agent", "SetAgentModelGroup", "setAgentModelGroup", []string{"agent", "model-group", "set", "agt1", "parked"}},
-		{"app", "SetAppModelGroup", "setAppModelGroup", []string{"app", "model-group", "set", "hrn:app:acme.com:eng", "parked"}},
+		{"app", "SetAppModelGroup", "setAppModelGroup", []string{"app", "model-group", "set", "ama:app:acme.com:eng", "parked"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -132,11 +132,11 @@ func TestAppModelGroupSetSendsAppRefNameAndPatterns(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
 		"SetAppModelGroup": `{"data":{"setAppModelGroup":` + mgGroupJSON + `}}`,
 	})
-	if _, err := mgRun(t, gql.URL, "app", "model-group", "set", "hrn:app:acme.com:eng", "frontier", "--pattern", "claude-opus-*"); err != nil {
+	if _, err := mgRun(t, gql.URL, "app", "model-group", "set", "ama:app:acme.com:eng", "frontier", "--pattern", "claude-opus-*"); err != nil {
 		t.Fatal(err)
 	}
 	vars := mgVars(t, captured["SetAppModelGroup"])
-	if string(vars["appRef"]) != `"hrn:app:acme.com:eng"` || string(vars["name"]) != `"frontier"` || string(vars["patterns"]) != `["claude-opus-*"]` {
+	if string(vars["appRef"]) != `"ama:app:acme.com:eng"` || string(vars["name"]) != `"frontier"` || string(vars["patterns"]) != `["claude-opus-*"]` {
 		t.Fatalf("vars = %v", vars)
 	}
 }
@@ -148,11 +148,11 @@ func TestAppModelGroupListMapsEveryOrigin(t *testing.T) {
 			{"name":"b","patterns":[],"origin":"APP_OVERRIDE"},
 			{"name":"c","patterns":["y"],"origin":"APP"}]}}`,
 	})
-	out, err := mgRun(t, gql.URL, "app", "model-group", "list", "hrn:app:acme.com:eng", "--json")
+	out, err := mgRun(t, gql.URL, "app", "model-group", "list", "ama:app:acme.com:eng", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(mgVars(t, captured["EffectiveModelGroups"])["appRef"]) != `"hrn:app:acme.com:eng"` {
+	if string(mgVars(t, captured["EffectiveModelGroups"])["appRef"]) != `"ama:app:acme.com:eng"` {
 		t.Fatalf("appRef not sent as given: %s", captured["EffectiveModelGroups"])
 	}
 	var got []map[string]json.RawMessage
@@ -184,7 +184,7 @@ func TestAppModelGroupListHumanShowsOriginLabels(t *testing.T) {
 			{"name":"b","patterns":[],"origin":"APP_OVERRIDE"},
 			{"name":"c","patterns":["y"],"origin":"APP"}]}}`,
 	})
-	out, err := mgRun(t, gql.URL, "app", "model-group", "list", "hrn:app:acme.com:eng")
+	out, err := mgRun(t, gql.URL, "app", "model-group", "list", "ama:app:acme.com:eng")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestModelGroupListsRenderEmptyAsArray(t *testing.T) {
 		args           []string
 	}{
 		{"agent", "AgentModelGroups", `{"data":{"agentModelGroups":[]}}`, []string{"agent", "model-group", "list", "agt1"}},
-		{"app", "EffectiveModelGroups", `{"data":{"effectiveModelGroups":[]}}`, []string{"app", "model-group", "list", "hrn:app:acme.com:eng"}},
+		{"app", "EffectiveModelGroups", `{"data":{"effectiveModelGroups":[]}}`, []string{"app", "model-group", "list", "ama:app:acme.com:eng"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -221,11 +221,11 @@ func TestAgentModelGroupListJSONHasNoOrigin(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
 		"AgentModelGroups": `{"data":{"agentModelGroups":[` + mgGroupJSON + `]}}`,
 	})
-	out, err := mgRun(t, gql.URL, "agent", "model-group", "list", "hrn:agent:acme.com:iris", "--json")
+	out, err := mgRun(t, gql.URL, "agent", "model-group", "list", "ama:agent:acme.com:iris", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(mgVars(t, captured["AgentModelGroups"])["agentRef"]) != `"hrn:agent:acme.com:iris"` {
+	if string(mgVars(t, captured["AgentModelGroups"])["agentRef"]) != `"ama:agent:acme.com:iris"` {
 		t.Fatalf("agentRef = %s", captured["AgentModelGroups"])
 	}
 	var got []map[string]json.RawMessage
@@ -246,7 +246,7 @@ func TestAppModelGroupClearForwardsTheServerRefusal(t *testing.T) {
 	url, captured, calls := mgCountingGraphQL(t, map[string]string{
 		"DeleteAppModelGroup": `{"errors":[{"message":"` + strings.ReplaceAll(msg, `"`, `\"`) + `","extensions":{"code":"MODEL_GROUP_NOT_FOUND"}}],"data":null}`,
 	})
-	_, err := mgRun(t, url, "app", "model-group", "clear", "hrn:app:acme.com:eng", "frontier", "--yes")
+	_, err := mgRun(t, url, "app", "model-group", "clear", "ama:app:acme.com:eng", "frontier", "--yes")
 	if err == nil {
 		t.Fatal("an Agent-only clear must fail with the server's refusal")
 	}
@@ -263,7 +263,7 @@ func TestAppModelGroupClearForwardsTheServerRefusal(t *testing.T) {
 		t.Fatalf("no effective-list pre-check: %d calls", n)
 	}
 	vars := mgVars(t, captured["DeleteAppModelGroup"])
-	if string(vars["appRef"]) != `"hrn:app:acme.com:eng"` || string(vars["name"]) != `"frontier"` {
+	if string(vars["appRef"]) != `"ama:app:acme.com:eng"` || string(vars["name"]) != `"frontier"` {
 		t.Fatalf("vars = %v", vars)
 	}
 }
@@ -275,7 +275,7 @@ func TestModelGroupDeleteAndClearConfirm(t *testing.T) {
 		wantKey         string
 	}{
 		{"agent delete", "DeleteAgentModelGroup", "deleteAgentModelGroup", []string{"agent", "model-group", "delete", "agt1", "parked"}, "agent"},
-		{"app clear", "DeleteAppModelGroup", "deleteAppModelGroup", []string{"app", "model-group", "clear", "hrn:app:acme.com:eng", "parked"}, "app"},
+		{"app clear", "DeleteAppModelGroup", "deleteAppModelGroup", []string{"app", "model-group", "clear", "ama:app:acme.com:eng", "parked"}, "app"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name+" without --yes sends nothing", func(t *testing.T) {
@@ -319,8 +319,8 @@ func TestModelGroupWritesForwardRefusalsUnchanged(t *testing.T) {
 	}{
 		{"FORBIDDEN", exitcode.Forbidden, "SetAgentModelGroup", []string{"agent", "model-group", "set", "agt1", "g", "--pattern", "x"}},
 		{"AGENT_NOT_FOUND", exitcode.NotFound, "AgentModelGroups", []string{"agent", "model-group", "list", "agt1"}},
-		{"APP_MANAGER_REQUIRED", exitcode.Forbidden, "SetAppModelGroup", []string{"app", "model-group", "set", "hrn:app:acme.com:eng", "g"}},
-		{"APP_NOT_FOUND", exitcode.NotFound, "EffectiveModelGroups", []string{"app", "model-group", "list", "hrn:app:acme.com:eng"}},
+		{"APP_MANAGER_REQUIRED", exitcode.Forbidden, "SetAppModelGroup", []string{"app", "model-group", "set", "ama:app:acme.com:eng", "g"}},
+		{"APP_NOT_FOUND", exitcode.NotFound, "EffectiveModelGroups", []string{"app", "model-group", "list", "ama:app:acme.com:eng"}},
 		{"BAD_USER_INPUT", exitcode.Usage, "SetAgentModelGroup", []string{"agent", "model-group", "set", "agt1", "bad name!"}},
 	}
 	for _, tc := range cases {

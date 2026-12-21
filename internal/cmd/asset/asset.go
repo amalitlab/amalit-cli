@@ -7,6 +7,7 @@
 package asset
 
 import (
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
@@ -88,7 +89,7 @@ func parseAssetRef(ref string) (assetRef, error) {
 	// Normalize the legacy double-colon form before splitting so both spellings
 	// take the same path (#239 — input stays liberal forever).
 	norm := strings.ReplaceAll(s, "::", ":")
-	norm = strings.TrimPrefix(strings.TrimPrefix(norm, "hrn:"), "urn:")
+	norm = strings.TrimPrefix(urnlib.NormalizeScheme(norm), "ama:")
 	// The server emits the `asset` type word (emitAssetUrnV2 →
 	// hrn:asset:<root>:<mem>:assets:<id>). `mem:` is accepted too because the
 	// schema documents the shape as "<memory.urn>:assets:<asset.id>", which
@@ -146,7 +147,7 @@ func resolveMemoryID(cmd *cobra.Command, client graphql.Client, ref string) (str
 	}
 	if resp.Memory == nil {
 		return "", exitcode.Newf(exitcode.NotFound,
-			"no memory found (the ref given is not shown) — expected a memory id or a URN: hrn:mem:<root>:<slug> (canonical), the <root>::<slug> / <root>:<slug> short forms, or the legacy hrn:memory: prefix")
+			"no memory found (the ref given is not shown) — expected a memory id or a URN: ama:mem:<root>:<slug> (canonical), the <root>::<slug> / <root>:<slug> short forms, or the legacy ama:memory: prefix")
 	}
 	return resp.Memory.Id, nil
 }

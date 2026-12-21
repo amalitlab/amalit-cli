@@ -15,7 +15,7 @@ import (
 // memory settings memory create|set used to drop. Each test is red on main
 // because the flag or command does not exist, or the variable is not sent.
 
-const mergedMemoryJSON = `{"id":"m2","urn":"hrn:mem:acme.com:kb","name":"KB","shortDescription":null,
+const mergedMemoryJSON = `{"id":"m2","urn":"ama:mem:acme.com:kb","name":"KB","shortDescription":null,
 	"class":"knowledge","visibility":"ORGANIZATION","organizationId":"o1",
 	"isEncrypted":false,"maxRevCount":10,"updatedAt":"2026-06-11T00:00:00Z"}`
 
@@ -177,7 +177,7 @@ func TestMemoryCreateSendsSettings1340(t *testing.T) {
 // createMemoryInApp takes data, embedding source and vector index; the other
 // settings are refused there, never dropped.
 func TestMemoryCreateInAppSettings1340(t *testing.T) {
-	base := []string{"memory", "create", "--app", "hrn:app:acme.com:coach", "--agent", "hrn:agent:acme.com:a", "--class", "app", "--name", "R"}
+	base := []string{"memory", "create", "--app", "ama:app:acme.com:coach", "--agent", "ama:agent:acme.com:a", "--class", "app", "--name", "R"}
 	captured, out, err := run1340(t, set1340Responses, append(base, "--data", `{"k":1}`, "--embedding-source", "both", "--vector-index")...)
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
@@ -218,20 +218,20 @@ func TestMemoryDataFile1340(t *testing.T) {
 
 func TestMemoryMerge1340(t *testing.T) {
 	responses := map[string]string{"MergeMemories": `{"data":{"mergeMemories":` + mergedMemoryJSON + `}}`}
-	captured, out, err := run1340(t, responses, "memory", "merge", "acme.com:old-kb", "--into", "hrn:mem:acme.com:kb",
+	captured, out, err := run1340(t, responses, "memory", "merge", "acme.com:old-kb", "--into", "ama:mem:acme.com:kb",
 		"--field", "content", "--field", "TAGS", "--delete-source", "--yes", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
 	}
 	in, _ := vars1340(t, captured, "MergeMemories")["input"].(map[string]any)
-	if in["source"] != "hrn:mem:acme.com:old-kb" || in["target"] != "hrn:mem:acme.com:kb" || in["deleteSourceMem"] != true {
+	if in["source"] != "ama:mem:acme.com:old-kb" || in["target"] != "ama:mem:acme.com:kb" || in["deleteSourceMem"] != true {
 		t.Errorf("merge input: %v", in)
 	}
 	if inc, _ := json.Marshal(in["include"]); string(inc) != `["CONTENT","TAGS"]` {
 		t.Errorf("include = %s", inc)
 	}
 	var dto map[string]any
-	if err := json.Unmarshal([]byte(out), &dto); err != nil || dto["urn"] != "hrn:mem:acme.com:kb" {
+	if err := json.Unmarshal([]byte(out), &dto); err != nil || dto["urn"] != "ama:mem:acme.com:kb" {
 		t.Errorf("--json receipt: %v %s", err, out)
 	}
 
@@ -281,12 +281,12 @@ func TestMemoryMergeRefusalIsMapped1340(t *testing.T) {
 
 func TestMemoryVerify1340(t *testing.T) {
 	clean := `{"data":{"verifyMemoryNodes":{"checked":3,"intact":2,"notApproved":1,"superseded":0,"tampered":0,"problems":[
-		{"nodeId":"n3","urn":"hrn:node:acme.com:kb:c","loc":"c","state":"NOT_APPROVED","revision":1,"approvedRevision":null,"expectedHash":null,"actualHash":"h3"}]}}}`
+		{"nodeId":"n3","urn":"ama:node:acme.com:kb:c","loc":"c","state":"NOT_APPROVED","revision":1,"approvedRevision":null,"expectedHash":null,"actualHash":"h3"}]}}}`
 	captured, out, err := run1340(t, map[string]string{"VerifyMemoryNodes": clean}, "memory", "verify", "acme.com:kb", "--json")
 	if err != nil {
 		t.Fatalf("no tampered node must exit 0, got %v\n%s", err, out)
 	}
-	if v := vars1340(t, captured, "VerifyMemoryNodes"); v["memoryRef"] != "hrn:mem:acme.com:kb" {
+	if v := vars1340(t, captured, "VerifyMemoryNodes"); v["memoryRef"] != "ama:mem:acme.com:kb" {
 		t.Errorf("memoryRef = %v", v["memoryRef"])
 	}
 	var dto map[string]any
@@ -307,12 +307,12 @@ func TestMemoryVerify1340(t *testing.T) {
 	}
 
 	tampered := `{"data":{"verifyMemoryNodes":{"checked":2,"intact":1,"notApproved":0,"superseded":0,"tampered":1,"problems":[
-		{"nodeId":"n2","urn":"hrn:node:acme.com:kb:b","loc":"b","state":"TAMPERED","revision":4,"approvedRevision":4,"expectedHash":"e","actualHash":"a"}]}}}`
+		{"nodeId":"n2","urn":"ama:node:acme.com:kb:b","loc":"b","state":"TAMPERED","revision":4,"approvedRevision":4,"expectedHash":"e","actualHash":"a"}]}}}`
 	_, out, err = run1340(t, map[string]string{"VerifyMemoryNodes": tampered}, "memory", "verify", "acme.com:kb")
 	if exitCodeFor(err) != exitcode.Conflict {
 		t.Fatalf("a tampered node must exit 5, got %v", err)
 	}
-	if !strings.Contains(out, "TAMPERED") || !strings.Contains(out, "hrn:node:acme.com:kb:b") {
+	if !strings.Contains(out, "TAMPERED") || !strings.Contains(out, "ama:node:acme.com:kb:b") {
 		t.Errorf("human output must name the tampered node: %s", out)
 	}
 }
@@ -343,12 +343,12 @@ func TestMemoryListOrgAndVisibility1340(t *testing.T) {
 
 func TestScopeListAppContext1340(t *testing.T) {
 	responses := map[string]string{"Scopes": `{"data":{"scopes":{"total":0,"items":[]}}}`}
-	captured, _, err := run1340(t, responses, "scope", "list", "--app-context", "hrn:app:acme.com:coach", "--json")
+	captured, _, err := run1340(t, responses, "scope", "list", "--app-context", "ama:app:acme.com:coach", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
 	f, _ := vars1340(t, captured, "Scopes")["filter"].(map[string]any)
-	if f == nil || f["appRef"] != "hrn:app:acme.com:coach" {
+	if f == nil || f["appRef"] != "ama:app:acme.com:coach" {
 		t.Errorf("filter.appRef = %v", f)
 	}
 	captured, _, err = run1340(t, responses, "scope", "list", "--app-context=")
@@ -364,7 +364,7 @@ func TestMemoryEncryptPassphrase1340(t *testing.T) {
 	responses := map[string]string{
 		"GetMemory":                 `{"data":{"memory":` + memoryJSON + `}}`,
 		"MemoryEncryptionPrincipal": `{"data":{"authContext":{"principalType":"USER"}}}`,
-		"EncryptMemory":             `{"data":{"encryptMemory":{"id":"m1","urn":"hrn:mem:jane:diary","name":"Diary","isEncrypted":true}}}`,
+		"EncryptMemory":             `{"data":{"encryptMemory":{"id":"m1","urn":"ama:mem:jane:diary","name":"Diary","isEncrypted":true}}}`,
 	}
 	p := filepath.Join(t.TempDir(), "pass")
 	if err := os.WriteFile(p, []byte("correct horse battery staple\n"), 0o600); err != nil {

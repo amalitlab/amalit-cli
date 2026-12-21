@@ -79,7 +79,7 @@ func reservedNoProjectParent(handle string) bool {
 
 // refNamesTask reports whether a task ref, as sent, names the task with this id
 // and handle: its id, its bare handle, or its handle qualified as
-// hrn:agenttask:<root>:<slug>:<handle> (typed, or composed from --app; flat or
+// ama:agenttask:<root>:<slug>:<handle> (typed, or composed from --app; flat or
 // embedded-App form). The ref is parsed (taskRefParts), so a malformed URN or an
 // extra segment does not match on a bare suffix.
 //
@@ -130,7 +130,7 @@ the App you name with --app, else in the App of this worktree's worker-session
 binding when it has one. With neither, the server works out the App and refuses
 a bare handle that is ambiguous (TASK_HANDLE_QUALIFY, for a person in several
 Apps): then use an id, --app, or a qualified handle such as
-hrn:agenttask:acme.com:eng-team:AT1.2. A task you may not read answers "not
+ama:agenttask:acme.com:eng-team:AT1.2. A task you may not read answers "not
 found", exit 4, exactly like a missing one (no existence oracle).
 
 On a server without finish-with-child, the choice is unknown (null in JSON).

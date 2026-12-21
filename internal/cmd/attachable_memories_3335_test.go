@@ -49,7 +49,7 @@ func attachableServer(t *testing.T, n int) (*httptest.Server, *[]attachableCall)
 		}
 		items := []string{}
 		for i := offset; i < n && len(items) < limit; i++ {
-			items = append(items, fmt.Sprintf(`{"id":"id%03d","urn":"hrn:mem:acme.com:m%03d","name":"m%03d","class":"standard"}`, i, i, i))
+			items = append(items, fmt.Sprintf(`{"id":"id%03d","urn":"ama:mem:acme.com:m%03d","name":"m%03d","class":"standard"}`, i, i, i))
 		}
 		_, _ = fmt.Fprintf(w, `{"data":{"attachableMemories":{"total":%d,"items":[%s]}}}`, n, strings.Join(items, ","))
 	}))
@@ -68,7 +68,7 @@ func runAttachable(t *testing.T, srvURL string, argv ...string) (string, string,
 
 func TestAttachableMemories3335AllWalksToTheEndWithoutDropOrDuplicate(t *testing.T) {
 	srv, calls := attachableServer(t, 450)
-	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--all", "--json")
+	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--all", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestAttachableMemories3335AllWalksToTheEndWithoutDropOrDuplicate(t *testing
 
 func TestAttachableMemories3335LimitZeroIsCountOnlyAndIsSent(t *testing.T) {
 	srv, calls := attachableServer(t, 7)
-	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--limit", "0", "--json")
+	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--limit", "0", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestAttachableMemories3335LimitZeroIsCountOnlyAndIsSent(t *testing.T) {
 
 func TestAttachableMemories3335DefaultPageQueryAndContinuationHint(t *testing.T) {
 	srv, calls := attachableServer(t, 30)
-	out, errOut, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--query", "notes")
+	out, errOut, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--query", "notes")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestAttachableMemories3335DefaultPageQueryAndContinuationHint(t *testing.T)
 		t.Fatalf("continuation hint: %q", errOut)
 	}
 	// The help and output say "attachable": an attachment gives the App no read (cor:dmo:060:22).
-	if !strings.Contains(out, "hrn:mem:acme.com:m000") || strings.Contains(strings.ToLower(out), "accessible") {
+	if !strings.Contains(out, "ama:mem:acme.com:m000") || strings.Contains(strings.ToLower(out), "accessible") {
 		t.Fatalf("table:\n%s", out)
 	}
 }
@@ -140,7 +140,7 @@ func TestAttachableMemories3335RefusesBadPagingBeforeAnyRequest(t *testing.T) {
 	for _, argv := range [][]string{
 		{"--limit", "201"}, {"--limit", "-1"}, {"--offset", "-1"}, {"--all", "--offset", "5"}, {"--all", "--limit", "5"},
 	} {
-		_, _, err := runAttachable(t, srv.URL, append([]string{"app", "attachable-memories", "hrn:app:acme.com:eng-team"}, argv...)...)
+		_, _, err := runAttachable(t, srv.URL, append([]string{"app", "attachable-memories", "ama:app:acme.com:eng-team"}, argv...)...)
 		if exitCodeFor(err) != exitcode.Usage {
 			t.Fatalf("%v: want usage exit, got %v", argv, err)
 		}
@@ -169,13 +169,13 @@ func TestAttachableMemories3335UnknownAndUnreadableAppAreRefusedAlike(t *testing
 		return exitCodeFor(err), err.Error()
 	}
 	const forbidden = `{"errors":[{"message":"You do not have access to this App","extensions":{"code":"FORBIDDEN"}}],"data":null}`
-	c1, m1 := run(forbidden, "hrn:app:acme.com:not-a-member")
-	c2, m2 := run(forbidden, "hrn:app:acme.com:never-existed")
+	c1, m1 := run(forbidden, "ama:app:acme.com:not-a-member")
+	c2, m2 := run(forbidden, "ama:app:acme.com:never-existed")
 	if c1 != c2 || m1 != m2 || c1 != exitcode.Forbidden {
 		t.Fatalf("outcomes differ or are not FORBIDDEN: %d %q vs %d %q", c1, m1, c2, m2)
 	}
 	const uninstalled = `{"errors":[{"message":"App is uninstalled","extensions":{"code":"APP_UNINSTALLED"}}],"data":null}`
-	c3, m3 := run(uninstalled, "hrn:app:acme.com:gone")
+	c3, m3 := run(uninstalled, "ama:app:acme.com:gone")
 	if m3 == m1 || c3 != exitcode.Conflict {
 		t.Fatalf("APP_UNINSTALLED must stay its own answer, exit %d: %d %q", exitcode.Conflict, c3, m3)
 	}
@@ -183,11 +183,11 @@ func TestAttachableMemories3335UnknownAndUnreadableAppAreRefusedAlike(t *testing
 
 func TestAttachableMemories3335NextPageHintKeepsTheCommandAndOffsetPastEndSaysSo(t *testing.T) {
 	srv, _ := attachableServer(t, 30)
-	_, errOut, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--query", "m")
+	_, errOut, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--query", "m")
 	if err != nil || !strings.Contains(errOut, "repeat this command with --offset 20 --limit 20") {
 		t.Fatalf("hint: %q %v", errOut, err)
 	}
-	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--offset", "100")
+	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--offset", "100")
 	if err != nil || !strings.Contains(out, "no rows at this offset (30 attachable memories in total)") {
 		t.Fatalf("past the end: %q %v", out, err)
 	}
@@ -345,14 +345,14 @@ func TestAgentUpdate3335FailuresOfEitherRequest(t *testing.T) {
 // Each of these guards a behaviour a mutant could silently remove.
 func TestAttachableMemories3335OffsetQueryAndWalkGuards(t *testing.T) {
 	srv, calls := attachableServer(t, 30)
-	if _, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--offset", "5", "--limit", "3"); err != nil {
+	if _, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--offset", "5", "--limit", "3"); err != nil {
 		t.Fatal(err)
 	}
 	if string((*calls)[0].Vars["offset"]) != "5" {
 		t.Fatalf("--offset must reach the wire: %v", (*calls)[0].Vars)
 	}
 	*calls = nil
-	if _, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--all", "--query", "m"); err != nil {
+	if _, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--all", "--query", "m"); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range *calls {
@@ -372,19 +372,19 @@ func TestAttachableMemories3335AllEndsWhenTheTotalOverstatesAndNullItemsAreRefus
 			return
 		}
 		if hits == 1 {
-			_, _ = w.Write([]byte(`{"data":{"attachableMemories":{"total":10,"items":[{"id":"a","urn":"hrn:mem:acme.com:a","name":"a","class":"standard"},{"id":"b","urn":"hrn:mem:acme.com:b","name":"b","class":"standard"},{"id":"c","urn":"hrn:mem:acme.com:c","name":"c","class":"standard"},{"id":"d","urn":"hrn:mem:acme.com:d","name":"d","class":"standard"}]}}}`))
+			_, _ = w.Write([]byte(`{"data":{"attachableMemories":{"total":10,"items":[{"id":"a","urn":"ama:mem:acme.com:a","name":"a","class":"standard"},{"id":"b","urn":"ama:mem:acme.com:b","name":"b","class":"standard"},{"id":"c","urn":"ama:mem:acme.com:c","name":"c","class":"standard"},{"id":"d","urn":"ama:mem:acme.com:d","name":"d","class":"standard"}]}}}`))
 			return
 		}
 		_, _ = w.Write([]byte(`{"data":{"attachableMemories":{"total":10,"items":[]}}}`))
 	}))
 	defer srv.Close()
-	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team", "--all", "--json")
+	out, _, err := runAttachable(t, srv.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team", "--all", "--json")
 	if err != nil || hits != 2 || strings.Count(out, `"id"`) != 4 {
 		t.Fatalf("hits=%d err=%v\n%s", hits, err, out)
 	}
 	nul := fakeGraphQL(t, map[string]string{"AttachableMemories": `{"data":{"attachableMemories":{"total":1,"items":null}}}`})
 	defer nul.Close()
-	if _, _, err := runAttachable(t, nul.URL, "app", "attachable-memories", "hrn:app:acme.com:eng-team"); exitCodeFor(err) != exitcode.Error {
+	if _, _, err := runAttachable(t, nul.URL, "app", "attachable-memories", "ama:app:acme.com:eng-team"); exitCodeFor(err) != exitcode.Error {
 		t.Fatalf("null items must be refused: %v", err)
 	}
 }

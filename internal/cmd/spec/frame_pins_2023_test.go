@@ -44,7 +44,7 @@ func TestFrameTemplateCacheIsPerInvocation2023(t *testing.T) {
 	second.Loc = "cor:acl:140:06"
 	reads := 0
 	client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-		if ref := frameRef2023(t, req); ref != "hrn:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+		if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
 			t.Fatalf("unexpected ref %s", ref)
 		}
 		reads++
@@ -52,7 +52,7 @@ func TestFrameTemplateCacheIsPerInvocation2023(t *testing.T) {
 		return nil
 	})
 	for invocation := 1; invocation <= 2; invocation++ {
-		fs, err := lintFrames(frameCmd2023(), client, "hrn:mem:us.amalit.ai:specs", []specNode{first, second})
+		fs, err := lintFrames(frameCmd2023(), client, "ama:mem:us.amalit.ai:specs", []specNode{first, second})
 		if err != nil || len(fs) != 0 || reads != invocation {
 			t.Fatalf("invocation %d: reads=%d findings=%+v err=%v", invocation, reads, fs, err)
 		}
@@ -68,7 +68,7 @@ func TestFrameTargetCacheKeepsMissingEvidence2023(t *testing.T) {
 			nodes := []specNode{{Loc: "cor:acl:140:04", Content: &body}, {Loc: "cor:acl:140:06", Content: &body}}
 			reads := 0
 			client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-				if ref := frameRef2023(t, req); ref != "hrn:node:us.amalit.ai:specs:cor:acl:140:99" {
+				if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs:cor:acl:140:99" {
 					t.Fatalf("unexpected ref %s", ref)
 				}
 				reads++
@@ -78,7 +78,7 @@ func TestFrameTargetCacheKeepsMissingEvidence2023(t *testing.T) {
 				return nil
 			})
 			for invocation := 1; invocation <= 2; invocation++ {
-				fs, err := lintFrames(frameCmd2023(), client, "hrn:mem:us.amalit.ai:specs", nodes)
+				fs, err := lintFrames(frameCmd2023(), client, "ama:mem:us.amalit.ai:specs", nodes)
 				want := 0
 				if missing {
 					want = 4
@@ -103,14 +103,14 @@ func TestFrameTemplateKindMustMatchRole2023(t *testing.T) {
 	source = strings.Replace(source, "# Rule Spec:", "# Flow Spec:", 1)
 	reads := 0
 	client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-		if ref := frameRef2023(t, req); ref != "hrn:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+		if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
 			t.Fatalf("unexpected ref %s", ref)
 		}
 		reads++
 		resp.Data.(*gen.GetSpecNodeRawResponse).Node = &gen.GetSpecNodeRawNode{Content: &source}
 		return nil
 	})
-	fs, err := lintFrames(frameCmd2023(), client, "hrn:mem:us.amalit.ai:specs", []specNode{node})
+	fs, err := lintFrames(frameCmd2023(), client, "ama:mem:us.amalit.ai:specs", []specNode{node})
 	if exitcode.FromError(err) != exitcode.Error || !strings.Contains(err.Error(), "describes Flow") || fs != nil || reads != 1 {
 		t.Fatalf("wrong-type template did not refuse: findings=%+v err=%v reads=%d", fs, err, reads)
 	}
@@ -129,7 +129,7 @@ func TestFrameRetiredUntypedStructureExemption2023(t *testing.T) {
 				t.Fatal("untyped node requested a template")
 				return nil
 			})
-			fs, err := lintFrames(frameCmd2023(), client, "hrn:mem:us.amalit.ai:specs", []specNode{n})
+			fs, err := lintFrames(frameCmd2023(), client, "ama:mem:us.amalit.ai:specs", []specNode{n})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -167,14 +167,14 @@ func TestFrameLegacyBoundaryAndEmptyDate2023(t *testing.T) {
 			}
 			reads := 0
 			client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-				if ref := frameRef2023(t, req); ref != "hrn:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+				if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
 					t.Fatalf("unexpected ref %s", ref)
 				}
 				reads++
 				resp.Data.(*gen.GetSpecNodeRawResponse).Node = &gen.GetSpecNodeRawNode{Content: &source}
 				return nil
 			})
-			fs, err := lintFrames(frameCmd2023(), client, "hrn:mem:us.amalit.ai:specs", []specNode{n})
+			fs, err := lintFrames(frameCmd2023(), client, "ama:mem:us.amalit.ai:specs", []specNode{n})
 			if err != nil || reads != tc.reads {
 				t.Fatalf("reads=%d want=%d findings=%+v err=%v", reads, tc.reads, fs, err)
 			}
@@ -195,11 +195,11 @@ func TestFrameBasicsExactlyOnceAcrossMemoryKinds2023(t *testing.T) {
 	source, _, node := frameFixture2018(t)
 	node.Name = "Incorrect name"
 	node.Tags = []string{"spec"}
-	for _, mem := range []string{"hrn:mem:us.amalit.ai:specs", "hrn:mem:example.test:custom"} {
+	for _, mem := range []string{"ama:mem:us.amalit.ai:specs", "ama:mem:example.test:custom"} {
 		t.Run(mem, func(t *testing.T) {
 			reads := 0
 			client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-				if ref := frameRef2023(t, req); ref != "hrn:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+				if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
 					t.Fatalf("unexpected ref %s", ref)
 				}
 				reads++

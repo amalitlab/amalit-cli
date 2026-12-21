@@ -357,7 +357,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 		{"worker-list", []string{"worker", "list"}, fixed(base), "WorkersRoster", []cellAttack{
 			{"worker", "Iris"},
 			{"role", "backend-engineer"},
-			{"urn", "hrn:worker:acme.com:eng-team:iris"},
+			{"urn", "ama:worker:acme.com:eng-team:iris"},
 			{"id", "wkr1"},
 		}},
 		{"worker-list-activity", []string{"worker", "list"}, workerActivity, "WorkersRoster", []cellAttack{
@@ -371,11 +371,11 @@ func TestTeamSafeCells1101(t *testing.T) {
 		{"worker-list-retired", []string{"worker", "list", "--include-retired"}, fixed(base), "WorkersRoster", []cellAttack{
 			{"retired-worker", "Uma"},
 			{"retired-at", "2026-08-13T00:00:00Z"},
-			{"retired-urn", "hrn:worker:acme.com:eng-team:uma"},
+			{"retired-urn", "ama:worker:acme.com:eng-team:uma"},
 			{"retired-id", "wkr2"},
 			{"retired-role", "qa"},
 		}},
-		{"session-provenance", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, fixed(base), "GetTeamSession", []cellAttack{
+		{"session-provenance", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "ama:mem:acme.com:eng-team"}, fixed(base), "GetTeamSession", []cellAttack{
 			{"worker", "Iris"},
 			{"role", "backend-engineer"},
 			{"user", "hrn:user:holger"},
@@ -384,7 +384,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 			{"started-at", "2026-08-11T09:00:00Z"},
 			{"id", "s-old"},
 		}},
-		{"session-worklog", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, fixed(base), "TeamWorkItems", []cellAttack{
+		{"session-worklog", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "ama:mem:acme.com:eng-team"}, fixed(base), "TeamWorkItems", []cellAttack{
 			{"action", "opened"},
 			{"at", "2026-08-13T10:00:00Z"},
 			{"tool", "github"},
@@ -392,11 +392,11 @@ func TestTeamSafeCells1101(t *testing.T) {
 			// s.ID (session-provenance/id already attacks that field), never
 			// the item's own sessionId — attacking the item id lands nowhere.
 		}},
-		{"session-provenance-model", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, provenanceStamped, "GetTeamSession", []cellAttack{
+		{"session-provenance-model", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "ama:mem:acme.com:eng-team"}, provenanceStamped, "GetTeamSession", []cellAttack{
 			{"model", "glm-5.3"},
 			{"transcript", "/mark/transcript.jsonl"},
 		}},
-		{"session-worklog-model", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}, worklogStamped, "TeamWorkItems", []cellAttack{
+		{"session-worklog-model", []string{"session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "ama:mem:acme.com:eng-team"}, worklogStamped, "TeamWorkItems", []cellAttack{
 			{"model", "glm-5.3"},
 		}},
 		{"session-list", []string{"session", "list"}, fixed(base), "TeamSessionsPage", []cellAttack{

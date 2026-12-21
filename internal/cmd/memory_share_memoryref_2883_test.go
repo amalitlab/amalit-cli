@@ -123,8 +123,8 @@ func argumentsOf(doc string) string {
 //   - member add / set-role / rm send the URN as given and pass --user through
 //     raw (the server resolves memoryRef and userRef; cli#3988).
 func TestShareAndMemberWritesResolveOrPassThroughRefs2883(t *testing.T) {
-	const urn = "hrn:mem:acme.com:kb"
-	const userURN = "hrn:user:alice"
+	const urn = "ama:mem:acme.com:kb"
+	const userURN = "ama:user:alice"
 	const member = `{"memoryMember":{"role":"reader","user":` + memUserJSON + `}}`
 	const share = `{"memoryShare":{"role":"reader","grantee":` + memUserJSON + `}}`
 	const user = `{"data":{"user":{"id":"usr1","name":"Alice","email":"alice@acme.com","handle":"alice","githubUsername":null,"roles":[]}}}`

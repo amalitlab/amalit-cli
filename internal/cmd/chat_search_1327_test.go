@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	searchURN1 = "hrn:node:acme.com:team-shared:chats:team:m-142"
-	searchURN2 = "hrn:node:acme.com:team-shared:chats:team:m-97"
+	searchURN1 = "ama:node:acme.com:team-shared:chats:team:m-142"
+	searchURN2 = "ama:node:acme.com:team-shared:chats:team:m-97"
 )
 
 func searchPage(complete bool, cursor string, items ...string) string {
@@ -43,10 +43,10 @@ func searchSurfaces() []searchSurface {
 		{
 			name: "team chat", op: "TeamChatSearch", field: "teamChatSearch",
 			args: func(extra ...string) []string {
-				return append([]string{"team", "chat", "search", "--app", "hrn:app:acme.com:team"}, extra...)
+				return append([]string{"team", "chat", "search", "--app", "ama:app:acme.com:team"}, extra...)
 			},
-			refVar: "appRef", refWant: "hrn:app:acme.com:team",
-			hint: "amalit team chat read --server SRV --app hrn:app:acme.com:team --since 141 --limit 1",
+			refVar: "appRef", refWant: "ama:app:acme.com:team",
+			hint: "amalit team chat read --server SRV --app ama:app:acme.com:team --since 141 --limit 1",
 		},
 		{
 			name: "channel", op: "ChannelMessageSearch", field: "channelMessageSearch",

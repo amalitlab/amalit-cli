@@ -27,7 +27,7 @@ func runTasksList(t *testing.T, resp string, extra ...string) (string, map[strin
 	gql, captured := captureGraphQL(t, map[string]string{"AgentTaskIndexList": resp, "AgentTaskPhraseSearch": resp})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs(append([]string{"agent", "tasks", "list", "hrn:agent:acme.com:support", "--server", gql.URL}, extra...))
+	root.SetArgs(append([]string{"agent", "tasks", "list", "ama:agent:acme.com:support", "--server", gql.URL}, extra...))
 	err := root.Execute()
 	return out.String(), captured, err
 }
@@ -67,7 +67,7 @@ func TestAgentTasksListNoPhraseLeavesRequestUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	want := `{"ref":"hrn:agent:acme.com:support"}`
+	want := `{"ref":"ama:agent:acme.com:support"}`
 	for name, got := range map[string]json.RawMessage{"no flags": plain["AgentTaskIndexList"], "--limit only": limited["AgentTaskIndexList"]} {
 		if _, searched := plain["AgentTaskPhraseSearch"]; searched {
 			t.Errorf("%s: the plain list must not use the phrase document", name)
@@ -102,7 +102,7 @@ func TestAgentTasksListPhraseTextShowsMatchedBy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	for _, want := range []string{"MATCHED BY", "BOTH", "KEYWORD", "hrn:node:acme.com:base-mem:tasks:onboarding", "hrn:agent:acme.com:base", "hrn:node:acme.com:support-tasks:escalate"} {
+	for _, want := range []string{"MATCHED BY", "BOTH", "KEYWORD", "ama:node:acme.com:base-mem:tasks:onboarding", "ama:agent:acme.com:base", "ama:node:acme.com:support-tasks:escalate"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output should carry %q:\n%s", want, out)
 		}

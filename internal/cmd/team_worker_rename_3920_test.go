@@ -89,7 +89,7 @@ func TestWorkerRenameAcceptedShowsCountsFirst3920(t *testing.T) {
 	if len(got) != 1 || got[0].Vars["workerRef"] != "wkr1" || got[0].Vars["name"] != "Dara" {
 		t.Fatalf("rename calls = %+v", got)
 	}
-	for _, want := range []string{"Iris", "Dara", "iris (unchanged)", "hrn:worker:acme.com:eng-team:iris (unchanged)", "keep the old name"} {
+	for _, want := range []string{"Iris", "Dara", "iris (unchanged)", "ama:worker:acme.com:eng-team:iris (unchanged)", "keep the old name"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("receipt missing %q: %q", want, out)
 		}
@@ -113,7 +113,7 @@ func TestWorkerRenameYesStillPrintsCountsAndJSON3920(t *testing.T) {
 		t.Fatalf("%v: %q", err, run.out)
 	}
 	if got.ID != "wkr1" || got.Name != "Dara" || got.PreviousName != "Iris" || got.Slug != "iris" ||
-		got.URN != "hrn:worker:acme.com:eng-team:iris" || got.Status != "renamed" ||
+		got.URN != "ama:worker:acme.com:eng-team:iris" || got.Status != "renamed" ||
 		got.HistoryCounts["sessions"] != 12 || got.HistoryCounts["chatMessages"] != 43 || got.HistoryCounts["workRecords"] != 7 {
 		t.Fatalf("json = %s", run.out)
 	}

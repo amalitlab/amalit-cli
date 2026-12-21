@@ -31,7 +31,7 @@ func chatMessagesResp(hits ...string) string {
 
 // The server now emits flat grammar-v2 node URNs (#697); a user pasting one
 // back as --node must resolve to the same (memory, prefix) as the legacy v1
-// form — the memory canonicalizing to the flat hrn:mem: URN.
+// form — the memory canonicalizing to the flat ama:mem: URN.
 func TestChatReadAcceptsV2NodeURN(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
 		"ChatMessages": chatMessagesResp(
@@ -40,7 +40,7 @@ func TestChatReadAcceptsV2NodeURN(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"chat", "read", "--node", "hrn:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"chat", "read", "--node", "ama:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -51,7 +51,7 @@ func TestChatReadAcceptsV2NodeURN(t *testing.T) {
 		} `json:"filter"`
 	}
 	_ = json.Unmarshal(captured["ChatMessages"], &vars)
-	if len(vars.Filter.MemoryIds) != 1 || vars.Filter.MemoryIds[0] != "hrn:mem:acme.com:tc" {
+	if len(vars.Filter.MemoryIds) != 1 || vars.Filter.MemoryIds[0] != "ama:mem:acme.com:tc" {
 		t.Errorf("v2 --node memory filter: %+v", vars.Filter)
 	}
 	if vars.Filter.LocPrefix != "chats:api:messages:" {
@@ -78,7 +78,7 @@ func TestChatReadExcludesTheMessageParentContainer(t *testing.T) {
 	// --since 0 is the full-history read a new session does on its first turn —
 	// the only one that surfaces the container (a nil seq is dropped by
 	// --since <n>, which is why this was easy to miss).
-	root.SetArgs([]string{"chat", "read", "--node", "hrn:node:acme.com:tc:chats:api:messages",
+	root.SetArgs([]string{"chat", "read", "--node", "ama:node:acme.com:tc:chats:api:messages",
 		"--since", "0", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -162,7 +162,7 @@ func TestChatReadJSON(t *testing.T) {
 		} `json:"filter"`
 	}
 	_ = json.Unmarshal(captured["ChatMessages"], &vars)
-	if len(vars.Filter.MemoryIds) != 1 || vars.Filter.MemoryIds[0] != "hrn:mem:acme.com:tc" {
+	if len(vars.Filter.MemoryIds) != 1 || vars.Filter.MemoryIds[0] != "ama:mem:acme.com:tc" {
 		t.Errorf("memory filter: %+v", vars.Filter)
 	}
 	if vars.Filter.LocPrefix != "chats:api:messages:" {
@@ -255,7 +255,7 @@ func TestChatPostWritesThroughTheChannelAPI(t *testing.T) {
 	_ = json.Unmarshal(captured["CreateChannelMessage"], &vars)
 	// The chat ROOT, not the messages container: a channelRef names the chat
 	// root's node (hadron-server#1172), which is the container's parent.
-	if got := vars["channelRef"]; got != "hrn:node:acme.com:tc:chats:api" {
+	if got := vars["channelRef"]; got != "ama:node:acme.com:tc:chats:api" {
 		t.Errorf("channelRef = %v, want the chat ROOT ref", got)
 	}
 	if vars["body"] != "@rufus schema looks good" {
@@ -283,7 +283,7 @@ func TestChatPostWritesThroughTheChannelAPI(t *testing.T) {
 // costs exactly ONE read to become a canonical URN, and only this case pays it.
 func TestChatPostResolvesAnOpaqueMemoryID(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"GetMemory":            `{"data":{"memory":{"id":"01a0ba2e49647287a8d6981492bf7188","urn":"hrn:mem:acme.com:tc","name":"tc"}}}`,
+		"GetMemory":            `{"data":{"memory":{"id":"01a0ba2e49647287a8d6981492bf7188","urn":"ama:mem:acme.com:tc","name":"tc"}}}`,
 		"CreateChannelMessage": `{"data":{"createChannelMessage":` + channelMsgJSON + `}}`,
 	})
 	f, _ := testFactory(t)
@@ -300,7 +300,7 @@ func TestChatPostResolvesAnOpaqueMemoryID(t *testing.T) {
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CreateChannelMessage"], &vars)
 	// Composed from the RESOLVED urn, not from the id.
-	if got := vars["channelRef"]; got != "hrn:node:acme.com:tc:chats:api" {
+	if got := vars["channelRef"]; got != "ama:node:acme.com:tc:chats:api" {
 		t.Errorf("channelRef = %v, want it composed from the resolved memory URN", got)
 	}
 }
@@ -444,9 +444,9 @@ func TestChatPostCreatesTheChannelIfMissing(t *testing.T) {
 			return `{"data":{"createChannelMessage":` + channelMsgJSON + `}}`
 		case "CreateChannel":
 			return `{"data":{"createChannel":{"id":"c1","name":"api","description":null,"kind":"CHAT",
-				"loc":"chats:api","chatRootUrn":"hrn:node:acme.com:tc:chats:api","chatRootNodeId":"n0",
+				"loc":"chats:api","chatRootUrn":"ama:node:acme.com:tc:chats:api","chatRootNodeId":"n0",
 				"memoryId":"mem1","lastSeq":0,"lastMessageAt":null,"createdAt":"2026-09-17T00:00:00Z",
-				"updatedAt":null,"memory":{"id":"mem1","urn":"hrn:mem:acme.com:tc","name":"tc"}}}}`
+				"updatedAt":null,"memory":{"id":"mem1","urn":"ama:mem:acme.com:tc","name":"tc"}}}}`
 		}
 		return ""
 	})
@@ -594,7 +594,7 @@ func TestChatPostUsesNodeConfig(t *testing.T) {
 	_ = json.Unmarshal(captured["CreateChannelMessage"], &vars)
 	// chat.node in config supplies both memory and message location; the ref
 	// sent is still the chat ROOT derived from them.
-	if got := vars["channelRef"]; got != "hrn:node:acme.com:tc:team-chat:api" {
+	if got := vars["channelRef"]; got != "ama:node:acme.com:tc:team-chat:api" {
 		t.Errorf("channelRef = %v, want the chat ROOT from chat.node", got)
 	}
 }

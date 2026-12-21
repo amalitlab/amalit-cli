@@ -252,7 +252,7 @@ func TestUsageEventsSortWire4126(t *testing.T) {
 	if got := mustJSON4126(v["sort"]); got != `[{"field":"type"},{"direction":"desc","field":"createdAt"}]` {
 		t.Errorf("sort = %s", got)
 	}
-	if v["appKey"] != "k1" || v["memoryId"] != "hrn:mem:acme.com:kb" {
+	if v["appKey"] != "k1" || v["memoryId"] != "ama:mem:acme.com:kb" {
 		t.Errorf("filters must ride with the sort: %#v", v)
 	}
 	// App key absent: omitted, never null.

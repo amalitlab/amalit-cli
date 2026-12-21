@@ -26,13 +26,13 @@ var bareTaskHandleRe = regexp.MustCompile(`^AT\d+(\.\d+)*$`)
 // still reaches the server and gets its own TASK_HANDLE_QUALIFY answer.
 //
 // With --app:
-//   - a bare handle is composed into hrn:agenttask:<root>:<slug>:<handle>. A
+//   - a bare handle is composed into ama:agenttask:<root>:<slug>:<handle>. A
 //     qualified handle never reaches past the caller's access to the App it
 //     names, so this adds no reach, and the server's count-based bare-handle
 //     rule is untouched;
 //   - an App id cannot be composed without a read, so a bare handle with one
 //     is refused (exit 2, nothing sent);
-//   - an hrn:agenttask: ref naming another App is refused (exit 2, nothing
+//   - an ama:agenttask: ref naming another App is refused (exit 2, nothing
 //     sent); naming the same App, it is sent unchanged;
 //   - anything else (a task id, a non-handle) is sent unchanged.
 func qualifyTaskRef(f *cmdutil.Factory, ref string) (string, error) {
@@ -48,7 +48,7 @@ func qualifyTaskRef(f *cmdutil.Factory, ref string) (string, error) {
 	if bareTaskHandleRe.MatchString(trimmed) {
 		if !isURN {
 			return "", exitcode.Newf(exitcode.Usage,
-				"--app is an App id, and qualifying the bare task handle needs the App's URN (neither value is shown): pass --app hrn:app:<root>:<slug>, or name the task as hrn:agenttask:<root>:<slug>:<handle>")
+				"--app is an App id, and qualifying the bare task handle needs the App's URN (neither value is shown): pass --app ama:app:<root>:<slug>, or name the task as ama:agenttask:<root>:<slug>:<handle>")
 		}
 		qualified, err := urnlib.ComposeUrnV2("agenttask", root, slug, trimmed)
 		if err != nil {
@@ -115,16 +115,16 @@ func qualifyTaskRefFromBinding(ctx context.Context, f *cmdutil.Factory, ref stri
 }
 
 // taskRefParts reads a qualified task ref into its App (root, slug) and its
-// handle, in the flat form (hrn:agenttask:<root>:<slug>:<handle>) or the
-// server's embedded-App form (hrn:agenttask:hrn:app:<root>:<slug>:<handle>). ok
+// handle, in the flat form (ama:agenttask:<root>:<slug>:<handle>) or the
+// server's embedded-App form (ama:agenttask:ama:app:<root>:<slug>:<handle>). ok
 // is false for anything else, which is then sent unchanged for the server to
 // answer.
 func taskRefParts(ref string) (root, slug, handle string, ok bool) {
-	body, found := strings.CutPrefix(urnlib.NormalizeScheme(ref), "hrn:agenttask:")
+	body, found := strings.CutPrefix(urnlib.NormalizeScheme(ref), "ama:agenttask:")
 	if !found {
 		return "", "", "", false
 	}
-	body = strings.TrimPrefix(urnlib.NormalizeScheme(body), "hrn:app:")
+	body = strings.TrimPrefix(urnlib.NormalizeScheme(body), "ama:app:")
 	parts := strings.SplitN(body, ":", 3)
 	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
 		return "", "", "", false

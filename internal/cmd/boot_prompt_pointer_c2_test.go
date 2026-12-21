@@ -16,10 +16,10 @@ import (
 // session. Reads add bootPromptRef/bootPromptTargetDeleted, both null when
 // unset OR withheld.
 
-const c2NodeURN = "hrn:node:acme.com:eng-team-install:boot:compiled"
+const c2NodeURN = "ama:node:acme.com:eng-team-install:boot:compiled"
 
-const c2AppAgentJSON = `{"agent":{"id":"agt1","urn":"hrn:agent:acme.com:support-bot","name":"Support Bot"},
-	"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","name":"Eng Team"},
+const c2AppAgentJSON = `{"agent":{"id":"agt1","urn":"ama:agent:acme.com:support-bot","name":"Support Bot"},
+	"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team"},
 	"bootPromptRef":"` + c2NodeURN + `","bootPromptTargetDeleted":false}`
 
 func c2AgentWith(ref, deleted string) string {
@@ -44,9 +44,9 @@ var c2Setters = []struct {
 	op   string
 	argv []string // up to, not including, the node ref / --clear
 }{
-	{"agent", "SetAgentBootPrompt", []string{"agent", "set-boot-prompt", "hrn:agent:acme.com:support-bot"}},
-	{"app agent", "SetAppAgentBootPrompt", []string{"app", "agent", "set-boot-prompt", "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:support-bot"}},
-	{"team worker", "SetWorkerBootPrompt", []string{"team", "worker", "set-boot-prompt", "hrn:worker:acme.com:eng-team:iris"}},
+	{"agent", "SetAgentBootPrompt", []string{"agent", "set-boot-prompt", "ama:agent:acme.com:support-bot"}},
+	{"app agent", "SetAppAgentBootPrompt", []string{"app", "agent", "set-boot-prompt", "ama:app:acme.com:eng-team", "ama:agent:acme.com:support-bot"}},
+	{"team worker", "SetWorkerBootPrompt", []string{"team", "worker", "set-boot-prompt", "ama:worker:acme.com:eng-team:iris"}},
 }
 
 // c2Mutation returns the one call of op, failing unless there is exactly one.
@@ -98,7 +98,7 @@ func TestC2ClearSerializesExplicitNull(t *testing.T) {
 func TestC2MemoryFlagComposesBareLoc(t *testing.T) {
 	for _, s := range c2Setters {
 		t.Run(s.name, func(t *testing.T) {
-			calls, _, err := runTeamTask(t, c2Responses(), append(s.argv, "boot:compiled", "-m", "hrn:mem:acme.com:eng-team-install")...)
+			calls, _, err := runTeamTask(t, c2Responses(), append(s.argv, "boot:compiled", "-m", "ama:mem:acme.com:eng-team-install")...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -122,7 +122,7 @@ func TestC2SettersCarryNoWorkerSession(t *testing.T) {
 	control, _, err := runTeamTask(t, map[string]string{
 		"GetWorker":          `{"data":{"worker":` + irisWorkerJSON + `}}`,
 		"SetWorkerReportsTo": `{"data":{"setWorkerReportsTo":` + irisWorkerJSON + `}}`,
-	}, "team", "worker", "set-reports-to", "hrn:worker:acme.com:eng-team:iris", "--clear")
+	}, "team", "worker", "set-reports-to", "ama:worker:acme.com:eng-team:iris", "--clear")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestC2BothOrNeitherIsUsageWithNoCall(t *testing.T) {
 		for name, tail := range map[string][]string{
 			"both":          {c2NodeURN, "--clear"},
 			"neither":       {},
-			"clear with -m": {"--clear", "-m", "hrn:mem:acme.com:eng-team-install"},
+			"clear with -m": {"--clear", "-m", "ama:mem:acme.com:eng-team-install"},
 		} {
 			t.Run(s.name+" "+name, func(t *testing.T) {
 				calls, _, err := runTeamTask(t, c2Responses(), append(s.argv, tail...)...)
@@ -179,7 +179,7 @@ func TestC2RefusalExits(t *testing.T) {
 			msg := "refused: " + code
 			r := c2Responses()
 			r["SetAgentBootPrompt"] = `{"errors":[{"message":"` + msg + `","extensions":{"code":"` + code + `"}}]}`
-			calls, _, err := runTeamTask(t, r, "agent", "set-boot-prompt", "hrn:agent:acme.com:support-bot", c2NodeURN)
+			calls, _, err := runTeamTask(t, r, "agent", "set-boot-prompt", "ama:agent:acme.com:support-bot", c2NodeURN)
 			if got := exitCodeFor(err); got != want {
 				t.Fatalf("%s: want exit %d, got %d (%v)", code, want, got, err)
 			}
@@ -192,7 +192,7 @@ func TestC2RefusalExits(t *testing.T) {
 }
 
 func TestC2SetterJSON(t *testing.T) {
-	_, out, err := runTeamTask(t, c2Responses(), "app", "agent", "set-boot-prompt", "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:support-bot", c2NodeURN, "--json")
+	_, out, err := runTeamTask(t, c2Responses(), "app", "agent", "set-boot-prompt", "ama:app:acme.com:eng-team", "ama:agent:acme.com:support-bot", c2NodeURN, "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +200,7 @@ func TestC2SetterJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out)
 	}
-	if got["bootPromptRef"] != c2NodeURN || got["bootPromptTargetDeleted"] != false || got["agentUrn"] != "hrn:agent:acme.com:support-bot" || got["appUrn"] != "hrn:app:acme.com:eng-team" {
+	if got["bootPromptRef"] != c2NodeURN || got["bootPromptTargetDeleted"] != false || got["agentUrn"] != "ama:agent:acme.com:support-bot" || got["appUrn"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("app agent set-boot-prompt --json = %v", got)
 	}
 }
@@ -214,7 +214,7 @@ func TestC2ReadsCarryThePointerKeys(t *testing.T) {
 		resp map[string]string
 	}{
 		{"agent get", []string{"agent", "get", "agt1"}, map[string]string{"GetAgent": `{"data":{"agent":%s}}`}},
-		{"team worker get", []string{"team", "worker", "get", "hrn:worker:acme.com:eng-team:iris"}, map[string]string{"GetWorker": `{"data":{"worker":%s}}`}},
+		{"team worker get", []string{"team", "worker", "get", "ama:worker:acme.com:eng-team:iris"}, map[string]string{"GetWorker": `{"data":{"worker":%s}}`}},
 	}
 	for _, tc := range cases {
 		for _, v := range []struct {
@@ -270,7 +270,7 @@ func TestC2HumanRendering(t *testing.T) {
 		if !strings.Contains(out, v.want) {
 			t.Errorf("agent get must show %q:\n%s", v.want, out)
 		}
-		_, out, err = runTeamTask(t, map[string]string{"GetWorker": `{"data":{"worker":` + c2WorkerWith(v.ref, v.deleted) + `}}`, "TeamAppIdentity": teamAppIdentityJSON}, "team", "worker", "get", "hrn:worker:acme.com:eng-team:iris")
+		_, out, err = runTeamTask(t, map[string]string{"GetWorker": `{"data":{"worker":` + c2WorkerWith(v.ref, v.deleted) + `}}`, "TeamAppIdentity": teamAppIdentityJSON}, "team", "worker", "get", "ama:worker:acme.com:eng-team:iris")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -283,12 +283,12 @@ func TestC2HumanRendering(t *testing.T) {
 // app agent list joins App.appAgents onto the installed Agents by agent id.
 // An install with no readable join row keeps both keys null.
 func TestC2AppAgentListCarriesTheInstallPointer(t *testing.T) {
-	resp := `{"data":{"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","name":"Eng Team",
-	"agents":[{"id":"agt1","urn":"hrn:agent:acme.com:support-bot","name":"Support Bot","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"},
-	          {"id":"agt2","urn":"hrn:agent:acme.com:other","name":"Other","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"}],
+	resp := `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team",
+	"agents":[{"id":"agt1","urn":"ama:agent:acme.com:support-bot","name":"Support Bot","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"},
+	          {"id":"agt2","urn":"ama:agent:acme.com:other","name":"Other","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"}],
 	"appAgents":[{"agent":{"id":"agt1"},"bootPromptRef":"` + c2NodeURN + `","bootPromptTargetDeleted":true},
-	             {"agent":null,"bootPromptRef":"hrn:node:acme.com:x:y","bootPromptTargetDeleted":false}]}}}`
-	_, out, err := runTeamTask(t, map[string]string{"AppAgentInstallationRoster": resp}, "app", "agent", "list", "hrn:app:acme.com:eng-team", "--json")
+	             {"agent":null,"bootPromptRef":"ama:node:acme.com:x:y","bootPromptTargetDeleted":false}]}}}`
+	_, out, err := runTeamTask(t, map[string]string{"AppAgentInstallationRoster": resp}, "app", "agent", "list", "ama:app:acme.com:eng-team", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +307,7 @@ func TestC2AppAgentListCarriesTheInstallPointer(t *testing.T) {
 			t.Errorf("agt2 has no readable join row, so %s must be null, got %v (present %t)", key, v, present)
 		}
 	}
-	_, out, err = runTeamTask(t, map[string]string{"AppAgentInstallationRoster": resp}, "app", "agent", "list", "hrn:app:acme.com:eng-team")
+	_, out, err = runTeamTask(t, map[string]string{"AppAgentInstallationRoster": resp}, "app", "agent", "list", "ama:app:acme.com:eng-team")
 	if err != nil {
 		t.Fatal(err)
 	}

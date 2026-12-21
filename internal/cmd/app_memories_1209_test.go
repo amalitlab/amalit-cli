@@ -14,11 +14,11 @@ import (
 // (advisory: NOT a write target, per the SDL rule on
 // AppScopedMemory.viewerCanWrite) and a TEAM_SPACE row with a null agent.
 const appMemoryScopeResp = `{"data":{"appMemoryScope":{"total":3,"items":[
-	{"memoryId":"m1","memoryUrn":"hrn:mem:acme.com:iris-system","name":"Iris system","class":"system",
+	{"memoryId":"m1","memoryUrn":"ama:mem:acme.com:iris-system","name":"Iris system","class":"system",
 	 "sources":[{"kind":"AGENT_SYSTEM","agentId":"agt-iris"}],"viewerCanWrite":true},
-	{"memoryId":"m2","memoryUrn":"hrn:mem:acme.com:base-system","name":"Base system","class":"system",
+	{"memoryId":"m2","memoryUrn":"ama:mem:acme.com:base-system","name":"Base system","class":"system",
 	 "sources":[{"kind":"INHERITED_BASE","agentId":"agt-base"}],"viewerCanWrite":true},
-	{"memoryId":"m3","memoryUrn":"hrn:mem:acme.com:eng-team","name":"Eng team space","class":"app",
+	{"memoryId":"m3","memoryUrn":"ama:mem:acme.com:eng-team","name":"Eng team space","class":"app",
 	 "sources":[{"kind":"TEAM_SPACE","agentId":null}],"viewerCanWrite":true}]}}}`
 
 // appMemoriesFake answers the scope read, then the per-agent name lookups in
@@ -48,7 +48,7 @@ func TestAppMemories1209TextNamesSourcesAndAdvisoryWrite(t *testing.T) {
 	url, captured, _ := appMemoriesFake(t, appMemoryScopeResp)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--server", url})
+	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestAppMemories1209TextNamesSourcesAndAdvisoryWrite(t *testing.T) {
 	if err := json.Unmarshal(captured["AppMemoryScope"], &vars); err != nil {
 		t.Fatalf("captured vars: %v", err)
 	}
-	if string(vars["appRef"]) != `"hrn:app:acme.com:eng-team"` {
+	if string(vars["appRef"]) != `"ama:app:acme.com:eng-team"` {
 		t.Errorf("appRef = %s", vars["appRef"])
 	}
 	if _, sent := vars["offset"]; sent {
@@ -81,18 +81,18 @@ func TestAppMemories1209TextNamesSourcesAndAdvisoryWrite(t *testing.T) {
 		t.Fatalf("no row for %s:\n%s", urn, out.String())
 		return ""
 	}
-	sys := row("hrn:mem:acme.com:iris-system")
+	sys := row("ama:mem:acme.com:iris-system")
 	if !strings.Contains(sys, "AGENT_SYSTEM (Iris)") || !strings.HasSuffix(strings.TrimSpace(sys), "yes") {
 		t.Errorf("agent-system row: %q", sys)
 	}
-	base := row("hrn:mem:acme.com:base-system")
+	base := row("ama:mem:acme.com:base-system")
 	if !strings.Contains(base, "INHERITED_BASE") || strings.Contains(base, "INHERITED_BASE (") {
 		t.Errorf("an unresolved agent shows the kind alone: %q", base)
 	}
 	if !strings.HasSuffix(strings.TrimSpace(base), "inherited") {
 		t.Errorf("an inherited-only row is not a write target even with viewerCanWrite true: %q", base)
 	}
-	team := row("hrn:mem:acme.com:eng-team")
+	team := row("ama:mem:acme.com:eng-team")
 	if !strings.Contains(team, "TEAM_SPACE") || !strings.HasSuffix(strings.TrimSpace(team), "yes") {
 		t.Errorf("team-space row: %q", team)
 	}
@@ -102,7 +102,7 @@ func TestAppMemories1209JSONIsThePagePlusAdditiveFields(t *testing.T) {
 	url, _, order := appMemoriesFake(t, appMemoryScopeResp)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--json", "--server", url})
+	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--json", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -157,14 +157,14 @@ func TestAppMemories1209JSONIsThePagePlusAdditiveFields(t *testing.T) {
 
 func TestAppMemories1209PagingReachesVariablesAndContinues(t *testing.T) {
 	full := `{"data":{"appMemoryScope":{"total":5,"items":[
-		{"memoryId":"m3","memoryUrn":"hrn:mem:acme.com:eng-team","name":"Eng","class":"app",
+		{"memoryId":"m3","memoryUrn":"ama:mem:acme.com:eng-team","name":"Eng","class":"app",
 		 "sources":[{"kind":"TEAM_SPACE","agentId":null}],"viewerCanWrite":false},
-		{"memoryId":"m4","memoryUrn":"hrn:mem:acme.com:notes","name":"Notes","class":"app",
+		{"memoryId":"m4","memoryUrn":"ama:mem:acme.com:notes","name":"Notes","class":"app",
 		 "sources":[{"kind":"TEAM_SPACE","agentId":null}],"viewerCanWrite":false}]}}}`
 	url, captured, _ := appMemoriesFake(t, full)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--limit", "2", "--offset", "2", "--server", url})
+	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--limit", "2", "--offset", "2", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -184,9 +184,9 @@ func TestAppMemories1209PagingReachesVariablesAndContinues(t *testing.T) {
 
 func TestAppMemories1209LimitBoundsAndMissingApp(t *testing.T) {
 	for _, args := range [][]string{
-		{"app", "memories", "hrn:app:acme.com:eng-team", "--limit", "0"},
-		{"app", "memories", "hrn:app:acme.com:eng-team", "--limit", "201"},
-		{"app", "memories", "hrn:app:acme.com:eng-team", "--offset", "-1"},
+		{"app", "memories", "ama:app:acme.com:eng-team", "--limit", "0"},
+		{"app", "memories", "ama:app:acme.com:eng-team", "--limit", "201"},
+		{"app", "memories", "ama:app:acme.com:eng-team", "--offset", "-1"},
 		{"app", "memories"},
 	} {
 		f, _ := testFactory(t)
@@ -203,7 +203,7 @@ func TestAppMemories1209RefusalSurfaces(t *testing.T) {
 	url, _, _ := appMemoriesFake(t, `{"errors":[{"message":"You do not have access to this App","extensions":{"code":"FORBIDDEN"}}],"data":null}`)
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--server", url})
+	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--server", url})
 	err := root.Execute()
 	if code := exitCodeFor(err); code != exitcode.Forbidden {
 		t.Errorf("exit %d, want Forbidden; err %v", code, err)
@@ -219,7 +219,7 @@ func TestAppMemories1209EmptyPageRendersEmptyArray(t *testing.T) {
 	url, _, _ := appMemoriesFake(t, `{"data":{"appMemoryScope":{"total":0,"items":[]}}}`)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--json", "--server", url})
+	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--json", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -233,7 +233,7 @@ func TestAppMemories1209EmptyPageRendersEmptyArray(t *testing.T) {
 // printed as an empty scope. The genuine empty page above is the control.
 func TestAppMemories1209MalformedPageIsRefusedNotEmpty(t *testing.T) {
 	row := func(sources string) string {
-		return `{"data":{"appMemoryScope":{"total":1,"items":[{"memoryId":"m1","memoryUrn":"hrn:mem:acme.com:x","name":"X","class":"app","sources":` + sources + `,"viewerCanWrite":true}]}}}`
+		return `{"data":{"appMemoryScope":{"total":1,"items":[{"memoryId":"m1","memoryUrn":"ama:mem:acme.com:x","name":"X","class":"app","sources":` + sources + `,"viewerCanWrite":true}]}}}`
 	}
 	for name, resp := range map[string]string{
 		"null page":     `{"data":{"appMemoryScope":null}}`,
@@ -248,7 +248,7 @@ func TestAppMemories1209MalformedPageIsRefusedNotEmpty(t *testing.T) {
 			url, _, _ := appMemoriesFake(t, resp)
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--json", "--server", url})
+			root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--json", "--server", url})
 			err := root.Execute()
 			if code := exitCodeFor(err); code != exitcode.Error {
 				t.Errorf("exit %d, want Error; err %v", code, err)

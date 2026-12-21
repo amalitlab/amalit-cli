@@ -10,9 +10,9 @@ import (
 
 const installResp = `{"data":{"installAgentIntoApp":{"appAgent":{
 	"createdAt":"2026-08-14T00:00:00Z",
-	"agent":{"id":"agt1","urn":"hrn:agent:acme.com:iris","name":"Iris",
+	"agent":{"id":"agt1","urn":"ama:agent:acme.com:iris","name":"Iris",
 	         "personaRole":"backend-engineer"},
-	"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","name":"Eng Team"}},
+	"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team"}},
 	"grantRequests":{"written":[],"alreadyPending":[],"skipped":[]}}}}`
 
 // #389: `app install` creates a NEW App from an Agent; nothing joined an Agent
@@ -22,8 +22,8 @@ func TestAppAgentAddInstallsIntoAnExistingApp(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{"InstallAgentIntoApp": installResp})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "agent", "add", "hrn:app:acme.com:eng-team",
-		"hrn:agent:acme.com:iris", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"app", "agent", "add", "ama:app:acme.com:eng-team",
+		"ama:agent:acme.com:iris", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -31,7 +31,7 @@ func TestAppAgentAddInstallsIntoAnExistingApp(t *testing.T) {
 	if err := json.Unmarshal(captured["InstallAgentIntoApp"], &vars); err != nil {
 		t.Fatalf("captured vars: %v", err)
 	}
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" || vars["agentRef"] != "hrn:agent:acme.com:iris" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" || vars["agentRef"] != "ama:agent:acme.com:iris" {
 		t.Errorf("both refs must pass through verbatim (id or URN): %v", vars)
 	}
 	// trainingMode is PER-APP: sending it unasked would re-set the flag for
@@ -48,7 +48,7 @@ func TestAppAgentAddInstallsIntoAnExistingApp(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("--json: %v (%s)", err, out.String())
 	}
-	if dto.AgentURN != "hrn:agent:acme.com:iris" || dto.AppURN != "hrn:app:acme.com:eng-team" || dto.Status != "installed" {
+	if dto.AgentURN != "ama:agent:acme.com:iris" || dto.AppURN != "ama:app:acme.com:eng-team" || dto.Status != "installed" {
 		t.Errorf("dto: %s", out.String())
 	}
 	if dto.PersonaRole == nil || *dto.PersonaRole != "backend-engineer" {
@@ -94,14 +94,14 @@ func TestAppAgentRemove(t *testing.T) {
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "agent", "remove", "hrn:app:acme.com:eng-team",
-		"hrn:agent:acme.com:iris", "--yes", "--server", gql.URL})
+	root.SetArgs([]string{"app", "agent", "remove", "ama:app:acme.com:eng-team",
+		"ama:agent:acme.com:iris", "--yes", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["UninstallAgentFromApp"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" || vars["agentRef"] != "hrn:agent:acme.com:iris" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" || vars["agentRef"] != "ama:agent:acme.com:iris" {
 		t.Errorf("remove vars: %v", vars)
 	}
 	// The retention promise is the reason this is reversible — say it.

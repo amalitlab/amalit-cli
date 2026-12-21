@@ -31,7 +31,7 @@ func withPortalURL(url string) string {
 // `node get` prints no URL line yet; that gap is #515.)
 func TestTeamWorkerGetPrintsPortalURL(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/ama:worker:acme.com:eng-team:iris"
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetWorker":       `{"data":{"worker":` + withPortalURL(url) + `}}`,
 		"TeamAppIdentity": teamAppIdentityJSON,
@@ -90,7 +90,7 @@ func TestTeamWorkerGetOmitsAnAbsentPortalURL(t *testing.T) {
 			}
 			// The identifier SURVIVES the link's absence — they are independent
 			// answers, and losing the link must not cost the caller the ref.
-			if !strings.Contains(out.String(), "urn: hrn:worker:acme.com:eng-team:iris") {
+			if !strings.Contains(out.String(), "urn: ama:worker:acme.com:eng-team:iris") {
 				t.Errorf("the urn must still print when the link is absent:\n%s", out.String())
 			}
 		})
@@ -102,7 +102,7 @@ func TestTeamWorkerGetOmitsAnAbsentPortalURL(t *testing.T) {
 // entity is something every consumer then has to special-case.
 func TestTeamWorkerPortalURLInJSONOnBothSurfaces(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/ama:worker:acme.com:eng-team:iris"
 	withURL := withPortalURL(url)
 
 	t.Run("get", func(t *testing.T) {
@@ -171,7 +171,7 @@ func TestTeamWorkerPortalURLInJSONOnBothSurfaces(t *testing.T) {
 // rather than drifted into.
 func TestTeamWorkerListTableHasNoURLColumn(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/ama:worker:acme.com:eng-team:iris"
 	gql, _ := captureGraphQL(t, map[string]string{
 		"WorkersRoster": `{"data":{"workers":{"total":1,"items":[` +
 			withPortalURL(url) + `]}}}`,
@@ -188,7 +188,7 @@ func TestTeamWorkerListTableHasNoURLColumn(t *testing.T) {
 		t.Errorf("the roster table must stay narrow — the URL is a --json-only field:\n%s", out.String())
 	}
 	// But the URN column, which is what a caller resolves with, is still there.
-	if !strings.Contains(out.String(), "hrn:worker:acme.com:eng-team:iris") {
+	if !strings.Contains(out.String(), "ama:worker:acme.com:eng-team:iris") {
 		t.Errorf("the urn column must survive:\n%s", out.String())
 	}
 }
@@ -199,7 +199,7 @@ func TestTeamWorkerListTableHasNoURLColumn(t *testing.T) {
 // below tells this worker to sign what it publishes with a clickable URN.
 func TestTeamSessionStartReceiptCarriesThePortalURL(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/ama:worker:acme.com:eng-team:iris"
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetWorker":        `{"data":{"worker":` + withPortalURL(url) + `}}`,
 		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":0,"hasMore":false,"items":[]}}}`,

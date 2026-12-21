@@ -80,7 +80,7 @@ func TestMemorySyncPush2513Success(t *testing.T) {
 			t.Fatalf("ops %v", ops)
 		}
 		var vars map[string]any
-		if e := json.Unmarshal(s.vars, &vars); e != nil || len(vars) != 1 || vars["ref"] != "hrn:mem:acme.com:kb" {
+		if e := json.Unmarshal(s.vars, &vars); e != nil || len(vars) != 1 || vars["ref"] != "ama:mem:acme.com:kb" {
 			t.Fatalf("variables %s", s.vars)
 		}
 		if asJSON {
@@ -88,10 +88,10 @@ func TestMemorySyncPush2513Success(t *testing.T) {
 			if e := json.Unmarshal([]byte(out), &dto); e != nil {
 				t.Fatal(e, out)
 			}
-			if len(dto) != 3 || dto["memory"] != "hrn:mem:acme.com:kb" || dto["operation"] != "push" || dto["pushed"] != true {
+			if len(dto) != 3 || dto["memory"] != "ama:mem:acme.com:kb" || dto["operation"] != "push" || dto["pushed"] != true {
 				t.Fatalf("dto %v", dto)
 			}
-		} else if strings.TrimSpace(out) != "pushed memory hrn:mem:acme.com:kb" {
+		} else if strings.TrimSpace(out) != "pushed memory ama:mem:acme.com:kb" {
 			t.Fatalf("out %q", out)
 		}
 	}
@@ -128,7 +128,7 @@ func TestMemorySyncPush2513Confirm(t *testing.T) {
 	if err := root.Execute(); err != nil || len(s.opsSeen()) != 1 {
 		t.Fatalf("err %v ops %v", err, s.opsSeen())
 	}
-	if !strings.Contains(out3.String(), "pushed memory hrn:mem:acme.com:kb") {
+	if !strings.Contains(out3.String(), "pushed memory ama:mem:acme.com:kb") {
 		t.Fatalf("no success line: %s", out3)
 	}
 }
@@ -285,7 +285,7 @@ func TestMemorySyncPush2513RefForms(t *testing.T) {
 	if err := root.Execute(); exitCodeFor(err) != 2 || len(s.opsSeen()) != 0 {
 		t.Fatalf("err %v ops %v", err, s.opsSeen())
 	}
-	for _, in := range []string{"hrn:mem:acme.com:kb", "acme.com::kb", "hrn:memory:acme.com::kb"} {
+	for _, in := range []string{"ama:mem:acme.com:kb", "acme.com::kb", "ama:memory:acme.com::kb"} {
 		s := newPushStub(t, 200, `{"data":{"pushMemoryToGit":true}}`)
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
@@ -294,7 +294,7 @@ func TestMemorySyncPush2513RefForms(t *testing.T) {
 			t.Fatalf("%s: %v", in, err)
 		}
 		var vars map[string]any
-		if e := json.Unmarshal(s.vars, &vars); e != nil || vars["ref"] != "hrn:mem:acme.com:kb" {
+		if e := json.Unmarshal(s.vars, &vars); e != nil || vars["ref"] != "ama:mem:acme.com:kb" {
 			t.Fatalf("%s: variables %s", in, s.vars)
 		}
 	}

@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	memoryPrefixV1 = "hrn:memory:"
-	memoryPrefixV2 = "hrn:mem:"
+	memoryPrefixV1 = "ama:memory:"
+	memoryPrefixV2 = "ama:mem:"
 )
 
 // stripMemoryPrefix removes an hrn:/urn: memory scheme prefix — v1 "memory" or
@@ -105,7 +105,7 @@ func NodeURN(memory, loc string) string {
 // renamed root and the one a server that has not moved yet still emits. A
 // check that names only one would silently stop applying against the other
 // (the frame lint, #4193 review).
-var platformSpecsMemories = []string{"hrn:mem:us.amalit.ai:specs", "hrn:mem:hadronmemory.com:specs"}
+var platformSpecsMemories = []string{"ama:mem:us.amalit.ai:specs", "ama:mem:hadronmemory.com:specs"}
 
 // IsPlatformSpecsMemory reports whether ref names the platform specs corpus,
 // under either root.
