@@ -29,7 +29,8 @@ run by itself.
 The memory itself is unchanged: it keeps its name, URN, class, owner and
 access. It may be attached to more than one App, and an attached memory does
 not count toward the one-per-class limit on memories you create in an App. The
-server decides which memories may be attached; a system memory is refused.
+server decides which memories may be attached; a system memory and an App's
+own memory (class app) are refused.
 Attaching a memory the App's key can never reach succeeds silently, with no
 warning.
 
