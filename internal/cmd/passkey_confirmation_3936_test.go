@@ -159,27 +159,129 @@ func TestPasskeyCoolingOff3936(t *testing.T) {
 	}
 }
 
-// A worker session, an App key, a run or an impersonation gets the confirmation code with no id and no link: nothing
-// was staged, and the command does not pretend a request is open.
+// cli#4141: a REQUIRED answer with no request id is not read as "this caller can never confirm" (the server has its own
+// code for that). It offers nothing: a plain refusal that says nothing is open, no link, nothing opened.
 func TestPasskeyConfirmationWithoutAnIDStagedNothing3936(t *testing.T) {
 	for _, d := range confirmDoors3936 {
 		t.Run(d.name, func(t *testing.T) {
-			_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_REQUIRED", ""), d.op, d.args, false)
+			_, calls, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_REQUIRED", `,"ceremonyUrl":`+mustJSON2631(confirmURL3936)), d.op, d.args, false)
 			if err == nil || exitCodeFor(err) != exitcode.Usage {
 				t.Fatalf("exit=%d want %d: %v", exitCodeFor(err), exitcode.Usage, err)
 			}
-			for _, want := range []string{"Nothing was done", "person signed in as themselves"} {
-				if !strings.Contains(err.Error(), want) {
-					t.Errorf("missing %q in %q", want, err.Error())
+			if !strings.Contains(err.Error(), "Nothing was done") || !strings.Contains(err.Error(), "sent no request") {
+				t.Errorf("plain refusal: %q", err.Error())
+			}
+			for _, bad := range []string{"request id", "link:", confirmURL3936, "cannot give a passkey confirmation", "impersonat", "worker session"} {
+				if strings.Contains(err.Error(), bad) {
+					t.Errorf("nothing is offered and the caller is not diagnosed: found %q in %q", bad, err.Error())
 				}
 			}
-			if strings.Contains(err.Error(), "request id") {
-				t.Errorf("no request is open: %q", err.Error())
+			if got := opsOf2631(calls); len(got) != 1 {
+				t.Errorf("one call: %v", got)
 			}
 			if env := renderJSON3315(t, err); env["serverCode"] != "PASSKEY_CONFIRMATION_REQUIRED" {
 				t.Errorf("--json carries the code: %v", env)
 			}
 		})
+	}
+}
+
+// cli#4141 (hadron-server#7269, cor:aut:040): a caller that can never confirm is refused PASSKEY_CONFIRMATION_UNAVAILABLE
+// with one reason. Each reason renders its own words at every door, exits 8, offers no link and opens no browser, and
+// --json carries the code and the reason.
+func TestPasskeyConfirmationUnavailable4141(t *testing.T) {
+	reasons := []struct{ reason, words string }{
+		{"IMPERSONATION", "impersonating"},
+		{"RUN", "from a run"},
+		{"WORKER_SESSION", "worker session"},
+		{"APP_KEY", "App key"},
+	}
+	for _, d := range confirmDoors3936 {
+		for _, r := range reasons {
+			t.Run(d.name+"/"+r.reason, func(t *testing.T) {
+				out, calls, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_UNAVAILABLE", `,"reason":"`+r.reason+`"`), d.op, d.args, false)
+				if err == nil || out != "" || exitCodeFor(err) != exitcode.Forbidden {
+					t.Fatalf("exit=%d want %d out=%q err=%v", exitCodeFor(err), exitcode.Forbidden, out, err)
+				}
+				for _, want := range []string{r.words, "cannot give a passkey confirmation", "none can be offered", "Nothing was done"} {
+					if !strings.Contains(err.Error(), want) {
+						t.Errorf("missing %q in %q", want, err.Error())
+					}
+				}
+				for _, bad := range []string{"link:", "request id", "http", "Open the link", "pending"} {
+					if strings.Contains(err.Error(), bad) {
+						t.Errorf("no ceremony is offered: found %q in %q", bad, err.Error())
+					}
+				}
+				if got := opsOf2631(calls); len(got) != 1 || got[0] != d.op {
+					t.Errorf("one call, nothing completed: %v", got)
+				}
+				env := renderJSON3315(t, err)
+				if env["serverCode"] != "PASSKEY_CONFIRMATION_UNAVAILABLE" || env["reason"] != r.reason || env["code"] != float64(exitcode.Forbidden) {
+					t.Errorf("--json carries the code and the reason: %v", env)
+				}
+				for _, k := range []string{"requestId", "ceremonyUrl"} {
+					if _, has := env[k]; has {
+						t.Errorf("nothing was staged, so no %s: %v", k, env)
+					}
+				}
+			})
+		}
+	}
+}
+
+// An unknown or missing reason still refuses with no ceremony (the set is not closed against a later kind of caller),
+// and a request or link riding on the answer is never offered: the code decides, not the reason.
+func TestPasskeyConfirmationUnavailableUnknownReason4141(t *testing.T) {
+	cases := map[string]string{
+		"unknown":     `,"reason":"SERVICE_TOKEN"`,
+		"missing":     ``,
+		"empty":       `,"reason":""`,
+		"junk":        `,"reason":"\u202eevil"`,
+		"with a link": `,"reason":"RUN","requestId":"` + confirmID3936 + `","ceremonyUrl":` + "\"" + confirmURL3936 + "\"",
+	}
+	for name, extra := range cases {
+		t.Run(name, func(t *testing.T) {
+			d := confirmDoors3936[0]
+			_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_UNAVAILABLE", extra), d.op, d.args, false)
+			if err == nil || exitCodeFor(err) != exitcode.Forbidden {
+				t.Fatalf("exit=%d want %d: %v", exitCodeFor(err), exitcode.Forbidden, err)
+			}
+			if !strings.Contains(err.Error(), "cannot give a passkey confirmation") || !strings.Contains(err.Error(), "did not say why") && name != "with a link" {
+				t.Errorf("generic refusal: %q", err.Error())
+			}
+			for _, bad := range []string{"link:", "request id", confirmURL3936, "\u202e", "SERVICE_TOKEN", "evil"} {
+				if strings.Contains(err.Error(), bad) {
+					t.Errorf("nothing offered, nothing echoed raw: found %q in %q", bad, err.Error())
+				}
+			}
+			env := renderJSON3315(t, err)
+			if env["serverCode"] != "PASSKEY_CONFIRMATION_UNAVAILABLE" {
+				t.Errorf("--json carries the code: %v", env)
+			}
+			if _, has := env["ceremonyUrl"]; has {
+				t.Errorf("no link is carried: %v", env)
+			}
+		})
+	}
+}
+
+// A REQUIRED answer that does carry a request still offers it; the new code did not change that.
+func TestPasskeyConfirmationRequiredStillOffersTheLink4141(t *testing.T) {
+	d := confirmDoors3936[0]
+	_, _, err := runDoor3936(t, staged3936(d.field), d.op, d.args, false)
+	if err == nil || exitCodeFor(err) != exitcode.Conflict || !strings.Contains(err.Error(), "link: "+confirmURL3936) {
+		t.Fatalf("still staged: exit=%d %v", exitCodeFor(err), err)
+	}
+}
+
+// The unavailable code in a mixed envelope proves nothing about what the server did, so it is not claimed.
+func TestPasskeyConfirmationUnavailableMixedEnvelopeNotClaimed4141(t *testing.T) {
+	d := confirmDoors3936[0]
+	answer := `{"errors":[{"message":"a","path":["createUserApiKey"],"extensions":{"code":"PASSKEY_CONFIRMATION_UNAVAILABLE","reason":"RUN"}},{"message":"b","path":["createUserApiKey"],"extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
+	_, _, err := runDoor3936(t, answer, d.op, d.args, false)
+	if err == nil || strings.Contains(err.Error(), "cannot give a passkey confirmation") {
+		t.Fatalf("not claimed: %v", err)
 	}
 }
 
