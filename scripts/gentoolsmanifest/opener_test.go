@@ -165,7 +165,7 @@ server.tool('hadron_after_all_that', 'd', {}, h);
 // A file the extractor cannot follow to its end fails the generator, naming the
 // file: the tools after that point would otherwise go missing.
 func TestGeneratorFailsOnAnUnclosedComment(t *testing.T) {
-	for name, body := range map[string]string{"comment": "/* never closed\n", "template": "const a = `never closed\n"} {
+	for name, body := range map[string]string{"comment": "/* never closed\n", "template": "const a = `never closed\n", "interpolation": "const a = `${never(\n"} {
 		root := fixture(t)
 		write(t, root, "src/mcp/unclosed.ts", body+"server.tool('hadron_lost', 'd', {}, h);\n")
 		wd, err := os.Getwd()
