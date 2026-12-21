@@ -130213,6 +130213,1671 @@ func (v *TeamMetricsCountFieldsNamedTeamMetricsNamedId) GetId() string { return 
 // GetName returns TeamMetricsCountFieldsNamedTeamMetricsNamedId.Name, and is useful for accessing the field via an interface.
 func (v *TeamMetricsCountFieldsNamedTeamMetricsNamedId) GetName() *string { return v.Name }
 
+// TeamMetricsFullResponse is returned by TeamMetricsFull on success.
+type TeamMetricsFullResponse struct {
+	// #4447 (hrn:node:hadronmemory.com:specs:cor:agt:150): server-computed counts of a team's task and worker flow, each with its ids. Reports 1-3 are snapshots; report 4 reads [since, until), defaulting to the last 7 days (an omitted until is now, an omitted since is until minus 7 days); a window over 31 days, or since after until, is BAD_USER_INPUT, judged before any read. Readers: the roster's audience; task-derived reports follow the App's task readers (hrn:node:hadronmemory.com:specs:cor:agt:050:21), and an unreadable App answers as a missing one.
+	TeamMetrics *TeamMetricsFullTeamMetrics `json:"teamMetrics"`
+}
+
+// GetTeamMetrics returns TeamMetricsFullResponse.TeamMetrics, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullResponse) GetTeamMetrics() *TeamMetricsFullTeamMetrics { return v.TeamMetrics }
+
+// TeamMetricsFullTeamMetrics includes the requested fields of the GraphQL type TeamMetrics.
+// The GraphQL type's documentation follows.
+//
+// #4447: a team's computed task and worker flow (hrn:node:hadronmemory.com:specs:cor:agt:150). startedOwned, projects and flow derive from
+// tasks and are null for a reader who may see the roster but not the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:050:21); workers
+// follows the roster audience.
+type TeamMetricsFullTeamMetrics struct {
+	AppId string `json:"appId"`
+	// The instant the snapshot reports were read at.
+	AsOf         string                                  `json:"asOf"`
+	Window       *TeamMetricsFullTeamMetricsWindow       `json:"window"`
+	StartedOwned *TeamMetricsFullTeamMetricsStartedOwned `json:"startedOwned"`
+	Projects     *TeamMetricsFullTeamMetricsProjects     `json:"projects"`
+	// #6313: null for a reader who may not read the App's tasks, like projects.
+	ProjectsNotStarted *TeamMetricsFullTeamMetricsProjectsNotStarted `json:"projectsNotStarted"`
+	Workers            *TeamMetricsFullTeamMetricsWorkers            `json:"workers"`
+	Flow               *TeamMetricsFullTeamMetricsFlow               `json:"flow"`
+}
+
+// GetAppId returns TeamMetricsFullTeamMetrics.AppId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetAppId() string { return v.AppId }
+
+// GetAsOf returns TeamMetricsFullTeamMetrics.AsOf, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetAsOf() string { return v.AsOf }
+
+// GetWindow returns TeamMetricsFullTeamMetrics.Window, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetWindow() *TeamMetricsFullTeamMetricsWindow { return v.Window }
+
+// GetStartedOwned returns TeamMetricsFullTeamMetrics.StartedOwned, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetStartedOwned() *TeamMetricsFullTeamMetricsStartedOwned {
+	return v.StartedOwned
+}
+
+// GetProjects returns TeamMetricsFullTeamMetrics.Projects, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetProjects() *TeamMetricsFullTeamMetricsProjects {
+	return v.Projects
+}
+
+// GetProjectsNotStarted returns TeamMetricsFullTeamMetrics.ProjectsNotStarted, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetProjectsNotStarted() *TeamMetricsFullTeamMetricsProjectsNotStarted {
+	return v.ProjectsNotStarted
+}
+
+// GetWorkers returns TeamMetricsFullTeamMetrics.Workers, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetWorkers() *TeamMetricsFullTeamMetricsWorkers {
+	return v.Workers
+}
+
+// GetFlow returns TeamMetricsFullTeamMetrics.Flow, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetFlow() *TeamMetricsFullTeamMetricsFlow { return v.Flow }
+
+// TeamMetricsFullTeamMetricsFlow includes the requested fields of the GraphQL type TeamMetricsFlow.
+// The GraphQL type's documentation follows.
+//
+// Report 4: tasks completed (status FINISHED, by finishedAt) and tasks started (by startedAt) in [since, until). A cancelled task is never completed.
+type TeamMetricsFullTeamMetricsFlow struct {
+	Completed *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount `json:"completed"`
+	Started   *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount   `json:"started"`
+}
+
+// GetCompleted returns TeamMetricsFullTeamMetricsFlow.Completed, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlow) GetCompleted() *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount {
+	return v.Completed
+}
+
+// GetStarted returns TeamMetricsFullTeamMetricsFlow.Started, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlow) GetStarted() *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount {
+	return v.Started
+}
+
+// TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjects includes the requested fields of the GraphQL type TeamMetricsProjects.
+// The GraphQL type's documentation follows.
+//
+// Report 2: started projects (tasks carrying the project marker, status STARTED, by creation) with the counts of the tasks under each by status; at most 200 projects, truncated says when there were more. A snapshot at read time.
+type TeamMetricsFullTeamMetricsProjects struct {
+	Items     []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow `json:"items"`
+	Truncated bool                                                            `json:"truncated"`
+}
+
+// GetItems returns TeamMetricsFullTeamMetricsProjects.Items, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjects) GetItems() []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow {
+	return v.Items
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjects.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjects) GetTruncated() bool { return v.Truncated }
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow includes the requested fields of the GraphQL type TeamMetricsProjectRow.
+// The GraphQL type's documentation follows.
+//
+// One started project with the tasks counted under it (nearest marked ancestor, at any depth, each once) by every status.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow struct {
+	Project  *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject        `json:"project"`
+	Children []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus `json:"children"`
+	// #6313: the project's blocked tasks with their open blockers, one entry per pair.
+	Blockers *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers `json:"blockers"`
+	// #6313: the latest counted task or assignment event of a task under the project (never the project's own, never an edit, warning or alarm); null when none.
+	LastActivityAt *string `json:"lastActivityAt"`
+}
+
+// GetProject returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.Project, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetProject() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject {
+	return v.Project
+}
+
+// GetChildren returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.Children, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetChildren() []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus {
+	return v.Children
+}
+
+// GetBlockers returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.Blockers, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetBlockers() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers {
+	return v.Blockers
+}
+
+// GetLastActivityAt returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.LastActivityAt, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetLastActivityAt() *string {
+	return v.LastActivityAt
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers includes the requested fields of the GraphQL type TeamMetricsBlockers.
+// The GraphQL type's documentation follows.
+//
+// #6313: a project's blocker pairs (a blocked task, an open blocker: not finished or cancelled), newest blocker first; entries holds at most 200, total counts pairs and is exact, truncated is true when entries holds fewer.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers struct {
+	Total     int                                                                                                                      `json:"total"`
+	Truncated bool                                                                                                                     `json:"truncated"`
+	Entries   []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry `json:"entries"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers) GetTotal() int {
+	return v.Total
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers) GetTruncated() bool {
+	return v.Truncated
+}
+
+// GetEntries returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers.Entries, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers) GetEntries() []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry {
+	return v.Entries
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry includes the requested fields of the GraphQL type TeamMetricsBlockerEntry.
+// The GraphQL type's documentation follows.
+//
+// #6313: one open blocker of one blocked task under a project.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry struct {
+	Blocked *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef `json:"blocked"`
+	Blocker *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef `json:"blocker"`
+}
+
+// GetBlocked returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry.Blocked, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry) GetBlocked() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef {
+	return v.Blocked
+}
+
+// GetBlocker returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry.Blocker, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry) GetBlocker() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef {
+	return v.Blocker
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef includes the requested fields of the GraphQL type TeamMetricsTaskRef.
+// The GraphQL type's documentation follows.
+//
+// #6313: a task in a blocker entry: its id, handle and title (name, null when not readable) and its assignee as the sanitized party projection.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef struct {
+	TeamMetricsTaskRefFields `json:"-"`
+}
+
+// GetId returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetId() string {
+	return v.TeamMetricsTaskRefFields.Id
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetHandle() string {
+	return v.TeamMetricsTaskRefFields.Handle
+}
+
+// GetName returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetName() *string {
+	return v.TeamMetricsTaskRefFields.Name
+}
+
+// GetAssignee returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Assignee, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetAssignee() *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty {
+	return v.TeamMetricsTaskRefFields.Assignee
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsTaskRefFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Name *string `json:"name"`
+
+	Assignee *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty `json:"assignee"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef
+
+	retval.Id = v.TeamMetricsTaskRefFields.Id
+	retval.Handle = v.TeamMetricsTaskRefFields.Handle
+	retval.Name = v.TeamMetricsTaskRefFields.Name
+	retval.Assignee = v.TeamMetricsTaskRefFields.Assignee
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef includes the requested fields of the GraphQL type TeamMetricsTaskRef.
+// The GraphQL type's documentation follows.
+//
+// #6313: a task in a blocker entry: its id, handle and title (name, null when not readable) and its assignee as the sanitized party projection.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef struct {
+	TeamMetricsTaskRefFields `json:"-"`
+}
+
+// GetId returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetId() string {
+	return v.TeamMetricsTaskRefFields.Id
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetHandle() string {
+	return v.TeamMetricsTaskRefFields.Handle
+}
+
+// GetName returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetName() *string {
+	return v.TeamMetricsTaskRefFields.Name
+}
+
+// GetAssignee returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Assignee, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetAssignee() *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty {
+	return v.TeamMetricsTaskRefFields.Assignee
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsTaskRefFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Name *string `json:"name"`
+
+	Assignee *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty `json:"assignee"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef
+
+	retval.Id = v.TeamMetricsTaskRefFields.Id
+	retval.Handle = v.TeamMetricsTaskRefFields.Handle
+	retval.Name = v.TeamMetricsTaskRefFields.Name
+	retval.Assignee = v.TeamMetricsTaskRefFields.Assignee
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus includes the requested fields of the GraphQL type TeamMetricsChildStatus.
+// The GraphQL type's documentation follows.
+//
+// One project's tasks of one status: the tasks it is the nearest marked ancestor of, at any depth.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus struct {
+	Status AgentTaskStatus                                                                                                  `json:"status"`
+	Tasks  *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount `json:"tasks"`
+}
+
+// GetStatus returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus.Status, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus) GetStatus() AgentTaskStatus {
+	return v.Status
+}
+
+// GetTasks returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus) GetTasks() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount {
+	return v.Tasks
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject includes the requested fields of the GraphQL type TeamMetricsProject.
+// The GraphQL type's documentation follows.
+//
+// A project in a metrics report: a task carrying the project marker, at any depth (isProject; hrn:node:hadronmemory.com:specs:cor:agt:050:01, hrn:node:hadronmemory.com:specs:cor:agt:150), or the visible No project bucket, AT0, for tasks with no marked ancestor (noProject true; taskId and title null when the App has no AT0 row).
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject struct {
+	TeamMetricsProjectFields `json:"-"`
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetHandle() string {
+	return v.TeamMetricsProjectFields.Handle
+}
+
+// GetNoProject returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.NoProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetNoProject() bool {
+	return v.TeamMetricsProjectFields.NoProject
+}
+
+// GetTaskId returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.TaskId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetTaskId() *string {
+	return v.TeamMetricsProjectFields.TaskId
+}
+
+// GetTitle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.Title, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetTitle() *string {
+	return v.TeamMetricsProjectFields.Title
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsProjectFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject struct {
+	Handle string `json:"handle"`
+
+	NoProject bool `json:"noProject"`
+
+	TaskId *string `json:"taskId"`
+
+	Title *string `json:"title"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject
+
+	retval.Handle = v.TeamMetricsProjectFields.Handle
+	retval.NoProject = v.TeamMetricsProjectFields.NoProject
+	retval.TaskId = v.TeamMetricsProjectFields.TaskId
+	retval.Title = v.TeamMetricsProjectFields.Title
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsNotStarted includes the requested fields of the GraphQL type TeamMetricsProjectsNotStarted.
+// The GraphQL type's documentation follows.
+//
+// #6313: PENDING projects with at least one open (backlog, pending or started) task under them that has an assignee, by creation then id; at most 200, total exact, truncated says when there were more.
+type TeamMetricsFullTeamMetricsProjectsNotStarted struct {
+	Total     int                                                                              `json:"total"`
+	Truncated bool                                                                             `json:"truncated"`
+	Items     []*TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject `json:"items"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsProjectsNotStarted.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStarted) GetTotal() int { return v.Total }
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjectsNotStarted.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStarted) GetTruncated() bool { return v.Truncated }
+
+// GetItems returns TeamMetricsFullTeamMetricsProjectsNotStarted.Items, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStarted) GetItems() []*TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject {
+	return v.Items
+}
+
+// TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject includes the requested fields of the GraphQL type TeamMetricsNotStartedProject.
+// The GraphQL type's documentation follows.
+//
+// #6313: a PENDING project that has work waiting: createdAt and its age in seconds at asOf.
+type TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject struct {
+	Project    *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject `json:"project"`
+	CreatedAt  string                                                                                                  `json:"createdAt"`
+	AgeSeconds int                                                                                                     `json:"ageSeconds"`
+}
+
+// GetProject returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject.Project, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject) GetProject() *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject {
+	return v.Project
+}
+
+// GetCreatedAt returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject.CreatedAt, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetAgeSeconds returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject.AgeSeconds, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject) GetAgeSeconds() int {
+	return v.AgeSeconds
+}
+
+// TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject includes the requested fields of the GraphQL type TeamMetricsProject.
+// The GraphQL type's documentation follows.
+//
+// A project in a metrics report: a task carrying the project marker, at any depth (isProject; hrn:node:hadronmemory.com:specs:cor:agt:050:01, hrn:node:hadronmemory.com:specs:cor:agt:150), or the visible No project bucket, AT0, for tasks with no marked ancestor (noProject true; taskId and title null when the App has no AT0 row).
+type TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject struct {
+	TeamMetricsProjectFields `json:"-"`
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetHandle() string {
+	return v.TeamMetricsProjectFields.Handle
+}
+
+// GetNoProject returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.NoProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetNoProject() bool {
+	return v.TeamMetricsProjectFields.NoProject
+}
+
+// GetTaskId returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.TaskId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetTaskId() *string {
+	return v.TeamMetricsProjectFields.TaskId
+}
+
+// GetTitle returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.Title, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetTitle() *string {
+	return v.TeamMetricsProjectFields.Title
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsProjectFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject struct {
+	Handle string `json:"handle"`
+
+	NoProject bool `json:"noProject"`
+
+	TaskId *string `json:"taskId"`
+
+	Title *string `json:"title"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject
+
+	retval.Handle = v.TeamMetricsProjectFields.Handle
+	retval.NoProject = v.TeamMetricsProjectFields.NoProject
+	retval.TaskId = v.TeamMetricsProjectFields.TaskId
+	retval.Title = v.TeamMetricsProjectFields.Title
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwned includes the requested fields of the GraphQL type TeamMetricsStartedOwned.
+// The GraphQL type's documentation follows.
+//
+// Report 1: STARTED owned tasks (hrn:node:hadronmemory.com:specs:cor:agt:150:01): a task names an issue reference or source, so a STARTED task that
+// tracks no external work is not counted. A snapshot at read time.
+type TeamMetricsFullTeamMetricsStartedOwned struct {
+	All *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount `json:"all"`
+	// At most 200 owners; ownersTruncated says when there were more.
+	ByOwner         []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup `json:"byOwner"`
+	OwnersTruncated bool                                                                  `json:"ownersTruncated"`
+}
+
+// GetAll returns TeamMetricsFullTeamMetricsStartedOwned.All, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwned) GetAll() *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount {
+	return v.All
+}
+
+// GetByOwner returns TeamMetricsFullTeamMetricsStartedOwned.ByOwner, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwned) GetByOwner() []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup {
+	return v.ByOwner
+}
+
+// GetOwnersTruncated returns TeamMetricsFullTeamMetricsStartedOwned.OwnersTruncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwned) GetOwnersTruncated() bool { return v.OwnersTruncated }
+
+// TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup includes the requested fields of the GraphQL type TeamMetricsOwnerGroup.
+// The GraphQL type's documentation follows.
+//
+// One task owner's started owned tasks (hrn:node:hadronmemory.com:specs:cor:agt:150:01): grouped by the task's OWNER, never its assignee, with no role filter.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup struct {
+	// The owner as the sanitized task party projection, never the Worker or User object.
+	Owner *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty   `json:"owner"`
+	Tasks *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount `json:"tasks"`
+	// The owner's tasks by project (each task under its nearest marked ancestor, counted once), the No project bucket (AT0) included, at most 200 projects.
+	ByProject         []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup `json:"byProject"`
+	ProjectsTruncated bool                                                                                                  `json:"projectsTruncated"`
+}
+
+// GetOwner returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.Owner, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetOwner() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty {
+	return v.Owner
+}
+
+// GetTasks returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetTasks() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount {
+	return v.Tasks
+}
+
+// GetByProject returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.ByProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetByProject() []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup {
+	return v.ByProject
+}
+
+// GetProjectsTruncated returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.ProjectsTruncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetProjectsTruncated() bool {
+	return v.ProjectsTruncated
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup includes the requested fields of the GraphQL type TeamMetricsProjectGroup.
+// The GraphQL type's documentation follows.
+//
+// One project's started owned tasks under one owner.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup struct {
+	Project *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject `json:"project"`
+	Tasks   *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount     `json:"tasks"`
+}
+
+// GetProject returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup.Project, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup) GetProject() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject {
+	return v.Project
+}
+
+// GetTasks returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup) GetTasks() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount {
+	return v.Tasks
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject includes the requested fields of the GraphQL type TeamMetricsProject.
+// The GraphQL type's documentation follows.
+//
+// A project in a metrics report: a task carrying the project marker, at any depth (isProject; hrn:node:hadronmemory.com:specs:cor:agt:050:01, hrn:node:hadronmemory.com:specs:cor:agt:150), or the visible No project bucket, AT0, for tasks with no marked ancestor (noProject true; taskId and title null when the App has no AT0 row).
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject struct {
+	TeamMetricsProjectFields `json:"-"`
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetHandle() string {
+	return v.TeamMetricsProjectFields.Handle
+}
+
+// GetNoProject returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.NoProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetNoProject() bool {
+	return v.TeamMetricsProjectFields.NoProject
+}
+
+// GetTaskId returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.TaskId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetTaskId() *string {
+	return v.TeamMetricsProjectFields.TaskId
+}
+
+// GetTitle returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.Title, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetTitle() *string {
+	return v.TeamMetricsProjectFields.Title
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsProjectFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject struct {
+	Handle string `json:"handle"`
+
+	NoProject bool `json:"noProject"`
+
+	TaskId *string `json:"taskId"`
+
+	Title *string `json:"title"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject
+
+	retval.Handle = v.TeamMetricsProjectFields.Handle
+	retval.NoProject = v.TeamMetricsProjectFields.NoProject
+	retval.TaskId = v.TeamMetricsProjectFields.TaskId
+	retval.Title = v.TeamMetricsProjectFields.Title
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty struct {
+	Id   string             `json:"id"`
+	Kind AgentTaskPartyKind `json:"kind"`
+	// The Worker's name, or the person's handle.
+	Name *string `json:"name"`
+	// The Worker's URN; null for a person.
+	Urn *string `json:"urn"`
+}
+
+// GetId returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetId() string {
+	return v.Id
+}
+
+// GetKind returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.Kind
+}
+
+// GetName returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetName() *string {
+	return v.Name
+}
+
+// GetUrn returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetUrn() *string {
+	return v.Urn
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWindow includes the requested fields of the GraphQL type TeamMetricsWindow.
+// The GraphQL type's documentation follows.
+//
+// The half-open window [since, until) report 4 was read over (hrn:node:hadronmemory.com:specs:cor:agt:150): since is included, until is not. The other reports ignore it.
+type TeamMetricsFullTeamMetricsWindow struct {
+	Since string `json:"since"`
+	Until string `json:"until"`
+}
+
+// GetSince returns TeamMetricsFullTeamMetricsWindow.Since, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWindow) GetSince() string { return v.Since }
+
+// GetUntil returns TeamMetricsFullTeamMetricsWindow.Until, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWindow) GetUntil() string { return v.Until }
+
+// TeamMetricsFullTeamMetricsWorkers includes the requested fields of the GraphQL type TeamMetricsWorkers.
+// The GraphQL type's documentation follows.
+//
+// Report 3: worker counts at read time over the App's workers that are not retired, with worker ids.
+// active is the assignee of a STARTED task (hrn:node:hadronmemory.com:specs:cor:agt:150:02); idle is Available with no pending or started task
+// assigned (:03); overdue is the assignee of a task with a not-started, no-progress or finish-by stall alarm in effect, so an
+// acknowledged alarm or an ended episode does not count (:04); inop is a worker whose roster state is unavailable (stalled
+// included), no model family, or not launchable (:05, its roster-state clause only: no terminal-report clause is read). A worker may be in several.
+type TeamMetricsFullTeamMetricsWorkers struct {
+	Active  *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount  `json:"active"`
+	Idle    *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount    `json:"idle"`
+	Overdue *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount `json:"overdue"`
+	Inop    *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount    `json:"inop"`
+}
+
+// GetActive returns TeamMetricsFullTeamMetricsWorkers.Active, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetActive() *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount {
+	return v.Active
+}
+
+// GetIdle returns TeamMetricsFullTeamMetricsWorkers.Idle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetIdle() *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount {
+	return v.Idle
+}
+
+// GetOverdue returns TeamMetricsFullTeamMetricsWorkers.Overdue, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetOverdue() *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount {
+	return v.Overdue
+}
+
+// GetInop returns TeamMetricsFullTeamMetricsWorkers.Inop, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetInop() *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount {
+	return v.Inop
+}
+
+// TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
 // TeamMetricsProjectFields includes the GraphQL fields of TeamMetricsProject requested by the fragment TeamMetricsProjectFields.
 // The GraphQL type's documentation follows.
 //
@@ -130244,6 +131909,114 @@ type TeamMetricsResponse struct {
 
 // GetTeamMetrics returns TeamMetricsResponse.TeamMetrics, and is useful for accessing the field via an interface.
 func (v *TeamMetricsResponse) GetTeamMetrics() *TeamMetricsTeamMetrics { return v.TeamMetrics }
+
+// TeamMetricsTaskRefFields includes the GraphQL fields of TeamMetricsTaskRef requested by the fragment TeamMetricsTaskRefFields.
+// The GraphQL type's documentation follows.
+//
+// #6313: a task in a blocker entry: its id, handle and title (name, null when not readable) and its assignee as the sanitized party projection.
+type TeamMetricsTaskRefFields struct {
+	Id       string                                          `json:"id"`
+	Handle   string                                          `json:"handle"`
+	Name     *string                                         `json:"name"`
+	Assignee *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty `json:"assignee"`
+}
+
+// GetId returns TeamMetricsTaskRefFields.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetId() string { return v.Id }
+
+// GetHandle returns TeamMetricsTaskRefFields.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetHandle() string { return v.Handle }
+
+// GetName returns TeamMetricsTaskRefFields.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetName() *string { return v.Name }
+
+// GetAssignee returns TeamMetricsTaskRefFields.Assignee, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetAssignee() *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty {
+	return v.Assignee
+}
+
+// TeamMetricsTaskRefFieldsAssigneeAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type TeamMetricsTaskRefFieldsAssigneeAgentTaskParty struct {
+	AgentTaskPartyFields `json:"-"`
+}
+
+// GetId returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetId() string {
+	return v.AgentTaskPartyFields.Id
+}
+
+// GetKind returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.AgentTaskPartyFields.Kind
+}
+
+// GetName returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetName() *string {
+	return v.AgentTaskPartyFields.Name
+}
+
+// GetUrn returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetUrn() *string {
+	return v.AgentTaskPartyFields.Urn
+}
+
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsTaskRefFieldsAssigneeAgentTaskParty
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsTaskRefFieldsAssigneeAgentTaskParty = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskPartyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsTaskRefFieldsAssigneeAgentTaskParty struct {
+	Id string `json:"id"`
+
+	Kind AgentTaskPartyKind `json:"kind"`
+
+	Name *string `json:"name"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) __premarshalJSON() (*__premarshalTeamMetricsTaskRefFieldsAssigneeAgentTaskParty, error) {
+	var retval __premarshalTeamMetricsTaskRefFieldsAssigneeAgentTaskParty
+
+	retval.Id = v.AgentTaskPartyFields.Id
+	retval.Kind = v.AgentTaskPartyFields.Kind
+	retval.Name = v.AgentTaskPartyFields.Name
+	retval.Urn = v.AgentTaskPartyFields.Urn
+	return &retval, nil
+}
 
 // TeamMetricsTeamMetrics includes the requested fields of the GraphQL type TeamMetrics.
 // The GraphQL type's documentation follows.
@@ -171469,6 +173242,22 @@ type __TeamMemoryAppInput struct {
 
 // GetRef returns __TeamMemoryAppInput.Ref, and is useful for accessing the field via an interface.
 func (v *__TeamMemoryAppInput) GetRef() string { return v.Ref }
+
+// __TeamMetricsFullInput is used internally by genqlient
+type __TeamMetricsFullInput struct {
+	AppRef string  `json:"appRef"`
+	Since  *string `json:"since,omitempty"`
+	Until  *string `json:"until,omitempty"`
+}
+
+// GetAppRef returns __TeamMetricsFullInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamMetricsFullInput) GetAppRef() string { return v.AppRef }
+
+// GetSince returns __TeamMetricsFullInput.Since, and is useful for accessing the field via an interface.
+func (v *__TeamMetricsFullInput) GetSince() *string { return v.Since }
+
+// GetUntil returns __TeamMetricsFullInput.Until, and is useful for accessing the field via an interface.
+func (v *__TeamMetricsFullInput) GetUntil() *string { return v.Until }
 
 // __TeamMetricsInput is used internally by genqlient
 type __TeamMetricsInput struct {
@@ -225942,6 +227731,168 @@ func TeamMetrics(
 	}
 
 	data_ = &TeamMetricsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamMetricsFull.
+const TeamMetricsFull_Operation = `
+query TeamMetricsFull ($appRef: ID!, $since: DateTime, $until: DateTime) {
+	teamMetrics(appRef: $appRef, since: $since, until: $until) {
+		appId
+		asOf
+		window {
+			since
+			until
+		}
+		startedOwned {
+			all {
+				... TeamMetricsCountFields
+			}
+			byOwner {
+				owner {
+					id
+					kind
+					name
+					urn
+				}
+				tasks {
+					... TeamMetricsCountFields
+				}
+				byProject {
+					project {
+						... TeamMetricsProjectFields
+					}
+					tasks {
+						... TeamMetricsCountFields
+					}
+				}
+				projectsTruncated
+			}
+			ownersTruncated
+		}
+		projects {
+			items {
+				project {
+					... TeamMetricsProjectFields
+				}
+				children {
+					status
+					tasks {
+						... TeamMetricsCountFields
+					}
+				}
+				blockers {
+					total
+					truncated
+					entries {
+						blocked {
+							... TeamMetricsTaskRefFields
+						}
+						blocker {
+							... TeamMetricsTaskRefFields
+						}
+					}
+				}
+				lastActivityAt
+			}
+			truncated
+		}
+		projectsNotStarted {
+			total
+			truncated
+			items {
+				project {
+					... TeamMetricsProjectFields
+				}
+				createdAt
+				ageSeconds
+			}
+		}
+		workers {
+			active {
+				... TeamMetricsCountFields
+			}
+			idle {
+				... TeamMetricsCountFields
+			}
+			overdue {
+				... TeamMetricsCountFields
+			}
+			inop {
+				... TeamMetricsCountFields
+			}
+		}
+		flow {
+			completed {
+				... TeamMetricsCountFields
+			}
+			started {
+				... TeamMetricsCountFields
+			}
+		}
+	}
+}
+fragment TeamMetricsCountFields on TeamMetricsCount {
+	total
+	ids
+	named {
+		id
+		name
+	}
+	truncated
+}
+fragment TeamMetricsProjectFields on TeamMetricsProject {
+	handle
+	noProject
+	taskId
+	title
+}
+fragment TeamMetricsTaskRefFields on TeamMetricsTaskRef {
+	id
+	handle
+	name
+	assignee {
+		... AgentTaskPartyFields
+	}
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// TeamMetrics plus the three project fields of server#6313 (cli#3953): blockers
+// and last activity per started project, and the projects not started. A separate
+// document, so a server without the fields is read with TeamMetrics above, which
+// stays unchanged.
+func TeamMetricsFull(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	since *string,
+	until *string,
+) (data_ *TeamMetricsFullResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamMetricsFull",
+		Query:  TeamMetricsFull_Operation,
+		Variables: &__TeamMetricsFullInput{
+			AppRef: appRef,
+			Since:  since,
+			Until:  until,
+		},
+	}
+
+	data_ = &TeamMetricsFullResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

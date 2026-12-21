@@ -1401,6 +1401,122 @@ query TeamMetrics(
   }
 }
 
+# TeamMetrics plus the three project fields of server#6313 (cli#3953): blockers
+# and last activity per started project, and the projects not started. A separate
+# document, so a server without the fields is read with TeamMetrics above, which
+# stays unchanged.
+query TeamMetricsFull(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $since: DateTime
+  # @genqlient(omitempty: true)
+  $until: DateTime
+) {
+  teamMetrics(appRef: $appRef, since: $since, until: $until) {
+    appId
+    asOf
+    window {
+      since
+      until
+    }
+    startedOwned {
+      all {
+        ...TeamMetricsCountFields
+      }
+      byOwner {
+        owner {
+          id
+          kind
+          name
+          urn
+        }
+        tasks {
+          ...TeamMetricsCountFields
+        }
+        byProject {
+          project {
+            ...TeamMetricsProjectFields
+          }
+          tasks {
+            ...TeamMetricsCountFields
+          }
+        }
+        projectsTruncated
+      }
+      ownersTruncated
+    }
+    projects {
+      items {
+        project {
+          ...TeamMetricsProjectFields
+        }
+        children {
+          status
+          tasks {
+            ...TeamMetricsCountFields
+          }
+        }
+        blockers {
+          total
+          truncated
+          entries {
+            blocked {
+              ...TeamMetricsTaskRefFields
+            }
+            blocker {
+              ...TeamMetricsTaskRefFields
+            }
+          }
+        }
+        lastActivityAt
+      }
+      truncated
+    }
+    projectsNotStarted {
+      total
+      truncated
+      items {
+        project {
+          ...TeamMetricsProjectFields
+        }
+        createdAt
+        ageSeconds
+      }
+    }
+    workers {
+      active {
+        ...TeamMetricsCountFields
+      }
+      idle {
+        ...TeamMetricsCountFields
+      }
+      overdue {
+        ...TeamMetricsCountFields
+      }
+      inop {
+        ...TeamMetricsCountFields
+      }
+    }
+    flow {
+      completed {
+        ...TeamMetricsCountFields
+      }
+      started {
+        ...TeamMetricsCountFields
+      }
+    }
+  }
+}
+
+fragment TeamMetricsTaskRefFields on TeamMetricsTaskRef {
+  id
+  handle
+  name
+  assignee {
+    ...AgentTaskPartyFields
+  }
+}
+
 fragment TeamMetricsCountFields on TeamMetricsCount {
   total
   ids
