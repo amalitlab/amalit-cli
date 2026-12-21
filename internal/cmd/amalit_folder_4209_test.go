@@ -59,7 +59,7 @@ type show4209 struct {
 	} `json:"resolved"`
 }
 
-func showChat4209(t *testing.T) (show4209, string) {
+func showChat4209(t *testing.T) show4209 {
 	t.Helper()
 	out, err := runChat(t, "chat", "config", "show", "--json", "--server", "http://127.0.0.1:1")
 	if err != nil {
@@ -69,12 +69,12 @@ func showChat4209(t *testing.T) (show4209, string) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil {
 		t.Fatalf("json: %v (%s)", err, out)
 	}
-	return dto, out
+	return dto
 }
 
 func TestChatReadsAmalitFolder4209(t *testing.T) {
 	root := repo4209(t, map[string]string{".amalit/config.json": cfg4209(nodeA4209)})
-	dto, _ := showChat4209(t)
+	dto := showChat4209(t)
 	if dto.Config.Status != "loaded" || dto.Config.Path == nil || *dto.Config.Path != filepath.Join(root, ".amalit", "config.json") {
 		t.Fatalf("config = %+v", dto.Config)
 	}
@@ -85,7 +85,7 @@ func TestChatReadsAmalitFolder4209(t *testing.T) {
 
 func TestChatHadronOnlyRepoIsUnchanged4209(t *testing.T) {
 	root := repo4209(t, map[string]string{".hadron/config.json": cfg4209(nodeH4209)})
-	dto, _ := showChat4209(t)
+	dto := showChat4209(t)
 	if dto.Config.Status != "loaded" || *dto.Config.Path != filepath.Join(root, ".hadron", "config.json") || len(dto.Config.AlsoPresent) != 0 {
 		t.Fatalf("config = %+v", dto.Config)
 	}
@@ -101,7 +101,7 @@ func TestChatBothFoldersAtOneLevel4209(t *testing.T) {
 		".amalit/config.json": `{"chat":{"node":"` + nodeA4209 + `"}}`,
 		".hadron/config.json": `{"handle":"from-hadron","chat":{"node":"` + nodeH4209 + `","identity":"Legacy"}}`,
 	})
-	dto, _ := showChat4209(t)
+	dto := showChat4209(t)
 	if *dto.Config.Path != filepath.Join(root, ".amalit", "config.json") {
 		t.Fatalf("used %s, want .amalit", *dto.Config.Path)
 	}
@@ -126,7 +126,7 @@ func TestChatNearestLevelWins4209(t *testing.T) {
 		".amalit/config.json":   cfg4209(nodeA4209),
 		"a/.hadron/config.json": cfg4209(nodeH4209),
 	})
-	dto, _ := showChat4209(t)
+	dto := showChat4209(t)
 	if *dto.Config.Path != filepath.Join(root, "a", ".hadron", "config.json") {
 		t.Fatalf("used %s, want the nearer .hadron", *dto.Config.Path)
 	}
@@ -139,7 +139,7 @@ func TestChatMalformedAmalitDoesNotFallThrough4209(t *testing.T) {
 		".amalit/config.json": `{"chat": {`,
 		".hadron/config.json": cfg4209(nodeH4209),
 	})
-	dto, _ := showChat4209(t)
+	dto := showChat4209(t)
 	if dto.Config.Status != "malformed" || *dto.Config.Path != filepath.Join(root, ".amalit", "config.json") {
 		t.Fatalf("config = %+v", dto.Config)
 	}
