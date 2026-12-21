@@ -75,7 +75,7 @@ which layer denies an action with amalit policy explain.
 it counts as dark: ` + cmdutil.DarkWindowRangeHelp + ` seconds, ` + cmdutil.DarkWindowDefaultHelp + ` by default (see amalit team dark,
 which shows the App's window). The value is sent as given; the server rules on
 the range and on who may set it (whoever manages the App). It is written as its
-own request, before the other settings. A server without it (hadron-server#4531)
+own request, before the other settings. A server older than 2026-12-15
 rejects that request before it runs (exit 2, the CLI and server schema versions
 are out of sync), so the window and the other settings are not written; chat
 limits, which go first, stay written and the command says so.

@@ -123,7 +123,7 @@ func TestAppUpdateDarkWindowHelp4230(t *testing.T) {
 		t.Fatal(err)
 	}
 	help := strings.Join(strings.Fields(out.String()), " ")
-	if !strings.Contains(help, "hadron-server#4531") || !strings.Contains(help, "the other settings are not written") {
+	if !strings.Contains(help, "A server older than 2026-12-15") || !strings.Contains(help, "the other settings are not written") {
 		t.Errorf("help says nothing about an older server:\n%s", out)
 	}
 	doc, err := os.ReadFile("agentic/agentic-usage.md")
