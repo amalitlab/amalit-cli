@@ -185,8 +185,15 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 func recordClearResult(loc bindingLoc) func(resetStatus) error {
 	return func(st resetStatus) error {
 		return withBindingLockAt(loc, func(h cacheHandle) error {
-			if req, ok, _ := readClearRequest(loc); ok && req.Checkpoint != "" {
-				st.Checkpoint = req.Checkpoint
+			if req, ok, _ := readClearRequest(loc); ok {
+				if req.SessionID != st.SessionID || !req.StartedAt.Equal(st.StartedAt) {
+					// Another helper's request (a newer reset, after this helper outlived its deadline): neither its
+					// checkpoint nor its request is this helper's to take or remove, and --status keeps answering for it.
+					return nil
+				}
+				if req.Checkpoint != "" {
+					st.Checkpoint = req.Checkpoint
+				}
 			}
 			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
 				return err

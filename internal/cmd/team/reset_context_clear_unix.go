@@ -53,13 +53,23 @@ func spawnClearHelper(_ context.Context, _ clearRequest) (int, error) {
 	return pid, cmd.Process.Release()
 }
 
-// pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts).
+// pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts; a zombie does not).
 func pidAlive(pid int) bool {
 	if pid <= 0 {
 		return false
 	}
 	err := syscall.Kill(pid, 0)
-	return err == nil || errors.Is(err, syscall.EPERM)
+	if err != nil && !errors.Is(err, syscall.EPERM) {
+		return false
+	}
+	// A process that has exited but not been reaped (no init that reaps, as in a container) still answers kill(0):
+	// where /proc says it is a zombie, it is not a running helper.
+	if raw, rerr := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat")); rerr == nil { // #nosec G304 -- /proc/<pid>/stat
+		if st := procStateOf(string(raw)); st == 'Z' || st == 'X' {
+			return false
+		}
+	}
+	return true
 }
 
 // procStartToken is a value that changes when a pid is reused: field 22 of /proc/<pid>/stat on Linux (clock ticks
@@ -105,4 +115,14 @@ func startTokenFrom(pid int, procRoot string, ps func(int) ([]byte, error)) (str
 }
 
 // procStateOf is the process state letter of a /proc/<pid>/stat line (field 3, after the last ")"), 0 when unreadable.
-func procStateOf(string) byte { return 0 }
+func procStateOf(stat string) byte {
+	i := strings.LastIndex(stat, ")")
+	if i < 0 {
+		return 0
+	}
+	f := strings.Fields(stat[i+1:])
+	if len(f) == 0 || len(f[0]) != 1 {
+		return 0
+	}
+	return f[0][0]
+}
