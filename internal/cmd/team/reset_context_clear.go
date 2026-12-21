@@ -358,6 +358,8 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 	case clearStandingHelper:
 		// One helper per worktree: a second would type a second clear into the same terminal.
 		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, and the pending clear now takes this checkpoint. End your turn. If nothing has cleared after a few minutes, `amalit team session reset-context --status` says what became of it; or type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
+	case clearStandingHelperUnmoved:
+		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, but the pending request could not be updated, so `--status` still names the earlier checkpoint (the cleared context takes this one, the latest registered). End your turn. If nothing has cleared after a few minutes, type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
 	case clearRequestNotWritten:
 		fail("the clear helper could not be started (its request could not be written)")
 	case clearHelperNotStarted:
@@ -385,7 +387,10 @@ func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func
 			// The cleared context takes the checkpoint registered LAST (`take-checkpoint`), so the pending request, and
 			// so --status, follows it.
 			prev.Checkpoint = req.Checkpoint
-			_ = writeHandleJSON(h, resetRequestFile, prev)
+			if err := writeHandleJSON(h, resetRequestFile, prev); err != nil {
+				result = clearStandingHelperUnmoved
+				return nil
+			}
 			result = clearStandingHelper
 			return nil
 		}

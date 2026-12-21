@@ -68,9 +68,13 @@ func procStartToken(pid int) (string, error) {
 	return startTokenFrom(pid, "/proc", func(pid int) ([]byte, error) { return psStartCommand(pid).Output() })
 }
 
-// psStartCommand is `ps -o lstart= -p <pid>`.
+// psStartCommand is `ps -o lstart= -p <pid>`. lstart is LOCAL time in the locale's format, so the token would change
+// with the caller's TZ or LC_ALL and read a live helper as dead (a second helper, the trigger typed twice): the
+// command runs with a fixed locale and zone.
 func psStartCommand(pid int) *exec.Cmd {
-	return exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(pid)) // #nosec G204 -- fixed arguments, a pid
+	cmd := exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(pid)) // #nosec G204 -- fixed arguments, a pid
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANG=C", "TZ=UTC")
+	return cmd
 }
 
 // startTokenFrom reads the Linux form under procRoot when it exists, and runs ps otherwise.
