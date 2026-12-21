@@ -310,7 +310,9 @@ under that cursor; a full one may or may not have more before it. A message with
 no sequence number is older than every numbered one: it is returned, but it can
 never be a cursor, so very old conversations may not page back through them.
 
-Each message shows what the server returns: its role, content and time. Who
+Each message shows what the server returns: its role, content and time; the
+header line is at column 0 and every line of the content is indented two spaces
+(the first too), so a column-0 line is always the CLI's own. Who
 said it is not worked out here. A message an organization App sent for a person
 gets a mark on its header line (never an indented line, which message text
 could imitate): "sent by <App name> for you" (the person is you) or
@@ -364,14 +366,14 @@ sentByApp {appId, forUserId} as the server returned it, or null.`,
 					if m.Seq != nil {
 						seq = strconv.Itoa(*m.Seq)
 					}
-					// cli#4214: the mark rides on the header line. Body text is printed after
-					// it and every continuation line of a body is indented, so no body can
-					// reproduce a mark line of its own.
+					// cli#4214: the mark rides on the header line, and EVERY line of a body
+					// (the first too) is indented, so a column-0 line is always the CLI's own
+					// (a header or the "older:" line) and no body can reproduce a mark.
 					header := fmt.Sprintf("[%s] %s %s", seq, output.SafeCell(m.Role), output.SafeCell(m.CreatedAt))
 					if l, ok := marks[i]; ok {
 						header += " · " + l
 					}
-					if _, err := fmt.Fprintf(w, "%s\n%s\n", header, output.SafeBlock(m.Content, 8000, "  ")); err != nil {
+					if _, err := fmt.Fprintf(w, "%s\n  %s\n", header, output.SafeBlock(m.Content, 8000, "  ")); err != nil {
 						return err
 					}
 					if _, err := fmt.Fprintln(w); err != nil {
