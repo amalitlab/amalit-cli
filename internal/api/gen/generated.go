@@ -81131,6 +81131,128 @@ func (v *MarketplaceOrganizationsResponse) GetMarketplaceOrganizations() *Market
 	return v.MarketplaceOrganizations
 }
 
+// MatchPathsMatchPathsMatchPathsResult includes the requested fields of the GraphQL type MatchPathsResult.
+// The GraphQL type's documentation follows.
+//
+// #589 - the answer of matchPaths.
+type MatchPathsMatchPathsMatchPathsResult struct {
+	// In loc order.
+	Matches []*MatchPathsMatchPathsMatchPathsResultMatchesPathMatch        `json:"matches"`
+	Skipped []*MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped `json:"skipped"`
+}
+
+// GetMatches returns MatchPathsMatchPathsMatchPathsResult.Matches, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResult) GetMatches() []*MatchPathsMatchPathsMatchPathsResultMatchesPathMatch {
+	return v.Matches
+}
+
+// GetSkipped returns MatchPathsMatchPathsMatchPathsResult.Skipped, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResult) GetSkipped() []*MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped {
+	return v.Skipped
+}
+
+// MatchPathsMatchPathsMatchPathsResultMatchesPathMatch includes the requested fields of the GraphQL type PathMatch.
+// The GraphQL type's documentation follows.
+//
+// #589 - one node whose stored path patterns matched (matchPaths).
+type MatchPathsMatchPathsMatchPathsResultMatchesPathMatch struct {
+	// The node's URN, fully qualified. An inherited node keeps the base memory's address.
+	Urn  string `json:"urn"`
+	Loc  string `json:"loc"`
+	Name string `json:"name"`
+	// The stored patterns that matched at least one of the paths, in stored order.
+	Patterns []string `json:"patterns"`
+	// properties.appliesWhen exactly as stored. Nothing in it but changedPathGlobs was evaluated.
+	AppliesWhen json.RawMessage `json:"appliesWhen"`
+	// Set when the node is inherited from a base Agent's system memory.
+	InheritedFrom *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom `json:"inheritedFrom"`
+}
+
+// GetUrn returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Urn, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetUrn() string { return v.Urn }
+
+// GetLoc returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Loc, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetLoc() string { return v.Loc }
+
+// GetName returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Name, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetName() string { return v.Name }
+
+// GetPatterns returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Patterns, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetPatterns() []string {
+	return v.Patterns
+}
+
+// GetAppliesWhen returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.AppliesWhen, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetAppliesWhen() json.RawMessage {
+	return v.AppliesWhen
+}
+
+// GetInheritedFrom returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.InheritedFrom, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetInheritedFrom() *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom {
+	return v.InheritedFrom
+}
+
+// MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom includes the requested fields of the GraphQL type InheritedFrom.
+// The GraphQL type's documentation follows.
+//
+// #1885 (hrn:node:hadronmemory.com:specs:cor:dmo:050:14) - the base Agent an
+// inherited node comes from.
+type MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom struct {
+	AgentId string `json:"agentId"`
+	// The base Agent's URN, fully qualified.
+	AgentUrn string `json:"agentUrn"`
+}
+
+// GetAgentId returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom.AgentId, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom) GetAgentId() string {
+	return v.AgentId
+}
+
+// GetAgentUrn returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom.AgentUrn, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom) GetAgentUrn() string {
+	return v.AgentUrn
+}
+
+// MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped includes the requested fields of the GraphQL type PathMatchSkipped.
+// The GraphQL type's documentation follows.
+//
+// #589 - a node matchPaths could not judge because its stored patterns are unusable.
+type MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped struct {
+	Urn    string `json:"urn"`
+	Loc    string `json:"loc"`
+	Reason string `json:"reason"`
+}
+
+// GetUrn returns MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped.Urn, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped) GetUrn() string { return v.Urn }
+
+// GetLoc returns MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped.Loc, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped) GetLoc() string { return v.Loc }
+
+// GetReason returns MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped.Reason, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped) GetReason() string {
+	return v.Reason
+}
+
+// MatchPathsResponse is returned by MatchPaths on success.
+type MatchPathsResponse struct {
+	// #589 (hrn:node:hadronmemory.com:specs:cor:api:020:01): the nodes of one memory whose stored file path patterns,
+	// properties.appliesWhen.changedPathGlobs, match any of paths. In a pattern "*" matches within one "/" segment, "**"
+	// as a whole segment matches any number of segments, "?" matches one character other than "/", and every other
+	// character matches itself, case-sensitive over the whole path. parentRel (a loc, or a node URN of the same memory)
+	// limits the search to that node and its subtree. A node whose stored patterns are unusable (not a list of strings,
+	// more than 100 patterns, or one over 1024 characters) is listed in skipped and does not fail the call. A memory the
+	// caller cannot read is MEMORY_NOT_FOUND. BAD_USER_INPUT: no paths or more than 1000, a path that is empty, longer
+	// than 1024 characters or starts with "/", more than 1000 nodes carrying patterns in the searched scope, or patterns
+	// too costly to match.
+	MatchPaths *MatchPathsMatchPathsMatchPathsResult `json:"matchPaths"`
+}
+
+// GetMatchPaths returns MatchPathsResponse.MatchPaths, and is useful for accessing the field via an interface.
+func (v *MatchPathsResponse) GetMatchPaths() *MatchPathsMatchPathsMatchPathsResult {
+	return v.MatchPaths
+}
+
 // McpServerFields includes the GraphQL fields of McpServer requested by the fragment McpServerFields.
 // The GraphQL type's documentation follows.
 //
@@ -166025,6 +166147,22 @@ func (v *__MarketplaceOrganizationsInput) GetLimit() int { return v.Limit }
 // GetOffset returns __MarketplaceOrganizationsInput.Offset, and is useful for accessing the field via an interface.
 func (v *__MarketplaceOrganizationsInput) GetOffset() int { return v.Offset }
 
+// __MatchPathsInput is used internally by genqlient
+type __MatchPathsInput struct {
+	MemoryRef string   `json:"memoryRef"`
+	ParentRel *string  `json:"parentRel,omitempty"`
+	Paths     []string `json:"paths"`
+}
+
+// GetMemoryRef returns __MatchPathsInput.MemoryRef, and is useful for accessing the field via an interface.
+func (v *__MatchPathsInput) GetMemoryRef() string { return v.MemoryRef }
+
+// GetParentRel returns __MatchPathsInput.ParentRel, and is useful for accessing the field via an interface.
+func (v *__MatchPathsInput) GetParentRel() *string { return v.ParentRel }
+
+// GetPaths returns __MatchPathsInput.Paths, and is useful for accessing the field via an interface.
+func (v *__MatchPathsInput) GetPaths() []string { return v.Paths }
+
 // __McpServerInput is used internally by genqlient
 type __McpServerInput struct {
 	Ref string `json:"ref"`
@@ -206647,6 +206785,62 @@ func MarketplaceOrganizations(
 	}
 
 	data_ = &MarketplaceOrganizationsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MatchPaths.
+const MatchPaths_Operation = `
+query MatchPaths ($memoryRef: ID!, $parentRel: String, $paths: [String!]!) {
+	matchPaths(memoryRef: $memoryRef, parentRel: $parentRel, paths: $paths) {
+		matches {
+			urn
+			loc
+			name
+			patterns
+			appliesWhen
+			inheritedFrom {
+				agentId
+				agentUrn
+			}
+		}
+		skipped {
+			urn
+			loc
+			reason
+		}
+	}
+}
+`
+
+// cli#3928 (hadron-server#589, cor:api:020:01): the nodes of one memory whose stored
+// properties.appliesWhen.changedPathGlobs match any of the paths, in the server's loc
+// order. The server judges access, patterns and limits.
+func MatchPaths(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	memoryRef string,
+	parentRel *string,
+	paths []string,
+) (data_ *MatchPathsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MatchPaths",
+		Query:  MatchPaths_Operation,
+		Variables: &__MatchPathsInput{
+			MemoryRef: memoryRef,
+			ParentRel: parentRel,
+			Paths:     paths,
+		},
+	}
+
+	data_ = &MatchPathsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
