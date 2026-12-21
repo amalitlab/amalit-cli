@@ -137,7 +137,7 @@ section between the markers.
 | `node get` |  |  | y | #1051 | 889d21a874f8 |  | unread |  |
 | `node import` |  |  | y | #1051 | 1b5baaf273c3 |  | unread |  |
 | `node list` | ls |  | y | #1051 | e4ce1af14a2a |  | unread |  |
-| `node match-paths` |  |  | y | #1051 | 5f32fa3e59de |  | unread |  |
+| `node match-paths` |  |  | y | #1051 | b22bccd6d9a8 |  | unread |  |
 | `node merge` |  |  | y | #1051 | cf2d07e52444 |  | unread |  |
 | `node move` | mv |  | y | #1051 | 8b0439026d3c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node next` |  |  | y | #1051 | eaebcc1ee673 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
