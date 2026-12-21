@@ -1617,7 +1617,7 @@ its rejection {code, text, rejectedAt} and a warnings list.`,
 			// A null answer without an error says nothing about whether the
 			// rejection took effect: the same refusal as a malformed one.
 			if resp == nil || resp.RejectAgentTask == nil {
-				return writeAnswerUncertain(errors.New("rejectAgentTask returned no task"), ref)
+				return exitcode.Newf(exitcode.Error, "rejectAgentTask returned no task; the rejection may already have taken effect: check the task with `amalit team task get <task>` before retrying, and do not resend automatically")
 			}
 			task, err := taskDTOFromWrite(resp.RejectAgentTask.AgentTaskFields)
 			if err != nil {
