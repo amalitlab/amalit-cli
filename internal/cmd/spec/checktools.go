@@ -284,10 +284,10 @@ func listed(set map[string]bool, name string) bool {
 
 // otherSpelling swaps a tool name's prefix; ok is false for a name with neither.
 func otherSpelling(name string) (other string, ok bool) {
-	if rest, ok := strings.CutPrefix(name, oldToolPrefix); ok {
+	if rest, found := strings.CutPrefix(name, oldToolPrefix); found {
 		return newToolPrefix + rest, true
 	}
-	if rest, ok := strings.CutPrefix(name, newToolPrefix); ok {
+	if rest, found := strings.CutPrefix(name, newToolPrefix); found {
 		return oldToolPrefix + rest, true
 	}
 	return "", false

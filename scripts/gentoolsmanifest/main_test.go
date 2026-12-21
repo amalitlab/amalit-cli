@@ -198,7 +198,8 @@ func TestRunnerToolSurvivesDisabledMCPName(t *testing.T) {
 	}
 }
 
-// An identifier that merely ends in the alias name is not the alias.
+// An identifier that merely ends in the alias name is not the alias. None of
+// these is a registration, so the check is on the disabled set, not the manifest.
 func TestAliasBoundary(t *testing.T) {
 	root := fixture(t)
 	write(t, root, "src/mcp/boundaryTools.ts", "const off = offTeamTool(server);\noff('hadron_gone_b', 'd', {}, h);\nturnoff('hadron_kept_b2', 'd', {}, h);\nx.off('hadron_kept_b4', 'd', {}, h);\n")
