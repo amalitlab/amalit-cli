@@ -110,12 +110,13 @@ func registeredDTO[H registeredGetters](h H) hostWorkerRegisteredDTO {
 }
 
 // mapHosts converts a host list, skipping null entries and counting them. The result is never nil.
-func mapHosts[H comparable, D any](in []H, conv func(H) D) ([]D, int) {
+// The generated lists are slices of pointers, and a null entry is a nil pointer: the element type is
+// constrained to that, not to any comparable type.
+func mapHosts[S, D any](in []*S, conv func(*S) D) ([]D, int) {
 	out := []D{}
 	nulls := 0
-	var null H
 	for _, h := range in {
-		if h == null {
+		if h == nil {
 			nulls++
 			continue
 		}
@@ -265,11 +266,10 @@ type hostWorkerReader struct {
 }
 
 // buildHostWorkerPage converts one served page, keeping a nil for each null item.
-func buildHostWorkerPage[R comparable](items []R, total int, hasMore bool, conv func(R) hostWorkerRowDTO) hostWorkerPage {
+func buildHostWorkerPage[R any](items []*R, total int, hasMore bool, conv func(*R) hostWorkerRowDTO) hostWorkerPage {
 	out := hostWorkerPage{total: total, hasMore: hasMore}
-	var null R
 	for _, it := range items {
-		if it == null {
+		if it == nil {
 			out.rows = append(out.rows, nil)
 			continue
 		}
@@ -403,11 +403,14 @@ func hostWorkersContinueHint(f *cmdutil.Factory, cmd *cobra.Command, limit int) 
 	return hint
 }
 
-// noteNoWorkerURN says on stderr, in text mode, that the server could not return worker URNs.
-func noteNoWorkerURN(f *cmdutil.Factory, reader *hostWorkerReader) {
-	if reader.withoutURN && !f.JSON {
-		fmt.Fprintln(f.IOStreams.ErrOut, "note: this server does not return worker URNs (hadron-server#7227); showing workers without them")
+// noteNoWorkerURN says on stderr, in text mode, that the server could not return worker URNs. A
+// failed write to stderr is the command's failure like any other.
+func noteNoWorkerURN(f *cmdutil.Factory, reader *hostWorkerReader) error {
+	if !reader.withoutURN || f.JSON {
+		return nil
 	}
+	_, err := fmt.Fprintln(f.IOStreams.ErrOut, "note: this server does not return worker URNs; showing workers without them")
+	return err
 }
 
 func newCmdTeamHostWorkers(f *cmdutil.Factory) *cobra.Command {
@@ -439,7 +442,10 @@ By default the whole view is read, 20 workers at a time. --limit or --offset
 asks for ONE page instead: --limit N workers starting --offset M in (both
 count from 0); the server serves a limit over 200 as 200 and --limit 0 asks
 for the count alone. A one-page output says so and, while more exist, prints
-the command that continues it. In single-page mode --json is an envelope
+the command that continues it. If the server says more exist but none is
+served on the page, there is no offset to continue from: the output says so,
+the exit status stays 0, and --json has hasMore true with nextOffset null. In
+single-page mode --json is an envelope
 {items,total,hasMore,offset,limit,served,nextOffset}; the default keeps the
 bare array of rows. On a server without the read the command says so and
 exits with an error; a server that has the read but not the worker URN is read
@@ -475,7 +481,9 @@ without it (the URN is then empty, and null in --json).`,
 				if err != nil {
 					return hostWorkersReadError(err)
 				}
-				noteNoWorkerURN(f, reader)
+				if err := noteNoWorkerURN(f, reader); err != nil {
+					return err
+				}
 				served := len(p.rows)
 				page := hostWorkerPageDTO{Items: nonNilHostWorkerRows(p.rows), Total: p.total, HasMore: p.hasMore, Offset: offset, Limit: pageLimit, Served: served}
 				if page.HasMore && served > 0 {
@@ -490,7 +498,9 @@ without it (the URN is then empty, and null in --json).`,
 			if err != nil {
 				return hostWorkersReadError(err)
 			}
-			noteNoWorkerURN(f, reader)
+			if err := noteNoWorkerURN(f, reader); err != nil {
+				return err
+			}
 			return output.Write(f.IOStreams, f.JSON, rows, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
 					return err

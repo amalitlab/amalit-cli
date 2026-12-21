@@ -321,7 +321,7 @@ func TestHostWorkerConversionsCopyEveryField(t *testing.T) {
 	if len(out) != 2 || nulls != 2 {
 		t.Errorf("mapHosts = %d rows, %d nulls", len(out), nulls)
 	}
-	if out, nulls := mapHosts[*fakePlaced, hostWorkerPlacedDTO](nil, placedDTO); out == nil || nulls != 0 {
+	if out, nulls := mapHosts[fakePlaced, hostWorkerPlacedDTO](nil, placedDTO); out == nil || nulls != 0 {
 		t.Errorf("an empty list maps to an empty, non-nil slice: %v %d", out, nulls)
 	}
 }
@@ -329,8 +329,9 @@ func TestHostWorkerConversionsCopyEveryField(t *testing.T) {
 // F2: the dead end (hasMore with no rows served) is in the help, and its exit status stays 0.
 func TestHostWorkersHelpNamesTheDeadEnd(t *testing.T) {
 	cmd := newCmdTeamHostWorkers(cmdutil.NewFactory())
+	help := strings.Join(strings.Fields(cmd.Long), " ") // the help wraps lines
 	for _, want := range []string{"more exist but none is served", "no offset to continue from", "exit status stays 0"} {
-		if !strings.Contains(cmd.Long, want) {
+		if !strings.Contains(help, want) {
 			t.Errorf("help must say %q:\n%s", want, cmd.Long)
 		}
 	}
