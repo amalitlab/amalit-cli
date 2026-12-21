@@ -67,8 +67,14 @@ const metricsEmpty = `{
   "overdue":{"total":0,"ids":[],"named":[],"truncated":false},"inop":{"total":0,"ids":[],"named":[],"truncated":false}},
  "flow":{"completed":{"total":0,"ids":[],"named":[],"truncated":false},"started":{"total":0,"ids":[],"named":[],"truncated":false}}}`
 
+// metricsBeforeProjectFields is a server from before server#6313: it rejects the
+// three new fields, so the command reads the older TeamMetrics document. These
+// tests pin that path; team_metrics_projects_3953_test.go pins the newer one.
+const metricsBeforeProjectFields = `{"errors":[{"message":"Cannot query field \"blockers\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"lastActivityAt\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"projectsNotStarted\" on type \"TeamMetrics\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+
 func metricsResponses1826(body string) map[string]string {
 	r := taskResponses()
+	r["TeamMetricsFull"] = metricsBeforeProjectFields
 	r["TeamMetrics"] = `{"data":{"teamMetrics":` + body + `}}`
 	return r
 }
@@ -388,6 +394,7 @@ func TestTeamMetricsRefusesABadWindowBeforeAnyRequest1826(t *testing.T) {
 // request goes out and the server's BAD_USER_INPUT exits 2 with its serverCode.
 func TestTeamMetricsLeavesTheWindowLimitToTheServer1826(t *testing.T) {
 	r := taskResponses()
+	r["TeamMetricsFull"] = metricsBeforeProjectFields
 	r["TeamMetrics"] = gqlErrorJSON("BAD_USER_INPUT")
 	calls, _, err := runTeamTask(t, r, "team", "metrics", "--since", "2026-09-01T00:00:00Z", "--until", "2026-11-01T00:00:00Z")
 	if len(metricsCalls1826(calls)) != 1 {
@@ -402,6 +409,7 @@ func TestTeamMetricsLeavesTheWindowLimitToTheServer1826(t *testing.T) {
 // with no standing: exit 4, not told apart.
 func TestTeamMetricsAppNotFoundExitsFour1826(t *testing.T) {
 	r := taskResponses()
+	r["TeamMetricsFull"] = metricsBeforeProjectFields
 	r["TeamMetrics"] = gqlErrorJSON("APP_NOT_FOUND")
 	_, _, err := runTeamTask(t, r, "team", "metrics")
 	if exitCodeFor(err) != exitcode.NotFound {
@@ -412,6 +420,7 @@ func TestTeamMetricsAppNotFoundExitsFour1826(t *testing.T) {
 // A server from before teamMetrics gets a plain sentence, not a raw GraphQL error.
 func TestTeamMetricsOlderServerGetsAPlainMessage1826(t *testing.T) {
 	r := taskResponses()
+	r["TeamMetricsFull"] = metricsBeforeProjectFields
 	r["TeamMetrics"] = missingFieldJSON("teamMetrics")
 	_, _, err := runTeamTask(t, r, "team", "metrics")
 	if err == nil || !strings.Contains(err.Error(), "does not serve teamMetrics") {
