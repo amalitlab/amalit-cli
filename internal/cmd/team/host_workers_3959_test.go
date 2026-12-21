@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -30,7 +31,9 @@ import (
 func hostWorkersRun(t *testing.T, server string, args ...string) (string, error) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	_ = os.MkdirAll(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"), 0o700)
+	if err := os.MkdirAll(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"), 0o700); err != nil {
+		t.Fatalf("the test config dir: %v", err)
+	}
 	f := cmdutil.NewFactory()
 	f.ServerFlag = server
 	f.AppFlag = "hrn:app:acme.com:ops"
@@ -77,6 +80,21 @@ func regHost(id string, live bool, refreshed, lost string) string {
 	return fmt.Sprintf(`{"hostId":%q,"label":"%s label","family":"glm","live":%t,"refreshedAt":%q,"lostAt":%s}`, id, id, live, refreshed, l)
 }
 
+// cellsOf splits one rendered table line into its cells (two or more spaces apart).
+func cellsOf(line string) []string {
+	return regexp.MustCompile(`\s{2,}`).Split(strings.TrimSpace(line), -1)
+}
+
+// lineWith returns the first line of out that contains sub, or "".
+func lineWith(out, sub string) string {
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, sub) {
+			return l
+		}
+	}
+	return ""
+}
+
 func workersCalls(cs []hostListCall) []hostListCall {
 	out := []hostListCall{}
 	for _, c := range cs {
@@ -110,13 +128,25 @@ func TestHostWorkersTextTellsTheStatesApart(t *testing.T) {
 		"worker: Jonas  hrn:worker:acme.com:ops:jonas",
 		"placed: 4",
 		"lists the worker, no placement: 1",
-		"live",
-		"lost 2026-12-20T05:00:00Z",
-		"not live, window passed, no lost time",
-		"not live, never registered",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("text must contain %q:\n%s", want, out)
+		}
+	}
+	// Each host with ITS state: "live" is also a substring of "not live", so a bare Contains would pass
+	// a table that printed every host as not live (amalit-cli#4235 item 2). The cells of the host's own
+	// line are compared; STATE is the 5th cell of a placed row (after WORKDIR) and the 4th of the other.
+	for host, want := range map[string][2]string{
+		"h-live":   {"live", "5"},
+		"h-lost":   {"lost 2026-12-20T05:00:00Z", "5"},
+		"h-window": {"not live, window passed, no lost time", "5"},
+		"h-never":  {"not live, never registered", "5"},
+		"h-reg":    {"not live, window passed, no lost time", "4"},
+	} {
+		cells := cellsOf(lineWith(out, host+" "))
+		idx := int(want[1][0] - '0')
+		if len(cells) < idx || cells[idx-1] != want[0] {
+			t.Errorf("host %s: STATE cell must be %q, line cells %q", host, want[0], cells)
 		}
 	}
 	if strings.Contains(strings.ToLower(out), "unplaced") {

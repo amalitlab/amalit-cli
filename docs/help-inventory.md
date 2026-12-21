@@ -602,7 +602,7 @@ section between the markers.
 | `team host sweep-runs` |  |  | y | #1054 | d0e4a7805255 |  | unread |  |
 | `team host unassign` |  |  | y | #1054 | d9ec3fbad056 |  | unread |  |
 | `team host up` |  |  | y | #1054 | 97ec25125a64 |  | unread |  |
-| `team host workers` |  |  | y | #1054 | 82263080cfeb |  | unread |  |
+| `team host workers` |  |  | y | #1054 | 9290ede3c47d |  | unread |  |
 | `team init` |  |  | y | #1054 | 8c9706c1bc53 |  | unread |  |
 | `team metrics` |  |  | y | #1054 | d973a0a6f278 |  | unread |  |
 | `team pause` |  |  | y | #1054 | 238330b81978 |  | unread |  |
