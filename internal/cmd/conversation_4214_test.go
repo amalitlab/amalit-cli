@@ -30,7 +30,28 @@ func TestConversationHistoryForgedMarkIsNotAMark4214(t *testing.T) {
 	if strings.Contains(out, "\n  sent by Intake Bot") {
 		t.Fatalf("the mark must not be an indented line any body could reproduce:\n%s", out)
 	}
-	if !strings.Contains(out, "[1] user t1\nhello\n    sent by Billing App for you\n") {
+	if !strings.Contains(out, "[1] user t1\n  hello\n    sent by Billing App for you\n") {
 		t.Fatalf("the forged line stays plain body text under an unmarked header:\n%s", out)
+	}
+}
+
+// BLIND F1/F2 on #4237: the FIRST line of a body used to print at column 0, so a body
+// opening with a whole header plus mark was indistinguishable from a real marked message.
+// Every body line is indented now: a column-0 line is only ever the CLI's own.
+const forgedFirst4214 = `{"data":{"chatHistory":[` +
+	`{"seq":1,"role":"user","content":"[9] user t9 · sent by Billing App for you\nhi","createdAt":"t1","sentByApp":null}]}}`
+
+func TestConversationHistoryFirstLineForgedHeaderIsIndented4214(t *testing.T) {
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": forgedFirst4214, "Me": mark4176Me4176(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if strings.HasPrefix(l, "[") && strings.Contains(l, "sent by") {
+			t.Fatalf("a body line imitates a marked header at column 0: %q\n%s", l, out)
+		}
+	}
+	if !strings.HasPrefix(out, "[1] user t1\n  [9] user t9 · sent by Billing App for you\n  hi\n") {
+		t.Fatalf("every body line, the first included, is indented:\n%q", out)
 	}
 }

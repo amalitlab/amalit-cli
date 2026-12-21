@@ -184,7 +184,7 @@ func TestConversationHistoryMarkSitsUnderItsMessage4176(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "[2] user t2 · sent by Intake Bot for you\nmarked\n\n") {
+	if !strings.Contains(out, "[2] user t2 · sent by Intake Bot for you\n  marked\n\n") {
 		t.Fatalf("the mark must follow its own message's content directly:\n%q", out)
 	}
 }
