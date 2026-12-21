@@ -8,6 +8,8 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
  subscriptions { id ticker { id urn name cadenceSeconds enabled } viaGrant createdAt }
  effectiveCadenceSeconds
  dormant
+ # #6311: inline on purpose, so dropping it for an older server leaves no unused fragment (cli#3944).
+ optOuts { id ticker { id urn name } createdAt endedAt endedReason }
 }
 query WorkerWakeSettings($workerRef: String!) {
  workerWakeSettings(workerRef: $workerRef) { ...WorkerWakeSettingsFields }

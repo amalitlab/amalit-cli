@@ -664,6 +664,14 @@ func renderError(f *cmdutil.Factory, err error) int {
 		if errors.As(err, &matched) && matched.BatchReason() != "" {
 			failure["reason"] = matched.BatchReason()
 		}
+		// cli#4141: a caller that can never confirm names the server's reason (IMPERSONATION, RUN, WORKER_SESSION,
+		// APP_KEY, or a later one), so a script can branch on it beside serverCode. Absent when none was sent. It is written AFTER the batch
+		// reason above, which shares the key, so a typed confirmation refusal always wins the field (the two never
+		// occur together; the order makes it explicit).
+		var unavailable interface{ ConfirmationUnavailableReason() string }
+		if errors.As(err, &unavailable) && unavailable.ConfirmationUnavailableReason() != "" {
+			failure["reason"] = unavailable.ConfirmationUnavailableReason()
+		}
 		hasThreadWrapper := false
 		details := api.CommentRecoveryDetails(err)
 		if attestation := api.AuthoringAttestationDetails(err); attestation != nil {
