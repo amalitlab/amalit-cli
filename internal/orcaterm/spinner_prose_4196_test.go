@@ -71,7 +71,7 @@ func TestSpinnerTimerShapes(t *testing.T) {
 
 // Words that begin like a unit are not a timer: the unit ends at a word edge.
 func TestUnitMustEndAtAWordEdge(t *testing.T) {
-	for _, row := range []string{"  - waited (10secs of output)", "  - (3 sessions, 2s3 left)", "  - (12 shards)"} {
+	for _, row := range []string{"  - (31 passed in 1.2s)", "  - (31 passed, 4s)", "  - (2 files changed in 3s)", "  - waited (10secs of output)", "  - (3 sessions, 2s3 left)", "  - (12 shards)"} {
 		if spinnerTimer(squash(row)) {
 			t.Errorf("read as a timer: %q", row)
 		}
