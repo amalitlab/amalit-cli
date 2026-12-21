@@ -195,12 +195,19 @@ amalit team session reset-context --status --json
 ```
 
 `outcome` is `none` (nothing recorded), `pending` (the helper is running, or died
-unrecorded), or the helper's last word: `cleared`, `blocked_dialog` (a dialog
+unrecorded and the next reset has not replaced it), or the helper's last word: `cleared`, `blocked_dialog` (a dialog
 was up: answer it, then reset again), `clear_not_started`, `trigger_not_started`,
 `terminal_mismatch` (another agent terminal shares the worktree, or the terminal
 changed), `timeout`, `draft` (text stayed in the prompt box) or
 `helper_not_started`. The record is the file `hadron-team-reset-status.json`
 beside the session binding (mode 0600; no screen or prompt text).
+
+A second reset while the first helper is still running starts no second helper;
+the pending clear takes the new checkpoint (`--status` names it), and the
+command says so on stderr. If the first helper died (its process is gone), the
+second reset starts a fresh one at once. If nothing clears after a few minutes,
+read `--status`, or type `/clear` (`/new` for Codex) yourself and run
+`amalit team session boot-prompt`.
 
 The reset keeps the worker's binding, session and worktree: it is a shed, never
 the end of the session.
