@@ -8240,6 +8240,17 @@ existing installMethod/importer provider fields. A participant's ability to
 see a served identity does not grant access to the compiled content.
 
 
+### Agent-only sessions in `team session list` (cli#4234, hadron-server#7430)
+
+A session may have an agent and no worker (an MCP session attached to an agent). In both
+`team session list` tables (the plain one and the `--pr`/`--issue`/`--commit`/`--branch`
+one) such a row's WORKER cell reads `agent <URN>`, or `agent <id>` when you cannot read the
+agent; ROLE is `—`. The agent is looked up (`agent(ref:)`, id or URN) once per distinct
+agent and only for the human table; `--json` looks nothing up and is unchanged:
+`agentId` set, `workerId`/`workerName`/`workerRole` null. A row with a worker, or one
+whose worker you cannot read, prints as before. `team session whoami` is unchanged
+(its server fallback lists worker-bound sessions only).
+
 ### Immutable task result findings (cli#1550)
 
 `team task finish <task> --outcome <word> --findings-file <path|->` records findings

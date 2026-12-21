@@ -113477,6 +113477,38 @@ func (v *ServerInfoServerInfo) GetVersion() string { return v.Version }
 // GetBaseUrl returns ServerInfoServerInfo.BaseUrl, and is useful for accessing the field via an interface.
 func (v *ServerInfoServerInfo) GetBaseUrl() string { return v.BaseUrl }
 
+// SessionAgentLabelAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type SessionAgentLabelAgent struct {
+	Id  string `json:"id"`
+	Urn string `json:"urn"`
+}
+
+// GetId returns SessionAgentLabelAgent.Id, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelAgent) GetId() string { return v.Id }
+
+// GetUrn returns SessionAgentLabelAgent.Urn, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelAgent) GetUrn() string { return v.Urn }
+
+// SessionAgentLabelResponse is returned by SessionAgentLabel on success.
+type SessionAgentLabelResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *SessionAgentLabelAgent `json:"agent"`
+}
+
+// GetAgent returns SessionAgentLabelResponse.Agent, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelResponse) GetAgent() *SessionAgentLabelAgent { return v.Agent }
+
 // SessionBootPromptOutcomeResponse is returned by SessionBootPromptOutcome on success.
 type SessionBootPromptOutcomeResponse struct {
 	// #5532 (hrn:node:hadronmemory.com:specs:cor:agt:040:10, "what would be served") - the boot prompt a bind of your
@@ -172120,6 +172152,14 @@ type __SelectedSkillFilePlanInput struct {
 // GetInput returns __SelectedSkillFilePlanInput.Input, and is useful for accessing the field via an interface.
 func (v *__SelectedSkillFilePlanInput) GetInput() *SelectedSkillFilePlanInput { return v.Input }
 
+// __SessionAgentLabelInput is used internally by genqlient
+type __SessionAgentLabelInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __SessionAgentLabelInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SessionAgentLabelInput) GetRef() string { return v.Ref }
+
 // __SessionBootPromptInput is used internally by genqlient
 type __SessionBootPromptInput struct {
 	SessionId string `json:"sessionId"`
@@ -221766,6 +221806,43 @@ func ServerInfo(
 	}
 
 	data_ = &ServerInfoResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by SessionAgentLabel.
+const SessionAgentLabel_Operation = `
+query SessionAgentLabel ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		urn
+	}
+}
+`
+
+// cli#4234: the one thing `team session list` needs of an agent that drives a session with no worker: its URN, read
+// once per distinct agent and only for the human table. A caller who cannot read the agent gets null.
+func SessionAgentLabel(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *SessionAgentLabelResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SessionAgentLabel",
+		Query:  SessionAgentLabel_Operation,
+		Variables: &__SessionAgentLabelInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &SessionAgentLabelResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
