@@ -162,7 +162,7 @@ section between the markers.
 | `node signing-request list` | ls |  | y | #1051 | 1f7d5f38734e |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | ea55f0428cc5 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
 | `node update` |  |  | y | #1051 | 650acce6bfa8 |  | unread |  |
-| `node update-batch` |  |  | y | #1051 | 0d4f1e8f41d8 |  | unread |  |
+| `node update-batch` |  |  | y | #1051 | f846a66f2a27 |  | unread |  |
 | `node validation` |  |  | n | #1051 | fee2bf5e471a | Jane | pass | [author help review](plans/1706-content-validation-report.md#output-and-errors) |
 | `node validation record` |  |  | y | #1051 | e9351a6844f3 | Jane | pass | [author help review](plans/1706-content-validation-report.md#output-and-errors) |
 | `node verify` |  |  | n | #1051 | a42eaae67198 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
