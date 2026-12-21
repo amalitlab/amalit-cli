@@ -243,7 +243,7 @@ section between the markers.
 | `org member` | members |  | y | #1052 | 8571416e4a3e |  | unread |  |
 | `org member add` |  |  | y | #1052 | 450136f39635 |  | unread |  |
 | `org member list` | ls |  | y | #1052 | 2c55d2c3e27d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org member rm` | remove |  | y | #1052 | 840862ed7337 |  | unread |  |
+| `org member rm` | remove |  | y | #1052 | 64b9cfd21f1f |  | unread |  |
 | `org member set-role` |  |  | y | #1052 | bc67bf7083d4 |  | unread |  |
 | `org public` | discover |  | y | #1052 | a8a338f6a262 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: activated/output/not-found exit guidance could be clearer |
 | `org resend-sender` |  |  | y | #1052 | 8d71e2b98d6a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
@@ -575,7 +575,7 @@ section between the markers.
 | `team health status` |  |  | y | #1054 | 1eb54708a6c8 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health sweep` |  |  | y | #1054 | 9e44837abf97 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | ed38650fe226 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team host` |  |  | n | #1054 | d8050f46b5aa |  | unread |  |
+| `team host` |  |  | n | #1054 | 60a257346dc4 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | 693b79cfc6d7 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | d6d924d6540a |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | 4407a1d85c5c |  | unread |  |
@@ -602,6 +602,7 @@ section between the markers.
 | `team host sweep-runs` |  |  | y | #1054 | d0e4a7805255 |  | unread |  |
 | `team host unassign` |  |  | y | #1054 | d9ec3fbad056 |  | unread |  |
 | `team host up` |  |  | y | #1054 | 97ec25125a64 |  | unread |  |
+| `team host workers` |  |  | y | #1054 | 82263080cfeb |  | unread |  |
 | `team init` |  |  | y | #1054 | 8c9706c1bc53 |  | unread |  |
 | `team metrics` |  |  | y | #1054 | d973a0a6f278 |  | unread |  |
 | `team pause` |  |  | y | #1054 | 238330b81978 |  | unread |  |
