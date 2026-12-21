@@ -22,5 +22,29 @@ query ConversationHistory(
 ) {
   chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
     seq role content createdAt
+    sentByApp { appId forUserId }
+  }
+}
+
+# The same window without the mark, for a server that predates ChatMessage.sentByApp
+# (hadron-server#7206): `conversation history` re-runs it once when the validator
+# refuses `sentByApp` (cli#4176). Delete it, and that fallback, once no supported
+# server predates #7206.
+query ConversationHistoryUnmarked(
+  $chatId: String!
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $beforeSeq: Int
+) {
+  chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
+    seq role content createdAt
+  }
+}
+
+# The name of the App that sent a marked message, read with the caller's own
+# credential and nothing else (cli#4176): the read gate is app(ref:)'s.
+query ConversationMarkApp($appRef: ID!) {
+  app(ref: $appRef) {
+    name
   }
 }

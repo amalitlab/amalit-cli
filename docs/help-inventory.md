@@ -64,7 +64,7 @@ section between the markers.
 | `comment resolve` |  |  | y | #1051 | 36aa953c9385 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
 | `decision` |  |  | n | #1051 | 6991ad50570d |  | unread |  |
 | `edge` | edges |  | y | #1051 | 508a6e0a40d3 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508430204), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1221#issuecomment-6508892415) |
-| `edge create` | add |  | y | #1051 | 4da5cd79e11d |  | unread |  |
+| `edge create` | add |  | y | #1051 | 578c0ab2bbef |  | unread |  |
 | `edge get` |  |  | y | #1051 | 82ee53d008b8 |  | unread |  |
 | `edge list` | ls |  | y | #1051 | 8700ef42e76a |  | unread |  |
 | `edge rm` | delete |  | y | #1051 | f45af007dbc5 |  | unread |  |
@@ -517,7 +517,7 @@ section between the markers.
 | `chat tool-choice` |  |  | y | #1054 | 2ece255a79e9 |  | unread |  |
 | `chat turn` |  |  | y | #1054 | 2edb9b328805 |  | unread |  |
 | `conversation` |  |  | n | #1054 | bf069c461e38 |  | unread |  |
-| `conversation history` |  |  | y | #1054 | aaf4a1f5a838 |  | unread |  |
+| `conversation history` |  |  | y | #1054 | 74ab5f1be44d |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | 935f3cb3cc39 |  | unread |  |
 | `team` |  |  | n | #1054 | e5c614796c32 |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 5aa569083d16 |  | unread |  |

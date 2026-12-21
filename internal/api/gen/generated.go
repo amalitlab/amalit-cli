@@ -47741,6 +47741,8 @@ type ConversationHistoryChatHistoryChatMessage struct {
 	Role      string `json:"role"`
 	Content   string `json:"content"`
 	CreatedAt string `json:"createdAt"`
+	// #7051: set when an organization App's key sent this message for a person, with no one signed in. Null on a message a signed-in person sent and on one the platform wrote (a runChatTurn reply).
+	SentByApp *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp `json:"sentByApp"`
 }
 
 // GetSeq returns ConversationHistoryChatHistoryChatMessage.Seq, and is useful for accessing the field via an interface.
@@ -47754,6 +47756,32 @@ func (v *ConversationHistoryChatHistoryChatMessage) GetContent() string { return
 
 // GetCreatedAt returns ConversationHistoryChatHistoryChatMessage.CreatedAt, and is useful for accessing the field via an interface.
 func (v *ConversationHistoryChatHistoryChatMessage) GetCreatedAt() string { return v.CreatedAt }
+
+// GetSentByApp returns ConversationHistoryChatHistoryChatMessage.SentByApp, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryChatHistoryChatMessage) GetSentByApp() *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp {
+	return v.SentByApp
+}
+
+// ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp includes the requested fields of the GraphQL type ChatSentByApp.
+// The GraphQL type's documentation follows.
+//
+// #7051 (QPX answered B): the mark on a chat message an App's key wrote for a person: the App that sent it and the person
+// it acted for. The person is not the message's author: createdBy stays empty. Written by the server only, never by a client,
+// and it carries no key id.
+type ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp struct {
+	AppId     string `json:"appId"`
+	ForUserId string `json:"forUserId"`
+}
+
+// GetAppId returns ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp.AppId, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp) GetAppId() string {
+	return v.AppId
+}
+
+// GetForUserId returns ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp.ForUserId, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp) GetForUserId() string {
+	return v.ForUserId
+}
 
 // ConversationHistoryResponse is returned by ConversationHistory on success.
 type ConversationHistoryResponse struct {
@@ -47794,6 +47822,105 @@ type ConversationHistoryResponse struct {
 func (v *ConversationHistoryResponse) GetChatHistory() []*ConversationHistoryChatHistoryChatMessage {
 	return v.ChatHistory
 }
+
+// ConversationHistoryUnmarkedChatHistoryChatMessage includes the requested fields of the GraphQL type ChatMessage.
+// The GraphQL type's documentation follows.
+//
+// One chat message in history, as returned by chatHistory.
+type ConversationHistoryUnmarkedChatHistoryChatMessage struct {
+	Seq       *int   `json:"seq"`
+	Role      string `json:"role"`
+	Content   string `json:"content"`
+	CreatedAt string `json:"createdAt"`
+}
+
+// GetSeq returns ConversationHistoryUnmarkedChatHistoryChatMessage.Seq, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetSeq() *int { return v.Seq }
+
+// GetRole returns ConversationHistoryUnmarkedChatHistoryChatMessage.Role, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetRole() string { return v.Role }
+
+// GetContent returns ConversationHistoryUnmarkedChatHistoryChatMessage.Content, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetContent() string { return v.Content }
+
+// GetCreatedAt returns ConversationHistoryUnmarkedChatHistoryChatMessage.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetCreatedAt() string { return v.CreatedAt }
+
+// ConversationHistoryUnmarkedResponse is returned by ConversationHistoryUnmarked on success.
+type ConversationHistoryUnmarkedResponse struct {
+	// Message history for a saved chat. Returns plain role/content pairs
+	// suitable for feeding back into an LLM.
+	//
+	// limit bounds the transcript to its MOST RECENT messages (default 20),
+	// and they are returned oldest-first. Stated because it was not: the window
+	// used to be taken from the other end, so a chat longer than the limit
+	// returned its opening forever (#1111), and a client author had no written
+	// contract to check that against. Contract: cor:cht:050:01.
+	//
+	// beforeSeq (#1116) pages BACKWARD: only messages with seq strictly LESS
+	// than it are considered, and the window then returns the newest "limit"
+	// of those -- the page immediately preceding the cursor, still oldest-first.
+	// It is the mirror of teamChatMessages' sinceSeq: pass the OLDEST seq you
+	// hold, as you would pass the newest to page forward. Omit it for the tail.
+	//
+	// There is no total -- the field returns the page and nothing else. A
+	// page SHORTER than the limit is a truthful end-of-data under that cursor,
+	// and only here: this resolver applies every filter inside the query and
+	// never drops a row after the database take, so the take IS the page. Do
+	// not carry the same-looking inference to reads that overfetch and
+	// post-filter; there a short page can still mean rows were removed.
+	// Two boundaries worth knowing before you build on it:
+	// - A message with NO seq is older than every numbered one
+	// (cor:cht:050:02), so every cursor includes such messages. They are
+	// reachable, but they cannot themselves BE a cursor -- a legacy chat
+	// holding more counterless messages than one page cannot be paged
+	// through them. Only pre-#919 transcripts are affected.
+	// - seq is unique going forward but NOT on pre-#919 rows. Where two
+	// legacy messages share a seq, a cursor at that value excludes both,
+	// so paging can skip the sibling. See #992 for the underlying gap.
+	ChatHistory []*ConversationHistoryUnmarkedChatHistoryChatMessage `json:"chatHistory"`
+}
+
+// GetChatHistory returns ConversationHistoryUnmarkedResponse.ChatHistory, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedResponse) GetChatHistory() []*ConversationHistoryUnmarkedChatHistoryChatMessage {
+	return v.ChatHistory
+}
+
+// ConversationMarkAppApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type ConversationMarkAppApp struct {
+	Name string `json:"name"`
+}
+
+// GetName returns ConversationMarkAppApp.Name, and is useful for accessing the field via an interface.
+func (v *ConversationMarkAppApp) GetName() string { return v.Name }
+
+// ConversationMarkAppResponse is returned by ConversationMarkApp on success.
+type ConversationMarkAppResponse struct {
+	// Fetch an App (member of the App's org, or platform ADMIN — the myApps
+	// exposure bar; #473 relaxed this from org ADMIN for read parity with the
+	// list).
+	//
+	// 'ref' accepts the entity's ID or URN.
+	App *ConversationMarkAppApp `json:"app"`
+}
+
+// GetApp returns ConversationMarkAppResponse.App, and is useful for accessing the field via an interface.
+func (v *ConversationMarkAppResponse) GetApp() *ConversationMarkAppApp { return v.App }
 
 // CorrectUsageCostsCorrectUsageCostsCorrectUsageCostsResult includes the requested fields of the GraphQL type CorrectUsageCostsResult.
 type CorrectUsageCostsCorrectUsageCostsCorrectUsageCostsResult struct {
@@ -161481,6 +161608,30 @@ func (v *__ConversationHistoryInput) GetLimit() int { return v.Limit }
 // GetBeforeSeq returns __ConversationHistoryInput.BeforeSeq, and is useful for accessing the field via an interface.
 func (v *__ConversationHistoryInput) GetBeforeSeq() *int { return v.BeforeSeq }
 
+// __ConversationHistoryUnmarkedInput is used internally by genqlient
+type __ConversationHistoryUnmarkedInput struct {
+	ChatId    string `json:"chatId"`
+	Limit     int    `json:"limit"`
+	BeforeSeq *int   `json:"beforeSeq,omitempty"`
+}
+
+// GetChatId returns __ConversationHistoryUnmarkedInput.ChatId, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryUnmarkedInput) GetChatId() string { return v.ChatId }
+
+// GetLimit returns __ConversationHistoryUnmarkedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryUnmarkedInput) GetLimit() int { return v.Limit }
+
+// GetBeforeSeq returns __ConversationHistoryUnmarkedInput.BeforeSeq, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryUnmarkedInput) GetBeforeSeq() *int { return v.BeforeSeq }
+
+// __ConversationMarkAppInput is used internally by genqlient
+type __ConversationMarkAppInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __ConversationMarkAppInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ConversationMarkAppInput) GetAppRef() string { return v.AppRef }
+
 // __CorrectUsageCostsInput is used internally by genqlient
 type __CorrectUsageCostsInput struct {
 	Input *CorrectUsageCostsInput `json:"input,omitempty"`
@@ -191882,6 +192033,10 @@ query ConversationHistory ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
 		role
 		content
 		createdAt
+		sentByApp {
+			appId
+			forUserId
+		}
 	}
 }
 `
@@ -191904,6 +192059,87 @@ func ConversationHistory(
 	}
 
 	data_ = &ConversationHistoryResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by ConversationHistoryUnmarked.
+const ConversationHistoryUnmarked_Operation = `
+query ConversationHistoryUnmarked ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
+	chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
+		seq
+		role
+		content
+		createdAt
+	}
+}
+`
+
+// The same window without the mark, for a server that predates ChatMessage.sentByApp
+// (hadron-server#7206): `conversation history` re-runs it once when the validator
+// refuses `sentByApp` (cli#4176). Delete it, and that fallback, once no supported
+// server predates #7206.
+func ConversationHistoryUnmarked(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	chatId string,
+	limit int,
+	beforeSeq *int,
+) (data_ *ConversationHistoryUnmarkedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ConversationHistoryUnmarked",
+		Query:  ConversationHistoryUnmarked_Operation,
+		Variables: &__ConversationHistoryUnmarkedInput{
+			ChatId:    chatId,
+			Limit:     limit,
+			BeforeSeq: beforeSeq,
+		},
+	}
+
+	data_ = &ConversationHistoryUnmarkedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by ConversationMarkApp.
+const ConversationMarkApp_Operation = `
+query ConversationMarkApp ($appRef: ID!) {
+	app(ref: $appRef) {
+		name
+	}
+}
+`
+
+// The name of the App that sent a marked message, read with the caller's own
+// credential and nothing else (cli#4176): the read gate is app(ref:)'s.
+func ConversationMarkApp(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *ConversationMarkAppResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ConversationMarkApp",
+		Query:  ConversationMarkApp_Operation,
+		Variables: &__ConversationMarkAppInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &ConversationMarkAppResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
