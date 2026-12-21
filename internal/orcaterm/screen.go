@@ -481,8 +481,12 @@ const (
 )
 
 var (
-	spinnerParen  = regexp.MustCompile(`[（(]\d`)
-	spinnerClock  = regexp.MustCompile(`\d\s*[mh]?\s*\d*s`)
+	// spinnerClock (cli#4196): the elapsed timer a running spinner draws as the
+	// FIRST thing inside its parenthesis, units attached to their digits:
+	// "(12s · …)", "(5m 55s · ↓ 15.6k tokens)", "(1h 2m 3s)". Prose that merely
+	// holds a "(" + digit and a digit + "s" somewhere ("(31 passed, 1 skipped)",
+	// "(1472 s)") is not a timer.
+	spinnerClock  = regexp.MustCompile(`[（(]\s*(?:\d+h\s*)?(?:\d+m\s*)?\d+s\b`)
 	spinnerDone   = regexp.MustCompile(`(?i)done`)
 	spinnerWorked = regexp.MustCompile(`(?i)worked for`)
 	callingTool   = regexp.MustCompile(`(?i)^calling [a-z]`)
@@ -494,7 +498,7 @@ var (
 
 // spinnerTimer is a parenthesized elapsed timer: a running spinner.
 func spinnerTimer(s string) bool {
-	return spinnerParen.MatchString(s) && spinnerClock.MatchString(s) && !spinnerDone.MatchString(s) && !spinnerWorked.MatchString(s)
+	return spinnerClock.MatchString(s) && !spinnerDone.MatchString(s) && !spinnerWorked.MatchString(s)
 }
 
 // idleMarkers POSITIVELY prove the agent is not working: a completed turn,

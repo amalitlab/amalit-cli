@@ -94,3 +94,13 @@ func claudeBoxTail4196(family string) []string {
 	}
 	return []string{rule, "❯ ", rule, claudeHint}
 }
+
+// A finished turn's row that still carries a timer is not a running spinner:
+// the done / worked-for guards stay.
+func TestFinishedTimerRowIsNotRunning4196(t *testing.T) {
+	for _, row := range []string{"✻ Cooked (12s) · done", "Worked for (3s)"} {
+		if spinnerTimer(squash(row)) {
+			t.Errorf("finished row read as a running timer: %q", row)
+		}
+	}
+}
