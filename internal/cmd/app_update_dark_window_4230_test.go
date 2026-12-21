@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/vektah/gqlparser/v2"
@@ -99,13 +100,20 @@ func TestAppUpdateWindowNullReplyIsUnknown4230(t *testing.T) {
 // A connection dropped on the window write is an unknown outcome, sent once.
 // Kills: returning the mapped error without the unknown-outcome wording, and a retry.
 func TestAppUpdateWindowTransportFailureIsUnknown4230(t *testing.T) {
-	calls := 0
+	var mu sync.Mutex
+	var sent []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			_, _ = w.Write([]byte(`{"capabilities":[]}`))
 			return
 		}
-		calls++
+		var req struct{ OperationName string }
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+		}
+		mu.Lock()
+		sent = append(sent, req.OperationName)
+		mu.Unlock()
 		// The request arrived; the connection closes with no answer.
 		panic(http.ErrAbortHandler)
 	}))
@@ -114,8 +122,14 @@ func TestAppUpdateWindowTransportFailureIsUnknown4230(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"app", "update", appRef1058, "--team-dark-window-seconds", "900", "--name", "Desk", "--yes", "--server", srv.URL})
 	err := root.Execute()
-	if err == nil || exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), "outcome unknown") || calls != 1 {
-		t.Fatalf("err %v calls %d", err, calls)
+	srv.Close()
+	if err == nil || exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), "outcome unknown") {
+		t.Fatalf("exit %d err %v", exitCodeFor(err), err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if got := strings.Join(sent, ","); got != "SetAppTeamDarkWindow" {
+		t.Errorf("sent %q", got)
 	}
 }
 
@@ -123,13 +137,20 @@ func TestAppUpdateWindowTransportFailureIsUnknown4230(t *testing.T) {
 // outcome too: sent once, and nothing follows (cli#4283).
 // Kills: reading a bodiless 5xx as a refusal, and a retry.
 func TestAppUpdateWindowGatewayErrorIsUnknown4283(t *testing.T) {
-	sent := 0
+	var mu sync.Mutex
+	var sent []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			_, _ = w.Write([]byte(`{"capabilities":[]}`))
 			return
 		}
-		sent++
+		var req struct{ OperationName string }
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+		}
+		mu.Lock()
+		sent = append(sent, req.OperationName)
+		mu.Unlock()
 		w.WriteHeader(http.StatusBadGateway)
 		_, _ = w.Write([]byte("<html>Bad Gateway</html>"))
 	}))
@@ -138,11 +159,15 @@ func TestAppUpdateWindowGatewayErrorIsUnknown4283(t *testing.T) {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"app", "update", appRef1058, "--team-dark-window-seconds", "900", "--name", "Desk", "--yes", "--server", srv.URL})
 	err := root.Execute()
+	// Close waits for outstanding requests, so what was sent is complete.
+	srv.Close()
 	if err == nil || exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), "outcome unknown") || !strings.Contains(err.Error(), "HTTP 502") {
-		t.Fatalf("err %v", err)
+		t.Fatalf("exit %d err %v", exitCodeFor(err), err)
 	}
-	if sent != 1 || strings.Contains(out.String(), "Updated") {
-		t.Errorf("sent %d requests, stdout %q", sent, out.String())
+	mu.Lock()
+	defer mu.Unlock()
+	if got := strings.Join(sent, ","); got != "SetAppTeamDarkWindow" || strings.Contains(out.String(), "Updated") {
+		t.Errorf("sent %q, stdout %q", got, out.String())
 	}
 }
 
