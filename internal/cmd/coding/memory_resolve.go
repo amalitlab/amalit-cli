@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -42,6 +43,9 @@ const (
 	memoryUnresolved memorySource = iota
 	memoryFromFlag
 	memoryFromProjectConfig
+	// memoryFromLegacyConfig is the project config read from the .hadron/
+	// fallback (cli#4209): named apart so the label never claims .amalit/.
+	memoryFromLegacyConfig
 	memoryFromUserConfig
 	memoryFromRepoName
 )
@@ -55,6 +59,8 @@ func (s memorySource) String() string {
 		return "from -m"
 	case memoryFromProjectConfig:
 		return "from .amalit/config.json"
+	case memoryFromLegacyConfig:
+		return "from .hadron/config.json"
 	case memoryFromUserConfig:
 		return "from the configured memory"
 	case memoryFromRepoName:
@@ -81,6 +87,8 @@ type projectCodingConfig struct {
 	// say, malformed means it was trying to say something and could not.
 	Path string
 	Err  error
+	// File is the config file that answered, "" when none did.
+	File string
 }
 
 // loadProjectCodingConfig reads .amalit/config.json from the working directory
@@ -131,7 +139,7 @@ func projectCodingConfigFrom(dir string) projectCodingConfig {
 				out = projectCodingConfig{Path: cand.Path, Err: err}
 				return true
 			}
-			out = projectCodingConfig{Memory: c.Memory, CodingMemory: c.Coding.Memory, RouteModel: c.RouteModel}
+			out = projectCodingConfig{Memory: c.Memory, CodingMemory: c.Coding.Memory, RouteModel: c.RouteModel, File: cand.Path}
 			return true
 		}
 		return false
@@ -210,7 +218,11 @@ func resolveCodingMemory(ctx context.Context, src memorySources, flag string) (r
 	}
 	for _, v := range []string{proj.CodingMemory, proj.Memory} {
 		if v = strings.TrimSpace(v); v != "" {
-			return resolvedMemory{newCodingMemory(v), memoryFromProjectConfig}, nil
+			src := memoryFromProjectConfig
+			if proj.File != "" && filepath.Base(filepath.Dir(proj.File)) == repoconfig.LegacyDir {
+				src = memoryFromLegacyConfig
+			}
+			return resolvedMemory{newCodingMemory(v), src}, nil
 		}
 	}
 	if v := strings.TrimSpace(src.cfgMemory); v != "" {

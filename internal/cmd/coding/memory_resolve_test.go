@@ -395,3 +395,22 @@ func TestABrokenGlobalConfigIsReportedWhenTheChainNeedsIt(t *testing.T) {
 		})
 	}
 }
+
+// cli#4209: a memory read from the .hadron/ fallback is never labelled .amalit/.
+func TestMemorySourceNamesTheFolderThatAnswered4209(t *testing.T) {
+	for file, want := range map[string]string{
+		"/r/.amalit/config.json": "from .amalit/config.json",
+		"/r/.hadron/config.json": "from .hadron/config.json",
+	} {
+		src := memorySources{project: func() projectCodingConfig {
+			return projectCodingConfig{Memory: "hrn:mem:acme.com:m", File: file}
+		}}
+		rm, err := resolveCodingMemory(context.Background(), src, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := rm.source.String(); got != want {
+			t.Errorf("%s: label %q, want %q", file, got, want)
+		}
+	}
+}
