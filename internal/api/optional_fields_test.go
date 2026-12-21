@@ -177,7 +177,7 @@ func TestWithoutField4220(t *testing.T) {
 // withoutField cuts every selection of a NAME, with no knowledge of its type, so it is safe only for a document that
 // selects each dropped name once. Every document a command wraps is listed here with the names it drops; a document that
 // selects one twice (an alarm reason that also names eventType, say) fails here before it strips one silently
-// (cli#4220, the BLIND seat's P2).
+// (cli#4220).
 func TestWrappedDocumentsSelectEachDroppedNameOnce4220(t *testing.T) {
 	ticker := []string{"eventReasons", "eventTag", "eventAssigneeRole"}
 	cases := []struct {
