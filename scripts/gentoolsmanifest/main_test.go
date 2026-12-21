@@ -96,6 +96,19 @@ func disabledSet(t *testing.T, root string) map[string]bool {
 	return set
 }
 
+// requireDisabled fails unless the disabled-tool reader extracted each name. A
+// disabled name is no server.tool( registration, so its absence from the
+// manifest alone proves nothing (cli#4266).
+func requireDisabled(t *testing.T, root string, want ...string) {
+	t.Helper()
+	disabled := disabledSet(t, root)
+	for _, n := range want {
+		if !disabled[n] {
+			t.Errorf("%s not read as disabled: %v", n, disabled)
+		}
+	}
+}
+
 // names returns the set of printed tool names.
 func names(t *testing.T, root string) map[string]int {
 	t.Helper()
@@ -119,6 +132,7 @@ func TestDisabledToolAfterKeptSingleLineOpenerIsAbsent(t *testing.T) {
 	if set["hadron_gone"] != 0 {
 		t.Errorf("disabled tool leaked into the manifest: %v", set)
 	}
+	requireDisabled(t, root, "hadron_gone")
 }
 
 // The same in a nested split module: the switch is read in every module.
@@ -129,6 +143,7 @@ func TestDisabledToolInNestedModuleIsAbsent(t *testing.T) {
 	if set["hadron_kept_nested"] != 1 || set["hadron_gone_nested"] != 0 {
 		t.Errorf("nested module: %v", set)
 	}
+	requireDisabled(t, root, "hadron_gone_nested")
 }
 
 // The name on the line after the opener is disabled too, and the declared
@@ -153,6 +168,7 @@ func TestDisabledToolDirectForm(t *testing.T) {
 	if set["hadron_kept_direct"] != 1 || set["hadron_gone_direct"] != 0 {
 		t.Errorf("direct form: %v", set)
 	}
+	requireDisabled(t, root, "hadron_gone_direct")
 }
 
 // A disabled opener's neighbour is not disabled: a kept tool on the line
@@ -164,6 +180,7 @@ func TestKeptToolAfterDisabledSingleLineOpenerStays(t *testing.T) {
 	if set["hadron_kept_after"] != 1 || set["hadron_gone_first"] != 0 {
 		t.Errorf("neighbour wrongly disabled: %v", set)
 	}
+	requireDisabled(t, root, "hadron_gone_first")
 }
 
 // A runner tool that shares a disabled MCP name stays: the subtraction is

@@ -95,8 +95,8 @@ reproducible). It reads two lexical shapes in every non-test `src/mcp` module �
 `offTeamTool(…)(` form — takes the first quoted `hadron_*` name at or after each
 opener, and subtracts that disabled set from the **MCP** registry before the runner
 union. The runner tool `hadron_task_create` therefore stays, through the runner
-registry. Subtraction also closes the one-line-after leak, where a disabled name on
-the line after a kept single-line `server.tool(` was read as registered.
+registry. A registration is only the first argument of `server.tool(` (cli#4266), so
+a quoted name on a neighbouring line is never read as registered.
 
 The generator refuses (exit 2) when the helper is not found or disables nothing, so a
 rename or reversal on the server fails the nightly drift check instead of silently
