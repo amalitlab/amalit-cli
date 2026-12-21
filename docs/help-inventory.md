@@ -663,7 +663,7 @@ section between the markers.
 | `team task cancel` |  |  | y | #1054 | b9afbce63979 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task clear-waiting` |  |  | y | #1054 | 18a71d025c72 |  | unread |  |
 | `team task clone` |  |  | y | #1054 | dcf56086350d |  | unread |  |
-| `team task create` |  |  | y | #1054 | 68f1196e1d3f |  | unread |  |
+| `team task create` |  |  | y | #1054 | e72cb8e2be1e |  | unread |  |
 | `team task dependencies` |  |  | y | #1054 | 81bbd397db1f | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task dispose-finding` |  |  | y | #1054 | 9dcc9ebfbd25 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task find-untracked` |  |  | y | #1054 | bbcc805babdd |  | unread |  |
