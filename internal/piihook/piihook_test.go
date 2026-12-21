@@ -1282,10 +1282,31 @@ func TestUnreadableFilesDoNotUseUpTheCap(t *testing.T) {
 	}
 	f.putAside(t, "hadron-pii-missed-z.json", queue{Rows: []waiting{f.waitingRow("d/last", time.Minute)}})
 	f.read("x")
-	for _, w := range f.stored(t).Rows {
-		if w.Row.Path == "d/last" {
-			return
+	if q := f.stored(t); !slices.ContainsFunc(q.Rows, func(w waiting) bool { return w.Row.Path == "d/last" }) {
+		t.Fatalf("d/last was not taken in, so the unreadable files used up the cap; rows %d, unreadable entries are directories %d", len(q.Rows), maxAside+5)
+	}
+}
+
+// A directory full of files that cannot be read does not make a run open them
+// all (only maxLooked of them), and a later run reaches the files behind them
+// only once those are gone.
+func TestAnUnreadableCrowdIsOpenedOnlyUpToTheBound(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	for i := range maxLooked + 5 {
+		if err := os.Mkdir(filepath.Join(f.Dir, fmt.Sprintf("hadron-pii-missed-0%04d.json", i)), 0o700); err != nil {
+			t.Fatal(err)
 		}
 	}
-	t.Fatal("d/last was not taken in")
+	f.putAside(t, "hadron-pii-missed-z.json", queue{Rows: []waiting{f.waitingRow("d/last", time.Minute)}})
+	f.read("x")
+	for _, w := range f.stored(t).Rows {
+		if w.Row.Path == "d/last" {
+			t.Fatal("d/last was reached: the run opened more files than its bound")
+		}
+	}
+	if len(f.files(t)) != maxLooked+6 {
+		t.Fatalf("%d files", len(f.files(t)))
+	}
 }

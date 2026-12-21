@@ -243,14 +243,17 @@ func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
 			s.log("removed a file a run was killed while writing")
 		}
 	}
-	added, files := false, 0
+	added, files, looked := false, 0, 0
 	for _, name := range names {
 		if taken[name] {
 			continue
 		}
-		if files >= maxAside || ctx.Err() != nil {
+		// Files read whole count to maxAside; those that cannot be read count
+		// to a larger bound, so that they cannot make a run's work unbounded.
+		if files >= maxAside || looked >= maxLooked || ctx.Err() != nil {
 			break // the next run takes in the rest; markers come first
 		}
+		looked++
 		var a queue
 		if err := s.read(name, &a); err != nil {
 			var pe *fs.PathError

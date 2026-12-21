@@ -38,6 +38,8 @@ const (
 	// maxAside bounds the files one run takes in, so that a directory full of
 	// them cannot hold the lock for long.
 	maxAside = 100
+	// maxLooked bounds the files one queue change opens, read or not.
+	maxLooked = 4 * maxAside
 	// maxLog starts the log again once it is this long.
 	maxLog = 256 << 10
 )
