@@ -506,14 +506,14 @@ section between the markers.
 | `channel rm` | delete |  | y | #1054 | ad4341d26bbd | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `channel search` |  |  | y | #1054 | 2385ec9a1e72 |  | unread |  |
 | `channel update` |  |  | y | #1054 | 312a609ad5d7 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `chat` |  |  | n | #1054 | 9faba699eab6 |  | unread |  |
-| `chat config` |  |  | n | #1054 | e6e38705dbed | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `chat config set` |  |  | y | #1054 | 3450e3994fe0 |  | unread |  |
-| `chat config show` |  |  | y | #1054 | 2bb4b63631e4 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `chat` |  |  | n | #1054 | 3be23e12c068 |  | unread |  |
+| `chat config` |  |  | n | #1054 | 461cec1b020f |  | unread |  |
+| `chat config set` |  |  | y | #1054 | 7508a910fa3b |  | unread |  |
+| `chat config show` |  |  | y | #1054 | 89324a6b2687 |  | unread |  |
 | `chat doctor` |  |  | y | #1054 | 8d4f28576d23 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `chat judge` |  |  | y | #1054 | a36eb31c71cf |  | unread |  |
-| `chat post` |  |  | y | #1054 | cbbebbc9c369 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `chat read` | pull |  | y | #1054 | 6f25a09ecc69 |  | unread |  |
+| `chat post` |  |  | y | #1054 | 7f94aa74b0af |  | unread |  |
+| `chat read` | pull |  | y | #1054 | 959066d2170d |  | unread |  |
 | `chat served-prompts` |  |  | y | #1054 | 4bd9a18033e9 |  | unread |  |
 | `chat tool-choice` |  |  | y | #1054 | 2ece255a79e9 |  | unread |  |
 | `chat turn` |  |  | y | #1054 | 403724955c57 |  | unread |  |
@@ -740,7 +740,7 @@ section between the markers.
 <!-- group:1055 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `coding` |  |  | n | #1055 | deebbf615787 |  | unread |  |
+| `coding` |  |  | n | #1055 | 2dc50408b5c5 |  | unread |  |
 | `coding pr` |  |  | y | #1055 | a00defd6b98f |  | unread |  |
 | `coding pr freeze` |  |  | y | #1055 | 76f777299fd8 |  | unread |  |
 | `coding pr readiness` |  |  | y | #1055 | bbf670543acb |  | unread |  |
@@ -750,10 +750,10 @@ section between the markers.
 | `coding pr verdict` |  |  | y | #1055 | 87819ad6a388 |  | unread |  |
 | `coding pr withdraw` |  |  | y | #1055 | 01a70e3590f5 |  | unread |  |
 | `coding preflight` |  |  | n | #1055 | 9f34b6a6da70 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `coding preflight create` | add |  | y | #1055 | 167722d46c4f |  | unread |  |
-| `coding preflight lint` | check, validate |  | y | #1055 | 29f53dd12f09 |  | unread |  |
-| `coding preflight list` | ls |  | y | #1055 | 08d7a4601312 |  | unread |  |
-| `coding preflight route` |  |  | y | #1055 | 0646c1a8833a |  | unread |  |
+| `coding preflight create` | add |  | y | #1055 | 90b4864af940 |  | unread |  |
+| `coding preflight lint` | check, validate |  | y | #1055 | a127c454f7a0 |  | unread |  |
+| `coding preflight list` | ls |  | y | #1055 | c067d7a52011 |  | unread |  |
+| `coding preflight route` |  |  | y | #1055 | cb0c8f59d511 |  | unread |  |
 | `coding review` |  |  | n | #1055 | 839f94e1d969 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `coding review create` | add |  | y | #1055 | fc7e1d7be2e5 |  | unread |  |
 | `coding review lint` | check, validate |  | y | #1055 | 69e2e3a1b074 |  | unread |  |

@@ -6,7 +6,7 @@
 // ordering `seq`. `chat read` pulls new messages in one compact call; `chat
 // post` writes one (with an optional reply edge). Both resolve the agent's
 // identity and chat coordinates from flags, env, or the project-local
-// .hadron/config.json shared with the hadron-client push channel.
+// .amalit/config.json shared with the hadron-client push channel.
 package chat
 
 import (
@@ -35,7 +35,7 @@ WHICH CHAT SURFACE? To read or post in your own team's chat as your bound
 worker, use "amalit team chat read --mentions-me", "team chat post --reply-to
 <seq>" and "team chat mark-read --through <seq>" instead: they need no node
 URN and attribute posts to your session. Use "chat" when a chat is configured
-by node URN (--node or .hadron/config.json), and "amalit channel" for any room
+by node URN (--node or .amalit/config.json), and "amalit channel" for any room
 you can name by id or address.
 
 A chat is named by the URN of the node whose direct children are its messages
@@ -44,8 +44,8 @@ memory and the message location. The two-field form (-m + --messages-loc, or
 "chat":{"memory","messagesLoc"} — what the push channel uses) is equivalent.
 
 Those coordinates resolve from (highest first): a flag, the matching
-AMALIT_CHAT_* env var, then the project-local .hadron/config.json (the same
-file the hadron-client push channel reads — "chat": { "node" |
+AMALIT_CHAT_* env var, then the project-local .amalit/config.json (.hadron/config.json is read
+when a repo has only that; the same file the hadron-client push channel reads — "chat": { "node" |
 "memory"+"messagesLoc" }). Configure once and a turn is just 'chat read --since
 <seq>' / 'chat post --body …'. The legacy handle/identity/role settings do NOT
 decide who a post is by: authorship comes from --session (the bound worker) or,
@@ -69,7 +69,7 @@ assistant reply against a criterion.
 'chat config show' prints what those resolve to from here and where each
 value came from; 'chat doctor' also checks the Channel is readable and says how
 to repair each failure. Both are read-only. 'chat config set' is the one writer:
-it stores the coordinates in .hadron/config.json and nothing else.`,
+it stores the coordinates in .amalit/config.json and nothing else.`,
 	}
 	cmd.AddCommand(newCmdRead(f))
 	cmd.AddCommand(newCmdPost(f))
@@ -164,10 +164,10 @@ func resolveCoordsTraced(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag s
 		return Coords{Memory: memory, MessagesLoc: loc}, tr, nil
 	}
 	if memoryAt < 0 {
-		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no chat — pass --node <message-parent-urn>, or -m/--memory + --messages-loc; or set them (chat.node, or chat.memory + chat.messagesLoc) in .hadron/config.json")
+		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no chat — pass --node <message-parent-urn>, or -m/--memory + --messages-loc; or set them (chat.node, or chat.memory + chat.messagesLoc) in the repo's config.json (.amalit/, or .hadron/ in a repo that has only that)")
 	}
 	if locAt < 0 {
-		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set AMALIT_CHAT_MESSAGES_LOC, or add chat.messagesLoc to .hadron/config.json")
+		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set AMALIT_CHAT_MESSAGES_LOC, or add chat.messagesLoc to the repo's config.json (.amalit/, or .hadron/ in a repo that has only that)")
 	}
 	tr.Inputs[memoryAt].Used, tr.Inputs[locAt].Used = true, true
 	tr.Form = "memory+messagesLoc"

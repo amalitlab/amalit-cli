@@ -179,7 +179,7 @@ func TestAFailedLookupBecomesAUsageRefusalNotATransportOne(t *testing.T) {
 			}
 			// The refusal must be actionable, and must not leak the transport
 			// wording that would send the reader at the wrong problem.
-			for _, want := range []string{"-m", ".hadron/config.json", "widget"} {
+			for _, want := range []string{"-m", ".amalit/config.json", "widget"} {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("the refusal must carry %q: %v", want, err)
 				}
@@ -393,5 +393,33 @@ func TestABrokenGlobalConfigIsReportedWhenTheChainNeedsIt(t *testing.T) {
 				t.Errorf("a broken config must not fail a caller the chain answers earlier: %v", err)
 			}
 		})
+	}
+}
+
+// cli#4209: a memory read from the .hadron/ fallback is never labelled .amalit/.
+func TestMemorySourceNamesTheFolderThatAnswered4209(t *testing.T) {
+	for file, want := range map[string]string{
+		"/r/.amalit/config.json": "from .amalit/config.json",
+		"/r/.hadron/config.json": "from .hadron/config.json",
+	} {
+		src := memorySources{project: func() projectCodingConfig {
+			return projectCodingConfig{Memory: "hrn:mem:acme.com:m", File: file}
+		}}
+		rm, err := resolveCodingMemory(context.Background(), src, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := rm.source.String(); got != want {
+			t.Errorf("%s: label %q, want %q", file, got, want)
+		}
+	}
+}
+
+func TestConfigFileLabel4209(t *testing.T) {
+	if got := configFileLabel("/r/.hadron/config.json"); got != ".hadron/config.json" {
+		t.Errorf("hadron: %q", got)
+	}
+	if got := configFileLabel("/r/.amalit/config.json"); got != ".amalit/config.json" {
+		t.Errorf("amalit: %q", got)
 	}
 }

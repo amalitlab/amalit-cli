@@ -66,7 +66,7 @@ refused when stdin is an interactive terminal, which can truncate a long
 message before the CLI sees it; use --body-file there.
 
 WHERE IT GOES: each coordinate comes from a flag, then AMALIT_CHAT_*, then
-"chat" in .hadron/config.json (nearest ancestor). A node URN (--node,
+"chat" in .amalit/config.json (nearest ancestor). A node URN (--node,
 AMALIT_CHAT_NODE or chat.node, from ANY of those sources) beats the two-field
 form (-m + --messages-loc). "amalit chat config show" prints the result and
 where each value came from; "chat doctor" also checks the Channel is readable.
@@ -75,7 +75,7 @@ With no flags it posts to the configured chat.
 AUTHORSHIP COMES FROM THE SESSION. --session <id> (printed by "amalit team
 session whoami") posts as the Worker bound to that session; with no --session
 the server records you, the human. --handle, --identity and --role are LEGACY:
-still accepted from flags, AMALIT_CHAT_HANDLE and .hadron/config.json, but
+still accepted from flags, AMALIT_CHAT_HANDLE and .amalit/config.json, but
 ignored — they no longer affect the post: hand-typed attribution
 is what the Worker model replaced. Reads still show the stored envelope on
 messages written before this, so old transcripts keep their author.
@@ -433,7 +433,7 @@ func resolveReplyToSeq(ctx context.Context, client graphql.Client, c Coords, rep
 // --handle / --identity / --role were how a post said who it was before the
 // server recorded authorship. A Channel derives it from the bound worker
 // session, so these are accepted and IGNORED rather than removed: a
-// .hadron/config.json carrying them (and there are live ones) must not start
+// .amalit/config.json carrying them (and there are live ones) must not start
 // failing. The warning names --session, because "your flag did nothing" is
 // only half an answer without the thing that replaces it.
 //

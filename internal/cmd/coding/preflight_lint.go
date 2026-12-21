@@ -47,7 +47,7 @@ lifecycle conventions are warnings.
 
 Errors exit 5; --strict promotes warnings to errors too.
 
-Under --route-model leaf (or preflightRouteModel in .hadron/config.json) the
+Under --route-model leaf (or preflightRouteModel in .amalit/config.json) the
 routes are the edges INTO the router, one per leaf, and the same conventions
 apply to them: the label, a retired leaf, a leaf in another memory. A route
 OUT of the router is a legacy route still to migrate (legacy-outgoing-route),
@@ -136,7 +136,7 @@ rule still applies to a marked route.`,
 	// -m is OPTIONAL since #551, and the comment #533 left here is why this one
 	// replaces it rather than sitting beside it: it said "there is no fallback",
 	// which was true when written and is the exact sentence the fallback
-	// falsifies. There are now four sources (flag, .hadron/config.json, the
+	// falsifies. There are now four sources (flag, .amalit/config.json, the
 	// configured memory, the repository name), and codingScope reports which one
 	// answered.
 	return cmd
