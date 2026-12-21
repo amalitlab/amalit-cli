@@ -12,6 +12,9 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
+// createEdgeField is the mutation field its warnings are filed under.
+const createEdgeField = "createEdge"
+
 func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
 	var (
 		memory      string
@@ -46,12 +49,14 @@ at least as large reflects this edge. 0 is a real marker; null means the edge is
 held in another memory than its starting node or the server is older than the
 marker, and a client given null re-reads the node's edges.
 
-If an edge with the same name already points the other way, the link is still
-created and the server's advice is shown: on stderr as
-  warning: [edge.create.reverse-exists] <text> (existing link: <urn>)
-and, with --json, in a "warnings" array of {code, text, edgeUrn} (always
-present, [] when there is none). The exit code does not change; a link that is
-refused shows no warning.
+If the link is created and the server has advice about it, each warning is shown
+on stderr, with or without --json, as
+  warning: [<code>] <text> (existing link: <urn>)
+where the part in brackets at the end appears when the server names a link. The
+usual code is edge.create.reverse-exists: an edge with the same name already
+points the other way. With --json the warnings are also in a "warnings" array of
+{code, text, edgeUrn} (always present, [] when there is none). The exit code does
+not change; a link that is refused shows no warning.
 
 The edge's loc (its address inside the memory) is <from-loc>:<name>:<to-loc>
 unless you set --loc, and it must be unique in the memory: creating the same
@@ -124,8 +129,8 @@ Settings for automation (optional; an ordinary link needs none of them):
 				runnableArg = &runnable
 			}
 
-			// Only a warning filed under createEdge is shown; a later or foreign one is not.
-			ctx, sink := api.WithWarningSinkForFields(cmd.Context(), "createEdge")
+			// Only a warning filed under createEdgeField is shown; a later or foreign one is not.
+			ctx, sink := api.WithWarningSinkForFields(cmd.Context(), createEdgeField)
 			e, err := api.CreateEdgeWithMarker(ctx, client, sourceID, targetID, name, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg)
 			if err != nil {
 				return api.MapError(err)
@@ -133,18 +138,15 @@ Settings for automation (optional; an ordinary link needs none of them):
 			if e == nil {
 				return exitcode.Newf(exitcode.Error, "createEdge returned no edge")
 			}
-			dto := edgeAddDTO{edgeDTO: edgeDTOFrom(e), Warnings: edgeWarningsFor(sink, "createEdge")}
-			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			dto := edgeAddDTO{edgeDTO: edgeDTOFrom(e), Warnings: edgeWarningsFor(sink, createEdgeField)}
+			err = output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ created", output.SafeCell(dto.SourceLoc+" → "+dto.TargetLoc), output.SafeCell("("+cmdutil.EdgeDisplay(e.Name, e.Loc)+")"), output.SafeCell(dto.ID))
 				return t.Flush()
-			}); err != nil {
-				return err
-			}
-			if !f.JSON {
-				writeEdgeWarnings(f, dto.Warnings)
-			}
-			return nil
+			})
+			// After the receipt, in both modes, and even when writing it failed: the edge is already created.
+			writeEdgeWarnings(f, dto.Warnings)
+			return err
 		},
 	}
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve bare --from/--to locs against")
