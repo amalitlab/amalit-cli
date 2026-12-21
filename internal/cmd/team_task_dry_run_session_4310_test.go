@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,7 +22,7 @@ func run4310(t *testing.T, bound bool, argv ...string) (*[]attnCall, string) {
 	if bound {
 		writeTeamBinding(t)
 	} else {
-		t.Setenv(team.GitDirEnv, t.TempDir())
+		noWorktreeCwd(t)
 	}
 	srv, calls := attnServer(t, responses)
 	if bound {
@@ -32,16 +34,22 @@ func run4310(t *testing.T, bound bool, argv ...string) (*[]attnCall, string) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("%v: %v", argv, err)
 	}
-	return calls, f.IOStreams.ErrOut.(*strings.Builder).String()
+	errOut, ok := f.IOStreams.ErrOut.(*strings.Builder)
+	if !ok {
+		t.Fatalf("ErrOut is %T, not a *strings.Builder", f.IOStreams.ErrOut)
+	}
+	return calls, errOut.String()
 }
+
+var createOps4310 = map[string]string{"single": "AgentTaskCreate", "batch": "AgentTaskCreateBatch"}
 
 func TestTaskCreateDryRunSendsTheCreatesSession4310(t *testing.T) {
 	batch := writeBatch1565(t, `[{"task":{"title":"a"}}]`)
 	for name, argv := range map[string][]string{"single": {"x"}, "batch": {"--batch-file", batch}} {
 		t.Run(name, func(t *testing.T) {
-			create := map[string]string{"single": "AgentTaskCreate", "batch": "AgentTaskCreateBatch"}[name]
-			real, _ := run4310(t, true, argv...)
-			want := c2Mutation(t, real, create).Session
+			create := createOps4310[name]
+			created, _ := run4310(t, true, argv...)
+			want := c2Mutation(t, created, create).Session
 			calls, _ := run4310(t, true, append([]string{"--dry-run"}, argv...)...)
 			if got := c2Mutation(t, calls, "AgentTaskMatchPreview").Session; want == "" || got != want {
 				t.Fatalf("preview session = %q, create session = %q", got, want)
@@ -63,6 +71,10 @@ func TestTaskCreateDryRunWithoutABindingSendsNoSession4310(t *testing.T) {
 	}
 	if strings.Contains(errOut, "team write") {
 		t.Errorf("a dry run is not a write: %q", errOut)
+	}
+	wantOneNoWorktreeNote(t, errOut)
+	if !strings.Contains(errOut, "this team dry run is being sent as you") {
+		t.Errorf("the no-worktree note must name the dry run: %q", errOut)
 	}
 }
 
@@ -95,5 +107,33 @@ func TestTaskCreateDryRunOtherServerOrAppSendsNoSession4310(t *testing.T) {
 				t.Fatalf("session = %q", got)
 			}
 		})
+	}
+}
+
+// An unreadable binding attaches nothing and says why, naming the dry run (cli#4317).
+func TestTaskCreateDryRunUnreadableBindingSendsNoSession4317(t *testing.T) {
+	writeTeamBinding(t)
+	path := filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-session.json")
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	responses := batchResponses1565(1, "")
+	responses["AgentTaskMatchPreview"] = preview4310
+	srv, calls := attnServer(t, responses)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"--server", srv.URL, "team", "task", "create", "x", "--app", "acme.com:eng-team", "--dry-run"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if got := c2Mutation(t, calls, "AgentTaskMatchPreview").Session; got != "" {
+		t.Fatalf("session = %q", got)
+	}
+	errOut, ok := f.IOStreams.ErrOut.(*strings.Builder)
+	if !ok {
+		t.Fatalf("ErrOut is %T", f.IOStreams.ErrOut)
+	}
+	if !strings.Contains(errOut.String(), "this dry run carries no worktree session") {
+		t.Errorf("the note must name the dry run: %q", errOut.String())
 	}
 }
