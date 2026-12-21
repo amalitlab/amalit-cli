@@ -65,9 +65,12 @@ func pidAlive(pid int) bool {
 // procStartToken is a value that changes when a pid is reused: field 22 of /proc/<pid>/stat on Linux (clock ticks
 // since boot), `ps -o lstart=` elsewhere (macOS). An error means the token cannot be read, never "dead".
 func procStartToken(pid int) (string, error) {
-	return startTokenFrom(pid, "/proc", func(pid int) ([]byte, error) {
-		return exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(pid)).Output() // #nosec G204 -- fixed arguments, a pid
-	})
+	return startTokenFrom(pid, "/proc", func(pid int) ([]byte, error) { return psStartCommand(pid).Output() })
+}
+
+// psStartCommand is `ps -o lstart= -p <pid>`.
+func psStartCommand(pid int) *exec.Cmd {
+	return exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(pid)) // #nosec G204 -- fixed arguments, a pid
 }
 
 // startTokenFrom reads the Linux form under procRoot when it exists, and runs ps otherwise.

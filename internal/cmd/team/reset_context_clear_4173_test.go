@@ -338,3 +338,40 @@ func TestUnreadableBindingLeavesAHelperNotStartedRecord4173(t *testing.T) {
 		t.Fatalf("no helper, and the agent is told to clear itself: calls %d, stderr %q", calls, errOut.String())
 	}
 }
+
+// The start token is the same whatever the caller's time zone or locale: `ps -o lstart=` is local time in the
+// locale's format, so a second reset run under another TZ must not read the live helper as dead.
+func TestPsStartCommandRunsInAFixedLocaleAndZone4173(t *testing.T) {
+	t.Setenv("TZ", "Asia/Tokyo")
+	t.Setenv("LC_ALL", "de_DE.UTF-8")
+	cmd := psStartCommand(1234)
+	env := map[string]string{}
+	for _, kv := range cmd.Env {
+		k, v, _ := strings.Cut(kv, "=")
+		env[k] = v // the last value wins, as exec does
+	}
+	if env["TZ"] != "UTC" || env["LC_ALL"] != "C" {
+		t.Fatalf("ps runs with TZ=UTC and LC_ALL=C whatever the caller has; got TZ=%q LC_ALL=%q", env["TZ"], env["LC_ALL"])
+	}
+	if got := strings.Join(cmd.Args, " "); got != "ps -o lstart= -p 1234" {
+		t.Fatalf("the command is fixed: %q", got)
+	}
+}
+
+// A refusal must not claim the pending clear takes this checkpoint when the request could not be moved.
+func TestStandingHelperWhoseRequestCannotBeMovedSaysSo4173(t *testing.T) {
+	h := &fakeHelpers4173{pid: 4242, token: map[int]string{4242: "T1"}, alive: map[int]bool{4242: true}}
+	h.install(t)
+	loc := bindingLoc{dir: t.TempDir()}
+	launch4173(t, loc, req4173(cpOne, 0))
+	if err := os.Chmod(loc.dir, 0o500); err != nil { // the rewrite of the request fails; the lock file already exists
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(loc.dir, 0o700) })
+	if os.Geteuid() == 0 {
+		t.Skip("root writes through a read-only directory")
+	}
+	if got := launch4173(t, loc, req4173(cpTwo, 0)); got != clearStandingHelperUnmoved {
+		t.Fatalf("a failed move is not reported as a moved one: %v", got)
+	}
+}

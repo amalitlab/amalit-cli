@@ -370,6 +370,7 @@ type clearLaunch int
 const (
 	clearLaunched clearLaunch = iota
 	clearStandingHelper
+	clearStandingHelperUnmoved // a helper stands, but the request could not be moved to the new checkpoint
 	clearRequestNotWritten
 	clearHelperNotStarted
 )
