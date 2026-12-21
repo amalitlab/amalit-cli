@@ -209,8 +209,8 @@ OWNER needs an OWNER (or a platform admin), and an ADMIN is refused (exit 8).
 Removing yourself needs you to be signed in as yourself and a current member
 of the org. A worker session, an impersonation session, an App key or an App
 run is not you: it is judged like any other caller, so it needs ADMIN or OWNER
-in the org, whichever member it removes. So is someone who is no longer a
-member.
+in the org to remove any member, and OWNER (or platform admin) to remove an
+OWNER. So is someone who is no longer a member.
 
 The member loses the access their membership gave them, at once. The
 invitations they sent are revoked. App grants they hold in the org's Apps are
