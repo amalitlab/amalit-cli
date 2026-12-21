@@ -110,6 +110,9 @@ func TestSessionListSortRefusedBeforeAnyCall4126(t *testing.T) {
 			for _, f := range gen.AllSessionSortField {
 				fields = append(fields, string(f))
 			}
+			if len(fields) == 0 {
+				t.Fatal("gen.AllSessionSortField is empty")
+			}
 			if want := strings.Join(fields, ", "); !strings.Contains(stderr, want) {
 				t.Errorf("the refusal must list the generated enum %q: %s", want, stderr)
 			}
@@ -135,31 +138,41 @@ func TestSessionListAndUsageSortOlderServerRefuses4190(t *testing.T) {
 		{"usage", "events", "--sort", "type"},
 	} {
 		_, stderr, code, _, ops := sort4126Run(t, func(string) string { return refusal }, c...)
-		if code == 0 || !strings.Contains(stderr, `Unknown argument "sort"`) {
+		if code != exitcode.Usage || !strings.Contains(stderr, `Unknown argument "sort"`) {
 			t.Errorf("%v: code %d, stderr %s", c, code, stderr)
 		}
-		for _, op := range ops {
-			if !strings.Contains(op, "Sorted") {
-				t.Errorf("%v: retried without the sort: %v", c, ops)
-			}
+		if len(ops) != 1 || !strings.Contains(ops[0], "Sorted") {
+			t.Errorf("%v: want exactly one sorted request, none retried unsorted: %v", c, ops)
 		}
 	}
 }
 
 // --active with --sort combines: the sort rides the wire on every page and the
-// client-side ended filter keeps the server's order.
+// client-side ended filter keeps the server's order (here oldest first, which a
+// client-side newest-first re-sort would reverse).
 func TestSessionListActiveWithSort4190(t *testing.T) {
-	ended := strings.Replace(session4126("s-ended", "2026-08-03T00:00:00Z"), `"endedAt":null`, `"endedAt":"2026-08-04T00:00:00Z"`, 1)
-	a, b := session4126("s-a", "2026-08-02T00:00:00Z"), session4126("s-b", "2026-08-01T00:00:00Z")
-	out, stderr, code, calls, _ := sort4126Run(t, func(string) string {
-		return `{"data":{"sessionsPage":{"total":3,"hasMore":false,"items":[` + ended + `,` + a + `,` + b + `]}}}`
-	}, "team", "session", "list", "--active", "--sort", "startedAt:desc", "--json")
+	ended := strings.Replace(session4126("s-ended", "2026-07-01T00:00:00Z"), `"endedAt":null`, `"endedAt":"2026-08-04T00:00:00Z"`, 1)
+	older, newer := session4126("s-b", "2026-08-01T00:00:00Z"), session4126("s-a", "2026-08-02T00:00:00Z")
+	var n int
+	var mu sync.Mutex
+	out, stderr, code, calls, ops := sort4126Run(t, func(string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		n++
+		if n == 1 {
+			return `{"data":{"sessionsPage":{"total":3,"hasMore":true,"items":[` + ended + `,` + older + `]}}}`
+		}
+		return `{"data":{"sessionsPage":{"total":3,"hasMore":false,"items":[` + newer + `]}}}`
+	}, "team", "session", "list", "--active", "--sort", "startedAt:asc", "--json")
 	if code != 0 {
 		t.Fatalf("%d %s", code, stderr)
 	}
-	v := sort4126Vars(t, calls, "TeamSessionsPageSorted")
-	if got := mustJSON4126(v["sort"]); got != `[{"direction":"desc","field":"startedAt"}]` {
-		t.Errorf("sort = %s", got)
+	if len(ops) != 2 || ops[0] != "TeamSessionsPageSorted" || ops[1] != "TeamSessionsPageSorted" {
+		t.Errorf("both pages must be sorted requests: %v", ops)
+	}
+	v := sort4126Vars(t, calls, "TeamSessionsPageSorted") // the last page's variables
+	if got := mustJSON4126(v["sort"]); got != `[{"direction":"asc","field":"startedAt"}]` {
+		t.Errorf("sort on the last page = %s", got)
 	}
 	var rows []struct {
 		ID string `json:"id"`
@@ -167,8 +180,8 @@ func TestSessionListActiveWithSort4190(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &rows); err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 2 || rows[0].ID != "s-a" || rows[1].ID != "s-b" {
-		t.Errorf("active rows in the server's order: %s", out)
+	if len(rows) != 2 || rows[0].ID != "s-b" || rows[1].ID != "s-a" {
+		t.Errorf("active rows in the server's (oldest first) order: %s", out)
 	}
 }
 

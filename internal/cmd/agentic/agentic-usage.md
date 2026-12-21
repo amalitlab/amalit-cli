@@ -4239,7 +4239,7 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   after a sent request exits 1 saying the outcome is unknown — read
   `session list --as <worker>` before retrying, never blind-retry.
 
-  `session list` lists sessions newest first, worker names joined in; `--sort` replaces that order with the server's (see the `--sort` paragraph below).
+  `session list` lists sessions newest first, worker names joined in. `--sort` orders by the given fields instead (see the `--sort` paragraph below).
 
   **It is NOT a presence view**: `--active` narrows to sessions that never
   ENDED, and since hadron-server#1114 no idle window ends a developer session:
