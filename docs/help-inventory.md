@@ -634,7 +634,7 @@ section between the markers.
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 5c3679808a1e |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 905c59782d89 |  | unread |  |
 | `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
