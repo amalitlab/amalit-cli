@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Generate the manifest of registered hadron_* tool names from a hadron-server
-# checkout — the UNION of the two registries a product spec may legitimately
+# Generate the manifest of registered hadron_* and amalit_* tool names from a
+# hadron-server checkout (the server renames them one at a time, cli#4250) — the UNION of the two registries a product spec may legitimately
 # cite:
-#   1. MCP tools:    server.tool('hadron_*', …) in EVERY non-test module under
+#   1. MCP tools:    server.tool('<tool>', …) in EVERY non-test module under
 #                    src/mcp/ — server.ts and the split modules it delegates to
 #                    (agentDefinitionTools.ts, signingTools.ts, …). A tool
 #                    registered behind a feature gate is still registered.
 #                    MINUS the tools hadron-server DISABLES (see below).
-#   2. Runner tools: RunToolDef { name: 'hadron_*' } in src/lib/runner/tools/*.ts
+#   2. Runner tools: RunToolDef { name: '<tool>' } in src/lib/runner/tools/*.ts
 #
 # Both server layouts are read (hadron-server#6153 moved src/ into per-module
 # folders, keeping the rest of each path): the two directories above on a tree
@@ -24,8 +24,8 @@
 # happens not to match the grep. The runner registry is unioned AFTER the
 # subtraction: a runner tool that shares a disabled MCP name (hadron_task_create)
 # stays. Two shapes of the helper are read, lexically and exhaustively:
-#   (const|let) <alias> = <HELPER>(…)      then   <alias>(  'hadron_*', …
-#   <HELPER>(…)(  'hadron_*', …                    (the direct form)
+#   (const|let) <alias> = <HELPER>(…)      then   <alias>(  '<tool>', …
+#   <HELPER>(…)(  '<tool>', …                       (the direct form)
 # Supported source layout (what the extractor can and cannot see): one opener per
 # line, with the quoted name on the opener line or the line right after it. A
 # second opener on the same line, a comment or blank line between the opener and
@@ -67,7 +67,7 @@ for d in "$DIR"/src/lib/runner/tools "$DIR"/src/composition/lib/runner/tools "$D
 done
 
 # disabled_in_file prints the tool names a module registers through the
-# disabled-tool helper: the first quoted hadron_* name at or after each call
+# disabled-tool helper: the first quoted tool name at or after each call
 # opener (same line, else the next line — the opener rule server.tool( uses,
 # but each opener takes at most ONE name, so a kept tool on the next line is
 # never read as disabled). The alias must start at a non-identifier character,
@@ -84,7 +84,7 @@ disabled_in_file() {
   # escapes (gawk turns \( into a bare paren and fails to compile it).
   RE="$re" awk '
     function firstname(str,   m) {
-      if (match(str, /["\047]hadron_[a-z0-9_]+["\047]/)) {
+      if (match(str, /["\047](hadron|amalit)_[a-z0-9_]+["\047]/)) {
         m = substr(str, RSTART + 1, RLENGTH - 2); return m
       }
       return ""
@@ -124,13 +124,14 @@ fi
 # Fixed header — kept in the generator (not the Makefile) so the committed file
 # is byte-for-byte reproducible and `make tools-manifest-check` can diff it.
 cat <<'HEADER'
-# Registered hadron_* tool names — the union of hadron-server's two tool
+# Registered hadron_* / amalit_* tool names — the union of hadron-server's two tool
 # registries (MCP server.tool() across src/mcp/ + runner RunToolDef), minus the MCP
 # tools the server disables through its offTeamTool switch (hadron-server#3082;
 # cli#1511). GENERATED, do not edit
 # by hand: run 'make tools-manifest'. Embedded into 'amalit spec check-tools',
-# which flags any hadron_* token in a spec that is neither in this list nor in
-# mcp-tools-ignore.txt. CI's tools-manifest-check fails if this drifts from
+# which flags any such token in a spec that is neither in this list nor in
+# mcp-tools-ignore.txt (a name under one prefix counts under the other).
+# CI's tools-manifest-check fails if this drifts from
 # hadron-server (the drift that let h-* shorthand rot silently — issue #240).
 #
 HEADER
@@ -147,13 +148,13 @@ HEADER
   # fail loudly on an empty manifest).
   find "${mcp[@]}" -type f -name '*.ts' ! -name '*.test.ts' -print0 \
     | xargs -0 grep -h -A1 -E 'server\.tool\(' \
-    | grep -oE "['\"]hadron_[a-z0-9_]+['\"]" | tr -d "'\"" \
+    | grep -oE "['\"](hadron|amalit)_[a-z0-9_]+['\"]" | tr -d "'\"" \
     | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$disabled") || :
 
-  # Runner tools: the RunToolDef.name field. (Non-hadron_ runner/integration
-  # tools — e.g. ha__*, twilio_* — are out of scope: a spec can only drift on a
-  # hadron_* token.)
+  # Runner tools: the RunToolDef.name field. (Runner/integration tools under
+  # neither prefix — e.g. ha__*, twilio_* — are out of scope: a spec can only
+  # drift on a hadron_* or amalit_* token.)
   if [ "${#runner[@]}" -gt 0 ]; then
-    grep -rhoE "name:[[:space:]]*['\"]hadron_[a-z0-9_]+['\"]" "${runner[@]}" | grep -oE "hadron_[a-z0-9_]+" || :
+    grep -rhoE "name:[[:space:]]*['\"](hadron|amalit)_[a-z0-9_]+['\"]" "${runner[@]}" | grep -oE "(hadron|amalit)_[a-z0-9_]+" || :
   fi
 } | LC_ALL=C sort -u

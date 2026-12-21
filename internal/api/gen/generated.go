@@ -76808,6 +76808,208 @@ func (v *HostWorkerOpenTasksResponse) GetAgentTasksPage() *HostWorkerOpenTasksAg
 	return v.AgentTasksPage
 }
 
+// HostWorkerViewHostWorkerViewHostWorkerViewPage includes the requested fields of the GraphQL type HostWorkerViewPage.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one page of the host-by-worker view.
+type HostWorkerViewHostWorkerViewHostWorkerViewPage struct {
+	Total   int                                                                     `json:"total"`
+	HasMore bool                                                                    `json:"hasMore"`
+	Items   []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow `json:"items"`
+}
+
+// GetTotal returns HostWorkerViewHostWorkerViewHostWorkerViewPage.Total, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns HostWorkerViewHostWorkerViewHostWorkerViewPage.HasMore, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns HostWorkerViewHostWorkerViewHostWorkerViewPage.Items, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPage) GetItems() []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow {
+	return v.Items
+}
+
+// HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow includes the requested fields of the GraphQL type HostWorkerViewRow.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one worker of the App (not retired) and the hosts that run it (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+// placedHosts are the hosts the platform placed the worker on; registeredOnly are hosts whose registration lists the
+// worker without a placement (a host running a worker nobody placed, or a lapsed, lost or removed host that lists it: a
+// removed host has no placement left and shows only here). Each list is bounded at 50 hosts in hostId order; its total is
+// the real count and its truncated flag says the list was cut.
+type HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow struct {
+	WorkerId   string `json:"workerId"`
+	WorkerName string `json:"workerName"`
+	// #6922 — the worker's URN (hrn:node:hadronmemory.com:specs:cor:urn:010:01), from its slug; null when the App's URN cannot be composed. Not a host URN: a host has none (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+	WorkerUrn               *string                                                                                                           `json:"workerUrn"`
+	PlacedHosts             []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost        `json:"placedHosts"`
+	PlacedHostsTotal        int                                                                                                               `json:"placedHostsTotal"`
+	PlacedHostsTruncated    bool                                                                                                              `json:"placedHostsTruncated"`
+	RegisteredOnly          []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost `json:"registeredOnly"`
+	RegisteredOnlyTotal     int                                                                                                               `json:"registeredOnlyTotal"`
+	RegisteredOnlyTruncated bool                                                                                                              `json:"registeredOnlyTruncated"`
+}
+
+// GetWorkerId returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetWorkerName returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerName, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerName() string {
+	return v.WorkerName
+}
+
+// GetWorkerUrn returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerUrn, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerUrn() *string {
+	return v.WorkerUrn
+}
+
+// GetPlacedHosts returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHosts, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHosts() []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost {
+	return v.PlacedHosts
+}
+
+// GetPlacedHostsTotal returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTotal() int {
+	return v.PlacedHostsTotal
+}
+
+// GetPlacedHostsTruncated returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTruncated() bool {
+	return v.PlacedHostsTruncated
+}
+
+// GetRegisteredOnly returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnly, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnly() []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost {
+	return v.RegisteredOnly
+}
+
+// GetRegisteredOnlyTotal returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTotal() int {
+	return v.RegisteredOnlyTotal
+}
+
+// GetRegisteredOnlyTruncated returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTruncated() bool {
+	return v.RegisteredOnlyTruncated
+}
+
+// HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost includes the requested fields of the GraphQL type HostWorkerViewPlacedHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host a worker is placed on. workdir and family are the placement's. live is as hostRegistrations derives it now;
+// lostAt is the stored lost time (stamped by the lost-host sweep and by host removal, cleared by a refresh), returned as is:
+// a host whose lapse window has passed but the sweep has not stamped reads live false and lostAt null. A placed host that
+// never registered reads live false with no refreshedAt.
+type HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Workdir     string  `json:"workdir"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt *string `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLabel() string {
+	return v.Label
+}
+
+// GetWorkdir returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Workdir, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetWorkdir() string {
+	return v.Workdir
+}
+
+// GetFamily returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetRefreshedAt() *string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost includes the requested fields of the GraphQL type HostWorkerViewRegisteredHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host whose registration lists the worker where it is not placed. family is the one the host listed; live and lostAt as on a placed host.
+type HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt string  `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLabel() string {
+	return v.Label
+}
+
+// GetFamily returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetRefreshedAt() string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewResponse is returned by HostWorkerView on success.
+type HostWorkerViewResponse struct {
+	// #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+	// `hostSetup` has the placements but no liveness, `hostRegistrations` the liveness but no placements, `agentTeamHosts`
+	// hosts without workers; this joins them per worker. One row per worker of the App that is not retired and is placed on a
+	// host or listed by any registration of the App (live, lapsed, lost or removed), in `workerId` order, paged as every list
+	// is (hrn:node:hadronmemory.com:specs:cor:api:120:04): `limit` defaults to 20, 0 returns the count only, a negative
+	// limit is 0 and a limit over 200 is served as 200 (never refused); `offset` below 0 is 0; `total` is the real count.
+	// Each row's two host lists are bounded at 50 hosts in `hostId` order, with the real total and a `truncated` flag.
+	// Whoever reads the App's tasks and events, the App's own key included. A host key reads only its own host (the read names
+	// none): the rows naming that host, and a worker's other hosts are not shown to it; a key whose `host:operate` was
+	// revoked is refused `FORBIDDEN`. A host key's read, a refused one included, is recorded as one use (hrn:node:hadronmemory.com:specs:cor:agt:070:07), `count` the worker rows returned. Reads only; it changes no placement.
+	HostWorkerView *HostWorkerViewHostWorkerViewHostWorkerViewPage `json:"hostWorkerView"`
+}
+
+// GetHostWorkerView returns HostWorkerViewResponse.HostWorkerView, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewResponse) GetHostWorkerView() *HostWorkerViewHostWorkerViewHostWorkerViewPage {
+	return v.HostWorkerView
+}
+
 type IdentifyUserMethod string
 
 const (
@@ -113275,6 +113477,38 @@ func (v *ServerInfoServerInfo) GetVersion() string { return v.Version }
 // GetBaseUrl returns ServerInfoServerInfo.BaseUrl, and is useful for accessing the field via an interface.
 func (v *ServerInfoServerInfo) GetBaseUrl() string { return v.BaseUrl }
 
+// SessionAgentLabelAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type SessionAgentLabelAgent struct {
+	Id  string `json:"id"`
+	Urn string `json:"urn"`
+}
+
+// GetId returns SessionAgentLabelAgent.Id, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelAgent) GetId() string { return v.Id }
+
+// GetUrn returns SessionAgentLabelAgent.Urn, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelAgent) GetUrn() string { return v.Urn }
+
+// SessionAgentLabelResponse is returned by SessionAgentLabel on success.
+type SessionAgentLabelResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *SessionAgentLabelAgent `json:"agent"`
+}
+
+// GetAgent returns SessionAgentLabelResponse.Agent, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelResponse) GetAgent() *SessionAgentLabelAgent { return v.Agent }
+
 // SessionBootPromptOutcomeResponse is returned by SessionBootPromptOutcome on success.
 type SessionBootPromptOutcomeResponse struct {
 	// #5532 (hrn:node:hadronmemory.com:specs:cor:agt:040:10, "what would be served") - the boot prompt a bind of your
@@ -141139,6 +141373,39 @@ func (v *TeamWorkItemLegacyFields) GetAt() string { return v.At }
 // GetDetail returns TeamWorkItemLegacyFields.Detail, and is useful for accessing the field via an interface.
 func (v *TeamWorkItemLegacyFields) GetDetail() *json.RawMessage { return v.Detail }
 
+// Sortable fields of teamWorkItems (#603). at is the record's creation time; kind, action, tool and model are text
+// stored on the record, and a record that has none (or an empty one) sorts last in both directions. Left out: workerName
+// and sessionId.
+type TeamWorkItemSortField string
+
+const (
+	TeamWorkItemSortFieldAction TeamWorkItemSortField = "action"
+	TeamWorkItemSortFieldAt     TeamWorkItemSortField = "at"
+	TeamWorkItemSortFieldKind   TeamWorkItemSortField = "kind"
+	TeamWorkItemSortFieldModel  TeamWorkItemSortField = "model"
+	TeamWorkItemSortFieldTool   TeamWorkItemSortField = "tool"
+)
+
+var AllTeamWorkItemSortField = []TeamWorkItemSortField{
+	TeamWorkItemSortFieldAction,
+	TeamWorkItemSortFieldAt,
+	TeamWorkItemSortFieldKind,
+	TeamWorkItemSortFieldModel,
+	TeamWorkItemSortFieldTool,
+}
+
+// One key of a TeamWorkItem sort: the field, and asc (default) or desc.
+type TeamWorkItemSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     TeamWorkItemSortField   `json:"field"`
+}
+
+// GetDirection returns TeamWorkItemSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns TeamWorkItemSortInput.Field, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemSortInput) GetField() TeamWorkItemSortField { return v.Field }
+
 // TeamWorkItemsByWorkerResponse is returned by TeamWorkItemsByWorker on success.
 type TeamWorkItemsByWorkerResponse struct {
 	// Read a team App's worklog (#947) — the provenance query: which sessions
@@ -141165,6 +141432,190 @@ type TeamWorkItemsByWorkerResponse struct {
 // GetTeamWorkItems returns TeamWorkItemsByWorkerResponse.TeamWorkItems, and is useful for accessing the field via an interface.
 func (v *TeamWorkItemsByWorkerResponse) GetTeamWorkItems() *TeamWorkItemsByWorkerTeamWorkItemsTeamWorkItemsPage {
 	return v.TeamWorkItems
+}
+
+// TeamWorkItemsByWorkerSortedResponse is returned by TeamWorkItemsByWorkerSorted on success.
+type TeamWorkItemsByWorkerSortedResponse struct {
+	// Read a team App's worklog (#947) — the provenance query: which sessions
+	// (and transcripts) produced this PR? Newest first, as a uniform
+	// { items, total } page. ref accepts ANY accepted spelling (URL, short form,
+	// canonical) and is matched tool-awarely: with tool 'github' (or none) it is
+	// normalized, so 'https://github.com/o/r/pull/371' and 'o/r#371' return the
+	// same records. An ownerless github ref such as cli#793 matches every
+	// readable canonical ref whose repository ends in cli and number is 793;
+	// it never selects one owner. With another tool ref matches the stored
+	// verbatim spelling; with no tool it matches either. sessionRef / tool / kind
+	// are equality filters; kind must be one of pr, issue, commit, branch, repo
+	// when given.
+	// limit defaults to 20 (cap 200); limit: 0 returns only total.
+	//
+	// Authorization: an AppMember of the App (any role), an org member with
+	// CONTRIBUTOR+ on the App's org, the owner of a user-owned App, or the
+	// App's own key (a pure App-key principal may READ its own App's worklog).
+	//
+	// appRef accepts the entity's ID or URN; sessionRef is the session id.
+	TeamWorkItems *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage `json:"teamWorkItems"`
+}
+
+// GetTeamWorkItems returns TeamWorkItemsByWorkerSortedResponse.TeamWorkItems, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedResponse) GetTeamWorkItems() *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage {
+	return v.TeamWorkItems
+}
+
+// TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage includes the requested fields of the GraphQL type TeamWorkItemsPage.
+type TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage struct {
+	Total int                                                                           `json:"total"`
+	Items []*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem `json:"items"`
+}
+
+// GetTotal returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage) GetItems() []*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem {
+	return v.Items
+}
+
+// TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem includes the requested fields of the GraphQL type TeamWorkItem.
+// The GraphQL type's documentation follows.
+//
+// One team-worklog record (#947) — an externally visible work milestone (a PR
+// opened, a branch pushed, an issue closed), append-only. The worklog is the
+// AUTHORITATIVE PR-session join (spec cor:agt:020:03); Session.prNumber is a
+// latest-wins display convenience. ref carries the ONE canonical spelling per
+// artifact (github: owner/repo#N, owner/repo@sha, owner/repo:branch,
+// owner/repo; owner/repo lowercased).
+type TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem struct {
+	TeamWorkItemFields `json:"-"`
+}
+
+// GetNodeId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.NodeId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetNodeId() string {
+	return v.TeamWorkItemFields.NodeId
+}
+
+// GetSessionId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetSessionId() string {
+	return v.TeamWorkItemFields.SessionId
+}
+
+// GetWorkerId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetWorkerId() *string {
+	return v.TeamWorkItemFields.WorkerId
+}
+
+// GetWorkerName returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.WorkerName, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetWorkerName() string {
+	return v.TeamWorkItemFields.WorkerName
+}
+
+// GetTool returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Tool, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetTool() string {
+	return v.TeamWorkItemFields.Tool
+}
+
+// GetKind returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Kind, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetKind() string {
+	return v.TeamWorkItemFields.Kind
+}
+
+// GetRef returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Ref, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetRef() string {
+	return v.TeamWorkItemFields.Ref
+}
+
+// GetAction returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Action, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetAction() string {
+	return v.TeamWorkItemFields.Action
+}
+
+// GetAt returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.At, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetAt() string {
+	return v.TeamWorkItemFields.At
+}
+
+// GetDetail returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Detail, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetDetail() *json.RawMessage {
+	return v.TeamWorkItemFields.Detail
+}
+
+// GetModel returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Model, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetModel() *string {
+	return v.TeamWorkItemFields.Model
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamWorkItemFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem struct {
+	NodeId string `json:"nodeId"`
+
+	SessionId string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+
+	WorkerName string `json:"workerName"`
+
+	Tool string `json:"tool"`
+
+	Kind string `json:"kind"`
+
+	Ref string `json:"ref"`
+
+	Action string `json:"action"`
+
+	At string `json:"at"`
+
+	Detail *json.RawMessage `json:"detail"`
+
+	Model *string `json:"model"`
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) __premarshalJSON() (*__premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem, error) {
+	var retval __premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem
+
+	retval.NodeId = v.TeamWorkItemFields.NodeId
+	retval.SessionId = v.TeamWorkItemFields.SessionId
+	retval.WorkerId = v.TeamWorkItemFields.WorkerId
+	retval.WorkerName = v.TeamWorkItemFields.WorkerName
+	retval.Tool = v.TeamWorkItemFields.Tool
+	retval.Kind = v.TeamWorkItemFields.Kind
+	retval.Ref = v.TeamWorkItemFields.Ref
+	retval.Action = v.TeamWorkItemFields.Action
+	retval.At = v.TeamWorkItemFields.At
+	retval.Detail = v.TeamWorkItemFields.Detail
+	retval.Model = v.TeamWorkItemFields.Model
+	return &retval, nil
 }
 
 // TeamWorkItemsByWorkerTeamWorkItemsTeamWorkItemsPage includes the requested fields of the GraphQL type TeamWorkItemsPage.
@@ -168463,6 +168914,22 @@ func (v *__HostWorkerOpenTasksInput) GetAppRef() string { return v.AppRef }
 // GetWorker returns __HostWorkerOpenTasksInput.Worker, and is useful for accessing the field via an interface.
 func (v *__HostWorkerOpenTasksInput) GetWorker() string { return v.Worker }
 
+// __HostWorkerViewInput is used internally by genqlient
+type __HostWorkerViewInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __HostWorkerViewInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __HostWorkerViewInput.Limit, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __HostWorkerViewInput.Offset, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewInput) GetOffset() *int { return v.Offset }
+
 // __ImpersonationSessionInput is used internally by genqlient
 type __ImpersonationSessionInput struct {
 	Ref string `json:"ref"`
@@ -171685,6 +172152,14 @@ type __SelectedSkillFilePlanInput struct {
 // GetInput returns __SelectedSkillFilePlanInput.Input, and is useful for accessing the field via an interface.
 func (v *__SelectedSkillFilePlanInput) GetInput() *SelectedSkillFilePlanInput { return v.Input }
 
+// __SessionAgentLabelInput is used internally by genqlient
+type __SessionAgentLabelInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __SessionAgentLabelInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SessionAgentLabelInput) GetRef() string { return v.Ref }
+
 // __SessionBootPromptInput is used internally by genqlient
 type __SessionBootPromptInput struct {
 	SessionId string `json:"sessionId"`
@@ -174365,6 +174840,30 @@ func (v *__TeamWorkItemsByWorkerInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __TeamWorkItemsByWorkerInput.Offset, and is useful for accessing the field via an interface.
 func (v *__TeamWorkItemsByWorkerInput) GetOffset() *int { return v.Offset }
 
+// __TeamWorkItemsByWorkerSortedInput is used internally by genqlient
+type __TeamWorkItemsByWorkerSortedInput struct {
+	AppRef    string                   `json:"appRef"`
+	WorkerRef string                   `json:"workerRef"`
+	Limit     *int                     `json:"limit,omitempty"`
+	Offset    *int                     `json:"offset,omitempty"`
+	Sort      []*TeamWorkItemSortInput `json:"sort,omitempty"`
+}
+
+// GetAppRef returns __TeamWorkItemsByWorkerSortedInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamWorkItemsByWorkerSortedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetLimit returns __TeamWorkItemsByWorkerSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamWorkItemsByWorkerSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetOffset() *int { return v.Offset }
+
+// GetSort returns __TeamWorkItemsByWorkerSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetSort() []*TeamWorkItemSortInput { return v.Sort }
+
 // __TeamWorkItemsInput is used internally by genqlient
 type __TeamWorkItemsInput struct {
 	AppRef     string  `json:"appRef"`
@@ -175787,10 +176286,10 @@ func (v *__UpdateMemoryMemberRoleInput) GetRole() MemoryMemberRole { return v.Ro
 
 // __UpdateMemoryShareRoleInput is used internally by genqlient
 type __UpdateMemoryShareRoleInput struct {
-	MemoryRef  string          `json:"memoryRef"`
-	GranteeRef string          `json:"granteeRef"`
-	Role       MemoryShareRole `json:"role"`
-	EndsAt     json.RawMessage `json:"endsAt,omitempty"`
+	MemoryRef  string           `json:"memoryRef"`
+	GranteeRef string           `json:"granteeRef"`
+	Role       *MemoryShareRole `json:"role,omitempty"`
+	EndsAt     json.RawMessage  `json:"endsAt,omitempty"`
 }
 
 // GetMemoryRef returns __UpdateMemoryShareRoleInput.MemoryRef, and is useful for accessing the field via an interface.
@@ -175800,7 +176299,7 @@ func (v *__UpdateMemoryShareRoleInput) GetMemoryRef() string { return v.MemoryRe
 func (v *__UpdateMemoryShareRoleInput) GetGranteeRef() string { return v.GranteeRef }
 
 // GetRole returns __UpdateMemoryShareRoleInput.Role, and is useful for accessing the field via an interface.
-func (v *__UpdateMemoryShareRoleInput) GetRole() MemoryShareRole { return v.Role }
+func (v *__UpdateMemoryShareRoleInput) GetRole() *MemoryShareRole { return v.Role }
 
 // GetEndsAt returns __UpdateMemoryShareRoleInput.EndsAt, and is useful for accessing the field via an interface.
 func (v *__UpdateMemoryShareRoleInput) GetEndsAt() json.RawMessage { return v.EndsAt }
@@ -207975,6 +208474,74 @@ func HostWorkerOpenTasks(
 	return data_, err_
 }
 
+// The query executed by HostWorkerView.
+const HostWorkerView_Operation = `
+query HostWorkerView ($appRef: String!, $limit: Int, $offset: Int) {
+	hostWorkerView(appRef: $appRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			workerId
+			workerName
+			workerUrn
+			placedHosts {
+				hostId
+				label
+				workdir
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			placedHostsTotal
+			placedHostsTruncated
+			registeredOnly {
+				hostId
+				label
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			registeredOnlyTotal
+			registeredOnlyTruncated
+		}
+	}
+}
+`
+
+// amalit-cli#3959 over hadron-server#6367 / #7227: which host runs which worker,
+// one row per worker, each with two host lists cut at 50 (total + truncated flag).
+// Read-only. The unpaged default drains it 20 at a time (cor:api:120:04).
+func HostWorkerView(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *HostWorkerViewResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostWorkerView",
+		Query:  HostWorkerView_Operation,
+		Variables: &__HostWorkerViewInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &HostWorkerViewResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by ImpersonationSession.
 const ImpersonationSession_Operation = `
 query ImpersonationSession ($ref: ID!) {
@@ -221250,6 +221817,43 @@ func ServerInfo(
 	return data_, err_
 }
 
+// The query executed by SessionAgentLabel.
+const SessionAgentLabel_Operation = `
+query SessionAgentLabel ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		urn
+	}
+}
+`
+
+// cli#4234: the one thing `team session list` needs of an agent that drives a session with no worker: its URN, read
+// once per distinct agent and only for the human table. A caller who cannot read the agent gets null.
+func SessionAgentLabel(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *SessionAgentLabelResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SessionAgentLabel",
+		Query:  SessionAgentLabel_Operation,
+		Variables: &__SessionAgentLabelInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &SessionAgentLabelResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by SessionBootPrompt.
 const SessionBootPrompt_Operation = `
 query SessionBootPrompt ($sessionId: ID!, $workerId: ID!) {
@@ -231059,6 +231663,67 @@ func TeamWorkItemsByWorker(
 	return data_, err_
 }
 
+// The query executed by TeamWorkItemsByWorkerSorted.
+const TeamWorkItemsByWorkerSorted_Operation = `
+query TeamWorkItemsByWorkerSorted ($appRef: ID!, $workerRef: ID!, $limit: Int, $offset: Int, $sort: [TeamWorkItemSortInput!]!) {
+	teamWorkItems(workerRef: $workerRef, appRef: $appRef, limit: $limit, offset: $offset, sort: $sort) {
+		total
+		items {
+			... TeamWorkItemFields
+		}
+	}
+}
+fragment TeamWorkItemFields on TeamWorkItem {
+	nodeId
+	sessionId
+	workerId
+	workerName
+	tool
+	kind
+	ref
+	action
+	at
+	detail
+	model
+}
+`
+
+// cli#4126: TeamWorkItemsByWorker's twin with `sort` (teamWorkItems, #603), sent only
+// when --sort is given so the plain document stays byte-identical for servers that
+// predate the argument.
+func TeamWorkItemsByWorkerSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+	limit *int,
+	offset *int,
+	sort []*TeamWorkItemSortInput,
+) (data_ *TeamWorkItemsByWorkerSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamWorkItemsByWorkerSorted",
+		Query:  TeamWorkItemsByWorkerSorted_Operation,
+		Variables: &__TeamWorkItemsByWorkerSortedInput{
+			AppRef:    appRef,
+			WorkerRef: workerRef,
+			Limit:     limit,
+			Offset:    offset,
+			Sort:      sort,
+		},
+	}
+
+	data_ = &TeamWorkItemsByWorkerSortedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by TeamWorkItemsLegacy.
 const TeamWorkItemsLegacy_Operation = `
 query TeamWorkItemsLegacy ($appRef: ID!, $sessionRef: ID, $ref: String, $kind: String, $tool: String, $limit: Int, $offset: Int) {
@@ -233924,7 +234589,7 @@ func UpdateMemoryMemberRole(
 
 // The mutation executed by UpdateMemoryShareRole.
 const UpdateMemoryShareRole_Operation = `
-mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!, $endsAt: DateTime) {
+mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole, $endsAt: DateTime) {
 	updateMemoryShareRole(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role, endsAt: $endsAt) {
 		memoryShare {
 			role
@@ -233944,12 +234609,14 @@ fragment MemUserFields on User {
 }
 `
 
+// cli#4138 (server#7258): role is optional, absent = unchanged, so a nil pointer
+// must be omitted, never sent as null.
 func UpdateMemoryShareRole(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	memoryRef string,
 	granteeRef string,
-	role MemoryShareRole,
+	role *MemoryShareRole,
 	endsAt json.RawMessage,
 ) (data_ *UpdateMemoryShareRoleResponse, err_ error) {
 	req_ := &graphql.Request{

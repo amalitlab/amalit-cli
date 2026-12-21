@@ -111,7 +111,7 @@ section between the markers.
 | `memory share create` |  |  | y | #1051 | a4ce159516eb |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | e39ff0e2dbf2 |  | unread |  |
 | `memory share rm` | revoke, delete |  | y | #1051 | cba00defc01a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share set-role` |  |  | y | #1051 | 43541c2fda65 |  | unread |  |
+| `memory share set-role` |  |  | y | #1051 | 6932569ea408 |  | unread |  |
 | `memory subscription` | subscriptions, sub |  | y | #1051 | 9c865ea88812 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription create` |  |  | y | #1051 | 77d84d1b4f8a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription list` | ls |  | y | #1051 | aef7b41e804f | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
@@ -243,7 +243,7 @@ section between the markers.
 | `org member` | members |  | y | #1052 | 8571416e4a3e |  | unread |  |
 | `org member add` |  |  | y | #1052 | 450136f39635 |  | unread |  |
 | `org member list` | ls |  | y | #1052 | 2c55d2c3e27d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org member rm` | remove |  | y | #1052 | 840862ed7337 |  | unread |  |
+| `org member rm` | remove |  | y | #1052 | 64b9cfd21f1f |  | unread |  |
 | `org member set-role` |  |  | y | #1052 | bc67bf7083d4 |  | unread |  |
 | `org public` | discover |  | y | #1052 | a8a338f6a262 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: activated/output/not-found exit guidance could be clearer |
 | `org resend-sender` |  |  | y | #1052 | 8d71e2b98d6a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
@@ -430,7 +430,7 @@ section between the markers.
 | `app reinstall` |  |  | y | #1053 | 40bf437bfeb5 |  | unread |  |
 | `app set-active` | use |  | y | #1053 | 657e4e06b4e6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app uninstall` |  |  | y | #1053 | aa4c5db1b1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app update` |  |  | y | #1053 | e84205dccab6 |  | unread |  |
+| `app update` |  |  | y | #1053 | 51596d3045b4 |  | unread |  |
 | `app user` |  |  | n | #1053 | ea7e762b5bdf | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app user create` |  |  | y | #1053 | 4c5f42449f02 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app whoami` |  |  | y | #1053 | 93a6b509d86b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
@@ -575,7 +575,7 @@ section between the markers.
 | `team health status` |  |  | y | #1054 | 1eb54708a6c8 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health sweep` |  |  | y | #1054 | 9e44837abf97 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | ed38650fe226 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team host` |  |  | n | #1054 | d8050f46b5aa |  | unread |  |
+| `team host` |  |  | n | #1054 | 60a257346dc4 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | 693b79cfc6d7 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | d6d924d6540a |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | 4407a1d85c5c |  | unread |  |
@@ -602,6 +602,7 @@ section between the markers.
 | `team host sweep-runs` |  |  | y | #1054 | d0e4a7805255 |  | unread |  |
 | `team host unassign` |  |  | y | #1054 | d9ec3fbad056 |  | unread |  |
 | `team host up` |  |  | y | #1054 | 97ec25125a64 |  | unread |  |
+| `team host workers` |  |  | y | #1054 | 82263080cfeb |  | unread |  |
 | `team init` |  |  | y | #1054 | 8c9706c1bc53 |  | unread |  |
 | `team metrics` |  |  | y | #1054 | d973a0a6f278 |  | unread |  |
 | `team pause` |  |  | y | #1054 | 238330b81978 |  | unread |  |
@@ -633,7 +634,7 @@ section between the markers.
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 4859072cd9ac |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 5c3679808a1e |  | unread |  |
 | `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
@@ -648,7 +649,7 @@ section between the markers.
 | `team session sync-model` |  |  | y | #1054 | b0f352101de9 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | d1a4aac8e204 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | 00a73535d633 |  | unread |  |
-| `team session work-items` |  |  | y | #1054 | a5e7816dbb34 |  | unread |  |
+| `team session work-items` |  |  | y | #1054 | 63ca5d344c53 |  | unread |  |
 | `team stall-schedule` |  |  | n | #1054 | b455646b2a61 |  | unread |  |
 | `team stall-schedule get` |  |  | n | #1054 | 6d5ea1c2d1e4 |  | unread |  |
 | `team stall-schedule set` |  |  | n | #1054 | 0a03f0a895d8 |  | unread |  |
@@ -771,9 +772,9 @@ section between the markers.
 | `skill lint` |  |  | y | #1055 | 79f2fe2ed988 |  | unread |  |
 | `skill plugin` |  |  | y | #1055 | bdcc788a309c |  | unread |  |
 | `skill status` |  |  | y | #1055 | e726b7e7bc9c |  | unread |  |
-| `spec` | specs |  | n | #1055 | 89311f0f1471 |  | unread |  |
+| `spec` | specs |  | n | #1055 | f7cfcc95602f |  | unread |  |
 | `spec backlinks` |  |  | y | #1055 | 6271eb47a89b |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | 258734f01348 |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | 63e109b56b2c |  | unread |  |
 | `spec citations` | check-citations |  | y | #1055 | ebe8a55d3cb2 |  | unread |  |
 | `spec describe` | desc |  | y | #1055 | ce45ca7f64a1 |  | unread |  |
 | `spec document` |  |  | y | #1055 | 6209d8bd77bd |  | unread |  |

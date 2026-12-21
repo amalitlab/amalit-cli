@@ -112,7 +112,11 @@ mutation CreateMemoryShare($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShare
   }
 }
 
-mutation UpdateMemoryShareRole($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!,
+# cli#4138 (server#7258): role is optional, absent = unchanged, so a nil pointer
+# must be omitted, never sent as null.
+mutation UpdateMemoryShareRole($memoryRef: ID!, $granteeRef: ID!,
+  # @genqlient(omitempty: true)
+  $role: MemoryShareRole,
   # @genqlient(omitempty: true, bind: "encoding/json.RawMessage")
   $endsAt: DateTime) {
   updateMemoryShareRole(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role, endsAt: $endsAt) {

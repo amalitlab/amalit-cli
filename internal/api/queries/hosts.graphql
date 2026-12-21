@@ -259,3 +259,39 @@ mutation RevokeAppKeyScopeInstructed($id: ID!, $scope: String!, $instruction: Ac
     ...AppKeyScopesFields
   }
 }
+
+# amalit-cli#3959 over hadron-server#6367 / #7227: which host runs which worker,
+# one row per worker, each with two host lists cut at 50 (total + truncated flag).
+# Read-only. The unpaged default drains it 20 at a time (cor:api:120:04).
+query HostWorkerView($appRef: String!, $limit: Int, $offset: Int) {
+  hostWorkerView(appRef: $appRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      workerId
+      workerName
+      workerUrn
+      placedHosts {
+        hostId
+        label
+        workdir
+        family
+        live
+        refreshedAt
+        lostAt
+      }
+      placedHostsTotal
+      placedHostsTruncated
+      registeredOnly {
+        hostId
+        label
+        family
+        live
+        refreshedAt
+        lostAt
+      }
+      registeredOnlyTotal
+      registeredOnlyTruncated
+    }
+  }
+}
