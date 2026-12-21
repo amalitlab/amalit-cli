@@ -33575,6 +33575,21 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -33640,6 +33655,12 @@ type __premarshalApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTic
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) MarshalJSON() ([]byte, error) {
@@ -33673,6 +33694,9 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -33871,6 +33895,21 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -33936,6 +33975,12 @@ type __premarshalApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApp
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) MarshalJSON() ([]byte, error) {
@@ -33969,6 +34014,9 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -57802,6 +57850,17 @@ func (v *CreateTickerCreateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns CreateTickerCreateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns CreateTickerCreateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns CreateTickerCreateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *CreateTickerCreateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -57867,6 +57926,12 @@ type __premarshalCreateTickerCreateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *CreateTickerCreateTicker) MarshalJSON() ([]byte, error) {
@@ -57900,6 +57965,9 @@ func (v *CreateTickerCreateTicker) __premarshalJSON() (*__premarshalCreateTicker
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -61009,6 +61077,8 @@ type DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason s
 	// 0, or the alarm chain position woken.
 	ChainIndex int           `json:"chainIndex"`
 	Event      TaskWakeEvent `json:"event"`
+	// #6311 — for EVENT, the event type the subscription names, e.g. task.finished or assignment.matched; null for every other event. A code only: never the event's text (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	EventType *string `json:"eventType"`
 	// The task's id (for CHILD_FINISHED and CHILD_CANCELLED, the child's).
 	Id string `json:"id"`
 	// The task's handle, e.g. AT3.405: an alias for the id, printed first in the nudge (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
@@ -61034,6 +61104,11 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReas
 // GetEvent returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Event, and is useful for accessing the field via an interface.
 func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEvent() TaskWakeEvent {
 	return v.Event
+}
+
+// GetEventType returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.EventType, and is useful for accessing the field via an interface.
+func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEventType() *string {
+	return v.EventType
 }
 
 // GetId returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Id, and is useful for accessing the field via an interface.
@@ -61826,6 +61901,8 @@ type DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason struct {
 	// The task's title, for the nudge text.
 	Title string        `json:"title"`
 	Event TaskWakeEvent `json:"event"`
+	// #6311 — for EVENT, the event type the subscription names, e.g. task.finished or assignment.matched; null for every other event. A code only: never the event's text (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	EventType *string `json:"eventType"`
 	// 0, or the alarm chain position woken.
 	ChainIndex int `json:"chainIndex"`
 	// The event delivered; acknowledging the wake records delivery on it.
@@ -61850,6 +61927,11 @@ func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetTi
 // GetEvent returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Event, and is useful for accessing the field via an interface.
 func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEvent() TaskWakeEvent {
 	return v.Event
+}
+
+// GetEventType returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.EventType, and is useful for accessing the field via an interface.
+func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEventType() *string {
+	return v.EventType
 }
 
 // GetChainIndex returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.ChainIndex, and is useful for accessing the field via an interface.
@@ -69750,6 +69832,15 @@ func (v *GetTickerTicker) GetTickCode() string { return v.TickerFields.TickCode 
 // GetRegisterTaskLoc returns GetTickerTicker.RegisterTaskLoc, and is useful for accessing the field via an interface.
 func (v *GetTickerTicker) GetRegisterTaskLoc() *string { return v.TickerFields.RegisterTaskLoc }
 
+// GetEventReasons returns GetTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns GetTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns GetTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventAssigneeRole() *string { return v.TickerFields.EventAssigneeRole }
+
 func (v *GetTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -69815,6 +69906,12 @@ type __premarshalGetTickerTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *GetTickerTicker) MarshalJSON() ([]byte, error) {
@@ -69848,6 +69945,9 @@ func (v *GetTickerTicker) __premarshalJSON() (*__premarshalGetTickerTicker, erro
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -80550,6 +80650,21 @@ func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetRegisterTaskLoc() *
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ListTickersPageTickersPageTickerPageItemsTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ListTickersPageTickersPageTickerPageItemsTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ListTickersPageTickersPageTickerPageItemsTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ListTickersPageTickersPageTickerPageItemsTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -80615,6 +80730,12 @@ type __premarshalListTickersPageTickersPageTickerPageItemsTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ListTickersPageTickersPageTickerPageItemsTicker) MarshalJSON() ([]byte, error) {
@@ -80648,6 +80769,9 @@ func (v *ListTickersPageTickersPageTickerPageItemsTicker) __premarshalJSON() (*_
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -80734,6 +80858,17 @@ func (v *ListTickersTickersTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ListTickersTickersTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns ListTickersTickersTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns ListTickersTickersTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ListTickersTickersTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -80799,6 +80934,12 @@ type __premarshalListTickersTickersTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ListTickersTickersTicker) MarshalJSON() ([]byte, error) {
@@ -80832,6 +80973,9 @@ func (v *ListTickersTickersTicker) __premarshalJSON() (*__premarshalListTickersT
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -117958,6 +118102,11 @@ func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) GetDormant() bool
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns SetWorkerWakeSettingsInstructedSetWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -117995,6 +118144,8 @@ type __premarshalSetWorkerWakeSettingsInstructedSetWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -118014,6 +118165,7 @@ func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) __premarshalJSON(
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -118068,6 +118220,11 @@ func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) GetDormant() bool {
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns SetWorkerWakeSettingsSetWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -118105,6 +118262,8 @@ type __premarshalSetWorkerWakeSettingsSetWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -118124,6 +118283,7 @@ func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) __premarshalJSON() (*__prem
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -140020,6 +140180,12 @@ type TickerFields struct {
 	TickCode string `json:"tickCode"`
 	// The readable Team Agent register entry's loc, without resolving any worker's task; null on absence, refusal or read failure (hrn:node:hadronmemory.com:specs:cor:agt:080:01).
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+	// #6311: the task and assignment event codes that wake a subscribed worker, canonical task:<type> and assignment:<type> strings (for example task:finished, task:waiting.set, assignment:matched); empty when none. A code retired since it was stored still reads back and never matches (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+	EventReasons []string `json:"eventReasons"`
+	// #6311: with eventReasons, only a task carrying this tag wakes; null = any task.
+	EventTag *string `json:"eventTag"`
+	// #6311: with eventReasons, only a task whose current assignee holds this role wakes (case-insensitive); null = any task.
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 // GetId returns TickerFields.Id, and is useful for accessing the field via an interface.
@@ -140081,6 +140247,15 @@ func (v *TickerFields) GetTickCode() string { return v.TickCode }
 
 // GetRegisterTaskLoc returns TickerFields.RegisterTaskLoc, and is useful for accessing the field via an interface.
 func (v *TickerFields) GetRegisterTaskLoc() *string { return v.RegisterTaskLoc }
+
+// GetEventReasons returns TickerFields.EventReasons, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventReasons() []string { return v.EventReasons }
+
+// GetEventTag returns TickerFields.EventTag, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventTag() *string { return v.EventTag }
+
+// GetEventAssigneeRole returns TickerFields.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // TickerFieldsApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
@@ -140158,7 +140333,7 @@ type TickerInput struct {
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
-	EventReasons []string `json:"eventReasons,omitempty"`
+	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
 	EventTag   *string          `json:"eventTag,omitempty"`
 	Name       string           `json:"name"`
@@ -140187,7 +140362,7 @@ func (v *TickerInput) GetEnabled() *bool { return v.Enabled }
 func (v *TickerInput) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // GetEventReasons returns TickerInput.EventReasons, and is useful for accessing the field via an interface.
-func (v *TickerInput) GetEventReasons() []string { return v.EventReasons }
+func (v *TickerInput) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
 
 // GetEventTag returns TickerInput.EventTag, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetEventTag() *string { return v.EventTag }
@@ -140219,7 +140394,7 @@ type TickerPatch struct {
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
-	EventReasons []string `json:"eventReasons,omitempty"`
+	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
 	EventTag   *string          `json:"eventTag,omitempty"`
 	Name       *string          `json:"name,omitempty"`
@@ -140260,7 +140435,7 @@ func (v *TickerPatch) GetEnabled() *bool { return v.Enabled }
 func (v *TickerPatch) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // GetEventReasons returns TickerPatch.EventReasons, and is useful for accessing the field via an interface.
-func (v *TickerPatch) GetEventReasons() []string { return v.EventReasons }
+func (v *TickerPatch) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
 
 // GetEventTag returns TickerPatch.EventTag, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetEventTag() *string { return v.EventTag }
@@ -151645,6 +151820,19 @@ func (v *UpdateTickerInstructedUpdateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns UpdateTickerInstructedUpdateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns UpdateTickerInstructedUpdateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns UpdateTickerInstructedUpdateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *UpdateTickerInstructedUpdateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -151710,6 +151898,12 @@ type __premarshalUpdateTickerInstructedUpdateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *UpdateTickerInstructedUpdateTicker) MarshalJSON() ([]byte, error) {
@@ -151743,6 +151937,9 @@ func (v *UpdateTickerInstructedUpdateTicker) __premarshalJSON() (*__premarshalUp
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -151828,6 +152025,17 @@ func (v *UpdateTickerUpdateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns UpdateTickerUpdateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns UpdateTickerUpdateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns UpdateTickerUpdateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *UpdateTickerUpdateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -151893,6 +152101,12 @@ type __premarshalUpdateTickerUpdateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *UpdateTickerUpdateTicker) MarshalJSON() ([]byte, error) {
@@ -151926,6 +152140,9 @@ func (v *UpdateTickerUpdateTicker) __premarshalJSON() (*__premarshalUpdateTicker
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -156821,6 +157038,8 @@ type WorkerWakeSettingsFields struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 	// None of the worker's sessions has had activity within the App's dormancy period (hrn:node:hadronmemory.com:specs:cor:agt:080:07). A dormant worker is never woken.
 	Dormant bool `json:"dormant"`
+	// #6311 (hrn:node:hadronmemory.com:specs:cor:agt:080:20): the tickers the worker has opted out of, live ones: a ticker its role Agent's list supplies that it ended for itself.
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 // GetWorker returns WorkerWakeSettingsFields.Worker, and is useful for accessing the field via an interface.
@@ -156844,6 +157063,65 @@ func (v *WorkerWakeSettingsFields) GetEffectiveCadenceSeconds() *int {
 
 // GetDormant returns WorkerWakeSettingsFields.Dormant, and is useful for accessing the field via an interface.
 func (v *WorkerWakeSettingsFields) GetDormant() bool { return v.Dormant }
+
+// GetOptOuts returns WorkerWakeSettingsFields.OptOuts, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFields) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.OptOuts
+}
+
+// WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion includes the requested fields of the GraphQL type WorkerTickerExclusion.
+// The GraphQL type's documentation follows.
+//
+// #5899 — a worker's own opt-out from a ticker. An ended one stays as history.
+type WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion struct {
+	Id          string                                                      `json:"id"`
+	Ticker      *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker `json:"ticker"`
+	CreatedAt   string                                                      `json:"createdAt"`
+	EndedAt     *string                                                     `json:"endedAt"`
+	EndedReason *string                                                     `json:"endedReason"`
+}
+
+// GetId returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.Id, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetId() string { return v.Id }
+
+// GetTicker returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.Ticker, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetTicker() *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker {
+	return v.Ticker
+}
+
+// GetCreatedAt returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.CreatedAt, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetEndedAt returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.EndedAt, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetEndedAt() *string { return v.EndedAt }
+
+// GetEndedReason returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.EndedReason, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetEndedReason() *string {
+	return v.EndedReason
+}
+
+// WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker includes the requested fields of the GraphQL type Ticker.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a named wake schedule owned by one team App (hrn:node:hadronmemory.com:specs:cor:agt:080:01). Its URN is hrn:ticker:ROOT:APP-SLUG:SLUG,
+// computed from the App and the permanent slug. Ticks are computed, not stored; nothing reads a ticker until due wakes ship.
+type WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker struct {
+	Id string `json:"id"`
+	// The canonical URN. Null when it cannot be composed.
+	Urn  *string `json:"urn"`
+	Name string  `json:"name"`
+}
+
+// GetId returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Id, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetId() string { return v.Id }
+
+// GetUrn returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Urn, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetUrn() *string { return v.Urn }
+
+// GetName returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Name, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetName() string { return v.Name }
 
 // WorkerWakeSettingsFieldsSubscriptionsTickerSubscription includes the requested fields of the GraphQL type TickerSubscription.
 // The GraphQL type's documentation follows.
@@ -157007,6 +157285,11 @@ func (v *WorkerWakeSettingsWorkerWakeSettings) GetDormant() bool {
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns WorkerWakeSettingsWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *WorkerWakeSettingsWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -157044,6 +157327,8 @@ type __premarshalWorkerWakeSettingsWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *WorkerWakeSettingsWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -157063,6 +157348,7 @@ func (v *WorkerWakeSettingsWorkerWakeSettings) __premarshalJSON() (*__premarshal
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -187076,6 +187362,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -187155,6 +187444,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -196268,6 +196560,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -198548,6 +198843,7 @@ query DueWakes ($appRef: String!, $first: Int!, $accepts: [WakeKind!]!, $after: 
 					eventId
 					chainIndex
 					event
+					eventType
 					id
 					handle
 					title
@@ -202733,6 +203029,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -206846,6 +207145,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -206915,6 +207217,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -220627,6 +220932,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 
@@ -220686,6 +221002,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 
@@ -223980,6 +224307,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -224087,6 +224415,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -224191,6 +224520,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -224294,6 +224624,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -233278,6 +233609,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -233345,6 +233679,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -234844,6 +235181,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 

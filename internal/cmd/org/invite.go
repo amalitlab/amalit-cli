@@ -67,8 +67,9 @@ invitation exists yet. The command prints a link and says
 it is pending, exits 5 and prints no slug; open the link and approve with your
 passkey, and the page shows the slug once (amalit cannot fetch it afterwards).
 With no passkey registered it says to register one first (exit 8); a worker
-session, an App key, a run or an impersonation cannot confirm (exit 2).
---json errors carry serverCode, requestId and ceremonyUrl.`,
+session, an App key, a run or an impersonation cannot confirm: the server refuses with
+PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no link is offered (exit 8).
+--json errors carry serverCode, requestId and ceremonyUrl (and reason when the server refused it).`,
 		Example: `  amalit org invite create alice@partner.com --org acme.com --role CONTRIBUTOR
   amalit org invite create team@partner.com --org acme.com --role READER --max-activations 5 --expires-days 7`,
 		Args: cobra.ExactArgs(1),
