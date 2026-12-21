@@ -23,6 +23,9 @@ type SortKey struct {
 // A repeated field is NOT refused here: the server answers it BAD_USER_INPUT and
 // that refusal is shown to the caller as it came. No value yields nil, so the
 // caller sends no `sort` at all.
+//
+// Register the flag with StringArrayVar, not StringSliceVar (cli#4191): a slice
+// drops an empty value, so `--sort ""` would arrive here as no value at all.
 func ParseSortFlag(values, allowed []string) ([]SortKey, error) {
 	var keys []SortKey
 	for _, v := range values {
