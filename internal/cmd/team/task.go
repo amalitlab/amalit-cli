@@ -254,6 +254,7 @@ func newCmdTeamTaskCreate(f *cmdutil.Factory) *cobra.Command {
 	var excludeWorkers []string
 	var closeSession, noCloseSession, project, isProject, finishWithChild bool
 	var batchFile, rawInstruction, schedule string
+	var dryRun bool
 	var distinctAssignees bool
 	cmd := &cobra.Command{
 		Use:   "create <title> | create --batch-file <path|->",
@@ -412,6 +413,16 @@ them needs a server released on or after 2026-11-24, which is the floor for
 every task command. A server that lacks any one of them refuses every task
 command, even a plain create; there is no fallback.
 
+Who would get it: --dry-run sends the same requirements and prints, writing
+nothing, the worker the matcher would pick (and the family it would run as, and
+whether a host must start it), each other worker out of the running with every
+reason, free workers ranked after the pick as eligible, and, with --batch-file
+--distinct-assignees, a worker taken by an earlier task and whether and at which
+position the real call would be refused. It checks only the fields that decide
+the match (roles, family, tier, names, assignee, blockers), not the title or
+references. The answer is a snapshot: a real create a moment later can pick
+another worker. A server without the match preview refuses it; nothing is created.
+
 Several at once: --batch-file <path|-> creates 1 to 25 tasks in one call, all or
 none (a path, or - for piped stdin). The file is a JSON array; each item is
 {"task": {...}, "blockedByPositions": [...]}. "task" takes the same fields as the
@@ -458,7 +469,11 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
   # two tasks in one call, the second blocked by the first (positions are 1-based)
   # tasks.json: [{"task": {"title": "Build the export"}},
   #              {"task": {"title": "Retest the export"}, "blockedByPositions": [1]}]
-  amalit team task create --app acme.com:eng-team --batch-file tasks.json`,
+  amalit team task create --app acme.com:eng-team --batch-file tasks.json
+
+  # who would a QA seat reach? (a read; nothing is created)
+  amalit team task create "Check it" --require-role qa-engineer --dry-run
+  amalit team task create --batch-file tasks.json --distinct-assignees --dry-run`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("batch-file") {
 				if len(args) != 0 {
@@ -481,7 +496,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				// Only this command's own flags: --json, --app and --server are
 				// persistent and do combine with a batch.
 				cmd.LocalNonPersistentFlags().VisitAll(func(fl *pflag.Flag) {
-					if fl.Name != "batch-file" && fl.Name != "distinct-assignees" && cmd.Flags().Changed(fl.Name) {
+					if fl.Name != "batch-file" && fl.Name != "distinct-assignees" && fl.Name != "dry-run" && cmd.Flags().Changed(fl.Name) {
 						clash = append(clash, "--"+fl.Name)
 					}
 				})
@@ -492,7 +507,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				if cmd.Flags().Changed("distinct-assignees") {
 					distinct = &distinctAssignees // presence, not value: a given =false is sent as false
 				}
-				return runTaskBatchCreate(cmd, f, batchFile, distinct)
+				return runTaskBatchCreate(cmd, f, batchFile, distinct, dryRun)
 			}
 			if cmd.Flags().Changed("schedule") {
 				seen := map[string]bool{}
@@ -710,6 +725,22 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 					return err
 				}
 			}
+			if dryRun {
+				// cli#3820: the preview reads; it never creates. These flags only matter to a write.
+				for _, name := range []string{"schedule", "instruction"} {
+					if cmd.Flags().Changed(name) {
+						return exitcode.Newf(exitcode.Usage, "--dry-run does not combine with --%s: a dry run writes nothing", name)
+					}
+				}
+				if input.AppRef == nil {
+					return exitcode.Newf(exitcode.Usage, "--dry-run needs the App the task would be created in: pass --app or run in a bound worktree")
+				}
+				item, err := dryRunItemFromInput(&input)
+				if err != nil {
+					return err
+				}
+				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item})
+			}
 			mctx, sink := api.WithWarningSink(ctx)
 			var fields gen.AgentTaskFields
 			var skipped []*gen.AgentTaskCreateCreateAgentTaskMatchSkippedAgentTaskSkippedCandidate
@@ -886,6 +917,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 	cmd.Flags().BoolVar(&noCloseSession, "no-close-session", false, "finishing or cancelling does not ask the assignee to end its worker session (the default)")
 	cmd.Flags().StringVar(&properties, "properties", "", "the task's own JSON object, or @file")
 	cmd.Flags().StringVar(&batchFile, "batch-file", "", "create 1-25 tasks in one call from a JSON array of {task, blockedByPositions} items (a path, or - for piped stdin); not with the single-create flags")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "ask who the matcher would pick, and why each other worker is out, without creating anything (a read; works with --batch-file and --distinct-assignees; the answer is a snapshot)")
 	cmd.Flags().BoolVar(&distinctAssignees, "distinct-assignees", false, "with --batch-file: every task that asks for a match goes to a different worker; any failed match refuses the whole call, naming the task and the reason")
 	return cmd
 }

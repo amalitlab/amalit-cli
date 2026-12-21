@@ -1609,3 +1609,41 @@ mutation TeamStallScheduleSetNoWaiting($appRef: ID!, $input: AgentTaskStallSched
     relaunchAlarmMinutes
   }
 }
+
+# cli#3820 (hadron-server#6431, cor:agt:060:10): `team task create --dry-run`.
+# Read-only: the server answers who the matcher would pick for each task and why
+# every other candidate is out, and writes nothing. $distinctAssignees is
+# omitempty like the create's, so an unset flag sends no key at all.
+query AgentTaskMatchPreview(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $distinctAssignees: Boolean
+  $tasks: [PreviewAgentTaskMatchItemInput!]!
+) {
+  previewAgentTaskMatch(appRef: $appRef, distinctAssignees: $distinctAssignees, tasks: $tasks) {
+    takenAt
+    refusal {
+      position
+      reason
+    }
+    items {
+      position
+      named
+      failureReason
+      pick {
+        name
+        workerId
+        family
+        live
+        needsHostStart
+      }
+      candidates {
+        name
+        workerId
+        eligible
+        reasons
+        takenByPosition
+      }
+    }
+  }
+}
