@@ -16,6 +16,10 @@ func TestIsRequiredArgumentMissing4138(t *testing.T) {
 		err  error
 		want bool
 	}{
+		{"the real variable-position refusal", gqlerror.List{{Message: `Variable "$role" of type "MemoryShareRole" used in position expecting type "MemoryShareRole!".`, Extensions: val}}, true},
+		{"variable position, another variable", gqlerror.List{{Message: `Variable "$endsAt" of type "DateTime" used in position expecting type "DateTime!".`, Extensions: val}}, false},
+		{"variable position, different types", gqlerror.List{{Message: `Variable "$role" of type "String" used in position expecting type "MemoryShareRole!".`, Extensions: val}}, false},
+		{"variable position, not a non-null expectation", gqlerror.List{{Message: `Variable "$role" of type "MemoryShareRole" used in position expecting type "MemoryShareRole".`, Extensions: val}}, false},
 		{"the refusal", gqlerror.List{{Message: msg, Extensions: val}}, true},
 		{"no code", gqlerror.List{{Message: msg}}, true},
 		{"mixed envelope", gqlerror.List{{Message: msg, Extensions: val}, {Message: "boom", Extensions: val}}, false},

@@ -98,7 +98,18 @@ func TestShareSetRoleBadRoleStillRefusedLocally4138(t *testing.T) {
 // a validation error. The CLI says so and what to do; it never fills in a role
 // it read earlier.
 func TestShareSetRoleOlderServerRefusal4138(t *testing.T) {
-	refusal := `{"errors":[{"message":"Field \"updateMemoryShareRole\" argument \"role\" of type \"MemoryShareRole!\" is required, but it was not provided.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	// Both forms an older server gives: the variable-position error is what it
+	// answers this operation (a nullable $role passed to role: MemoryShareRole!).
+	for name, msg := range map[string]string{
+		"variable position": `Variable \"$role\" of type \"MemoryShareRole\" used in position expecting type \"MemoryShareRole!\".`,
+		"argument required": `Field \"updateMemoryShareRole\" argument \"role\" of type \"MemoryShareRole!\" is required, but it was not provided.`,
+	} {
+		t.Run(name, func(t *testing.T) { olderServerRefusal4138(t, msg) })
+	}
+}
+
+func olderServerRefusal4138(t *testing.T, msg string) {
+	refusal := `{"errors":[{"message":"` + msg + `","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	responses := map[string]string{"GetUser": shareUser3996, setRoleOp4138: refusal}
 	captured, out, err := runShare3996(t, responses, "set-role", shareMem3996, "--grantee", "usr1", "--ends-at", shareFuture)
 	if err == nil || exitCodeFor(err) != exitcode.Usage {
