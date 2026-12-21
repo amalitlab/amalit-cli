@@ -185,7 +185,12 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 func recordClearResult(loc bindingLoc) func(resetStatus) error {
 	return func(st resetStatus) error {
 		return withBindingLockAt(loc, func(h cacheHandle) error {
-			if req, ok, _ := readClearRequest(loc); ok {
+			req, ok, rerr := readClearRequest(loc)
+			if rerr != nil {
+				// Whose request it is cannot be told: leave it, and write nothing over it.
+				return nil
+			}
+			if ok {
 				if req.SessionID != st.SessionID || !req.StartedAt.Equal(st.StartedAt) {
 					// Another helper's request (a newer reset, after this helper outlived its deadline): neither its
 					// checkpoint nor its request is this helper's to take or remove, and --status keeps answering for it.
@@ -194,6 +199,9 @@ func recordClearResult(loc bindingLoc) func(resetStatus) error {
 				if req.Checkpoint != "" {
 					st.Checkpoint = req.Checkpoint
 				}
+			} else if prev, perr := readStatusFile(loc); perr == nil && prev.StartedAt.After(st.StartedAt) {
+				// The newer helper already finished and removed its request: its record stands.
+				return nil
 			}
 			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
 				return err
@@ -270,6 +278,16 @@ func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
 		return clearRequest{}, false, fmt.Errorf("the clear request is not readable: %w", err)
 	}
 	return req, true, nil
+}
+
+// readStatusFile is the helper's record as written, with no reading of the request.
+func readStatusFile(loc bindingLoc) (resetStatus, error) {
+	raw, err := os.ReadFile(filepath.Join(loc.dir, resetStatusFile)) // #nosec G304 -- beside the binding
+	if err != nil {
+		return resetStatus{}, err
+	}
+	var st resetStatus
+	return st, json.Unmarshal(raw, &st)
 }
 
 // readResetStatus is what became of the last clear: the helper's record, "pending" while its request stands

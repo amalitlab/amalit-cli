@@ -53,7 +53,8 @@ func spawnClearHelper(_ context.Context, _ clearRequest) (int, error) {
 	return pid, cmd.Process.Release()
 }
 
-// pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts; a zombie does not).
+// pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts; a zombie does
+// not where /proc says so: on macOS, which has no /proc, an unreaped zombie still reads as alive until the age rule).
 func pidAlive(pid int) bool {
 	if pid <= 0 {
 		return false
@@ -128,4 +129,4 @@ func procStateOf(stat string) byte {
 }
 
 // procStateIsDead: the process has exited (Z zombie, X dead; x is the pre-3.14 kernels' dead).
-func procStateIsDead(st byte) bool { return st == 'Z' || st == 'X' }
+func procStateIsDead(st byte) bool { return st == 'Z' || st == 'X' || st == 'x' }
