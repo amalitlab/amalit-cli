@@ -199,8 +199,15 @@ func TestConversationOperationsAreQueriesOnly3326(t *testing.T) {
 		t.Fatal(perr)
 	}
 	// The list, the history, its older-server twin and the App-name read (cli#4176).
-	if len(doc.Operations) != 4 {
-		t.Fatalf("want exactly the list, the history, its unmarked twin and the mark's App read, got %d", len(doc.Operations))
+	want := map[string]bool{"MyConversationsPage": true, "ConversationHistory": true, "ConversationHistoryUnmarked": true, "ConversationMarkApp": true}
+	for _, op := range doc.Operations {
+		if !want[op.Name] {
+			t.Fatalf("unexpected operation %q: this slice holds the list, the history, its unmarked twin and the mark's App read", op.Name)
+		}
+		delete(want, op.Name)
+	}
+	if len(want) != 0 {
+		t.Fatalf("operations missing from conversations.graphql: %v", want)
 	}
 	for _, op := range doc.Operations {
 		if op.Operation != ast.Query {

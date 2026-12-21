@@ -211,7 +211,7 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 	resp, err := gen.ConversationHistory(cmd.Context(), client, id, limit, before)
 	if err == nil {
 		if resp == nil {
-			return nil, false, exitcode.Newf(exitcode.Error, "server returned no conversation history")
+			return nil, false, errNoHistory()
 		}
 		out := []messageDTO{}
 		for _, m := range resp.ChatHistory {
@@ -234,7 +234,7 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 		return nil, false, api.MapError(err)
 	}
 	if old == nil {
-		return nil, false, exitcode.Newf(exitcode.Error, "server returned no conversation history")
+		return nil, false, errNoHistory()
 	}
 	out := []messageDTO{}
 	for _, m := range old.ChatHistory {
@@ -243,6 +243,10 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 		}
 	}
 	return out, true, nil
+}
+
+func errNoHistory() error {
+	return exitcode.Newf(exitcode.Error, "server returned no conversation history")
 }
 
 // markLines renders the mark on the header line of each marked message, keyed by seq index. It
@@ -269,8 +273,11 @@ func markLines(cmd *cobra.Command, client graphql.Client, msgs []messageDTO) map
 		name, ok := names[m.SentByApp.AppID]
 		if !ok {
 			name = "an App"
-			if r, err := gen.ConversationMarkApp(cmd.Context(), client, m.SentByApp.AppID); err == nil && r != nil && r.App != nil && strings.TrimSpace(r.App.Name) != "" {
-				name = output.SafeCell(r.App.Name)
+			if r, err := gen.ConversationMarkApp(cmd.Context(), client, m.SentByApp.AppID); err == nil && r != nil && r.App != nil {
+				// Sanitise first: a name of only control/format characters is blank, not a name.
+				if safe := output.SafeCell(r.App.Name); strings.TrimSpace(safe) != "" {
+					name = safe
+				}
 			}
 			names[m.SentByApp.AppID] = name
 		}

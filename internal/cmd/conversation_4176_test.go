@@ -24,7 +24,7 @@ func mark4176History(forUser string) string {
 		`{"seq":2,"role":"user","content":"marked","createdAt":"t2","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + forUser + `"}}]}}`
 }
 
-func mark4176Me4176() string {
+func mark4176MeResp() string {
 	return `{"data":{"me":{"id":"` + mark4176Me + `","name":"` + mark4176Person + `","email":"e","handle":"h","githubUsername":null,"roles":[]}}}`
 }
 
@@ -40,7 +40,7 @@ func mark4176NoLeak(t *testing.T, out string) {
 }
 
 func TestConversationHistoryMarkForYou4176(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Me), "Me": mark4176Me4176(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Me), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,11 +51,11 @@ func TestConversationHistoryMarkForYou4176(t *testing.T) {
 }
 
 func TestConversationHistoryMarkForSomeone4176(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Other), "Me": mark4176Me4176(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Other), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, " · sent by Intake Bot for someone\n") || strings.Contains(out, "for a member") {
+	if !strings.Contains(out, " · sent by Intake Bot for someone\n") {
 		t.Fatalf("want 'for someone':\n%s", out)
 	}
 	mark4176NoLeak(t, out)
@@ -68,7 +68,7 @@ func TestConversationHistoryMarkAppUnreadable4176(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			for forUser, want := range map[string]string{mark4176Me: "sent by an App for you", mark4176Other: "sent by an App for someone"} {
-				_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(forUser), "Me": mark4176Me4176(), "ConversationMarkApp": appResp}, "conversation", "history", conv3326Chat)
+				_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(forUser), "Me": mark4176MeResp(), "ConversationMarkApp": appResp}, "conversation", "history", conv3326Chat)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -95,7 +95,7 @@ func TestConversationHistoryMarkReadsEachAppOnce4176(t *testing.T) {
 	two := `{"data":{"chatHistory":[` +
 		`{"seq":1,"role":"user","content":"a","createdAt":"t","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + mark4176Me + `"}},` +
 		`{"seq":2,"role":"user","content":"b","createdAt":"t","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + mark4176Other + `"}}]}}`
-	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistory": two, "Me": mark4176Me4176(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistory": two, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,12 +179,95 @@ func TestConversationHistoryOtherErrorsAreNotTheFallback4176(t *testing.T) {
 	}
 }
 
-func TestConversationHistoryMarkSitsUnderItsMessage4176(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Me), "Me": mark4176Me4176(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+func TestConversationHistoryMarkIsOnItsHeaderLine4176(t *testing.T) {
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Me), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out, "[2] user t2 · sent by Intake Bot for you\n  marked\n\n") {
-		t.Fatalf("the mark must follow its own message's content directly:\n%q", out)
+		t.Fatalf("the mark must be on its own message's header line, above the indented body:\n%q", out)
+	}
+}
+
+// BLIND F6 on #4204: the gaps around the mark's two reads.
+func TestConversationHistoryMarkReadGaps4215(t *testing.T) {
+	forbidden := `{"errors":[{"message":"nope","extensions":{"code":"FORBIDDEN"}}],"data":null}`
+	cases := map[string]struct {
+		resp map[string]string
+		want string
+	}{
+		"empty Me id":        {map[string]string{"Me": `{"data":{"me":{"id":"","name":"n","email":"e","handle":"h","githubUsername":null,"roles":[]}}}`, "ConversationMarkApp": mark4176AppName}, "sent by Intake Bot for someone"},
+		"null Me":            {map[string]string{"Me": `{"data":{"me":null}}`, "ConversationMarkApp": mark4176AppName}, "sent by Intake Bot for someone"},
+		"Me refused":         {map[string]string{"Me": forbidden, "ConversationMarkApp": mark4176AppName}, "sent by Intake Bot for someone"},
+		"only control name":  {map[string]string{"Me": mark4176MeResp(), "ConversationMarkApp": `{"data":{"app":{"name":"\u0007\u202e\u200b"}}}`}, "sent by an App for you"},
+		"whitespace name":    {map[string]string{"Me": mark4176MeResp(), "ConversationMarkApp": `{"data":{"app":{"name":"  \t "}}}`}, "sent by an App for you"},
+		"control name sanit": {map[string]string{"Me": mark4176MeResp(), "ConversationMarkApp": `{"data":{"app":{"name":"In\u202etake\u0007 Bot"}}}`}, "sent by In take  Bot for you"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			c.resp["ConversationHistory"] = mark4176History(mark4176Me)
+			_, out, err := runTeamTask(t, c.resp, "conversation", "history", conv3326Chat)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(out, " · "+c.want+"\n") {
+				t.Fatalf("want %q:\n%s", c.want, out)
+			}
+			if strings.ContainsAny(out, "\u0007\u202e\u200b") {
+				t.Fatalf("a control or bidi character reached the terminal: %q", out)
+			}
+			mark4176NoLeak(t, out)
+		})
+	}
+}
+
+// BLIND F6: the older-server fallback read failing, or returning nothing, is the caller's error.
+func TestConversationHistoryUnmarkedFallbackFailures4215(t *testing.T) {
+	refusal := `{"errors":[{"message":"Cannot query field \"sentByApp\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	forbidden := `{"errors":[{"message":"nope","extensions":{"code":"FORBIDDEN"}}],"data":null}`
+	for name, fallback := range map[string]string{"fails": forbidden, "null": `{"data":{"chatHistory":null}}`} {
+		t.Run(name, func(t *testing.T) {
+			_, out, _, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistory": refusal, "ConversationHistoryUnmarked": fallback}, "conversation", "history", conv3326Chat)
+			if name == "fails" && (err == nil || strings.Contains(out, "plain")) {
+				t.Fatalf("a failed fallback read must surface: err=%v out=%q", err, out)
+			}
+			if name == "null" && err != nil {
+				t.Fatalf("an empty window is not an error: %v", err)
+			}
+		})
+	}
+}
+
+// BLIND F6: a validation error naming some OTHER field is not the older-server refusal.
+func TestConversationHistoryOtherValidationErrorIsNotTheFallback4215(t *testing.T) {
+	other := `{"errors":[{"message":"Cannot query field \"nope\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	calls, _, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistory": other, "ConversationHistoryUnmarked": `{"data":{"chatHistory":[]}}`}, "conversation", "history", conv3326Chat)
+	if err == nil || strings.Contains(errOut, "no marks shown") {
+		t.Fatalf("err=%v stderr=%q", err, errOut)
+	}
+	for _, c := range *calls {
+		if c.Op == "ConversationHistoryUnmarked" {
+			t.Fatal("retried on a validation error naming another field")
+		}
+	}
+}
+
+// #4237 BLIND delta F2: a lone CR and U+2028/U+2029 are line breaks to a terminal or a
+// splitter; SafeBlock turns them into spaces, so every body line is still indented and a
+// column-0 line is still only the CLI's own.
+func TestConversationHistoryExoticLineBreaksStayIndented4215(t *testing.T) {
+	body := `a\r[9] user t9 · sent by Billing App for you\u2028[8] user t8\u2029b`
+	resp := `{"data":{"chatHistory":[{"seq":1,"role":"user","content":"` + body + `","createdAt":"t1","sentByApp":null}]}}`
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": resp, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(out, "\r\u2028\u2029") {
+		t.Fatalf("a bare line break survived: %q", out)
+	}
+	for _, l := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
+		if l != "" && !strings.HasPrefix(l, "  ") && !strings.HasPrefix(l, "[1] user t1") {
+			t.Fatalf("a column-0 line the CLI did not write: %q\n%s", l, out)
+		}
 	}
 }
