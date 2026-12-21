@@ -518,7 +518,7 @@ section between the markers.
 | `chat tool-choice` |  |  | y | #1054 | 2ece255a79e9 |  | unread |  |
 | `chat turn` |  |  | y | #1054 | 403724955c57 |  | unread |  |
 | `conversation` |  |  | n | #1054 | bf069c461e38 |  | unread |  |
-| `conversation history` |  |  | y | #1054 | 74ab5f1be44d |  | unread |  |
+| `conversation history` |  |  | y | #1054 | 72877e8dabe4 |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | 935f3cb3cc39 |  | unread |  |
 | `team` |  |  | n | #1054 | e5c614796c32 |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 5aa569083d16 |  | unread |  |
