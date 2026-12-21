@@ -62,10 +62,14 @@ func TestEveryPasskeyConfirmedDoorCarriesTheSession4212(t *testing.T) {
 			continue
 		}
 		doors++
+		if !appLessWriteField(field.Name) {
+			t.Errorf("%s answers PASSKEY_CONFIRMATION_UNAVAILABLE but is not an App-less door (appLessWriteField)", field.Name)
+		}
 		if !authoredWriteField(field.Name) {
 			t.Errorf("%s answers PASSKEY_CONFIRMATION_UNAVAILABLE to a worker session but is not in authoredWriteField", field.Name)
 		}
 	}
+	// 5 = createUserApiKey, deleteUser, addOrgMember, updateOrgMember, createUserInvitation (the snapshot at cli#4212).
 	if doors < 5 {
 		t.Fatalf("found %d passkey-confirmed doors, want at least 5: the derivation reads nothing", doors)
 	}
