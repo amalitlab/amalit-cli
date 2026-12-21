@@ -1,0 +1,56 @@
+package edge
+
+// Edge-create advice (cli#3927, hadron-server#378; cor:dmo:060:03): createEdge may
+// SUCCEED with the warning edge.create.reverse-exists when an edge with the same
+// name already points the other way. The warning's own `edgeUrn` field names that
+// existing link. Text mode prints it on stderr after the unchanged receipt;
+// --json adds an always-present `warnings` array beside the edge (`[]` when the
+// server sent none, an older one included). The server's code and text are shown
+// verbatim, unknown codes included; the exit code is unchanged, and a refused
+// create shows no warning, because nothing is shown after an error.
+
+import (
+	"fmt"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+)
+
+// edgeWarningDTO is one warning as --json shows it. EdgeURN has no omitempty:
+// null says the server named no link.
+type edgeWarningDTO struct {
+	Code    string  `json:"code"`
+	Text    string  `json:"text"`
+	EdgeURN *string `json:"edgeUrn"`
+}
+
+// edgeAddDTO is the --json shape of `edge add`: the edge as before, plus its
+// warnings ([] when none).
+type edgeAddDTO struct {
+	edgeDTO
+	Warnings []edgeWarningDTO `json:"warnings"`
+}
+
+// edgeWarningsFor projects the warnings the sink filed under one mutation's
+// response key; we send no aliases, so the key is the mutation field's name.
+func edgeWarningsFor(sink *api.WarningSink, key string) []edgeWarningDTO {
+	out := []edgeWarningDTO{}
+	for _, w := range sink.For(key) {
+		out = append(out, edgeWarningDTO{Code: w.Code, Text: w.Text, EdgeURN: w.EdgeURN})
+	}
+	return out
+}
+
+// writeEdgeWarnings prints one stderr line per warning: the code and the server's
+// text, then the existing link's URN when the server gave one. It never fails the
+// command: advice must not turn a committed write into an error or a retry.
+func writeEdgeWarnings(f *cmdutil.Factory, warnings []edgeWarningDTO) {
+	for _, w := range warnings {
+		line := fmt.Sprintf("warning: [%s] %s", output.SafeCell(w.Code), output.SafeCell(w.Text))
+		if w.EdgeURN != nil {
+			line += fmt.Sprintf(" (existing link: %s)", output.SafeCell(*w.EdgeURN))
+		}
+		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, line)
+	}
+}
