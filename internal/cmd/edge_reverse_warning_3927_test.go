@@ -84,8 +84,12 @@ func TestEdgeAddJSONCarriesTheWarning3927(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// cli#4222: the same stderr line as text mode, as nodewarnings.go does; the document is unchanged.
-	if stderr == "" || stderr != textErr {
+	// cli#3927 (follow-up): the same stderr line as text mode, as nodewarnings.go does; the document is unchanged.
+	want := "warning: [" + reverseCode3927 + "] " + reverseText3927 + " (existing link: " + reverseURN3927 + ")\n"
+	if stderr != want {
+		t.Errorf("--json stderr = %q, want %q", stderr, want)
+	}
+	if stderr != textErr {
 		t.Errorf("--json stderr = %q, want the text-mode line %q", stderr, textErr)
 	}
 	var dto struct {
@@ -142,7 +146,7 @@ func TestEdgeAddWithoutAWarningHasAnEmptyArray3927(t *testing.T) {
 }
 
 // An unknown code with no edgeUrn is passed through: URN null under --json, and no link on the stderr line.
-func TestEdgeAddWarningWithoutALink4218(t *testing.T) {
+func TestEdgeAddWarningWithoutALink3927(t *testing.T) {
 	body := okEdge3927(`{"warnings":[{"path":"createEdge","code":"future.code","text":"Future advice"}]}`)
 	out, _, err := runEdgeAdd3927(t, body, "--json")
 	if err != nil {
@@ -166,18 +170,33 @@ func TestEdgeAddWarningWithoutALink4218(t *testing.T) {
 	}
 }
 
-// An empty edgeUrn names no link, so the line must not offer one.
-func TestEdgeAddWarningWithAnEmptyLink4218(t *testing.T) {
-	_, stderr, err := runEdgeAdd3927(t, okEdge3927(`{"warnings":[{"path":"createEdge","code":"future.code","text":"Future advice","edgeUrn":""}]}`))
+// An empty edgeUrn names no link: the line must not offer one, and --json says
+// null, as it does when the server named none (cli#4246 F10).
+func TestEdgeAddWarningWithAnEmptyLink3927(t *testing.T) {
+	body := okEdge3927(`{"warnings":[{"path":"createEdge","code":"future.code","text":"Future advice","edgeUrn":""}]}`)
+	_, stderr, err := runEdgeAdd3927(t, body)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if stderr != "warning: [future.code] Future advice\n" {
 		t.Errorf("stderr = %q", stderr)
 	}
+	out, _, err := runEdgeAdd3927(t, body, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dto struct {
+		Warnings []map[string]any `json:"warnings"`
+	}
+	if err := json.Unmarshal([]byte(out), &dto); err != nil || len(dto.Warnings) != 1 {
+		t.Fatalf("not the expected JSON: %s", out)
+	}
+	if v, has := dto.Warnings[0]["edgeUrn"]; !has || v != nil {
+		t.Errorf("an empty edgeUrn must read null under --json: %s", out)
+	}
 }
 
-func TestEdgeAddSeveralWarningsAndAHostileCode4218(t *testing.T) {
+func TestEdgeAddSeveralWarningsAndAHostileCode3927(t *testing.T) {
 	_, stderr, err := runEdgeAdd3927(t, okEdge3927(`{"warnings":[{"path":"createEdge","code":"first\u001b[31m\nforged","text":"One"},{"path":"createEdge","code":"second.code","text":"Two"}]}`))
 	if err != nil {
 		t.Fatal(err)
@@ -188,33 +207,35 @@ func TestEdgeAddSeveralWarningsAndAHostileCode4218(t *testing.T) {
 	}
 }
 
-type brokenWriter4218 struct{}
+type brokenWriter3927 struct{}
 
-func (brokenWriter4218) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
+func (brokenWriter3927) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
 
 // The edge is already created when the receipt is written: a failed write must not take the advice with it.
-func TestEdgeAddKeepsTheWarningWhenTheReceiptFails4218(t *testing.T) {
-	for _, mode := range [][]string{nil, {"--json"}} {
-		s := newOpServer(t, func(op string) (int, string) {
-			switch op {
-			case "ResolveUrn":
-				return 200, `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`
-			case "CreateEdgeMarked":
-				return 200, okEdge3927(`{"warnings":[` + reverseWarning3927("createEdge") + `]}`)
+func TestEdgeAddKeepsTheWarningWhenTheReceiptFails3927(t *testing.T) {
+	for name, mode := range map[string][]string{"text": nil, "json": {"--json"}} {
+		t.Run(name, func(t *testing.T) {
+			s := newOpServer(t, func(op string) (int, string) {
+				switch op {
+				case "ResolveUrn":
+					return 200, `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`
+				case "CreateEdgeMarked":
+					return 200, okEdge3927(`{"warnings":[` + reverseWarning3927("createEdge") + `]}`)
+				}
+				return 0, ""
+			})
+			f, _ := testFactory(t)
+			errOut := &strings.Builder{}
+			f.IOStreams.Out, f.IOStreams.ErrOut = brokenWriter3927{}, errOut
+			root := NewRootCmd(f)
+			root.SetArgs(append([]string{"edge", "add", "--from", "a.com::m::x", "--to", "a.com::m::y", "--name", "contrasts-with", "--server", s.url}, mode...))
+			if err := root.Execute(); err == nil {
+				t.Errorf("%v: a failed receipt write must still fail", mode)
 			}
-			return 0, ""
+			if !strings.Contains(errOut.String(), "warning: ["+reverseCode3927+"]") {
+				t.Errorf("%v: stderr = %q", mode, errOut.String())
+			}
 		})
-		f, _ := testFactory(t)
-		errOut := &strings.Builder{}
-		f.IOStreams.Out, f.IOStreams.ErrOut = brokenWriter4218{}, errOut
-		root := NewRootCmd(f)
-		root.SetArgs(append([]string{"edge", "add", "--from", "a.com::m::x", "--to", "a.com::m::y", "--name", "contrasts-with", "--server", s.url}, mode...))
-		if err := root.Execute(); err == nil {
-			t.Errorf("%v: a failed receipt write must still fail", mode)
-		}
-		if !strings.Contains(errOut.String(), "warning: ["+reverseCode3927+"]") {
-			t.Errorf("%v: stderr = %q", mode, errOut.String())
-		}
 	}
 }
 
