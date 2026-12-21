@@ -486,7 +486,11 @@ func TestOutlivedHelperDoesNotOverwriteANewerRecord4252(t *testing.T) {
 	if err := recordClearResult(loc)(old); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := readResetStatus(loc); got.Outcome != resetCleared || got.Checkpoint != cpTwo {
+	got, err := readResetStatus(loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Outcome != resetCleared || got.Checkpoint != cpTwo {
 		t.Fatalf("the newer record stands: %+v", got)
 	}
 }
@@ -532,7 +536,11 @@ func TestRecordWithNoRequestWritesUnlessTheStoredRecordIsNewer4252(t *testing.T)
 		if err := recordClearResult(loc)(st); err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if got, _ := readResetStatus(loc); got.Outcome != tc.want {
+		got, err := readResetStatus(loc)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if got.Outcome != tc.want {
 			t.Errorf("%s: outcome %q, want %q", tc.name, got.Outcome, tc.want)
 		}
 	}
