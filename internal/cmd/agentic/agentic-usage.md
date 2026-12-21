@@ -999,7 +999,16 @@ Conventions:
   `deleteEdge` only on that mutation's own validation refusal; its `--json` is
   `{edge, status, sourceEdgeSetSeq}`. `edge rm` is permanent and removes only the
   link, never a node; `edge update --name` keeps the loc, and `--condition null`
-  / `--data null` clear those fields.
+  / `--data null` clear those fields. **Create warning (cli#3927,
+  hadron-server#378, cor:dmo:060:03):** `edge add` may succeed with the server's
+  `edge.create.reverse-exists` (an edge with the same name already points the other
+  way). Text mode prints `warning: [<code>] <text> (existing link: <urn>)` on
+  stderr after the unchanged receipt; `--json` adds an always-present `warnings`
+  array beside the edge, each `{code, text, edgeUrn}` (`edgeUrn` null when the
+  server named no link), `[]` when none, an older server included, and prints
+  nothing on stderr. Code and text are the server's, verbatim; the exit code is
+  unchanged and a refused create shows no warning. `edge update`, `node update`,
+  `node merge` and `memory merge` do not show it yet.
 - Destructive / bulk-write commands (`memory rm`, `node rm`, `node merge`,
   `user merge`, `user set-roles`, `edge rm`, `app delete`/`app rm`, `app uninstall`, a real `replace` /
   `spec replace`, `memory link-user`, `memory config rule rm`, `memory config template rm`,
