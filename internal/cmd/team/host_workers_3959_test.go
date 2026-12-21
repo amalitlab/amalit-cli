@@ -99,16 +99,18 @@ func tableCell(t *testing.T, out, host, column string) string {
 	if strings.ContainsAny(column, " \t") {
 		t.Fatalf("tableCell reads single-word headers; %q has a space", column)
 	}
+	word := regexp.MustCompile(`\S+`)
 	lines := strings.Split(out, "\n")
 	for i, l := range lines {
 		if !strings.HasPrefix(l, "HOST") {
 			continue
 		}
-		heads := regexp.MustCompile(`\S+`).FindAllStringIndex(l, -1)
+		heads := word.FindAllStringIndex(l, -1)
 		start, end := -1, len(l)
 		for _, h := range heads {
 			if l[h[0]:h[1]] == column {
 				start = h[0]
+				break
 			}
 		}
 		if start < 0 {

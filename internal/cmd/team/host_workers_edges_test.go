@@ -6,11 +6,11 @@ package team
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
-
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -277,8 +277,8 @@ func TestHostWorkersWithoutWorkerUrnIsSaidOnStderr(t *testing.T) {
 	}
 }
 
-// F6 (amalit-cli#4286): a null host entry is named in the field-less path too, since it is the same
-// conversion; and the conversion copies every field of both host kinds.
+// amalit-cli#4286: a null host entry is named in the field-less path too, since it is the same
+// conversion.
 func TestHostWorkersNullHostEntryWithoutWorkerUrn(t *testing.T) {
 	row := withoutWorkerUrn(t, workerRow("w1", "Jonas", "", []string{"null", placedHost("h1", true, "2026-12-21T01:00:00Z", "")}, 2, false, []string{"null", regHost("h2", true, "2026-12-21T01:00:00Z", "")}, 2, false))
 	server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {workerUrnRejected}, "HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)}, "TeamAppIdentity": {workersLabel}})
@@ -301,19 +301,19 @@ func (fakePlaced) GetWorkdir() string      { return "/w" }
 func (fakePlaced) GetFamily() string       { return "f" }
 func (fakePlaced) GetLive() bool           { return true }
 func (fakePlaced) GetRefreshedAt() *string { r := "r"; return &r }
-func (fakePlaced) GetLostAt() *string      { return nil }
+func (fakePlaced) GetLostAt() *string      { l := "lost"; return &l }
 
 type fakeRegistered struct{ fakePlaced }
 
 func (fakeRegistered) GetRefreshedAt() string { return "r" }
 
 func TestHostWorkerConversionsCopyEveryField(t *testing.T) {
-	r := "r"
-	if got, want := placedDTO(fakePlaced{}), (hostWorkerPlacedDTO{HostID: "h", Label: "l", Workdir: "/w", Family: "f", Live: true, RefreshedAt: &r}); got.HostID != want.HostID || got.Label != want.Label || got.Workdir != want.Workdir || got.Family != want.Family || !got.Live || got.RefreshedAt == nil || *got.RefreshedAt != "r" || got.LostAt != nil {
-		t.Errorf("placedDTO = %+v", got)
+	r, l := "r", "lost"
+	if got, want := placedDTO(fakePlaced{}), (hostWorkerPlacedDTO{HostID: "h", Label: "l", Workdir: "/w", Family: "f", Live: true, RefreshedAt: &r, LostAt: &l}); !reflect.DeepEqual(got, want) {
+		t.Errorf("placedDTO = %+v, want %+v", got, want)
 	}
-	if got := registeredDTO(fakeRegistered{}); got.HostID != "h" || got.Label != "l" || got.Family != "f" || !got.Live || got.RefreshedAt != "r" || got.LostAt != nil {
-		t.Errorf("registeredDTO = %+v", got)
+	if got, want := registeredDTO(fakeRegistered{}), (hostWorkerRegisteredDTO{HostID: "h", Label: "l", Family: "f", Live: true, RefreshedAt: "r", LostAt: &l}); !reflect.DeepEqual(got, want) {
+		t.Errorf("registeredDTO = %+v, want %+v", got, want)
 	}
 	// Null entries are counted and skipped, in order; the result is never nil.
 	a, b := &fakePlaced{}, &fakePlaced{}
@@ -326,7 +326,7 @@ func TestHostWorkerConversionsCopyEveryField(t *testing.T) {
 	}
 }
 
-// F2: the dead end (hasMore with no rows served) is in the help, and its exit status stays 0.
+// amalit-cli#4286: the dead end (hasMore with no rows served) is in the help, and its exit status stays 0.
 func TestHostWorkersHelpNamesTheDeadEnd(t *testing.T) {
 	cmd := newCmdTeamHostWorkers(cmdutil.NewFactory())
 	help := strings.Join(strings.Fields(cmd.Long), " ") // the help wraps lines
