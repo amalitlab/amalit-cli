@@ -1145,3 +1145,19 @@ func TestAQueueThatStartsAgainDoesNotReuseLowIds(t *testing.T) {
 		t.Fatalf("%+v", q.Rows)
 	}
 }
+
+// An old temporary file that cannot be removed is logged, with its name.
+func TestAnUnremovableKilledRunsFileIsLogged(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.putAside(t, "hadron-pii-queue.json.k.tmp", queue{})
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(f.Dir, "hadron-pii-queue.json.k.tmp"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	failRemoval(t, "hadron-pii-queue")
+	f.read("x")
+	if !strings.Contains(f.logged(t), "hadron-pii-queue.json.k.tmp was left by a killed run and could not be removed") {
+		t.Fatalf("log %q", f.logged(t))
+	}
+}

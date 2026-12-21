@@ -227,7 +227,9 @@ func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
 	for _, name := range s.stale() {
 		if strings.HasPrefix(name, asidePrefix) {
 			names = append(names, name)
-		} else if removeFile(s.path(name)) == nil {
+		} else if err := removeFile(s.path(name)); err != nil {
+			s.log("%s was left by a killed run and could not be removed (%v)", name, err)
+		} else {
 			s.log("removed a file a run was killed while writing")
 		}
 	}
