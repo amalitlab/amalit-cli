@@ -276,7 +276,7 @@ func markLines(cmd *cobra.Command, client graphql.Client, msgs []messageDTO) map
 			if r, err := gen.ConversationMarkApp(cmd.Context(), client, m.SentByApp.AppID); err == nil && r != nil && r.App != nil {
 				// Sanitise first: a name of only control/format characters is blank, not a name.
 				if safe := output.SafeCell(r.App.Name); strings.TrimSpace(safe) != "" {
-					name = safe
+					name = strings.TrimSpace(safe)
 				}
 			}
 			names[m.SentByApp.AppID] = name

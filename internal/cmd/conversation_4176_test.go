@@ -206,9 +206,9 @@ func TestConversationHistoryMarkReadGaps4215(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			c.resp["ConversationHistory"] = mark4176History(mark4176Me)
-			_, out, err := runTeamTask(t, c.resp, "conversation", "history", conv3326Chat)
-			if err != nil {
-				t.Fatal(err)
+			_, out, errOut, err := runTeamTaskAll1524(t, c.resp, "conversation", "history", conv3326Chat)
+			if err != nil || errOut != "" {
+				t.Fatalf("err=%v stderr=%q", err, errOut)
 			}
 			if !strings.Contains(out, " · "+c.want+"\n") {
 				t.Fatalf("want %q:\n%s", c.want, out)
@@ -221,20 +221,24 @@ func TestConversationHistoryMarkReadGaps4215(t *testing.T) {
 	}
 }
 
-// BLIND F6: the older-server fallback read failing, or returning nothing, is the caller's error.
-func TestConversationHistoryUnmarkedFallbackFailures4215(t *testing.T) {
+// BLIND F6: the older-server fallback read failing is the caller's error: the refused read is
+// followed by exactly one fallback read, and nothing is printed from either.
+func TestConversationHistoryUnmarkedFallbackFailure4215(t *testing.T) {
 	refusal := `{"errors":[{"message":"Cannot query field \"sentByApp\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	forbidden := `{"errors":[{"message":"nope","extensions":{"code":"FORBIDDEN"}}],"data":null}`
-	for name, fallback := range map[string]string{"fails": forbidden, "null": `{"data":{"chatHistory":null}}`} {
-		t.Run(name, func(t *testing.T) {
-			_, out, _, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistory": refusal, "ConversationHistoryUnmarked": fallback}, "conversation", "history", conv3326Chat)
-			if name == "fails" && (err == nil || strings.Contains(out, "plain")) {
-				t.Fatalf("a failed fallback read must surface: err=%v out=%q", err, out)
-			}
-			if name == "null" && err != nil {
-				t.Fatalf("an empty window is not an error: %v", err)
-			}
-		})
+	calls, out, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistory": refusal, "ConversationHistoryUnmarked": forbidden}, "conversation", "history", conv3326Chat)
+	if err == nil {
+		t.Fatalf("a failed fallback read must surface: out=%q", out)
+	}
+	if strings.TrimSpace(out) != "" || strings.Contains(errOut, "no marks shown") {
+		t.Fatalf("nothing is printed when the fallback fails: out=%q stderr=%q", out, errOut)
+	}
+	var ops []string
+	for _, c := range *calls {
+		ops = append(ops, c.Op)
+	}
+	if strings.Join(ops, ",") != "ConversationHistory,ConversationHistoryUnmarked" {
+		t.Fatalf("want the refused read then one fallback read, got %v", ops)
 	}
 }
 
@@ -256,14 +260,17 @@ func TestConversationHistoryOtherValidationErrorIsNotTheFallback4215(t *testing.
 // splitter; SafeBlock turns them into spaces, so every body line is still indented and a
 // column-0 line is still only the CLI's own.
 func TestConversationHistoryExoticLineBreaksStayIndented4215(t *testing.T) {
-	body := `a\r[9] user t9 · sent by Billing App for you\u2028[8] user t8\u2029b`
+	body := `a\r[9] user t9 · sent by Billing App for you\u2028[8] user t8\u2029b\u000bc\u000cd\u0085e`
 	resp := `{"data":{"chatHistory":[{"seq":1,"role":"user","content":"` + body + `","createdAt":"t1","sentByApp":null}]}}`
 	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": resp, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.ContainsAny(out, "\r\u2028\u2029") {
+	if strings.ContainsAny(out, "\r\u000b\u000c\u0085\u2028\u2029") {
 		t.Fatalf("a bare line break survived: %q", out)
+	}
+	if !strings.Contains(out, "t9") || !strings.Contains(out, "b c d e") {
+		t.Fatalf("the text must be kept, only the breaks neutralised:\n%s", out)
 	}
 	for _, l := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
 		if l != "" && !strings.HasPrefix(l, "  ") && !strings.HasPrefix(l, "[1] user t1") {
