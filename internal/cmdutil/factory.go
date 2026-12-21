@@ -290,7 +290,7 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 		return nil, err
 	}
 	if source == auth.SourceNone {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s", urlsec.Redact(server), store.EnvToken)
+		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s%s", urlsec.Redact(server), store.EnvToken, f.movedDefaultHint(server))
 	}
 	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
 		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))
@@ -497,4 +497,23 @@ type personOnlyWorkerWriteKey struct{}
 func PersonOnlyWorkerWrite(ctx context.Context) bool {
 	v, _ := ctx.Value(personOnlyWorkerWriteKey{}).(bool)
 	return v
+}
+
+// legacyDefaultServer is the default host before the platform moved to
+// config.DefaultServer. A token stored for it was issued by that server, so it
+// is never sent to the new default: the user signs in again.
+const legacyDefaultServer = "https://srv.hadronmemory.com"
+
+// movedDefaultHint explains a "not signed in" on the new default host when a
+// credential for the old default is still stored: without it that looks like a
+// logout. It is empty in every other case, and never reads the token's value
+// into the message.
+func (f *Factory) movedDefaultHint(server string) string {
+	if server != config.DefaultServer {
+		return ""
+	}
+	if tok, err := f.TokenStore().Get(auth.Host(legacyDefaultServer)); err != nil || tok == "" {
+		return ""
+	}
+	return fmt.Sprintf("\n  (the default server moved from %s; the saved sign-in there does not carry over — sign in again, or pass --server %s to keep using the old host)", legacyDefaultServer, legacyDefaultServer)
 }

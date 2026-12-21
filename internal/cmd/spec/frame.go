@@ -234,7 +234,7 @@ func lintFrames(cmd *cobra.Command, client graphql.Client, mem string, nodes []s
 					}
 					templates[typ] = t
 				}
-				if cmdutil.CanonicalMemoryRef(mem) != "hrn:mem:us.amalit.ai:specs" {
+				if !cmdutil.IsPlatformSpecsMemory(mem) {
 					fs = append(fs, frameBasics(n)...)
 				}
 				fs = append(fs, lintFrame(n, t)...)

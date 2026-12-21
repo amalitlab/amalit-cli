@@ -339,7 +339,7 @@ clean result, and everything else still runs.`, abstractSoftMax, abstractHardMax
 			if vw := vectorIndexWarning(cmd, client, memURN); vw != nil {
 				findings = append(findings, *vw)
 			}
-			if frame || cmdutil.CanonicalMemoryRef(memURN) == "hrn:mem:us.amalit.ai:specs" {
+			if frame || cmdutil.IsPlatformSpecsMemory(memURN) {
 				extra, err := lintFrames(cmd, client, memURN, append(append([]specNode{}, nodes...), frameUngoverned...))
 				if err != nil {
 					return err
@@ -483,7 +483,7 @@ func lintReadNode(n specNode, memURN string) []lintFindingDTO {
 // abstract-length advisory is the only check still tiered by legacy depth.
 func lintNode(n specNode, memURN string) []lintFindingDTO {
 	var fs []lintFindingDTO
-	if cmdutil.CanonicalMemoryRef(memURN) == "hrn:mem:us.amalit.ai:specs" {
+	if cmdutil.IsPlatformSpecsMemory(memURN) {
 		fs = append(fs, frameBasics(n)...)
 	}
 	add := func(rule, sev, msg string) {
