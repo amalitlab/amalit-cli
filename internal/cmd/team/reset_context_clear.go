@@ -65,6 +65,11 @@ type clearRequest struct {
 	Handle     string    `json:"handle"`
 	Worktree   string    `json:"worktree"`
 	StartedAt  time.Time `json:"startedAt"`
+	// HelperPid and HelperStart name the helper process (#4173): the pid, and a start token a reused pid cannot
+	// share. Both are zero while the request is being written and when the token cannot be read; the age rule then
+	// stands in.
+	HelperPid   int    `json:"helperPid,omitempty"`
+	HelperStart string `json:"helperStart,omitempty"`
 }
 
 // resetStatus is the helper's record: what became of the clear. It holds no screen text, no prompt text and no
@@ -90,6 +95,13 @@ var typeStep = orca.TypeAtEmptyPrompt
 
 // startClearHelper starts the detached helper; a variable only so a test counts and orders the call.
 var startClearHelper = spawnClearHelper
+
+// helperAlive and helperToken are the liveness seams (#4173): whether a pid is running, and its start token. Variables
+// only so a test stands in for the process table.
+var (
+	helperAlive = pidAlive
+	helperToken = procStartToken
+)
 
 // clearHelperDeps are the helper's seams.
 type clearHelperDeps struct {
@@ -161,13 +173,18 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 				}
 			},
 		},
-		record: func(st resetStatus) error {
-			if err := writeResetStatus(loc, st); err != nil {
-				return err
-			}
-			return removeClearRequest(loc)
-		},
-		now: now,
+		record: recordClearResult(loc),
+		now:    now,
+	}
+}
+
+// recordClearResult is the helper's record: the status, then the request removed.
+func recordClearResult(loc bindingLoc) func(resetStatus) error {
+	return func(st resetStatus) error {
+		if err := writeResetStatus(loc, st); err != nil {
+			return err
+		}
+		return removeClearRequest(loc)
 	}
 }
 
@@ -270,8 +287,34 @@ func orcaHandle() string { return os.Getenv(OrcaTerminalHandleEnv) }
 // TESTS ONLY, not goroutine-safe.
 func SetClearHelperStarterForTest(fn func(handle, checkpoint string) error) func() {
 	old := startClearHelper
-	startClearHelper = func(_ context.Context, req clearRequest) error { return fn(req.Handle, req.Checkpoint) }
+	startClearHelper = func(_ context.Context, req clearRequest) (int, error) { return 0, fn(req.Handle, req.Checkpoint) }
 	return func() { startClearHelper = old }
+}
+
+// SetClearHelperStarterWithPidForTest is SetClearHelperStarterForTest for a starter that also names the helper's
+// pid. TESTS ONLY, not goroutine-safe.
+func SetClearHelperStarterWithPidForTest(fn func(handle, checkpoint string) (int, error)) func() {
+	old := startClearHelper
+	startClearHelper = func(_ context.Context, req clearRequest) (int, error) { return fn(req.Handle, req.Checkpoint) }
+	return func() { startClearHelper = old }
+}
+
+// SetHelperProcessForTest replaces the process-table seams: whether a pid runs, and its start token. TESTS ONLY.
+func SetHelperProcessForTest(alive func(int) bool, token func(int) (string, error)) func() {
+	oa, ot := helperAlive, helperToken
+	helperAlive, helperToken = alive, token
+	return func() { helperAlive, helperToken = oa, ot }
+}
+
+// SetClearTypingForTest replaces the helper's typing with one that records the handle and answers "not started" at
+// once, so a test never reaches Orca or waits for the helper's deadline. TESTS ONLY.
+func SetClearTypingForTest(typed func(handle string)) func() {
+	old := typeStep
+	typeStep = func(_ context.Context, _ *orcaterm.Client, s orca.TypeStep, _ orca.TypeClock) orca.TypeResult {
+		typed(s.Handle)
+		return orca.TypeResult{Outcome: orca.TypeNotStarted}
+	}
+	return func() { typeStep = old }
 }
 
 // clearPendingText is the receipt's text for the clear path: the agent's part is to end its turn.
@@ -299,21 +342,41 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 		fail("the clear helper could not be started (no readable binding or worktree)")
 		return
 	}
-	if prev, ok, _ := readClearRequest(loc); ok && time.Since(prev.StartedAt) < clearHelperDeadline {
+	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}
+	switch launchClear(ctx, loc, req, o.now) {
+	case clearStandingHelper:
 		// One helper per worktree: a second would type a second clear into the same terminal.
 		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started. End your turn.")
-		return
-	}
-	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}
-	if err := writeClearRequest(loc, req); err != nil {
+	case clearRequestNotWritten:
 		fail("the clear helper could not be started (its request could not be written)")
-		return
-	}
-	if err := startClearHelper(ctx, req); err != nil {
-		_ = removeClearRequest(loc)
-		_ = writeResetStatus(loc, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: o.now().UTC(), Outcome: resetHelperNotStarted})
+	case clearHelperNotStarted:
 		fail("the clear helper could not be started")
 	}
+}
+
+type clearLaunch int
+
+const (
+	clearLaunched clearLaunch = iota
+	clearStandingHelper
+	clearRequestNotWritten
+	clearHelperNotStarted
+)
+
+// launchClear writes the request and starts the helper, unless a helper already stands.
+func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func() time.Time) clearLaunch {
+	if prev, ok, _ := readClearRequest(loc); ok && time.Since(prev.StartedAt) < clearHelperDeadline {
+		return clearStandingHelper
+	}
+	if err := writeClearRequest(loc, req); err != nil {
+		return clearRequestNotWritten
+	}
+	if _, err := startClearHelper(ctx, req); err != nil {
+		_ = removeClearRequest(loc)
+		_ = writeResetStatus(loc, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: now().UTC(), Outcome: resetHelperNotStarted})
+		return clearHelperNotStarted
+	}
+	return clearLaunched
 }
 
 // clearWorktree is this worktree's root with symlinks resolved, the path Orca must report for the terminal.
