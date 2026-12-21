@@ -245,7 +245,7 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 	return out, true, nil
 }
 
-// markLines renders the line under each marked message, keyed by seq index. It
+// markLines renders the mark on the header line of each marked message, keyed by seq index. It
 // names the App from app(ref:) with the caller's own credential (name only, once
 // per distinct appId) and says "for you" only when the caller's id is read and
 // equals forUserId, "for someone" otherwise. An App that cannot be read is "an
@@ -310,9 +310,12 @@ under that cursor; a full one may or may not have more before it. A message with
 no sequence number is older than every numbered one: it is returned, but it can
 never be a cursor, so very old conversations may not page back through them.
 
-Each message shows what the server returns: its role, content and time. Who
+Each message shows what the server returns: its role, content and time; the
+header line is at column 0 and every line of the content is indented two spaces
+(the first too), so a column-0 line is always the CLI's own. Who
 said it is not worked out here. A message an organization App sent for a person
-gets one line under it: "sent by <App name> for you" (the person is you) or
+gets a mark on its header line (never an indented line, which message text
+could imitate): "sent by <App name> for you" (the person is you) or
 "sent by <App name> for someone", or "sent by an App for ..." when the App's name
 cannot be read; text never shows an id. A server that predates the mark prints
 the history without it and says so once on stderr. Who may read a conversation is decided by the
@@ -363,13 +366,15 @@ sentByApp {appId, forUserId} as the server returned it, or null.`,
 					if m.Seq != nil {
 						seq = strconv.Itoa(*m.Seq)
 					}
-					if _, err := fmt.Fprintf(w, "[%s] %s %s\n%s\n", seq, output.SafeCell(m.Role), output.SafeCell(m.CreatedAt), output.SafeBlock(m.Content, 8000, "  ")); err != nil {
-						return err
-					}
+					// cli#4214: the mark rides on the header line, and EVERY line of a body
+					// (the first too) is indented, so a column-0 line is always the CLI's own
+					// (a header or the "older:" line) and no body can reproduce a mark.
+					header := fmt.Sprintf("[%s] %s %s", seq, output.SafeCell(m.Role), output.SafeCell(m.CreatedAt))
 					if l, ok := marks[i]; ok {
-						if _, err := fmt.Fprintf(w, "  %s\n", l); err != nil {
-							return err
-						}
+						header += " · " + l
+					}
+					if _, err := fmt.Fprintf(w, "%s\n  %s\n", header, output.SafeBlock(m.Content, 8000, "  ")); err != nil {
+						return err
 					}
 					if _, err := fmt.Fprintln(w); err != nil {
 						return err
