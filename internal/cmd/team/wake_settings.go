@@ -60,7 +60,7 @@ type wakeOptOutDTO struct {
 	EndedReason *string `json:"endedReason"`
 }
 
-func optionalOptOuts(c graphql.Client) graphql.Client {
+func dropOptOutsForOldServer(c graphql.Client) graphql.Client {
 	return api.DropUnknownFields(c, "WorkerWakeSettings.optOuts")
 }
 
@@ -182,7 +182,7 @@ worker with no stored settings shows the server's defaults.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.WorkerWakeSettings(cmd.Context(), optionalOptOuts(client), ref)
+			resp, err := gen.WorkerWakeSettings(cmd.Context(), dropOptOutsForOldServer(client), ref)
 			if err != nil {
 				return wakeSettingsError(err)
 			}
@@ -337,11 +337,7 @@ func renderWakeSettings(w io.Writer, d wakeSettingsDTO) error {
 			}
 		}
 		for _, o := range *d.OptOuts {
-			ref := o.TickerID
-			if o.TickerURN != nil {
-				ref = *o.TickerURN
-			}
-			if err := line("opted out of", output.SafeCell(o.TickerName)+" ("+output.SafeCell(ref)+") since "+o.CreatedAt); err != nil {
+			if err := line("opted out of", optOutText(o)); err != nil {
 				return err
 			}
 		}
@@ -359,4 +355,33 @@ func renderWakeSettings(w io.Writer, d wakeSettingsDTO) error {
 		t.Row(s.ID, tk, tkID, tkURN, cad, en, yesNo(s.ViaGrant), s.CreatedAt)
 	}
 	return t.Flush()
+}
+
+// optOutText is one opt-out as a line: the ticker (its name and URN or id, or
+// that the server named none), when it began, and, once it has ended, when and
+// why (cli#4220 F8). Every value from the server goes through SafeCell.
+func optOutText(o wakeOptOutDTO) string {
+	ref := o.TickerID
+	if o.TickerURN != nil {
+		ref = *o.TickerURN
+	}
+	var b strings.Builder
+	switch name := output.SafeCell(o.TickerName); {
+	case o.TickerName == "" && ref == "":
+		b.WriteString("a ticker the server did not name")
+	case ref == "":
+		b.WriteString(name)
+	case o.TickerName == "":
+		b.WriteString(output.SafeCell(ref))
+	default:
+		b.WriteString(name + " (" + output.SafeCell(ref) + ")")
+	}
+	b.WriteString(" since " + output.SafeCell(o.CreatedAt))
+	if o.EndedAt != nil {
+		b.WriteString(", ended " + output.SafeCell(*o.EndedAt))
+		if o.EndedReason != nil && *o.EndedReason != "" {
+			b.WriteString(" (" + output.SafeCell(*o.EndedReason) + ")")
+		}
+	}
+	return b.String()
 }

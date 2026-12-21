@@ -99,7 +99,7 @@ effectiveCadenceSeconds) and alreadyPresent (id, name).`,
 		if err != nil {
 			return err
 		}
-		r, err := inst.applyTemplates(mctx, Optional(client), wref)
+		r, err := inst.applyTemplates(mctx, WithoutNewerEventFields(client), wref)
 		if err != nil {
 			return applyFailure(err)
 		}

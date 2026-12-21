@@ -38,6 +38,10 @@ func TestTheTypedWakeLineNeutralisesFormatCharactersInATitle2154(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			got := RenderWake([]WakeReason{task("ev1", 0, c.in)})
 			want := "[amalit task] assigned: " + c.want + " (task-ev1)"
+			if c.want == "" {
+				// cli#4220 F6: a title that neutralises to nothing is left out like an absent one, with no dangling colon.
+				want = "[amalit task] assigned (task-ev1)"
+			}
 			if got != want {
 				t.Fatalf("title %q rendered %q, want %q", c.in, got, want)
 			}

@@ -89,7 +89,7 @@ type eventDTO struct {
 
 // Optional lets a ticker read or write work against a server without the event
 // fields: they are dropped from the selection, and then absent from the output.
-func Optional(c graphql.Client) graphql.Client {
+func WithoutNewerEventFields(c graphql.Client) graphql.Client {
 	return api.DropUnknownFields(c, "Ticker.eventReasons", "Ticker.eventTag", "Ticker.eventAssigneeRole")
 }
 
@@ -348,12 +348,12 @@ are the ones you can read, not necessarily every channel the ticker watches.`
 		rows := []gen.TickerFields{}
 		if list {
 			var e error
-			rows, e = listAllTickers(cmd.Context(), Optional(client), app)
+			rows, e = listAllTickers(cmd.Context(), WithoutNewerEventFields(client), app)
 			if e != nil {
 				return e
 			}
 		} else {
-			r, e := gen.GetTicker(cmd.Context(), Optional(client), ref)
+			r, e := gen.GetTicker(cmd.Context(), WithoutNewerEventFields(client), ref)
 			if e != nil {
 				return api.MapError(e)
 			}
@@ -419,8 +419,8 @@ type writeFlags struct {
 	enabled, clearQuiet, clearChannels bool
 	clearAlarm                         bool
 
-	eventReasons, eventTag, eventRole      string
-	clearEvents, clearTag, clearEventsRole bool
+	eventReasons, eventTag, eventAssigneeRole                string
+	clearEventReasons, clearEventTag, clearEventAssigneeRole bool
 }
 
 func newWrite(f *cmdutil.Factory, update bool) *cobra.Command {
@@ -478,7 +478,7 @@ gives no one access to read it.
 {"timezone":"UTC","windows":[{"days":[1],"from":"09:00","to":"10:00"}]}.
 
 If you do not know whether a write succeeded, read the ticker with "amalit
-ticker get" before trying again; this command never retries.`
+ticker get" before trying again. The command never retries a refused or lost write. The one resend is for a server that predates the event fields: it rejects the document before anything runs, and the document is sent once more without them.`
 	c := &cobra.Command{Use: use, Short: short, Args: cobra.NoArgs, Long: long}
 	if update {
 		c.Args = cobra.ExactArgs(1)
@@ -521,16 +521,16 @@ ticker get" before trying again; this command never retries.`
 	flags.StringVar(&v.alarmReasons, "alarm-reasons", "", "Comma-separated alarm kinds that wake subscribed workers, each alarm:<event-type> (for example alarm:stall.no-progress); the server validates them"+keep)
 	flags.StringVar(&v.eventReasons, "event-reasons", "", "Comma-separated task and assignment events that wake subscribed workers, each task:<event-type> or assignment:<event-type> (for example task:finished); the server validates them"+keep)
 	flags.StringVar(&v.eventTag, "event-tag", "", "Only a task carrying this tag wakes for --event-reasons"+keep)
-	flags.StringVar(&v.eventRole, "event-assignee-role", "", "Only a task whose assignee holds this role wakes for --event-reasons"+keep)
+	flags.StringVar(&v.eventAssigneeRole, "event-assignee-role", "", "Only a task whose assignee holds this role wakes for --event-reasons"+keep)
 	// The bound bool's default is not a server default. Changed controls omission.
 	flags.BoolVar(&v.enabled, "enabled", false, "Enable ticker; --enabled=false disables"+keep)
 	if update {
 		flags.BoolVar(&v.clearQuiet, "clear-quiet-hours", false, "Remove quiet hours")
 		flags.BoolVar(&v.clearChannels, "clear-channels", false, "Remove channel selection; count watched channels")
 		flags.BoolVar(&v.clearAlarm, "clear-alarm-reasons", false, "Remove all alarm reasons (sends an empty list)")
-		flags.BoolVar(&v.clearEvents, "clear-event-reasons", false, "Remove all event reasons (sends an empty list)")
-		flags.BoolVar(&v.clearTag, "clear-event-tag", false, "Remove the event tag filter")
-		flags.BoolVar(&v.clearEventsRole, "clear-event-assignee-role", false, "Remove the event assignee-role filter")
+		flags.BoolVar(&v.clearEventReasons, "clear-event-reasons", false, "Remove all event reasons (sends an empty list)")
+		flags.BoolVar(&v.clearEventTag, "clear-event-tag", false, "Remove the event tag filter")
+		flags.BoolVar(&v.clearEventAssigneeRole, "clear-event-assignee-role", false, "Remove the event assignee-role filter")
 		c.MarkFlagsMutuallyExclusive("event-reasons", "clear-event-reasons")
 		c.MarkFlagsMutuallyExclusive("event-tag", "clear-event-tag")
 		c.MarkFlagsMutuallyExclusive("event-assignee-role", "clear-event-assignee-role")
@@ -580,7 +580,7 @@ ticker get" before trying again; this command never retries.`
 		// never resent without them. Any other write only loses the read-back.
 		events := usesEvents(cmd)
 		if !events {
-			client = Optional(client)
+			client = WithoutNewerEventFields(client)
 		}
 		if update {
 			mctx, e := inst.context(cmd.Context())
@@ -679,7 +679,7 @@ func (v *writeFlags) patch(c *cobra.Command, warn io.Writer) (*gen.TickerPatch, 
 		p.EventReasons = &list
 	}
 	if changed("clear-event-reasons") {
-		if !v.clearEvents {
+		if !v.clearEventReasons {
 			return nil, exitcode.Newf(exitcode.Usage, "--clear-event-reasons takes no value; leave it out to keep them")
 		}
 		p.EventReasons = &gqltypes.EventReasons{}
@@ -691,16 +691,22 @@ func (v *writeFlags) patch(c *cobra.Command, warn io.Writer) (*gen.TickerPatch, 
 		p.EventTag = &v.eventTag
 	}
 	if changed("event-assignee-role") {
-		if v.eventRole == "" {
+		if v.eventAssigneeRole == "" {
 			return nil, exitcode.Newf(exitcode.Usage, "--event-assignee-role must not be empty; use --clear-event-assignee-role on update")
 		}
-		p.EventAssigneeRole = &v.eventRole
+		p.EventAssigneeRole = &v.eventAssigneeRole
 	}
 	if changed("clear-event-tag") {
-		p.ClearEventTag = &v.clearTag
+		if !v.clearEventTag {
+			return nil, exitcode.Newf(exitcode.Usage, "--clear-event-tag takes no value; leave it out to keep the filter")
+		}
+		p.ClearEventTag = &v.clearEventTag
 	}
 	if changed("clear-event-assignee-role") {
-		p.ClearEventAssigneeRole = &v.clearEventsRole
+		if !v.clearEventAssigneeRole {
+			return nil, exitcode.Newf(exitcode.Usage, "--clear-event-assignee-role takes no value; leave it out to keep the filter")
+		}
+		p.ClearEventAssigneeRole = &v.clearEventAssigneeRole
 	}
 	var err error
 	if p.AlarmReasons, err = AlarmReasonsFlag(changed("alarm-reasons"), v.alarmReasons, changed("clear-alarm-reasons"), v.clearAlarm, warn); err != nil {
