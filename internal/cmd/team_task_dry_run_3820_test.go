@@ -114,7 +114,8 @@ func TestTaskCreateDryRunReadBusyExits7AndWritesNothing3820(t *testing.T) {
 
 func TestTaskCreateDryRunOnAServerWithoutThePreviewRefusesClearly3820(t *testing.T) {
 	r := dryRunResponses3820()
-	r["AgentTaskMatchPreview"] = `{"errors":[{"message":"Cannot query field \"previewAgentTaskMatch\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	// A server without the query lacks the input type too: graphql validation answers with both (local F2).
+	r["AgentTaskMatchPreview"] = `{"errors":[{"message":"Unknown type \"PreviewAgentTaskMatchItemInput\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"previewAgentTaskMatch\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	calls, _, err := runTeamTask(t, r, "team", "task", "create", "x", "--dry-run")
 	if exitCodeFor(err) != 2 || !strings.Contains(errText(err), "newer server") || !strings.Contains(errText(err), "nothing was created") {
 		t.Fatalf("err=%v exit=%d", err, exitCodeFor(err))
@@ -130,5 +131,39 @@ func TestTaskCreateDryRunRefusesWriteOnlyFlags3820(t *testing.T) {
 	noCreate3820(t, calls)
 	if n := len(callsOf1565(calls, "AgentTaskMatchPreview")); n != 0 {
 		t.Fatalf("a refused flag must not reach the server (%d preview calls)", n)
+	}
+}
+
+// An unset field is absent from the preview, never null: the server asks for assigner authority
+// when priority or blockedBy is merely present, so a null refuses a plain member's --owner
+// where the real create succeeds (local F1).
+func TestTaskCreateDryRunSendsNoNullForUnsetFields3820(t *testing.T) {
+	for name, argv := range map[string][]string{
+		"single": {"team", "task", "create", "x", "--owner", "worker:Iris", "--dry-run"},
+		"batch":  {"team", "task", "create", "--batch-file", writeBatch1565(t, `[{"task":{"title":"a","owner":{"worker":"Iris"}}}]`), "--dry-run"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			calls, _, err := runTeamTask(t, dryRunResponses3820(), argv...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw := string(c2Mutation(t, calls, "AgentTaskMatchPreview").RawVars)
+			for _, key := range []string{"priority", "blockedBy", "blockedByPositions", "parentTaskRef", "closeSessionWhenDone"} {
+				if strings.Contains(raw, `"`+key+`"`) {
+					t.Errorf("an unset %s must send no key: %s", key, raw)
+				}
+			}
+		})
+	}
+}
+
+// A refused batch dry run says which task, as the real batch create does, text and --json (local F3).
+func TestTaskCreateDryRunBatchRefusalKeepsThePosition3820(t *testing.T) {
+	r := dryRunResponses3820()
+	r["AgentTaskMatchPreview"] = errorResponse1565("BAD_USER_INPUT", "a blocked task cannot be matched", map[string]any{"position": 2})
+	p := writeBatch1565(t, `[{"task":{"title":"a"}},{"task":{"title":"b"}}]`)
+	_, _, err := runTeamTask(t, r, "team", "task", "create", "--batch-file", p, "--dry-run")
+	if exitCodeFor(err) != 2 || !strings.Contains(errText(err), "task 2 of 2") {
+		t.Fatalf("text: err=%v exit=%d", err, exitCodeFor(err))
 	}
 }

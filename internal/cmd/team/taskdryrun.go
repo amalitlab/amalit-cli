@@ -101,7 +101,7 @@ func dryRunItemFromInput(input *gen.CreateAgentTaskInput) (*gen.PreviewAgentTask
 }
 
 // runTaskDryRun sends the one read and prints the answer.
-func runTaskDryRun(ctx context.Context, f *cmdutil.Factory, appRef string, distinct *bool, items []*gen.PreviewAgentTaskMatchItemInput) error {
+func runTaskDryRun(ctx context.Context, f *cmdutil.Factory, appRef string, distinct *bool, items []*gen.PreviewAgentTaskMatchItemInput, mapErr func(error) error) error {
 	client, err := f.GraphQLClient()
 	if err != nil {
 		return err
@@ -110,10 +110,12 @@ func runTaskDryRun(ctx context.Context, f *cmdutil.Factory, appRef string, disti
 	if err != nil {
 		// A server from before hadron-server#6633 has no such query: say so, and that
 		// nothing was written (a dry run never writes), rather than a bare validation error.
-		if api.IsFrameworkValidationOnlyFor(err, "previewAgentTaskMatch") {
+		// Such a server lacks the input type too, so the framework answers with two
+		// errors (the unknown type and the unknown field): one refusal, not a mix.
+		if api.IsFrameworkValidationRejectingSuccessor(err, "previewAgentTaskMatch", []string{"previewAgentTaskMatch"}, []string{"PreviewAgentTaskMatchItemInput"}) {
 			return exitcode.Newf(exitcode.Usage, "--dry-run needs a newer server that has the match preview (hadron-server#6431); nothing was created")
 		}
-		return mapTaskError(err)
+		return mapErr(err)
 	}
 	if resp == nil {
 		return exitcode.Newf(exitcode.Usage, "the server answered the match preview with nothing; nothing was created")

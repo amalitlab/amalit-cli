@@ -739,7 +739,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				if err != nil {
 					return err
 				}
-				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item})
+				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item}, mapTaskError)
 			}
 			mctx, sink := api.WithWarningSink(ctx)
 			var fields gen.AgentTaskFields

@@ -276,7 +276,7 @@ func runTaskBatchCreate(cmd *cobra.Command, f *cmdutil.Factory, path string, dis
 		if err != nil {
 			return err
 		}
-		return runTaskDryRun(ctx, f, scope.Ref, distinct, preview)
+		return runTaskDryRun(ctx, f, scope.Ref, distinct, preview, func(err error) error { return mapTaskBatchError(err, len(items)) })
 	}
 	mctx, sink := api.WithWarningSink(ctx)
 	resp, err := gen.AgentTaskCreateBatch(mctx, client, scope.Ref, distinct, items)

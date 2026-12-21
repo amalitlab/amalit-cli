@@ -1613,7 +1613,14 @@ mutation TeamStallScheduleSetNoWaiting($appRef: ID!, $input: AgentTaskStallSched
 # cli#3820 (hadron-server#6431, cor:agt:060:10): `team task create --dry-run`.
 # Read-only: the server answers who the matcher would pick for each task and why
 # every other candidate is out, and writes nothing. $distinctAssignees is
-# omitempty like the create's, so an unset flag sends no key at all.
+# omitempty like the create's, so an unset flag sends no key at all; so are the
+# item fields below: the server asks for assigner authority when priority or
+# blockedBy is merely PRESENT, so an unset one must be absent, not null (local F1).
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.blockedBy", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.blockedByPositions", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.closeSessionWhenDone", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.parentTaskRef", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.priority", omitempty: true)
 query AgentTaskMatchPreview(
   $appRef: ID!
   # @genqlient(omitempty: true)

@@ -95157,13 +95157,13 @@ type PreviewAgentTaskMatchItemInput struct {
 	// Name it to preview a batch some of whose tasks name their assignee: the task is not matched, and its worker is taken.
 	Assignee *AgentTaskPartyInput `json:"assignee,omitempty"`
 	// A task with an open blocker cannot be matched, so it is refused BAD_USER_INPUT, as on a create.
-	BlockedBy            []string             `json:"blockedBy"`
-	BlockedByPositions   []int                `json:"blockedByPositions"`
-	CloseSessionWhenDone *bool                `json:"closeSessionWhenDone"`
+	BlockedBy            []string             `json:"blockedBy,omitempty"`
+	BlockedByPositions   []int                `json:"blockedByPositions,omitempty"`
+	CloseSessionWhenDone *bool                `json:"closeSessionWhenDone,omitempty"`
 	Owner                *AgentTaskPartyInput `json:"owner,omitempty"`
-	ParentTaskRef        *string              `json:"parentTaskRef"`
+	ParentTaskRef        *string              `json:"parentTaskRef,omitempty"`
 	// Never changes the pick; needs the assigner authority, as on a create.
-	Priority     *int                        `json:"priority"`
+	Priority     *int                        `json:"priority,omitempty"`
 	Requirements *AgentTaskRequirementsInput `json:"requirements,omitempty"`
 	RunSettings  *AgentTaskRunSettingsInput  `json:"runSettings,omitempty"`
 }
@@ -184698,7 +184698,9 @@ query AgentTaskMatchPreview ($appRef: ID!, $distinctAssignees: Boolean, $tasks: 
 // cli#3820 (hadron-server#6431, cor:agt:060:10): `team task create --dry-run`.
 // Read-only: the server answers who the matcher would pick for each task and why
 // every other candidate is out, and writes nothing. $distinctAssignees is
-// omitempty like the create's, so an unset flag sends no key at all.
+// omitempty like the create's, so an unset flag sends no key at all; so are the
+// item fields below: the server asks for assigner authority when priority or
+// blockedBy is merely PRESENT, so an unset one must be absent, not null (local F1).
 func AgentTaskMatchPreview(
 	ctx_ context.Context,
 	client_ graphql.Client,
