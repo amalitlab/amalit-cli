@@ -211,7 +211,7 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 	resp, err := gen.ConversationHistory(cmd.Context(), client, id, limit, before)
 	if err == nil {
 		if resp == nil {
-			return nil, false, errNoHistory()
+			return nil, false, newNoHistoryError()
 		}
 		out := []messageDTO{}
 		for _, m := range resp.ChatHistory {
@@ -233,8 +233,10 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 	if err != nil {
 		return nil, false, api.MapError(err)
 	}
+	// genqlient always allocates the response, so neither nil check is reachable
+	// through the generated client; they only guard a future client that returns none.
 	if old == nil {
-		return nil, false, errNoHistory()
+		return nil, false, newNoHistoryError()
 	}
 	out := []messageDTO{}
 	for _, m := range old.ChatHistory {
@@ -245,7 +247,7 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 	return out, true, nil
 }
 
-func errNoHistory() error {
+func newNoHistoryError() error {
 	return exitcode.Newf(exitcode.Error, "server returned no conversation history")
 }
 
