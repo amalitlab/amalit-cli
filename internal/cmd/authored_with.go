@@ -27,7 +27,7 @@ prove that the task was read or followed.
 // command line and reset-context must reset --no-terminal-check on every way out.
 // node authoring-check takes the same flags in its own code.
 var claimCommands = map[string]bool{
-	"node create": true, "node update": true, "node set-properties": true, "node merge": true, "node import": true,
+	"node create": true, "node update": true, "node update-batch": true, "node set-properties": true, "node merge": true, "node import": true,
 	"replace text": true,
 	"spec new":     true, "spec edit": true, "spec replace": true, "spec supersede": true, "spec rescind": true, "spec extract": true,
 	"coding preflight create": true, "coding review create": true, "agent tasks create": true, "team session shed": false, "team session reset-context": false,
