@@ -82,7 +82,7 @@ func findProjectChat() (projectChat, configFile) {
 		return projectChat{}, cf
 	}
 	var pc projectChat
-	// Per level .amalit/config.json is read before .amalit/config.json, the
+	// Per level .amalit/config.json is read before .hadron/config.json, the
 	// nearest level with either wins and the other file at that level is only
 	// listed (cli#4209); a malformed file ends the search, as before.
 	repoconfig.Walk(dir, func(level []repoconfig.Candidate) bool {

@@ -112,7 +112,7 @@ func loadProjectCodingConfig() projectCodingConfig {
 // the chain the assertions were exercising.
 func projectCodingConfigFrom(dir string) projectCodingConfig {
 	var out projectCodingConfig
-	// Per level .amalit/config.json is read before .amalit/config.json; the
+	// Per level .amalit/config.json is read before .hadron/config.json; the
 	// nearest level with either wins whole-file; an unreadable file is walked
 	// past and a malformed one ends the search with its error (cli#4209).
 	repoconfig.Walk(dir, func(level []repoconfig.Candidate) bool {
@@ -285,8 +285,10 @@ func unresolvedMemoryError(repo string) error {
 		"could not tell which memory to use: %s.\n"+
 			"(Repository matching looks only at memories you own or that are shared with you — "+
 			"a PUBLIC memory in another organization is readable but is not assumed to be this repo's; name it with -m.)\n"+
-			"Pass -m hrn:mem:<root>:<slug>, or set one for this repository:\n"+
-			"  mkdir -p .amalit && echo '{\"memory\":\"hrn:mem:<root>:<slug>\"}' > .amalit/config.json\n"+
+			"Pass -m hrn:mem:<root>:<slug>, or set one for this repository: add\n"+
+			"  \"memory\": \"hrn:mem:<root>:<slug>\"\n"+
+			"to the repository's existing .amalit/config.json (or .hadron/config.json, in a repo that has only that),\n"+
+			"or create .amalit/config.json if the repository has neither,\n"+
 			"or globally with `amalit config set memory hrn:mem:<root>:<slug>`", tried)
 }
 

@@ -210,7 +210,7 @@ func buildShow(node, memory, messagesLoc string) (configShowDTO, Coords, error) 
 func writeShow(w io.Writer, dto configShowDTO) {
 	switch {
 	case dto.Config.Path == nil:
-		fmt.Fprintln(w, "config: no .amalit/config.json or .amalit/config.json in this directory or any parent")
+		fmt.Fprintln(w, "config: no .amalit/config.json or .hadron/config.json in this directory or any parent")
 	case dto.Config.Status == "malformed":
 		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", *dto.Config.Path, *dto.Config.Problem)
 	default:

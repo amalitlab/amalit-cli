@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/repoconfig"
 )
 
 const (
@@ -30,6 +32,12 @@ func repo4209(t *testing.T, files map[string]string) string {
 		t.Setenv(k, "")
 	}
 	root := t.TempDir()
+	// The walk goes to the filesystem root: a stray config above t.TempDir()
+	// would change what an "absent" case sees, so refuse to run under one.
+	repoconfig.Walk(filepath.Dir(root), func(level []repoconfig.Candidate) bool {
+		t.Skipf("a config.json above the temp dir would answer for this test: %s", level[0].Path)
+		return true
+	})
 	for rel, content := range files {
 		p := filepath.Join(root, rel)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -228,5 +236,36 @@ func TestChatSetEditsTheFileTheWalkFound4209(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// With no config at all the human view names both files, each once.
+func TestChatShowNoConfigNamesBothFolders4209(t *testing.T) {
+	repo4209(t, nil)
+	out, err := runChat(t, "chat", "config", "show", "--server", "http://127.0.0.1:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "no .amalit/config.json or .hadron/config.json") {
+		t.Errorf("no-config line = %q", out)
+	}
+}
+
+// An unreadable .hadron/config.json is never shadowed by a new .amalit/ one:
+// set refuses and writes nothing.
+func TestChatSetRefusesBesideUnreadableHadron4209(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads a chmod 000 file")
+	}
+	root := repo4209(t, map[string]string{".hadron/config.json": cfg4209(nodeH4209)})
+	if err := os.Chmod(filepath.Join(root, ".hadron", "config.json"), 0); err != nil {
+		t.Fatal(err)
+	}
+	_, err := runChat(t, "chat", "config", "set", "--node", setNode, "--server", "http://127.0.0.1:1")
+	if err == nil {
+		t.Fatal("set succeeded beside an unreadable .hadron/config.json")
+	}
+	if _, statErr := os.Stat(filepath.Join(root, "a", "b", ".amalit")); statErr == nil {
+		t.Error("an .amalit/ folder was created")
 	}
 }

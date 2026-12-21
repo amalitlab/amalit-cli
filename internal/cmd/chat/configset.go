@@ -48,7 +48,9 @@ other secret included — is kept byte for byte, in its original order, and is
 never printed. It writes the nearest .amalit/config.json found from here, or the
 .hadron/config.json of a repo that has only that (the file "chat config show"
 reports; an existing .hadron/ repo keeps being written to .hadron/); where there
-is no config.json at all, it creates ./.amalit/config.json. The change is atomic (temp file + rename), and an
+is no config.json at all, it creates ./.amalit/config.json (a hadron-client that
+predates .amalit/ support does not read it: update hadron-client first, or
+create the file under .hadron/ yourself). The change is atomic (temp file + rename), and an
 existing file is first copied to config.json.bak.
 
 It refuses, writing nothing, when the file is not valid JSON, is not an object,

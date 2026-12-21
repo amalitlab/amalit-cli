@@ -507,7 +507,7 @@ section between the markers.
 | `channel update` |  |  | y | #1054 | 312a609ad5d7 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `chat` |  |  | n | #1054 | 3be23e12c068 |  | unread |  |
 | `chat config` |  |  | n | #1054 | 461cec1b020f |  | unread |  |
-| `chat config set` |  |  | y | #1054 | 912b778efd01 |  | unread |  |
+| `chat config set` |  |  | y | #1054 | 7508a910fa3b |  | unread |  |
 | `chat config show` |  |  | y | #1054 | 89324a6b2687 |  | unread |  |
 | `chat doctor` |  |  | y | #1054 | 8d4f28576d23 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `chat judge` |  |  | y | #1054 | a36eb31c71cf |  | unread |  |
