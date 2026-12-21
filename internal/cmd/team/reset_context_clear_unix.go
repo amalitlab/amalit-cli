@@ -65,7 +65,7 @@ func pidAlive(pid int) bool {
 	// A process that has exited but not been reaped (no init that reaps, as in a container) still answers kill(0):
 	// where /proc says it is a zombie, it is not a running helper.
 	if raw, rerr := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat")); rerr == nil { // #nosec G304 -- /proc/<pid>/stat
-		if st := procStateOf(string(raw)); st == 'Z' || st == 'X' {
+		if procStateIsDead(procStateOf(string(raw))) {
 			return false
 		}
 	}
@@ -126,3 +126,6 @@ func procStateOf(stat string) byte {
 	}
 	return f[0][0]
 }
+
+// procStateIsDead: the process has exited (Z zombie, X dead; x is the pre-3.14 kernels' dead).
+func procStateIsDead(st byte) bool { return st == 'Z' || st == 'X' }

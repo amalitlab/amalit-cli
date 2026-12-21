@@ -436,11 +436,84 @@ func TestProcStateReadsFieldThreeAfterTheLastParenthesis4219(t *testing.T) {
 		"12 (sh) Z 1 2 3":        'Z',
 		"12 (a b) c) S 1 2 3":    'S',
 		"12 (x) R 1":             'R',
+		"12 (x) x 1":             'x',
 		"garbage without parens": 0,
 		"12 (x)":                 0,
 	} {
 		if got := procStateOf(line); got != want {
 			t.Errorf("%q: got %q want %q", line, got, want)
+		}
+	}
+}
+
+// The refusal's printed text, for each result (4252 F1 of both seats): a result folded into another's message, or
+// a case deleted, must turn this red.
+func TestLaunchReportSaysWhatBecameOfTheLaunch4252(t *testing.T) {
+	report := func(r clearLaunch) (stderr, failed string) {
+		var b strings.Builder
+		reportClearLaunch(&b, r, func(why string) { failed = why })
+		return b.String(), failed
+	}
+	if out, failed := report(clearLaunched); out != "" || failed != "" {
+		t.Errorf("a launched helper says nothing: %q %q", out, failed)
+	}
+	out, _ := report(clearStandingHelper)
+	if !strings.Contains(out, "now takes this checkpoint") || !strings.Contains(out, "--status") || !strings.Contains(out, "/clear") {
+		t.Errorf("a standing helper that took the checkpoint: %q", out)
+	}
+	out, _ = report(clearStandingHelperUnmoved)
+	if !strings.Contains(out, "could not be updated") || strings.Contains(out, "now takes this checkpoint") || !strings.Contains(out, "/clear") {
+		t.Errorf("a standing helper whose request could not be moved must not claim it took the checkpoint: %q", out)
+	}
+	if out, failed := report(clearRequestNotWritten); out != "" || !strings.Contains(failed, "request could not be written") {
+		t.Errorf("an unwritten request is a failure to start: %q %q", out, failed)
+	}
+	if out, failed := report(clearHelperNotStarted); out != "" || !strings.Contains(failed, "could not be started") {
+		t.Errorf("a helper that did not start is a failure to start: %q %q", out, failed)
+	}
+}
+
+// 4252 BLIND F2: a helper that outlived its deadline must not write its old status over a newer helper's record, and
+// an unreadable request is not removed (whose it is cannot be told).
+func TestOutlivedHelperDoesNotOverwriteANewerRecord4252(t *testing.T) {
+	loc := bindingLoc{dir: t.TempDir()}
+	newer := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpTwo, StartedAt: time.Now().UTC(), FinishedAt: time.Now().UTC(), Outcome: resetCleared}
+	if err := writeResetStatus(loc, newer); err != nil { // the newer helper finished and removed its request
+		t.Fatal(err)
+	}
+	old := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: time.Now().Add(-time.Hour).UTC(), Outcome: resetTimeout}
+	if err := recordClearResult(loc)(old); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := readResetStatus(loc); got.Outcome != resetCleared || got.Checkpoint != cpTwo {
+		t.Fatalf("the newer record stands: %+v", got)
+	}
+}
+
+func TestUnreadableRequestIsNotRemovedByAHelperRecord4252(t *testing.T) {
+	loc := bindingLoc{dir: t.TempDir()}
+	path := filepath.Join(loc.dir, resetRequestFile)
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: time.Now().UTC(), Outcome: resetCleared}
+	if err := recordClearResult(loc)(st); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("a request that cannot be read is left where it is: %v", err)
+	}
+}
+
+func TestProcStateIsDeadForEveryExitedState4252(t *testing.T) {
+	for _, st := range []byte{'Z', 'X', 'x'} {
+		if !procStateIsDead(st) {
+			t.Errorf("%q is an exited process", st)
+		}
+	}
+	for _, st := range []byte{'R', 'S', 'D', 'T', 't', 'I', 0} {
+		if procStateIsDead(st) {
+			t.Errorf("%q is a running or stopped process", st)
 		}
 	}
 }
