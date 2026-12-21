@@ -289,13 +289,8 @@ func decodeClearRequest(raw []byte, err error) (clearRequest, bool, error) {
 	return req, true, nil
 }
 
-// readHelperRecord is the helper's record as written, with no reading of the request (readResetStatus is what
-// became of the last clear: the request first, then this record).
-func readHelperRecord(loc bindingLoc) (resetStatus, error) {
-	raw, err := os.ReadFile(filepath.Join(loc.dir, resetStatusFile)) // #nosec G304 -- beside the binding
-	return decodeHelperRecord(raw, err)
-}
-
+// decodeHelperRecord reads what a read of the helper's record gave (the record as written, with no reading of the request;
+// readResetStatus is what became of the last clear: the request first, then this record).
 func decodeHelperRecord(raw []byte, err error) (resetStatus, error) {
 	if err != nil {
 		return resetStatus{}, err
