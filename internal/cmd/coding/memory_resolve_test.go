@@ -179,7 +179,7 @@ func TestAFailedLookupBecomesAUsageRefusalNotATransportOne(t *testing.T) {
 			}
 			// The refusal must be actionable, and must not leak the transport
 			// wording that would send the reader at the wrong problem.
-			for _, want := range []string{"-m", ".hadron/config.json", "widget"} {
+			for _, want := range []string{"-m", ".amalit/config.json", "widget"} {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("the refusal must carry %q: %v", want, err)
 				}
