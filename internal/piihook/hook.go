@@ -172,10 +172,17 @@ func (h *Hook) owns(q *queue) bool {
 func (h *Hook) queue(ctx context.Context, s store, fn func(*queue)) error {
 	return s.changeQueue(ctx, func(q *queue) func(*queue) bool {
 		if !h.owns(q) && !q.empty() {
-			s.log("dropped %d unsent row(s) of another App, worker or server", len(q.Rows))
+			if len(q.Rows) > 0 {
+				s.log("dropped %d unsent row(s) of another App, worker or server", len(q.Rows))
+			}
 			*q = queue{Taken: q.Taken} // the files it took in are still not to be taken again
 		}
 		q.Server, q.AppID, q.WorkerID = h.Server, h.AppID, h.WorkerID
+		if q.NextID == 0 {
+			// A queue that starts again must not reuse the ids a marker set
+			// aside for the one before it names.
+			q.NextID = int(h.Now().UnixMilli())
+		}
 		h.takeIn(ctx, s, q)
 		if n := q.trim(h.Now()); n > 0 {
 			s.log("dropped %d unsent row(s): over %s old or over %d rows", n, MissedRowRetryWindow, maxQueuedRows)
@@ -195,7 +202,7 @@ func (h *Hook) forget(s store, q *queue) bool {
 	kept := q.Taken[:0:0]
 	for _, name := range q.Taken {
 		if err := removeFile(s.path(name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			s.log("a file of set-aside rows could not be removed; its rows are not sent again")
+			s.log("%s could not be removed (%v); its rows are not sent again", name, err)
 			kept = append(kept, name)
 		}
 	}
@@ -218,20 +225,21 @@ func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
 	// in, and what it saved of the queue or the cache is superseded.
 	names := s.aside()
 	for _, name := range s.stale() {
-		if strings.HasPrefix(name, strings.TrimSuffix(asidePattern, "*")) {
+		if strings.HasPrefix(name, asidePrefix) {
 			names = append(names, name)
 		} else if removeFile(s.path(name)) == nil {
 			s.log("removed a file a run was killed while writing")
 		}
 	}
-	added := false
-	for i, name := range names {
+	added, files := false, 0
+	for _, name := range names {
 		if taken[name] {
 			continue
 		}
-		if i >= maxAside || ctx.Err() != nil {
+		if files >= maxAside || ctx.Err() != nil {
 			break // the next run takes in the rest
 		}
+		files++
 		var a queue
 		if err := s.read(name, &a); err != nil {
 			var pe *fs.PathError
@@ -384,19 +392,21 @@ func (h *Hook) drain(ctx context.Context, s store) {
 		}
 		var send func(context.Context) error
 		var sent func(*queue)
+		var rowID int // what is sent, for the marker
+		var gapSent bool
 		what := "a queued access row"
 		switch {
 		case len(q.Rows) > 0:
 			next := q.Rows[0]
+			rowID = next.ID
 			send = func(ctx context.Context) error { return h.Access(ctx, next.Row) }
 			sent = func(q *queue) {
-				if len(q.Rows) > 0 && q.Rows[0].ID == next.ID {
-					q.Rows = q.Rows[1:]
-				}
+				// By id: a take-in may have put older rows before it.
+				q.Rows = slices.DeleteFunc(q.Rows, func(w waiting) bool { return w.ID == next.ID })
 			}
 		case q.Sending.Count > 0:
 			g := q.Sending
-			what = "the gap row"
+			what, gapSent = "the gap row", true
 			send = func(ctx context.Context) error {
 				return h.Gap(ctx, Gap{SessionID: h.SessionID, Harness: h.Harness, Count: g.Count, First: g.First, Last: g.Last})
 			}
@@ -423,9 +433,9 @@ func (h *Hook) drain(ctx context.Context, s store) {
 		}) != nil {
 			// It was sent, and the queue cannot say so now: the next run that
 			// holds the lock does, so that it is not sent again.
-			mark := queue{Server: h.Server, AppID: h.AppID, WorkerID: h.WorkerID, GapSent: len(q.Rows) == 0}
-			if len(q.Rows) > 0 {
-				mark.Done = []int{q.Rows[0].ID}
+			mark := queue{Server: h.Server, AppID: h.AppID, WorkerID: h.WorkerID, GapSent: gapSent}
+			if rowID != 0 {
+				mark.Done = []int{rowID}
 			}
 			if err := s.setAside(mark); err != nil {
 				s.log("%s was sent and could not be marked as sent; it may be sent again", what)

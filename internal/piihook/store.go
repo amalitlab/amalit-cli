@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -25,7 +24,8 @@ const (
 	drainFile = "hadron-pii-drain.lock"
 	// asidePattern names what a run could not put in the queue because it was
 	// locked: one file per run, so that writing it needs no lock.
-	asidePattern = "hadron-pii-missed-*"
+	asidePrefix  = "hadron-pii-missed-"
+	asidePattern = asidePrefix + "*"
 	// tmpPattern names what a run killed before its rename leaves behind: the
 	// queue's, the cache's and a set-aside file's temporary file.
 	tmpPattern = "hadron-pii-*.tmp"
@@ -224,7 +224,7 @@ func (s store) stale() (names []string) {
 			names = append(names, e.Name())
 		}
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	return names
 }
 

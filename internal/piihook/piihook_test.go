@@ -998,9 +998,9 @@ func TestSetAsideFilesAreSentWithNoQueueFileAndKeptWhenTheQueueCannotBeSaved(t *
 	}
 }
 
-// cli#4267: a run takes in
-// only so many files.
-func TestARunTakesInAtMostMaxAsideFilesAtATime(t *testing.T) {
+// cli#4267: a run takes in only so many files, and files whose removal failed
+// do not count against it.
+func TestARunTakesInAtMostMaxAsideFiles(t *testing.T) {
 	f := newFake(t)
 	f.read("x")
 	f.err = errors.New("down")
@@ -1035,5 +1035,113 @@ func TestAnUnopenableLockIsNotReportedAsHeld(t *testing.T) {
 	f.read("d/a")
 	if len(f.files(t)) != 0 || !strings.Contains(f.logged(t), "were lost: the queue could not be saved") {
 		t.Fatalf("files %v log %q", f.files(t), f.logged(t))
+	}
+}
+
+// holdOnce returns a function that, the first time it is given a nil error,
+// takes the queue's lock, and a release for it: the drain that just sent
+// something then cannot remove it.
+func holdOnce(t *testing.T, dir string) (hold func(error), release func()) {
+	t.Helper()
+	var lk *flock.Flock
+	hold = func(err error) {
+		if lk == nil && err == nil {
+			lk = flock.New(filepath.Join(dir, lockFile))
+			if e := lk.Lock(); e != nil {
+				t.Error(e)
+			}
+		}
+	}
+	return hold, func() {
+		if lk != nil {
+			_ = lk.Unlock()
+		}
+	}
+}
+
+// A gap row sent while the queue is locked is not sent again (the marker says
+// which kind of thing was sent).
+func TestAGapRowSentWhileTheQueueIsLockedIsNotSentAgain(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits for a lock")
+	}
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.read("d/a")
+	f.pass(time.Hour, nil)
+	hold, release := holdOnce(t, f.Dir)
+	gap := f.Gap
+	f.Gap = func(ctx context.Context, g Gap) error { err := gap(ctx, g); hold(err); return err }
+	f.read("x")
+	release()
+	f.read("x")
+	f.read("x")
+	if len(f.rows) != 1 || len(f.gaps) != 1 {
+		t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
+	}
+}
+
+// An older row taken in while the drain sends goes before the row being sent;
+// the sent row is still the one removed.
+func TestARowTakenInWhileTheDrainSendsDoesNotKeepTheSentRowQueued(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.read("d/a")
+	f.pass(time.Hour, nil)
+	access := f.Access
+	done := false
+	f.Access = func(ctx context.Context, r Row) error {
+		if !done {
+			done = true // a parallel run set an older row aside meanwhile, and another took it in
+			f.putAside(t, "hadron-pii-missed-old.json", queue{Rows: []waiting{f.waitingRow("d/old", 3*time.Hour)}})
+			(store{dir: f.Dir, now: f.Now}).changeCache(ctx, func(*cache) {})
+			_ = f.queue(ctx, store{dir: f.Dir, now: f.Now}, func(*queue) {})
+		}
+		return access(ctx, r)
+	}
+	for range 4 {
+		f.read("x")
+	}
+	seen := map[string]int{}
+	for _, r := range f.rows {
+		seen[r.Path]++
+	}
+	if seen["d/a"] != 1 || seen["d/old"] != 1 {
+		t.Fatalf("sent %v", seen)
+	}
+}
+
+// Files whose removal failed do not use up the cap that later files need.
+func TestFilesThatCannotBeRemovedDoNotStarveLaterOnes(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	failRemoval(t, "hadron-pii-missed-0")
+	for i := range maxAside + 5 {
+		f.putAside(t, fmt.Sprintf("hadron-pii-missed-0%03d.json", i), queue{Rows: []waiting{f.waitingRow(fmt.Sprintf("d/%d", i), time.Minute)}})
+	}
+	for range 4 {
+		f.read("x")
+	}
+	f.putAside(t, "hadron-pii-missed-z.json", queue{Rows: []waiting{f.waitingRow("d/last", time.Minute)}})
+	f.read("x")
+	f.read("x")
+	for _, r := range f.rows {
+		if r.Path == "d/last" {
+			return
+		}
+	}
+	t.Fatalf("d/last was not taken in; %d rows sent", len(f.rows))
+}
+
+// A queue that starts again numbers its rows past what a marker could name.
+func TestAQueueThatStartsAgainDoesNotReuseLowIds(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.read("d/a")
+	if q := f.stored(t); len(q.Rows) != 1 || q.Rows[0].ID < 1000 {
+		t.Fatalf("%+v", q.Rows)
 	}
 }
