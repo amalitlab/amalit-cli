@@ -21,7 +21,7 @@
 # @genqlient(for: "TickerPatch.relevance", omitempty: true)
 # @genqlient(for: "TickerPatch.reasons", omitempty: true)
 # @genqlient(for: "TickerPatch.enabled", omitempty: true)
-# @genqlient(for: "TickerPatch.eventReasons", omitempty: true)
+# @genqlient(for: "TickerPatch.eventReasons", omitempty: true, bind: "*github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.EventReasons")
 # @genqlient(for: "TickerPatch.eventTag", omitempty: true)
 # @genqlient(for: "TickerPatch.clearEventTag", omitempty: true)
 # @genqlient(for: "TickerPatch.eventAssigneeRole", omitempty: true)
