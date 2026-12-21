@@ -3643,7 +3643,7 @@ from a later milestone's REPORTED MODEL.`,
 	cmd.MarkFlagsMutuallyExclusive("pr", "issue", "commit", "branch")
 	cmd.Flags().IntVar(&limit, "limit", 0, "max results (one page of that size); unset lists everything")
 	cmd.Flags().IntVar(&offset, "offset", 0, "results to skip (one page, like --limit)")
-	cmd.Flags().StringSliceVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(sessionSortFields(), ", ")+" (unset: newest first)")
+	cmd.Flags().StringArrayVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(sessionSortFields(), ", ")+" (unset: newest first)")
 	return cmd
 }
 
