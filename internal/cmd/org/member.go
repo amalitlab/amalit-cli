@@ -198,10 +198,16 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <org> --user <user>",
 		Aliases: []string{"remove"},
 		Short:   "Remove a user from an organization",
-		Long: `Remove a member from an organization. Needs ADMIN or OWNER in the org;
-removing an OWNER needs an OWNER (or a platform admin), and an ADMIN is
-refused (exit 8). You may remove yourself. The org's last OWNER cannot be
-removed.
+		Long: `Remove a member from an organization. Any member may remove themselves,
+whatever their role, except the org's last OWNER, which the server refuses
+(exit 5). Removing someone else needs ADMIN or OWNER in the org; removing an
+OWNER needs an OWNER (or a platform admin), and an ADMIN is refused (exit 8).
+
+Removing yourself needs you to be signed in as yourself and a current member
+of the org. A worker session, an impersonation session, an App key or an App
+run is not you: it is judged like any other caller, so it needs ADMIN or OWNER
+in the org, even to remove its own user. So is someone who is no longer a
+member.
 
 The member loses the access their membership gave them, at once. The
 invitations they sent are revoked. App grants they hold in the org's Apps are
@@ -216,7 +222,8 @@ or hrn:user:<handle>. On a terminal it asks for confirmation; in a script or
 agent pass --yes, or it refuses with exit 2.`,
 		Example: `  amalit org member list acme.com
   amalit org member rm acme.com --user alice@acme.com
-  amalit org member rm acme.com --user alice@acme.com --yes`,
+  amalit org member rm acme.com --user alice@acme.com --yes
+  amalit org member rm acme.com --user me@acme.com --yes   # leave the org yourself`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
