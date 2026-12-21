@@ -179,12 +179,23 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 }
 
 // recordClearResult is the helper's record: the status, then the request removed.
+//
+// A second reset while this helper ran moved the request to the checkpoint `take-checkpoint` will return (#4173), so
+// the record names the one the request holds NOW, read under the same lock as the write.
 func recordClearResult(loc bindingLoc) func(resetStatus) error {
 	return func(st resetStatus) error {
-		if err := writeResetStatus(loc, st); err != nil {
-			return err
-		}
-		return removeClearRequest(loc)
+		return withBindingLockAt(loc, func(h cacheHandle) error {
+			if req, ok, _ := readClearRequest(loc); ok && req.Checkpoint != "" {
+				st.Checkpoint = req.Checkpoint
+			}
+			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
+				return err
+			}
+			if err := h.remove(resetRequestFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			return nil
+		})
 	}
 }
 
@@ -346,7 +357,7 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 	switch launchClear(ctx, loc, req, o.now) {
 	case clearStandingHelper:
 		// One helper per worktree: a second would type a second clear into the same terminal.
-		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started. End your turn.")
+		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, and the pending clear now takes this checkpoint. End your turn. If nothing has cleared after a few minutes, `amalit team session reset-context --status` says what became of it; or type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
 	case clearRequestNotWritten:
 		fail("the clear helper could not be started (its request could not be written)")
 	case clearHelperNotStarted:
@@ -363,20 +374,94 @@ const (
 	clearHelperNotStarted
 )
 
-// launchClear writes the request and starts the helper, unless a helper already stands.
+// launchClear writes the request and starts the helper, unless a helper already stands. Reading the pending
+// request, judging it, writing the new one and starting the helper are ONE step under the binding's lock (#4173), so
+// two resets at the same instant never start two helpers and never type the trigger twice.
 func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func() time.Time) clearLaunch {
-	if prev, ok, _ := readClearRequest(loc); ok && time.Since(prev.StartedAt) < clearHelperDeadline {
-		return clearStandingHelper
-	}
-	if err := writeClearRequest(loc, req); err != nil {
+	result := clearRequestNotWritten
+	lockErr := withBindingLockAt(loc, func(h cacheHandle) error {
+		if prev, ok, _ := readClearRequest(loc); ok && helperStands(prev, now()) {
+			// The cleared context takes the checkpoint registered LAST (`take-checkpoint`), so the pending request, and
+			// so --status, follows it.
+			prev.Checkpoint = req.Checkpoint
+			_ = writeHandleJSON(h, resetRequestFile, prev)
+			result = clearStandingHelper
+			return nil
+		}
+		if err := writeHandleJSON(h, resetRequestFile, req); err != nil {
+			return nil
+		}
+		pid, err := startClearHelper(ctx, req)
+		if err != nil {
+			_ = h.remove(resetRequestFile)
+			_ = writeHandleJSON(h, resetStatusFile, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: now().UTC(), Outcome: resetHelperNotStarted})
+			result = clearHelperNotStarted
+			return nil
+		}
+		result = clearLaunched
+		if pid > 0 {
+			// The helper's identity, for the next reset to tell it from a dead one. A token that cannot be read leaves
+			// the pid alone: the age rule then judges a running pid.
+			req.HelperPid = pid
+			if tok, terr := helperToken(pid); terr == nil {
+				req.HelperStart = tok
+			}
+			_ = writeHandleJSON(h, resetRequestFile, req)
+		}
+		return nil
+	})
+	if lockErr != nil {
 		return clearRequestNotWritten
 	}
-	if _, err := startClearHelper(ctx, req); err != nil {
-		_ = removeClearRequest(loc)
-		_ = writeResetStatus(loc, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: now().UTC(), Outcome: resetHelperNotStarted})
-		return clearHelperNotStarted
+	return result
+}
+
+// writeHandleJSON writes a file beside the binding through the lock's own handle (the lock is already held).
+func writeHandleJSON(h cacheHandle, name string, v any) error {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return err
 	}
-	return clearLaunched
+	return h.writeAtomic(name, raw)
+}
+
+type helperLiveness int
+
+const (
+	helperUnknown helperLiveness = iota // nothing shows it either way: the age rule judges
+	helperLive
+	helperDead
+)
+
+// helperLivenessOf judges a pending request's helper by its pid and start token. Dead only when it can be shown: the
+// pid is not running, or it runs with another start token (the pid was reused). Live only when the token still
+// matches. No pid, no recorded token, or a token that cannot be read now is unknown, never dead.
+func helperLivenessOf(req clearRequest) helperLiveness {
+	if req.HelperPid <= 0 {
+		return helperUnknown
+	}
+	if !helperAlive(req.HelperPid) {
+		return helperDead
+	}
+	if req.HelperStart == "" {
+		return helperUnknown
+	}
+	cur, err := helperToken(req.HelperPid)
+	if err != nil {
+		return helperUnknown
+	}
+	if cur == req.HelperStart {
+		return helperLive
+	}
+	return helperDead
+}
+
+// helperStands: a helper is standing when its request is inside the helper's life and nothing shows it dead.
+func helperStands(req clearRequest, now time.Time) bool {
+	if now.Sub(req.StartedAt) >= clearHelperDeadline {
+		return false
+	}
+	return helperLivenessOf(req) != helperDead
 }
 
 // clearWorktree is this worktree's root with symlinks resolved, the path Orca must report for the terminal.
