@@ -4061,6 +4061,8 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   must resolve to that App. Destination-memory access remains server-authorized;
   writing another authorized memory does not imply another author. Queries,
   approval maintenance and raw `api` calls keep their existing contexts.
+  One read is the exception (cli#4310): `team task create --dry-run`'s match
+  preview carries the session its create would, under the same checks.
   Rebinds or missing provenance leave subsequent writes headerless. The server
   validates principal ownership and ignores ended/expired session headers.
   No write is replayed for attribution. Worker/agent stamping requires server

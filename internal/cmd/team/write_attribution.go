@@ -15,29 +15,35 @@ import (
 
 // AuthoredWriteContext is command-local, never a default session on the
 // transport. Snapshot before the first lookup, then verify the binding again
-// for every authored mutation. Other requests retain their existing context.
+// for every authored mutation, and for the one read that predicts such a
+// mutation (cli#4310). Other requests retain their existing context.
 func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Request) context.Context {
 	var first sync.Once
 	var diagnostic sync.Once
 	var initial *binding
 	var initialErr error
-	note := func(err error) {
+	note := func(what string, err error) {
 		diagnostic.Do(func() {
-			fmt.Fprintf(f.IOStreams.ErrOut, "note: worker attribution unavailable (%v); this write carries no worktree session\n", err)
+			fmt.Fprintf(f.IOStreams.ErrOut, "note: worker attribution unavailable (%v); this %s carries no worktree session\n", err, what)
 		})
 	}
 	// The no-worktree case has its own line (cli#1855): the cwd is not a git
 	// worktree at all, so the write is sent as the signed-in person. A note,
 	// never a refusal; it does not say the write failed.
-	noWorktreeNote := func(err error) {
+	noWorktreeNote := func(what string, err error) {
 		diagnostic.Do(func() {
-			fmt.Fprintf(f.IOStreams.ErrOut, "note: no worktree session bound; this team write is being sent as you (%v)\n", err)
+			fmt.Fprintf(f.IOStreams.ErrOut, "note: no worktree session bound; this team %s is being sent as you (%v)\n", what, err)
 		})
 	}
 	return func(ctx context.Context, req *graphql.Request) context.Context {
 		first.Do(func() { initial, _, initialErr = readBindingFile(ctx) })
-		if !authoredWriteRequest(req) || asPerson(ctx) {
+		preview := matchPreviewRequest(req)
+		if (!preview && !authoredWriteRequest(req)) || asPerson(ctx) {
 			return ctx
+		}
+		what := "write"
+		if preview {
+			what = "dry run"
 		}
 		appLess := appLessWriteRequest(req)
 		if initialErr != nil {
@@ -48,10 +54,10 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 				// cli#4212: the passkey doors are no team writes (the base printed
 				// nothing outside a worktree), so they stay silent there.
 				if !appLess {
-					noWorktreeNote(initialErr)
+					noWorktreeNote(what, initialErr)
 				}
 			} else {
-				note(initialErr)
+				note(what, initialErr)
 			}
 			return ctx
 		}
@@ -60,7 +66,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		}
 		current, _, err := readBindingFile(ctx)
 		if err != nil {
-			note(err)
+			note(what, err)
 			return ctx
 		}
 		if current == nil || current.SessionID != initial.SessionID || current.WorkerID != initial.WorkerID || current.AppID != initial.AppID || current.Server != initial.Server {
@@ -68,7 +74,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		}
 		server, err := f.Server()
 		if err != nil {
-			note(err)
+			note(what, err)
 			return ctx
 		}
 		if server == "" || server != current.Server {
@@ -82,14 +88,14 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 			var err error
 			app, err = f.App()
 			if err != nil {
-				note(err)
+				note(what, err)
 				return ctx
 			}
 		}
 		if app != "" {
 			same, err := bindingsAppIdentity(ctx, f, app, current.AppID)
 			if err != nil {
-				note(err)
+				note(what, err)
 				return ctx
 			}
 			if !same {
@@ -99,7 +105,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 			// snapshot if that lookup raced a rebind.
 			fresh, _, err := readBindingFile(ctx)
 			if err != nil {
-				note(err)
+				note(what, err)
 				return ctx
 			}
 			if !sameWriteBinding(fresh, current) {
@@ -114,7 +120,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		// A changed or unreadable binding attaches nothing.
 		after, _, err := readBindingFile(ctx)
 		if err != nil {
-			note(err)
+			note(what, err)
 			return ctx
 		}
 		if !sameWriteBinding(after, current) {
@@ -137,6 +143,30 @@ func withAsPerson(ctx context.Context) context.Context {
 func asPerson(ctx context.Context) bool {
 	v, _ := ctx.Value(asPersonKey{}).(bool)
 	return v
+}
+
+// matchPreviewRequest reports `task create --dry-run`'s read (cli#4310). The server
+// judges it as the create it predicts, parent ownership included, so it takes that
+// create's session. The operation name only avoids parsing every other read; the
+// selected fields decide.
+func matchPreviewRequest(req *graphql.Request) bool {
+	if req == nil || req.OpName != "AgentTaskMatchPreview" {
+		return false
+	}
+	doc, err := parseQuery(&ast.Source{Input: req.Query})
+	if err != nil {
+		return false
+	}
+	op := doc.Operations.ForName(req.OpName)
+	if op == nil || op.Operation != ast.Query || len(op.SelectionSet) == 0 {
+		return false
+	}
+	for _, selection := range op.SelectionSet {
+		if f, ok := selection.(*ast.Field); !ok || f.Name != "previewAgentTaskMatch" {
+			return false
+		}
+	}
+	return true
 }
 
 // parseQuery parses a request's document for the write guards. A seam so a test
