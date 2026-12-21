@@ -1,0 +1,118 @@
+package cmd
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+)
+
+// cli#4138 (server#7258): `memory share set-role` takes --ends-at or
+// --clear-ends-at without --role, and then sends no role at all, so a role
+// changed meanwhile is not overwritten with one read earlier.
+
+const setRoleOp4138 = "UpdateMemoryShareRole"
+
+func setRoleResponses4138() map[string]string {
+	return map[string]string{"GetUser": shareUser3996, setRoleOp4138: shareWrite3996("updateMemoryShareRole", shareNoEnd)}
+}
+
+func TestShareSetRoleWithoutRoleSendsNoRole4138(t *testing.T) {
+	cases := []struct {
+		name    string
+		flags   []string
+		wantEnd string
+	}{
+		{"ends-at", []string{"--ends-at", shareFuture}, `"` + shareFuture + `"`},
+		{"clear-ends-at", []string{"--clear-ends-at"}, `null`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			captured, _, err := runShare3996(t, setRoleResponses4138(),
+				append([]string{"set-role", shareMem3996, "--grantee", "usr1"}, c.flags...)...)
+			if err != nil {
+				t.Fatalf("execute: %v", err)
+			}
+			var vars map[string]json.RawMessage
+			if err := json.Unmarshal(captured[setRoleOp4138], &vars); err != nil {
+				t.Fatalf("no %s call: %v", setRoleOp4138, err)
+			}
+			if role, present := vars["role"]; present {
+				t.Errorf("role must be absent, got %s", role)
+			}
+			if got := string(vars["endsAt"]); got != c.wantEnd {
+				t.Errorf("endsAt = %s, want %s", got, c.wantEnd)
+			}
+		})
+	}
+}
+
+func TestShareSetRoleWithRoleStillSendsIt4138(t *testing.T) {
+	captured, _, err := runShare3996(t, setRoleResponses4138(), "set-role", shareMem3996, "--grantee", "usr1", "--role", "writer")
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	var vars map[string]json.RawMessage
+	if err := json.Unmarshal(captured[setRoleOp4138], &vars); err != nil {
+		t.Fatal(err)
+	}
+	if string(vars["role"]) != `"writer"` {
+		t.Errorf("role = %s, want \"writer\"", vars["role"])
+	}
+	if _, present := vars["endsAt"]; present {
+		t.Errorf("endsAt must be absent, got %s", vars["endsAt"])
+	}
+}
+
+// None of --role, --ends-at, --clear-ends-at is a usage error before any
+// request, naming all three. --clear-ends-at=false changes nothing, so it is none.
+func TestShareSetRoleNeedsSomethingToChange4138(t *testing.T) {
+	for name, extra := range map[string][]string{"nothing": nil, "clear=false": {"--clear-ends-at=false"}} {
+		t.Run(name, func(t *testing.T) {
+			captured, _, err := runShare3996(t, setRoleResponses4138(),
+				append([]string{"set-role", shareMem3996, "--grantee", "usr1"}, extra...)...)
+			if err == nil || exitCodeFor(err) != exitcode.Usage {
+				t.Fatalf("want a usage error, got %v", err)
+			}
+			for _, flag := range []string{"--role", "--ends-at", "--clear-ends-at"} {
+				if !strings.Contains(err.Error(), flag) {
+					t.Errorf("the refusal must name %s: %v", flag, err)
+				}
+			}
+			if len(captured) != 0 {
+				t.Errorf("nothing may be sent, got %v", captured)
+			}
+		})
+	}
+}
+
+func TestShareSetRoleBadRoleStillRefusedLocally4138(t *testing.T) {
+	captured, _, err := runShare3996(t, setRoleResponses4138(), "set-role", shareMem3996, "--grantee", "usr1", "--role", "admin", "--ends-at", shareFuture)
+	if err == nil || exitCodeFor(err) != exitcode.Usage || len(captured) != 0 {
+		t.Fatalf("want a local usage error and no request, got %v %v", err, captured)
+	}
+}
+
+// A server older than server#7258 still requires role and refuses the call with
+// a validation error. The CLI says so and what to do; it never fills in a role
+// it read earlier.
+func TestShareSetRoleOlderServerRefusal4138(t *testing.T) {
+	refusal := `{"errors":[{"message":"Field \"updateMemoryShareRole\" argument \"role\" of type \"MemoryShareRole!\" is required, but it was not provided.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	responses := map[string]string{"GetUser": shareUser3996, setRoleOp4138: refusal}
+	captured, out, err := runShare3996(t, responses, "set-role", shareMem3996, "--grantee", "usr1", "--ends-at", shareFuture)
+	if err == nil || exitCodeFor(err) != exitcode.Usage {
+		t.Fatalf("want a usage-class refusal, got %v", err)
+	}
+	for _, want := range []string{"older server", "--role"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the message must mention %q: %v", want, err)
+		}
+	}
+	if out != "" {
+		t.Errorf("no receipt may be printed, got %q", out)
+	}
+	if n := strings.Count(string(captured[setRoleOp4138]), "role"); n != 0 {
+		t.Errorf("the one request must carry no role, got %s", captured[setRoleOp4138])
+	}
+}
