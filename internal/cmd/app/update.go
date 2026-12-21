@@ -75,10 +75,11 @@ which layer denies an action with amalit policy explain.
 it counts as dark: ` + cmdutil.DarkWindowRangeHelp + ` seconds, ` + cmdutil.DarkWindowDefaultHelp + ` by default (see amalit team dark,
 which shows the App's window). The value is sent as given; the server rules on
 the range and on who may set it (whoever manages the App). It is written as its
-own request, before the other settings. A server older than 2026-12-15
-rejects that request before it runs (exit 2, the CLI and server schema versions
-are out of sync), so the window and the other settings are not written; chat
-limits, which go first, stay written and the command says so.
+own request, before the other settings. Needs a server at 0.92.0 or later; a
+server without the setting rejects that request before it runs (exit 2, the CLI
+and server schema versions are out of sync), so the window and the other
+settings are not written; chat limits, which go first, stay written and the
+command says so.
 
 Only the flags you pass are sent; every other field keeps its stored value.
 description can also be CLEARED, with a separate explicit
@@ -226,7 +227,7 @@ before trying again.`,
 			fail := func(e error) error {
 				if len(written) > 0 {
 					verb := "was"
-					if writtenPlural || len(written) > 1 {
+					if writtenPlural {
 						verb = "were"
 					}
 					fmt.Fprintf(f.IOStreams.ErrOut, "note: %s %s already written before this failure; the remaining changes may not have been applied\n", strings.Join(written, " and "), verb)

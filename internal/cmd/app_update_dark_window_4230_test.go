@@ -1,11 +1,17 @@
 package cmd
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
+	"github.com/vektah/gqlparser/v2/validator"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -90,7 +96,7 @@ func TestAppUpdateWindowNullReplyIsUnknown4230(t *testing.T) {
 	}
 }
 
-// A transport failure on the window write is an unknown outcome, sent once.
+// A connection dropped on the window write is an unknown outcome, sent once.
 // Kills: returning the mapped error without the unknown-outcome wording, and a retry.
 func TestAppUpdateWindowTransportFailureIsUnknown4230(t *testing.T) {
 	calls := 0
@@ -100,7 +106,8 @@ func TestAppUpdateWindowTransportFailureIsUnknown4230(t *testing.T) {
 			return
 		}
 		calls++
-		w.WriteHeader(http.StatusBadGateway)
+		// The request arrived; the connection closes with no answer.
+		panic(http.ErrAbortHandler)
 	}))
 	t.Cleanup(srv.Close)
 	f, _ := testFactory(t)
@@ -112,25 +119,137 @@ func TestAppUpdateWindowTransportFailureIsUnknown4230(t *testing.T) {
 	}
 }
 
-// The help says what an older server does, and the range and default agree
-// with the one source everywhere they are written.
-func TestAppUpdateDarkWindowHelp4230(t *testing.T) {
+// One sentence about an older server, the same in the help and in the usage text
+// (cli#4249). 0.92.0 is the first server version bump after the argument merged.
+const darkWindowOlderServer4249 = "Needs a server at 0.92.0 or later; a server without the setting rejects that request " +
+	"before it runs (exit 2, the CLI and server schema versions are out of sync), so the window and the other settings " +
+	"are not written; chat limits, which go first, stay written and the command says so."
+
+func help4249(t *testing.T, args ...string) string {
+	t.Helper()
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetOut(out)
-	root.SetArgs([]string{"app", "update", "--help"})
+	root.SetArgs(append(args, "--help"))
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	help := strings.Join(strings.Fields(out.String()), " ")
-	if !strings.Contains(help, "A server older than 2026-12-15") || !strings.Contains(help, "the other settings are not written") {
-		t.Errorf("help says nothing about an older server:\n%s", out)
-	}
+	return strings.Join(strings.Fields(out.String()), " ")
+}
+
+// usageEntry4249 is the one line of agentic-usage.md that documents a command,
+// with backticks dropped so its prose compares with the help.
+func usageEntry4249(t *testing.T, prefix string) string {
+	t.Helper()
 	doc, err := os.ReadFile("agentic/agentic-usage.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := cmdutil.DarkWindowRangeHelp + ", default " + cmdutil.DarkWindowDefaultHelp; !strings.Contains(string(doc), want) {
-		t.Errorf("agentic-usage.md lacks %q", want)
+	for _, line := range strings.Split(string(doc), "\n") {
+		if strings.HasPrefix(line, prefix) {
+			return strings.ReplaceAll(line, "`", "")
+		}
+	}
+	t.Fatalf("agentic-usage.md has no line starting %q", prefix)
+	return ""
+}
+
+// The range and default come from one source in the `app update` help, its flag
+// usage, the `team dark` help and both usage entries, and the older-server
+// sentence is the same in help and usage.
+func TestAppUpdateDarkWindowHelp4230(t *testing.T) {
+	help := help4249(t, "app", "update")
+	usage := usageEntry4249(t, "amalit app update <app-ref>")
+	for name, c := range map[string]struct{ text, want string }{
+		"long help":   {help, cmdutil.DarkWindowRangeHelp + " seconds, " + cmdutil.DarkWindowDefaultHelp + " by default"},
+		"flag usage":  {help, "before it is dark: " + cmdutil.DarkWindowRangeHelp + ", default " + cmdutil.DarkWindowDefaultHelp},
+		"usage":       {usage, cmdutil.DarkWindowRangeHelp + ", default " + cmdutil.DarkWindowDefaultHelp},
+		"dark help":   {help4249(t, "team", "dark"), "(" + cmdutil.DarkWindowDefaultHelp + " unless"},
+		"dark usage":  {usageEntry4249(t, "amalit team dark "), "default " + cmdutil.DarkWindowDefaultHelp + ")"},
+		"help older":  {help, darkWindowOlderServer4249},
+		"usage older": {usage, darkWindowOlderServer4249},
+	} {
+		if !strings.Contains(c.text, c.want) {
+			t.Errorf("%s lacks %q", name, c.want)
+		}
+	}
+	// "that request" is read after the request it names.
+	if named, older := strings.Index(usage, "SetAppTeamDarkWindow request"), strings.Index(usage, "rejects that request"); named < 0 || older < named {
+		t.Errorf("the usage text says \"that request\" before naming it (named at %d, referred to at %d)", named, older)
+	}
+}
+
+// olderServer4249 validates each operation against the schema snapshot with
+// updateApp's teamDarkWindowSeconds taken out, as a server without the setting
+// would, and records the operations it was sent.
+func olderServer4249(t *testing.T, responses map[string]string) (*httptest.Server, *[]string) {
+	t.Helper()
+	sdl, err := os.ReadFile("../../schema/schema.graphql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := gqlparser.LoadSchema(&ast.Source{Name: "schema.graphql", Input: string(sdl)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	field := schema.Mutation.Fields.ForName("updateApp")
+	var args ast.ArgumentDefinitionList
+	for _, a := range field.Arguments {
+		if a.Name != "teamDarkWindowSeconds" {
+			args = append(args, a)
+		}
+	}
+	if len(args) == len(field.Arguments) {
+		t.Fatal("the snapshot's updateApp has no teamDarkWindowSeconds to remove")
+	}
+	field.Arguments = args
+	sent := &[]string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			_, _ = w.Write([]byte(`{"capabilities":[]}`))
+			return
+		}
+		var req struct{ OperationName, Query string }
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+		}
+		*sent = append(*sent, req.OperationName)
+		w.Header().Set("Content-Type", "application/json")
+		doc, perr := parser.ParseQuery(&ast.Source{Name: req.OperationName, Input: req.Query})
+		if perr != nil {
+			t.Error(perr)
+			return
+		}
+		if errs := validator.Validate(schema, doc); len(errs) > 0 {
+			_ = json.NewEncoder(w).Encode(map[string]any{"errors": []any{map[string]any{
+				"message":    errs[0].Message,
+				"extensions": map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"},
+			}}})
+			return
+		}
+		_, _ = w.Write([]byte(responses[req.OperationName]))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, sent
+}
+
+// What the help promises of an older server: the chat limits are written, the
+// window is refused, and the other settings are never sent.
+func TestAppUpdateWindowOnAnOlderServer4249(t *testing.T) {
+	srv, sent := olderServer4249(t, combined4230(map[string]string{"UpdateApp": appUpdateOK1058}))
+	f, out := testFactory(t)
+	errOut := &strings.Builder{}
+	f.IOStreams.ErrOut = errOut
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"app", "update", appRef1058, "--chat-limit", "requestMs=42", "--team-dark-window-seconds", "900", "--name", "Desk", "--yes", "--server", srv.URL})
+	err := root.Execute()
+	if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "teamDarkWindowSeconds") {
+		t.Fatalf("err %v", err)
+	}
+	if got, want := strings.Join(*sent, ","), "GetAppChatTurnLimits,SetAppChatTurnLimits,SetAppTeamDarkWindow"; got != want {
+		t.Errorf("sent %s, want %s", got, want)
+	}
+	if !strings.Contains(errOut.String(), "note: the chat turn limits were already written") || strings.Contains(out.String(), "Updated") {
+		t.Errorf("stderr %q stdout %q", errOut.String(), out.String())
 	}
 }
