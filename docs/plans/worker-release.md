@@ -211,7 +211,7 @@ so nobody reads it as closed.
 
 ## Verified live, and what was not
 
-Against `srv.hadronmemory.com` on the real team App:
+Against `api-us.amalit.ai` on the real team App:
 
 - `worker get --json` carries `heldByUserId`/`heldAt` — Jonas reads as held
   since 2026-08-19.

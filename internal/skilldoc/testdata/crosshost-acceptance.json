@@ -693,7 +693,7 @@
       "contracts": [
         "cor:agt:030:05"
       ],
-      "note": "Codex's 1,024 is MEASURED, not assumed: codex-cli 0.153.0 cuts the catalog description at 1,024 (hrn:node:hadronmemory.com:hadron-cli:reference:codex-skill-host), and server PR #1280's host registry carries it. Re-verify on a Codex upgrade.",
+      "note": "Codex's 1,024 is MEASURED, not assumed: codex-cli 0.153.0 cuts the catalog description at 1,024 (hrn:node:us.amalit.ai:hadron-cli:reference:codex-skill-host), and server PR #1280's host registry carries it. Re-verify on a Codex upgrade.",
       "properties": {
         "exports": {
           "claudeSkill": {
@@ -748,7 +748,7 @@
       "contracts": [
         "cor:agt:030:06"
       ],
-      "note": "Codex's 64-character name cap is measured on codex-cli 0.153.0 (hrn:node:hadronmemory.com:hadron-cli:reference:codex-skill-host).",
+      "note": "Codex's 64-character name cap is measured on codex-cli 0.153.0 (hrn:node:us.amalit.ai:hadron-cli:reference:codex-skill-host).",
       "properties": {
         "exports": {
           "claudeSkill": {

@@ -19,7 +19,7 @@ import (
 // request-signature, signing-request get|withdraw). Every pin here is red on a
 // main without them.
 
-const ceremony1868 = "https://hadronmemory.com/grant-signing/sr1?a=b&c=%2Fd/é" + "/long" // verbatim, unsafe-looking but legal
+const ceremony1868 = "https://us.amalit.ai/grant-signing/sr1?a=b&c=%2Fd/é" + "/long" // verbatim, unsafe-looking but legal
 
 func signingRequest1868(url string) string {
 	u, _ := json.Marshal(url)

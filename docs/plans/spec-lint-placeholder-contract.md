@@ -6,7 +6,7 @@
 > [spec-hierarchy-removal.md](spec-hierarchy-removal.md) §B.
 
 Two ergonomics papercuts from authoring `cor:acl:070` in
-`hadronmemory.com::specs`, both in the lint engine. Shipped as one PR since
+`us.amalit.ai::specs`, both in the lint engine. Shipped as one PR since
 both touch `lintNode`.
 
 ## Item 1 — the auto-created `:00` contract is unrequested, mandatory work

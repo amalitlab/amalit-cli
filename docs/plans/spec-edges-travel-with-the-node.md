@@ -19,7 +19,7 @@ blame. The server source at `main` `f98539c` points somewhere else. GraphQL
 `requireRole(ctx, 'CONTRIBUTOR')`. `ctx.roles` is the user's **platform** role
 (`User.roles`, default `[READER]`), not their role on the memory. No node
 mutation carries that gate, and MCP `hadron_create_edge` gates on memory access
-instead. See `hrn:node:hadronmemory.com:hadron-cli:findings:graphql-create-edge-gates-on-platform-role`.
+instead. See `hrn:node:us.amalit.ai:hadron-cli:findings:graphql-create-edge-gates-on-platform-role`.
 Whether that gate is right is the server's call, in #1300.
 
 The CLI half is independent of that call. **A command that creates a node and

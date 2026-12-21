@@ -12,11 +12,11 @@ import (
 // of citations.
 func TestScanURNExamplesKeysOnShapeNotOnParsability(t *testing.T) {
 	notURNs := []string{
-		"cor:urn:010:04",         // a bare citation — parses cleanly, is not a URN
-		"cor:acl:030:01",         // ditto, and the corpus is full of them
-		"see the mm-app memory",  // prose
-		"hadronmemory.com:specs", // a MEMORY ref, not a node URN
-		"a:b",                    // too short to be anything
+		"cor:urn:010:04",        // a bare citation — parses cleanly, is not a URN
+		"cor:acl:030:01",        // ditto, and the corpus is full of them
+		"see the mm-app memory", // prose
+		"us.amalit.ai:specs",    // a MEMORY ref, not a node URN
+		"a:b",                   // too short to be anything
 	}
 	for _, s := range notURNs {
 		if got := scanURNExamples(s); len(got) != 0 {
@@ -74,8 +74,8 @@ func TestScanURNExamplesKeepsUserRootedURNsWhole(t *testing.T) {
 // Measured 2026-09-20 against urn-lib-go v0.0.13 and the running server:
 //
 //	hrn:node:…::experiments::services::db-helpers::query
-//	  server    → hadronmemory.com:experiments:services:db-helpers   (last-segment)
-//	  SplitNodeUrn → hadronmemory.com:experiments                    (first-two)
+//	  server    → us.amalit.ai:experiments:services:db-helpers   (last-segment)
+//	  SplitNodeUrn → us.amalit.ai:experiments                    (first-two)
 //
 // Decomposing here would print a confident wrong answer about exactly the node
 // this rule was filed for — the failure mode it exists to catch, one level up.
@@ -137,7 +137,7 @@ func TestLintURNExamplesIsAlwaysAdvisory(t *testing.T) {
 	body := "hrn:node:acme.com:mmdata:review:sort and " +
 		"micromentor.org::coding-app::coding-agent::app-mem::a:b and " +
 		"hrn:node:not-a-urn-at-all::x"
-	got := lintURNExamples(body, "hadronmemory.com:specs")
+	got := lintURNExamples(body, "us.amalit.ai:specs")
 	if len(got) == 0 {
 		t.Fatal("want findings")
 	}
@@ -180,7 +180,7 @@ func TestLintNodeScansURNExamplesAboveTheTierReturns(t *testing.T) {
 			n := specNode{Loc: c.loc, Name: c.loc + " — H", NodeType: "info",
 				Tags: []string{"spec"}, Content: &body}
 			var found bool
-			for _, f := range lintNode(n, "hadronmemory.com:specs") {
+			for _, f := range lintNode(n, "us.amalit.ai:specs") {
 				if f.Rule == "urn-example" {
 					found = true
 				}

@@ -59,7 +59,7 @@ It is not an HTTP/CLI run. Independent memory-read coverage is tracked separatel
 under AT0.4734.7: a positive control must actually reach the changed read fold;
 Riana's all-unreadable probes do not prove that. The final PR receipt must name
 that completion or the remaining limit before ready. Exact map/correction:
-[saved and read back](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-jane:work:cli1678:provider-seam-correction).
+[saved and read back](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-jane:work:cli1678:provider-seam-correction).
 
 Schema compatibility is distinct from runtime proof. No new worker-rule,
 production, concurrency or deployed-floor claim is made. Only uncovered bounded

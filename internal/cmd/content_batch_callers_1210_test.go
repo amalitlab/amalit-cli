@@ -10,13 +10,13 @@ import (
 )
 
 func TestContentBatchCallers1210(t *testing.T) {
-	good := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true, `{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."}}}`, `"# A\n\nSteps."`)
+	good := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true, `{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."}}}`, `"# A\n\nSteps."`)
 	cases := []struct {
 		name  string
 		args  []string
 		stubs map[string]string
 	}{
-		{"skill", []string{"skill", "lint", "-m", "hrn:mem:hadronmemory.com:core"}, map[string]string{"SkillLintPlan": skillLintPlan(skillLintEntry("n1")), "GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatchContent": batchOf(good)}},
+		{"skill", []string{"skill", "lint", "-m", "hrn:mem:us.amalit.ai:core"}, map[string]string{"SkillLintPlan": skillLintPlan(skillLintEntry("n1")), "GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatchContent": batchOf(good)}},
 		{"coding", []string{"coding", "review", "lint", "-m", codingMem}, map[string]string{"GetNode": codingRootJSON("review", inEdge("e1", "Applies when a resolver changes", "review:ok"), ""), "FindNodes": `{"data":{"nodes":[` + codingListNode("review:ok") + `]}}`, "NodeBatchContent": codingBatch([]string{codingBatchNode("review:ok", `"review"`, "Applies when a resolver changes.")}, "")}},
 	}
 	for _, tc := range cases {

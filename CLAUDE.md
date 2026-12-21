@@ -10,18 +10,18 @@ Hadron is the platform's institutional memory — assume it covers things not ob
 code alone (past incidents, decisions, conventions baked into several places). Relevant
 memories:
 
-- `hrn:mem:hadronmemory.com:hadron-cli` — this CLI's own findings/conventions
-- `hrn:mem:hadronmemory.com:dev` — shared findings, conventions, ops, the `preflight` routing index
-- `hrn:mem:hadronmemory.com:hadron-server` — the GraphQL contract this CLI targets; server findings
-- `hrn:mem:hadronmemory.com:specs` — product specs (loc-as-citation); the `spec` command group is the citation-aware surface over this corpus
+- `hrn:mem:us.amalit.ai:hadron-cli` — this CLI's own findings/conventions
+- `hrn:mem:us.amalit.ai:dev` — shared findings, conventions, ops, the `preflight` routing index
+- `hrn:mem:us.amalit.ai:hadron-server` — the GraphQL contract this CLI targets; server findings
+- `hrn:mem:us.amalit.ai:specs` — product specs (loc-as-citation); the `spec` command group is the citation-aware surface over this corpus
 
 (1) **Query Hadron before reading code.** For the topics/entities in a request, run
 `hadron_find_nodes` first, then `hadron_get_node` on promising hits; cite node `loc` values. (Note the
 CLI *is* a superset of the MCP tools — but for memory reads while developing it, the `hadron_*` MCP
 tools are simplest; don't rely on the dev binary you may be mid-change on.)
 
-(2) Read `hadron_get_node hrn:node:hadronmemory.com:dev:instructions` once per session (what
-Hadron is, URN grammar, the specs corpus), and `hadron_get_node hrn:node:hadronmemory.com:dev:preflight`
+(2) Read `hadron_get_node hrn:node:us.amalit.ai:dev:instructions` once per session (what
+Hadron is, URN grammar, the specs corpus), and `hadron_get_node hrn:node:us.amalit.ai:dev:preflight`
 before a change (the shared server/platform routing index).
 
 (3) Capture a non-obvious finding the moment it emerges (`hadron_create_node` / `hadron_update_node`) —
@@ -87,7 +87,7 @@ Command-level tests live in `internal/cmd/*_test.go` against a fake GraphQL serv
 ## Conventions for changes
 
 - **Substantial features get a design-as-built plan doc in `docs/plans/`**, bundled in the PR for review (see the existing ones).
-- **Before opening a PR, run the Hadron review flow** — the CLI-specific checklist pass, complementing the generic `/code-review` skill. Run the task node `hrn:node:hadronmemory.com:hadron-cli:tasks:review-changes` (read the `review` parent, then walk the applicable `Applies when …` children against your diff). When a defect or near-miss reveals a reusable pattern, capture it with `tasks:add-review-node`.
+- **Before opening a PR, run the Hadron review flow** — the CLI-specific checklist pass, complementing the generic `/code-review` skill. Run the task node `hrn:node:us.amalit.ai:hadron-cli:tasks:review-changes` (read the `review` parent, then walk the applicable `Applies when …` children against your diff). When a defect or near-miss reveals a reusable pattern, capture it with `tasks:add-review-node`.
 - When a change touches help text (`Short`, `Long`, `Example`, flag usage), judge it against [docs/help-review-rubric.md](docs/help-review-rubric.md); the command-tree inventory it is used with is [docs/help-inventory.md](docs/help-inventory.md), refreshed with `make help-inventory` (`make help-inventory-check` shows drift; `make help-inventory-revert-check` fails when a main-merge put assessed rows back to unread with their hash unchanged, cli#2648).
 - One change per PR, squash-merged; CI (build/test/lint + `goreleaser check`) must be green.
 - **Releasing is tag-driven** (push `vX.Y.Z` → goreleaser publishes archives + auto-bumps the Homebrew cask). See the README "Releasing" section.

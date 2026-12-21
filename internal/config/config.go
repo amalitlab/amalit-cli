@@ -15,8 +15,8 @@ import (
 )
 
 // DefaultServer is the hosted Hadron platform's API server (the
-// GraphQL + OAuth host; hadronmemory.com itself is the portal).
-const DefaultServer = "https://srv.hadronmemory.com"
+// GraphQL + OAuth host; us.amalit.ai itself is the portal).
+const DefaultServer = "https://api-us.amalit.ai"
 
 // Keys lists the settings amalit config get/set accepts.
 //

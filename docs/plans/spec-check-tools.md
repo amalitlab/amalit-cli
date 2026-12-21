@@ -79,7 +79,7 @@ hadron spec check-tools [-m <memory>] [--prefix <loc>] [--json]
 
 ## Verification
 
-Dogfooded end-to-end against the live `hadronmemory.com::specs` corpus: `spec
+Dogfooded end-to-end against the live `us.amalit.ai::specs` corpus: `spec
 check-tools` reported **clean** against the 47-tool manifest (when first written) — the whole pipeline
 (bulk read → extract → manifest + ignore-list) validated on real data. `make
 tools-manifest-check` passes against a fresh server `main`.

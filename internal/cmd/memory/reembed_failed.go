@@ -46,9 +46,9 @@ never changes anything. Running it IS the request, so it does not prompt. It is
 sent exactly once: a transport error leaves the outcome unknown and is not
 retried for you — re-run it yourself if you want another pass. The server's own
 gate applies (memory owner or org ADMIN), as do its limits on encrypted memories.`,
-		Example: `  amalit memory validate hrn:mem:hadronmemory.com:specs --check embed-failed
-  amalit memory reembed-failed hrn:mem:hadronmemory.com:specs
-  amalit memory reembed-failed hrn:mem:hadronmemory.com:specs --json`,
+		Example: `  amalit memory validate hrn:mem:us.amalit.ai:specs --check embed-failed
+  amalit memory reembed-failed hrn:mem:us.amalit.ai:specs
+  amalit memory reembed-failed hrn:mem:us.amalit.ai:specs --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

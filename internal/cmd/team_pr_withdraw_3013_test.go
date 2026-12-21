@@ -15,7 +15,7 @@ import (
 const prWithdrawInstructed3013 = "PRWithdrawInstructed"
 
 func TestPRWithdrawInstructionSendsTheParsedClaimUnchanged3013(t *testing.T) {
-	ref := "hrn:message:hadronmemory.com:hadron-dev-team:team-chat:147618"
+	ref := "hrn:message:us.amalit.ai:hadron-dev-team:team-chat:147618"
 	_, n, raw, err := runPR1664(t, prWithdrawInstructed3013, prWithdrawReply3006,
 		"withdraw", prWithdrawTask3006, "--head", prHead1664, "--receipt", "https://github.com/acme/app/pull/9#issuecomment-1",
 		"--instruction", "team-chat-message:"+ref)

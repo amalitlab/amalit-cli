@@ -22,7 +22,7 @@ empty strings or zero/false. Legacy selections get the same presence bindings
 without changing their static operation documents.
 The committed schema already has these fields; no snapshot refresh is needed.
 
-Each request explicitly asks for 20 rows ([cor:api:120:04](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:api:120:04)). The shared injected
+Each request explicitly asks for 20 rows ([cor:api:120:04](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:api:120:04)). The shared injected
 collector advances offset by rows actually served, including short pages,
 and stops only when `hasMore` is false and the consumed count equals total.
 It preserves provider order and multiplicity, including identical rows across
@@ -59,7 +59,7 @@ this is source evidence, not an earliest released/deployed floor. Existing
 provider tests cover unchanged-list traversal, order, identical rows and gates.
 Independent provider QA at reviewed 5c4fec8130a40f966db7c71214bcbc8f67e6447c
 ([PR #3226 QA receipt](https://github.com/hadron-memory/hadron-server/pull/3226#issuecomment-6569922213);
-[full Cameron evidence](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:qa:hadron-server-3226:cameron-5c4fec813) read) observed exact
+[full Cameron evidence](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:qa:hadron-server-3226:cameron-5c4fec813) read) observed exact
 total/hasMore on 260 backlinks and 315 unresolved rows and byte/order/multiplicity
 parity with the legacy fields. Its fresh private-stack component ran Sonnet,
 215 assertions / 606 HTTP requests; encrypted/alias/foreign-edge and concurrency

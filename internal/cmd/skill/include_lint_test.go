@@ -332,13 +332,13 @@ func TestProviderLintIncompleteRowsKeepHostAndMemoryIdentity(t *testing.T) {
 		{Id: "n1", Urn: "same-urn", MemoryId: "m1", Properties: &props},
 		{Id: "n2", Urn: "same-urn", MemoryId: "m2", Properties: &props},
 	}, map[string]*memoryInfo{
-		"m1": {URN: "hrn:mem:hadronmemory.com:one"},
-		"m2": {URN: "hrn:mem:hadronmemory.com:two"},
+		"m1": {URN: "hrn:mem:us.amalit.ai:one"},
+		"m2": {URN: "hrn:mem:us.amalit.ai:two"},
 	})
 	if err != nil || len(rows) != 2 {
 		t.Fatalf("missing per-host incomplete rows: %#v %v", rows, err)
 	}
-	for i, memory := range []string{"hrn:mem:hadronmemory.com:one", "hrn:mem:hadronmemory.com:two"} {
+	for i, memory := range []string{"hrn:mem:us.amalit.ai:one", "hrn:mem:us.amalit.ai:two"} {
 		if rows[i].Node != "same-urn" || rows[i].Memory != memory || !reflect.DeepEqual(rows[i].Hosts, []string{"claudeSkill"}) {
 			t.Fatalf("incomplete row %d lost structured identity: %#v", i, rows[i])
 		}

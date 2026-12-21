@@ -116,7 +116,7 @@ changes or real server/production claims.
 ## Follow-ups from the #1896 review (#2239)
 
 The behaviour is unchanged by these follow-ups; they pin it, document it and record two decisions. Authority: V58
-(`hrn:node:hadronmemory.com:hadron-dev-team-shared:decisions:2026-11-10-vera-rulings-app-refusals`), folded into
+(`hrn:node:us.amalit.ai:hadron-dev-team-shared:decisions:2026-11-10-vera-rulings-app-refusals`), folded into
 cor:agt:050:21 and cor:dmo:050:11. Both lines are **Proposed**, not Decided, so the docs explain and cite them without
 calling them settled law.
 

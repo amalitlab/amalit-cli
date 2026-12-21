@@ -3,7 +3,7 @@ package team
 // `team roster` — the server-derived team roster (#830 over server #1707).
 // The roster is RENDERED here, never re-derived: every state comes from the
 // teamRoster query. The states are defined by
-// hrn:node:hadronmemory.com:specs:cor:agt:050:22 (Proposed).
+// hrn:node:us.amalit.ai:specs:cor:agt:050:22 (Proposed).
 // The first-that-holds display order comes from the server, not the spec.
 
 import (

@@ -2,7 +2,7 @@
   "name": "amalit-cli",
   "owner": {
     "name": "Hadron",
-    "url": "https://hadronmemory.com"
+    "url": "https://us.amalit.ai"
   },
   "metadata": {
     "description": "The amalit CLI as a Claude Code plugin — work with Hadron AI-memory from the shell",

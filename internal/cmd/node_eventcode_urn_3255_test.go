@@ -14,9 +14,9 @@ import (
 // rewritten (ruling 0251, cor:urn:010:01).
 const eventCodeNodeID3255 = "0123456789abcdef0123456789abcdef"
 
-const eventCodeURN3255 = "hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children"
+const eventCodeURN3255 = "hrn:eventcode:us.amalit.ai:team-agent:task.finish.open-children"
 
-const retiredActionURN3255 = "hrn:action:hadronmemory.com:team-agent:task.finish.open-children"
+const retiredActionURN3255 = "hrn:action:us.amalit.ai:team-agent:task.finish.open-children"
 
 func withEventCode3255(payload string) string {
 	return strings.Replace(payload, `"memoryId":"mem1"`, `"eventCodeUrn":"`+eventCodeURN3255+`","memoryId":"mem1"`, 1)
@@ -86,7 +86,7 @@ func TestEventCodeURN3255SingleRead(t *testing.T) {
 func TestEventCodeURN3255RetiredActionIsNotFound(t *testing.T) {
 	for _, ref := range []string{
 		retiredActionURN3255,
-		"hrn:action:hadronmemory.com:team-agent:bad:leaf",
+		"hrn:action:us.amalit.ai:team-agent:bad:leaf",
 	} {
 		t.Run(ref, func(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{"ResolveUrn": `{"data":{"resolveUrn":null}}`})
@@ -171,7 +171,7 @@ func TestEventCodeURN3255BatchUnresolvedIsUnavailable(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{"ResolveUrn": `{"data":{"resolveUrn":null}}`})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"node", "get", eventCodeURN3255, "hrn:eventcode:hadronmemory.com:team-agent:bad:leaf", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"node", "get", eventCodeURN3255, "hrn:eventcode:us.amalit.ai:team-agent:bad:leaf", "--json", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil || exitCodeFor(err) != exitcode.NotFound {
 		t.Fatalf("want exit 4, got %v", err)

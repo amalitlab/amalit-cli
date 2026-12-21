@@ -104,7 +104,7 @@ titles: host callers apply its output separately (the health sweep does, on a
 timer). The title is a display label, not a parseable identity: nothing may
 identify a worker by its tab title. Requires the existing Worker.model server
 field; an older provider's schema refusal is returned, with no fallback query.`,
-		Example: "  amalit team worker terminal-title Jane --app hadronmemory.com:hadron-dev-team",
+		Example: "  amalit team worker terminal-title Jane --app us.amalit.ai:hadron-dev-team",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var w gen.WorkerFields

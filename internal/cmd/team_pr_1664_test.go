@@ -45,13 +45,13 @@ func TestPR1664SixContracts(t *testing.T) {
 			if tt.cmd == "readiness" {
 				reply = `{"data":{"pullRequestReadiness":{"ready":false,"head":"` + prHead1664 + `","slots":[{"slot":"local","currentTaskId":"s1","state":"FINISHED","verdict":"APPROVE","head":"` + prHead1664 + `","counts":true},{"slot":"blind","currentTaskId":"s2","state":"FINISHED","verdict":"PASS","head":"` + prHead1664 + `","counts":true},{"slot":"qa:portal","currentTaskId":null,"state":"MISSING","verdict":null,"head":null,"counts":false}]}}}`
 			}
-			args := append([]string{tt.cmd, "hrn:agenttask:hadronmemory.com:team:AT0.7", "--json"}, tt.args...)
+			args := append([]string{tt.cmd, "hrn:agenttask:us.amalit.ai:team:AT0.7", "--json"}, tt.args...)
 			out, n, raw, err := runPR1664(t, tt.op, reply, args...)
 			if err != nil || n != 1 {
 				t.Fatalf("calls=%d %v %s", n, err, out)
 			}
 			var vars map[string]any
-			if json.Unmarshal(raw, &vars) != nil || vars["taskRef"] != "hrn:agenttask:hadronmemory.com:team:AT0.7" {
+			if json.Unmarshal(raw, &vars) != nil || vars["taskRef"] != "hrn:agenttask:us.amalit.ai:team:AT0.7" {
 				t.Fatal(string(raw))
 			}
 			if tt.cmd != "schedule" && vars["head"] != prHead1664 {

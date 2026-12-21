@@ -124,7 +124,7 @@ func TestNoScreenReportIsBoundedByATimeout2678(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &hostServer{client: client, app: "hrn:app:hadronmemory.com:team", now: func() time.Time { return deliveryNow }}
+	s := &hostServer{client: client, app: "hrn:app:us.amalit.ai:team", now: func() time.Time { return deliveryNow }}
 	cfg := &hostpoller.Config{StateFile: filepath.Join(t.TempDir(), "state.json"), Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
 	var events []hostpoller.Event
 	p := hostpoller.New(cfg, nil, nil, &hostpoller.State{}, "", func(hostpoller.Event) {})

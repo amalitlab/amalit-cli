@@ -7,7 +7,7 @@ the per-request `x-hadron-operation-key` header that hadron-server#1817
 
 ## The law and the deadline
 
-[cor:sec:040:04](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:specs:cor:sec:040:04)
+[cor:sec:040:04](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:specs:cor:sec:040:04)
 — "a key is never a field on a query or a mutation." A key in GraphQL
 variables travels in the request body, where body logging, APM capture or a
 proxy log holds key material. #1817 deprecated the argument while keeping it

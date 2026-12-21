@@ -247,7 +247,7 @@ func TestAgentTasksCreateRefusalsMapThroughMapError2990(t *testing.T) {
 // dropped, #4864 R2): the fenced block under "## Template". It creates nothing.
 func TestAgentTasksCreateTemplatePrintsTheTemplateNodesBlock2990(t *testing.T) {
 	content := "# Add a task to a role\n\nintro\n\n## Template\n\n```markdown\n# <Task name>\n\n## Purpose / When to use\nWhat it does.\n```\n\n## Procedure\n1. step\n"
-	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:hadronmemory.com:agent-team-system:tasks:add-role-task","name":"Add a task to a role","content":` + jsonText(content) + `}}}`}
+	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:us.amalit.ai:agent-team-system:tasks:add-role-task","name":"Add a task to a role","content":` + jsonText(content) + `}}}`}
 	run := runRoleTask2990(t, resp, "--template")
 	if run.err != nil {
 		t.Fatalf("--template: %v\n%s", run.err, run.errOut)
@@ -343,7 +343,7 @@ func TestAgentTasksCreatePrintsTheServersAdviceToStderr2990(t *testing.T) {
 
 // A template node that holds no fenced block under "## Template" is a clear error, not an empty print.
 func TestAgentTasksCreateTemplateWithoutABlockIsAnError2990(t *testing.T) {
-	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:hadronmemory.com:agent-team-system:tasks:add-role-task","name":"x","content":"# Add a task\n\nno template here\n"}}}`}
+	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:us.amalit.ai:agent-team-system:tasks:add-role-task","name":"x","content":"# Add a task\n\nno template here\n"}}}`}
 	run := runRoleTask2990(t, resp, "--template")
 	if exitCodeFor(run.err) != exitcode.Error || run.out != "" || !strings.Contains(run.err.Error(), "## Template") {
 		t.Fatalf("want exit 1, nothing on stdout, naming the section: exit %d out %q err %v", exitCodeFor(run.err), run.out, run.err)

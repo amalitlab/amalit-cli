@@ -629,7 +629,7 @@ func TestSpecFindSemanticDefault(t *testing.T) {
 // cross-memory list/find tests.
 const memListTwoJSON = `{"data":{"memories":{"total":2,"items":[` +
 	`{"id":"mem1","urn":"hrn:memory:micromentor.org::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"},` +
-	`{"id":"mem2","urn":"hrn:memory:hadronmemory.com::specs","name":"Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org2","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
+	`{"id":"mem2","urn":"hrn:memory:us.amalit.ai::specs","name":"Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org2","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
 
 // An unscoped find can return the same citation and name from several corpora.
 // Those rows are only distinguishable if the table names the memory (#309).
@@ -649,7 +649,7 @@ func TestSpecFindCrossMemoryShowsMemoryColumn(t *testing.T) {
 	if !strings.Contains(out.String(), "MEMORY") {
 		t.Errorf("cross-memory results need a MEMORY column:\n%s", out.String())
 	}
-	for _, urn := range []string{"micromentor.org::platform-specs", "hadronmemory.com::specs"} {
+	for _, urn := range []string{"micromentor.org::platform-specs", "us.amalit.ai::specs"} {
 		if !strings.Contains(out.String(), urn) {
 			t.Errorf("missing memory %q in output:\n%s", urn, out.String())
 		}
@@ -1065,7 +1065,7 @@ func TestSpecMemoryUnknownRefStillNotFound(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"spec", "describe", "-m", "hadronmemory.com::platfrm-specs", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"spec", "describe", "-m", "us.amalit.ai::platfrm-specs", "--json", "--server", gql.URL})
 	err := root.Execute()
 	if got := exitCodeFor(err); got != exitcode.NotFound {
 		t.Fatalf("an unknown memory should exit %d (not found), got %d (%v)", exitcode.NotFound, got, err)
@@ -1161,18 +1161,18 @@ func TestSpecNewMissingParent(t *testing.T) {
 	}
 }
 
-const specProductMem = "hadronmemory.com::platform-specs"
+const specProductMem = "us.amalit.ai::platform-specs"
 
 // memListJSON is a MyMemories response whose urn matches specProductMem. The
 // urn is the server's real fully-qualified hrn:memory: form (issue #91: the
 // resolver must match against this, not a hand-normalized single-colon urn).
-const memListJSON = `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:memory:hadronmemory.com::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
+const memListJSON = `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:memory:us.amalit.ai::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
 
 // memGetJSON is a GetMemory response with the given data bag (raw JSON, e.g.
 // `null` or `{"spec":{"scheme":"product"}}`). vectorIndexEnabled is false, so it
 // also exercises the spec-lint no-vector-index warning (#42).
 func memGetJSON(data string) string {
-	return `{"data":{"memory":{"id":"mem1","urn":"hadronmemory.com:platform-specs","name":"Platform Specs","shortDescription":null,"description":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"OK","vectorIndexEnabled":false,"data":` + data + `,"createdAt":"2026-06-10T00:00:00Z","updatedAt":"2026-06-14T00:00:00Z"}}}`
+	return `{"data":{"memory":{"id":"mem1","urn":"us.amalit.ai:platform-specs","name":"Platform Specs","shortDescription":null,"description":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"OK","vectorIndexEnabled":false,"data":` + data + `,"createdAt":"2026-06-10T00:00:00Z","updatedAt":"2026-06-14T00:00:00Z"}}}`
 }
 
 // memGetVectorEnabledJSON / memGetNoVectorJSON are GetMemory responses that

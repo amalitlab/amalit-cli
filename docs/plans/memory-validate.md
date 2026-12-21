@@ -7,7 +7,7 @@
 
 ## Context
 
-#352 opened with a measurement — 175 of 280 nodes in `hadronmemory.com::specs`
+#352 opened with a measurement — 175 of 280 nodes in `us.amalit.ai::specs`
 carry `STALE_ABSTRACT` — and two candidate homes for a check: **(A)** an
 `abstract-stale` rule in `spec lint`, or **(B)** a `memory validate` command
 wrapping the server's audit. It recommended B, with A consuming it.
@@ -55,8 +55,8 @@ whole result: `memoryId`, `nodesChecked`, `ok`, `totalFindings`, `truncated`,
 [--check <kind>]... [--limit N] [--fail-on-findings] [--json]`.
 
 ```
-hadron memory validate hadronmemory.com::specs
-hadron memory validate hadronmemory.com::specs --check broken-ref --fail-on-findings
+hadron memory validate us.amalit.ai::specs
+hadron memory validate us.amalit.ai::specs --check broken-ref --fail-on-findings
 ```
 
 ## Design decisions
@@ -83,7 +83,7 @@ stale-abstract check is skipped because the validator does not decrypt.
 
 The server takes no per-check argument, so `--check` filters client-side. That
 composes badly with truncation, and **not hypothetically**: the server caps
-`findings` at 200 by default, and on `hadronmemory.com::specs` the single
+`findings` at 200 by default, and on `us.amalit.ai::specs` the single
 `broken-ref` finding sits past that cap. A naive implementation of
 `--check broken-ref` reports *zero broken references* on a corpus that has one.
 
@@ -134,7 +134,7 @@ server-side prints legibly instead of vanishing from the report.
 
 ## Verification
 
-Against the live `hadronmemory.com::specs` (280 nodes, 245 findings):
+Against the live `us.amalit.ai::specs` (280 nodes, 245 findings):
 
 - default run reports `totalFindings: 245` with the truncation note, and the
   per-kind table shows only the kinds present in the listed 200 — `broken-ref`

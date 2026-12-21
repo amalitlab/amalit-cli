@@ -2,7 +2,7 @@
 
 This is the design as built. It works over hadron-server#3125, sliced S1 #3131 (App.properties), S2 #3137
 (AgentTask.externalId) and S3 #3150 (untracked items and claim). The approved plan is
-`hrn:node:hadronmemory.com:hadron-dev-team-shared:plans:1524-find-untracked`
+`hrn:node:us.amalit.ai:hadron-dev-team-shared:plans:1524-find-untracked`
 (draft 10); the gate is CHECKED T1. Specs: `cor:dmo:050:02`, `cor:dmo:050:20`,
 `cor:agt:120:01`–`:03`.
 
