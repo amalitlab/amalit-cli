@@ -210,7 +210,7 @@ HEADER
       function regex(str,   before) {
         before = mask
         sub(/[[:space:]]+$/, "", before)
-        if (before ~ /([A-Za-z0-9_$\]\)]!+|\+\+|--)$/) return 0
+        if (before ~ /([])A-Za-z0-9_$]!+|\+\+|--)$/) return 0
         if (before ~ /\)$/) { if (!closedcontrol) return 0 }
         else if (before !~ /(^|[-(,=:!&|?{};+*%<>~^[]|return)$/) return 0
         if (match(str, /^\/(\\.|\[(\\.|[^]\\])*\]|[^\/\\[])+\//)) return RLENGTH
