@@ -147,6 +147,7 @@ func TestTeamMetricsOtherErrorsDoNotFallBack3953(t *testing.T) {
 		"server fault":        gqlErrorJSON("INTERNAL_SERVER_ERROR"),
 		"not found":           gqlErrorJSON("APP_NOT_FOUND"),
 		"another field":       missingFieldJSON("somethingElse"),
+		"another type":        `{"errors":[{"message":"Cannot query field \"projectsNotStarted\" on type \"TeamMetrics\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Unknown type \"SomethingElse\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 		"new and other field": `{"errors":[{"message":"Cannot query field \"blockers\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"somethingElse\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 	} {
 		r := metricsResponses1826(metricsFull)

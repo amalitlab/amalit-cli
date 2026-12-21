@@ -63,7 +63,7 @@ func runMetrics3099With(t *testing.T, response string, args ...string) (string, 
 		// command then reads the older TeamMetrics document, pinned here.
 		if body.OperationName == "TeamMetricsFull" {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"errors":[{"message":"Cannot query field \"blockers\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`))
+			_, _ = w.Write([]byte(`{"errors":[{"message":"Cannot query field \"projectsNotStarted\" on type \"TeamMetrics\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`))
 			return
 		}
 		if body.OperationName != "TeamMetrics" {

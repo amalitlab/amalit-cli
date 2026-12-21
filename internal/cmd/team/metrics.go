@@ -193,7 +193,7 @@ func readTeamMetrics(ctx context.Context, client graphql.Client, appRef string, 
 		}
 		return metricsFromFull(full.TeamMetrics)
 	}
-	if !api.IsFrameworkValidationOnlyFor(err, metricsNewFields...) {
+	if !api.IsFrameworkValidationRejectingSuccessor(err, "projectsNotStarted", metricsOtherFallbackFields, metricsFallbackTypes) {
 		return metricsDTO{}, metricsReadError(err)
 	}
 	resp, err := gen.TeamMetrics(ctx, client, appRef, since, until)

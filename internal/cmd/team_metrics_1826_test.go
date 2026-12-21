@@ -70,7 +70,7 @@ const metricsEmpty = `{
 // metricsBeforeProjectFields is a server from before server#6313: it rejects the
 // three new fields, so the command reads the older TeamMetrics document. These
 // tests pin that path; team_metrics_projects_3953_test.go pins the newer one.
-const metricsBeforeProjectFields = `{"errors":[{"message":"Cannot query field \"blockers\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"lastActivityAt\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"projectsNotStarted\" on type \"TeamMetrics\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+const metricsBeforeProjectFields = `{"errors":[{"message":"Cannot query field \"blockers\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"lastActivityAt\" on type \"TeamMetricsProjectRow\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"projectsNotStarted\" on type \"TeamMetrics\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Unknown type \"TeamMetricsTaskRef\". Did you mean \"TeamMetricsWorkers\"?","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 
 func metricsResponses1826(body string) map[string]string {
 	r := taskResponses()

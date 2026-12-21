@@ -14,10 +14,13 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
-// metricsNewFields are the fields a server from before server#6313 rejects. When
-// every validation error names one of them (or "named", which the fallback then
-// reports itself), the command reads the older document instead.
-var metricsNewFields = []string{"blockers", "lastActivityAt", "projectsNotStarted", "named"}
+// A server from before server#6313 rejects the whole document at once: the three
+// new fields and the task type their fragment names (and, older still, "named",
+// which the fallback then reports itself).
+var (
+	metricsOtherFallbackFields = []string{"blockers", "lastActivityAt", "named"}
+	metricsFallbackTypes       = []string{"TeamMetricsTaskRef"}
+)
 
 const metricsNewUnavailable = "Blockers, last activity and projects not started: not available from this server"
 
