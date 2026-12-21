@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -104,13 +105,70 @@ func TestSessionListSortRefusedBeforeAnyCall4126(t *testing.T) {
 		if code != exitcode.Usage || len(ops) != 0 {
 			t.Errorf("--sort %q: code %d, calls %v, stderr %s", arg, code, ops, stderr)
 		}
-		if arg == "worker" && !strings.Contains(stderr, "endedAt, errorCount, startedAt, turnCount, type") {
-			t.Errorf("the refusal must list the enum: %s", stderr)
+		if arg == "worker" {
+			var fields []string
+			for _, f := range gen.AllSessionSortField {
+				fields = append(fields, string(f))
+			}
+			if want := strings.Join(fields, ", "); !strings.Contains(stderr, want) {
+				t.Errorf("the refusal must list the generated enum %q: %s", want, stderr)
+			}
 		}
 	}
-	_, _, code, _, ops := sort4126Run(t, func(string) string { return sessions4126Empty }, "team", "session", "list", "--pr", "acme/w#1", "--sort", "type")
+	_, stderr, code, _, ops := sort4126Run(t, func(string) string { return sessions4126Empty }, "team", "session", "list", "--pr", "acme/w#1", "--sort", "type")
 	if code != exitcode.Usage || len(ops) != 0 {
 		t.Errorf("--pr with --sort: code %d, calls %v", code, ops)
+	}
+	// The refusal names the flag and the provenance query it cannot join.
+	if !strings.Contains(stderr, "--sort") || !strings.Contains(stderr, "worklog provenance query") {
+		t.Errorf("the refusal must name --sort and the provenance query: %s", stderr)
+	}
+}
+
+// An older server does not know the sort argument: its validation error is
+// shown as it came and nothing is retried without the sort (the doc promises
+// "an older server refuses the argument").
+func TestSessionListAndUsageSortOlderServerRefuses4190(t *testing.T) {
+	refusal := `{"errors":[{"message":"Unknown argument \"sort\" on field \"Query.sessionsPage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	for _, c := range [][]string{
+		{"team", "session", "list", "--sort", "type"},
+		{"usage", "events", "--sort", "type"},
+	} {
+		_, stderr, code, _, ops := sort4126Run(t, func(string) string { return refusal }, c...)
+		if code == 0 || !strings.Contains(stderr, `Unknown argument "sort"`) {
+			t.Errorf("%v: code %d, stderr %s", c, code, stderr)
+		}
+		for _, op := range ops {
+			if !strings.Contains(op, "Sorted") {
+				t.Errorf("%v: retried without the sort: %v", c, ops)
+			}
+		}
+	}
+}
+
+// --active with --sort combines: the sort rides the wire on every page and the
+// client-side ended filter keeps the server's order.
+func TestSessionListActiveWithSort4190(t *testing.T) {
+	ended := strings.Replace(session4126("s-ended", "2026-08-03T00:00:00Z"), `"endedAt":null`, `"endedAt":"2026-08-04T00:00:00Z"`, 1)
+	a, b := session4126("s-a", "2026-08-02T00:00:00Z"), session4126("s-b", "2026-08-01T00:00:00Z")
+	out, stderr, code, calls, _ := sort4126Run(t, func(string) string {
+		return `{"data":{"sessionsPage":{"total":3,"hasMore":false,"items":[` + ended + `,` + a + `,` + b + `]}}}`
+	}, "team", "session", "list", "--active", "--sort", "startedAt:desc", "--json")
+	if code != 0 {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	v := sort4126Vars(t, calls, "TeamSessionsPageSorted")
+	if got := mustJSON4126(v["sort"]); got != `[{"direction":"desc","field":"startedAt"}]` {
+		t.Errorf("sort = %s", got)
+	}
+	var rows []struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(out), &rows); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 || rows[0].ID != "s-a" || rows[1].ID != "s-b" {
+		t.Errorf("active rows in the server's order: %s", out)
 	}
 }
 
