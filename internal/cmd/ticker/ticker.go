@@ -13,6 +13,7 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -74,7 +75,24 @@ type tickerDTO struct {
 	// one the caller can't read (cor:agt:080:01), never "unmapped".
 	TickCode        string  `json:"tickCode"`
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+	// Nil (all three keys absent) on a server without them (cli#3944).
+	*eventDTO
 }
+
+// eventDTO is a ticker's task and assignment event reasons and their filters
+// (hadron-server#6311). A filter that is not set reads as null.
+type eventDTO struct {
+	EventReasons      []string `json:"eventReasons"`
+	EventTag          *string  `json:"eventTag"`
+	EventAssigneeRole *string  `json:"eventAssigneeRole"`
+}
+
+// Optional lets a ticker read or write work against a server without the event
+// fields: they are dropped from the selection, and then absent from the output.
+func Optional(c graphql.Client) graphql.Client {
+	return api.DropUnknownFields(c, "Ticker.eventReasons", "Ticker.eventTag", "Ticker.eventAssigneeRole")
+}
+
 type readDTO struct {
 	tickerDTO
 	Subscribers []subscriptionDTO `json:"subscribers"`
@@ -92,6 +110,10 @@ func tickerFrom(x gen.TickerFields) tickerDTO {
 		if c != nil {
 			d.ReadableChannels = append(d.ReadableChannels, channelDTO{c.Id, c.Name})
 		}
+	}
+	// eventReasons is non-null in the schema, so nil means it was not asked.
+	if x.EventReasons != nil {
+		d.eventDTO = &eventDTO{EventReasons: x.EventReasons, EventTag: x.EventTag, EventAssigneeRole: x.EventAssigneeRole}
 	}
 	for _, r := range x.Reasons {
 		d.Reasons = append(d.Reasons, strings.ReplaceAll(strings.ToLower(string(r)), "_", "-"))
@@ -143,6 +165,11 @@ func writeTicker(w io.Writer, d tickerDTO) error {
 	if _, err = fmt.Fprintf(w, "  code %s · %s\n", output.SafeCell(d.TickCode), loc); err != nil {
 		return err
 	}
+	if e := d.eventDTO; e != nil {
+		if _, err = fmt.Fprintf(w, "  event reasons %s · event tag %s · event assignee role %s\n", output.SafeCell(AlarmReasonsCell(e.EventReasons, "+")), filterCell(e.EventTag), filterCell(e.EventAssigneeRole)); err != nil {
+			return err
+		}
+	}
 	for _, channel := range d.ReadableChannels {
 		if _, e := fmt.Fprintf(w, "    %s · %s\n", channel.ID, channel.Name); e != nil {
 			return e
@@ -162,6 +189,12 @@ func writeTicker(w io.Writer, d tickerDTO) error {
 	}
 	_, err = fmt.Fprintf(w, "  quiet hours %s · next tick %s · last tick %s\n  created %s · updated %s\n", quiet, dateCell(d.NextTickAt), dateCell(d.LastTickAt), d.CreatedAt, dateCell(d.UpdatedAt))
 	return err
+}
+func filterCell(s *string) string {
+	if s == nil {
+		return "none"
+	}
+	return output.SafeCell(*s)
 }
 func dateCell(s *string) string {
 	if s == nil {
@@ -315,12 +348,12 @@ are the ones you can read, not necessarily every channel the ticker watches.`
 		rows := []gen.TickerFields{}
 		if list {
 			var e error
-			rows, e = listAllTickers(cmd.Context(), client, app)
+			rows, e = listAllTickers(cmd.Context(), Optional(client), app)
 			if e != nil {
 				return e
 			}
 		} else {
-			r, e := gen.GetTicker(cmd.Context(), client, ref)
+			r, e := gen.GetTicker(cmd.Context(), Optional(client), ref)
 			if e != nil {
 				return api.MapError(e)
 			}
@@ -385,6 +418,9 @@ type writeFlags struct {
 	channels                           []string
 	enabled, clearQuiet, clearChannels bool
 	clearAlarm                         bool
+
+	eventReasons, eventTag, eventRole      string
+	clearEvents, clearTag, clearEventsRole bool
 }
 
 func newWrite(f *cmdutil.Factory, update bool) *cobra.Command {
@@ -429,6 +465,12 @@ once per alarm raised of that kind, at a tick. It is separate from --reasons and
 left out means none. The shape is only a hint here (a value that does not match
 prints a warning and is still sent): the server decides which event types exist
 and refuses the rest. This contract is still proposed.
+--event-reasons names task and assignment events that wake a subscribed worker,
+each task:<event-type> or assignment:<event-type> (for example task:finished);
+the server decides which exist and refuses the rest. --event-tag and
+--event-assignee-role narrow them to a task with that tag or whose assignee holds
+that role, and need event reasons. This contract is still proposed. A server
+without these refuses the flags, and reads then leave the fields out.
 --channel-ids limits which channels count; left out, the channels each
 subscribed worker watches (its WATCH or BOTH register) count. Naming a channel
 gives no one access to read it.
@@ -440,7 +482,8 @@ ticker get" before trying again; this command never retries.`
 	c := &cobra.Command{Use: use, Short: short, Args: cobra.NoArgs, Long: long}
 	if update {
 		c.Args = cobra.ExactArgs(1)
-		c.Long += "\n\nUpdate keeps the alarm reasons when --alarm-reasons is left out; --clear-alarm-reasons removes them all, and an empty --alarm-reasons value is refused."
+		c.Long += "\n\nUpdate keeps the alarm reasons when --alarm-reasons is left out; --clear-alarm-reasons removes them all, and an empty --alarm-reasons value is refused." +
+			" Event reasons and the two filters are kept the same way, and cleared with --clear-event-reasons, --clear-event-tag and --clear-event-assignee-role."
 		c.Example = `  # ask for a check every 15 minutes, keeping everything else
   amalit ticker update hrn:ticker:acme.com:ops:check-in --cadence-seconds 900`
 	} else {
@@ -476,12 +519,21 @@ ticker get" before trying again; this command never retries.`
 	flags.StringVar(&v.relevance, "relevance", "", relevanceUsage+keep)
 	flags.StringVar(&v.reasons, "reasons", "", "Nonempty comma-separated reasons: read-team-channel,every-tick,live-check"+keep)
 	flags.StringVar(&v.alarmReasons, "alarm-reasons", "", "Comma-separated alarm kinds that wake subscribed workers, each alarm:<event-type> (for example alarm:stall.no-progress); the server validates them"+keep)
+	flags.StringVar(&v.eventReasons, "event-reasons", "", "Comma-separated task and assignment events that wake subscribed workers, each task:<event-type> or assignment:<event-type> (for example task:finished); the server validates them"+keep)
+	flags.StringVar(&v.eventTag, "event-tag", "", "Only a task carrying this tag wakes for --event-reasons"+keep)
+	flags.StringVar(&v.eventRole, "event-assignee-role", "", "Only a task whose assignee holds this role wakes for --event-reasons"+keep)
 	// The bound bool's default is not a server default. Changed controls omission.
 	flags.BoolVar(&v.enabled, "enabled", false, "Enable ticker; --enabled=false disables"+keep)
 	if update {
 		flags.BoolVar(&v.clearQuiet, "clear-quiet-hours", false, "Remove quiet hours")
 		flags.BoolVar(&v.clearChannels, "clear-channels", false, "Remove channel selection; count watched channels")
 		flags.BoolVar(&v.clearAlarm, "clear-alarm-reasons", false, "Remove all alarm reasons (sends an empty list)")
+		flags.BoolVar(&v.clearEvents, "clear-event-reasons", false, "Remove all event reasons (sends an empty list)")
+		flags.BoolVar(&v.clearTag, "clear-event-tag", false, "Remove the event tag filter")
+		flags.BoolVar(&v.clearEventsRole, "clear-event-assignee-role", false, "Remove the event assignee-role filter")
+		c.MarkFlagsMutuallyExclusive("event-reasons", "clear-event-reasons")
+		c.MarkFlagsMutuallyExclusive("event-tag", "clear-event-tag")
+		c.MarkFlagsMutuallyExclusive("event-assignee-role", "clear-event-assignee-role")
 		c.MarkFlagsMutuallyExclusive("alarm-reasons", "clear-alarm-reasons")
 		c.MarkFlagsMutuallyExclusive("quiet-hours", "clear-quiet-hours")
 		c.MarkFlagsMutuallyExclusive("channel-ids", "clear-channels")
@@ -500,7 +552,7 @@ ticker get" before trying again; this command never retries.`
 				return ierr
 			}
 			changed := false
-			for _, name := range []string{"name", "cadence-seconds", "anchor-at", "quiet-hours", "channel-ids", "relevance", "reasons", "enabled", "clear-quiet-hours", "clear-channels", "alarm-reasons", "clear-alarm-reasons"} {
+			for _, name := range []string{"name", "cadence-seconds", "anchor-at", "quiet-hours", "channel-ids", "relevance", "reasons", "enabled", "clear-quiet-hours", "clear-channels", "alarm-reasons", "clear-alarm-reasons", "event-reasons", "clear-event-reasons", "event-tag", "clear-event-tag", "event-assignee-role", "clear-event-assignee-role"} {
 				changed = changed || cmd.Flags().Changed(name)
 			}
 			if !changed {
@@ -524,6 +576,12 @@ ticker get" before trying again; this command never retries.`
 		if err != nil {
 			return err
 		}
+		// A write that names an event field needs a server that stores it: it is
+		// never resent without them. Any other write only loses the read-back.
+		events := usesEvents(cmd)
+		if !events {
+			client = Optional(client)
+		}
 		if update {
 			mctx, e := inst.context(cmd.Context())
 			if e != nil {
@@ -531,18 +589,18 @@ ticker get" before trying again; this command never retries.`
 			}
 			tf, e := inst.updateTicker(mctx, client, ref, p)
 			if e != nil {
-				return api.MapError(e)
+				return eventWriteError(events, e)
 			}
 			if tf == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no ticker")
 			}
 			return writeOne(cmd.Context(), client, f, *tf, "")
 		}
-		in := &gen.TickerInput{Name: v.name, CadenceSeconds: v.cadence, AnchorAt: p.AnchorAt, QuietHours: p.QuietHours, ChannelRefs: p.ChannelRefs, Relevance: p.Relevance, Reasons: p.Reasons, AlarmReasons: p.AlarmReasons, Enabled: p.Enabled}
+		in := &gen.TickerInput{Name: v.name, CadenceSeconds: v.cadence, AnchorAt: p.AnchorAt, QuietHours: p.QuietHours, ChannelRefs: p.ChannelRefs, Relevance: p.Relevance, Reasons: p.Reasons, AlarmReasons: p.AlarmReasons, Enabled: p.Enabled, EventReasons: p.EventReasons, EventTag: p.EventTag, EventAssigneeRole: p.EventAssigneeRole}
 		mctx, sink := api.WithWarningSinkForFields(cmd.Context(), "createTicker")
 		r, e := gen.CreateTicker(mctx, client, app, in)
 		if e != nil {
-			return api.MapError(e)
+			return eventWriteError(events, e)
 		}
 		if r.CreateTicker == nil {
 			return exitcode.Newf(exitcode.Error, "server returned no ticker")
@@ -610,12 +668,64 @@ func (v *writeFlags) patch(c *cobra.Command, warn io.Writer) (*gen.TickerPatch, 
 			return nil, err
 		}
 	}
+	if changed("event-reasons") {
+		list := gqltypes.EventReasons{}
+		for _, part := range strings.Split(v.eventReasons, ",") {
+			if part = strings.TrimSpace(part); part == "" {
+				return nil, exitcode.Newf(exitcode.Usage, "--event-reasons takes comma-separated values, none empty; use --clear-event-reasons to remove them")
+			}
+			list = append(list, part)
+		}
+		p.EventReasons = &list
+	}
+	if changed("clear-event-reasons") {
+		if !v.clearEvents {
+			return nil, exitcode.Newf(exitcode.Usage, "--clear-event-reasons takes no value; leave it out to keep them")
+		}
+		p.EventReasons = &gqltypes.EventReasons{}
+	}
+	if changed("event-tag") {
+		if v.eventTag == "" {
+			return nil, exitcode.Newf(exitcode.Usage, "--event-tag must not be empty; use --clear-event-tag on update")
+		}
+		p.EventTag = &v.eventTag
+	}
+	if changed("event-assignee-role") {
+		if v.eventRole == "" {
+			return nil, exitcode.Newf(exitcode.Usage, "--event-assignee-role must not be empty; use --clear-event-assignee-role on update")
+		}
+		p.EventAssigneeRole = &v.eventRole
+	}
+	if changed("clear-event-tag") {
+		p.ClearEventTag = &v.clearTag
+	}
+	if changed("clear-event-assignee-role") {
+		p.ClearEventAssigneeRole = &v.clearEventsRole
+	}
 	var err error
 	if p.AlarmReasons, err = AlarmReasonsFlag(changed("alarm-reasons"), v.alarmReasons, changed("clear-alarm-reasons"), v.clearAlarm, warn); err != nil {
 		return nil, err
 	}
 	return p, nil
 }
+func usesEvents(c *cobra.Command) bool {
+	for _, name := range []string{"event-reasons", "clear-event-reasons", "event-tag", "clear-event-tag", "event-assignee-role", "clear-event-assignee-role"} {
+		if c.Flags().Changed(name) {
+			return true
+		}
+	}
+	return false
+}
+
+// eventWriteError says plainly that the server predates the event fields. Its
+// validation refuses the document before anything runs, so nothing was written.
+func eventWriteError(events bool, err error) error {
+	if events && api.IsGraphQLValidationOnlyFor(err, "eventReasons", "eventTag", "eventAssigneeRole", "clearEventTag", "clearEventAssigneeRole") {
+		return exitcode.Newf(exitcode.Usage, "this server does not support ticker event reasons or their filters (hadron-server#6311); nothing was written")
+	}
+	return api.MapError(err)
+}
+
 func newDelete(f *cmdutil.Factory) *cobra.Command {
 	var yes bool
 	c := &cobra.Command{Use: "delete <id-or-URN>", Short: "Permanently delete a ticker and end its subscriptions", Long: `Delete a ticker. There is no restore. Recreating its name gives a new slug

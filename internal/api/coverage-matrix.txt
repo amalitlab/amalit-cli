@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 267: 237 command, 8 gap, 22 excluded
+[Query] 267: 238 command, 7 gap, 22 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -168,7 +168,7 @@ latestAppRun  command run latest
 marketplaceAgents  command marketplace agents
 marketplaceMemories  command marketplace memories
 marketplaceOrganizations  command marketplace orgs
-matchPaths  gap #3928
+matchPaths  command node match-paths
 mcpServer  command mcp-server get
 mcpServerTools  command mcp-server tools
 mcpServers  command mcp-server list
@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 399: 373 command, 10 gap, 16 excluded
+[Mutation] 399: 374 command, 9 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -519,7 +519,7 @@ registerHost  command team host run
 registerSessionCheckpoint  command team session shed
 reinstallApp  command app reinstall
 reinstallAppWithGrantReport  command app reinstall
-rejectAgentTask  gap #3670
+rejectAgentTask  command team task reject
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
 releaseWorker  command team worker release
@@ -697,7 +697,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 45: 25 gap, 20 excluded
+[Arguments] 36: 16 gap, 20 excluded
 Mutation.addMemoryToAgent(retrieval)  gap #1905
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -714,13 +714,9 @@ Mutation.createNode(input.edges.type)  gap #4150
 Mutation.createReviewNode(input.edges.type)  gap #4150
 Mutation.createSpecNode(input.edges.type)  gap #4150
 Mutation.createTaskNode(input.edges.type)  gap #4150
-Mutation.createTicker(input.eventAssigneeRole)  gap #3944
-Mutation.createTicker(input.eventReasons)  gap #3944
-Mutation.createTicker(input.eventTag)  gap #3944
 Mutation.finishAgentTask(result.carriedWords)  gap #3980
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.runChatTurn(retrievalQuery)  gap #4189
 Mutation.updateAgentMemoryRole(retrieval)  gap #1905
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -732,11 +728,6 @@ Mutation.updateNode(input.edges.type)  gap #4150
 Mutation.updateReviewNode(input.edges.type)  gap #4150
 Mutation.updateSpecNode(input.edges.type)  gap #4150
 Mutation.updateTaskNode(input.edges.type)  gap #4150
-Mutation.updateTicker(input.clearEventAssigneeRole)  gap #3944
-Mutation.updateTicker(input.clearEventTag)  gap #3944
-Mutation.updateTicker(input.eventAssigneeRole)  gap #3944
-Mutation.updateTicker(input.eventReasons)  gap #3944
-Mutation.updateTicker(input.eventTag)  gap #3944
 Query.appKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
 Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)

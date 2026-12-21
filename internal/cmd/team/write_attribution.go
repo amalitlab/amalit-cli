@@ -228,7 +228,7 @@ func authoredWriteField(field string) bool {
 		"createAgentTask", "assignAgentTask", "reassignAgentTask",
 		// #1585: worker assigners/creators are admitted by these server gates too.
 		"disposeAgentTaskFinding", "cloneAgentTask", "createAgentTasks", "updateAgentTask",
-		"startAgentTask", "recordAgentTaskProgress", "finishAgentTask", "handBackAgentTask",
+		"startAgentTask", "recordAgentTaskProgress", "finishAgentTask", "handBackAgentTask", "rejectAgentTask",
 		"cancelAgentTask", "parkAgentTask", "makeAgentTaskReady",
 		// cli#1962: release is a cancel-grade act (cor:agt:050:09, V87).
 		"releaseAgentTaskExternalId",

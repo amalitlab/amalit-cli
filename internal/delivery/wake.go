@@ -349,6 +349,9 @@ func renderTask(t *TaskReason) string {
 			}
 			ref = h + ", " + string(short)
 		}
+		if t.Title == "" {
+			return fmt.Sprintf("%s %s (%s)", TaskPrefix, oneLine(t.Event), ref)
+		}
 		return fmt.Sprintf("%s %s: %s (%s)", TaskPrefix, oneLine(t.Event), oneLine(t.Title), ref)
 	}
 	if at := oneLine(t.AlarmType); at != "" {

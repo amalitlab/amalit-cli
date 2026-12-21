@@ -8,6 +8,7 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/ticker"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
@@ -74,7 +75,7 @@ func (g graphReads) Workers(ctx context.Context) ([]Worker, error) {
 }
 
 func (g graphReads) Subscriptions(ctx context.Context) (map[string][]terminalstatus.Ticker, error) {
-	resp, err := gen.ListTickers(ctx, g.client, g.app)
+	resp, err := gen.ListTickers(ctx, ticker.Optional(g.client), g.app)
 	if err != nil {
 		return nil, api.MapError(err)
 	}

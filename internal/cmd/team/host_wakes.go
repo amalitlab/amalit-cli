@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
@@ -91,7 +92,7 @@ func (s *hostServer) Wakes(ctx context.Context) (hostpoller.WakePage, error) {
 func (s *hostServer) dueWakes(ctx context.Context, after *string) (*genWakePage, error) {
 	now := s.clock()
 	if at := s.noAlarmAt.Load(); at == 0 || now.Sub(time.Unix(0, at)) >= refusedReprobeEvery {
-		resp, err := gen.DueWakes(ctx, s.client, s.app, dueWakesPage, wakeAccepts, after)
+		resp, err := gen.DueWakes(ctx, optionalEventType(s.client), s.app, dueWakesPage, wakeAccepts, after)
 		if err == nil {
 			s.noAlarmAt.Store(0)
 			return resp.DueWakes, nil
@@ -124,6 +125,12 @@ func pageWithoutAlarm(p *gen.DueWakesNoAlarmDueWakesDueWakePage) (*genWakePage, 
 		return nil, err
 	}
 	return &out, nil
+}
+
+// optionalEventType drops DueTaskReason.eventType for a server without it
+// (cli#3944); such a server sends no EVENT wake.
+func optionalEventType(c graphql.Client) graphql.Client {
+	return api.DropUnknownFields(c, "DueTaskReason.eventType")
 }
 
 func wakeFrom(w *genWake) (delivery.Wake, error) {
@@ -182,7 +189,12 @@ func reasonFrom(r *genWakeReason) delivery.WakeReason {
 		}
 	}
 	if t := r.Task; t != nil {
-		out.Task = &delivery.TaskReason{EventID: t.EventId, ChainIndex: t.ChainIndex, Event: wakeEventWords(string(t.Event)), ID: t.Id, Title: t.Title, Handle: t.Handle}
+		event := wakeEventWords(string(t.Event))
+		// An EVENT wake names the event type the subscription named (cli#3944).
+		if t.EventType != nil && *t.EventType != "" {
+			event = *t.EventType
+		}
+		out.Task = &delivery.TaskReason{EventID: t.EventId, ChainIndex: t.ChainIndex, Event: event, ID: t.Id, Title: t.Title, Handle: t.Handle}
 		if t.QuestionCode != nil {
 			out.Task.QuestionCode = *t.QuestionCode
 		}
