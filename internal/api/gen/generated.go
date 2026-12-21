@@ -176251,10 +176251,10 @@ func (v *__UpdateMemoryMemberRoleInput) GetRole() MemoryMemberRole { return v.Ro
 
 // __UpdateMemoryShareRoleInput is used internally by genqlient
 type __UpdateMemoryShareRoleInput struct {
-	MemoryRef  string          `json:"memoryRef"`
-	GranteeRef string          `json:"granteeRef"`
-	Role       MemoryShareRole `json:"role"`
-	EndsAt     json.RawMessage `json:"endsAt,omitempty"`
+	MemoryRef  string           `json:"memoryRef"`
+	GranteeRef string           `json:"granteeRef"`
+	Role       *MemoryShareRole `json:"role,omitempty"`
+	EndsAt     json.RawMessage  `json:"endsAt,omitempty"`
 }
 
 // GetMemoryRef returns __UpdateMemoryShareRoleInput.MemoryRef, and is useful for accessing the field via an interface.
@@ -176264,7 +176264,7 @@ func (v *__UpdateMemoryShareRoleInput) GetMemoryRef() string { return v.MemoryRe
 func (v *__UpdateMemoryShareRoleInput) GetGranteeRef() string { return v.GranteeRef }
 
 // GetRole returns __UpdateMemoryShareRoleInput.Role, and is useful for accessing the field via an interface.
-func (v *__UpdateMemoryShareRoleInput) GetRole() MemoryShareRole { return v.Role }
+func (v *__UpdateMemoryShareRoleInput) GetRole() *MemoryShareRole { return v.Role }
 
 // GetEndsAt returns __UpdateMemoryShareRoleInput.EndsAt, and is useful for accessing the field via an interface.
 func (v *__UpdateMemoryShareRoleInput) GetEndsAt() json.RawMessage { return v.EndsAt }
@@ -234521,7 +234521,7 @@ func UpdateMemoryMemberRole(
 
 // The mutation executed by UpdateMemoryShareRole.
 const UpdateMemoryShareRole_Operation = `
-mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!, $endsAt: DateTime) {
+mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole, $endsAt: DateTime) {
 	updateMemoryShareRole(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role, endsAt: $endsAt) {
 		memoryShare {
 			role
@@ -234541,12 +234541,14 @@ fragment MemUserFields on User {
 }
 `
 
+// cli#4138 (server#7258): role is optional, absent = unchanged, so a nil pointer
+// must be omitted, never sent as null.
 func UpdateMemoryShareRole(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	memoryRef string,
 	granteeRef string,
-	role MemoryShareRole,
+	role *MemoryShareRole,
 	endsAt json.RawMessage,
 ) (data_ *UpdateMemoryShareRoleResponse, err_ error) {
 	req_ := &graphql.Request{
