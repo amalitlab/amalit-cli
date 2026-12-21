@@ -647,7 +647,7 @@ section between the markers.
 | `team session sync-model` |  |  | y | #1054 | b0f352101de9 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | d1a4aac8e204 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | 00a73535d633 |  | unread |  |
-| `team session work-items` |  |  | y | #1054 | d7be146affa1 |  | unread |  |
+| `team session work-items` |  |  | y | #1054 | 63ca5d344c53 |  | unread |  |
 | `team stall-schedule` |  |  | n | #1054 | b455646b2a61 |  | unread |  |
 | `team stall-schedule get` |  |  | n | #1054 | 6d5ea1c2d1e4 |  | unread |  |
 | `team stall-schedule set` |  |  | n | #1054 | 0a03f0a895d8 |  | unread |  |
