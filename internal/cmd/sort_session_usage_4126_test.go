@@ -155,24 +155,46 @@ func TestSessionListActiveWithSort4190(t *testing.T) {
 	older, newer := session4126("s-b", "2026-08-01T00:00:00Z"), session4126("s-a", "2026-08-02T00:00:00Z")
 	var n int
 	var mu sync.Mutex
-	out, stderr, code, calls, ops := sort4126Run(t, func(string) string {
+	var ops []string
+	var pages []json.RawMessage // the variables of each request, in order: `calls` keeps only the last per operation
+	var calls map[string]json.RawMessage
+	srv, calls := captureGraphQLFunc(t, func(op string) string {
 		mu.Lock()
 		defer mu.Unlock()
+		capturedMu.Lock()
+		pages = append(pages, calls[op])
+		capturedMu.Unlock()
+		ops = append(ops, op)
 		n++
 		if n == 1 {
 			return `{"data":{"sessionsPage":{"total":3,"hasMore":true,"items":[` + ended + `,` + older + `]}}}`
 		}
 		return `{"data":{"sessionsPage":{"total":3,"hasMore":false,"items":[` + newer + `]}}}`
-	}, "team", "session", "list", "--active", "--sort", "startedAt:asc", "--json")
-	if code != 0 {
-		t.Fatalf("%d %s", code, stderr)
+	})
+	f, o := testFactory(t)
+	e := &strings.Builder{}
+	f.IOStreams.ErrOut = e
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "list", "--active", "--sort", "startedAt:asc", "--json", "--server", srv.URL})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("%d %s", renderError(f, err), e.String())
 	}
+	out := o.String()
 	if len(ops) != 2 || ops[0] != "TeamSessionsPageSorted" || ops[1] != "TeamSessionsPageSorted" {
 		t.Errorf("both pages must be sorted requests: %v", ops)
 	}
-	v := sort4126Vars(t, calls, "TeamSessionsPageSorted") // the last page's variables
-	if got := mustJSON4126(v["sort"]); got != `[{"direction":"asc","field":"startedAt"}]` {
-		t.Errorf("sort on the last page = %s", got)
+	// "The whole result is sorted, then paged" (cor:api:120:02): every page carries the same sort, value and all.
+	for i, raw := range pages {
+		var v map[string]any
+		if err := json.Unmarshal(raw, &v); err != nil {
+			t.Fatal(err)
+		}
+		if got := mustJSON4126(v["sort"]); got != `[{"direction":"asc","field":"startedAt"}]` {
+			t.Errorf("sort on page %d = %s", i+1, got)
+		}
+	}
+	if len(pages) != 2 {
+		t.Errorf("recorded %d page requests, want 2", len(pages))
 	}
 	var rows []struct {
 		ID string `json:"id"`
@@ -203,7 +225,7 @@ func session4126(id, startedAt string) string {
 // forced the scan to restart (which re-sorts newest first without --sort).
 func TestSessionListSortKeepsServerOrderAfterRestart4126(t *testing.T) {
 	older, newer := session4126("s-a", "2026-08-01T00:00:00Z"), session4126("s-b", "2026-08-02T00:00:00Z")
-	run := func(args ...string) []string {
+	run := func(served string, args ...string) []string {
 		var n int
 		var mu sync.Mutex
 		out, stderr, code, _, _ := sort4126Run(t, func(string) string {
@@ -215,8 +237,8 @@ func TestSessionListSortKeepsServerOrderAfterRestart4126(t *testing.T) {
 				return `{"data":{"sessionsPage":{"total":2,"hasMore":true,"items":[` + older + `]}}}`
 			case 2: // nothing new while the total is unmet: restart
 				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[]}}}`
-			default: // the restarted pass, in the order the server was asked for: newest first (the row the insert added belongs first)
-				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[` + newer + `,` + older + `]}}}`
+			default: // the restarted pass, in the order the server was asked for
+				return `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[` + served + `]}}}`
 			}
 		}, append([]string{"team", "session", "list", "--json"}, args...)...)
 		if code != 0 {
@@ -234,10 +256,12 @@ func TestSessionListSortKeepsServerOrderAfterRestart4126(t *testing.T) {
 		}
 		return ids
 	}
-	if got := strings.Join(run("--sort", "startedAt:desc"), ","); got != "s-b,s-a" {
-		t.Errorf("--sort startedAt:desc: %s, want the server's order s-b,s-a", got)
+	// Under --sort the server's order IS the requested order, served here OLDEST first: a client re-sort newest first
+	// (the no-sort recovery) would turn it into s-b,s-a, which the old newest-first fake could not tell from the server's.
+	if got := strings.Join(run(older+","+newer, "--sort", "startedAt:asc"), ","); got != "s-a,s-b" {
+		t.Errorf("--sort startedAt:asc: %s, want the server's order s-a,s-b", got)
 	}
-	if got := strings.Join(run(), ","); got != "s-b,s-a" {
+	if got := strings.Join(run(newer+","+older), ","); got != "s-b,s-a" {
 		t.Errorf("no --sort keeps the newest-first recovery: %s", got)
 	}
 }
