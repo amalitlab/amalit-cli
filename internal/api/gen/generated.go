@@ -20986,6 +20986,368 @@ var AllAgentTaskReferenceKind = []AgentTaskReferenceKind{
 	AgentTaskReferenceKindUrl,
 }
 
+// AgentTaskRejectRejectAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskRejectRejectAgentTask struct {
+	AgentTaskFields `json:"-"`
+	// #6054: the latest rejection; the text is stored only on the task.
+	Rejection *AgentTaskRejectRejectAgentTaskRejection `json:"rejection"`
+}
+
+// GetRejection returns AgentTaskRejectRejectAgentTask.Rejection, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetRejection() *AgentTaskRejectRejectAgentTaskRejection {
+	return v.Rejection
+}
+
+// GetPriority returns AgentTaskRejectRejectAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetPriority() int { return v.AgentTaskFields.Priority }
+
+// GetBlocked returns AgentTaskRejectRejectAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetBlocked() bool { return v.AgentTaskFields.Blocked }
+
+// GetBlockedBy returns AgentTaskRejectRejectAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskRejectRejectAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskRejectRejectAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetId() string { return v.AgentTaskFields.Id }
+
+// GetHandle returns AgentTaskRejectRejectAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetHandle() string { return v.AgentTaskFields.Handle }
+
+// GetTaskNumber returns AgentTaskRejectRejectAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetTaskNumber() string { return v.AgentTaskFields.TaskNumber }
+
+// GetAppId returns AgentTaskRejectRejectAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAppId() string { return v.AgentTaskFields.AppId }
+
+// GetTitle returns AgentTaskRejectRejectAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetTitle() string { return v.AgentTaskFields.Title }
+
+// GetDescription returns AgentTaskRejectRejectAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskRejectRejectAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetStatus() AgentTaskStatus { return v.AgentTaskFields.Status }
+
+// GetQueued returns AgentTaskRejectRejectAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetQueued() bool { return v.AgentTaskFields.Queued }
+
+// GetWaitingOnChildren returns AgentTaskRejectRejectAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskRejectRejectAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskRejectRejectAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskRejectRejectAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskRejectRejectAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskRejectRejectAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetIsProject() bool { return v.AgentTaskFields.IsProject }
+
+// GetParentTaskId returns AgentTaskRejectRejectAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskRejectRejectAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetTags() []string { return v.AgentTaskFields.Tags }
+
+// GetSource returns AgentTaskRejectRejectAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetSource() *string { return v.AgentTaskFields.Source }
+
+// GetExternalId returns AgentTaskRejectRejectAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetExternalId() *string { return v.AgentTaskFields.ExternalId }
+
+// GetReferences returns AgentTaskRejectRejectAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskRejectRejectAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskRejectRejectAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskRejectRejectAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetStartBy() *string { return v.AgentTaskFields.StartBy }
+
+// GetFinishBy returns AgentTaskRejectRejectAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetFinishBy() *string { return v.AgentTaskFields.FinishBy }
+
+// GetCreatedAt returns AgentTaskRejectRejectAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCreatedAt() string { return v.AgentTaskFields.CreatedAt }
+
+// GetUpdatedAt returns AgentTaskRejectRejectAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetUpdatedAt() *string { return v.AgentTaskFields.UpdatedAt }
+
+// GetStartedAt returns AgentTaskRejectRejectAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetStartedAt() *string { return v.AgentTaskFields.StartedAt }
+
+// GetFinishedAt returns AgentTaskRejectRejectAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetFinishedAt() *string { return v.AgentTaskFields.FinishedAt }
+
+// GetCancelledAt returns AgentTaskRejectRejectAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskRejectRejectAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskRejectRejectAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskRejectRejectAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskRejectRejectAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskRejectRejectAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskRejectRejectAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskRejectRejectAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskRejectRejectAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskRejectRejectAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskRejectRejectAgentTask struct {
+	Rejection *AgentTaskRejectRejectAgentTaskRejection `json:"rejection"`
+
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskRejectRejectAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskRejectRejectAgentTask) __premarshalJSON() (*__premarshalAgentTaskRejectRejectAgentTask, error) {
+	var retval __premarshalAgentTaskRejectRejectAgentTask
+
+	retval.Rejection = v.Rejection
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskRejectRejectAgentTaskRejection includes the requested fields of the GraphQL type AgentTaskRejection.
+// The GraphQL type's documentation follows.
+//
+// #6054: the latest rejection, readable by whoever may read the task.
+type AgentTaskRejectRejectAgentTaskRejection struct {
+	Code       AgentTaskHandBackCode `json:"code"`
+	Text       *string               `json:"text"`
+	RejectedAt string                `json:"rejectedAt"`
+}
+
+// GetCode returns AgentTaskRejectRejectAgentTaskRejection.Code, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTaskRejection) GetCode() AgentTaskHandBackCode { return v.Code }
+
+// GetText returns AgentTaskRejectRejectAgentTaskRejection.Text, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTaskRejection) GetText() *string { return v.Text }
+
+// GetRejectedAt returns AgentTaskRejectRejectAgentTaskRejection.RejectedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTaskRejection) GetRejectedAt() string { return v.RejectedAt }
+
+// AgentTaskRejectResponse is returned by AgentTaskReject on success.
+type AgentTaskRejectResponse struct {
+	// #6054: the assignee rejects a pending or started task to backlog, clearing its assignment and leaving it out of
+	// the matcher (hrn:node:hadronmemory.com:specs:cor:agt:050:02). The optional reason text is trimmed and limited to
+	// 2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
+	// recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
+	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively.
+	RejectAgentTask *AgentTaskRejectRejectAgentTask `json:"rejectAgentTask"`
+}
+
+// GetRejectAgentTask returns AgentTaskRejectResponse.RejectAgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectResponse) GetRejectAgentTask() *AgentTaskRejectRejectAgentTask {
+	return v.RejectAgentTask
+}
+
 // AgentTaskReleaseInstructedReleaseAgentTaskExternalIdAgentTask includes the requested fields of the GraphQL type AgentTask.
 // The GraphQL type's documentation follows.
 //
@@ -159009,6 +159371,18 @@ func (v *__AgentTaskReassignInstructedInput) GetInstruction() *ActInstructionInp
 	return v.Instruction
 }
 
+// __AgentTaskRejectInput is used internally by genqlient
+type __AgentTaskRejectInput struct {
+	TaskRef string                  `json:"taskRef"`
+	Reason  *AgentTaskHandBackInput `json:"reason,omitempty"`
+}
+
+// GetTaskRef returns __AgentTaskRejectInput.TaskRef, and is useful for accessing the field via an interface.
+func (v *__AgentTaskRejectInput) GetTaskRef() string { return v.TaskRef }
+
+// GetReason returns __AgentTaskRejectInput.Reason, and is useful for accessing the field via an interface.
+func (v *__AgentTaskRejectInput) GetReason() *AgentTaskHandBackInput { return v.Reason }
+
 // __AgentTaskReleaseInput is used internally by genqlient
 type __AgentTaskReleaseInput struct {
 	TaskId string `json:"taskId"`
@@ -182268,6 +182642,161 @@ func AgentTaskReassignInstructed(
 	}
 
 	data_ = &AgentTaskReassignInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by AgentTaskReject.
+const AgentTaskReject_Operation = `
+mutation AgentTaskReject ($taskRef: ID!, $reason: AgentTaskHandBackInput!) {
+	rejectAgentTask(taskRef: $taskRef, reason: $reason) {
+		... AgentTaskFields
+		rejection {
+			code
+			text
+			rejectedAt
+		}
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// cli#3670 (hadron-server#6054, cor:agt:050:02): the assignee refuses a pending or
+// started task back to its owner. The task is parked in the backlog with no
+// assignee; the latest rejection rides along, which no other read selects.
+func AgentTaskReject(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskRef string,
+	reason *AgentTaskHandBackInput,
+) (data_ *AgentTaskRejectResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskReject",
+		Query:  AgentTaskReject_Operation,
+		Variables: &__AgentTaskRejectInput{
+			TaskRef: taskRef,
+			Reason:  reason,
+		},
+	}
+
+	data_ = &AgentTaskRejectResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

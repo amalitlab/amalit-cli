@@ -140,7 +140,7 @@ func TestTaskRejectHelpTellsTheTwoVerbsApart3670(t *testing.T) {
 		if err := root.Execute(); err != nil {
 			t.Fatal(err)
 		}
-		return strings.Join(strings.Fields(out.String()), " ")
+		return strings.ToLower(strings.Join(strings.Fields(out.String()), " "))
 	}
 	reject, handBack := flat("reject"), flat("hand-back")
 	for _, want := range []string{"backlog", "no assignee", "not matched", "not excluded", "pending or a started", "hand-back", "--text is optional"} {

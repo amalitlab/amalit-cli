@@ -143,6 +143,7 @@ answers). Each page below says what its command takes.`,
 	cmd.AddCommand(newCmdTeamTaskClearWaiting(f))
 	cmd.AddCommand(newCmdTeamTaskFinish(f))
 	cmd.AddCommand(newCmdTeamTaskHandBack(f))
+	cmd.AddCommand(newCmdTeamTaskReject(f))
 	cmd.AddCommand(newCmdTeamTaskCancel(f))
 	cmd.AddCommand(newCmdTeamTaskRelease(f))
 	cmd.AddCommand(newCmdTeamTaskPark(f))
@@ -1475,9 +1476,12 @@ func newCmdTeamTaskHandBack(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "hand-back <taskRef> --code <code> [--text <text>]",
 		Short: "Hand a started task back with a reason",
-		Long: `Hand a STARTED task back to the queue with a reason: its assignee only.
-The task returns to PENDING for the platform's matcher; nothing is finished
-and nothing is lost.
+		Long: `Hand a STARTED task back to the queue with a reason: its assignee only. This
+says "I can't do this, find someone else": the task returns to PENDING for the
+platform's matcher, which gives it to someone else, and the worker that handed
+it back is excluded from it. Nothing is finished and nothing is lost. Only a
+started task can be handed back. To say "this task is wrong, its owner decides"
+instead, use ` + "`team task reject`" + `: the task is parked, not re-matched.
 
 --code is required, one of: ` + strings.Join(handBackCodes, ", ") + `
 (case-insensitive; the enum names such as MISSING_INPUT are accepted too).
@@ -1527,6 +1531,113 @@ shows the same line later; handBack is null for a task never handed back.`,
 				}
 				return nil
 			})
+		},
+	}
+	cmd.Flags().StringVar(&code, "code", "", "why: "+strings.Join(handBackCodes, " | ")+" (required)")
+	cmd.Flags().StringVar(&text, "text", "", "optional account of the reason (up to 2,000 characters)")
+	return cmd
+}
+
+// ---- reject -----------------------------------------------------------------
+
+// taskRejectionDTO is the task's latest rejection (cor:agt:050:02), shown by
+// `team task reject` only: other task reads do not select it (cli#3670).
+type taskRejectionDTO struct {
+	Code       string  `json:"code"`
+	Text       *string `json:"text"`
+	RejectedAt string  `json:"rejectedAt"`
+}
+
+// taskRejectDTO is the --json shape of `team task reject`: the task and its
+// warnings as every task write prints them, plus the rejection.
+type taskRejectDTO struct {
+	taskMutationDTO
+	Rejection *taskRejectionDTO `json:"rejection"`
+}
+
+// rejectionLine is "Rejected: <code> at <time>[: <text>]", through the same
+// sanitisers as the hand-back line.
+func rejectionLine(r *taskRejectionDTO) string {
+	line := "Rejected: " + output.SafeCell(r.Code) + " at " + output.SafeCell(r.RejectedAt)
+	if r.Text != nil {
+		if text := strings.TrimSpace(output.SafeLine(*r.Text, 2048)); text != "" {
+			line += ": " + text
+		}
+	}
+	return line
+}
+
+func newCmdTeamTaskReject(f *cmdutil.Factory) *cobra.Command {
+	var code, text string
+	cmd := &cobra.Command{
+		Use:   "reject <taskRef> --code <code> [--text <text>]",
+		Short: "Refuse a task back to its owner, who decides",
+		Long: `Refuse a PENDING or STARTED task back to its owner with a reason: its
+assignee only. This says "this task is wrong, its owner decides": the task is
+parked in the backlog with no assignee, it is not matched to anyone, and the
+worker that rejected it is not excluded from it. Its owner is told why. A
+pending or a started task can be rejected. To say "I can't do this, find
+someone else" instead, use ` + "`team task hand-back`" + `: the task is queued again for the
+matcher and the returning worker is excluded (only a started task can be handed back).
+
+--code is required, one of: ` + strings.Join(handBackCodes, ", ") + `
+(case-insensitive; the enum names such as MISSING_INPUT are accepted too).
+--text is optional, up to 2,000 characters after trimming; the server is the
+authority on the limit and the CLI does not pre-trim it. The text is kept on
+the task only.
+
+The server's refusals print as it gives them: an unknown task exits 4; someone
+else's task exits 8; an ended task exits 5; no bound worker session exits 2.
+
+Success prints the task and the "Rejected:" line; --json returns the task with
+its rejection {code, text, rejectedAt} and a warnings list.`,
+		Example: `  amalit team task reject AT0.7 --code out-of-scope --text "this is a server change, not a CLI one"
+  amalit team task reject AT0.8 --code duplicate`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ref, err := taskRefArg(f, args)
+			if err != nil {
+				return err
+			}
+			c, err := handBackCodeFrom(code)
+			if err != nil {
+				return err
+			}
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			reason := gen.AgentTaskHandBackInput{Code: c, Text: optStr(text)}
+			mctx, sink := api.WithWarningSink(cmd.Context())
+			resp, err := gen.AgentTaskReject(mctx, client, ref, &reason)
+			if err != nil {
+				return mapTaskError(err)
+			}
+			task, err := taskDTOFromWrite(resp.RejectAgentTask.AgentTaskFields)
+			if err != nil {
+				return err
+			}
+			warnings := taskWarningsFor(sink, "rejectAgentTask")
+			dto := taskRejectDTO{taskMutationDTO: taskMutationDTO{taskDTO: task, Warnings: warnings}}
+			if r := resp.RejectAgentTask.Rejection; r != nil {
+				dto.Rejection = &taskRejectionDTO{Code: string(r.Code), Text: r.Text, RejectedAt: r.RejectedAt}
+			}
+			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+				if _, err := fmt.Fprintf(w, "✓ rejected task %s (%s)\n", taskRef(task.Handle, task.ID), task.Status); err != nil {
+					return err
+				}
+				if dto.Rejection != nil {
+					_, err := fmt.Fprintf(w, "  %s\n", rejectionLine(dto.Rejection))
+					return err
+				}
+				return nil
+			}); err != nil {
+				return err
+			}
+			if f.JSON {
+				return nil
+			}
+			return writeTaskWarnings(f, warnings)
 		},
 	}
 	cmd.Flags().StringVar(&code, "code", "", "why: "+strings.Join(handBackCodes, " | ")+" (required)")

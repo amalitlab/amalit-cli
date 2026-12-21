@@ -219,6 +219,24 @@ mutation AgentTaskHandBack(
   }
 }
 
+# cli#3670 (hadron-server#6054, cor:agt:050:02): the assignee refuses a pending or
+# started task back to its owner. The task is parked in the backlog with no
+# assignee; the latest rejection rides along, which no other read selects.
+# @genqlient(for: "AgentTaskHandBackInput.text", omitempty: true)
+mutation AgentTaskReject(
+  $taskRef: ID!
+  $reason: AgentTaskHandBackInput!
+) {
+  rejectAgentTask(taskRef: $taskRef, reason: $reason) {
+    ...AgentTaskFields
+    rejection {
+      code
+      text
+      rejectedAt
+    }
+  }
+}
+
 mutation AgentTaskCancel($taskId: ID!) {
   cancelAgentTask(taskRef: $taskId) {
     ...AgentTaskFields
