@@ -589,3 +589,12 @@ query AgentTaskLint($ref: ID!) {
     }
   }
 }
+
+# cli#4234: the one thing `team session list` needs of an agent that drives a session with no worker: its URN, read
+# once per distinct agent and only for the human table. A caller who cannot read the agent gets null.
+query SessionAgentLabel($ref: ID!) {
+  agent(ref: $ref) {
+    id
+    urn
+  }
+}

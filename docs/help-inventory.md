@@ -634,7 +634,7 @@ section between the markers.
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 4859072cd9ac |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 5c3679808a1e |  | unread |  |
 | `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
@@ -649,7 +649,7 @@ section between the markers.
 | `team session sync-model` |  |  | y | #1054 | b0f352101de9 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | d1a4aac8e204 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | 00a73535d633 |  | unread |  |
-| `team session work-items` |  |  | y | #1054 | a5e7816dbb34 |  | unread |  |
+| `team session work-items` |  |  | y | #1054 | 63ca5d344c53 |  | unread |  |
 | `team stall-schedule` |  |  | n | #1054 | b455646b2a61 |  | unread |  |
 | `team stall-schedule get` |  |  | n | #1054 | 6d5ea1c2d1e4 |  | unread |  |
 | `team stall-schedule set` |  |  | n | #1054 | 0a03f0a895d8 |  | unread |  |

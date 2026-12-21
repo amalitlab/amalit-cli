@@ -3417,6 +3417,8 @@ func newCmdSessionList(f *cmdutil.Factory) *cobra.Command {
 		Short:   "List worker sessions — open sessions and provenance",
 		Long: `List sessions, newest first unless --sort says otherwise, with each session's worker joined in.
 
+A session may have an agent and no worker. Its WORKER cell reads "agent" and the agent's URN (the raw agent id when you cannot read the agent), and ROLE is a dash; the same holds in the --pr, --issue, --commit and --branch tables. The agent is looked up once per distinct agent and only for the table: --json keeps agentId and a null workerId and looks nothing up. A row with a worker, or one whose worker you cannot read, prints as it always did.
+
 WHOSE SESSIONS: every session the server lets you SEE, not only yours — the
 sessions of Apps in any org you belong to, of Apps you own, and the ones
 attributed to you. So rows from other people and other Apps are expected.
@@ -3605,6 +3607,7 @@ from a later milestone's REPORTED MODEL.`,
 				// not run this branch, so an agent path must not pay for a round
 				// trip it never renders (the PR #504 rule).
 				userLabel := sessionUserLabeller(ctx, client)
+				agentLabel := sessionAgentLabeller(ctx, client)
 				t := output.NewTable(w, "WORKER", "ROLE", "USER", "REPO", "PR", "STARTED", "ENDED", "TOOL", "SESSION")
 				for _, s := range sessions {
 					pr := "—"
@@ -3613,14 +3616,8 @@ from a later milestone's REPORTED MODEL.`,
 					}
 					// A session whose worker is unreadable (or that predates
 					// worker binding) shows the raw ids rather than nothing.
-					worker := s.WorkerName
-					if worker == nil {
-						worker = s.WorkerID
-					}
-					if worker == nil {
-						worker = s.AgentID
-					}
-					t.Row(output.SafeCell(dash(worker)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Repo)), output.SafeCell(pr), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.EndedAt)), output.SafeCell(dash(s.Tool)), output.SafeCell(s.ID))
+					worker := sessionWorkerCell(s, agentLabel, true)
+					t.Row(output.SafeCell(worker), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Repo)), output.SafeCell(pr), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.EndedAt)), output.SafeCell(dash(s.Tool)), output.SafeCell(s.ID))
 				}
 				return t.Flush()
 			})
@@ -3838,10 +3835,11 @@ func runProvenanceQuery(cmd *cobra.Command, f *cmdutil.Factory, client graphql.C
 			return err
 		}
 		userLabel := sessionUserLabeller(ctx, client)
+		agentLabel := sessionAgentLabeller(ctx, client)
 		// Same treatment as the listing table above (#486).
 		t := output.NewTable(w, "WORKER", "ROLE", "USER", "TOOL", "HOST", "SESSION MODEL", "STARTED", "TRANSCRIPT", "SESSION")
 		for _, s := range sessions {
-			t.Row(output.SafeCell(dash(s.WorkerName)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Tool)), output.SafeCell(dash(s.Host)), output.SafeCell(dash(s.LLMModel)), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.TranscriptPath)), output.SafeCell(s.ID))
+			t.Row(output.SafeCell(sessionWorkerCell(s, agentLabel, false)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Tool)), output.SafeCell(dash(s.Host)), output.SafeCell(dash(s.LLMModel)), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.TranscriptPath)), output.SafeCell(s.ID))
 		}
 		if err := t.Flush(); err != nil {
 			return err
@@ -4329,6 +4327,50 @@ func sessionUserLabeller(ctx context.Context, client graphql.Client) func(*strin
 		}
 		return label(*id)
 	}
+}
+
+// agentOnly reports whether the row is a session that has an agent and no worker (hadron-server#7430): the server's
+// Session type offers the agent's id only. A row whose worker the caller cannot read still carries workerId, so it is
+// not this (cli#4234).
+func (s sessionDTO) agentOnly() bool {
+	return s.AgentID != nil && *s.AgentID != "" && s.WorkerID == nil && s.WorkerName == nil
+}
+
+// describeSessionAgent names an agent for the WORKER cell: "agent <URN>", or "agent <id>" when the caller cannot read
+// it (agent(ref:) answers null for an absent or unreadable Agent; any other failure of the best-effort lookup reads
+// the same, and never fails the listing).
+func describeSessionAgent(ctx context.Context, client graphql.Client, agentID string) string {
+	resp, err := gen.SessionAgentLabel(ctx, client, agentID)
+	if err != nil || resp == nil || resp.Agent == nil || resp.Agent.Urn == "" {
+		return "agent " + agentID
+	}
+	return "agent " + resp.Agent.Urn
+}
+
+// sessionWorkerCell is the WORKER cell of both session tables for a row with no readable worker name: the worker id
+// if the row has one (as before), an agent-only row's agent (looked up once per distinct agent through label), else a
+// dash. label is nil for a table that must not look an agent up.
+func sessionWorkerCell(s sessionDTO, label func(string) string, fallbackToIDs bool) string {
+	if s.WorkerName != nil {
+		return *s.WorkerName
+	}
+	if s.agentOnly() && label != nil {
+		return label(*s.AgentID)
+	}
+	if fallbackToIDs {
+		for _, id := range []*string{s.WorkerID, s.AgentID} {
+			if id != nil && *id != "" {
+				return *id
+			}
+		}
+	}
+	return "—"
+}
+
+// sessionAgentLabeller memoizes describeSessionAgent across a table: one lookup per distinct agent, however many
+// rows it drives. Called only from a human render, never for --json (the PR #504 rule).
+func sessionAgentLabeller(ctx context.Context, client graphql.Client) func(string) string {
+	return holderLabeller(func(id string) string { return describeSessionAgent(ctx, client, id) })
 }
 
 // isDefinitiveRefusal reports whether err proves the server REFUSED the call,
