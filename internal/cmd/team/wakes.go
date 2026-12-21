@@ -388,7 +388,8 @@ func reasonLabel(r dueWakeReasonDTO) string {
 		// SafeLine truncates when it meets a rune after maxRunes kept ones, and
 		// len(event) counts BYTES, which is never fewer than the event's runes,
 		// so len(event)+1 is a bound no event reaches: unknown labels (Unicode
-		// included) are sanitized, never shortened (#2141).
+		// included) are sanitized, never shortened (#2141). An event TYPE from a
+		// subscription is the one thing cut, at maxEventTypeRunes, by eventNamed.
 		event := eventNamed(r.Task.Event, r.Task.EventType)
 		return r.Kind + " " + taskRef(r.Task.Handle, r.Task.ID) + " " + output.SanitizeLine(event)
 	case r.Stop != nil:
@@ -508,12 +509,18 @@ const maxEventTypeRunes = 64
 // EVENT wake and the server sent one, and the server's event otherwise. Another
 // kind of wake that carries an eventType is not renamed by it (cli#4220 F7).
 func eventNamed(event string, eventType *string) string {
+	name, _ := eventTypeNamed(event, eventType)
+	return name
+}
+
+// eventTypeNamed is eventNamed and whether the event type renamed the wake.
+func eventTypeNamed(event string, eventType *string) (string, bool) {
 	if event != string(gen.TaskWakeEventEvent) || eventType == nil || strings.TrimSpace(*eventType) == "" {
-		return event
+		return event, false
 	}
 	r := []rune(*eventType)
 	if len(r) > maxEventTypeRunes {
-		return string(r[:maxEventTypeRunes]) + "…"
+		return string(r[:maxEventTypeRunes]) + "…", true
 	}
-	return *eventType
+	return *eventType, true
 }

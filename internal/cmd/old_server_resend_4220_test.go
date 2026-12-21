@@ -104,6 +104,8 @@ func TestOlderServerTickerReads4220(t *testing.T) {
 		{"ticker list", []string{"ticker", "list", "--json", "--app", "acme.com:ops"}, map[string]string{"ListTickersPage": `{"data":{"tickersPage":{"total":1,"hasMore":false,"items":[` + tickerFixture + `]}}}`, "TickerSubscribers": subscribersEmpty4220}, []string{"ListTickersPage"}},
 		{"ticker update", []string{"ticker", "update", tickerRef, "--enabled=false", "--json"}, map[string]string{"UpdateTicker": `{"data":{"updateTicker":` + tickerFixture + `}}`}, []string{"UpdateTicker"}},
 		{"ticker create", []string{"ticker", "create", "--name", "daily", "--cadence-seconds", "600", "--json", "--app", "acme.com:ops"}, map[string]string{"CreateTicker": `{"data":{"createTicker":` + tickerFixture + `}}`}, []string{"CreateTicker"}},
+		{"team wakes due", []string{"team", "wakes", "due", "--json", "--app", "acme.com:ops"}, map[string]string{"TeamDueWakes": c1279Page("OK", 0, c1279TickWake)}, []string{"TeamDueWakes"}},
+		{"team wakes due --preview", []string{"team", "wakes", "due", "--preview", "--json", "--app", "acme.com:ops"}, map[string]string{"TeamDueWakesPreview": c1279Page("OK", 0, c1279TickWake)}, []string{"TeamDueWakesPreview"}},
 		{"ticker apply-templates", []string{"ticker", "apply-templates", "--worker", workerRef, "--json"}, map[string]string{"ApplyAgentTickerTemplates": `{"data":{"applyAgentTickerTemplates":{"created":[],"alreadyPresent":[]}}}`}, []string{"ApplyAgentTickerTemplates"}},
 	}
 	for _, c := range cases {
@@ -117,8 +119,8 @@ func TestOlderServerTickerReads4220(t *testing.T) {
 	}
 }
 
-// The three the LOCAL seat named: a read and a write of the wake settings, and the plain ticker reads above, each
-// stop working if the field-dropping wrapper is taken off.
+// The wake settings read and write: each stops working against an older server if the field-dropping wrapper is
+// taken off, as do the ticker reads above.
 func TestOlderServerWakeSettings4220(t *testing.T) {
 	cases := []struct {
 		name string
@@ -157,12 +159,14 @@ func TestOlderServerInstructedVariants4220(t *testing.T) {
 		ans  string
 	}{
 		{"ticker update --instruction", []string{"ticker", "update", tickerRef, "--enabled=false", "--instruction", tk2773Claim, "--json"}, "UpdateTickerInstructed", `{"data":{"updateTicker":` + tickerFixture + `}}`},
+		{"team wakes due --instruction", []string{"team", "wakes", "due", "--instruction", tk2773Claim, "--json", "--app", "acme.com:ops"}, "TeamDueWakesInstructed", c1279Page("OK", 0, c1279TickWake)},
+		{"team wakes due --preview --instruction", []string{"team", "wakes", "due", "--preview", "--instruction", tk2773Claim, "--json", "--app", "acme.com:ops"}, "TeamDueWakesPreviewInstructed", c1279Page("OK", 0, c1279TickWake)},
 		{"wake-settings set --instruction", []string{"team", "wake-settings", "set", "--worker", c1292Worker, "--mentions", "immediate", "--instruction", tk2773Claim, "--json"}, "SetWorkerWakeSettingsInstructed", `{"data":{"setWorkerWakeSettings":` + c1292Stored + `}}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			teamGitDir(t)
-			url, calls := oldServer4220(t, map[string]string{c.op: c.ans})
+			url, calls := oldServer4220(t, map[string]string{c.op: c.ans, "TeamAppIdentity": `{"data":{"app":null}}`})
 			writeTeamBindingIn(t, os.Getenv(team.GitDirEnv), url)
 			if _, err := run4220(t, url, c.args...); err != nil {
 				t.Fatalf("an older server must still work: %v", err)
@@ -173,24 +177,42 @@ func TestOlderServerInstructedVariants4220(t *testing.T) {
 }
 
 // Naming an event flag on a server that predates them is refused before anything is written, in one request: the
-// fields are INPUT it needs, so dropping them would write a narrower ticker than the person asked for.
-func TestOlderServerRefusesAnEventFlagOnCreate4220(t *testing.T) {
-	for _, args := range [][]string{
-		{"ticker", "create", "--name", "daily", "--cadence-seconds", "600", "--event-reasons", "task:task.finished"},
-		{"ticker", "create", "--name", "daily", "--cadence-seconds", "600", "--event-tag", "release"},
-	} {
-		t.Run(args[len(args)-2], func(t *testing.T) {
-			srv, calls := snapshotServer1614(t, func(call snapshotCall1614) string {
-				return `{"errors":[{"message":"Variable \"$input\" got invalid value; Field \"eventReasons\" is not defined by type \"CreateTickerInput\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+// fields are INPUT it needs, so dropping them would write a narrower ticker than the person asked for. A flagged write
+// is not wrapped and still selects the event fields, so two older servers answer it: one that coerces the variables
+// first (the input type lacks the field) and one that validates the document first (the selection is unknown).
+func TestOlderServerRefusesAnEventFlagOnAWrite4220(t *testing.T) {
+	answers := map[string]string{
+		"input coerced first":      `{"errors":[{"message":"Variable \"$input\" got invalid value; Field \"eventReasons\" is not defined by type \"%s\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"document validated first": `{"errors":[{"message":"Cannot query field \"eventReasons\" on type \"Ticker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"eventTag\" on type \"Ticker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"eventAssigneeRole\" on type \"Ticker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+	}
+	writes := []struct {
+		name, op, input string
+		args            []string
+	}{
+		{"create --event-reasons", "CreateTicker", "CreateTickerInput", []string{"ticker", "create", "--name", "daily", "--cadence-seconds", "600", "--event-reasons", "task:task.finished"}},
+		{"create --event-tag", "CreateTicker", "CreateTickerInput", []string{"ticker", "create", "--name", "daily", "--cadence-seconds", "600", "--event-tag", "release"}},
+		{"update --event-reasons", "UpdateTicker", "TickerPatch", []string{"ticker", "update", tickerRef, "--event-reasons", "task:task.finished"}},
+		{"update --event-assignee-role", "UpdateTicker", "TickerPatch", []string{"ticker", "update", tickerRef, "--event-assignee-role", "cli-engineer"}},
+		{"update --clear-event-tag", "UpdateTicker", "TickerPatch", []string{"ticker", "update", tickerRef, "--clear-event-tag"}},
+		{"update --clear-event-assignee-role", "UpdateTicker", "TickerPatch", []string{"ticker", "update", tickerRef, "--clear-event-assignee-role"}},
+	}
+	for order, body := range answers {
+		for _, w := range writes {
+			t.Run(order+"/"+w.name, func(t *testing.T) {
+				reply := body
+				if strings.Contains(body, "%s") {
+					reply = fmt.Sprintf(body, w.input)
+				}
+				srv, calls := snapshotServer1614(t, func(snapshotCall1614) string { return reply })
+				_, err := run4220(t, srv.URL, append(append([]string{}, w.args...), "--app", "acme.com:ops")...)
+				if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "nothing was written") {
+					t.Fatalf("refused plainly, exit 2: exit=%d %v", exitCodeFor(err), err)
+				}
+				if got := opCalls4220(*calls, w.op); len(got) != 1 {
+					t.Errorf("one request, never a resend with narrower input: %d", len(got))
+				}
 			})
-			_, err := run4220(t, srv.URL, append(args, "--app", "acme.com:ops")...)
-			if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "nothing was written") {
-				t.Fatalf("refused plainly, exit 2: exit=%d %v", exitCodeFor(err), err)
-			}
-			if got := opCalls4220(*calls, "CreateTicker"); len(got) != 1 {
-				t.Errorf("one request, never a resend with narrower input: %d", len(got))
-			}
-		})
+		}
 	}
 }
 

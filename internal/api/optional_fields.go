@@ -168,9 +168,19 @@ func skipString(q string, i int) int {
 	return len(q)
 }
 
+// skipSpace skips white space, commas and # comments (all insignificant in GraphQL).
 func skipSpace(q string, i int) int {
-	for i < len(q) && (q[i] == ' ' || q[i] == '\t' || q[i] == '\r' || q[i] == '\n' || q[i] == ',') {
-		i++
+	for i < len(q) {
+		switch {
+		case q[i] == ' ' || q[i] == '\t' || q[i] == '\r' || q[i] == '\n' || q[i] == ',':
+			i++
+		case q[i] == '#':
+			for i < len(q) && q[i] != '\n' {
+				i++
+			}
+		default:
+			return i
+		}
 	}
 	return i
 }
@@ -220,7 +230,6 @@ func findSelection(q, name string) (start, end int, ok bool) {
 				j++
 			}
 			word := q[i:j]
-			prev := i
 			isVar := i > 0 && q[i-1] == '$'
 			if word != name || paren > 0 || isVar {
 				i = j - 1
@@ -232,8 +241,8 @@ func findSelection(q, name string) (start, end int, ok bool) {
 				continue
 			}
 			// the alias before it: `alias: name`
-			begin := prev
-			if b := backSpace(q, prev); b > 0 && q[b-1] == ':' {
+			begin := i
+			if b := backSpace(q, i); b > 0 && q[b-1] == ':' {
 				k := backSpace(q, b-1)
 				w := k
 				for w > 0 && isNameRune(q[w-1]) {
@@ -268,7 +277,8 @@ func findSelection(q, name string) (start, end int, ok bool) {
 	return 0, 0, false
 }
 
-// backSpace returns the index just after the last non-space byte before i.
+// backSpace returns the index just after the last non-space byte before i. It does not
+// read back over a comment between an alias and its name: a document with one there is not cut as an alias.
 func backSpace(q string, i int) int {
 	for i > 0 && (q[i-1] == ' ' || q[i-1] == '\t' || q[i-1] == '\r' || q[i-1] == '\n' || q[i-1] == ',') {
 		i--

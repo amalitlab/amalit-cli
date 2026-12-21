@@ -87,7 +87,7 @@ type eventDTO struct {
 	EventAssigneeRole *string  `json:"eventAssigneeRole"`
 }
 
-// Optional lets a ticker read or write work against a server without the event
+// WithoutNewerEventFields lets a ticker read or write work against a server without the event
 // fields: they are dropped from the selection, and then absent from the output.
 func WithoutNewerEventFields(c graphql.Client) graphql.Client {
 	return api.DropUnknownFields(c, "Ticker.eventReasons", "Ticker.eventTag", "Ticker.eventAssigneeRole")
@@ -478,7 +478,7 @@ gives no one access to read it.
 {"timezone":"UTC","windows":[{"days":[1],"from":"09:00","to":"10:00"}]}.
 
 If you do not know whether a write succeeded, read the ticker with "amalit
-ticker get" before trying again. The command never retries a refused or lost write. The one resend is for a server that predates the event fields: it rejects the document before anything runs, and the document is sent once more without them.`
+ticker get" before trying again. The command never retries, with one exception: a server that predates the event fields rejects the document before anything runs, and it is then sent once more without them (not when an event flag is set: that is refused, nothing written).`
 	c := &cobra.Command{Use: use, Short: short, Args: cobra.NoArgs, Long: long}
 	if update {
 		c.Args = cobra.ExactArgs(1)

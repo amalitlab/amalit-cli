@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"github.com/Khan/genqlient/graphql"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
 // cli#4220 F1 (cli#3944): the gates that make resending a request safe, each pinned to the number of requests it sends.
@@ -53,6 +56,7 @@ func TestDropUnknownFieldsSendsExactlyOneRequestUnlessItIsAListedRejection4220(t
 		{"an unlisted field only", gqlerror.List{unknown("slug", "Ticker")}},
 		{"a listed name on another type", gqlerror.List{unknown("eventTag", "Subscription")}},
 		{"mixed: a listed field and a resolver refusal", gqlerror.List{unknown("eventTag", "Ticker"), {Message: "forbidden", Extensions: map[string]any{"code": "FORBIDDEN"}}}},
+		{"mixed: a listed field and another pathless validation error", gqlerror.List{unknown("eventTag", "Ticker"), {Message: `Unknown argument "x" on field "Ticker.slug".`, Extensions: map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}}}},
 		{"a message that is not an unknown-field one", gqlerror.List{{Message: `Unknown argument "x"`, Extensions: map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}}}},
 		{"a non-200 envelope", &graphql.HTTPError{StatusCode: 502, Response: graphql.Response{Errors: gqlerror.List{unknown("eventTag", "Ticker")}}}},
 		{"a transport error", errors.New("connection reset")},
@@ -78,14 +82,13 @@ func TestDropUnknownFieldsSendsExactlyOneRequestUnlessItIsAListedRejection4220(t
 // A listed rejection, whole, is resent once, without exactly the names it rejected; the second answer is the result.
 func TestDropUnknownFieldsResendsOnceWithoutTheRejectedNames4220(t *testing.T) {
 	cases := []struct {
-		name     string
-		first    gqlerror.List
-		wantDoc  string
-		secondOK bool
+		name    string
+		first   gqlerror.List
+		wantDoc string
 	}{
-		{"one field", gqlerror.List{unknown("eventTag", "Ticker")}, `query Q { ticker { name eventReasons } }`, true},
-		{"a listed and an unlisted field: only the listed one is dropped", gqlerror.List{unknown("eventTag", "Ticker"), unknown("slug", "Ticker")}, `query Q { ticker { name eventReasons } }`, true},
-		{"two fields in one envelope", gqlerror.List{unknown("eventTag", "Ticker"), unknown("eventReasons", "Ticker")}, `query Q { ticker { name } }`, true},
+		{"one field", gqlerror.List{unknown("eventTag", "Ticker")}, `query Q { ticker { name eventReasons } }`},
+		{"a listed and an unlisted field: only the listed one is dropped", gqlerror.List{unknown("eventTag", "Ticker"), unknown("slug", "Ticker")}, `query Q { ticker { name eventReasons } }`},
+		{"two fields in one envelope", gqlerror.List{unknown("eventTag", "Ticker"), unknown("eventReasons", "Ticker")}, `query Q { ticker { name } }`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -152,7 +155,8 @@ func TestWithoutField4220(t *testing.T) {
 		{"a field with arguments and a block", `{ a { b(first: 5) { x } c } }`, "b", `{ a {  c } }`},
 		{"a field with a directive", `{ a { b @include(if: $v) c } }`, "b", `{ a {  c } }`},
 		{"an alias before the name", `{ a { alias: b c } }`, "b", `{ a {  c } }`},
-		{"every selection of the name", `{ a { b } d { b } }`, "b", `{ a {  } d {  } }`},
+		{"every selection of the name", `{ a { b c } d { e b } }`, "b", `{ a {  c } d { e  } }`},
+		{"a comment between the name and its block", "{ a { b # note\n { x } c } }", "b", `{ a {  c } }`},
 		{"a longer name is left alone", `{ a { bb abb b_ c } }`, "b", `{ a { bb abb b_ c } }`},
 		{"a name in a string is left alone", `{ a(x: "b") { c } }`, "b", `{ a(x: "b") { c } }`},
 		{"a name in a comment is left alone", "{ a { # b\n c } }", "b", "{ a { # b\n c } }"},
@@ -167,5 +171,42 @@ func TestWithoutField4220(t *testing.T) {
 				t.Errorf("withoutField(%q, %q) = %q, want %q", c.in, c.field, got, c.want)
 			}
 		})
+	}
+}
+
+// withoutField cuts every selection of a NAME, with no knowledge of its type, so it is safe only for a document that
+// selects each dropped name once. Every document a command wraps is listed here with the names it drops; a document that
+// selects one twice (an alarm reason that also names eventType, say) fails here before it strips one silently
+// (cli#4220, the BLIND seat's P2).
+func TestWrappedDocumentsSelectEachDroppedNameOnce4220(t *testing.T) {
+	ticker := []string{"eventReasons", "eventTag", "eventAssigneeRole"}
+	cases := []struct {
+		op    string
+		query string
+		names []string
+	}{
+		{"DueWakes", gen.DueWakes_Operation, []string{"eventType"}},
+		{"TeamDueWakes", gen.TeamDueWakes_Operation, []string{"eventType"}},
+		{"TeamDueWakesInstructed", gen.TeamDueWakesInstructed_Operation, []string{"eventType"}},
+		{"TeamDueWakesPreview", gen.TeamDueWakesPreview_Operation, []string{"eventType"}},
+		{"TeamDueWakesPreviewInstructed", gen.TeamDueWakesPreviewInstructed_Operation, []string{"eventType"}},
+		{"WorkerWakeSettings", gen.WorkerWakeSettings_Operation, []string{"optOuts"}},
+		{"SetWorkerWakeSettings", gen.SetWorkerWakeSettings_Operation, []string{"optOuts"}},
+		{"SetWorkerWakeSettingsInstructed", gen.SetWorkerWakeSettingsInstructed_Operation, []string{"optOuts"}},
+		{"ListTickers", gen.ListTickers_Operation, ticker},
+		{"GetTicker", gen.GetTicker_Operation, ticker},
+		{"ListTickersPage", gen.ListTickersPage_Operation, ticker},
+		{"CreateTicker", gen.CreateTicker_Operation, ticker},
+		{"UpdateTicker", gen.UpdateTicker_Operation, ticker},
+		{"UpdateTickerInstructed", gen.UpdateTickerInstructed_Operation, ticker},
+		{"ApplyAgentTickerTemplates", gen.ApplyAgentTickerTemplates_Operation, ticker},
+		{"ApplyAgentTickerTemplatesInstructed", gen.ApplyAgentTickerTemplatesInstructed_Operation, ticker},
+	}
+	for _, c := range cases {
+		for _, name := range c.names {
+			if n := len(regexp.MustCompile(`\b`+name+`\b`).FindAllStringIndex(c.query, -1)); n != 1 {
+				t.Errorf("%s selects %s %d times, want once", c.op, name, n)
+			}
+		}
 	}
 }

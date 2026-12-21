@@ -1,6 +1,7 @@
 package team
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -35,6 +36,7 @@ func TestEventNamedOnlyRenamesAnEventWake4220(t *testing.T) {
 
 // cli#4220 F8: an opt-out whose ticker the server did not name, and one that ended, read plainly.
 func TestOptOutText4220(t *testing.T) {
+	bell, esc := "2026\x07", "\x1b[31mx"
 	urn, at, why := "hrn:ticker:acme.com:ops:standup", "2026-12-02T00:00:00Z", "ticker deleted"
 	cases := []struct {
 		name string
@@ -45,6 +47,7 @@ func TestOptOutText4220(t *testing.T) {
 		{"no name, id only", wakeOptOutDTO{TickerID: "t1", CreatedAt: "2026-12-01T00:00:00Z"}, "t1 since 2026-12-01T00:00:00Z"},
 		{"nothing named", wakeOptOutDTO{CreatedAt: "2026-12-01T00:00:00Z"}, "a ticker the server did not name since 2026-12-01T00:00:00Z"},
 		{"ended with a reason", wakeOptOutDTO{TickerID: "t1", TickerName: "standup", CreatedAt: "2026-12-01T00:00:00Z", EndedAt: &at, EndedReason: &why}, "standup (t1) since 2026-12-01T00:00:00Z, ended 2026-12-02T00:00:00Z (ticker deleted)"},
+		{"control characters in every server value are neutralised", wakeOptOutDTO{TickerID: "t\x1b[31m1", TickerName: "stand\nup", CreatedAt: "2026\x07", EndedAt: &bell, EndedReason: &esc}, "stand up (t [31m1) since 2026 , ended 2026  ( [31mx)"},
 		{"ended without one", wakeOptOutDTO{TickerID: "t1", TickerName: "standup", CreatedAt: "2026-12-01T00:00:00Z", EndedAt: &at}, "standup (t1) since 2026-12-01T00:00:00Z, ended 2026-12-02T00:00:00Z"},
 	}
 	for _, c := range cases {
@@ -53,5 +56,23 @@ func TestOptOutText4220(t *testing.T) {
 				t.Errorf("got  %q\nwant %q", got, c.want)
 			}
 		})
+	}
+}
+
+const eventTypeRefused4220 = `{"errors":[{"message":"Cannot query field \"eventType\" on type \"DueTaskReason\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+
+// cli#4220 F3: the host poller keeps ONE wrapped client, so a server without eventType costs one rejected request, once,
+// and every later poll sends one request. Putting dueWakes back on a fresh wrapper per poll fails here.
+func TestThePollerRemembersAServerWithoutEventType4220(t *testing.T) {
+	s, calls := deliveryFake(t, map[string][]string{
+		"DueWakes": {eventTypeRefused4220, alarmWakePage(""), alarmWakePage(""), alarmWakePage("")},
+	})
+	for i := 0; i < 3; i++ {
+		if _, err := s.Wakes(context.Background()); err != nil {
+			t.Fatalf("poll %d: %v", i, err)
+		}
+	}
+	if got, want := strings.Join(opsOf(calls()), ","), "DueWakes,DueWakes,DueWakes,DueWakes"; got != want {
+		t.Fatalf("operations %s, want %s: a rejected request and its resend once, then one request a poll", got, want)
 	}
 }

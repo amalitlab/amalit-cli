@@ -197,8 +197,8 @@ func reasonFrom(r *genWakeReason) delivery.WakeReason {
 	}
 	if t := r.Task; t != nil {
 		// An EVENT wake names the event type the subscription named (cli#3944).
-		event := eventNamed(string(t.Event), t.EventType)
-		if event == string(t.Event) {
+		event, renamed := eventTypeNamed(string(t.Event), t.EventType)
+		if !renamed {
 			event = wakeEventWords(string(t.Event))
 		}
 		out.Task = &delivery.TaskReason{EventID: t.EventId, ChainIndex: t.ChainIndex, Event: event, ID: t.Id, Title: t.Title, Handle: t.Handle}
