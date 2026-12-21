@@ -148,6 +148,11 @@ func flows3749(t *testing.T) []flow3749 {
 			func(t *testing.T) *httptest.Server {
 				return nodeInner3749(t, "UpdateNodePropertiesAuthored", "updateNodeProperties")
 			}},
+		// cli#4129: one claim for the whole batch, a dry run's included.
+		{"node update-batch", []string{"node", "update-batch", "hrn:node:acme.com:kb:x", "--type", "info", "--reason", "r"}, map[string]int{"UpdateNodes": 1}, "updateNodes",
+			func(t *testing.T) *httptest.Server {
+				return fakeGraphQL(t, map[string]string{"UpdateNodes": results4068(false, row4068("hrn:node:acme.com:kb:x", "UPDATED", `"reason":null,"revision":2`))})
+			}},
 		{"node import -r", []string{"node", "import", "-r", tree, "-m", "acme.com::kb"}, map[string]int{"CreateNode": 3}, "createNode",
 			func(t *testing.T) *httptest.Server { srv, _ := recordingCreateServer(t); return srv }},
 		{"spec supersede", []string{"spec", "supersede", "msg:010:02", "-m", specMem, "--title", "W2 v2", "--yes"}, map[string]int{"CreateSpecNode": 1, "RetireSpec": 1}, "retireSpec", supersedeInner3749},
