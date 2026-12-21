@@ -39,12 +39,17 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		if !authoredWriteRequest(req) || asPerson(ctx) {
 			return ctx
 		}
+		appLess := appLessWriteRequest(req)
 		if initialErr != nil {
 			// errNoWorktree used to be silent (cli#1855), so a refusal
 			// downstream named the wrong cause. Note only: person-mode writes
 			// from any cwd are legitimate.
 			if errors.Is(initialErr, errNoWorktree) {
-				noWorktreeNote(initialErr)
+				// cli#4212: the passkey doors are no team writes (the base printed
+				// nothing outside a worktree), so they stay silent there.
+				if !appLess {
+					noWorktreeNote(initialErr)
+				}
 			} else {
 				note(initialErr)
 			}
@@ -69,10 +74,17 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		if server == "" || server != current.Server {
 			return ctx
 		}
-		app, err := f.App()
-		if err != nil {
-			note(err)
-			return ctx
+		// cli#4212: the passkey doors belong to no App, so an App context
+		// (--app naming another App) has no bearing on them: the binding's
+		// session rides regardless, or that holder still gets a staged request.
+		app := ""
+		if !appLess {
+			var err error
+			app, err = f.App()
+			if err != nil {
+				note(err)
+				return ctx
+			}
 		}
 		if app != "" {
 			same, err := bindingsAppIdentity(ctx, f, app, current.AppID)
@@ -168,6 +180,30 @@ func parseMutation(req *graphql.Request) (*ast.QueryDocument, *ast.OperationDefi
 	return doc, op
 }
 
+// appLessWriteRequest reports a request whose every root field is an App-less
+// passkey door (cli#4212): a person's own account or organisation act.
+func appLessWriteRequest(req *graphql.Request) bool {
+	_, mutation := parseMutation(req)
+	if mutation == nil || len(mutation.SelectionSet) == 0 {
+		return false
+	}
+	for _, selection := range mutation.SelectionSet {
+		f, ok := selection.(*ast.Field)
+		if !ok || !appLessWriteField(f.Name) {
+			return false
+		}
+	}
+	return true
+}
+
+func appLessWriteField(field string) bool {
+	switch field {
+	case "createUserApiKey", "deleteUser", "addOrgMember", "updateOrgMember", "createUserInvitation":
+		return true
+	}
+	return false
+}
+
 func authoredMutation(doc *ast.QueryDocument, mutation *ast.OperationDefinition) bool {
 	return authoredSelections(doc, mutation.SelectionSet, map[string]bool{})
 }
@@ -228,7 +264,7 @@ func authoredWriteField(field string) bool {
 		"createAgentTask", "assignAgentTask", "reassignAgentTask",
 		// #1585: worker assigners/creators are admitted by these server gates too.
 		"disposeAgentTaskFinding", "cloneAgentTask", "createAgentTasks", "updateAgentTask",
-		"startAgentTask", "recordAgentTaskProgress", "finishAgentTask", "handBackAgentTask",
+		"startAgentTask", "recordAgentTaskProgress", "finishAgentTask", "handBackAgentTask", "rejectAgentTask",
 		"cancelAgentTask", "parkAgentTask", "makeAgentTaskReady",
 		// cli#1962: release is a cancel-grade act (cor:agt:050:09, V87).
 		"releaseAgentTaskExternalId",
@@ -259,7 +295,16 @@ func authoredWriteField(field string) bool {
 		// #871 over server #1876 (cor:agt:070:05): a bound worker issues as
 		// itself (the worker its target reports to); `--as-person` sends
 		// none, for the target's holder or the App's manager.
-		"issueHostOperation":
+		"issueHostOperation",
+		// cli#4212 (QTL, Holger 2026-12-21: "the session is carried on those doors,
+		// a worker session is refused UNAVAILABLE exit 8"): the passkey-confirmed
+		// doors. The server answers a worker session PASSKEY_CONFIRMATION_UNAVAILABLE /
+		// WORKER_SESSION and stages nothing; without the session it saw the holder and
+		// staged a request for them. A call that is no passkey act (a READER role, say)
+		// is judged as the holder either way (hadron-server requireOrgRole reads
+		// ctx.userId, which a worker session leaves as the holder). Outside a
+		// worktree, nothing changes.
+		"createUserApiKey", "deleteUser", "addOrgMember", "updateOrgMember", "createUserInvitation":
 		return true
 	default:
 		return false

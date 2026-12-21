@@ -15,9 +15,12 @@ import (
 // with a code; the person completes the act on a server page with their passkey. These are the codes of that answer.
 const (
 	// codeConfirmationRequired carries extensions.requestId and extensions.ceremonyUrl when a person acting as themselves
-	// asked: the act is staged. With no id and no link the caller cannot confirm (a worker session, an App key, a run
-	// or an impersonation) and nothing was staged.
+	// asked: the act is staged. An answer with no request id is not a staged act and offers nothing (cli#4141).
 	codeConfirmationRequired = "PASSKEY_CONFIRMATION_REQUIRED"
+	// codeConfirmationUnavailable (hadron-server#7269, cor:aut:040): this caller can never confirm. Nothing was staged
+	// and there is no request or link. extensions.reason is one of confirmationReasons today; the set is not closed, so
+	// an unknown or missing reason still refuses (cli#4141). The CLI branches on the code, never on the reason.
+	codeConfirmationUnavailable = "PASSKEY_CONFIRMATION_UNAVAILABLE"
 	// codeRegistrationRequired: the person has no passkey; nothing was staged.
 	codeRegistrationRequired = "PASSKEY_REGISTRATION_REQUIRED"
 	// codePasskeyCoolingOff: every live passkey of the person is still in its first-passkey window, so the door
@@ -26,6 +29,28 @@ const (
 	// codeConfirmationLimit: a further open request of one person is refused; nothing was staged.
 	codeConfirmationLimit = "ACT_CONFIRMATION_LIMIT"
 )
+
+// confirmationReasons says each reason the server names today in plain words. The server picks ONE by a precedence
+// nobody ruled, so the text names the reason given without claiming it is the only one that applies.
+var confirmationReasons = map[string]string{
+	"IMPERSONATION":  "you are impersonating another user",
+	"RUN":            "this call is made from a run",
+	"WORKER_SESSION": "this call is made from a worker session",
+	"APP_KEY":        "this call is made with an App key",
+}
+
+// unavailableAct is the refusal of a caller that can never confirm. It is an exit-8 refusal that hands the root
+// renderer the server's reason so --json carries it as `reason`, next to serverCode.
+type unavailableAct struct {
+	error
+	reason string
+}
+
+func (u *unavailableAct) Unwrap() error { return u.error }
+
+// ConfirmationUnavailableReason is read by the root error renderer: the reason exactly as the server sent it ("" when
+// it sent none).
+func (u *unavailableAct) ConfirmationUnavailableReason() string { return u.reason }
 
 // stagedAct is an act the server staged instead of doing. It is an exit-5 refusal (a state no retry changes, as a
 // staged secret change is) that also hands the root renderer the two values a script needs, so --json carries them
@@ -56,14 +81,27 @@ func ConfirmableActError(err error, what, after string, fallback func(error) err
 	case api.OnlyErrorCodesAtRoot(err, codeConfirmationRequired):
 		id, _ := api.ErrorCodeExtension(err, codeConfirmationRequired, "requestId")
 		if strings.TrimSpace(id) == "" {
+			// cli#4141: no request id is not "this caller can never confirm" (the server says that with its own
+			// code); it is an answer with nothing to offer, so say so plainly and open nothing.
 			return api.WithServerCode(exitcode.Newf(exitcode.Usage,
-				"%s: the server asks for a passkey confirmation, which only a person signed in as themselves can give (amalit auth login), not a worker session, an App key, a run or an impersonation. Nothing was done.", what), err)
+				"%s: the server asked for a passkey confirmation but sent no request to confirm, so there is nothing to approve. Nothing was done. If this server is older than the one that names callers who cannot confirm, this can be such a caller: only a person signed in as themselves (amalit auth login) can confirm. Otherwise report it.", what), err)
 		}
 		link, _ := api.ErrorCodeExtension(err, codeConfirmationRequired, "ceremonyUrl")
 		return api.WithServerCode(&stagedAct{
 			error:     exitcode.New(exitcode.Conflict, errors.New(pendingText(what, after, id, link))),
 			requestID: id,
 			link:      link,
+		}, err)
+	case api.OnlyErrorCodesAtRoot(err, codeConfirmationUnavailable):
+		reason, _ := api.ErrorCodeExtension(err, codeConfirmationUnavailable, "reason")
+		why := "the server did not say why"
+		if words, ok := confirmationReasons[reason]; ok {
+			why = "the server's reason: " + words
+		}
+		return api.WithServerCode(&unavailableAct{
+			error: exitcode.Newf(exitcode.Forbidden,
+				"%s: this caller cannot give a passkey confirmation (%s), so no confirmation was started and none can be offered here. Only a person signed in as themselves (amalit auth login) can confirm this. Nothing was done.", what, why),
+			reason: reason,
 		}, err)
 	case api.OnlyErrorCodesAtRoot(err, codeRegistrationRequired):
 		return api.WithServerCode(exitcode.Newf(exitcode.Forbidden,

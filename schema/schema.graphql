@@ -3152,6 +3152,18 @@ type App {
   sweepMode: SweepMode
 
   """
+  #6618 (hrn:node:hadronmemory.com:specs:cor:agt:050:34): the App's own dark-team window in seconds, the stored value
+  updateApp(teamDarkWindowSeconds:) sets; that mutation owns the bounds and the default. Separate from the per-worker
+  dark-alarm window. null means withheld, not "unset". Three readers get null (the rule is MEMBER_WITHHELD_APP_COLUMNS,
+  hrn:node:hadronmemory.com:specs:cor:dmo:050:02): a plain member of a user-owned App, that is, a user who reads it without
+  owning it or holding an owner role in it; a platform admin who manages a user-owned App by that role alone, including the
+  one who just set the window through updateApp; and a user who reads an organization's App without reading the
+  organization and holds no owner role in the App (an outside plain member). A plain member reads the same window as
+  TeamHealth.windowSeconds. Every other reader of the App, and the App's own key, read the stored value.
+  """
+  teamDarkWindowSeconds: Int
+
+  """
   #2138: when the whole team was paused (setTeamPause), or null. Separate from every worker's own pause.
   """
   teamPausedAt: DateTime
@@ -3575,7 +3587,7 @@ enum AppMemorySourceKind {
 }
 
 """
-The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+The personal-data paths and tools an App's managers watch. Amalit ships no default: an App without a list has revision 0
 and no entries, and its hooks record nothing.
 """
 type AppPiiAccessList {
@@ -6616,7 +6628,7 @@ enum DashboardWidgetType {
 """
 A timestamp string, e.g. '2026-07-30T12:34:56.789Z'.
 
-Guaranteed parseable by Date.parse / new Date(). Values Hadron mints are
+Guaranteed parseable by Date.parse / new Date(). Values Amalit mints are
 ISO 8601 UTC; a value passed through from an external provider (calendar,
 mail, drive) keeps that provider's representation, which may carry a
 non-UTC offset — so compare instants, don't compare these as strings.
@@ -7184,7 +7196,7 @@ input EdgeInput {
   targetLoc: String!
 
   """
-  #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string is BAD_USER_INPUT.
+  #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string, or one over 64 characters (#6933), is BAD_USER_INPUT.
   """
   type: String
 }
@@ -7396,7 +7408,7 @@ type ExpiringCredit {
 }
 
 """
-#4937 — whether work exists outside Hadron for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+#4937 — whether work exists outside Amalit for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
 """
 type ExternalTasksReport {
   appId: ID!
@@ -7607,6 +7619,11 @@ type Grant {
   """
   urn: String
   useCount: Int!
+
+  """
+  #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, QHA answer A) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by the grant's holder, on its own grants (grant, grants, myGrants), and by whoever manages the App and may read its content (appGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other surface that hands back the grant, such as revokeGrant to an issuer who does not manage the App, lists no uses.
+  """
+  uses(limit: Int, offset: Int): GrantUsesPage!
 
   """
   The values it allows (a single value, a list or a wildcard); never a secret.
@@ -8041,6 +8058,35 @@ enum GrantState {
 }
 
 """
+#6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+"""
+type GrantUse {
+  """When the use was recorded (database clock)."""
+  at: DateTime!
+
+  """
+  The note the worker gave when it recorded the use, never a secret. Null for a use recorded without one, and for a blanked one: detailBlankedAt tells them apart.
+  """
+  detail: String
+
+  """
+  #6518 (QHL answer A): when whoever manages the App blanked the note; null when it never was.
+  """
+  detailBlankedAt: DateTime
+
+  """
+  #6518 (QHL answer A): who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It names the account that blanked, even after that account is merged into another (event history is sealed); it reads null only once that account is erased.
+  """
+  detailBlankedByUserId: ID
+
+  """The USE event's id: what blankGrantUseNote takes."""
+  id: ID!
+  runId: ID
+  sessionId: ID
+  workerId: ID
+}
+
+"""
 #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — what recordGrantUse answers when it recorded the use.
 """
 type GrantUseReceipt {
@@ -8055,6 +8101,11 @@ type GrantUseReceipt {
   What is left of the grant's own count, or null when it has none (a standing grant).
   """
   usesRemaining: Int
+}
+
+type GrantUsesPage {
+  items: [GrantUse!]!
+  total: Int!
 }
 
 type GrantsPage {
@@ -9155,7 +9206,7 @@ type MemoriesPage {
   total: Int!
 }
 
-"""A Hadron memory (git repo + branch settings)."""
+"""An Amalit memory (git repo + branch settings)."""
 type Memory {
   """
   006-asset-upload-redesign: per-memory upload-acceptance gate.
@@ -10657,6 +10708,13 @@ type Mutation {
   beginMergeUsersConsent(source: String!, target: String!): UserMergeConsentRequest!
 
   """
+  #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, "The Note On A Recorded Use"; QHB and QHM answer A) — blank the note on one recorded use, for a secret written into it by mistake. Only a person acting as themselves who manages the grant's App and may read its content (a platform admin by the platform role alone may not on a person's App, #1734; not the holder, the requester, the issuer, a worker session, a run, an App key or an impersonated session), for a grant in any state, also while the App is uninstalled (not deleted), as revokeGrant's manager arm. The note becomes null and the same use records when and by whom (Grant.uses: detailBlankedAt, and detailBlankedByUserId for managers); the use, its time and the grant's use count stay as they were, and it still counts against the grant's limit. It is the one change ever made to a grant's use history.
+  
+  Blanking does not reach database backups already taken: a secret that was in a note must still be rotated. Returns the grant as its manager reads it. Refusals, writing nothing: GRANT_NOT_MANAGER for every caller who may not blank and for an unknown event, another App's event or an event that is not a use (one answer for all, as revokeGrant gives); then, for the manager only, GRANT_USE_HAS_NO_NOTE (the use was recorded without a note). A use already blanked is returned as it is: the first blanking stands, with no second stamp.
+  """
+  blankGrantUseNote(eventId: ID!): Grant!
+
+  """
   Create an event. calendarId defaults to the primary calendar. Owner-only.
   """
   calendarCreateEvent(
@@ -11126,7 +11184,7 @@ type Mutation {
   """
   #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
   task.created, and task.assigned when an assignee is named. A worker acts
-  through its session (X-Hadron-Session); a person acts as themselves.
+  through its session (X-Amalit-Session); a person acts as themselves.
   A root task's creator may name its owner at creation — any participating
   worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
   Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -12556,10 +12614,10 @@ type Mutation {
   material is ever in the error.
   
   The secret travels beside the operation, never in it (hrn:node:hadronmemory.com:specs:cor:sec:040:04, #1796).
-  The strict owner sends exactly one of dataKey or passphrase in an x-hadron-memory-keys entry
+  The strict owner sends exactly one of dataKey or passphrase in an x-amalit-memory-keys entry
   naming this memory; on a first encryption that entry establishes the verifier, and it counts only
   when encryptMemory is the operation's sole root field. The owning App sends its key in
-  x-hadron-operation-key, for completion only.
+  x-amalit-operation-key, for completion only.
   
   Accepts the entity's ID or URN.
   """
@@ -12676,7 +12734,9 @@ type Mutation {
     instruction: ActInstructionInput
     role: String!
 
-    """#764 — the user as an id / email / handle / hrn:user:<handle> URN."""
+    """
+    The user as an id, handle or hrn:user:<handle> URN. An email is refused (URN_NOT_QUALIFIED).
+    """
     userRef: ID!
   ): AppMember!
   exchangeMoveMessage(connectionId: ID!, folderId: String!, messageId: ID!): Boolean!
@@ -13000,7 +13060,7 @@ type Mutation {
 
   """
   Link this App's live plaintext anonymous memory to a real user.
-  Providing x-hadron-operation-key in the request header claims private
+  Providing x-amalit-operation-key in the request header claims private
   ownership and encrypts live nodes; remaining fields and history complete
   in bounded passes. Only one key-consuming operation may use the header
   per request; a second is BAD_UNLOCK_INPUT. After a committed claim,
@@ -13219,11 +13279,18 @@ type Mutation {
   licence refusal is MissingGrantError, and only a PUBLIC Agent of
   another org with no grant is answered with "Subscribe to it first".
   
+  A parent Agent with no organization (a user-owned Agent) cannot import
+  (#7667; built as, not ruled: the licence model is organization-to-organization):
+  refused with AGENT_IMPORT_USER_PARENT_UNSUPPORTED, after the read and
+  definition gates, and nothing is written. It is not FORBIDDEN: nobody may.
+  
   Accepts the entity's ID or URN for both Agent ids.
   """
   publishAgentImport(importedAgentRef: ID!, parentAgentRef: ID!, position: Int!, required: Boolean = true): AgentImport!
 
-  """Publish an import and report visible install grant requests (#5525)."""
+  """
+  Publish an import and report visible install grant requests (#5525). Refuses exactly as publishAgentImport does, including AGENT_IMPORT_USER_PARENT_UNSUPPORTED for a user-owned parent (#7667).
+  """
   publishAgentImportWithGrantReport(importedAgentRef: ID!, parentAgentRef: ID!, position: Int!, required: Boolean = true): PublishAgentImportWithGrantReportPayload!
 
   """
@@ -13489,7 +13556,8 @@ type Mutation {
   the matcher (hrn:node:hadronmemory.com:specs:cor:agt:050:02). The optional reason text is trimmed and limited to
   2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
   recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
-  refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively.
+  refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose ancestry is a cycle, or more than
+  32 ancestors deep (legacy or corrupted data), is refused with TASK_ANCESTRY_INVALID; nothing changes on that refusal.
   """
   rejectAgentTask(reason: AgentTaskHandBackInput!, taskRef: ID!): AgentTask!
 
@@ -13625,7 +13693,9 @@ type Mutation {
     """
     instruction: ActInstructionInput
 
-    """#764 — the user as an id / email / handle / hrn:user:<handle> URN."""
+    """
+    The user as an id, handle or hrn:user:<handle> URN. An email is refused (URN_NOT_QUALIFIED).
+    """
     userRef: ID!
   ): Boolean!
 
@@ -13765,7 +13835,7 @@ type Mutation {
   reportContextResetRelaunched(input: ReportContextResetRelaunchedInput!): ContextResetStep!
 
   """
-  #4937 — report whether work exists OUTSIDE Hadron for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+  #4937 — report whether work exists OUTSIDE Amalit for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
   Until an App's first report the lead cadence alarm does not exist for it; once the latest report says true it does. Whoever manages
   the App only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a participant who does not manage it gets APP_MANAGER_REQUIRED, a caller
   who cannot see the App gets the missing App's answer. There is no staleness rule: the latest report counts however old it is. A report
@@ -13958,13 +14028,16 @@ type Mutation {
   org. Side effect: empty personal Memory of (user, agent) is hard-
   deleted; non-empty is retained with userMemoryOfAgentId preserved.
   
-  userRef and agentRef accept what their argument descriptions list (the user as an id, email, handle or URN; the Agent as an id or URN).
+  userRef and agentRef accept what their argument descriptions list (the user as an id, handle or URN; the Agent as an id or URN).
+  A user with no subscription to the Agent answers NOT_FOUND.
   """
   revokeAgentSubscription(
     """#764 — the Agent as an id / URN."""
     agentRef: ID!
 
-    """#764 — the user as an id / email / handle / hrn:user:<handle> URN."""
+    """
+    The user as an id, handle or hrn:user:<handle> URN. An email is refused (URN_NOT_QUALIFIED).
+    """
     userRef: ID!
   ): AgentSubscription!
 
@@ -14551,7 +14624,7 @@ type Mutation {
   Multi-user-agent session lifecycle (renamed to avoid collision with
   the developer/guided startSession and endSession mutations).
   Supply a base64-encoded 32-byte key beside the operation through the
-  x-hadron-operation-key header when identifyUserMethod is SECRET.
+  x-amalit-operation-key header when identifyUserMethod is SECRET.
   The key is verified for an existing encrypted memory and held only
   after the new session commits; USER_ID mode rejects key supply.
   Only one key-consuming operation may use the header in a request;
@@ -14568,7 +14641,7 @@ type Mutation {
   An externalUserId this App has no end user for, while its createUserPermission
   is not IMPLICIT, is refused USER_NOT_FOUND (#6607): one code and one message
   per policy for every kind of miss (never used, deleted, another App's, a
-  Hadron account's id, handle or email), never quoting the value sent. Under
+  Amalit account's id, handle or email), never quoting the value sent. Under
   EXPLICIT the message advises createAppUser first or allowing implicit
   creation; under DENY it says this App does not create users. The App Key,
   Agent and operation-key checks answer first, and a refused call writes nothing
@@ -14681,6 +14754,9 @@ type Mutation {
   read gates remain applicable. Every mutation except
   stopImpersonation is rejected. Every request re-validates the session
   row, so stopping it (or demoting the admin) kills the token immediately.
+  userRef is a user id, handle or hrn:user:<handle> URN; an email is refused
+  (URN_NOT_QUALIFIED). The caller's authority is judged before the target is
+  looked up.
   """
   startImpersonation(orgRef: String!, reason: String, userRef: String!): StartImpersonationResult!
 
@@ -15943,7 +16019,7 @@ type Node {
   signingRequestsPage(after: String, first: Int = 20, offset: Int, state: SigningRequestState): SigningRequestsPage!
 
   """
-  #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
+  #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a body that ends inside an unterminated raw-HTML construct or an open code fence is an ERROR; a body too long to check for that, or reached after the request had spent its time on other specs, is a WARNING that says it was not checked; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
   """
   specLint: [SpecLintFinding!]
 
@@ -16261,7 +16337,7 @@ input NodeEdgeInput {
   targetRef: String!
 
   """
-  #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string is BAD_USER_INPUT.
+  #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string, or one over 64 characters (#6933), is BAD_USER_INPUT.
   """
   type: String
 }
@@ -17240,7 +17316,7 @@ type OrgMember {
   user: User!
 }
 
-"""A company or team that owns one or more Hadron memories."""
+"""A company or team that owns one or more Amalit memories."""
 type Organization {
   """
   008-agent-installation: this org's grants for using/bundling Agents.
@@ -19306,7 +19382,7 @@ type Query {
   ): [ExchangeMessage!]!
 
   """
-  #4937 — the App's latest report of whether work exists outside Hadron (hrn:node:hadronmemory.com:specs:cor:agt:050:31), for whoever may
+  #4937 — the App's latest report of whether work exists outside Amalit (hrn:node:hadronmemory.com:specs:cor:agt:050:31), for whoever may
   read its roster, with the roster's refusal byte for byte. exist is null until the App's first report.
   """
   externalTasksReport(appRef: ID!): ExternalTasksReport!
@@ -19512,8 +19588,8 @@ type Query {
 
   """
   Workers CURRENTLY held by userRef across Apps the caller may inspect
-  (#1344), oldest casting first. userRef accepts a user id, handle, URN, or
-  email. Missing users, no holds, and holds confined to unreadable Apps all
+  (#1344), oldest casting first. userRef accepts a user id, handle or URN; an
+  email is refused (URN_NOT_QUALIFIED). Missing users, no holds, and holds confined to unreadable Apps all
   return the same empty page; total and pagination are computed only after
   the App authorization filter.
   
@@ -19838,8 +19914,10 @@ type Query {
 
   """
   #6784 — a group memory's member list, paged (default 20, above 200 served as 200) in createdAt then userId order.
-  The audience is exactly Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
-  memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER.
+  The audience is that of Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
+  memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER. A member
+  or a platform ADMIN or OWNER must also be able to open the memory's record (an impersonation bound to one
+  organization does not list another organization's memory); the organization ADMIN or OWNER arm needs no more.
   A missing, deleted or unreadable memory answers MEMORY_NOT_FOUND alike; a memory of another class the caller can
   open answers an empty page. MemoryMember.memory applies the memory's own gate, so it may be null for this caller.
   """
@@ -20543,7 +20621,7 @@ type Query {
   resolveAiServiceConfigs(agentRef: ID, appRef: ID): [AiServiceConfig!]!
 
   """
-  Resolve a fully-qualified, `hrn:<type>:`-prefixed Hadron URN (legacy `urn:` scheme also accepted) to the ids
+  Resolve a fully-qualified, `hrn:<type>:`-prefixed Amalit URN (legacy `urn:` scheme also accepted) to the ids
   needed to reach its canonical page. Missing or inaccessible targets normally return null.
   Ambiguous legacy node references can instead refuse with extensions.code AmbiguousLegacyUrnError.
   
@@ -22348,7 +22426,7 @@ type ResendSender {
   enabled: Boolean!
 
   """
-  Fixed sender identity, e.g. Hadron Agent <agent@example.com>; Resend enforces verification.
+  Fixed sender identity, e.g. Amalit Agent <agent@example.com>; Resend enforces verification.
   """
   from: String!
 
@@ -24519,8 +24597,8 @@ type SkillSelectionResult {
 }
 
 """
-One Slack workspace install of the Hadron Slack app (spec 043).
-Org-owned, workspace granularity: defaultAppId names the Hadron App that
+One Slack workspace install of the Amalit Slack app (spec 043).
+Org-owned, workspace granularity: defaultAppId names the Amalit App that
 serves /hadron commands from this workspace. The bot + app tokens live
 ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 createSlackConnection and no field here ever returns them.
@@ -24606,7 +24684,7 @@ type SpecLintFinding {
   citation: String!
 
   """
-  1-based line of the sentence's paragraph or of the Why heading; null when there is none.
+  1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct (when the body holds that line once; an open code fence has none); null when there is none.
   """
   line: Int
   message: String!
@@ -24621,6 +24699,16 @@ type SpecLintFinding {
 
 """#5109 — which spec lint check a finding comes from."""
 enum SpecLintRule {
+  """
+  #7388 — the end of the spec body was not checked, so BODY_END_UNTERMINATED is unknown for it: the body is too long, or the request had already spent its time on other specs (read alone, the spec is checked). A WARNING.
+  """
+  BODY_END_NOT_CHECKED
+
+  """
+  #7388 (hrn:node:hadronmemory.com:specs:cor:spc:030:02) — the spec body ends inside an unterminated raw-HTML construct or an open code fence, which would swallow the next part of the assembled document. An ERROR.
+  """
+  BODY_END_UNTERMINATED
+
   """
   A sentence restricts something and gives no reason in its paragraph or through a link to a ruling or a Why section.
   """
@@ -25730,7 +25818,9 @@ enum TeamRosterState {
   """
   AVAILABLE
 
-  """Unbound, and no live host registration lists it."""
+  """
+  Unbound, and no live host registration lists it. Current emitted spelling until clients support UNBOUND.
+  """
   NOT_LAUNCHABLE
 
   """
@@ -25742,6 +25832,11 @@ enum TeamRosterState {
   Its own availability record, or every model family it can run as, says unavailable now (hrn:node:hadronmemory.com:specs:cor:agt:060:01); a stall mark included (hrn:node:hadronmemory.com:specs:cor:agt:060:07).
   """
   UNAVAILABLE
+
+  """
+  No live session and no live host registers the worker (hrn:node:hadronmemory.com:specs:cor:agt:050:22). Reserved for a later emission switch; the server currently emits NOT_LAUNCHABLE.
+  """
+  UNBOUND
 
   """
   The assignee of a started task with open children (hrn:node:hadronmemory.com:specs:cor:agt:050:04).
@@ -25909,7 +26004,7 @@ type TeamWorkerLoadTask {
 }
 
 """
-One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 connection per App, so the bot a person messages names the App. The bot
 token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 input on createTelegramConnection and no field here ever returns it.
@@ -26588,7 +26683,7 @@ enum UploadIntent {
 }
 
 """
-Result of resolving a Hadron URN to the ids a client needs to navigate to
+Result of resolving an Amalit URN to the ids a client needs to navigate to
 the resource's canonical page. Powers the portal's /app/u/<urn> redirect
 route (hadron-portal#262).
 
@@ -26773,9 +26868,19 @@ type User {
   name: String
 
   """
-  Live organization memberships, visible only to the person and platform admins. Empty under impersonation, App keys, runs and worker sessions. Unpaged, ordered by membership creation.
+  Live organization memberships, visible only to the person and platform admins. Empty for anyone else, and under impersonation, App keys, runs and worker sessions; `organizationMembershipsWithheld` tells such an empty list from a person with no organizations. Unpaged, ordered by membership creation.
   """
   organizationMemberships: [UserOrganizationMembership!]!
+
+  """
+  True when `organizationMemberships` was withheld from the caller, so an empty list there means "hidden", not "no
+  organizations". True for an App key, an App run, a worker session, an admin acting as the person, and another
+  person's profile read by anyone who is not a platform admin. False for the person reading their own record and for a
+  platform admin, also when the list is empty. It says only that the WHOLE list was withheld: an organization that was
+  deleted or a membership that has ended is left out of a list that was shown, and this stays false then. The list and
+  this flag come from one decision.
+  """
+  organizationMembershipsWithheld: Boolean!
 
   """
   User-layer action-policy link (cor:acl:040:02, #510) — constrains runs made on the user's behalf. Null = no restriction, or hidden from viewers without personal-field access. Self-authored via updateMyPolicy.
@@ -27799,6 +27904,11 @@ enum WorkerTerminalPrompt {
 """
 enum WorkerTerminalReason {
   bare_shell
+
+  """
+  #6402 (hadron-cli#3782): the host is holding a chat delivery because the prompt holds a draft; like every reason, it is accepted with locked or dark.
+  """
+  draft_held
   guardrail_triggered
   menu_or_question
   model_at_capacity

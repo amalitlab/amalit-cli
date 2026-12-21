@@ -3417,6 +3417,16 @@ func newCmdSessionList(f *cmdutil.Factory) *cobra.Command {
 		Short:   "List worker sessions — open sessions and provenance",
 		Long: `List sessions, newest first unless --sort says otherwise, with each session's worker joined in.
 
+A session may have an agent and no worker. Its WORKER cell reads agent:<URN>,
+or agent:<id> when you cannot read the agent (one word, so a script can split the
+table on whitespace), and ROLE is a dash; the same holds in the --pr, --issue,
+--commit and --branch tables. The agent is looked up once per distinct agent and
+only for the table: --json keeps agentId and a null workerId and looks nothing up.
+A lookup that fails for any reason other than an unreadable agent (credentials
+rejected, the server unreachable) prints one warning on stderr naming the kind of
+failure, and the row shows the raw agent id. A row with a worker, or one whose
+worker you cannot read, prints as it always did.
+
 WHOSE SESSIONS: every session the server lets you SEE, not only yours — the
 sessions of Apps in any org you belong to, of Apps you own, and the ones
 attributed to you. So rows from other people and other Apps are expected.
@@ -3605,22 +3615,19 @@ from a later milestone's REPORTED MODEL.`,
 				// not run this branch, so an agent path must not pay for a round
 				// trip it never renders (the PR #504 rule).
 				userLabel := sessionUserLabeller(ctx, client)
+				agentLabel := sessionAgentLabeller(ctx, client, f.IOStreams.ErrOut)
 				t := output.NewTable(w, "WORKER", "ROLE", "USER", "REPO", "PR", "STARTED", "ENDED", "TOOL", "SESSION")
 				for _, s := range sessions {
 					pr := "—"
 					if s.PRNumber != nil {
 						pr = fmt.Sprintf("#%d", *s.PRNumber)
 					}
-					// A session whose worker is unreadable (or that predates
-					// worker binding) shows the raw ids rather than nothing.
-					worker := s.WorkerName
-					if worker == nil {
-						worker = s.WorkerID
-					}
-					if worker == nil {
-						worker = s.AgentID
-					}
-					t.Row(output.SafeCell(dash(worker)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Repo)), output.SafeCell(pr), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.EndedAt)), output.SafeCell(dash(s.Tool)), output.SafeCell(s.ID))
+					// A row with a readable worker shows its name; an
+					// agent-only row names its agent (cli#4234); a row whose
+					// worker the caller cannot read shows the raw worker id
+					// rather than nothing (see sessionWorkerCell).
+					worker := sessionWorkerCell(s, agentLabel, withIDFallback)
+					t.Row(output.SafeCell(worker), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Repo)), output.SafeCell(pr), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.EndedAt)), output.SafeCell(dash(s.Tool)), output.SafeCell(s.ID))
 				}
 				return t.Flush()
 			})
@@ -3838,10 +3845,11 @@ func runProvenanceQuery(cmd *cobra.Command, f *cmdutil.Factory, client graphql.C
 			return err
 		}
 		userLabel := sessionUserLabeller(ctx, client)
+		agentLabel := sessionAgentLabeller(ctx, client, f.IOStreams.ErrOut)
 		// Same treatment as the listing table above (#486).
 		t := output.NewTable(w, "WORKER", "ROLE", "USER", "TOOL", "HOST", "SESSION MODEL", "STARTED", "TRANSCRIPT", "SESSION")
 		for _, s := range sessions {
-			t.Row(output.SafeCell(dash(s.WorkerName)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Tool)), output.SafeCell(dash(s.Host)), output.SafeCell(dash(s.LLMModel)), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.TranscriptPath)), output.SafeCell(s.ID))
+			t.Row(output.SafeCell(sessionWorkerCell(s, agentLabel, noIDFallback)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Tool)), output.SafeCell(dash(s.Host)), output.SafeCell(dash(s.LLMModel)), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.TranscriptPath)), output.SafeCell(s.ID))
 		}
 		if err := t.Flush(); err != nil {
 			return err
@@ -4329,6 +4337,93 @@ func sessionUserLabeller(ctx context.Context, client graphql.Client) func(*strin
 		}
 		return label(*id)
 	}
+}
+
+// agentOnly reports whether the row is a session that has an agent and no worker (hadron-server#7430): the server's
+// Session type offers the agent's id only. A row whose worker the caller cannot read still carries workerId, so it is
+// not this (cli#4234).
+func (s sessionDTO) agentOnly() bool {
+	return s.AgentID != nil && *s.AgentID != "" && s.WorkerID == nil && s.WorkerName == nil
+}
+
+// sessionAgentCell is the WORKER cell of an agent-only row: "agent:<URN>", or "agent:<id>" when the caller cannot
+// read the agent. One word, with no space, so a script that splits the table on whitespace keeps the cell whole
+// (cli#4271; the form "agent <URN>" of cli#4234 broke that).
+func sessionAgentCell(ref string) string { return "agent:" + ref }
+
+// describeSessionAgent names an agent for the WORKER cell. agent(ref:) answers null for an Agent that is absent or
+// that the caller cannot read, and so does a FORBIDDEN or NOT_FOUND refusal: those read as the raw id. Any other
+// failure (credentials rejected, the server unreachable or faulting) is NOT "unreadable": the cell still shows the
+// raw id, never failing the listing, and the second result names the failure KIND for a warning. It never says
+// whether the agent exists (cli#4271, gate: no new oracle).
+func describeSessionAgent(ctx context.Context, client graphql.Client, agentID string) (label, failure string) {
+	resp, err := gen.SessionAgentLabel(ctx, client, agentID)
+	if err != nil {
+		return sessionAgentCell(agentID), sessionAgentLookupFailure(err)
+	}
+	if resp == nil || resp.Agent == nil || resp.Agent.Urn == "" {
+		return sessionAgentCell(agentID), ""
+	}
+	return sessionAgentCell(resp.Agent.Urn), ""
+}
+
+// sessionAgentLookupFailure names the kind of an agent lookup's failure, or "" when it reads as an unreadable agent.
+func sessionAgentLookupFailure(err error) string {
+	switch exitcode.FromError(api.MapError(err)) {
+	case exitcode.Forbidden, exitcode.NotFound:
+		return ""
+	case exitcode.AuthRequired:
+		return "credentials rejected"
+	case exitcode.Unavailable:
+		return "server unavailable"
+	}
+	return "request failed"
+}
+
+// idFallback says whether sessionWorkerCell may show a raw worker or agent id for a row it cannot name. The plain
+// table does (a session that predates worker binding still shows who it was); the --pr/--issue/--commit/--branch
+// table prints a dash.
+type idFallback bool
+
+const (
+	withIDFallback idFallback = true
+	noIDFallback   idFallback = false
+)
+
+// sessionWorkerCell is the WORKER cell of both session tables: the worker's name, else for an agent-only row its
+// agent (looked up once per distinct agent through label; nil for a table that must not look one up), else the raw
+// worker id if the table falls back to ids, else a dash. An empty worker name is a dash, as it always was; a cell
+// never names a worker an agent-only row does not have.
+func sessionWorkerCell(s sessionDTO, label func(string) string, fallback idFallback) string {
+	if s.WorkerName != nil {
+		return dash(s.WorkerName)
+	}
+	if s.agentOnly() && label != nil {
+		return label(*s.AgentID)
+	}
+	if fallback == withIDFallback {
+		for _, id := range []*string{s.WorkerID, s.AgentID} {
+			if id != nil && *id != "" {
+				return *id
+			}
+		}
+	}
+	return "—"
+}
+
+// sessionAgentLabeller memoizes describeSessionAgent across a table: one lookup per distinct agent, however many
+// rows it drives. A failure that is not an unreadable agent prints ONE warning on warn for the table, naming its kind
+// only. Called only from a human render, never for --json (the PR #504 rule).
+func sessionAgentLabeller(ctx context.Context, client graphql.Client, warn io.Writer) func(string) string {
+	warned := false
+	return holderLabeller(func(id string) string {
+		label, failure := describeSessionAgent(ctx, client, id)
+		if failure != "" && !warned {
+			warned = true
+			_, _ = fmt.Fprintf(warn, "warning: could not look up an agent for a session row (%s); its raw id is shown\n", failure)
+		}
+		return label
+	})
 }
 
 // isDefinitiveRefusal reports whether err proves the server REFUSED the call,

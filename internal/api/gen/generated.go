@@ -3629,7 +3629,7 @@ func (v *AgentSubscriptionsPageResponse) GetAgentSubscriptionsPage() *AgentSubsc
 // AgentSystemMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AgentSystemMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -7977,7 +7977,7 @@ func (v *AgentTaskCreateInstructedCreateAgentTaskMatchSkippedAgentTaskSkippedCan
 type AgentTaskCreateInstructedResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -8024,7 +8024,7 @@ func (v *AgentTaskCreateInstructedResponse) GetCreateAgentTask() *AgentTaskCreat
 type AgentTaskCreateResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -18201,6 +18201,186 @@ func (v *AgentTaskListUnresolvedResponse) GetAgentTasksPage() *AgentTaskListUnre
 	return v.AgentTasksPage
 }
 
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview includes the requested fields of the GraphQL type AgentTaskMatchPreview.
+// The GraphQL type's documentation follows.
+//
+// #6431 (hrn:node:hadronmemory.com:specs:cor:agt:060:10): a snapshot of who a match on request would pick. Not stored; a later create can pick another worker.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview struct {
+	// When the snapshot was taken.
+	TakenAt string `json:"takenAt"`
+	// With distinctAssignees, the first task whose failed match would refuse the whole real call (TASK_MATCH_FAILED), which then creates nothing. Null when it would go through, and always null without distinctAssignees, where a failed match only marks its own task.
+	Refusal *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal `json:"refusal"`
+	// One answer per task of the call, in list order.
+	Items []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem `json:"items"`
+}
+
+// GetTakenAt returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview.TakenAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview) GetTakenAt() string {
+	return v.TakenAt
+}
+
+// GetRefusal returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview.Refusal, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview) GetRefusal() *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal {
+	return v.Refusal
+}
+
+// GetItems returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview.Items, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview) GetItems() []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem {
+	return v.Items
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem includes the requested fields of the GraphQL type AgentTaskMatchPreviewItem.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem struct {
+	// The task's 1-based position.
+	Position int `json:"position"`
+	// True for a task that names its assignee: nothing is matched, so pick and failureReason are null and candidates is empty.
+	Named bool `json:"named"`
+	// Why the match would fail, as in AgentTaskMatchFailure.reason. Null when there is a pick.
+	FailureReason *string `json:"failureReason"`
+	// The worker the match would pick, or null when it would fail.
+	Pick *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick `json:"pick"`
+	// Every other candidate: the App's workers of the asked roles, within the team when one is named; retired ones too when none is.
+	Candidates []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate `json:"candidates"`
+}
+
+// GetPosition returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Position, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetPosition() int {
+	return v.Position
+}
+
+// GetNamed returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Named, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetNamed() bool {
+	return v.Named
+}
+
+// GetFailureReason returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.FailureReason, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetFailureReason() *string {
+	return v.FailureReason
+}
+
+// GetPick returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Pick, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetPick() *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick {
+	return v.Pick
+}
+
+// GetCandidates returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Candidates, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetCandidates() []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate {
+	return v.Candidates
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate includes the requested fields of the GraphQL type AgentTaskMatchPreviewCandidate.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate struct {
+	Name     string `json:"name"`
+	WorkerId string `json:"workerId"`
+	// Free and eligible now, but ranked after the pick (or left because the creator is under a stop signal). It then has no reason.
+	Eligible bool `json:"eligible"`
+	// Every reason it is out, in the enum's declared order. HOLDS_TASK counts the tasks that other items of this call would give it
+	// when distinctAssignees is not set. Empty on an eligible candidate, and on one that is out for a condition no value names.
+	Reasons []AgentTaskMatchSkipReason `json:"reasons"`
+	// With TAKEN_IN_BATCH, the position of the task that has it (a named assignee may stand later in the list). Null otherwise.
+	TakenByPosition *int `json:"takenByPosition"`
+}
+
+// GetName returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetName() string {
+	return v.Name
+}
+
+// GetWorkerId returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.WorkerId, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetEligible returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.Eligible, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetEligible() bool {
+	return v.Eligible
+}
+
+// GetReasons returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.Reasons, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetReasons() []AgentTaskMatchSkipReason {
+	return v.Reasons
+}
+
+// GetTakenByPosition returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.TakenByPosition, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetTakenByPosition() *int {
+	return v.TakenByPosition
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick includes the requested fields of the GraphQL type AgentTaskMatchPreviewPick.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick struct {
+	Name     string `json:"name"`
+	WorkerId string `json:"workerId"`
+	// The model family it would run the task as.
+	Family string `json:"family"`
+	// It has a live session now.
+	Live bool `json:"live"`
+	// It has no open session, so a host would start it (hrn:node:hadronmemory.com:specs:cor:agt:070:08).
+	NeedsHostStart bool `json:"needsHostStart"`
+}
+
+// GetName returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetName() string {
+	return v.Name
+}
+
+// GetWorkerId returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.WorkerId, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetFamily returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.Family, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.Live, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetLive() bool {
+	return v.Live
+}
+
+// GetNeedsHostStart returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.NeedsHostStart, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetNeedsHostStart() bool {
+	return v.NeedsHostStart
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal includes the requested fields of the GraphQL type AgentTaskMatchPreviewRefusal.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal struct {
+	// The task's 1-based position.
+	Position int `json:"position"`
+	// The match's failure reason, as in AgentTaskMatchFailure.reason.
+	Reason string `json:"reason"`
+}
+
+// GetPosition returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal.Position, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal) GetPosition() int {
+	return v.Position
+}
+
+// GetReason returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal.Reason, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal) GetReason() string {
+	return v.Reason
+}
+
+// AgentTaskMatchPreviewResponse is returned by AgentTaskMatchPreview on success.
+type AgentTaskMatchPreviewResponse struct {
+	// #6431 (hrn:node:hadronmemory.com:specs:cor:agt:060:10, a preview of the match; Proposed): who createAgentTask(match: true), or a
+	// createAgentTasks call whose tasks ask for a match, would pick, and why every other candidate is out. It writes nothing: no task,
+	// event, mark, reservation or assignment, and it waits for none. The answer is a SNAPSHOT at takenAt and is not stored: a create
+	// a moment later can pick another worker. It is not the one attempt of a match on request.
+	//
+	// tasks (1 to 25) and distinctAssignees mean what they mean on createAgentTasks; one task previews a single create. A task that
+	// names no assignee is matched; one that does only takes its worker. The gates and refusals are the create's, in the create's
+	// order, each with extensions.position: an App you may not create in is APP_NOT_FOUND, like an absent one, and nothing about the
+	// roster is read before every task passed. A failed match is not a refusal: every task is answered, and refusal says whether the
+	// real call would be refused. TEAM_READ_BUSY (retryable) when the store is too busy to answer in time.
+	PreviewAgentTaskMatch *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview `json:"previewAgentTaskMatch"`
+}
+
+// GetPreviewAgentTaskMatch returns AgentTaskMatchPreviewResponse.PreviewAgentTaskMatch, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewResponse) GetPreviewAgentTaskMatch() *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview {
+	return v.PreviewAgentTaskMatch
+}
+
 // Why a failed match skipped a candidate (#3816, V21). Closed and additive: values are added, never renamed.
 // FAMILY_UNAVAILABLE: none of the worker's families that the task allows is available in the App (all of its families, when the task allows none of them).
 // STOP_SIGNAL names a matcher condition V21 lacked. There is no value for a bound, quiet worker: hadron-server#3815 removes that exclusion.
@@ -20984,6 +21164,369 @@ var AllAgentTaskReferenceKind = []AgentTaskReferenceKind{
 	AgentTaskReferenceKindPullRequest,
 	AgentTaskReferenceKindTask,
 	AgentTaskReferenceKindUrl,
+}
+
+// AgentTaskRejectRejectAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskRejectRejectAgentTask struct {
+	AgentTaskFields `json:"-"`
+	// #6054: the latest rejection; the text is stored only on the task.
+	Rejection *AgentTaskRejectRejectAgentTaskRejection `json:"rejection"`
+}
+
+// GetRejection returns AgentTaskRejectRejectAgentTask.Rejection, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetRejection() *AgentTaskRejectRejectAgentTaskRejection {
+	return v.Rejection
+}
+
+// GetPriority returns AgentTaskRejectRejectAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetPriority() int { return v.AgentTaskFields.Priority }
+
+// GetBlocked returns AgentTaskRejectRejectAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetBlocked() bool { return v.AgentTaskFields.Blocked }
+
+// GetBlockedBy returns AgentTaskRejectRejectAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskRejectRejectAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskRejectRejectAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetId() string { return v.AgentTaskFields.Id }
+
+// GetHandle returns AgentTaskRejectRejectAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetHandle() string { return v.AgentTaskFields.Handle }
+
+// GetTaskNumber returns AgentTaskRejectRejectAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetTaskNumber() string { return v.AgentTaskFields.TaskNumber }
+
+// GetAppId returns AgentTaskRejectRejectAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAppId() string { return v.AgentTaskFields.AppId }
+
+// GetTitle returns AgentTaskRejectRejectAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetTitle() string { return v.AgentTaskFields.Title }
+
+// GetDescription returns AgentTaskRejectRejectAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskRejectRejectAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetStatus() AgentTaskStatus { return v.AgentTaskFields.Status }
+
+// GetQueued returns AgentTaskRejectRejectAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetQueued() bool { return v.AgentTaskFields.Queued }
+
+// GetWaitingOnChildren returns AgentTaskRejectRejectAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskRejectRejectAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskRejectRejectAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskRejectRejectAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskRejectRejectAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskRejectRejectAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetIsProject() bool { return v.AgentTaskFields.IsProject }
+
+// GetParentTaskId returns AgentTaskRejectRejectAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskRejectRejectAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetTags() []string { return v.AgentTaskFields.Tags }
+
+// GetSource returns AgentTaskRejectRejectAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetSource() *string { return v.AgentTaskFields.Source }
+
+// GetExternalId returns AgentTaskRejectRejectAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetExternalId() *string { return v.AgentTaskFields.ExternalId }
+
+// GetReferences returns AgentTaskRejectRejectAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskRejectRejectAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskRejectRejectAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskRejectRejectAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetStartBy() *string { return v.AgentTaskFields.StartBy }
+
+// GetFinishBy returns AgentTaskRejectRejectAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetFinishBy() *string { return v.AgentTaskFields.FinishBy }
+
+// GetCreatedAt returns AgentTaskRejectRejectAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCreatedAt() string { return v.AgentTaskFields.CreatedAt }
+
+// GetUpdatedAt returns AgentTaskRejectRejectAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetUpdatedAt() *string { return v.AgentTaskFields.UpdatedAt }
+
+// GetStartedAt returns AgentTaskRejectRejectAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetStartedAt() *string { return v.AgentTaskFields.StartedAt }
+
+// GetFinishedAt returns AgentTaskRejectRejectAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetFinishedAt() *string { return v.AgentTaskFields.FinishedAt }
+
+// GetCancelledAt returns AgentTaskRejectRejectAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskRejectRejectAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskRejectRejectAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskRejectRejectAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskRejectRejectAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskRejectRejectAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskRejectRejectAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskRejectRejectAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskRejectRejectAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskRejectRejectAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskRejectRejectAgentTask struct {
+	Rejection *AgentTaskRejectRejectAgentTaskRejection `json:"rejection"`
+
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskRejectRejectAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskRejectRejectAgentTask) __premarshalJSON() (*__premarshalAgentTaskRejectRejectAgentTask, error) {
+	var retval __premarshalAgentTaskRejectRejectAgentTask
+
+	retval.Rejection = v.Rejection
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskRejectRejectAgentTaskRejection includes the requested fields of the GraphQL type AgentTaskRejection.
+// The GraphQL type's documentation follows.
+//
+// #6054: the latest rejection, readable by whoever may read the task.
+type AgentTaskRejectRejectAgentTaskRejection struct {
+	Code       AgentTaskHandBackCode `json:"code"`
+	Text       *string               `json:"text"`
+	RejectedAt string                `json:"rejectedAt"`
+}
+
+// GetCode returns AgentTaskRejectRejectAgentTaskRejection.Code, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTaskRejection) GetCode() AgentTaskHandBackCode { return v.Code }
+
+// GetText returns AgentTaskRejectRejectAgentTaskRejection.Text, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTaskRejection) GetText() *string { return v.Text }
+
+// GetRejectedAt returns AgentTaskRejectRejectAgentTaskRejection.RejectedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectRejectAgentTaskRejection) GetRejectedAt() string { return v.RejectedAt }
+
+// AgentTaskRejectResponse is returned by AgentTaskReject on success.
+type AgentTaskRejectResponse struct {
+	// #6054: the assignee rejects a pending or started task to backlog, clearing its assignment and leaving it out of
+	// the matcher (hrn:node:hadronmemory.com:specs:cor:agt:050:02). The optional reason text is trimmed and limited to
+	// 2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
+	// recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
+	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose ancestry is a cycle, or more than
+	// 32 ancestors deep (legacy or corrupted data), is refused with TASK_ANCESTRY_INVALID; nothing changes on that refusal.
+	RejectAgentTask *AgentTaskRejectRejectAgentTask `json:"rejectAgentTask"`
+}
+
+// GetRejectAgentTask returns AgentTaskRejectResponse.RejectAgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskRejectResponse) GetRejectAgentTask() *AgentTaskRejectRejectAgentTask {
+	return v.RejectAgentTask
 }
 
 // AgentTaskReleaseInstructedReleaseAgentTaskExternalIdAgentTask includes the requested fields of the GraphQL type AgentTask.
@@ -32337,7 +32880,7 @@ func (v *AppNodesPageResponse) GetAppNodesPage() *AppNodesPageAppNodesPageNodePa
 // AppPiiAccessListAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
 // The GraphQL type's documentation follows.
 //
-// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// The personal-data paths and tools an App's managers watch. Amalit ships no default: an App without a list has revision 0
 // and no entries, and its hooks record nothing.
 type AppPiiAccessListAppPiiAccessList struct {
 	// Goes up by one with each replace. An access entry names the revision it matched under.
@@ -33575,6 +34118,21 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -33640,6 +34198,12 @@ type __premarshalApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTic
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) MarshalJSON() ([]byte, error) {
@@ -33673,6 +34237,9 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -33871,6 +34438,21 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -33936,6 +34518,12 @@ type __premarshalApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApp
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) MarshalJSON() ([]byte, error) {
@@ -33969,6 +34557,9 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -35373,7 +35964,7 @@ func (v *AssignHostWorkerInput) GetWorker() string { return v.Worker }
 // AttachMemoryToAppAttachMemoryToAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AttachMemoryToAppAttachMemoryToAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -35486,7 +36077,7 @@ func (v *AttachableMemoriesAttachableMemoriesMemoriesPage) GetItems() []*Attacha
 // AttachableMemoriesAttachableMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AttachableMemoriesAttachableMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -40499,7 +41090,7 @@ func (v *ChannelMemory) GetMemory() *ChannelMemoryMemory { return v.Memory }
 // ChannelMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ChannelMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -42411,6 +43002,112 @@ type ChatToolChoiceForResponse struct {
 
 // GetChatToolChoiceFor returns ChatToolChoiceForResponse.ChatToolChoiceFor, and is useful for accessing the field via an interface.
 func (v *ChatToolChoiceForResponse) GetChatToolChoiceFor() ChatToolChoice { return v.ChatToolChoiceFor }
+
+// amalit-cli#4233 F1: the result every runChatTurn document selects, once, so the
+// command maps one generated type instead of one per document.
+type ChatTurnResultFields struct {
+	// The persisted turn; a lost response is recovered by sending the same clientKey again.
+	TurnId string        `json:"turnId"`
+	State  ChatTurnState `json:"state"`
+	// True when this answer is the stored turn for a clientKey already used, and no model call was made.
+	Replayed bool `json:"replayed"`
+	// The assistant message the turn wrote, the messageId judgeChatReply takes.
+	AssistantMessageId *string `json:"assistantMessageId"`
+	// Why the turn is FAILED or UNKNOWN: LLM_CALL_FAILED, LLM_OUTCOME_UNKNOWN, INVALID_MODEL_RESPONSE, QUOTA_EXCEEDED, DEADLINE_EXCEEDED, TURN_ABANDONED, or the code processChatResponse refused the reply with.
+	ErrorCode *string `json:"errorCode"`
+	// The applied reply, as processChatResponse returns it. Null unless APPLIED, and null on a replay after the chat's memory was encrypted.
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
+}
+
+// GetTurnId returns ChatTurnResultFields.TurnId, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetTurnId() string { return v.TurnId }
+
+// GetState returns ChatTurnResultFields.State, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetState() ChatTurnState { return v.State }
+
+// GetReplayed returns ChatTurnResultFields.Replayed, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetReplayed() bool { return v.Replayed }
+
+// GetAssistantMessageId returns ChatTurnResultFields.AssistantMessageId, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetAssistantMessageId() *string { return v.AssistantMessageId }
+
+// GetErrorCode returns ChatTurnResultFields.ErrorCode, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetErrorCode() *string { return v.ErrorCode }
+
+// GetResponse returns ChatTurnResultFields.Response, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.Response
+}
+
+// ChatTurnResultFieldsResponseChatResponseResult includes the requested fields of the GraphQL type ChatResponseResult.
+type ChatTurnResultFieldsResponseChatResponseResult struct {
+	ChatEnded bool `json:"chatEnded"`
+	// Conversation completed by this turn's explicit goal_reached flag, or null. hrn:node:hadronmemory.com:specs:cor:cht:030:02
+	ConversationCompleted *string `json:"conversationCompleted"`
+	ConversationHandoff   *string `json:"conversationHandoff"`
+	// Whether this turn returned the chat from a detour to the conversation and stage the most recent active detour left. False when a completion rule fired instead, or routing was skipped. hrn:node:hadronmemory.com:specs:cor:cht:030:02
+	DetourReturned bool    `json:"detourReturned"`
+	DisplayMessage string  `json:"displayMessage"`
+	NewStageName   *string `json:"newStageName"`
+	OffTrackReason *string `json:"offTrackReason"`
+	OnTrack        bool    `json:"onTrack"`
+	// The stage name the turn asked for that is not one of the conversation's stages (hrn:node:hadronmemory.com:specs:cor:cht:030:02). The chat did not move; the turn is recorded. Null when the name was accepted or none was given, and null when routingSkipped: the rejection was judged against a stage list the chat has since left.
+	RejectedNextStage *string `json:"rejectedNextStage"`
+	// Routing edits were skipped because a concurrent turn moved the chat from the decision's origin (its conversation or its stage). The turn's routing claims are cleared with them: completion, handoff, stage transition, detour return and rejectedNextStage all read as unset. hrn:node:hadronmemory.com:specs:cor:cht:030:02
+	RoutingSkipped    bool `json:"routingSkipped"`
+	StageTransitioned bool `json:"stageTransitioned"`
+}
+
+// GetChatEnded returns ChatTurnResultFieldsResponseChatResponseResult.ChatEnded, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetChatEnded() bool { return v.ChatEnded }
+
+// GetConversationCompleted returns ChatTurnResultFieldsResponseChatResponseResult.ConversationCompleted, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetConversationCompleted() *string {
+	return v.ConversationCompleted
+}
+
+// GetConversationHandoff returns ChatTurnResultFieldsResponseChatResponseResult.ConversationHandoff, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetConversationHandoff() *string {
+	return v.ConversationHandoff
+}
+
+// GetDetourReturned returns ChatTurnResultFieldsResponseChatResponseResult.DetourReturned, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetDetourReturned() bool {
+	return v.DetourReturned
+}
+
+// GetDisplayMessage returns ChatTurnResultFieldsResponseChatResponseResult.DisplayMessage, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetDisplayMessage() string {
+	return v.DisplayMessage
+}
+
+// GetNewStageName returns ChatTurnResultFieldsResponseChatResponseResult.NewStageName, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetNewStageName() *string {
+	return v.NewStageName
+}
+
+// GetOffTrackReason returns ChatTurnResultFieldsResponseChatResponseResult.OffTrackReason, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetOffTrackReason() *string {
+	return v.OffTrackReason
+}
+
+// GetOnTrack returns ChatTurnResultFieldsResponseChatResponseResult.OnTrack, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetOnTrack() bool { return v.OnTrack }
+
+// GetRejectedNextStage returns ChatTurnResultFieldsResponseChatResponseResult.RejectedNextStage, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetRejectedNextStage() *string {
+	return v.RejectedNextStage
+}
+
+// GetRoutingSkipped returns ChatTurnResultFieldsResponseChatResponseResult.RoutingSkipped, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetRoutingSkipped() bool {
+	return v.RoutingSkipped
+}
+
+// GetStageTransitioned returns ChatTurnResultFieldsResponseChatResponseResult.StageTransitioned, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetStageTransitioned() bool {
+	return v.StageTransitioned
+}
 
 // #1418: where a server-owned chat turn or judge stands; persisted before the model call.
 type ChatTurnState string
@@ -44657,7 +45354,7 @@ func (v *CloneAgentWithGrantReportResponse) GetCloneAgentWithGrantReport() *Clon
 // CloneMemoryCloneMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CloneMemoryCloneMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -51855,7 +52552,7 @@ func (v *CreateAppKeyResponse) GetCreateAppKey() *CreateAppKeyCreateAppKeyAppKey
 // CreateAppMemoryCreateAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateAppMemoryCreateAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -54317,7 +55014,7 @@ func (v *CreateMemoryConfigTemplateResponse) GetCreateMemoryConfigTemplate() *Cr
 // CreateMemoryCreateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryCreateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -54382,7 +55079,7 @@ func (v *CreateMemoryCreateMemory) GetUpdatedAt() string { return v.UpdatedAt }
 // CreateMemoryInAppCreateMemoryInAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryInAppCreateMemoryInAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -54722,7 +55419,7 @@ func (v *CreateMemorySubscriptionCreateMemorySubscription) GetOrganization() *Cr
 // CreateMemorySubscriptionCreateMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type CreateMemorySubscriptionCreateMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -54756,7 +55453,7 @@ func (v *CreateMemorySubscriptionResponse) GetCreateMemorySubscription() *Create
 // CreateMemoryWithSlugCreateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryWithSlugCreateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -55480,7 +56177,7 @@ func (v *CreateObjectResponse) GetCreateObject() json.RawMessage { return v.Crea
 // CreateOrganizationCreateOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type CreateOrganizationCreateOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -57029,8 +57726,8 @@ func (v *CreateSecretResponse) GetCreateSecret() *CreateSecretCreateSecret { ret
 // CreateSlackConnectionCreateSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -57652,7 +58349,7 @@ func (v *CreateTeamRoleResponse) GetCreateTeamRole() *CreateTeamRoleCreateTeamRo
 // CreateTelegramConnectionCreateTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -57802,6 +58499,17 @@ func (v *CreateTickerCreateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns CreateTickerCreateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns CreateTickerCreateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns CreateTickerCreateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *CreateTickerCreateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -57867,6 +58575,12 @@ type __premarshalCreateTickerCreateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *CreateTickerCreateTicker) MarshalJSON() ([]byte, error) {
@@ -57900,6 +58614,9 @@ func (v *CreateTickerCreateTicker) __premarshalJSON() (*__premarshalCreateTicker
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -60551,7 +61268,7 @@ func (v *DriveReadFile) GetWebLink() *string { return v.WebLink }
 // DryRunMemoryIdentityMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type DryRunMemoryIdentityMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -61009,6 +61726,8 @@ type DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason s
 	// 0, or the alarm chain position woken.
 	ChainIndex int           `json:"chainIndex"`
 	Event      TaskWakeEvent `json:"event"`
+	// #6311 — for EVENT, the event type the subscription names, e.g. task.finished or assignment.matched; null for every other event. A code only: never the event's text (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	EventType *string `json:"eventType"`
 	// The task's id (for CHILD_FINISHED and CHILD_CANCELLED, the child's).
 	Id string `json:"id"`
 	// The task's handle, e.g. AT3.405: an alias for the id, printed first in the nudge (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
@@ -61034,6 +61753,11 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReas
 // GetEvent returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Event, and is useful for accessing the field via an interface.
 func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEvent() TaskWakeEvent {
 	return v.Event
+}
+
+// GetEventType returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.EventType, and is useful for accessing the field via an interface.
+func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEventType() *string {
+	return v.EventType
 }
 
 // GetId returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Id, and is useful for accessing the field via an interface.
@@ -61826,6 +62550,8 @@ type DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason struct {
 	// The task's title, for the nudge text.
 	Title string        `json:"title"`
 	Event TaskWakeEvent `json:"event"`
+	// #6311 — for EVENT, the event type the subscription names, e.g. task.finished or assignment.matched; null for every other event. A code only: never the event's text (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	EventType *string `json:"eventType"`
 	// 0, or the alarm chain position woken.
 	ChainIndex int `json:"chainIndex"`
 	// The event delivered; acknowledging the wake records delivery on it.
@@ -61850,6 +62576,11 @@ func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetTi
 // GetEvent returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Event, and is useful for accessing the field via an interface.
 func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEvent() TaskWakeEvent {
 	return v.Event
+}
+
+// GetEventType returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.EventType, and is useful for accessing the field via an interface.
+func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEventType() *string {
+	return v.EventType
 }
 
 // GetChainIndex returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.ChainIndex, and is useful for accessing the field via an interface.
@@ -62886,7 +63617,7 @@ var AllEmbeddingSource = []EmbeddingSource{
 // EncryptMemoryEncryptMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type EncryptMemoryEncryptMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -62940,10 +63671,10 @@ type EncryptMemoryResponse struct {
 	// material is ever in the error.
 	//
 	// The secret travels beside the operation, never in it (hrn:node:hadronmemory.com:specs:cor:sec:040:04, #1796).
-	// The strict owner sends exactly one of dataKey or passphrase in an x-hadron-memory-keys entry
+	// The strict owner sends exactly one of dataKey or passphrase in an x-amalit-memory-keys entry
 	// naming this memory; on a first encryption that entry establishes the verifier, and it counts only
 	// when encryptMemory is the operation's sole root field. The owning App sends its key in
-	// x-hadron-operation-key, for completion only.
+	// x-amalit-operation-key, for completion only.
 	//
 	// Accepts the entity's ID or URN.
 	EncryptMemory *EncryptMemoryEncryptMemory `json:"encryptMemory"`
@@ -64128,7 +64859,7 @@ func (v *EnsureAppMemberResponse) GetEnsureAppMember() *EnsureAppMemberEnsureApp
 // ExtractParentNodeToMemoryExtractParentNodeToMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ExtractParentNodeToMemoryExtractParentNodeToMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -65855,7 +66586,7 @@ func (v *GetAppSharedMemoryApp) GetSharedMemory() *GetAppSharedMemoryAppSharedMe
 // GetAppSharedMemoryAppSharedMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetAppSharedMemoryAppSharedMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -66725,7 +67456,7 @@ func (v *GetInvitationResponse) GetInvitation() *GetInvitationInvitationPublicIn
 // GetMemoryDetailMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryDetailMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -66843,7 +67574,7 @@ func (v *GetMemoryDetailMemory) GetVectorIndex() json.RawMessage { return v.Vect
 // GetMemoryDetailNoVectorIndexMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryDetailNoVectorIndexMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -66989,7 +67720,7 @@ func (v *GetMemoryDetailResponse) GetMemory() *GetMemoryDetailMemory { return v.
 // GetMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -67768,7 +68499,7 @@ func (v *GetNodeLiveNodeIndexTruncated) GetOmittedChunks() int { return v.Omitte
 // GetNodeLiveNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetNodeLiveNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -68227,7 +68958,7 @@ func (v *GetNodeNodeIndexTruncated) GetOmittedChunks() int { return v.OmittedChu
 // GetNodeNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetNodeNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -68397,7 +69128,7 @@ func (v *GetObjectResponse) GetObject() *json.RawMessage { return v.Object }
 // GetOrganizationOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type GetOrganizationOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -69750,6 +70481,15 @@ func (v *GetTickerTicker) GetTickCode() string { return v.TickerFields.TickCode 
 // GetRegisterTaskLoc returns GetTickerTicker.RegisterTaskLoc, and is useful for accessing the field via an interface.
 func (v *GetTickerTicker) GetRegisterTaskLoc() *string { return v.TickerFields.RegisterTaskLoc }
 
+// GetEventReasons returns GetTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns GetTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns GetTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventAssigneeRole() *string { return v.TickerFields.EventAssigneeRole }
+
 func (v *GetTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -69815,6 +70555,12 @@ type __premarshalGetTickerTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *GetTickerTicker) MarshalJSON() ([]byte, error) {
@@ -69848,6 +70594,9 @@ func (v *GetTickerTicker) __premarshalJSON() (*__premarshalGetTickerTicker, erro
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -76346,6 +77095,403 @@ func (v *HostWorkerOpenTasksResponse) GetAgentTasksPage() *HostWorkerOpenTasksAg
 	return v.AgentTasksPage
 }
 
+// HostWorkerViewHostWorkerViewHostWorkerViewPage includes the requested fields of the GraphQL type HostWorkerViewPage.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one page of the host-by-worker view.
+type HostWorkerViewHostWorkerViewHostWorkerViewPage struct {
+	Total   int                                                                     `json:"total"`
+	HasMore bool                                                                    `json:"hasMore"`
+	Items   []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow `json:"items"`
+}
+
+// GetTotal returns HostWorkerViewHostWorkerViewHostWorkerViewPage.Total, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns HostWorkerViewHostWorkerViewHostWorkerViewPage.HasMore, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns HostWorkerViewHostWorkerViewHostWorkerViewPage.Items, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPage) GetItems() []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow {
+	return v.Items
+}
+
+// HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow includes the requested fields of the GraphQL type HostWorkerViewRow.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one worker of the App (not retired) and the hosts that run it (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+// placedHosts are the hosts the platform placed the worker on; registeredOnly are hosts whose registration lists the
+// worker without a placement (a host running a worker nobody placed, or a lapsed, lost or removed host that lists it: a
+// removed host has no placement left and shows only here). Each list is bounded at 50 hosts in hostId order; its total is
+// the real count and its truncated flag says the list was cut.
+type HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow struct {
+	WorkerId   string `json:"workerId"`
+	WorkerName string `json:"workerName"`
+	// #6922 — the worker's URN (hrn:node:hadronmemory.com:specs:cor:urn:010:01), from its slug; null when the App's URN cannot be composed. Not a host URN: a host has none (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+	WorkerUrn               *string                                                                                                           `json:"workerUrn"`
+	PlacedHosts             []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost        `json:"placedHosts"`
+	PlacedHostsTotal        int                                                                                                               `json:"placedHostsTotal"`
+	PlacedHostsTruncated    bool                                                                                                              `json:"placedHostsTruncated"`
+	RegisteredOnly          []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost `json:"registeredOnly"`
+	RegisteredOnlyTotal     int                                                                                                               `json:"registeredOnlyTotal"`
+	RegisteredOnlyTruncated bool                                                                                                              `json:"registeredOnlyTruncated"`
+}
+
+// GetWorkerId returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetWorkerName returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerName, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerName() string {
+	return v.WorkerName
+}
+
+// GetWorkerUrn returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerUrn, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerUrn() *string {
+	return v.WorkerUrn
+}
+
+// GetPlacedHosts returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHosts, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHosts() []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost {
+	return v.PlacedHosts
+}
+
+// GetPlacedHostsTotal returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTotal() int {
+	return v.PlacedHostsTotal
+}
+
+// GetPlacedHostsTruncated returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTruncated() bool {
+	return v.PlacedHostsTruncated
+}
+
+// GetRegisteredOnly returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnly, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnly() []*HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost {
+	return v.RegisteredOnly
+}
+
+// GetRegisteredOnlyTotal returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTotal() int {
+	return v.RegisteredOnlyTotal
+}
+
+// GetRegisteredOnlyTruncated returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTruncated() bool {
+	return v.RegisteredOnlyTruncated
+}
+
+// HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost includes the requested fields of the GraphQL type HostWorkerViewPlacedHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host a worker is placed on. workdir and family are the placement's. live is as hostRegistrations derives it now;
+// lostAt is the stored lost time (stamped by the lost-host sweep and by host removal, cleared by a refresh), returned as is:
+// a host whose lapse window has passed but the sweep has not stamped reads live false and lostAt null. A placed host that
+// never registered reads live false with no refreshedAt.
+type HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Workdir     string  `json:"workdir"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt *string `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLabel() string {
+	return v.Label
+}
+
+// GetWorkdir returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Workdir, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetWorkdir() string {
+	return v.Workdir
+}
+
+// GetFamily returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetRefreshedAt() *string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost includes the requested fields of the GraphQL type HostWorkerViewRegisteredHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host whose registration lists the worker where it is not placed. family is the one the host listed; live and lostAt as on a placed host.
+type HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt string  `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLabel() string {
+	return v.Label
+}
+
+// GetFamily returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetRefreshedAt() string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage includes the requested fields of the GraphQL type HostWorkerViewPage.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one page of the host-by-worker view.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage struct {
+	Total   int                                                                          `json:"total"`
+	HasMore bool                                                                         `json:"hasMore"`
+	Items   []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow `json:"items"`
+}
+
+// GetTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.Total, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.HasMore, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.Items, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetItems() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow {
+	return v.Items
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow includes the requested fields of the GraphQL type HostWorkerViewRow.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one worker of the App (not retired) and the hosts that run it (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+// placedHosts are the hosts the platform placed the worker on; registeredOnly are hosts whose registration lists the
+// worker without a placement (a host running a worker nobody placed, or a lapsed, lost or removed host that lists it: a
+// removed host has no placement left and shows only here). Each list is bounded at 50 hosts in hostId order; its total is
+// the real count and its truncated flag says the list was cut.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow struct {
+	WorkerId                string                                                                                                                 `json:"workerId"`
+	WorkerName              string                                                                                                                 `json:"workerName"`
+	PlacedHosts             []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost        `json:"placedHosts"`
+	PlacedHostsTotal        int                                                                                                                    `json:"placedHostsTotal"`
+	PlacedHostsTruncated    bool                                                                                                                   `json:"placedHostsTruncated"`
+	RegisteredOnly          []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost `json:"registeredOnly"`
+	RegisteredOnlyTotal     int                                                                                                                    `json:"registeredOnlyTotal"`
+	RegisteredOnlyTruncated bool                                                                                                                   `json:"registeredOnlyTruncated"`
+}
+
+// GetWorkerId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetWorkerName returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerName, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerName() string {
+	return v.WorkerName
+}
+
+// GetPlacedHosts returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHosts, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHosts() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost {
+	return v.PlacedHosts
+}
+
+// GetPlacedHostsTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTotal() int {
+	return v.PlacedHostsTotal
+}
+
+// GetPlacedHostsTruncated returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTruncated() bool {
+	return v.PlacedHostsTruncated
+}
+
+// GetRegisteredOnly returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnly, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnly() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost {
+	return v.RegisteredOnly
+}
+
+// GetRegisteredOnlyTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTotal() int {
+	return v.RegisteredOnlyTotal
+}
+
+// GetRegisteredOnlyTruncated returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTruncated() bool {
+	return v.RegisteredOnlyTruncated
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost includes the requested fields of the GraphQL type HostWorkerViewPlacedHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host a worker is placed on. workdir and family are the placement's. live is as hostRegistrations derives it now;
+// lostAt is the stored lost time (stamped by the lost-host sweep and by host removal, cleared by a refresh), returned as is:
+// a host whose lapse window has passed but the sweep has not stamped reads live false and lostAt null. A placed host that
+// never registered reads live false with no refreshedAt.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Workdir     string  `json:"workdir"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt *string `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLabel() string {
+	return v.Label
+}
+
+// GetWorkdir returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Workdir, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetWorkdir() string {
+	return v.Workdir
+}
+
+// GetFamily returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetRefreshedAt() *string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost includes the requested fields of the GraphQL type HostWorkerViewRegisteredHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host whose registration lists the worker where it is not placed. family is the one the host listed; live and lostAt as on a placed host.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt string  `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLabel() string {
+	return v.Label
+}
+
+// GetFamily returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetRefreshedAt() string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewNoUrnResponse is returned by HostWorkerViewNoUrn on success.
+type HostWorkerViewNoUrnResponse struct {
+	// #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+	// `hostSetup` has the placements but no liveness, `hostRegistrations` the liveness but no placements, `agentTeamHosts`
+	// hosts without workers; this joins them per worker. One row per worker of the App that is not retired and is placed on a
+	// host or listed by any registration of the App (live, lapsed, lost or removed), in `workerId` order, paged as every list
+	// is (hrn:node:hadronmemory.com:specs:cor:api:120:04): `limit` defaults to 20, 0 returns the count only, a negative
+	// limit is 0 and a limit over 200 is served as 200 (never refused); `offset` below 0 is 0; `total` is the real count.
+	// Each row's two host lists are bounded at 50 hosts in `hostId` order, with the real total and a `truncated` flag.
+	// Whoever reads the App's tasks and events, the App's own key included. A host key reads only its own host (the read names
+	// none): the rows naming that host, and a worker's other hosts are not shown to it; a key whose `host:operate` was
+	// revoked is refused `FORBIDDEN`. A host key's read, a refused one included, is recorded as one use (hrn:node:hadronmemory.com:specs:cor:agt:070:07), `count` the worker rows returned. Reads only; it changes no placement.
+	HostWorkerView *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage `json:"hostWorkerView"`
+}
+
+// GetHostWorkerView returns HostWorkerViewNoUrnResponse.HostWorkerView, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnResponse) GetHostWorkerView() *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage {
+	return v.HostWorkerView
+}
+
+// HostWorkerViewResponse is returned by HostWorkerView on success.
+type HostWorkerViewResponse struct {
+	// #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+	// `hostSetup` has the placements but no liveness, `hostRegistrations` the liveness but no placements, `agentTeamHosts`
+	// hosts without workers; this joins them per worker. One row per worker of the App that is not retired and is placed on a
+	// host or listed by any registration of the App (live, lapsed, lost or removed), in `workerId` order, paged as every list
+	// is (hrn:node:hadronmemory.com:specs:cor:api:120:04): `limit` defaults to 20, 0 returns the count only, a negative
+	// limit is 0 and a limit over 200 is served as 200 (never refused); `offset` below 0 is 0; `total` is the real count.
+	// Each row's two host lists are bounded at 50 hosts in `hostId` order, with the real total and a `truncated` flag.
+	// Whoever reads the App's tasks and events, the App's own key included. A host key reads only its own host (the read names
+	// none): the rows naming that host, and a worker's other hosts are not shown to it; a key whose `host:operate` was
+	// revoked is refused `FORBIDDEN`. A host key's read, a refused one included, is recorded as one use (hrn:node:hadronmemory.com:specs:cor:agt:070:07), `count` the worker rows returned. Reads only; it changes no placement.
+	HostWorkerView *HostWorkerViewHostWorkerViewHostWorkerViewPage `json:"hostWorkerView"`
+}
+
+// GetHostWorkerView returns HostWorkerViewResponse.HostWorkerView, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewResponse) GetHostWorkerView() *HostWorkerViewHostWorkerViewHostWorkerViewPage {
+	return v.HostWorkerView
+}
+
 type IdentifyUserMethod string
 
 const (
@@ -76474,7 +77620,7 @@ func (v *ImpersonationSessionFieldsAdminUser) GetName() *string { return v.Name 
 // ImpersonationSessionFieldsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type ImpersonationSessionFieldsOrganization struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -77260,7 +78406,7 @@ var AllInstallGrantSkipReason = []InstallGrantSkipReason{
 // InstallMemoryInstallMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type InstallMemoryInstallMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -77498,7 +78644,7 @@ func (v *IntakeClaimTaskCreateAgentTaskAssigneeAgentTaskParty) GetUrn() *string 
 type IntakeClaimTaskResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -79258,7 +80404,7 @@ func (v *LeaveAppResponse) GetLeaveApp() *LeaveAppLeaveAppLeaveAppPayload { retu
 // LinkGithubAppLinkGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type LinkGithubAppLinkGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -79356,7 +80502,7 @@ func (v *LinkGithubAppResponse) GetLinkGithubApp() *LinkGithubAppLinkGithubAppOr
 // LinkMemoryToUserLinkMemoryToUserMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type LinkMemoryToUserLinkMemoryToUserMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -79425,7 +80571,7 @@ func (v *LinkMemoryToUserLinkMemoryToUserMemory) GetUpdatedAt() string { return 
 // LinkMemoryToUserResponse is returned by LinkMemoryToUser on success.
 type LinkMemoryToUserResponse struct {
 	// Link this App's live plaintext anonymous memory to a real user.
-	// Providing x-hadron-operation-key in the request header claims private
+	// Providing x-amalit-operation-key in the request header claims private
 	// ownership and encrypts live nodes; remaining fields and history complete
 	// in bounded passes. Only one key-consuming operation may use the header
 	// per request; a second is BAD_UNLOCK_INPUT. After a committed claim,
@@ -80550,6 +81696,21 @@ func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetRegisterTaskLoc() *
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ListTickersPageTickersPageTickerPageItemsTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ListTickersPageTickersPageTickerPageItemsTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ListTickersPageTickersPageTickerPageItemsTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ListTickersPageTickersPageTickerPageItemsTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -80615,6 +81776,12 @@ type __premarshalListTickersPageTickersPageTickerPageItemsTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ListTickersPageTickersPageTickerPageItemsTicker) MarshalJSON() ([]byte, error) {
@@ -80648,6 +81815,9 @@ func (v *ListTickersPageTickersPageTickerPageItemsTicker) __premarshalJSON() (*_
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -80734,6 +81904,17 @@ func (v *ListTickersTickersTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ListTickersTickersTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns ListTickersTickersTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns ListTickersTickersTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ListTickersTickersTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -80799,6 +81980,12 @@ type __premarshalListTickersTickersTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ListTickersTickersTicker) MarshalJSON() ([]byte, error) {
@@ -80832,6 +82019,9 @@ func (v *ListTickersTickersTicker) __premarshalJSON() (*__premarshalListTickersT
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -81256,6 +82446,128 @@ type MarketplaceOrganizationsResponse struct {
 // GetMarketplaceOrganizations returns MarketplaceOrganizationsResponse.MarketplaceOrganizations, and is useful for accessing the field via an interface.
 func (v *MarketplaceOrganizationsResponse) GetMarketplaceOrganizations() *MarketplaceOrganizationsMarketplaceOrganizationsMarketplaceResourcePage {
 	return v.MarketplaceOrganizations
+}
+
+// MatchPathsMatchPathsMatchPathsResult includes the requested fields of the GraphQL type MatchPathsResult.
+// The GraphQL type's documentation follows.
+//
+// #589 - the answer of matchPaths.
+type MatchPathsMatchPathsMatchPathsResult struct {
+	// In loc order.
+	Matches []*MatchPathsMatchPathsMatchPathsResultMatchesPathMatch        `json:"matches"`
+	Skipped []*MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped `json:"skipped"`
+}
+
+// GetMatches returns MatchPathsMatchPathsMatchPathsResult.Matches, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResult) GetMatches() []*MatchPathsMatchPathsMatchPathsResultMatchesPathMatch {
+	return v.Matches
+}
+
+// GetSkipped returns MatchPathsMatchPathsMatchPathsResult.Skipped, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResult) GetSkipped() []*MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped {
+	return v.Skipped
+}
+
+// MatchPathsMatchPathsMatchPathsResultMatchesPathMatch includes the requested fields of the GraphQL type PathMatch.
+// The GraphQL type's documentation follows.
+//
+// #589 - one node whose stored path patterns matched (matchPaths).
+type MatchPathsMatchPathsMatchPathsResultMatchesPathMatch struct {
+	// The node's URN, fully qualified. An inherited node keeps the base memory's address.
+	Urn  string `json:"urn"`
+	Loc  string `json:"loc"`
+	Name string `json:"name"`
+	// The stored patterns that matched at least one of the paths, in stored order.
+	Patterns []string `json:"patterns"`
+	// properties.appliesWhen exactly as stored. Nothing in it but changedPathGlobs was evaluated.
+	AppliesWhen json.RawMessage `json:"appliesWhen"`
+	// Set when the node is inherited from a base Agent's system memory.
+	InheritedFrom *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom `json:"inheritedFrom"`
+}
+
+// GetUrn returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Urn, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetUrn() string { return v.Urn }
+
+// GetLoc returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Loc, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetLoc() string { return v.Loc }
+
+// GetName returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Name, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetName() string { return v.Name }
+
+// GetPatterns returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.Patterns, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetPatterns() []string {
+	return v.Patterns
+}
+
+// GetAppliesWhen returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.AppliesWhen, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetAppliesWhen() json.RawMessage {
+	return v.AppliesWhen
+}
+
+// GetInheritedFrom returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatch.InheritedFrom, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatch) GetInheritedFrom() *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom {
+	return v.InheritedFrom
+}
+
+// MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom includes the requested fields of the GraphQL type InheritedFrom.
+// The GraphQL type's documentation follows.
+//
+// #1885 (hrn:node:hadronmemory.com:specs:cor:dmo:050:14) - the base Agent an
+// inherited node comes from.
+type MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom struct {
+	AgentId string `json:"agentId"`
+	// The base Agent's URN, fully qualified.
+	AgentUrn string `json:"agentUrn"`
+}
+
+// GetAgentId returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom.AgentId, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom) GetAgentId() string {
+	return v.AgentId
+}
+
+// GetAgentUrn returns MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom.AgentUrn, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultMatchesPathMatchInheritedFrom) GetAgentUrn() string {
+	return v.AgentUrn
+}
+
+// MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped includes the requested fields of the GraphQL type PathMatchSkipped.
+// The GraphQL type's documentation follows.
+//
+// #589 - a node matchPaths could not judge because its stored patterns are unusable.
+type MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped struct {
+	Urn    string `json:"urn"`
+	Loc    string `json:"loc"`
+	Reason string `json:"reason"`
+}
+
+// GetUrn returns MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped.Urn, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped) GetUrn() string { return v.Urn }
+
+// GetLoc returns MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped.Loc, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped) GetLoc() string { return v.Loc }
+
+// GetReason returns MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped.Reason, and is useful for accessing the field via an interface.
+func (v *MatchPathsMatchPathsMatchPathsResultSkippedPathMatchSkipped) GetReason() string {
+	return v.Reason
+}
+
+// MatchPathsResponse is returned by MatchPaths on success.
+type MatchPathsResponse struct {
+	// #589 (hrn:node:hadronmemory.com:specs:cor:api:020:01): the nodes of one memory whose stored file path patterns,
+	// properties.appliesWhen.changedPathGlobs, match any of paths. In a pattern "*" matches within one "/" segment, "**"
+	// as a whole segment matches any number of segments, "?" matches one character other than "/", and every other
+	// character matches itself, case-sensitive over the whole path. parentRel (a loc, or a node URN of the same memory)
+	// limits the search to that node and its subtree. A node whose stored patterns are unusable (not a list of strings,
+	// more than 100 patterns, or one over 1024 characters) is listed in skipped and does not fail the call. A memory the
+	// caller cannot read is MEMORY_NOT_FOUND. BAD_USER_INPUT: no paths or more than 1000, a path that is empty, longer
+	// than 1024 characters or starts with "/", more than 1000 nodes carrying patterns in the searched scope, or patterns
+	// too costly to match.
+	MatchPaths *MatchPathsMatchPathsMatchPathsResult `json:"matchPaths"`
+}
+
+// GetMatchPaths returns MatchPathsResponse.MatchPaths, and is useful for accessing the field via an interface.
+func (v *MatchPathsResponse) GetMatchPaths() *MatchPathsMatchPathsMatchPathsResult {
+	return v.MatchPaths
 }
 
 // McpServerFields includes the GraphQL fields of McpServer requested by the fragment McpServerFields.
@@ -81725,7 +83037,7 @@ func (v *MemoriesMemoriesMemoriesPage) GetItems() []*MemoriesMemoriesMemoriesPag
 // MemoriesMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoriesMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -81847,7 +83159,7 @@ func (v *MemoriesSharedWithMeMemoriesMemoriesPage) GetItems() []*MemoriesSharedW
 // MemoriesSharedWithMeMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoriesSharedWithMeMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -82436,7 +83748,7 @@ func (v *MemoryAssetsSortedResponse) GetMemoryAssets() *MemoryAssetsSortedMemory
 // MemoryAttachmentsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoryAttachmentsMemory struct {
 	Id string `json:"id"`
 	// #5276 — the Apps this memory is attached to, one row per link ('attachMemoryToApp'), so its owner and its organization's
@@ -84353,8 +85665,10 @@ func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) __
 // MemoryMemberListResponse is returned by MemoryMemberList on success.
 type MemoryMemberListResponse struct {
 	// #6784 — a group memory's member list, paged (default 20, above 200 served as 200) in createdAt then userId order.
-	// The audience is exactly Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
-	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER.
+	// The audience is that of Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
+	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER. A member
+	// or a platform ADMIN or OWNER must also be able to open the memory's record (an impersonation bound to one
+	// organization does not list another organization's memory); the organization ADMIN or OWNER arm needs no more.
 	// A missing, deleted or unreadable memory answers MEMORY_NOT_FOUND alike; a memory of another class the caller can
 	// open answers an empty page. MemoryMember.memory applies the memory's own gate, so it may be null for this caller.
 	MemoryMembers *MemoryMemberListMemoryMembersMemoryMembersPage `json:"memoryMembers"`
@@ -84392,7 +85706,7 @@ var AllMemoryMemberRole = []MemoryMemberRole{
 // MemoryMembersMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoryMembersMemory struct {
 	Id string `json:"id"`
 	// 023-app-shape US4: team membership rows on this memory. Non-empty
@@ -84539,7 +85853,7 @@ var AllMemoryShareRole = []MemoryShareRole{
 // MemorySharesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySharesMemory struct {
 	Id string `json:"id"`
 	// True only when the caller is the strict owner of this personal memory (the same rule `shares` applies); false for everyone else, including impersonation and platform admins. Answers whether the caller may read the share list; do not use it to offer share changes.
@@ -84696,7 +86010,7 @@ func (v *MemorySharesResponse) GetMemory() *MemorySharesMemory { return v.Memory
 // MemorySubscriptionsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySubscriptionsMemory struct {
 	Id            string                                                      `json:"id"`
 	Subscriptions []*MemorySubscriptionsMemorySubscriptionsMemorySubscription `json:"subscriptions"`
@@ -84737,7 +86051,7 @@ func (v *MemorySubscriptionsMemorySubscriptionsMemorySubscription) GetOrganizati
 // MemorySubscriptionsMemorySubscriptionsMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type MemorySubscriptionsMemorySubscriptionsMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -84776,7 +86090,7 @@ func (v *MemorySubscriptionsResponse) GetMemory() *MemorySubscriptionsMemory { r
 // MemorySyncPrerequisitesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySyncPrerequisitesMemory struct {
 	Source      *string `json:"source"`
 	IsEncrypted bool    `json:"isEncrypted"`
@@ -84940,7 +86254,7 @@ func (v *MergeMemoriesInput) GetTarget() string { return v.Target }
 // MergeMemoriesMergeMemoriesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MergeMemoriesMergeMemoriesMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -88035,7 +89349,7 @@ type NodeEdgeInput struct {
 	// (<memory-urn>:<loc>), or a short loc resolved within the source
 	// node's memory.
 	TargetRef string `json:"targetRef"`
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string is BAD_USER_INPUT.
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string, or one over 64 characters (#6933), is BAD_USER_INPUT.
 	Type *string `json:"type"`
 }
 
@@ -88545,7 +89859,7 @@ func (v *NodeExportMetaNode) GetMemory() *NodeExportMetaNodeMemory { return v.Me
 // NodeExportMetaNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type NodeExportMetaNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -92020,7 +93334,7 @@ var AllNodeValidationTaskSetState = []NodeValidationTaskSetState{
 // OrgAgentGrantsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgAgentGrantsOrganization struct {
 	// 008-agent-installation: this org's grants for using/bundling Agents.
 	// Resolvable to ADMIN/OWNER of the org only.
@@ -92282,7 +93596,7 @@ func (v *OrgBootPromptSigningResponse) GetOrgBootPromptSigning() *OrgBootPromptS
 // OrgFields includes the GraphQL fields of Organization requested by the fragment OrgFields.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgFields struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -92314,7 +93628,7 @@ func (v *OrgFields) GetUpdatedAt() string { return v.UpdatedAt }
 // OrgGithubFields includes the GraphQL fields of Organization requested by the fragment OrgGithubFields.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgGithubFields struct {
 	Id                     string  `json:"id"`
 	Urn                    string  `json:"urn"`
@@ -92341,7 +93655,7 @@ func (v *OrgGithubFields) GetHasGithubAppPrivateKey() bool { return v.HasGithubA
 // OrgMembersOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgMembersOrganization struct {
 	Id      string                                    `json:"id"`
 	Members []*OrgMembersOrganizationMembersOrgMember `json:"members"`
@@ -92548,7 +93862,7 @@ func (v *OrganizationsOrganizationsOrganizationsPage) GetItems() []*Organization
 // OrganizationsOrganizationsOrganizationsPageItemsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrganizationsOrganizationsOrganizationsPageItemsOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -94141,6 +95455,56 @@ func (v *PreviewAgentScheduleResponse) GetPreviewAgentSchedule() *PreviewAgentSc
 	return v.PreviewAgentSchedule
 }
 
+// #6431 (hrn:node:hadronmemory.com:specs:cor:agt:060:10): one task of previewAgentTaskMatch: the fields of a create that decide its
+// match, or whether the create is refused. Each means what it means on CreateAgentTaskInput and CreateAgentTasksItemInput.
+type PreviewAgentTaskMatchItemInput struct {
+	// Name it to preview a batch some of whose tasks name their assignee: the task is not matched, and its worker is taken.
+	Assignee *AgentTaskPartyInput `json:"assignee,omitempty"`
+	// A task with an open blocker cannot be matched, so it is refused BAD_USER_INPUT, as on a create.
+	BlockedBy            []string             `json:"blockedBy,omitempty"`
+	BlockedByPositions   []int                `json:"blockedByPositions,omitempty"`
+	CloseSessionWhenDone *bool                `json:"closeSessionWhenDone,omitempty"`
+	Owner                *AgentTaskPartyInput `json:"owner,omitempty"`
+	ParentTaskRef        *string              `json:"parentTaskRef,omitempty"`
+	// Never changes the pick; needs the assigner authority, as on a create.
+	Priority     *int                        `json:"priority,omitempty"`
+	Requirements *AgentTaskRequirementsInput `json:"requirements,omitempty"`
+	RunSettings  *AgentTaskRunSettingsInput  `json:"runSettings,omitempty"`
+}
+
+// GetAssignee returns PreviewAgentTaskMatchItemInput.Assignee, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetAssignee() *AgentTaskPartyInput { return v.Assignee }
+
+// GetBlockedBy returns PreviewAgentTaskMatchItemInput.BlockedBy, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetBlockedBy() []string { return v.BlockedBy }
+
+// GetBlockedByPositions returns PreviewAgentTaskMatchItemInput.BlockedByPositions, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetBlockedByPositions() []int { return v.BlockedByPositions }
+
+// GetCloseSessionWhenDone returns PreviewAgentTaskMatchItemInput.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetCloseSessionWhenDone() *bool {
+	return v.CloseSessionWhenDone
+}
+
+// GetOwner returns PreviewAgentTaskMatchItemInput.Owner, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetOwner() *AgentTaskPartyInput { return v.Owner }
+
+// GetParentTaskRef returns PreviewAgentTaskMatchItemInput.ParentTaskRef, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetParentTaskRef() *string { return v.ParentTaskRef }
+
+// GetPriority returns PreviewAgentTaskMatchItemInput.Priority, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetPriority() *int { return v.Priority }
+
+// GetRequirements returns PreviewAgentTaskMatchItemInput.Requirements, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetRequirements() *AgentTaskRequirementsInput {
+	return v.Requirements
+}
+
+// GetRunSettings returns PreviewAgentTaskMatchItemInput.RunSettings, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetRunSettings() *AgentTaskRunSettingsInput {
+	return v.RunSettings
+}
+
 // PreviewAutomationResponse is returned by PreviewAutomation on success.
 type PreviewAutomationResponse struct {
 	// #1719: review exact automation graph bytes and digest. triggerRef is the trigger row ID; MANUAL uses the origin AppRun ID. Only its run-as user or the manager of an App-only trigger may preview.
@@ -95239,6 +96603,11 @@ type PublishAgentImportResponse struct {
 	// licence refusal is MissingGrantError, and only a PUBLIC Agent of
 	// another org with no grant is answered with "Subscribe to it first".
 	//
+	// A parent Agent with no organization (a user-owned Agent) cannot import
+	// (#7667; built as, not ruled: the licence model is organization-to-organization):
+	// refused with AGENT_IMPORT_USER_PARENT_UNSUPPORTED, after the read and
+	// definition gates, and nothing is written. It is not FORBIDDEN: nobody may.
+	//
 	// Accepts the entity's ID or URN for both Agent ids.
 	PublishAgentImport *PublishAgentImportPublishAgentImport `json:"publishAgentImport"`
 }
@@ -95377,7 +96746,7 @@ func (v *PublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPubli
 
 // PublishAgentImportWithGrantReportResponse is returned by PublishAgentImportWithGrantReport on success.
 type PublishAgentImportWithGrantReportResponse struct {
-	// Publish an import and report visible install grant requests (#5525).
+	// Publish an import and report visible install grant requests (#5525). Refuses exactly as publishAgentImport does, including AGENT_IMPORT_USER_PARENT_UNSUPPORTED for a user-owned parent (#7667).
 	PublishAgentImportWithGrantReport *PublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPayload `json:"publishAgentImportWithGrantReport"`
 }
 
@@ -104875,7 +106244,7 @@ func (v *RequestNodeSignatureResponse) GetRequestNodeSignature() *RequestNodeSig
 type ResendSenderFields struct {
 	Id             string `json:"id"`
 	OrganizationId string `json:"organizationId"`
-	// Fixed sender identity, e.g. Hadron Agent <agent@example.com>; Resend enforces verification.
+	// Fixed sender identity, e.g. Amalit Agent <agent@example.com>; Resend enforces verification.
 	From    string `json:"from"`
 	Enabled bool   `json:"enabled"`
 	// Whether an encrypted API key is stored; the key is never returned.
@@ -105903,7 +107272,7 @@ func (v *ResolveCommentThreadResponse) GetResolveCommentThread() *ResolveComment
 // ResolveUrnResolveUrnUrnResolution includes the requested fields of the GraphQL type UrnResolution.
 // The GraphQL type's documentation follows.
 //
-// Result of resolving a Hadron URN to the ids a client needs to navigate to
+// Result of resolving an Amalit URN to the ids a client needs to navigate to
 // the resource's canonical page. Powers the portal's /app/u/<urn> redirect
 // route (hadron-portal#262).
 //
@@ -105938,7 +107307,7 @@ func (v *ResolveUrnResolveUrnUrnResolution) GetMemoryId() *string { return v.Mem
 
 // ResolveUrnResponse is returned by ResolveUrn on success.
 type ResolveUrnResponse struct {
-	// Resolve a fully-qualified, `hrn:<type>:`-prefixed Hadron URN (legacy `urn:` scheme also accepted) to the ids
+	// Resolve a fully-qualified, `hrn:<type>:`-prefixed Amalit URN (legacy `urn:` scheme also accepted) to the ids
 	// needed to reach its canonical page. Missing or inaccessible targets normally return null.
 	// Ambiguous legacy node references can instead refuse with extensions.code AmbiguousLegacyUrnError.
 	//
@@ -107889,7 +109258,8 @@ type RevokeAgentSubscriptionResponse struct {
 	// org. Side effect: empty personal Memory of (user, agent) is hard-
 	// deleted; non-empty is retained with userMemoryOfAgentId preserved.
 	//
-	// userRef and agentRef accept what their argument descriptions list (the user as an id, email, handle or URN; the Agent as an id or URN).
+	// userRef and agentRef accept what their argument descriptions list (the user as an id, handle or URN; the Agent as an id or URN).
+	// A user with no subscription to the Agent answers NOT_FOUND.
 	RevokeAgentSubscription *RevokeAgentSubscriptionRevokeAgentSubscription `json:"revokeAgentSubscription"`
 }
 
@@ -108859,113 +110229,96 @@ func (v *RunChatTurnOptionsResponse) GetRunChatTurn() *RunChatTurnOptionsRunChat
 //
 // #1418: the result of runChatTurn.
 type RunChatTurnOptionsRunChatTurnChatTurnResult struct {
-	// The persisted turn; a lost response is recovered by sending the same clientKey again.
-	TurnId string        `json:"turnId"`
-	State  ChatTurnState `json:"state"`
-	// True when this answer is the stored turn for a clientKey already used, and no model call was made.
-	Replayed bool `json:"replayed"`
-	// The assistant message the turn wrote, the messageId judgeChatReply takes.
-	AssistantMessageId *string `json:"assistantMessageId"`
-	// Why the turn is FAILED or UNKNOWN: LLM_CALL_FAILED, LLM_OUTCOME_UNKNOWN, INVALID_MODEL_RESPONSE, QUOTA_EXCEEDED, DEADLINE_EXCEEDED, TURN_ABANDONED, or the code processChatResponse refused the reply with.
-	ErrorCode *string `json:"errorCode"`
-	// The applied reply, as processChatResponse returns it. Null unless APPLIED, and null on a replay after the chat's memory was encrypted.
-	Response *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult `json:"response"`
+	ChatTurnResultFields `json:"-"`
 }
 
 // GetTurnId returns RunChatTurnOptionsRunChatTurnChatTurnResult.TurnId, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetTurnId() string { return v.TurnId }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetTurnId() string {
+	return v.ChatTurnResultFields.TurnId
+}
 
 // GetState returns RunChatTurnOptionsRunChatTurnChatTurnResult.State, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetState() ChatTurnState { return v.State }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetState() ChatTurnState {
+	return v.ChatTurnResultFields.State
+}
 
 // GetReplayed returns RunChatTurnOptionsRunChatTurnChatTurnResult.Replayed, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetReplayed() bool { return v.Replayed }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetReplayed() bool {
+	return v.ChatTurnResultFields.Replayed
+}
 
 // GetAssistantMessageId returns RunChatTurnOptionsRunChatTurnChatTurnResult.AssistantMessageId, and is useful for accessing the field via an interface.
 func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetAssistantMessageId() *string {
-	return v.AssistantMessageId
+	return v.ChatTurnResultFields.AssistantMessageId
 }
 
 // GetErrorCode returns RunChatTurnOptionsRunChatTurnChatTurnResult.ErrorCode, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetErrorCode() *string { return v.ErrorCode }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetErrorCode() *string {
+	return v.ChatTurnResultFields.ErrorCode
+}
 
 // GetResponse returns RunChatTurnOptionsRunChatTurnChatTurnResult.Response, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetResponse() *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult {
-	return v.Response
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.ChatTurnResultFields.Response
 }
 
-// RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult includes the requested fields of the GraphQL type ChatResponseResult.
-type RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult struct {
-	ChatEnded bool `json:"chatEnded"`
-	// Conversation completed by this turn's explicit goal_reached flag, or null. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	ConversationCompleted *string `json:"conversationCompleted"`
-	ConversationHandoff   *string `json:"conversationHandoff"`
-	// Whether this turn returned the chat from a detour to the conversation and stage the most recent active detour left. False when a completion rule fired instead, or routing was skipped. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	DetourReturned bool    `json:"detourReturned"`
-	DisplayMessage string  `json:"displayMessage"`
-	NewStageName   *string `json:"newStageName"`
-	OffTrackReason *string `json:"offTrackReason"`
-	OnTrack        bool    `json:"onTrack"`
-	// The stage name the turn asked for that is not one of the conversation's stages (hrn:node:hadronmemory.com:specs:cor:cht:030:02). The chat did not move; the turn is recorded. Null when the name was accepted or none was given, and null when routingSkipped: the rejection was judged against a stage list the chat has since left.
-	RejectedNextStage *string `json:"rejectedNextStage"`
-	// Routing edits were skipped because a concurrent turn moved the chat from the decision's origin (its conversation or its stage). The turn's routing claims are cleared with them: completion, handoff, stage transition, detour return and rejectedNextStage all read as unset. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	RoutingSkipped    bool `json:"routingSkipped"`
-	StageTransitioned bool `json:"stageTransitioned"`
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RunChatTurnOptionsRunChatTurnChatTurnResult
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RunChatTurnOptionsRunChatTurnChatTurnResult = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChatTurnResultFields)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
-// GetChatEnded returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.ChatEnded, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetChatEnded() bool {
-	return v.ChatEnded
+type __premarshalRunChatTurnOptionsRunChatTurnChatTurnResult struct {
+	TurnId string `json:"turnId"`
+
+	State ChatTurnState `json:"state"`
+
+	Replayed bool `json:"replayed"`
+
+	AssistantMessageId *string `json:"assistantMessageId"`
+
+	ErrorCode *string `json:"errorCode"`
+
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
 }
 
-// GetConversationCompleted returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.ConversationCompleted, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationCompleted() *string {
-	return v.ConversationCompleted
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
 }
 
-// GetConversationHandoff returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.ConversationHandoff, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationHandoff() *string {
-	return v.ConversationHandoff
-}
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) __premarshalJSON() (*__premarshalRunChatTurnOptionsRunChatTurnChatTurnResult, error) {
+	var retval __premarshalRunChatTurnOptionsRunChatTurnChatTurnResult
 
-// GetDetourReturned returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.DetourReturned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetDetourReturned() bool {
-	return v.DetourReturned
-}
-
-// GetDisplayMessage returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.DisplayMessage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetDisplayMessage() string {
-	return v.DisplayMessage
-}
-
-// GetNewStageName returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.NewStageName, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetNewStageName() *string {
-	return v.NewStageName
-}
-
-// GetOffTrackReason returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.OffTrackReason, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetOffTrackReason() *string {
-	return v.OffTrackReason
-}
-
-// GetOnTrack returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.OnTrack, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetOnTrack() bool {
-	return v.OnTrack
-}
-
-// GetRejectedNextStage returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.RejectedNextStage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetRejectedNextStage() *string {
-	return v.RejectedNextStage
-}
-
-// GetRoutingSkipped returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.RoutingSkipped, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetRoutingSkipped() bool {
-	return v.RoutingSkipped
-}
-
-// GetStageTransitioned returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.StageTransitioned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetStageTransitioned() bool {
-	return v.StageTransitioned
+	retval.TurnId = v.ChatTurnResultFields.TurnId
+	retval.State = v.ChatTurnResultFields.State
+	retval.Replayed = v.ChatTurnResultFields.Replayed
+	retval.AssistantMessageId = v.ChatTurnResultFields.AssistantMessageId
+	retval.ErrorCode = v.ChatTurnResultFields.ErrorCode
+	retval.Response = v.ChatTurnResultFields.Response
+	return &retval, nil
 }
 
 // RunChatTurnResponse is returned by RunChatTurn on success.
@@ -109036,118 +110389,266 @@ func (v *RunChatTurnResponse) GetRunChatTurn() *RunChatTurnRunChatTurnChatTurnRe
 	return v.RunChatTurn
 }
 
+// RunChatTurnRetrievalResponse is returned by RunChatTurnRetrieval on success.
+type RunChatTurnRetrievalResponse struct {
+	// #1418: run one chat turn on the server (hrn:node:hadronmemory.com:specs:cor:cht:020:01). The turn compiles the
+	// chat's input as sendChatMessage does (which stores the user message), makes ONE call to the chat's AI config, and
+	// applies the reply as processChatResponse does. The config's key never leaves the server.
+	//
+	// Who: a signed-in chat participant acting as themself. An App key, an impersonated or anonymous caller, a person
+	// without current write access to the chat's memory, and a missing chat all get the same CHAT_NOT_FOUND. The config is
+	// the chat's own (its stored choice, else the App's chatbot config, else default walked in the chat's App and Agent,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:10) and must be an App, Agent or organization config with a stored key:
+	// a chat with none, one that reaches the platform's own config, and a chat of a person's own Agent or App are refused
+	// NoAiConfigAvailableError alike, before anything is written.
+	//
+	// clientKey: 1 to 200 characters, chosen by the client per turn. The same key from the same caller on the same chat
+	// returns the stored turn (replayed: true) and never calls the model again; an UNKNOWN turn is never re-sent. A
+	// deliberate retry uses a new key and is a new spend.
+	//
+	// #6226: omit userMessage or pass null to greet an empty chat. No user message is stored; the reply uses the chat's
+	// current stage's compiled prompt (the first stage for a new chat; deleting messages never resets the stage) and the
+	// normal respond step. A new welcome on a chat with a message is BAD_USER_INPUT; a deleted message does not count, so a
+	// chat whose messages were all deleted may be greeted again (#6395); an existing key replays before this check.
+	// The serve gate is judged again under the chat lock, as for a user turn (#6395).
+	// A welcome that loses a race (#6395): if a person's message is stored while the model answers, the late greeting is
+	// dropped and not stored. The turn is returned, not thrown, with state FAILED, errorCode WELCOME_SUPERSEDED, response
+	// null and assistantMessageId null; the call is metered once, a replay of the key returns the same outcome with
+	// replayed true and no new call, and the person's message is answered by the next turn (a new key). A direct
+	// sendChatMessage is never made to wait for a welcome. A failed or unknown welcome may be retried deliberately with a new key.
+	// An optional aiConfigChoice selects default or an App-owned config, as on sendChatMessage. It is stored after
+	// rate and quota admission and before the model call; a replay ignores a new choice. An own disabled config may be
+	// selected but is skipped during resolution. An invalid or foreign choice is refused like a missing config.
+	// For a user turn the message and choice are separate writes: if the choice write fails, the message remains and no
+	// model call runs. For welcome the empty-chat check and choice write share one transaction.
+	//
+	// Limits: a non-null userMessage must contain 1–8,000 characters (BAD_USER_INPUT); the model sees the newest 50 messages within 32,000
+	// characters; at most 2,048 output tokens; a 45 s model call inside a 60 s request.
+	//
+	// Refusals, judged before the user message is written, so the same key may be sent again:
+	// - CHAT_TURN_BUSY with extensions.retryable: true: another turn of this chat is in flight (one at a time per chat), or the
+	// chat kept changing (a new message, or a move to another stage) across three attempts to prepare the turn.
+	// - RATE_LIMITED with extensions.retryAfterSeconds: more than 10 turns in a minute by this user in this App
+	// (hrn:node:hadronmemory.com:specs:cor:api:260:02).
+	// - QUOTA_EXCEEDED: the App's or the organization's daily llm.tokens counter has no room for this turn
+	// (hrn:node:hadronmemory.com:specs:cor:acl:050:04); tokens are reserved before the call and settled to actual use.
+	// A turn whose compiled request needs more tokens than the first reservation reserves the rest before any write; if that
+	// top-up is refused the turn returns FAILED with errorCode QUOTA_EXCEEDED, no message is written, and the clientKey is spent
+	// (the same key replays this outcome).
+	// After the user message is written, a failure is returned, not thrown: state FAILED (the provider refused, or the reply
+	// could not be applied; errorCode says which) or UNKNOWN (the call timed out: it may have been answered and is never
+	// re-sent). Every model attempt records one chat-turn usage event naming the App's organization and the user.
+	//
+	// #3951, retrieval (hrn:node:hadronmemory.com:specs:cor:cht:020:01, "Retrieval from memories"): before the user message
+	// is written the turn runs ONE node search (hrn:node:hadronmemory.com:specs:cor:api:090), in hybrid mode, over the chat's
+	// home memory (always) and the memories the chat's Agent marks for retrieval on its memory items (AgentMemoryItem.retrieval),
+	// each searched once, as the caller. A memory the caller cannot read gives nothing, exactly as a missing one. Nodes below
+	// this chat's own root are never hits; the root itself and other chats are. The query is retrievalQuery, else the first
+	// 512 characters of userMessage; an empty query runs no search, so a welcome (no userMessage) searches only with a
+	// retrievalQuery, and its hits go with the welcome's opening input to the model. At most 8 hits, 2,000 characters of
+	// text each and 8,000 in all, cut in rank order and never refused. The hits go to the model framed as untrusted data, each with its node URN
+	// and title, as a text part of the current user message of their own (never the system prompt, never stored).
+	// retrievalQuery: optional, at most 512 characters (BAD_USER_INPUT, before anything is written).
+	RunChatTurn *RunChatTurnRetrievalRunChatTurnChatTurnResult `json:"runChatTurn"`
+}
+
+// GetRunChatTurn returns RunChatTurnRetrievalResponse.RunChatTurn, and is useful for accessing the field via an interface.
+func (v *RunChatTurnRetrievalResponse) GetRunChatTurn() *RunChatTurnRetrievalRunChatTurnChatTurnResult {
+	return v.RunChatTurn
+}
+
+// RunChatTurnRetrievalRunChatTurnChatTurnResult includes the requested fields of the GraphQL type ChatTurnResult.
+// The GraphQL type's documentation follows.
+//
+// #1418: the result of runChatTurn.
+type RunChatTurnRetrievalRunChatTurnChatTurnResult struct {
+	ChatTurnResultFields `json:"-"`
+}
+
+// GetTurnId returns RunChatTurnRetrievalRunChatTurnChatTurnResult.TurnId, and is useful for accessing the field via an interface.
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetTurnId() string {
+	return v.ChatTurnResultFields.TurnId
+}
+
+// GetState returns RunChatTurnRetrievalRunChatTurnChatTurnResult.State, and is useful for accessing the field via an interface.
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetState() ChatTurnState {
+	return v.ChatTurnResultFields.State
+}
+
+// GetReplayed returns RunChatTurnRetrievalRunChatTurnChatTurnResult.Replayed, and is useful for accessing the field via an interface.
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetReplayed() bool {
+	return v.ChatTurnResultFields.Replayed
+}
+
+// GetAssistantMessageId returns RunChatTurnRetrievalRunChatTurnChatTurnResult.AssistantMessageId, and is useful for accessing the field via an interface.
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetAssistantMessageId() *string {
+	return v.ChatTurnResultFields.AssistantMessageId
+}
+
+// GetErrorCode returns RunChatTurnRetrievalRunChatTurnChatTurnResult.ErrorCode, and is useful for accessing the field via an interface.
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetErrorCode() *string {
+	return v.ChatTurnResultFields.ErrorCode
+}
+
+// GetResponse returns RunChatTurnRetrievalRunChatTurnChatTurnResult.Response, and is useful for accessing the field via an interface.
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.ChatTurnResultFields.Response
+}
+
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RunChatTurnRetrievalRunChatTurnChatTurnResult
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RunChatTurnRetrievalRunChatTurnChatTurnResult = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChatTurnResultFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRunChatTurnRetrievalRunChatTurnChatTurnResult struct {
+	TurnId string `json:"turnId"`
+
+	State ChatTurnState `json:"state"`
+
+	Replayed bool `json:"replayed"`
+
+	AssistantMessageId *string `json:"assistantMessageId"`
+
+	ErrorCode *string `json:"errorCode"`
+
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
+}
+
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) __premarshalJSON() (*__premarshalRunChatTurnRetrievalRunChatTurnChatTurnResult, error) {
+	var retval __premarshalRunChatTurnRetrievalRunChatTurnChatTurnResult
+
+	retval.TurnId = v.ChatTurnResultFields.TurnId
+	retval.State = v.ChatTurnResultFields.State
+	retval.Replayed = v.ChatTurnResultFields.Replayed
+	retval.AssistantMessageId = v.ChatTurnResultFields.AssistantMessageId
+	retval.ErrorCode = v.ChatTurnResultFields.ErrorCode
+	retval.Response = v.ChatTurnResultFields.Response
+	return &retval, nil
+}
+
 // RunChatTurnRunChatTurnChatTurnResult includes the requested fields of the GraphQL type ChatTurnResult.
 // The GraphQL type's documentation follows.
 //
 // #1418: the result of runChatTurn.
 type RunChatTurnRunChatTurnChatTurnResult struct {
-	// The persisted turn; a lost response is recovered by sending the same clientKey again.
-	TurnId string        `json:"turnId"`
-	State  ChatTurnState `json:"state"`
-	// True when this answer is the stored turn for a clientKey already used, and no model call was made.
-	Replayed bool `json:"replayed"`
-	// The assistant message the turn wrote, the messageId judgeChatReply takes.
-	AssistantMessageId *string `json:"assistantMessageId"`
-	// Why the turn is FAILED or UNKNOWN: LLM_CALL_FAILED, LLM_OUTCOME_UNKNOWN, INVALID_MODEL_RESPONSE, QUOTA_EXCEEDED, DEADLINE_EXCEEDED, TURN_ABANDONED, or the code processChatResponse refused the reply with.
-	ErrorCode *string `json:"errorCode"`
-	// The applied reply, as processChatResponse returns it. Null unless APPLIED, and null on a replay after the chat's memory was encrypted.
-	Response *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult `json:"response"`
+	ChatTurnResultFields `json:"-"`
 }
 
 // GetTurnId returns RunChatTurnRunChatTurnChatTurnResult.TurnId, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetTurnId() string { return v.TurnId }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetTurnId() string {
+	return v.ChatTurnResultFields.TurnId
+}
 
 // GetState returns RunChatTurnRunChatTurnChatTurnResult.State, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetState() ChatTurnState { return v.State }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetState() ChatTurnState {
+	return v.ChatTurnResultFields.State
+}
 
 // GetReplayed returns RunChatTurnRunChatTurnChatTurnResult.Replayed, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetReplayed() bool { return v.Replayed }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetReplayed() bool {
+	return v.ChatTurnResultFields.Replayed
+}
 
 // GetAssistantMessageId returns RunChatTurnRunChatTurnChatTurnResult.AssistantMessageId, and is useful for accessing the field via an interface.
 func (v *RunChatTurnRunChatTurnChatTurnResult) GetAssistantMessageId() *string {
-	return v.AssistantMessageId
+	return v.ChatTurnResultFields.AssistantMessageId
 }
 
 // GetErrorCode returns RunChatTurnRunChatTurnChatTurnResult.ErrorCode, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetErrorCode() *string { return v.ErrorCode }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetErrorCode() *string {
+	return v.ChatTurnResultFields.ErrorCode
+}
 
 // GetResponse returns RunChatTurnRunChatTurnChatTurnResult.Response, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetResponse() *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult {
-	return v.Response
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.ChatTurnResultFields.Response
 }
 
-// RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult includes the requested fields of the GraphQL type ChatResponseResult.
-type RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult struct {
-	ChatEnded bool `json:"chatEnded"`
-	// Conversation completed by this turn's explicit goal_reached flag, or null. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	ConversationCompleted *string `json:"conversationCompleted"`
-	ConversationHandoff   *string `json:"conversationHandoff"`
-	// Whether this turn returned the chat from a detour to the conversation and stage the most recent active detour left. False when a completion rule fired instead, or routing was skipped. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	DetourReturned bool    `json:"detourReturned"`
-	DisplayMessage string  `json:"displayMessage"`
-	NewStageName   *string `json:"newStageName"`
-	OffTrackReason *string `json:"offTrackReason"`
-	OnTrack        bool    `json:"onTrack"`
-	// The stage name the turn asked for that is not one of the conversation's stages (hrn:node:hadronmemory.com:specs:cor:cht:030:02). The chat did not move; the turn is recorded. Null when the name was accepted or none was given, and null when routingSkipped: the rejection was judged against a stage list the chat has since left.
-	RejectedNextStage *string `json:"rejectedNextStage"`
-	// Routing edits were skipped because a concurrent turn moved the chat from the decision's origin (its conversation or its stage). The turn's routing claims are cleared with them: completion, handoff, stage transition, detour return and rejectedNextStage all read as unset. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	RoutingSkipped    bool `json:"routingSkipped"`
-	StageTransitioned bool `json:"stageTransitioned"`
+func (v *RunChatTurnRunChatTurnChatTurnResult) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RunChatTurnRunChatTurnChatTurnResult
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RunChatTurnRunChatTurnChatTurnResult = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChatTurnResultFields)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
-// GetChatEnded returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.ChatEnded, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetChatEnded() bool {
-	return v.ChatEnded
+type __premarshalRunChatTurnRunChatTurnChatTurnResult struct {
+	TurnId string `json:"turnId"`
+
+	State ChatTurnState `json:"state"`
+
+	Replayed bool `json:"replayed"`
+
+	AssistantMessageId *string `json:"assistantMessageId"`
+
+	ErrorCode *string `json:"errorCode"`
+
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
 }
 
-// GetConversationCompleted returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.ConversationCompleted, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationCompleted() *string {
-	return v.ConversationCompleted
+func (v *RunChatTurnRunChatTurnChatTurnResult) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
 }
 
-// GetConversationHandoff returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.ConversationHandoff, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationHandoff() *string {
-	return v.ConversationHandoff
-}
+func (v *RunChatTurnRunChatTurnChatTurnResult) __premarshalJSON() (*__premarshalRunChatTurnRunChatTurnChatTurnResult, error) {
+	var retval __premarshalRunChatTurnRunChatTurnChatTurnResult
 
-// GetDetourReturned returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.DetourReturned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetDetourReturned() bool {
-	return v.DetourReturned
-}
-
-// GetDisplayMessage returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.DisplayMessage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetDisplayMessage() string {
-	return v.DisplayMessage
-}
-
-// GetNewStageName returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.NewStageName, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetNewStageName() *string {
-	return v.NewStageName
-}
-
-// GetOffTrackReason returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.OffTrackReason, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetOffTrackReason() *string {
-	return v.OffTrackReason
-}
-
-// GetOnTrack returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.OnTrack, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetOnTrack() bool {
-	return v.OnTrack
-}
-
-// GetRejectedNextStage returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.RejectedNextStage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetRejectedNextStage() *string {
-	return v.RejectedNextStage
-}
-
-// GetRoutingSkipped returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.RoutingSkipped, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetRoutingSkipped() bool {
-	return v.RoutingSkipped
-}
-
-// GetStageTransitioned returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.StageTransitioned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetStageTransitioned() bool {
-	return v.StageTransitioned
+	retval.TurnId = v.ChatTurnResultFields.TurnId
+	retval.State = v.ChatTurnResultFields.State
+	retval.Replayed = v.ChatTurnResultFields.Replayed
+	retval.AssistantMessageId = v.ChatTurnResultFields.AssistantMessageId
+	retval.ErrorCode = v.ChatTurnResultFields.ErrorCode
+	retval.Response = v.ChatTurnResultFields.Response
+	return &retval, nil
 }
 
 // RunServedPromptAppRun includes the requested fields of the GraphQL type AppRun.
@@ -109618,7 +111119,7 @@ func (v *ScopeExplainScopeExplainScopeExplanation) GetShadowed() []*ScopeExplain
 // ScopeExplainScopeExplainScopeExplanationMemoriesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeExplainScopeExplainScopeExplanationMemoriesMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -109913,7 +111414,7 @@ func (v *ScopeExplainScopeExplainScopeExplanationShadowedScope) __premarshalJSON
 // ScopeExplainScopeExplainScopeExplanationWinnerMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeExplainScopeExplainScopeExplanationWinnerMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -110049,7 +111550,7 @@ func (v *ScopeMemoriesMemoriesScopeMemoryEntry) GetMemory() *ScopeMemoriesMemori
 // ScopeMemoriesMemoriesScopeMemoryEntryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeMemoriesMemoriesScopeMemoryEntryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -112464,6 +113965,38 @@ func (v *ServerInfoServerInfo) GetVersion() string { return v.Version }
 
 // GetBaseUrl returns ServerInfoServerInfo.BaseUrl, and is useful for accessing the field via an interface.
 func (v *ServerInfoServerInfo) GetBaseUrl() string { return v.BaseUrl }
+
+// SessionAgentLabelAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type SessionAgentLabelAgent struct {
+	Id  string `json:"id"`
+	Urn string `json:"urn"`
+}
+
+// GetId returns SessionAgentLabelAgent.Id, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelAgent) GetId() string { return v.Id }
+
+// GetUrn returns SessionAgentLabelAgent.Urn, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelAgent) GetUrn() string { return v.Urn }
+
+// SessionAgentLabelResponse is returned by SessionAgentLabel on success.
+type SessionAgentLabelResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *SessionAgentLabelAgent `json:"agent"`
+}
+
+// GetAgent returns SessionAgentLabelResponse.Agent, and is useful for accessing the field via an interface.
+func (v *SessionAgentLabelResponse) GetAgent() *SessionAgentLabelAgent { return v.Agent }
 
 // SessionBootPromptOutcomeResponse is returned by SessionBootPromptOutcome on success.
 type SessionBootPromptOutcomeResponse struct {
@@ -115433,7 +116966,7 @@ func (v *SetAppPiiAccessListResponse) GetSetAppPiiAccessList() *SetAppPiiAccessL
 // SetAppPiiAccessListSetAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
 // The GraphQL type's documentation follows.
 //
-// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// The personal-data paths and tools an App's managers watch. Amalit ships no default: an App without a list has revision 0
 // and no entries, and its hooks record nothing.
 type SetAppPiiAccessListSetAppPiiAccessList struct {
 	AppId string `json:"appId"`
@@ -116177,7 +117710,7 @@ func (v *SetMemorySourceTokenResponse) GetSetMemorySourceToken() *SetMemorySourc
 // SetMemorySourceTokenSetMemorySourceTokenMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SetMemorySourceTokenSetMemorySourceTokenMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -117776,6 +119309,11 @@ func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) GetDormant() bool
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns SetWorkerWakeSettingsInstructedSetWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -117813,6 +119351,8 @@ type __premarshalSetWorkerWakeSettingsInstructedSetWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -117832,6 +119372,7 @@ func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) __premarshalJSON(
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -117886,6 +119427,11 @@ func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) GetDormant() bool {
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns SetWorkerWakeSettingsSetWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -117923,6 +119469,8 @@ type __premarshalSetWorkerWakeSettingsSetWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -117942,6 +119490,7 @@ func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) __premarshalJSON() (*__prem
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -119051,8 +120600,8 @@ func (v *SlackConnectionResponse) GetSlackConnection() *SlackConnectionSlackConn
 // SlackConnectionSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -119143,8 +120692,8 @@ func (v *SlackConnectionsSlackConnectionsSlackConnectionsPage) GetItems() []*Sla
 // SlackConnectionsSlackConnectionsSlackConnectionsPageItemsSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -119563,7 +121112,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResult) GetNodes() []*SpecLintBatchNodeB
 type SpecLintBatchNodeBatchNodeBatchResultNodesNode struct {
 	Id  string `json:"id"`
 	Loc string `json:"loc"`
-	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
+	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a body that ends inside an unterminated raw-HTML construct or an open code fence is an ERROR; a body too long to check for that, or reached after the request had spent its time on other specs, is a WARNING that says it was not checked; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
 	SpecLint []*SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding `json:"specLint"`
 }
 
@@ -119585,7 +121134,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResultNodesNode) GetSpecLint() []*SpecLi
 type SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding struct {
 	// The spec's citation (its loc).
 	Citation string `json:"citation"`
-	// 1-based line of the sentence's paragraph or of the Why heading; null when there is none.
+	// 1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct (when the body holds that line once; an open code fence has none); null when there is none.
 	Line    *int         `json:"line"`
 	Message string       `json:"message"`
 	Rule    SpecLintRule `json:"rule"`
@@ -119667,6 +121216,10 @@ func (v *SpecLintBatchResponse) GetNodeBatch() *SpecLintBatchNodeBatchNodeBatchR
 type SpecLintRule string
 
 const (
+	// #7388 — the end of the spec body was not checked, so BODY_END_UNTERMINATED is unknown for it: the body is too long, or the request had already spent its time on other specs (read alone, the spec is checked). A WARNING.
+	SpecLintRuleBodyEndNotChecked SpecLintRule = "BODY_END_NOT_CHECKED"
+	// #7388 (hrn:node:hadronmemory.com:specs:cor:spc:030:02) — the spec body ends inside an unterminated raw-HTML construct or an open code fence, which would swallow the next part of the assembled document. An ERROR.
+	SpecLintRuleBodyEndUnterminated SpecLintRule = "BODY_END_UNTERMINATED"
 	// A sentence restricts something and gives no reason in its paragraph or through a link to a ruling or a Why section.
 	SpecLintRuleLimitWithoutReason SpecLintRule = "LIMIT_WITHOUT_REASON"
 	// A Rule spec has the section, but it is empty or only whitespace.
@@ -119676,6 +121229,8 @@ const (
 )
 
 var AllSpecLintRule = []SpecLintRule{
+	SpecLintRuleBodyEndNotChecked,
+	SpecLintRuleBodyEndUnterminated,
 	SpecLintRuleLimitWithoutReason,
 	SpecLintRuleRuleWhyEmpty,
 	SpecLintRuleRuleWhyMissing,
@@ -119697,7 +121252,7 @@ var AllSpecLintSeverity = []SpecLintSeverity{
 // SpecMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SpecMemoryMemory struct {
 	Id string `json:"id"`
 }
@@ -120115,7 +121670,7 @@ type StartAgentSessionResponse struct {
 	// Multi-user-agent session lifecycle (renamed to avoid collision with
 	// the developer/guided startSession and endSession mutations).
 	// Supply a base64-encoded 32-byte key beside the operation through the
-	// x-hadron-operation-key header when identifyUserMethod is SECRET.
+	// x-amalit-operation-key header when identifyUserMethod is SECRET.
 	// The key is verified for an existing encrypted memory and held only
 	// after the new session commits; USER_ID mode rejects key supply.
 	// Only one key-consuming operation may use the header in a request;
@@ -120132,7 +121687,7 @@ type StartAgentSessionResponse struct {
 	// An externalUserId this App has no end user for, while its createUserPermission
 	// is not IMPLICIT, is refused USER_NOT_FOUND (#6607): one code and one message
 	// per policy for every kind of miss (never used, deleted, another App's, a
-	// Hadron account's id, handle or email), never quoting the value sent. Under
+	// Amalit account's id, handle or email), never quoting the value sent. Under
 	// EXPLICIT the message advises createAppUser first or allowing implicit
 	// creation; under DENY it says this App does not create users. The App Key,
 	// Agent and operation-key checks answer first, and a refused call writes nothing
@@ -120311,6 +121866,9 @@ type StartImpersonationResponse struct {
 	// read gates remain applicable. Every mutation except
 	// stopImpersonation is rejected. Every request re-validates the session
 	// row, so stopping it (or demoting the admin) kills the token immediately.
+	// userRef is a user id, handle or hrn:user:<handle> URN; an email is refused
+	// (URN_NOT_QUALIFIED). The caller's authority is judged before the target is
+	// looked up.
 	StartImpersonation *StartImpersonationStartImpersonationStartImpersonationResult `json:"startImpersonation"`
 }
 
@@ -120375,7 +121933,7 @@ func (v *StartImpersonationStartImpersonationStartImpersonationResultSessionImpe
 // StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -121572,7 +123130,7 @@ func (v *SyncMemoryResponse) GetSyncMemory() *SyncMemorySyncMemory { return v.Sy
 // SyncMemorySyncMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SyncMemorySyncMemory struct {
 	SyncStatus   SyncStatus `json:"syncStatus"`
 	SyncError    *string    `json:"syncError"`
@@ -127503,7 +129061,7 @@ func (v *TeamDueWakesResponse) GetDueWakes() *TeamDueWakesDueWakesDueWakePage { 
 // TeamExternalTasksReportReportExternalTasksExternalTasksReport includes the requested fields of the GraphQL type ExternalTasksReport.
 // The GraphQL type's documentation follows.
 //
-// #4937 — whether work exists outside Hadron for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+// #4937 — whether work exists outside Amalit for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
 type TeamExternalTasksReportReportExternalTasksExternalTasksReport struct {
 	AppId string `json:"appId"`
 	// True: external tasks exist. False: none. Null: the App has never reported, so its lead cadence alarm does not exist.
@@ -127529,7 +129087,7 @@ func (v *TeamExternalTasksReportReportExternalTasksExternalTasksReport) GetRepor
 
 // TeamExternalTasksReportResponse is returned by TeamExternalTasksReport on success.
 type TeamExternalTasksReportResponse struct {
-	// #4937 — report whether work exists OUTSIDE Hadron for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+	// #4937 — report whether work exists OUTSIDE Amalit for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
 	// Until an App's first report the lead cadence alarm does not exist for it; once the latest report says true it does. Whoever manages
 	// the App only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a participant who does not manage it gets APP_MANAGER_REQUIRED, a caller
 	// who cannot see the App gets the missing App's answer. There is no staleness rule: the latest report counts however old it is. A report
@@ -128514,8 +130072,8 @@ func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetHasLiveSession() *
 // TeamHeldWorkersResponse is returned by TeamHeldWorkers on success.
 type TeamHeldWorkersResponse struct {
 	// Workers CURRENTLY held by userRef across Apps the caller may inspect
-	// (#1344), oldest casting first. userRef accepts a user id, handle, URN, or
-	// email. Missing users, no holds, and holds confined to unreadable Apps all
+	// (#1344), oldest casting first. userRef accepts a user id, handle or URN; an
+	// email is refused (URN_NOT_QUALIFIED). Missing users, no holds, and holds confined to unreadable Apps all
 	// return the same empty page; total and pagination are computed only after
 	// the App authorization filter.
 	//
@@ -129614,7 +131172,7 @@ func (v *TeamHostUnassignResponse) GetUnassignHostWorker() *bool { return v.Unas
 // TeamMemoryAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type TeamMemoryAppMemory struct {
 	Id string `json:"id"`
 	// The App this memory is scoped to. Required for app-class memories.
@@ -129691,6 +131249,1671 @@ func (v *TeamMetricsCountFieldsNamedTeamMetricsNamedId) GetId() string { return 
 // GetName returns TeamMetricsCountFieldsNamedTeamMetricsNamedId.Name, and is useful for accessing the field via an interface.
 func (v *TeamMetricsCountFieldsNamedTeamMetricsNamedId) GetName() *string { return v.Name }
 
+// TeamMetricsFullResponse is returned by TeamMetricsFull on success.
+type TeamMetricsFullResponse struct {
+	// #4447 (hrn:node:hadronmemory.com:specs:cor:agt:150): server-computed counts of a team's task and worker flow, each with its ids. Reports 1-3 are snapshots; report 4 reads [since, until), defaulting to the last 7 days (an omitted until is now, an omitted since is until minus 7 days); a window over 31 days, or since after until, is BAD_USER_INPUT, judged before any read. Readers: the roster's audience; task-derived reports follow the App's task readers (hrn:node:hadronmemory.com:specs:cor:agt:050:21), and an unreadable App answers as a missing one.
+	TeamMetrics *TeamMetricsFullTeamMetrics `json:"teamMetrics"`
+}
+
+// GetTeamMetrics returns TeamMetricsFullResponse.TeamMetrics, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullResponse) GetTeamMetrics() *TeamMetricsFullTeamMetrics { return v.TeamMetrics }
+
+// TeamMetricsFullTeamMetrics includes the requested fields of the GraphQL type TeamMetrics.
+// The GraphQL type's documentation follows.
+//
+// #4447: a team's computed task and worker flow (hrn:node:hadronmemory.com:specs:cor:agt:150). startedOwned, projects and flow derive from
+// tasks and are null for a reader who may see the roster but not the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:050:21); workers
+// follows the roster audience.
+type TeamMetricsFullTeamMetrics struct {
+	AppId string `json:"appId"`
+	// The instant the snapshot reports were read at.
+	AsOf         string                                  `json:"asOf"`
+	Window       *TeamMetricsFullTeamMetricsWindow       `json:"window"`
+	StartedOwned *TeamMetricsFullTeamMetricsStartedOwned `json:"startedOwned"`
+	Projects     *TeamMetricsFullTeamMetricsProjects     `json:"projects"`
+	// #6313: null for a reader who may not read the App's tasks, like projects.
+	ProjectsNotStarted *TeamMetricsFullTeamMetricsProjectsNotStarted `json:"projectsNotStarted"`
+	Workers            *TeamMetricsFullTeamMetricsWorkers            `json:"workers"`
+	Flow               *TeamMetricsFullTeamMetricsFlow               `json:"flow"`
+}
+
+// GetAppId returns TeamMetricsFullTeamMetrics.AppId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetAppId() string { return v.AppId }
+
+// GetAsOf returns TeamMetricsFullTeamMetrics.AsOf, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetAsOf() string { return v.AsOf }
+
+// GetWindow returns TeamMetricsFullTeamMetrics.Window, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetWindow() *TeamMetricsFullTeamMetricsWindow { return v.Window }
+
+// GetStartedOwned returns TeamMetricsFullTeamMetrics.StartedOwned, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetStartedOwned() *TeamMetricsFullTeamMetricsStartedOwned {
+	return v.StartedOwned
+}
+
+// GetProjects returns TeamMetricsFullTeamMetrics.Projects, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetProjects() *TeamMetricsFullTeamMetricsProjects {
+	return v.Projects
+}
+
+// GetProjectsNotStarted returns TeamMetricsFullTeamMetrics.ProjectsNotStarted, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetProjectsNotStarted() *TeamMetricsFullTeamMetricsProjectsNotStarted {
+	return v.ProjectsNotStarted
+}
+
+// GetWorkers returns TeamMetricsFullTeamMetrics.Workers, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetWorkers() *TeamMetricsFullTeamMetricsWorkers {
+	return v.Workers
+}
+
+// GetFlow returns TeamMetricsFullTeamMetrics.Flow, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetrics) GetFlow() *TeamMetricsFullTeamMetricsFlow { return v.Flow }
+
+// TeamMetricsFullTeamMetricsFlow includes the requested fields of the GraphQL type TeamMetricsFlow.
+// The GraphQL type's documentation follows.
+//
+// Report 4: tasks completed (status FINISHED, by finishedAt) and tasks started (by startedAt) in [since, until). A cancelled task is never completed.
+type TeamMetricsFullTeamMetricsFlow struct {
+	Completed *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount `json:"completed"`
+	Started   *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount   `json:"started"`
+}
+
+// GetCompleted returns TeamMetricsFullTeamMetricsFlow.Completed, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlow) GetCompleted() *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount {
+	return v.Completed
+}
+
+// GetStarted returns TeamMetricsFullTeamMetricsFlow.Started, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlow) GetStarted() *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount {
+	return v.Started
+}
+
+// TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsFlowCompletedTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsFlowStartedTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjects includes the requested fields of the GraphQL type TeamMetricsProjects.
+// The GraphQL type's documentation follows.
+//
+// Report 2: started projects (tasks carrying the project marker, status STARTED, by creation) with the counts of the tasks under each by status; at most 200 projects, truncated says when there were more. A snapshot at read time.
+type TeamMetricsFullTeamMetricsProjects struct {
+	Items     []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow `json:"items"`
+	Truncated bool                                                            `json:"truncated"`
+}
+
+// GetItems returns TeamMetricsFullTeamMetricsProjects.Items, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjects) GetItems() []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow {
+	return v.Items
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjects.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjects) GetTruncated() bool { return v.Truncated }
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow includes the requested fields of the GraphQL type TeamMetricsProjectRow.
+// The GraphQL type's documentation follows.
+//
+// One started project with the tasks counted under it (nearest marked ancestor, at any depth, each once) by every status.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow struct {
+	Project  *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject        `json:"project"`
+	Children []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus `json:"children"`
+	// #6313: the project's blocked tasks with their open blockers, one entry per pair.
+	Blockers *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers `json:"blockers"`
+	// #6313: the latest counted task or assignment event of a task under the project (never the project's own, never an edit, warning or alarm); null when none.
+	LastActivityAt *string `json:"lastActivityAt"`
+}
+
+// GetProject returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.Project, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetProject() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject {
+	return v.Project
+}
+
+// GetChildren returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.Children, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetChildren() []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus {
+	return v.Children
+}
+
+// GetBlockers returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.Blockers, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetBlockers() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers {
+	return v.Blockers
+}
+
+// GetLastActivityAt returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow.LastActivityAt, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRow) GetLastActivityAt() *string {
+	return v.LastActivityAt
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers includes the requested fields of the GraphQL type TeamMetricsBlockers.
+// The GraphQL type's documentation follows.
+//
+// #6313: a project's blocker pairs (a blocked task, an open blocker: not finished or cancelled), newest blocker first; entries holds at most 200, total counts pairs and is exact, truncated is true when entries holds fewer.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers struct {
+	Total     int                                                                                                                      `json:"total"`
+	Truncated bool                                                                                                                     `json:"truncated"`
+	Entries   []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry `json:"entries"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers) GetTotal() int {
+	return v.Total
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers) GetTruncated() bool {
+	return v.Truncated
+}
+
+// GetEntries returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers.Entries, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockers) GetEntries() []*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry {
+	return v.Entries
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry includes the requested fields of the GraphQL type TeamMetricsBlockerEntry.
+// The GraphQL type's documentation follows.
+//
+// #6313: one open blocker of one blocked task under a project.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry struct {
+	Blocked *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef `json:"blocked"`
+	Blocker *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef `json:"blocker"`
+}
+
+// GetBlocked returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry.Blocked, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry) GetBlocked() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef {
+	return v.Blocked
+}
+
+// GetBlocker returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry.Blocker, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntry) GetBlocker() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef {
+	return v.Blocker
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef includes the requested fields of the GraphQL type TeamMetricsTaskRef.
+// The GraphQL type's documentation follows.
+//
+// #6313: a task in a blocker entry: its id, handle and title (name, null when not readable) and its assignee as the sanitized party projection.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef struct {
+	TeamMetricsTaskRefFields `json:"-"`
+}
+
+// GetId returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetId() string {
+	return v.TeamMetricsTaskRefFields.Id
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetHandle() string {
+	return v.TeamMetricsTaskRefFields.Handle
+}
+
+// GetName returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetName() *string {
+	return v.TeamMetricsTaskRefFields.Name
+}
+
+// GetAssignee returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef.Assignee, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) GetAssignee() *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty {
+	return v.TeamMetricsTaskRefFields.Assignee
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsTaskRefFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Name *string `json:"name"`
+
+	Assignee *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty `json:"assignee"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockedTeamMetricsTaskRef
+
+	retval.Id = v.TeamMetricsTaskRefFields.Id
+	retval.Handle = v.TeamMetricsTaskRefFields.Handle
+	retval.Name = v.TeamMetricsTaskRefFields.Name
+	retval.Assignee = v.TeamMetricsTaskRefFields.Assignee
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef includes the requested fields of the GraphQL type TeamMetricsTaskRef.
+// The GraphQL type's documentation follows.
+//
+// #6313: a task in a blocker entry: its id, handle and title (name, null when not readable) and its assignee as the sanitized party projection.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef struct {
+	TeamMetricsTaskRefFields `json:"-"`
+}
+
+// GetId returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetId() string {
+	return v.TeamMetricsTaskRefFields.Id
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetHandle() string {
+	return v.TeamMetricsTaskRefFields.Handle
+}
+
+// GetName returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetName() *string {
+	return v.TeamMetricsTaskRefFields.Name
+}
+
+// GetAssignee returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef.Assignee, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) GetAssignee() *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty {
+	return v.TeamMetricsTaskRefFields.Assignee
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsTaskRefFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef struct {
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	Name *string `json:"name"`
+
+	Assignee *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty `json:"assignee"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowBlockersTeamMetricsBlockersEntriesTeamMetricsBlockerEntryBlockerTeamMetricsTaskRef
+
+	retval.Id = v.TeamMetricsTaskRefFields.Id
+	retval.Handle = v.TeamMetricsTaskRefFields.Handle
+	retval.Name = v.TeamMetricsTaskRefFields.Name
+	retval.Assignee = v.TeamMetricsTaskRefFields.Assignee
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus includes the requested fields of the GraphQL type TeamMetricsChildStatus.
+// The GraphQL type's documentation follows.
+//
+// One project's tasks of one status: the tasks it is the nearest marked ancestor of, at any depth.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus struct {
+	Status AgentTaskStatus                                                                                                  `json:"status"`
+	Tasks  *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount `json:"tasks"`
+}
+
+// GetStatus returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus.Status, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus) GetStatus() AgentTaskStatus {
+	return v.Status
+}
+
+// GetTasks returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatus) GetTasks() *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount {
+	return v.Tasks
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowChildrenTeamMetricsChildStatusTasksTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject includes the requested fields of the GraphQL type TeamMetricsProject.
+// The GraphQL type's documentation follows.
+//
+// A project in a metrics report: a task carrying the project marker, at any depth (isProject; hrn:node:hadronmemory.com:specs:cor:agt:050:01, hrn:node:hadronmemory.com:specs:cor:agt:150), or the visible No project bucket, AT0, for tasks with no marked ancestor (noProject true; taskId and title null when the App has no AT0 row).
+type TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject struct {
+	TeamMetricsProjectFields `json:"-"`
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetHandle() string {
+	return v.TeamMetricsProjectFields.Handle
+}
+
+// GetNoProject returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.NoProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetNoProject() bool {
+	return v.TeamMetricsProjectFields.NoProject
+}
+
+// GetTaskId returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.TaskId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetTaskId() *string {
+	return v.TeamMetricsProjectFields.TaskId
+}
+
+// GetTitle returns TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject.Title, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) GetTitle() *string {
+	return v.TeamMetricsProjectFields.Title
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsProjectFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject struct {
+	Handle string `json:"handle"`
+
+	NoProject bool `json:"noProject"`
+
+	TaskId *string `json:"taskId"`
+
+	Title *string `json:"title"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsItemsTeamMetricsProjectRowProjectTeamMetricsProject
+
+	retval.Handle = v.TeamMetricsProjectFields.Handle
+	retval.NoProject = v.TeamMetricsProjectFields.NoProject
+	retval.TaskId = v.TeamMetricsProjectFields.TaskId
+	retval.Title = v.TeamMetricsProjectFields.Title
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsProjectsNotStarted includes the requested fields of the GraphQL type TeamMetricsProjectsNotStarted.
+// The GraphQL type's documentation follows.
+//
+// #6313: PENDING projects with at least one open (backlog, pending or started) task under them that has an assignee, by creation then id; at most 200, total exact, truncated says when there were more.
+type TeamMetricsFullTeamMetricsProjectsNotStarted struct {
+	Total     int                                                                              `json:"total"`
+	Truncated bool                                                                             `json:"truncated"`
+	Items     []*TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject `json:"items"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsProjectsNotStarted.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStarted) GetTotal() int { return v.Total }
+
+// GetTruncated returns TeamMetricsFullTeamMetricsProjectsNotStarted.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStarted) GetTruncated() bool { return v.Truncated }
+
+// GetItems returns TeamMetricsFullTeamMetricsProjectsNotStarted.Items, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStarted) GetItems() []*TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject {
+	return v.Items
+}
+
+// TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject includes the requested fields of the GraphQL type TeamMetricsNotStartedProject.
+// The GraphQL type's documentation follows.
+//
+// #6313: a PENDING project that has work waiting: createdAt and its age in seconds at asOf.
+type TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject struct {
+	Project    *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject `json:"project"`
+	CreatedAt  string                                                                                                  `json:"createdAt"`
+	AgeSeconds int                                                                                                     `json:"ageSeconds"`
+}
+
+// GetProject returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject.Project, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject) GetProject() *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject {
+	return v.Project
+}
+
+// GetCreatedAt returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject.CreatedAt, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetAgeSeconds returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject.AgeSeconds, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProject) GetAgeSeconds() int {
+	return v.AgeSeconds
+}
+
+// TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject includes the requested fields of the GraphQL type TeamMetricsProject.
+// The GraphQL type's documentation follows.
+//
+// A project in a metrics report: a task carrying the project marker, at any depth (isProject; hrn:node:hadronmemory.com:specs:cor:agt:050:01, hrn:node:hadronmemory.com:specs:cor:agt:150), or the visible No project bucket, AT0, for tasks with no marked ancestor (noProject true; taskId and title null when the App has no AT0 row).
+type TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject struct {
+	TeamMetricsProjectFields `json:"-"`
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetHandle() string {
+	return v.TeamMetricsProjectFields.Handle
+}
+
+// GetNoProject returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.NoProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetNoProject() bool {
+	return v.TeamMetricsProjectFields.NoProject
+}
+
+// GetTaskId returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.TaskId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetTaskId() *string {
+	return v.TeamMetricsProjectFields.TaskId
+}
+
+// GetTitle returns TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject.Title, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) GetTitle() *string {
+	return v.TeamMetricsProjectFields.Title
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsProjectFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject struct {
+	Handle string `json:"handle"`
+
+	NoProject bool `json:"noProject"`
+
+	TaskId *string `json:"taskId"`
+
+	Title *string `json:"title"`
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsProjectsNotStartedItemsTeamMetricsNotStartedProjectProjectTeamMetricsProject
+
+	retval.Handle = v.TeamMetricsProjectFields.Handle
+	retval.NoProject = v.TeamMetricsProjectFields.NoProject
+	retval.TaskId = v.TeamMetricsProjectFields.TaskId
+	retval.Title = v.TeamMetricsProjectFields.Title
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwned includes the requested fields of the GraphQL type TeamMetricsStartedOwned.
+// The GraphQL type's documentation follows.
+//
+// Report 1: STARTED owned tasks (hrn:node:hadronmemory.com:specs:cor:agt:150:01): a task names an issue reference or source, so a STARTED task that
+// tracks no external work is not counted. A snapshot at read time.
+type TeamMetricsFullTeamMetricsStartedOwned struct {
+	All *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount `json:"all"`
+	// At most 200 owners; ownersTruncated says when there were more.
+	ByOwner         []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup `json:"byOwner"`
+	OwnersTruncated bool                                                                  `json:"ownersTruncated"`
+}
+
+// GetAll returns TeamMetricsFullTeamMetricsStartedOwned.All, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwned) GetAll() *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount {
+	return v.All
+}
+
+// GetByOwner returns TeamMetricsFullTeamMetricsStartedOwned.ByOwner, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwned) GetByOwner() []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup {
+	return v.ByOwner
+}
+
+// GetOwnersTruncated returns TeamMetricsFullTeamMetricsStartedOwned.OwnersTruncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwned) GetOwnersTruncated() bool { return v.OwnersTruncated }
+
+// TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedAllTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup includes the requested fields of the GraphQL type TeamMetricsOwnerGroup.
+// The GraphQL type's documentation follows.
+//
+// One task owner's started owned tasks (hrn:node:hadronmemory.com:specs:cor:agt:150:01): grouped by the task's OWNER, never its assignee, with no role filter.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup struct {
+	// The owner as the sanitized task party projection, never the Worker or User object.
+	Owner *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty   `json:"owner"`
+	Tasks *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount `json:"tasks"`
+	// The owner's tasks by project (each task under its nearest marked ancestor, counted once), the No project bucket (AT0) included, at most 200 projects.
+	ByProject         []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup `json:"byProject"`
+	ProjectsTruncated bool                                                                                                  `json:"projectsTruncated"`
+}
+
+// GetOwner returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.Owner, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetOwner() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty {
+	return v.Owner
+}
+
+// GetTasks returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetTasks() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount {
+	return v.Tasks
+}
+
+// GetByProject returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.ByProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetByProject() []*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup {
+	return v.ByProject
+}
+
+// GetProjectsTruncated returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup.ProjectsTruncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroup) GetProjectsTruncated() bool {
+	return v.ProjectsTruncated
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup includes the requested fields of the GraphQL type TeamMetricsProjectGroup.
+// The GraphQL type's documentation follows.
+//
+// One project's started owned tasks under one owner.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup struct {
+	Project *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject `json:"project"`
+	Tasks   *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount     `json:"tasks"`
+}
+
+// GetProject returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup.Project, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup) GetProject() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject {
+	return v.Project
+}
+
+// GetTasks returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroup) GetTasks() *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount {
+	return v.Tasks
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject includes the requested fields of the GraphQL type TeamMetricsProject.
+// The GraphQL type's documentation follows.
+//
+// A project in a metrics report: a task carrying the project marker, at any depth (isProject; hrn:node:hadronmemory.com:specs:cor:agt:050:01, hrn:node:hadronmemory.com:specs:cor:agt:150), or the visible No project bucket, AT0, for tasks with no marked ancestor (noProject true; taskId and title null when the App has no AT0 row).
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject struct {
+	TeamMetricsProjectFields `json:"-"`
+}
+
+// GetHandle returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetHandle() string {
+	return v.TeamMetricsProjectFields.Handle
+}
+
+// GetNoProject returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.NoProject, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetNoProject() bool {
+	return v.TeamMetricsProjectFields.NoProject
+}
+
+// GetTaskId returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.TaskId, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetTaskId() *string {
+	return v.TeamMetricsProjectFields.TaskId
+}
+
+// GetTitle returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject.Title, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) GetTitle() *string {
+	return v.TeamMetricsProjectFields.Title
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsProjectFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject struct {
+	Handle string `json:"handle"`
+
+	NoProject bool `json:"noProject"`
+
+	TaskId *string `json:"taskId"`
+
+	Title *string `json:"title"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupProjectTeamMetricsProject
+
+	retval.Handle = v.TeamMetricsProjectFields.Handle
+	retval.NoProject = v.TeamMetricsProjectFields.NoProject
+	retval.TaskId = v.TeamMetricsProjectFields.TaskId
+	retval.Title = v.TeamMetricsProjectFields.Title
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupByProjectTeamMetricsProjectGroupTasksTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty struct {
+	Id   string             `json:"id"`
+	Kind AgentTaskPartyKind `json:"kind"`
+	// The Worker's name, or the person's handle.
+	Name *string `json:"name"`
+	// The Worker's URN; null for a person.
+	Urn *string `json:"urn"`
+}
+
+// GetId returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetId() string {
+	return v.Id
+}
+
+// GetKind returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.Kind
+}
+
+// GetName returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetName() *string {
+	return v.Name
+}
+
+// GetUrn returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupOwnerAgentTaskParty) GetUrn() *string {
+	return v.Urn
+}
+
+// TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsStartedOwnedByOwnerTeamMetricsOwnerGroupTasksTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWindow includes the requested fields of the GraphQL type TeamMetricsWindow.
+// The GraphQL type's documentation follows.
+//
+// The half-open window [since, until) report 4 was read over (hrn:node:hadronmemory.com:specs:cor:agt:150): since is included, until is not. The other reports ignore it.
+type TeamMetricsFullTeamMetricsWindow struct {
+	Since string `json:"since"`
+	Until string `json:"until"`
+}
+
+// GetSince returns TeamMetricsFullTeamMetricsWindow.Since, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWindow) GetSince() string { return v.Since }
+
+// GetUntil returns TeamMetricsFullTeamMetricsWindow.Until, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWindow) GetUntil() string { return v.Until }
+
+// TeamMetricsFullTeamMetricsWorkers includes the requested fields of the GraphQL type TeamMetricsWorkers.
+// The GraphQL type's documentation follows.
+//
+// Report 3: worker counts at read time over the App's workers that are not retired, with worker ids.
+// active is the assignee of a STARTED task (hrn:node:hadronmemory.com:specs:cor:agt:150:02); idle is Available with no pending or started task
+// assigned (:03); overdue is the assignee of a task with a not-started, no-progress or finish-by stall alarm in effect, so an
+// acknowledged alarm or an ended episode does not count (:04); inop is a worker whose roster state is unavailable (stalled
+// included), no model family, or not launchable (:05, its roster-state clause only: no terminal-report clause is read). A worker may be in several.
+type TeamMetricsFullTeamMetricsWorkers struct {
+	Active  *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount  `json:"active"`
+	Idle    *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount    `json:"idle"`
+	Overdue *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount `json:"overdue"`
+	Inop    *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount    `json:"inop"`
+}
+
+// GetActive returns TeamMetricsFullTeamMetricsWorkers.Active, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetActive() *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount {
+	return v.Active
+}
+
+// GetIdle returns TeamMetricsFullTeamMetricsWorkers.Idle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetIdle() *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount {
+	return v.Idle
+}
+
+// GetOverdue returns TeamMetricsFullTeamMetricsWorkers.Overdue, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetOverdue() *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount {
+	return v.Overdue
+}
+
+// GetInop returns TeamMetricsFullTeamMetricsWorkers.Inop, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkers) GetInop() *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount {
+	return v.Inop
+}
+
+// TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersActiveTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersIdleTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersInopTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
+// TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount includes the requested fields of the GraphQL type TeamMetricsCount.
+// The GraphQL type's documentation follows.
+//
+// #4447 (S1 of #3781; hrn:node:hadronmemory.com:specs:cor:agt:150): one count of a team's task or worker flow with the ids behind it,
+// so a client can drill down and derive nothing. total is exact; ids holds at most 200 of them, and truncated is true
+// when it holds fewer than total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The ids are task ids, or worker ids in the worker counts.
+// #4992: named holds the same ids in the same order, each with its name (a task's title, a worker's name), so a client needs no read
+// per id; it is at most 200 long too. A name follows the same gate as its id: a count a reader may not see is null, and an
+// id with no readable name has a null name.
+type TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount struct {
+	TeamMetricsCountFields `json:"-"`
+}
+
+// GetTotal returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Total, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetTotal() int {
+	return v.TeamMetricsCountFields.Total
+}
+
+// GetIds returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Ids, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetIds() []string {
+	return v.TeamMetricsCountFields.Ids
+}
+
+// GetNamed returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Named, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetNamed() []*TeamMetricsCountFieldsNamedTeamMetricsNamedId {
+	return v.TeamMetricsCountFields.Named
+}
+
+// GetTruncated returns TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount.Truncated, and is useful for accessing the field via an interface.
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) GetTruncated() bool {
+	return v.TeamMetricsCountFields.Truncated
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamMetricsCountFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount struct {
+	Total int `json:"total"`
+
+	Ids []string `json:"ids"`
+
+	Named []*TeamMetricsCountFieldsNamedTeamMetricsNamedId `json:"named"`
+
+	Truncated bool `json:"truncated"`
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount) __premarshalJSON() (*__premarshalTeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount, error) {
+	var retval __premarshalTeamMetricsFullTeamMetricsWorkersOverdueTeamMetricsCount
+
+	retval.Total = v.TeamMetricsCountFields.Total
+	retval.Ids = v.TeamMetricsCountFields.Ids
+	retval.Named = v.TeamMetricsCountFields.Named
+	retval.Truncated = v.TeamMetricsCountFields.Truncated
+	return &retval, nil
+}
+
 // TeamMetricsProjectFields includes the GraphQL fields of TeamMetricsProject requested by the fragment TeamMetricsProjectFields.
 // The GraphQL type's documentation follows.
 //
@@ -129722,6 +132945,114 @@ type TeamMetricsResponse struct {
 
 // GetTeamMetrics returns TeamMetricsResponse.TeamMetrics, and is useful for accessing the field via an interface.
 func (v *TeamMetricsResponse) GetTeamMetrics() *TeamMetricsTeamMetrics { return v.TeamMetrics }
+
+// TeamMetricsTaskRefFields includes the GraphQL fields of TeamMetricsTaskRef requested by the fragment TeamMetricsTaskRefFields.
+// The GraphQL type's documentation follows.
+//
+// #6313: a task in a blocker entry: its id, handle and title (name, null when not readable) and its assignee as the sanitized party projection.
+type TeamMetricsTaskRefFields struct {
+	Id       string                                          `json:"id"`
+	Handle   string                                          `json:"handle"`
+	Name     *string                                         `json:"name"`
+	Assignee *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty `json:"assignee"`
+}
+
+// GetId returns TeamMetricsTaskRefFields.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetId() string { return v.Id }
+
+// GetHandle returns TeamMetricsTaskRefFields.Handle, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetHandle() string { return v.Handle }
+
+// GetName returns TeamMetricsTaskRefFields.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetName() *string { return v.Name }
+
+// GetAssignee returns TeamMetricsTaskRefFields.Assignee, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFields) GetAssignee() *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty {
+	return v.Assignee
+}
+
+// TeamMetricsTaskRefFieldsAssigneeAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type TeamMetricsTaskRefFieldsAssigneeAgentTaskParty struct {
+	AgentTaskPartyFields `json:"-"`
+}
+
+// GetId returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetId() string {
+	return v.AgentTaskPartyFields.Id
+}
+
+// GetKind returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.AgentTaskPartyFields.Kind
+}
+
+// GetName returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetName() *string {
+	return v.AgentTaskPartyFields.Name
+}
+
+// GetUrn returns TeamMetricsTaskRefFieldsAssigneeAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) GetUrn() *string {
+	return v.AgentTaskPartyFields.Urn
+}
+
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamMetricsTaskRefFieldsAssigneeAgentTaskParty
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamMetricsTaskRefFieldsAssigneeAgentTaskParty = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskPartyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamMetricsTaskRefFieldsAssigneeAgentTaskParty struct {
+	Id string `json:"id"`
+
+	Kind AgentTaskPartyKind `json:"kind"`
+
+	Name *string `json:"name"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamMetricsTaskRefFieldsAssigneeAgentTaskParty) __premarshalJSON() (*__premarshalTeamMetricsTaskRefFieldsAssigneeAgentTaskParty, error) {
+	var retval __premarshalTeamMetricsTaskRefFieldsAssigneeAgentTaskParty
+
+	retval.Id = v.AgentTaskPartyFields.Id
+	retval.Kind = v.AgentTaskPartyFields.Kind
+	retval.Name = v.AgentTaskPartyFields.Name
+	retval.Urn = v.AgentTaskPartyFields.Urn
+	return &retval, nil
+}
 
 // TeamMetricsTeamMetrics includes the requested fields of the GraphQL type TeamMetrics.
 // The GraphQL type's documentation follows.
@@ -133509,12 +136840,14 @@ const (
 	TeamRosterStateAssignedNotStarted TeamRosterState = "ASSIGNED_NOT_STARTED"
 	// Free for work (hrn:node:hadronmemory.com:specs:cor:agt:060:05), including an unbound worker a live host can launch, which the matcher assigns to, and a bound worker whose session is open but quiet, which the matcher also assigns to, reaching it through that session (see liveSession).
 	TeamRosterStateAvailable TeamRosterState = "AVAILABLE"
-	// Unbound, and no live host registration lists it.
+	// Unbound, and no live host registration lists it. Current emitted spelling until clients support UNBOUND.
 	TeamRosterStateNotLaunchable TeamRosterState = "NOT_LAUNCHABLE"
 	// Bound, but its session reported no model family, so it can't be matched until one is given (hrn:node:hadronmemory.com:specs:cor:agt:060:04).
 	TeamRosterStateNoFamily TeamRosterState = "NO_FAMILY"
 	// Its own availability record, or every model family it can run as, says unavailable now (hrn:node:hadronmemory.com:specs:cor:agt:060:01); a stall mark included (hrn:node:hadronmemory.com:specs:cor:agt:060:07).
 	TeamRosterStateUnavailable TeamRosterState = "UNAVAILABLE"
+	// No live session and no live host registers the worker (hrn:node:hadronmemory.com:specs:cor:agt:050:22). Reserved for a later emission switch; the server currently emits NOT_LAUNCHABLE.
+	TeamRosterStateUnbound TeamRosterState = "UNBOUND"
 	// The assignee of a started task with open children (hrn:node:hadronmemory.com:specs:cor:agt:050:04).
 	TeamRosterStateWaiting TeamRosterState = "WAITING"
 	// The assignee of a started task.
@@ -133529,6 +136862,7 @@ var AllTeamRosterState = []TeamRosterState{
 	TeamRosterStateNotLaunchable,
 	TeamRosterStateNoFamily,
 	TeamRosterStateUnavailable,
+	TeamRosterStateUnbound,
 	TeamRosterStateWaiting,
 	TeamRosterStateWorking,
 	TeamRosterStateYourMove,
@@ -138540,6 +141874,39 @@ func (v *TeamWorkItemLegacyFields) GetAt() string { return v.At }
 // GetDetail returns TeamWorkItemLegacyFields.Detail, and is useful for accessing the field via an interface.
 func (v *TeamWorkItemLegacyFields) GetDetail() *json.RawMessage { return v.Detail }
 
+// Sortable fields of teamWorkItems (#603). at is the record's creation time; kind, action, tool and model are text
+// stored on the record, and a record that has none (or an empty one) sorts last in both directions. Left out: workerName
+// and sessionId.
+type TeamWorkItemSortField string
+
+const (
+	TeamWorkItemSortFieldAction TeamWorkItemSortField = "action"
+	TeamWorkItemSortFieldAt     TeamWorkItemSortField = "at"
+	TeamWorkItemSortFieldKind   TeamWorkItemSortField = "kind"
+	TeamWorkItemSortFieldModel  TeamWorkItemSortField = "model"
+	TeamWorkItemSortFieldTool   TeamWorkItemSortField = "tool"
+)
+
+var AllTeamWorkItemSortField = []TeamWorkItemSortField{
+	TeamWorkItemSortFieldAction,
+	TeamWorkItemSortFieldAt,
+	TeamWorkItemSortFieldKind,
+	TeamWorkItemSortFieldModel,
+	TeamWorkItemSortFieldTool,
+}
+
+// One key of a TeamWorkItem sort: the field, and asc (default) or desc.
+type TeamWorkItemSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     TeamWorkItemSortField   `json:"field"`
+}
+
+// GetDirection returns TeamWorkItemSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns TeamWorkItemSortInput.Field, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemSortInput) GetField() TeamWorkItemSortField { return v.Field }
+
 // TeamWorkItemsByWorkerResponse is returned by TeamWorkItemsByWorker on success.
 type TeamWorkItemsByWorkerResponse struct {
 	// Read a team App's worklog (#947) — the provenance query: which sessions
@@ -138566,6 +141933,190 @@ type TeamWorkItemsByWorkerResponse struct {
 // GetTeamWorkItems returns TeamWorkItemsByWorkerResponse.TeamWorkItems, and is useful for accessing the field via an interface.
 func (v *TeamWorkItemsByWorkerResponse) GetTeamWorkItems() *TeamWorkItemsByWorkerTeamWorkItemsTeamWorkItemsPage {
 	return v.TeamWorkItems
+}
+
+// TeamWorkItemsByWorkerSortedResponse is returned by TeamWorkItemsByWorkerSorted on success.
+type TeamWorkItemsByWorkerSortedResponse struct {
+	// Read a team App's worklog (#947) — the provenance query: which sessions
+	// (and transcripts) produced this PR? Newest first, as a uniform
+	// { items, total } page. ref accepts ANY accepted spelling (URL, short form,
+	// canonical) and is matched tool-awarely: with tool 'github' (or none) it is
+	// normalized, so 'https://github.com/o/r/pull/371' and 'o/r#371' return the
+	// same records. An ownerless github ref such as cli#793 matches every
+	// readable canonical ref whose repository ends in cli and number is 793;
+	// it never selects one owner. With another tool ref matches the stored
+	// verbatim spelling; with no tool it matches either. sessionRef / tool / kind
+	// are equality filters; kind must be one of pr, issue, commit, branch, repo
+	// when given.
+	// limit defaults to 20 (cap 200); limit: 0 returns only total.
+	//
+	// Authorization: an AppMember of the App (any role), an org member with
+	// CONTRIBUTOR+ on the App's org, the owner of a user-owned App, or the
+	// App's own key (a pure App-key principal may READ its own App's worklog).
+	//
+	// appRef accepts the entity's ID or URN; sessionRef is the session id.
+	TeamWorkItems *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage `json:"teamWorkItems"`
+}
+
+// GetTeamWorkItems returns TeamWorkItemsByWorkerSortedResponse.TeamWorkItems, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedResponse) GetTeamWorkItems() *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage {
+	return v.TeamWorkItems
+}
+
+// TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage includes the requested fields of the GraphQL type TeamWorkItemsPage.
+type TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage struct {
+	Total int                                                                           `json:"total"`
+	Items []*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem `json:"items"`
+}
+
+// GetTotal returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage) GetItems() []*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem {
+	return v.Items
+}
+
+// TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem includes the requested fields of the GraphQL type TeamWorkItem.
+// The GraphQL type's documentation follows.
+//
+// One team-worklog record (#947) — an externally visible work milestone (a PR
+// opened, a branch pushed, an issue closed), append-only. The worklog is the
+// AUTHORITATIVE PR-session join (spec cor:agt:020:03); Session.prNumber is a
+// latest-wins display convenience. ref carries the ONE canonical spelling per
+// artifact (github: owner/repo#N, owner/repo@sha, owner/repo:branch,
+// owner/repo; owner/repo lowercased).
+type TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem struct {
+	TeamWorkItemFields `json:"-"`
+}
+
+// GetNodeId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.NodeId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetNodeId() string {
+	return v.TeamWorkItemFields.NodeId
+}
+
+// GetSessionId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetSessionId() string {
+	return v.TeamWorkItemFields.SessionId
+}
+
+// GetWorkerId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetWorkerId() *string {
+	return v.TeamWorkItemFields.WorkerId
+}
+
+// GetWorkerName returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.WorkerName, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetWorkerName() string {
+	return v.TeamWorkItemFields.WorkerName
+}
+
+// GetTool returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Tool, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetTool() string {
+	return v.TeamWorkItemFields.Tool
+}
+
+// GetKind returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Kind, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetKind() string {
+	return v.TeamWorkItemFields.Kind
+}
+
+// GetRef returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Ref, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetRef() string {
+	return v.TeamWorkItemFields.Ref
+}
+
+// GetAction returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Action, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetAction() string {
+	return v.TeamWorkItemFields.Action
+}
+
+// GetAt returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.At, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetAt() string {
+	return v.TeamWorkItemFields.At
+}
+
+// GetDetail returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Detail, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetDetail() *json.RawMessage {
+	return v.TeamWorkItemFields.Detail
+}
+
+// GetModel returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Model, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetModel() *string {
+	return v.TeamWorkItemFields.Model
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamWorkItemFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem struct {
+	NodeId string `json:"nodeId"`
+
+	SessionId string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+
+	WorkerName string `json:"workerName"`
+
+	Tool string `json:"tool"`
+
+	Kind string `json:"kind"`
+
+	Ref string `json:"ref"`
+
+	Action string `json:"action"`
+
+	At string `json:"at"`
+
+	Detail *json.RawMessage `json:"detail"`
+
+	Model *string `json:"model"`
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) __premarshalJSON() (*__premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem, error) {
+	var retval __premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem
+
+	retval.NodeId = v.TeamWorkItemFields.NodeId
+	retval.SessionId = v.TeamWorkItemFields.SessionId
+	retval.WorkerId = v.TeamWorkItemFields.WorkerId
+	retval.WorkerName = v.TeamWorkItemFields.WorkerName
+	retval.Tool = v.TeamWorkItemFields.Tool
+	retval.Kind = v.TeamWorkItemFields.Kind
+	retval.Ref = v.TeamWorkItemFields.Ref
+	retval.Action = v.TeamWorkItemFields.Action
+	retval.At = v.TeamWorkItemFields.At
+	retval.Detail = v.TeamWorkItemFields.Detail
+	retval.Model = v.TeamWorkItemFields.Model
+	return &retval, nil
 }
 
 // TeamWorkItemsByWorkerTeamWorkItemsTeamWorkItemsPage includes the requested fields of the GraphQL type TeamWorkItemsPage.
@@ -139202,7 +142753,7 @@ func (v *TelegramConnectionResponse) GetTelegramConnection() *TelegramConnection
 // TelegramConnectionTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -139291,7 +142842,7 @@ func (v *TelegramConnectionsTelegramConnectionsTelegramConnectionsPage) GetItems
 // TelegramConnectionsTelegramConnectionsTelegramConnectionsPageItemsTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -139838,6 +143389,12 @@ type TickerFields struct {
 	TickCode string `json:"tickCode"`
 	// The readable Team Agent register entry's loc, without resolving any worker's task; null on absence, refusal or read failure (hrn:node:hadronmemory.com:specs:cor:agt:080:01).
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+	// #6311: the task and assignment event codes that wake a subscribed worker, canonical task:<type> and assignment:<type> strings (for example task:finished, task:waiting.set, assignment:matched); empty when none. A code retired since it was stored still reads back and never matches (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+	EventReasons []string `json:"eventReasons"`
+	// #6311: with eventReasons, only a task carrying this tag wakes; null = any task.
+	EventTag *string `json:"eventTag"`
+	// #6311: with eventReasons, only a task whose current assignee holds this role wakes (case-insensitive); null = any task.
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 // GetId returns TickerFields.Id, and is useful for accessing the field via an interface.
@@ -139899,6 +143456,15 @@ func (v *TickerFields) GetTickCode() string { return v.TickCode }
 
 // GetRegisterTaskLoc returns TickerFields.RegisterTaskLoc, and is useful for accessing the field via an interface.
 func (v *TickerFields) GetRegisterTaskLoc() *string { return v.RegisterTaskLoc }
+
+// GetEventReasons returns TickerFields.EventReasons, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventReasons() []string { return v.EventReasons }
+
+// GetEventTag returns TickerFields.EventTag, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventTag() *string { return v.EventTag }
+
+// GetEventAssigneeRole returns TickerFields.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // TickerFieldsApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
@@ -139976,7 +143542,7 @@ type TickerInput struct {
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
-	EventReasons []string `json:"eventReasons,omitempty"`
+	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
 	EventTag   *string          `json:"eventTag,omitempty"`
 	Name       string           `json:"name"`
@@ -140005,7 +143571,7 @@ func (v *TickerInput) GetEnabled() *bool { return v.Enabled }
 func (v *TickerInput) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // GetEventReasons returns TickerInput.EventReasons, and is useful for accessing the field via an interface.
-func (v *TickerInput) GetEventReasons() []string { return v.EventReasons }
+func (v *TickerInput) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
 
 // GetEventTag returns TickerInput.EventTag, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetEventTag() *string { return v.EventTag }
@@ -140037,7 +143603,7 @@ type TickerPatch struct {
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
-	EventReasons []string `json:"eventReasons,omitempty"`
+	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
 	EventTag   *string          `json:"eventTag,omitempty"`
 	Name       *string          `json:"name,omitempty"`
@@ -140078,7 +143644,7 @@ func (v *TickerPatch) GetEnabled() *bool { return v.Enabled }
 func (v *TickerPatch) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // GetEventReasons returns TickerPatch.EventReasons, and is useful for accessing the field via an interface.
-func (v *TickerPatch) GetEventReasons() []string { return v.EventReasons }
+func (v *TickerPatch) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
 
 // GetEventTag returns TickerPatch.EventTag, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetEventTag() *string { return v.EventTag }
@@ -141027,7 +144593,7 @@ func (v *UnlinkGithubAppResponse) GetUnlinkGithubApp() *UnlinkGithubAppUnlinkGit
 // UnlinkGithubAppUnlinkGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UnlinkGithubAppUnlinkGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -146945,7 +150511,7 @@ func (v *UpdateMemorySubscriptionUpdateMemorySubscription) GetOrganization() *Up
 // UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -146966,7 +150532,7 @@ func (v *UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization) GetUrn() 
 // UpdateMemoryUpdateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type UpdateMemoryUpdateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -148821,7 +152387,7 @@ func (v *UpdateOrgGithubAppResponse) GetUpdateOrgGithubApp() *UpdateOrgGithubApp
 // UpdateOrgGithubAppUpdateOrgGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateOrgGithubAppUpdateOrgGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -149087,7 +152653,7 @@ func (v *UpdateOrganizationResponse) GetUpdateOrganization() *UpdateOrganization
 // UpdateOrganizationUpdateOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateOrganizationUpdateOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -151463,6 +155029,19 @@ func (v *UpdateTickerInstructedUpdateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns UpdateTickerInstructedUpdateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns UpdateTickerInstructedUpdateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns UpdateTickerInstructedUpdateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *UpdateTickerInstructedUpdateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -151528,6 +155107,12 @@ type __premarshalUpdateTickerInstructedUpdateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *UpdateTickerInstructedUpdateTicker) MarshalJSON() ([]byte, error) {
@@ -151561,6 +155146,9 @@ func (v *UpdateTickerInstructedUpdateTicker) __premarshalJSON() (*__premarshalUp
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -151646,6 +155234,17 @@ func (v *UpdateTickerUpdateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns UpdateTickerUpdateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns UpdateTickerUpdateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns UpdateTickerUpdateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *UpdateTickerUpdateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -151711,6 +155310,12 @@ type __premarshalUpdateTickerUpdateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *UpdateTickerUpdateTicker) MarshalJSON() ([]byte, error) {
@@ -151744,6 +155349,9 @@ func (v *UpdateTickerUpdateTicker) __premarshalJSON() (*__premarshalUpdateTicker
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -153166,7 +156774,7 @@ func (v *UserOrganizationMembershipsResponse) GetAuthContext() *UserOrganization
 // UserOrganizationMembershipsUser includes the requested fields of the GraphQL type User.
 type UserOrganizationMembershipsUser struct {
 	Id string `json:"id"`
-	// Live organization memberships, visible only to the person and platform admins. Empty under impersonation, App keys, runs and worker sessions. Unpaged, ordered by membership creation.
+	// Live organization memberships, visible only to the person and platform admins. Empty for anyone else, and under impersonation, App keys, runs and worker sessions; `organizationMembershipsWithheld` tells such an empty list from a person with no organizations. Unpaged, ordered by membership creation.
 	OrganizationMemberships []*UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership `json:"organizationMemberships"`
 }
 
@@ -153200,7 +156808,7 @@ func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationM
 // UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -156372,7 +159980,9 @@ var AllWorkerTerminalPrompt = []WorkerTerminalPrompt{
 type WorkerTerminalReason string
 
 const (
-	WorkerTerminalReasonBareShell          WorkerTerminalReason = "bare_shell"
+	WorkerTerminalReasonBareShell WorkerTerminalReason = "bare_shell"
+	// #6402 (hadron-cli#3782): the host is holding a chat delivery because the prompt holds a draft; like every reason, it is accepted with locked or dark.
+	WorkerTerminalReasonDraftHeld          WorkerTerminalReason = "draft_held"
 	WorkerTerminalReasonGuardrailTriggered WorkerTerminalReason = "guardrail_triggered"
 	WorkerTerminalReasonMenuOrQuestion     WorkerTerminalReason = "menu_or_question"
 	WorkerTerminalReasonModelAtCapacity    WorkerTerminalReason = "model_at_capacity"
@@ -156391,6 +160001,7 @@ const (
 
 var AllWorkerTerminalReason = []WorkerTerminalReason{
 	WorkerTerminalReasonBareShell,
+	WorkerTerminalReasonDraftHeld,
 	WorkerTerminalReasonGuardrailTriggered,
 	WorkerTerminalReasonMenuOrQuestion,
 	WorkerTerminalReasonModelAtCapacity,
@@ -156639,6 +160250,8 @@ type WorkerWakeSettingsFields struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 	// None of the worker's sessions has had activity within the App's dormancy period (hrn:node:hadronmemory.com:specs:cor:agt:080:07). A dormant worker is never woken.
 	Dormant bool `json:"dormant"`
+	// #6311 (hrn:node:hadronmemory.com:specs:cor:agt:080:20): the tickers the worker has opted out of, live ones: a ticker its role Agent's list supplies that it ended for itself.
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 // GetWorker returns WorkerWakeSettingsFields.Worker, and is useful for accessing the field via an interface.
@@ -156662,6 +160275,65 @@ func (v *WorkerWakeSettingsFields) GetEffectiveCadenceSeconds() *int {
 
 // GetDormant returns WorkerWakeSettingsFields.Dormant, and is useful for accessing the field via an interface.
 func (v *WorkerWakeSettingsFields) GetDormant() bool { return v.Dormant }
+
+// GetOptOuts returns WorkerWakeSettingsFields.OptOuts, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFields) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.OptOuts
+}
+
+// WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion includes the requested fields of the GraphQL type WorkerTickerExclusion.
+// The GraphQL type's documentation follows.
+//
+// #5899 — a worker's own opt-out from a ticker. An ended one stays as history.
+type WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion struct {
+	Id          string                                                      `json:"id"`
+	Ticker      *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker `json:"ticker"`
+	CreatedAt   string                                                      `json:"createdAt"`
+	EndedAt     *string                                                     `json:"endedAt"`
+	EndedReason *string                                                     `json:"endedReason"`
+}
+
+// GetId returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.Id, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetId() string { return v.Id }
+
+// GetTicker returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.Ticker, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetTicker() *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker {
+	return v.Ticker
+}
+
+// GetCreatedAt returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.CreatedAt, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetEndedAt returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.EndedAt, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetEndedAt() *string { return v.EndedAt }
+
+// GetEndedReason returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.EndedReason, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetEndedReason() *string {
+	return v.EndedReason
+}
+
+// WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker includes the requested fields of the GraphQL type Ticker.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a named wake schedule owned by one team App (hrn:node:hadronmemory.com:specs:cor:agt:080:01). Its URN is hrn:ticker:ROOT:APP-SLUG:SLUG,
+// computed from the App and the permanent slug. Ticks are computed, not stored; nothing reads a ticker until due wakes ship.
+type WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker struct {
+	Id string `json:"id"`
+	// The canonical URN. Null when it cannot be composed.
+	Urn  *string `json:"urn"`
+	Name string  `json:"name"`
+}
+
+// GetId returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Id, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetId() string { return v.Id }
+
+// GetUrn returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Urn, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetUrn() *string { return v.Urn }
+
+// GetName returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Name, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetName() string { return v.Name }
 
 // WorkerWakeSettingsFieldsSubscriptionsTickerSubscription includes the requested fields of the GraphQL type TickerSubscription.
 // The GraphQL type's documentation follows.
@@ -156825,6 +160497,11 @@ func (v *WorkerWakeSettingsWorkerWakeSettings) GetDormant() bool {
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns WorkerWakeSettingsWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *WorkerWakeSettingsWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -156862,6 +160539,8 @@ type __premarshalWorkerWakeSettingsWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *WorkerWakeSettingsWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -156881,6 +160560,7 @@ func (v *WorkerWakeSettingsWorkerWakeSettings) __premarshalJSON() (*__premarshal
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -159088,6 +162768,22 @@ func (v *__AgentTaskListUnresolvedInput) GetTagsAny() []string { return v.TagsAn
 // GetText returns __AgentTaskListUnresolvedInput.Text, and is useful for accessing the field via an interface.
 func (v *__AgentTaskListUnresolvedInput) GetText() *string { return v.Text }
 
+// __AgentTaskMatchPreviewInput is used internally by genqlient
+type __AgentTaskMatchPreviewInput struct {
+	AppRef            string                            `json:"appRef"`
+	DistinctAssignees *bool                             `json:"distinctAssignees,omitempty"`
+	Tasks             []*PreviewAgentTaskMatchItemInput `json:"tasks,omitempty"`
+}
+
+// GetAppRef returns __AgentTaskMatchPreviewInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTaskMatchPreviewInput) GetAppRef() string { return v.AppRef }
+
+// GetDistinctAssignees returns __AgentTaskMatchPreviewInput.DistinctAssignees, and is useful for accessing the field via an interface.
+func (v *__AgentTaskMatchPreviewInput) GetDistinctAssignees() *bool { return v.DistinctAssignees }
+
+// GetTasks returns __AgentTaskMatchPreviewInput.Tasks, and is useful for accessing the field via an interface.
+func (v *__AgentTaskMatchPreviewInput) GetTasks() []*PreviewAgentTaskMatchItemInput { return v.Tasks }
+
 // __AgentTaskParkInput is used internally by genqlient
 type __AgentTaskParkInput struct {
 	TaskId string `json:"taskId"`
@@ -159191,6 +162887,18 @@ func (v *__AgentTaskReassignInstructedInput) GetCloseSessionWhenDone() *bool {
 func (v *__AgentTaskReassignInstructedInput) GetInstruction() *ActInstructionInput {
 	return v.Instruction
 }
+
+// __AgentTaskRejectInput is used internally by genqlient
+type __AgentTaskRejectInput struct {
+	TaskRef string                  `json:"taskRef"`
+	Reason  *AgentTaskHandBackInput `json:"reason,omitempty"`
+}
+
+// GetTaskRef returns __AgentTaskRejectInput.TaskRef, and is useful for accessing the field via an interface.
+func (v *__AgentTaskRejectInput) GetTaskRef() string { return v.TaskRef }
+
+// GetReason returns __AgentTaskRejectInput.Reason, and is useful for accessing the field via an interface.
+func (v *__AgentTaskRejectInput) GetReason() *AgentTaskHandBackInput { return v.Reason }
 
 // __AgentTaskReleaseInput is used internally by genqlient
 type __AgentTaskReleaseInput struct {
@@ -165726,6 +169434,38 @@ func (v *__HostWorkerOpenTasksInput) GetAppRef() string { return v.AppRef }
 // GetWorker returns __HostWorkerOpenTasksInput.Worker, and is useful for accessing the field via an interface.
 func (v *__HostWorkerOpenTasksInput) GetWorker() string { return v.Worker }
 
+// __HostWorkerViewInput is used internally by genqlient
+type __HostWorkerViewInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __HostWorkerViewInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __HostWorkerViewInput.Limit, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __HostWorkerViewInput.Offset, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewInput) GetOffset() *int { return v.Offset }
+
+// __HostWorkerViewNoUrnInput is used internally by genqlient
+type __HostWorkerViewNoUrnInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __HostWorkerViewNoUrnInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __HostWorkerViewNoUrnInput.Limit, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __HostWorkerViewNoUrnInput.Offset, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetOffset() *int { return v.Offset }
+
 // __ImpersonationSessionInput is used internally by genqlient
 type __ImpersonationSessionInput struct {
 	Ref string `json:"ref"`
@@ -166231,6 +169971,22 @@ func (v *__MarketplaceOrganizationsInput) GetLimit() int { return v.Limit }
 
 // GetOffset returns __MarketplaceOrganizationsInput.Offset, and is useful for accessing the field via an interface.
 func (v *__MarketplaceOrganizationsInput) GetOffset() int { return v.Offset }
+
+// __MatchPathsInput is used internally by genqlient
+type __MatchPathsInput struct {
+	MemoryRef string   `json:"memoryRef"`
+	ParentRel *string  `json:"parentRel,omitempty"`
+	Paths     []string `json:"paths"`
+}
+
+// GetMemoryRef returns __MatchPathsInput.MemoryRef, and is useful for accessing the field via an interface.
+func (v *__MatchPathsInput) GetMemoryRef() string { return v.MemoryRef }
+
+// GetParentRel returns __MatchPathsInput.ParentRel, and is useful for accessing the field via an interface.
+func (v *__MatchPathsInput) GetParentRel() *string { return v.ParentRel }
+
+// GetPaths returns __MatchPathsInput.Paths, and is useful for accessing the field via an interface.
+func (v *__MatchPathsInput) GetPaths() []string { return v.Paths }
 
 // __McpServerInput is used internally by genqlient
 type __McpServerInput struct {
@@ -168616,6 +172372,30 @@ func (v *__RunChatTurnOptionsInput) GetClientKey() string { return v.ClientKey }
 // GetAiConfigChoice returns __RunChatTurnOptionsInput.AiConfigChoice, and is useful for accessing the field via an interface.
 func (v *__RunChatTurnOptionsInput) GetAiConfigChoice() *string { return v.AiConfigChoice }
 
+// __RunChatTurnRetrievalInput is used internally by genqlient
+type __RunChatTurnRetrievalInput struct {
+	ChatId         string  `json:"chatId"`
+	UserMessage    *string `json:"userMessage,omitempty"`
+	ClientKey      string  `json:"clientKey"`
+	AiConfigChoice *string `json:"aiConfigChoice,omitempty"`
+	RetrievalQuery string  `json:"retrievalQuery"`
+}
+
+// GetChatId returns __RunChatTurnRetrievalInput.ChatId, and is useful for accessing the field via an interface.
+func (v *__RunChatTurnRetrievalInput) GetChatId() string { return v.ChatId }
+
+// GetUserMessage returns __RunChatTurnRetrievalInput.UserMessage, and is useful for accessing the field via an interface.
+func (v *__RunChatTurnRetrievalInput) GetUserMessage() *string { return v.UserMessage }
+
+// GetClientKey returns __RunChatTurnRetrievalInput.ClientKey, and is useful for accessing the field via an interface.
+func (v *__RunChatTurnRetrievalInput) GetClientKey() string { return v.ClientKey }
+
+// GetAiConfigChoice returns __RunChatTurnRetrievalInput.AiConfigChoice, and is useful for accessing the field via an interface.
+func (v *__RunChatTurnRetrievalInput) GetAiConfigChoice() *string { return v.AiConfigChoice }
+
+// GetRetrievalQuery returns __RunChatTurnRetrievalInput.RetrievalQuery, and is useful for accessing the field via an interface.
+func (v *__RunChatTurnRetrievalInput) GetRetrievalQuery() string { return v.RetrievalQuery }
+
 // __RunServedPromptInput is used internally by genqlient
 type __RunServedPromptInput struct {
 	Ref    string `json:"ref"`
@@ -168907,6 +172687,14 @@ type __SelectedSkillFilePlanInput struct {
 
 // GetInput returns __SelectedSkillFilePlanInput.Input, and is useful for accessing the field via an interface.
 func (v *__SelectedSkillFilePlanInput) GetInput() *SelectedSkillFilePlanInput { return v.Input }
+
+// __SessionAgentLabelInput is used internally by genqlient
+type __SessionAgentLabelInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __SessionAgentLabelInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SessionAgentLabelInput) GetRef() string { return v.Ref }
 
 // __SessionBootPromptInput is used internally by genqlient
 type __SessionBootPromptInput struct {
@@ -170810,6 +174598,22 @@ type __TeamMemoryAppInput struct {
 // GetRef returns __TeamMemoryAppInput.Ref, and is useful for accessing the field via an interface.
 func (v *__TeamMemoryAppInput) GetRef() string { return v.Ref }
 
+// __TeamMetricsFullInput is used internally by genqlient
+type __TeamMetricsFullInput struct {
+	AppRef string  `json:"appRef"`
+	Since  *string `json:"since,omitempty"`
+	Until  *string `json:"until,omitempty"`
+}
+
+// GetAppRef returns __TeamMetricsFullInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamMetricsFullInput) GetAppRef() string { return v.AppRef }
+
+// GetSince returns __TeamMetricsFullInput.Since, and is useful for accessing the field via an interface.
+func (v *__TeamMetricsFullInput) GetSince() *string { return v.Since }
+
+// GetUntil returns __TeamMetricsFullInput.Until, and is useful for accessing the field via an interface.
+func (v *__TeamMetricsFullInput) GetUntil() *string { return v.Until }
+
 // __TeamMetricsInput is used internally by genqlient
 type __TeamMetricsInput struct {
 	AppRef string  `json:"appRef"`
@@ -171571,6 +175375,30 @@ func (v *__TeamWorkItemsByWorkerInput) GetLimit() *int { return v.Limit }
 
 // GetOffset returns __TeamWorkItemsByWorkerInput.Offset, and is useful for accessing the field via an interface.
 func (v *__TeamWorkItemsByWorkerInput) GetOffset() *int { return v.Offset }
+
+// __TeamWorkItemsByWorkerSortedInput is used internally by genqlient
+type __TeamWorkItemsByWorkerSortedInput struct {
+	AppRef    string                   `json:"appRef"`
+	WorkerRef string                   `json:"workerRef"`
+	Limit     *int                     `json:"limit,omitempty"`
+	Offset    *int                     `json:"offset,omitempty"`
+	Sort      []*TeamWorkItemSortInput `json:"sort,omitempty"`
+}
+
+// GetAppRef returns __TeamWorkItemsByWorkerSortedInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamWorkItemsByWorkerSortedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetLimit returns __TeamWorkItemsByWorkerSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamWorkItemsByWorkerSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetOffset() *int { return v.Offset }
+
+// GetSort returns __TeamWorkItemsByWorkerSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetSort() []*TeamWorkItemSortInput { return v.Sort }
 
 // __TeamWorkItemsInput is used internally by genqlient
 type __TeamWorkItemsInput struct {
@@ -172994,10 +176822,10 @@ func (v *__UpdateMemoryMemberRoleInput) GetRole() MemoryMemberRole { return v.Ro
 
 // __UpdateMemoryShareRoleInput is used internally by genqlient
 type __UpdateMemoryShareRoleInput struct {
-	MemoryRef  string          `json:"memoryRef"`
-	GranteeRef string          `json:"granteeRef"`
-	Role       MemoryShareRole `json:"role"`
-	EndsAt     json.RawMessage `json:"endsAt,omitempty"`
+	MemoryRef  string           `json:"memoryRef"`
+	GranteeRef string           `json:"granteeRef"`
+	Role       *MemoryShareRole `json:"role,omitempty"`
+	EndsAt     json.RawMessage  `json:"endsAt,omitempty"`
 }
 
 // GetMemoryRef returns __UpdateMemoryShareRoleInput.MemoryRef, and is useful for accessing the field via an interface.
@@ -173007,7 +176835,7 @@ func (v *__UpdateMemoryShareRoleInput) GetMemoryRef() string { return v.MemoryRe
 func (v *__UpdateMemoryShareRoleInput) GetGranteeRef() string { return v.GranteeRef }
 
 // GetRole returns __UpdateMemoryShareRoleInput.Role, and is useful for accessing the field via an interface.
-func (v *__UpdateMemoryShareRoleInput) GetRole() MemoryShareRole { return v.Role }
+func (v *__UpdateMemoryShareRoleInput) GetRole() *MemoryShareRole { return v.Role }
 
 // GetEndsAt returns __UpdateMemoryShareRoleInput.EndsAt, and is useful for accessing the field via an interface.
 func (v *__UpdateMemoryShareRoleInput) GetEndsAt() json.RawMessage { return v.EndsAt }
@@ -181406,6 +185234,73 @@ func AgentTaskListUnresolvedCursor(
 	return data_, err_
 }
 
+// The query executed by AgentTaskMatchPreview.
+const AgentTaskMatchPreview_Operation = `
+query AgentTaskMatchPreview ($appRef: ID!, $distinctAssignees: Boolean, $tasks: [PreviewAgentTaskMatchItemInput!]!) {
+	previewAgentTaskMatch(appRef: $appRef, distinctAssignees: $distinctAssignees, tasks: $tasks) {
+		takenAt
+		refusal {
+			position
+			reason
+		}
+		items {
+			position
+			named
+			failureReason
+			pick {
+				name
+				workerId
+				family
+				live
+				needsHostStart
+			}
+			candidates {
+				name
+				workerId
+				eligible
+				reasons
+				takenByPosition
+			}
+		}
+	}
+}
+`
+
+// cli#3820 (hadron-server#6431, cor:agt:060:10): `team task create --dry-run`.
+// Read-only: the server answers who the matcher would pick for each task and why
+// every other candidate is out, and writes nothing. $distinctAssignees is
+// omitempty like the create's, so an unset flag sends no key at all; so are the
+// item fields below: the server asks for assigner authority when priority or
+// blockedBy is merely PRESENT, so an unset one must be absent, not null (local F1).
+func AgentTaskMatchPreview(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	distinctAssignees *bool,
+	tasks []*PreviewAgentTaskMatchItemInput,
+) (data_ *AgentTaskMatchPreviewResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskMatchPreview",
+		Query:  AgentTaskMatchPreview_Operation,
+		Variables: &__AgentTaskMatchPreviewInput{
+			AppRef:            appRef,
+			DistinctAssignees: distinctAssignees,
+			Tasks:             tasks,
+		},
+	}
+
+	data_ = &AgentTaskMatchPreviewResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by AgentTaskPark.
 const AgentTaskPark_Operation = `
 mutation AgentTaskPark ($taskId: ID!) {
@@ -182487,6 +186382,161 @@ func AgentTaskReassignInstructed(
 	}
 
 	data_ = &AgentTaskReassignInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by AgentTaskReject.
+const AgentTaskReject_Operation = `
+mutation AgentTaskReject ($taskRef: ID!, $reason: AgentTaskHandBackInput!) {
+	rejectAgentTask(taskRef: $taskRef, reason: $reason) {
+		... AgentTaskFields
+		rejection {
+			code
+			text
+			rejectedAt
+		}
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// cli#3670 (hadron-server#6054, cor:agt:050:02): the assignee refuses a pending or
+// started task back to its owner. The task is parked in the backlog with no
+// assignee; the latest rejection rides along, which no other read selects.
+func AgentTaskReject(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskRef string,
+	reason *AgentTaskHandBackInput,
+) (data_ *AgentTaskRejectResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskReject",
+		Query:  AgentTaskReject_Operation,
+		Variables: &__AgentTaskRejectInput{
+			TaskRef: taskRef,
+			Reason:  reason,
+		},
+	}
+
+	data_ = &AgentTaskRejectResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -186870,6 +190920,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -186949,6 +191002,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -196062,6 +200118,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -198342,6 +202401,7 @@ query DueWakes ($appRef: String!, $first: Int!, $accepts: [WakeKind!]!, $after: 
 					eventId
 					chainIndex
 					event
+					eventType
 					id
 					handle
 					title
@@ -202527,6 +206587,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -205014,6 +209077,140 @@ func HostWorkerOpenTasks(
 	return data_, err_
 }
 
+// The query executed by HostWorkerView.
+const HostWorkerView_Operation = `
+query HostWorkerView ($appRef: String!, $limit: Int, $offset: Int) {
+	hostWorkerView(appRef: $appRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			workerId
+			workerName
+			workerUrn
+			placedHosts {
+				hostId
+				label
+				workdir
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			placedHostsTotal
+			placedHostsTruncated
+			registeredOnly {
+				hostId
+				label
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			registeredOnlyTotal
+			registeredOnlyTruncated
+		}
+	}
+}
+`
+
+// amalit-cli#3959 over hadron-server#6367 / #7227: which host runs which worker,
+// one row per worker, each with two host lists cut at 50 (total + truncated flag).
+// Read-only. The unpaged default drains it 20 at a time (cor:api:120:04).
+func HostWorkerView(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *HostWorkerViewResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostWorkerView",
+		Query:  HostWorkerView_Operation,
+		Variables: &__HostWorkerViewInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &HostWorkerViewResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by HostWorkerViewNoUrn.
+const HostWorkerViewNoUrn_Operation = `
+query HostWorkerViewNoUrn ($appRef: String!, $limit: Int, $offset: Int) {
+	hostWorkerView(appRef: $appRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			workerId
+			workerName
+			placedHosts {
+				hostId
+				label
+				workdir
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			placedHostsTotal
+			placedHostsTruncated
+			registeredOnly {
+				hostId
+				label
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			registeredOnlyTotal
+			registeredOnlyTruncated
+		}
+	}
+}
+`
+
+// amalit-cli#4235: the same read without workerUrn (hadron-server#7227), the retry for a server that
+// has hostWorkerView (#6367/#6664) but rejects the document that asks for workerUrn.
+func HostWorkerViewNoUrn(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *HostWorkerViewNoUrnResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostWorkerViewNoUrn",
+		Query:  HostWorkerViewNoUrn_Operation,
+		Variables: &__HostWorkerViewNoUrnInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &HostWorkerViewNoUrnResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by ImpersonationSession.
 const ImpersonationSession_Operation = `
 query ImpersonationSession ($ref: ID!) {
@@ -206640,6 +210837,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -206709,6 +210909,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -206951,6 +211154,62 @@ func MarketplaceOrganizations(
 	}
 
 	data_ = &MarketplaceOrganizationsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MatchPaths.
+const MatchPaths_Operation = `
+query MatchPaths ($memoryRef: ID!, $parentRel: String, $paths: [String!]!) {
+	matchPaths(memoryRef: $memoryRef, parentRel: $parentRel, paths: $paths) {
+		matches {
+			urn
+			loc
+			name
+			patterns
+			appliesWhen
+			inheritedFrom {
+				agentId
+				agentUrn
+			}
+		}
+		skipped {
+			urn
+			loc
+			reason
+		}
+	}
+}
+`
+
+// cli#3928 (hadron-server#589, cor:api:020:01): the nodes of one memory whose stored
+// properties.appliesWhen.changedPathGlobs match any of the paths, in the server's loc
+// order. The server judges access, patterns and limits.
+func MatchPaths(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	memoryRef string,
+	parentRel *string,
+	paths []string,
+) (data_ *MatchPathsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MatchPaths",
+		Query:  MatchPaths_Operation,
+		Variables: &__MatchPathsInput{
+			MemoryRef: memoryRef,
+			ParentRel: parentRel,
+			Paths:     paths,
+		},
+	}
+
+	data_ = &MatchPathsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -216945,24 +221204,27 @@ func RouterRegister(
 const RunChatTurn_Operation = `
 mutation RunChatTurn ($chatId: String!, $userMessage: String!, $clientKey: String!) {
 	runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey) {
-		turnId
-		state
-		replayed
-		assistantMessageId
-		errorCode
-		response {
-			chatEnded
-			conversationCompleted
-			conversationHandoff
-			detourReturned
-			displayMessage
-			newStageName
-			offTrackReason
-			onTrack
-			rejectedNextStage
-			routingSkipped
-			stageTransitioned
-		}
+		... ChatTurnResultFields
+	}
+}
+fragment ChatTurnResultFields on ChatTurnResult {
+	turnId
+	state
+	replayed
+	assistantMessageId
+	errorCode
+	response {
+		chatEnded
+		conversationCompleted
+		conversationHandoff
+		detourReturned
+		displayMessage
+		newStageName
+		offTrackReason
+		onTrack
+		rejectedNextStage
+		routingSkipped
+		stageTransitioned
 	}
 }
 `
@@ -217004,24 +221266,27 @@ func RunChatTurn(
 const RunChatTurnOptions_Operation = `
 mutation RunChatTurnOptions ($chatId: String!, $userMessage: String, $clientKey: String!, $aiConfigChoice: String) {
 	runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey, aiConfigChoice: $aiConfigChoice) {
-		turnId
-		state
-		replayed
-		assistantMessageId
-		errorCode
-		response {
-			chatEnded
-			conversationCompleted
-			conversationHandoff
-			detourReturned
-			displayMessage
-			newStageName
-			offTrackReason
-			onTrack
-			rejectedNextStage
-			routingSkipped
-			stageTransitioned
-		}
+		... ChatTurnResultFields
+	}
+}
+fragment ChatTurnResultFields on ChatTurnResult {
+	turnId
+	state
+	replayed
+	assistantMessageId
+	errorCode
+	response {
+		chatEnded
+		conversationCompleted
+		conversationHandoff
+		detourReturned
+		displayMessage
+		newStageName
+		offTrackReason
+		onTrack
+		rejectedNextStage
+		routingSkipped
+		stageTransitioned
 	}
 }
 `
@@ -217053,6 +221318,72 @@ func RunChatTurnOptions(
 	}
 
 	data_ = &RunChatTurnOptionsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RunChatTurnRetrieval.
+const RunChatTurnRetrieval_Operation = `
+mutation RunChatTurnRetrieval ($chatId: String!, $userMessage: String, $clientKey: String!, $aiConfigChoice: String, $retrievalQuery: String!) {
+	runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey, aiConfigChoice: $aiConfigChoice, retrievalQuery: $retrievalQuery) {
+		... ChatTurnResultFields
+	}
+}
+fragment ChatTurnResultFields on ChatTurnResult {
+	turnId
+	state
+	replayed
+	assistantMessageId
+	errorCode
+	response {
+		chatEnded
+		conversationCompleted
+		conversationHandoff
+		detourReturned
+		displayMessage
+		newStageName
+		offTrackReason
+		onTrack
+		rejectedNextStage
+		routingSkipped
+		stageTransitioned
+	}
+}
+`
+
+// amalit-cli#4189 (hadron-server#3951): a turn with the caller's retrieval query. A
+// separate document on purpose: a server that predates the argument refuses any
+// document that names it, even with the variable omitted, so RunChatTurnOptions
+// must not carry it. Sent only when --retrieval-query is given ("" included).
+func RunChatTurnRetrieval(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	chatId string,
+	userMessage *string,
+	clientKey string,
+	aiConfigChoice *string,
+	retrievalQuery string,
+) (data_ *RunChatTurnRetrievalResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RunChatTurnRetrieval",
+		Query:  RunChatTurnRetrieval_Operation,
+		Variables: &__RunChatTurnRetrievalInput{
+			ChatId:         chatId,
+			UserMessage:    userMessage,
+			ClientKey:      clientKey,
+			AiConfigChoice: aiConfigChoice,
+			RetrievalQuery: retrievalQuery,
+		},
+	}
+
+	data_ = &RunChatTurnRetrievalResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -218153,6 +222484,43 @@ func ServerInfo(
 	}
 
 	data_ = &ServerInfoResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by SessionAgentLabel.
+const SessionAgentLabel_Operation = `
+query SessionAgentLabel ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		urn
+	}
+}
+`
+
+// cli#4234: the one thing `team session list` needs of an agent that drives a session with no worker: its URN, read
+// once per distinct agent and only for the human table. A caller who cannot read the agent gets null.
+func SessionAgentLabel(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *SessionAgentLabelResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SessionAgentLabel",
+		Query:  SessionAgentLabel_Operation,
+		Variables: &__SessionAgentLabelInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &SessionAgentLabelResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -220358,6 +224726,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 
@@ -220417,6 +224796,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 
@@ -223711,6 +228101,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -223818,6 +228209,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -223922,6 +228314,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -224025,6 +228418,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -225082,6 +229476,168 @@ func TeamMetrics(
 	}
 
 	data_ = &TeamMetricsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamMetricsFull.
+const TeamMetricsFull_Operation = `
+query TeamMetricsFull ($appRef: ID!, $since: DateTime, $until: DateTime) {
+	teamMetrics(appRef: $appRef, since: $since, until: $until) {
+		appId
+		asOf
+		window {
+			since
+			until
+		}
+		startedOwned {
+			all {
+				... TeamMetricsCountFields
+			}
+			byOwner {
+				owner {
+					id
+					kind
+					name
+					urn
+				}
+				tasks {
+					... TeamMetricsCountFields
+				}
+				byProject {
+					project {
+						... TeamMetricsProjectFields
+					}
+					tasks {
+						... TeamMetricsCountFields
+					}
+				}
+				projectsTruncated
+			}
+			ownersTruncated
+		}
+		projects {
+			items {
+				project {
+					... TeamMetricsProjectFields
+				}
+				children {
+					status
+					tasks {
+						... TeamMetricsCountFields
+					}
+				}
+				blockers {
+					total
+					truncated
+					entries {
+						blocked {
+							... TeamMetricsTaskRefFields
+						}
+						blocker {
+							... TeamMetricsTaskRefFields
+						}
+					}
+				}
+				lastActivityAt
+			}
+			truncated
+		}
+		projectsNotStarted {
+			total
+			truncated
+			items {
+				project {
+					... TeamMetricsProjectFields
+				}
+				createdAt
+				ageSeconds
+			}
+		}
+		workers {
+			active {
+				... TeamMetricsCountFields
+			}
+			idle {
+				... TeamMetricsCountFields
+			}
+			overdue {
+				... TeamMetricsCountFields
+			}
+			inop {
+				... TeamMetricsCountFields
+			}
+		}
+		flow {
+			completed {
+				... TeamMetricsCountFields
+			}
+			started {
+				... TeamMetricsCountFields
+			}
+		}
+	}
+}
+fragment TeamMetricsCountFields on TeamMetricsCount {
+	total
+	ids
+	named {
+		id
+		name
+	}
+	truncated
+}
+fragment TeamMetricsProjectFields on TeamMetricsProject {
+	handle
+	noProject
+	taskId
+	title
+}
+fragment TeamMetricsTaskRefFields on TeamMetricsTaskRef {
+	id
+	handle
+	name
+	assignee {
+		... AgentTaskPartyFields
+	}
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// TeamMetrics plus the three project fields of server#6313 (cli#3953): blockers
+// and last activity per started project, and the projects not started. A separate
+// document, so a server without the fields is read with TeamMetrics above, which
+// stays unchanged.
+func TeamMetricsFull(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	since *string,
+	until *string,
+) (data_ *TeamMetricsFullResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamMetricsFull",
+		Query:  TeamMetricsFull_Operation,
+		Variables: &__TeamMetricsFullInput{
+			AppRef: appRef,
+			Since:  since,
+			Until:  until,
+		},
+	}
+
+	data_ = &TeamMetricsFullResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -227774,6 +232330,67 @@ func TeamWorkItemsByWorker(
 	}
 
 	data_ = &TeamWorkItemsByWorkerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamWorkItemsByWorkerSorted.
+const TeamWorkItemsByWorkerSorted_Operation = `
+query TeamWorkItemsByWorkerSorted ($appRef: ID!, $workerRef: ID!, $limit: Int, $offset: Int, $sort: [TeamWorkItemSortInput!]!) {
+	teamWorkItems(workerRef: $workerRef, appRef: $appRef, limit: $limit, offset: $offset, sort: $sort) {
+		total
+		items {
+			... TeamWorkItemFields
+		}
+	}
+}
+fragment TeamWorkItemFields on TeamWorkItem {
+	nodeId
+	sessionId
+	workerId
+	workerName
+	tool
+	kind
+	ref
+	action
+	at
+	detail
+	model
+}
+`
+
+// cli#4126: TeamWorkItemsByWorker's twin with `sort` (teamWorkItems, #603), sent only
+// when --sort is given so the plain document stays byte-identical for servers that
+// predate the argument.
+func TeamWorkItemsByWorkerSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+	limit *int,
+	offset *int,
+	sort []*TeamWorkItemSortInput,
+) (data_ *TeamWorkItemsByWorkerSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamWorkItemsByWorkerSorted",
+		Query:  TeamWorkItemsByWorkerSorted_Operation,
+		Variables: &__TeamWorkItemsByWorkerSortedInput{
+			AppRef:    appRef,
+			WorkerRef: workerRef,
+			Limit:     limit,
+			Offset:    offset,
+			Sort:      sort,
+		},
+	}
+
+	data_ = &TeamWorkItemsByWorkerSortedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -230650,7 +235267,7 @@ func UpdateMemoryMemberRole(
 
 // The mutation executed by UpdateMemoryShareRole.
 const UpdateMemoryShareRole_Operation = `
-mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole!, $endsAt: DateTime) {
+mutation UpdateMemoryShareRole ($memoryRef: ID!, $granteeRef: ID!, $role: MemoryShareRole, $endsAt: DateTime) {
 	updateMemoryShareRole(memoryRef: $memoryRef, granteeRef: $granteeRef, role: $role, endsAt: $endsAt) {
 		memoryShare {
 			role
@@ -230670,12 +235287,14 @@ fragment MemUserFields on User {
 }
 `
 
+// cli#4138 (server#7258): role is optional, absent = unchanged, so a nil pointer
+// must be omitted, never sent as null.
 func UpdateMemoryShareRole(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	memoryRef string,
 	granteeRef string,
-	role MemoryShareRole,
+	role *MemoryShareRole,
 	endsAt json.RawMessage,
 ) (data_ *UpdateMemoryShareRoleResponse, err_ error) {
 	req_ := &graphql.Request{
@@ -233009,6 +237628,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -233076,6 +237698,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -234575,6 +239200,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 

@@ -68,6 +68,14 @@ type hostServer struct {
 	// DueWakesNoAlarm, and the full read is tried again every
 	// refusedReprobeEvery.
 	noAlarmAt atomic.Int64
+	// eventTypeClient is client with DueTaskReason.eventType dropped for a server
+	// without it. It is built once and kept, so it remembers the server's refusal
+	// and a poll of an old server sends one request, not a rejected one and a
+	// resend (cli#4220 F3); it asks again every few minutes. The wrapper holds the
+	// client as it was on the first poll, so this is right only while client is
+	// never replaced after the server is built.
+	eventTypeOnce   sync.Once
+	eventTypeClient graphql.Client
 	// now dates a batch read, for its proof's expiry; time.Now when nil.
 	now func() time.Time
 }

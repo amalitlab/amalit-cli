@@ -143,6 +143,7 @@ answers). Each page below says what its command takes.`,
 	cmd.AddCommand(newCmdTeamTaskClearWaiting(f))
 	cmd.AddCommand(newCmdTeamTaskFinish(f))
 	cmd.AddCommand(newCmdTeamTaskHandBack(f))
+	cmd.AddCommand(newCmdTeamTaskReject(f))
 	cmd.AddCommand(newCmdTeamTaskCancel(f))
 	cmd.AddCommand(newCmdTeamTaskRelease(f))
 	cmd.AddCommand(newCmdTeamTaskPark(f))
@@ -253,6 +254,7 @@ func newCmdTeamTaskCreate(f *cmdutil.Factory) *cobra.Command {
 	var excludeWorkers []string
 	var closeSession, noCloseSession, project, isProject, finishWithChild bool
 	var batchFile, rawInstruction, schedule string
+	var dryRun bool
 	var distinctAssignees bool
 	cmd := &cobra.Command{
 		Use:   "create <title> | create --batch-file <path|->",
@@ -411,6 +413,16 @@ them needs a server released on or after 2026-11-24, which is the floor for
 every task command. A server that lacks any one of them refuses every task
 command, even a plain create; there is no fallback.
 
+Who would get it: --dry-run sends the same requirements and prints, writing
+nothing, the worker the matcher would pick (and the family it would run as, and
+whether a host must start it), each other worker out of the running with every
+reason, free workers ranked after the pick as eligible, and, with --batch-file
+--distinct-assignees, a worker taken by an earlier task and whether and at which
+position the real call would be refused. It checks only the fields that decide
+the match (roles, family, tier, names, assignee, blockers), not the title or
+references. The answer is a snapshot: a real create a moment later can pick
+another worker. A server without the match preview refuses it; nothing is created.
+
 Several at once: --batch-file <path|-> creates 1 to 25 tasks in one call, all or
 none (a path, or - for piped stdin). The file is a JSON array; each item is
 {"task": {...}, "blockedByPositions": [...]}. "task" takes the same fields as the
@@ -457,7 +469,11 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
   # two tasks in one call, the second blocked by the first (positions are 1-based)
   # tasks.json: [{"task": {"title": "Build the export"}},
   #              {"task": {"title": "Retest the export"}, "blockedByPositions": [1]}]
-  amalit team task create --app acme.com:eng-team --batch-file tasks.json`,
+  amalit team task create --app acme.com:eng-team --batch-file tasks.json
+
+  # who would a QA seat reach? (a read; nothing is created)
+  amalit team task create "Check it" --require-role qa-engineer --dry-run
+  amalit team task create --batch-file tasks.json --distinct-assignees --dry-run`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("batch-file") {
 				if len(args) != 0 {
@@ -480,7 +496,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				// Only this command's own flags: --json, --app and --server are
 				// persistent and do combine with a batch.
 				cmd.LocalNonPersistentFlags().VisitAll(func(fl *pflag.Flag) {
-					if fl.Name != "batch-file" && fl.Name != "distinct-assignees" && cmd.Flags().Changed(fl.Name) {
+					if fl.Name != "batch-file" && fl.Name != "distinct-assignees" && fl.Name != "dry-run" && cmd.Flags().Changed(fl.Name) {
 						clash = append(clash, "--"+fl.Name)
 					}
 				})
@@ -491,7 +507,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				if cmd.Flags().Changed("distinct-assignees") {
 					distinct = &distinctAssignees // presence, not value: a given =false is sent as false
 				}
-				return runTaskBatchCreate(cmd, f, batchFile, distinct)
+				return runTaskBatchCreate(cmd, f, batchFile, distinct, dryRun)
 			}
 			if cmd.Flags().Changed("schedule") {
 				seen := map[string]bool{}
@@ -709,6 +725,22 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 					return err
 				}
 			}
+			if dryRun {
+				// cli#3820: the preview reads; it never creates. These flags only matter to a write.
+				for _, name := range []string{"schedule", "instruction"} {
+					if cmd.Flags().Changed(name) {
+						return exitcode.Newf(exitcode.Usage, "--dry-run does not combine with --%s: a dry run writes nothing", name)
+					}
+				}
+				if input.AppRef == nil {
+					return exitcode.Newf(exitcode.Usage, "--dry-run needs the App the task would be created in: pass --app or run in a bound worktree")
+				}
+				item, err := dryRunItemFromInput(&input)
+				if err != nil {
+					return err
+				}
+				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item}, mapTaskError)
+			}
 			mctx, sink := api.WithWarningSink(ctx)
 			var fields gen.AgentTaskFields
 			var skipped []*gen.AgentTaskCreateCreateAgentTaskMatchSkippedAgentTaskSkippedCandidate
@@ -885,6 +917,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 	cmd.Flags().BoolVar(&noCloseSession, "no-close-session", false, "finishing or cancelling does not ask the assignee to end its worker session (the default)")
 	cmd.Flags().StringVar(&properties, "properties", "", "the task's own JSON object, or @file")
 	cmd.Flags().StringVar(&batchFile, "batch-file", "", "create 1-25 tasks in one call from a JSON array of {task, blockedByPositions} items (a path, or - for piped stdin); not with the single-create flags")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "ask who the matcher would pick, and why each other worker is out, without creating anything (a read; works with --batch-file and --distinct-assignees; the answer is a snapshot)")
 	cmd.Flags().BoolVar(&distinctAssignees, "distinct-assignees", false, "with --batch-file: every task that asks for a match goes to a different worker; any failed match refuses the whole call, naming the task and the reason")
 	return cmd
 }
@@ -1475,9 +1508,12 @@ func newCmdTeamTaskHandBack(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "hand-back <taskRef> --code <code> [--text <text>]",
 		Short: "Hand a started task back with a reason",
-		Long: `Hand a STARTED task back to the queue with a reason: its assignee only.
-The task returns to PENDING for the platform's matcher; nothing is finished
-and nothing is lost.
+		Long: `Hand a STARTED task back to the queue with a reason: its assignee only. This
+says "I can't do this, find someone else": the task returns to PENDING for the
+platform's matcher, which gives it to someone else, and the worker that handed
+it back is excluded from it. Nothing is finished and nothing is lost. Only a
+started task can be handed back. To say "this task is wrong, its owner decides"
+instead, use ` + "`team task reject`" + `: the task is parked, not re-matched.
 
 --code is required, one of: ` + strings.Join(handBackCodes, ", ") + `
 (case-insensitive; the enum names such as MISSING_INPUT are accepted too).
@@ -1527,6 +1563,119 @@ shows the same line later; handBack is null for a task never handed back.`,
 				}
 				return nil
 			})
+		},
+	}
+	cmd.Flags().StringVar(&code, "code", "", "why: "+strings.Join(handBackCodes, " | ")+" (required)")
+	cmd.Flags().StringVar(&text, "text", "", "optional account of the reason (up to 2,000 characters)")
+	return cmd
+}
+
+// ---- reject -----------------------------------------------------------------
+
+// taskRejectionDTO is the task's latest rejection (cor:agt:050:02), shown by
+// `team task reject` only: other task reads do not select it (cli#3670).
+type taskRejectionDTO struct {
+	Code       string  `json:"code"`
+	Text       *string `json:"text"`
+	RejectedAt string  `json:"rejectedAt"`
+}
+
+// taskRejectDTO is the --json shape of `team task reject`: the task and its
+// warnings as every task write prints them, plus the rejection.
+type taskRejectDTO struct {
+	taskMutationDTO
+	Rejection *taskRejectionDTO `json:"rejection"`
+}
+
+// rejectionLine is "Rejected: <code> at <time>[: <text>]", through the same
+// sanitisers as the hand-back line.
+func rejectionLine(r *taskRejectionDTO) string {
+	line := "Rejected: " + output.SafeCell(r.Code) + " at " + output.SafeCell(r.RejectedAt)
+	if r.Text != nil {
+		if text := strings.TrimSpace(output.SafeLine(*r.Text, 2048)); text != "" {
+			line += ": " + text
+		}
+	}
+	return line
+}
+
+func newCmdTeamTaskReject(f *cmdutil.Factory) *cobra.Command {
+	var code, text string
+	cmd := &cobra.Command{
+		Use:   "reject <taskRef> --code <code> [--text <text>]",
+		Short: "Refuse a task back to its owner, who decides",
+		Long: `Refuse a PENDING or STARTED task back to its owner with a reason: its
+assignee only. This says "this task is wrong, its owner decides": the task is
+parked in the backlog with no assignee, it is not matched to anyone, and the
+worker that rejected it is not excluded from it. The server wakes the task's
+owner with the code; the text stays on the task, and ` + "`task get`" + ` does not show it
+yet (this command's own result does). A pending or a started task can be rejected. To say "I can't do this, find
+someone else" instead, use ` + "`team task hand-back`" + `: the task is queued again for the
+matcher and the returning worker is excluded (only a started task can be handed back).
+
+--code is required, one of: ` + strings.Join(handBackCodes, ", ") + `
+(case-insensitive; the enum names such as MISSING_INPUT are accepted too).
+--text is optional, up to 2,000 characters after trimming; the server is the
+authority on the limit and the CLI does not pre-trim it. The text is kept on
+the task only.
+
+The server's refusals print as it gives them: an unknown task exits 4; someone
+else's task exits 8; an ended task exits 5; no bound worker session exits 2.
+
+Success prints the task and the "Rejected:" line; --json returns the task with
+its rejection {code, text, rejectedAt} and a warnings list.`,
+		Example: `  amalit team task reject AT0.7 --code out-of-scope --text "this is a server change, not a CLI one"
+  amalit team task reject AT0.8 --code duplicate`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ref, err := taskRefArg(f, args)
+			if err != nil {
+				return err
+			}
+			c, err := handBackCodeFrom(code)
+			if err != nil {
+				return err
+			}
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			reason := gen.AgentTaskHandBackInput{Code: c, Text: optStr(text)}
+			mctx, sink := api.WithWarningSink(cmd.Context())
+			resp, err := gen.AgentTaskReject(mctx, client, ref, &reason)
+			if err != nil {
+				return mapTaskError(err)
+			}
+			// A null answer without an error says nothing about whether the
+			// rejection took effect: the same refusal as a malformed one.
+			if resp == nil || resp.RejectAgentTask == nil {
+				return exitcode.Newf(exitcode.Error, "rejectAgentTask returned no task; the rejection may already have taken effect: check the task with `amalit team task get <task>` before retrying, and do not resend automatically")
+			}
+			task, err := taskDTOFromWrite(resp.RejectAgentTask.AgentTaskFields)
+			if err != nil {
+				return err
+			}
+			warnings := taskWarningsFor(sink, "rejectAgentTask")
+			dto := taskRejectDTO{taskMutationDTO: taskMutationDTO{taskDTO: task, Warnings: warnings}}
+			if r := resp.RejectAgentTask.Rejection; r != nil {
+				dto.Rejection = &taskRejectionDTO{Code: string(r.Code), Text: r.Text, RejectedAt: r.RejectedAt}
+			}
+			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+				if _, err := fmt.Fprintf(w, "✓ rejected task %s (%s)\n", taskRef(task.Handle, task.ID), task.Status); err != nil {
+					return err
+				}
+				if dto.Rejection != nil {
+					_, err := fmt.Fprintf(w, "  %s\n", rejectionLine(dto.Rejection))
+					return err
+				}
+				return nil
+			}); err != nil {
+				return err
+			}
+			if f.JSON {
+				return nil
+			}
+			return writeTaskWarnings(f, warnings)
 		},
 	}
 	cmd.Flags().StringVar(&code, "code", "", "why: "+strings.Join(handBackCodes, " | ")+" (required)")

@@ -1825,6 +1825,27 @@ query TeamWorkItemsByWorker(
   }
 }
 
+# cli#4126: TeamWorkItemsByWorker's twin with `sort` (teamWorkItems, #603), sent only
+# when --sort is given so the plain document stays byte-identical for servers that
+# predate the argument.
+# @genqlient(for: "TeamWorkItemSortInput.direction", omitempty: true)
+query TeamWorkItemsByWorkerSorted(
+  $appRef: ID!
+  $workerRef: ID!
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  $sort: [TeamWorkItemSortInput!]!
+) {
+  teamWorkItems(workerRef: $workerRef, appRef: $appRef, limit: $limit, offset: $offset, sort: $sort) {
+    total
+    items {
+      ...TeamWorkItemFields
+    }
+  }
+}
+
 # @genqlient(for: "SetHostWorkerAvailabilityInput.reason", omitempty: true)
 # @genqlient(for: "SetHostWorkerAvailabilityInput.until", omitempty: true)
 mutation SetHostWorkerAvailability(

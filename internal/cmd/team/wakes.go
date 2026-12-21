@@ -70,12 +70,15 @@ type dueWakeTickerDTO struct {
 }
 
 type dueWakeTaskDTO struct {
-	ID         string `json:"id"`
-	Handle     string `json:"handle"`
-	Title      string `json:"title"`
-	Event      string `json:"event"`
-	ChainIndex int    `json:"chainIndex"`
-	EventID    string `json:"eventId"`
+	ID     string `json:"id"`
+	Handle string `json:"handle"`
+	Title  string `json:"title"`
+	Event  string `json:"event"`
+	// EventType names the event of an EVENT wake, e.g. task.finished; null
+	// otherwise and on a server without it.
+	EventType  *string `json:"eventType"`
+	ChainIndex int     `json:"chainIndex"`
+	EventID    string  `json:"eventId"`
 }
 
 type dueWakeStopDTO struct {
@@ -364,7 +367,7 @@ func dueWakeFrom(w *dueWake) dueWakeDTO {
 			reason.Ticker = &dueWakeTickerDTO{ID: r.Ticker.Id, Name: r.Ticker.Name}
 		}
 		if r.Task != nil {
-			reason.Task = &dueWakeTaskDTO{ID: r.Task.Id, Handle: r.Task.Handle, Title: r.Task.Title, Event: string(r.Task.Event), ChainIndex: r.Task.ChainIndex, EventID: r.Task.EventId}
+			reason.Task = &dueWakeTaskDTO{ID: r.Task.Id, Handle: r.Task.Handle, Title: r.Task.Title, Event: string(r.Task.Event), EventType: r.Task.EventType, ChainIndex: r.Task.ChainIndex, EventID: r.Task.EventId}
 		}
 		if r.Stop != nil {
 			reason.Stop = &dueWakeStopDTO{EventID: r.Stop.EventId, SignalID: r.Stop.SignalId, Level: string(r.Stop.Level), Notice: string(r.Stop.Notice), Interrupt: r.Stop.Interrupt}
@@ -385,8 +388,10 @@ func reasonLabel(r dueWakeReasonDTO) string {
 		// SafeLine truncates when it meets a rune after maxRunes kept ones, and
 		// len(event) counts BYTES, which is never fewer than the event's runes,
 		// so len(event)+1 is a bound no event reaches: unknown labels (Unicode
-		// included) are sanitized, never shortened (#2141).
-		return r.Kind + " " + taskRef(r.Task.Handle, r.Task.ID) + " " + output.SanitizeLine(r.Task.Event)
+		// included) are sanitized, never shortened (#2141). An event TYPE from a
+		// subscription is the one thing cut, at maxEventTypeRunes, by eventNamed.
+		event := eventNamed(r.Task.Event, r.Task.EventType)
+		return r.Kind + " " + taskRef(r.Task.Handle, r.Task.ID) + " " + output.SanitizeLine(event)
 	case r.Stop != nil:
 		return r.Kind + " " + r.Stop.Notice + " " + r.Stop.Level
 	}
@@ -494,4 +499,28 @@ which this command never sends: you acknowledge as yourself.`,
 			})
 		},
 	}
+}
+
+// maxEventTypeRunes bounds an event type a wake prints: it is a code the server
+// takes from a subscription, never text, so a long one is cut and marked.
+const maxEventTypeRunes = 64
+
+// eventNamed is the event a wake line names: the event type when the wake is an
+// EVENT wake and the server sent one, and the server's event otherwise. Another
+// kind of wake that carries an eventType is not renamed by it (cli#4220 F7).
+func eventNamed(event string, eventType *string) string {
+	name, _ := eventTypeNamed(event, eventType)
+	return name
+}
+
+// eventTypeNamed is eventNamed and whether the event type renamed the wake.
+func eventTypeNamed(event string, eventType *string) (string, bool) {
+	if event != string(gen.TaskWakeEventEvent) || eventType == nil || strings.TrimSpace(*eventType) == "" {
+		return event, false
+	}
+	r := []rune(*eventType)
+	if len(r) > maxEventTypeRunes {
+		return string(r[:maxEventTypeRunes]) + "…", true
+	}
+	return *eventType, true
 }

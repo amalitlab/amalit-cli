@@ -178,14 +178,11 @@ func TestGrantUse3885OlderServer(t *testing.T) {
 
 // Nothing was sent, so nothing was recorded: saying otherwise would be false.
 func TestGrantUse3885NeverSent(t *testing.T) {
-	srv := httptest.NewServer(http.NotFoundHandler())
-	url := srv.URL
-	srv.Close()
 	writeTeamBinding(t)
-	setTeamBindingServer(t, url)
+	setTeamBindingServer(t, neverOpenedServerURL)
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs(append([]string{"--server", url}, args3885()...))
+	root.SetArgs(append([]string{"--server", neverOpenedServerURL}, args3885()...))
 	err := root.Execute()
 	if exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), "no use was recorded") || strings.Contains(err.Error(), "may") {
 		t.Fatalf("exit %d err %v", exitCodeFor(err), err)

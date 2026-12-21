@@ -1,0 +1,17 @@
+# amalit-cli#4189 (hadron-server#3951): a turn with the caller's retrieval query. A
+# separate document on purpose: a server that predates the argument refuses any
+# document that names it, even with the variable omitted, so RunChatTurnOptions
+# must not carry it. Sent only when --retrieval-query is given ("" included).
+mutation RunChatTurnRetrieval(
+  $chatId: String!
+  # @genqlient(omitempty: true)
+  $userMessage: String
+  $clientKey: String!
+  # @genqlient(omitempty: true)
+  $aiConfigChoice: String
+  $retrievalQuery: String!
+) {
+  runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey, aiConfigChoice: $aiConfigChoice, retrievalQuery: $retrievalQuery) {
+    ...ChatTurnResultFields
+  }
+}

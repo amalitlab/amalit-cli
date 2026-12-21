@@ -256,6 +256,7 @@ Maintainers
   amalit node list -m hrn:mem:acme.com:kb --prefix findings:`,
 	}
 	cmd.AddCommand(newCmdLs(f))
+	cmd.AddCommand(newCmdMatchPaths(f))
 	cmd.AddCommand(newCmdGet(f))
 	cmd.AddCommand(newCmdOpen(f))
 	cmd.AddCommand(newCmdNext(f))
