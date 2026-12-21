@@ -75,7 +75,20 @@ func TestUserTokenReadsEveryScheme4311(t *testing.T) {
 	}
 }
 
+func TestRefuseEmailUserRefStillRefusesEmails4311(t *testing.T) {
+	// A scheme prefix exempts a URN from the email refusal; an address that
+	// merely starts with a scheme word, or carries no scheme, is still refused.
+	for _, v := range []string{"ada@acme.com", "ama@acme.com", "hrn@acme.com", "urn@acme.com", "@ada", " Ada.Secret@acme.com ", "ama.user:x@acme.com"} {
+		if err := RefuseEmailUserRef(v); err == nil {
+			t.Errorf("%q was not refused as an email", v)
+		}
+	}
+}
+
 func TestNodeHeaderLineReadsEveryScheme4311(t *testing.T) {
+	if GetHeaderPrefix("Title\nurn:node:acme.com:kb:loc\n\nbody") {
+		t.Error("a urn:node: line was read as a get header; node get never printed that spelling")
+	}
 	for _, s := range schemes4311[:2] { // urn: was never a header spelling
 		body := "Title\n" + s + ":node:acme.com:kb:loc\n\nbody"
 		if !GetHeaderPrefix(body) {
