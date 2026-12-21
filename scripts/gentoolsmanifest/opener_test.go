@@ -202,3 +202,19 @@ func TestGeneratorRegexLiterals(t *testing.T) {
 		t.Errorf("a commented opener is listed: %v", got)
 	}
 }
+
+// The last file read is checked too: here it is the only one.
+func TestGeneratorFailsWhenTheLastFileIsUnclosed(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "src/mcp/server.ts", "offTeamTool(server)('hadron_gone', 'd', {}, h);\n/* never closed\n")
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", filepath.Join(wd, "..", "gen-tools-manifest.sh"))
+	cmd.Env = append(os.Environ(), "HADRON_SERVER_DIR="+root)
+	out, err := cmd.CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "server.ts") {
+		t.Errorf("err = %v, want a failure naming the file:\n%s", err, out)
+	}
+}
